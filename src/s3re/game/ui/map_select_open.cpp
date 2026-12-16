@@ -58,6 +58,8 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -105,9 +107,6 @@ using namespace ui::dialog;
 
 S3RE_CODE_CONSTANT std::uintptr_t kOrderedVectorDestroy = S3RE_CODE(0x00437570, VectorDestructor_437570);  // ~WCValOrderedVector<int>
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);     // ~WCBareVectorBase (int)
-constexpr std::uintptr_t kVectorNoOp = 0x0059f200;      // the empty error hook
-constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
-constexpr std::uintptr_t kConcatString = 0x004077f0;    // operator+(const string&, const string&) (fastcall)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kRand = 0x0061f802;            // rand
@@ -116,7 +115,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 constexpr std::uintptr_t kDebugLog = 0x00428720;        // DebugLog (cdecl)
 constexpr std::uintptr_t kCheckChecksum = 0x0045dff0;   // CheckMapChecksum
-
 
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
@@ -200,12 +198,11 @@ void EraseAndFree(String* s) {
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
-
 String* Concat(String* result, const String* left, const char* right) {
-    return S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(result, left, right);
+    return msvc6::Join(result, left, right);
 }
 String* Concat(String* result, const String* left, const String* right) {
-    return S3RE_CALL(kConcatString, msvc6::String_ConcatString)(result, left, right);
+    return msvc6::Join(result, left, right);
 }
 
 template <typename T>
@@ -252,7 +249,7 @@ void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
     self->random_chunk.map_size = 0x180;
     self->random_chunk.field0c = 0;
     self->random_chunk.symmetry = 0;
-    self->random_chunk.seed = CallCdecl(S3RE_CALL(kRand, msvc6::Crt_rand));
+    self->random_chunk.seed = S3RE_CALL(kRand, msvc6::Crt_rand)();
     // 0x48391e: the opened name "" (through a temporary).
     const char* empty = texts::kEmpty.c_str();
     Empty(&f.t20);
@@ -339,8 +336,7 @@ void ReleaseInline(String* s) {
         if (count != 0 && count != 0xff) {
             --count;
         } else {
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete),
-                      reinterpret_cast<std::uint8_t*>(s->ptr) - 1);
+            msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s->ptr) - 1);
         }
     }
     s->ptr = nullptr;
@@ -398,8 +394,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 31;
     std::uint32_t unusedThis = 0;
     const std::uint32_t sum = self->map_file->GetChecksum();
-    const bool accepted = static_cast<std::uint8_t>(CallThis(S3RE_CALL(kCheckChecksum, game::ui::CheckMapChecksum),
-                                                             &unusedThis, checked, sum, 0u)) != 0;
+    const bool accepted = static_cast<std::uint8_t>(S3RE_CALL(kCheckChecksum, game::ui::CheckMapChecksum)(&unusedThis, nullptr, checked, sum, 0u)) != 0;
     state = 32;
     f.t20.Erase(0, msvc6::detail::Npos());
     ReleaseInline(&f.t20);
@@ -475,8 +470,8 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self
         f.first.vtable = vtables::kWCBareVectorBase_int;
         state = 34;
         if (f.first.data != 0) {
-            CallThis(S3RE_CALL(kVectorNoOp, NoOp), &f.first);
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.first.data);
+            watcom::ErrorHook(&f.first);
+            msvc6::GameOperatorDelete(f.first.data);
         }
     } __finally {
         if (AbnormalTermination()) {

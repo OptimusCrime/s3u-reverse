@@ -59,8 +59,6 @@ namespace s3re::game::ui {
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -85,8 +83,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kSetupClear = 0x005dc810;      // Lobby::ZeroThreeDwords_5dc810 (ours)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy_free (ours)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string (ours)
 
 
 constexpr std::uint32_t kLobbyLostText = 0x900a7;  // raw-ok: a text id, not an offset
@@ -162,10 +158,10 @@ void Unwind(Frame& frame, int state) {
             frame.lock2.Unlock();
             break;
         case Undo::kTidyFree:
-            Call0(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), Addr(&(frame.*kUnwind[s].string)));
+            reinterpret_cast<msvc6::String*>(&(frame.*kUnwind[s].string))->TidyFree();
             break;
         case Undo::kDestroy:
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), Addr(&(frame.*kUnwind[s].string)));
+            reinterpret_cast<msvc6::String*>(&(frame.*kUnwind[s].string))->Destroy();
             break;
         }
     }
@@ -228,8 +224,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
             }
         }
         // 0x490fbe: the message.
-        const auto* lost = reinterpret_cast<const char*>(
-            static_cast<std::uintptr_t>(self->graphics->TextAddress(kLobbyLostText, kTextAnyLanguage)));
+        const auto* lost = self->graphics->TextAddress(kLobbyLostText, kTextAnyLanguage);
         EmptyString(&frame.message, &allocator);
         state = 1;
         BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);

@@ -80,6 +80,8 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/stack_fill.h"
+#include "watcom/error_hook.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -94,8 +96,6 @@ struct SkipNonTempBase;
 // watcom/bare_vectors.cpp
 VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);
 // watcom/skiplist_base.cpp
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels, std::uint32_t allocatorArg);
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
@@ -122,7 +122,7 @@ namespace s3re::game {
 void NoOp();
 // fileformats/map_file_io.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
@@ -211,7 +211,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, S
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorBareDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);  // the bare base's destructor (state 112)
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;     // WCValVector<String>::resize
-constexpr std::uintptr_t kNoOp = 0x0059f200;                   // NoOp (on the vector being destroyed)
 constexpr std::uintptr_t kSkipListConstruct = 0x0060b9f0;      // WCSkipNonTempBase::WCSkipNonTempBase
 S3RE_CODE_CONSTANT std::uintptr_t kSkipListDestroy = S3RE_CODE(0x00499150, SkipListDestructor_499150);        // ~WCValSkipListDict<int, String>
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;             // GameConfig::HasAmazons
@@ -506,7 +505,7 @@ void BuildString(String* target, String* chars, String* copy, const char* text, 
 void AddItem(CGameSetupDialog* dialog, Frame& frame, volatile int& state, std::uint8_t allocator, std::uint32_t textId,
              int item) {
     const int first = kFirstItemState + item * kItemStates;
-    const auto* text = build::As<const char>(dialog->graphics->TextAddress(textId, kAll));
+    const auto* text = dialog->graphics->TextAddress(textId, kAll);
     frame.slot14 = Address(text);
     BuildString(&frame.s18, &frame.s38, &frame.s28, text, state, allocator, first);
     state = first + 3;
@@ -551,7 +550,7 @@ void DestroyList(Frame& frame, volatile int& state) {
     if (list.data == 0) {
         return;
     }
-    S3RE_CALL_AS(kNoOp, NoOp, void(__fastcall*)(void*, void*))(&list, nullptr);
+    watcom::ErrorHook(&list);
     const std::int32_t filled = list.filled;
     for (std::int32_t i = 0; i < filled; ++i) {
         String* element = build::As<String>(list.data) + i;
@@ -564,7 +563,7 @@ void DestroyList(Frame& frame, volatile int& state) {
         }
         msvc6::detail::Clear(element);
     }
-    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), list.data);
+    msvc6::GameOperatorDelete(list.data);
 }
 
 }  // namespace
@@ -751,7 +750,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         msvc6::String_AssignSubstr(gameName, nullptr, build::As<const String>(playerName), 0, kAll);
         state = 52;
         dialog->updating = 0;
-        S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct)(&dialog->team_setups, nullptr, 3, 8, 0);
+        watcom::SkipListOf(&dialog->team_setups)->Construct(3, 8, 0);
         dialog->team_setups.vtable = vtables::kWCSkipListBase_IntString;
         std::uint8_t defaultAllocator = allocator;
         dialog->team_setups_value.Default(&defaultAllocator);
@@ -1118,7 +1117,7 @@ std::uintptr_t __fastcall WrongConstruct(CGameSetupDialog* self, void* edx, gfx:
                                          std::uint32_t singlePlayer, std::uint32_t mostDerived) {
     const std::uintptr_t result =
         reinterpret_cast<std::uintptr_t>(CGameSetupDialog_Construct(self, edx, graphicsData, drawThread, sharedData, singlePlayer, mostDerived));
-    reinterpret_cast<CGameSetupDialog*>(self)->ngo_minutes += 1;
+    self->ngo_minutes += 1;
     return result;
 }
 

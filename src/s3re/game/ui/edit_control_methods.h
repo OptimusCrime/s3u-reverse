@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CEditControl_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CEditControl_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
 s3re::msvc6::String* __fastcall CEditControl_GetText(s3re::game::ui::CEditControl* self, void* edx, s3re::msvc6::String* result);
 s3re::msvc6::WString* __fastcall CEditControl_GetTextW(s3re::game::ui::CEditControl* self, void* edx, s3re::msvc6::WString* result);
@@ -28,7 +28,7 @@ std::uint32_t __fastcall CEditControl_SetTextW(s3re::game::ui::CEditControl* sel
 
 namespace s3re::game::ui {
 
-__forceinline std::uint32_t CEditControl::Destroy() {
+__forceinline void CEditControl::Destroy() {
     return S3RE_CALL(0x00421f50, s3re::game::CEditControl_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CEditControl::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {

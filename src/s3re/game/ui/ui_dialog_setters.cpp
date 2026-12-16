@@ -106,6 +106,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -121,8 +122,6 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -374,9 +373,9 @@ std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uin
 std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
     auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
-    const std::uint32_t text = (graphics)->TextAddress(textId, kNoTextVariant);
+    const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
     (&self->text)
-        ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));
+        ->AssignTextOrEmpty(text);
     return self->Virtual().Invalidate();
 }
 
@@ -449,10 +448,7 @@ ui::CScreenElement* __fastcall CListView_GetCell(ui::CListView* self, void*, std
 // Purpose: The skip-list dictionaries' insert slot: inserts a link (its
 // key/value 8 bytes in), true on success.
 std::uint32_t __fastcall WCSkipListBase_insert(std::uintptr_t self, void*, std::uint32_t link) {
-    return S3RE_CALL(kSkipInsert, watcom::WCSkipNonTempBase_BaseInsert)(reinterpret_cast<void*>(self), nullptr,
-                                                                        link - 8) != 0
-               ? 1
-               : 0;
+    return watcom::SkipListOf(self)->BaseInsert(reinterpret_cast<const void*>(link - 8)) != nullptr ? 1 : 0;
 }
 
 std::uint32_t ResizeAndClamp(std::uintptr_t self, std::uintptr_t bareResize, std::uint32_t size) {

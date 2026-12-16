@@ -31,6 +31,9 @@
 // (String_Default 0x407880, ~string 0x401b60). Its two GfxDword::Construct
 // calls only zero stack temporaries and are left out.
 
+#include "game/graphics/gfx_lookup.h"
+#include "game/graphics/drawer_layout.h"
+#include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/panel_drawer.h"
@@ -53,65 +56,25 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CDrawer_PanelString(CDrawer* self, void*, std::int32_t row, std::int32_t lines, msvc6::String text);  // graphics/text_panels.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t add);  // graphics/gfx_images.cpp
-void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
-void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-void __fastcall CDrawer_ClearTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // graphics/text_panels.cpp
-void __fastcall CDrawer_BlitTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelText(CDrawer* self, void*, std::int32_t row, std::int32_t lines, std::uint32_t id);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextFont1(CDrawer* self, void*, std::int32_t row, std::int32_t lines, std::uint32_t id);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextArg(CDrawer* self, void*, std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextIndentedArg(CDrawer* self, void*, std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextLeftHalf(CDrawer* self, void*, std::int32_t row, std::int32_t lines, std::uint32_t id);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextRightHalf(CDrawer* self, void*, std::int32_t row, std::int32_t lines, std::uint32_t id);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextAt(CDrawer* self, void*, std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextAtFont1(CDrawer* self, void*, std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelTextAtArg(CDrawer* self, void*, std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id, std::uint32_t argument);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelNumber(CDrawer* self, void*, std::int32_t column, std::int32_t row, std::uint32_t value);  // graphics/text_panels.cpp
-void __fastcall CDrawer_PanelPercent(CDrawer* self, void*, std::int32_t column, std::int32_t row, std::uint32_t value);  // graphics/text_panels.cpp
-std::uint32_t __fastcall CDrawer_PanelHundredths(CDrawer* self, void*, std::uint32_t font, std::int32_t x, std::int32_t y, std::uint32_t value);  // graphics/text_panels.cpp
+s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
+void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 void __fastcall CDrawer_PanelCaption(CDrawer* self, void*, std::int32_t row, const char* text);  // graphics/text_panels.cpp
-std::uint32_t __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t column, std::uint32_t row, std::uint32_t length);  // graphics/drawer_queues.cpp
 void __fastcall Render_DrawValueBar(void* target, void*, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);  // graphics/value_bar.cpp
 std::uint32_t __fastcall Render_PutPixel16(void* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(CDrawer*, void*, std::uint32_t type);  // graphics/building_slots.cpp
-std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
-void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 
 namespace panel {
 
 namespace {
 
-constexpr std::uintptr_t kGuiImagePointerAt = 0x005faca0;  // CGraphicsData::GuiImagePointerAt(out, id, index)
-constexpr std::uintptr_t kPoint16 = 0x005fdab0;            // Point16::Point16(x, y)
-constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;       // GfxDword::DrawGuiImage(desc, pos, clip, brightness)
-S3RE_CODE_CONSTANT std::uintptr_t kAnimationPointer = S3RE_CODE(0x005faaf0, CGraphicsData_AnimationPointer);   // CGraphicsData::AnimationPointer(out, id)
-S3RE_CODE_CONSTANT std::uintptr_t kListImageChecked = S3RE_CODE(0x004b19c0, GfxDword_ListImageChecked_4b19c0);   // GfxDword::ListImageChecked(out, index)
-constexpr std::uintptr_t kDrawSprite = 0x005fadb0;         // GfxDword::DrawSprite(desc, pos*, clip*, brightness, fraction)
-constexpr std::uintptr_t kClearTextRect = 0x004d65e0;
-constexpr std::uintptr_t kBlitTextRect = 0x004d6740;
-constexpr std::uintptr_t kPanelText = 0x004d6a30;
-constexpr std::uintptr_t kPanelTextFont1 = 0x004d6b10;
 constexpr std::uintptr_t kPanelString = 0x004d6bf0;
-constexpr std::uintptr_t kPanelTextArg = 0x004d6dd0;
-constexpr std::uintptr_t kPanelTextIndentedArg = 0x004d6eb0;
-constexpr std::uintptr_t kPanelTextLeftHalf = 0x004d6f90;
-constexpr std::uintptr_t kPanelTextRightHalf = 0x004d7070;
-constexpr std::uintptr_t kPanelNumber = 0x004d7150;
-constexpr std::uintptr_t kPanelHundredths = 0x004d7230;
-constexpr std::uintptr_t kPanelPercent = 0x004d7390;
-constexpr std::uintptr_t kPanelTextAt = 0x004d7470;
-constexpr std::uintptr_t kPanelTextAtFont1 = 0x004d7550;
 constexpr std::uintptr_t kPanelCaption = 0x004d7630;
-constexpr std::uintptr_t kPanelTextAtArg = 0x004d78d0;
 constexpr std::uintptr_t kDrawValueBar = 0x004d79c0;       // Render::DrawValueBar (on the drawer)
-constexpr std::uintptr_t kDrawStatisticsBar = 0x004d7bd0;
 constexpr std::uintptr_t kPutPixel = 0x004c7ac0;           // Render::PutPixel16 (on the drawer)
 constexpr std::uintptr_t kRaceOfPlayer = 0x004c7ab0;       // Render::Entry204
-constexpr std::uintptr_t kBuildingAnimationSlot = 0x004b1a00;
 constexpr std::uintptr_t kDrawTextF = 0x004a87d0;          // Dirk::CTextSurface::DrawTextF (cdecl, variadic)
 
 constexpr std::uint32_t kCentered = 9;  // DrawText flags: centred both ways
@@ -132,18 +95,13 @@ std::int32_t PanelDrawer::Value(std::uint32_t offset) const {
 }
 
 void PanelDrawer::Gui(std::uint32_t id, std::uint32_t x, std::uint32_t y, std::uint32_t brightness) {
-    std::uint32_t image = 0;
-    ThisCall(CallAddress(S3RE_CALL(kGuiImagePointerAt, CGraphicsData_GuiImagePointerAt)), U(self_->graphics), U(&image), id, g_displayMode - 1);
-    std::uint32_t position = 0;
-    ThisCall(CallAddress(S3RE_CALL(kPoint16, Point16_Construct)), U(&position), x, y);
-    ThisCall(CallAddress(S3RE_CALL(kDrawGuiImage, GfxDword_DrawGuiImage)), U(&image), U(&self_->surface_descriptor), position, screen_.left, screen_.top,
-             screen_.right, screen_.bottom, brightness);
+    gfx::GfxDword image{};
+    self_->graphics->GuiImagePointerAt(&image, id, g_displayMode - 1);
+    image.DrawGuiImage(&self_->surface_descriptor, gfx::MakePoint(x, y), screen_, brightness);
 }
 
 void PanelDrawer::SelectSpriteInline(std::uint32_t animation, std::int32_t index) {
-    std::uint32_t out = 0;
-    list_ = *reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(ThisCall(kAnimationPointer, U(self_->graphics), U(&out), animation)));
+    list_ = gfx::Animation(self_->graphics, animation).image;
     const auto* header = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(list_));
     const auto* offsets = reinterpret_cast<const std::uint32_t*>(header + 8);
     const std::int32_t count = header[7];
@@ -151,18 +109,14 @@ void PanelDrawer::SelectSpriteInline(std::uint32_t animation, std::int32_t index
 }
 
 void PanelDrawer::SelectSprite(std::uint32_t animation, std::int32_t index) {
-    std::uint32_t out = 0;
-    list_ = *reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(ThisCall(kAnimationPointer, U(self_->graphics), U(&out), animation)));
-    std::uint32_t image = 0;
-    sprite_ = *reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(ThisCall(kListImageChecked, U(&list_), U(&image), index)));
+    list_ = gfx::Animation(self_->graphics, animation).image;
+    sprite_ = gfx::ListImageChecked_4b19c0({list_}, static_cast<std::uint32_t>(index)).image;
 }
 
 void PanelDrawer::DrawSprite(std::uint32_t x, std::uint32_t y, const Rect* clip, std::uint32_t brightness) {
-    std::uint32_t position = 0;
-    ThisCall(CallAddress(S3RE_CALL(kDrawSprite, GfxDword_DrawSprite)), U(&sprite_), U(&self_->surface_descriptor), ThisCall(CallAddress(S3RE_CALL(kPoint16, Point16_Construct)), U(&position), x, y), U(clip),
-             brightness, kWholeSprite);
+    gfx::GfxDword image{sprite_};
+    const gfx::Point16 position = gfx::MakePoint(x, y);
+    image.DrawSprite(&self_->surface_descriptor, &position, clip, brightness, kWholeSprite);
 }
 
 void PanelDrawer::SpriteForMode(std::uint32_t animation, std::uint32_t x, std::uint32_t y, const Rect* clip) {
@@ -171,11 +125,11 @@ void PanelDrawer::SpriteForMode(std::uint32_t animation, std::uint32_t x, std::u
 }
 
 void PanelDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    ThisCall(CallAddress(S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)), U(self_), x, y, width, height);
+    reinterpret_cast<CDrawer*>(U(self_))->ClearTextRect(x, y, width, height);
 }
 
 void PanelDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    ThisCall(CallAddress(S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)), U(self_), x, y, width, height);
+    reinterpret_cast<CDrawer*>(U(self_))->BlitTextRect(x, y, width, height);
 }
 
 void PanelDrawer::ClearPanelText() {
@@ -202,41 +156,41 @@ void PanelDrawer::NumberInRect(const Rect& rect, std::uint32_t value) {
 }
 
 void PanelDrawer::PanelText(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelText, CDrawer_PanelText)), U(self_), row, lines, id);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelText(row, lines, id);
 }
 void PanelDrawer::PanelTextFont1(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextFont1, CDrawer_PanelTextFont1)), U(self_), row, lines, id);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextFont1(row, lines, id);
 }
 void PanelDrawer::PanelTextArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t arg) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextArg, CDrawer_PanelTextArg)), U(self_), row, lines, id, arg);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextArg(row, lines, id, arg);
 }
 void PanelDrawer::PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t arg) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextIndentedArg, CDrawer_PanelTextIndentedArg)), U(self_), row, lines, id, arg);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextIndentedArg(row, lines, id, arg);
 }
 void PanelDrawer::PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextLeftHalf, CDrawer_PanelTextLeftHalf)), U(self_), row, lines, id);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextLeftHalf(row, lines, id);
 }
 void PanelDrawer::PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextRightHalf, CDrawer_PanelTextRightHalf)), U(self_), row, lines, id);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextRightHalf(row, lines, id);
 }
 void PanelDrawer::PanelTextAt(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextAt, CDrawer_PanelTextAt)), U(self_), row, column, lines, id);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextAt(row, column, lines, id);
 }
 void PanelDrawer::PanelTextAtFont1(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextAtFont1, CDrawer_PanelTextAtFont1)), U(self_), row, column, lines, id);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextAtFont1(row, column, lines, id);
 }
 void PanelDrawer::PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id,
                                  std::uint32_t arg) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelTextAtArg, CDrawer_PanelTextAtArg)), U(self_), row, column, lines, id, arg);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelTextAtArg(row, column, lines, id, arg);
 }
 void PanelDrawer::PanelNumber(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelNumber, CDrawer_PanelNumber)), U(self_), column, row, value);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelNumber(column, row, value);
 }
 void PanelDrawer::PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelPercent, CDrawer_PanelPercent)), U(self_), column, row, value);
+    reinterpret_cast<CDrawer*>(U(self_))->PanelPercent(column, row, value);
 }
 std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return ThisCall(CallAddress(S3RE_CALL(kPanelHundredths, CDrawer_PanelHundredths)), U(self_), font, x, y, value);
+    return reinterpret_cast<CDrawer*>(U(self_))->PanelHundredths(font, x, y, value);
 }
 void PanelDrawer::PanelCaption(std::int32_t row, const char* text) {
     ThisCall(CallAddress(S3RE_CALL(kPanelCaption, CDrawer_PanelCaption)), U(self_), row, U(text));
@@ -245,7 +199,7 @@ void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, msvc6::Strin
     S3RE_CALL(kPanelString, CDrawer_PanelString)(self_, nullptr, row, lines, text);
 }
 void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    ThisCall(CallAddress(S3RE_CALL(kDrawStatisticsBar, CDrawer_DrawStatisticsBar)), U(self_), column, row, value);
+    reinterpret_cast<CDrawer*>(U(self_))->DrawStatisticsBar(column, row, value);
 }
 void PanelDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                                std::uint32_t value, std::uint32_t limit) {
@@ -258,7 +212,7 @@ std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) {
     return ThisCall(CallAddress(S3RE_CALL(kRaceOfPlayer, Render_Entry204)), U(self_), player);
 }
 std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) {
-    return ThisCall(CallAddress(S3RE_CALL(kBuildingAnimationSlot, CDrawer_BuildingAnimationSlot)), U(self_), type);
+    return reinterpret_cast<CDrawer*>(U(self_))->BuildingAnimationSlot(type);
 }
 
 // ---------------------------------------------------------------------------
@@ -323,10 +277,6 @@ void PanelDrawer::DrawFrame() {
 
 namespace {
 
-constexpr std::uintptr_t kPalettePointer = 0x005fac10;      // CGraphicsData::PalettePointer(id, 0xff)
-constexpr std::uintptr_t kColourAnimationPointer = 0x005fab50;
-S3RE_CODE_CONSTANT std::uintptr_t kListImage = S3RE_CODE(0x005fc5a0, GfxDword_ListImage);
-constexpr std::uintptr_t kDrawColorIndexed = 0x005fc5f0;
 constexpr std::uint32_t kPlayerColours = 0x10000;   // raw-ok: palette ids 0x10000 + colour
 constexpr std::uint32_t kAnyPalette = 0xff;
 constexpr std::uint32_t kPlayerFigure = 0x40000;    // raw-ok: the colour-indexed figure (group 4)
@@ -340,11 +290,8 @@ constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string
 constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;   // assign(x, pos, n)
 constexpr std::uintptr_t kStringCompareText = 0x0040a0e0;    // compare(const char*)
 constexpr std::uintptr_t kStringFromText = 0x00407a50;       // string(const char*, alloc)
-constexpr std::uintptr_t kStringTidy = 0x00402170;           // _Tidy(built)
 constexpr std::uintptr_t kStringFromSubstr = 0x004078a0;     // string(x, pos, n, alloc)
 constexpr std::uintptr_t kStringFromSubstrDefault = 0x00408cc0;  // string(x, pos, n)
-constexpr std::uintptr_t kStringConcatCharsLeft = 0x00408e50;    // self = text + x (ECX, EDX, stack)
-constexpr std::uintptr_t kStringConcatChars = 0x00401c70;        // self = x + text
 
 struct PlayerRow {  // data +0xa4 + 12 i
     std::int32_t shown;   // 0: no row; 1: the name without parentheses
@@ -380,19 +327,14 @@ void PanelDrawer::DrawPlayers() {
             std::uint8_t allocator = 0;
             const std::uint32_t made = ThisCall(CallAddress(S3RE_CALL(kStringFromText, msvc6::String_FromText)), U(&noName), U(texts::kNoName.c_str()), U(&allocator));
             ThisCall(CallAddress(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)), U(&name_), made, 0, g_stringNpos.get());
-            ThisCall(CallAddress(S3RE_CALL(kStringTidy, msvc6::String_Tidy)), U(&noName), 1);
+            reinterpret_cast<msvc6::String*>(U(&noName))->Tidy(1);
         }
         // The player's colour (0x4c20f0..0x4c2199).
-        const std::uint32_t palette = ThisCall(CallAddress(S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)), U(self_->graphics),
-                                               kPlayerColours + g_playerColourIndex[player], kAnyPalette);
-        std::uint32_t out = 0;
-        std::uint32_t figureList = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            ThisCall(CallAddress(S3RE_CALL(kColourAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer)), U(self_->graphics), U(&out), kPlayerFigure)));
-        std::uint32_t figure = *reinterpret_cast<const std::uint32_t*>(
-            static_cast<std::uintptr_t>(ThisCall(kListImage, U(&figureList), U(&out), 0)));
-        std::uint32_t position = 0;
-        ThisCall(CallAddress(S3RE_CALL(kDrawColorIndexed, GfxDword_DrawColorIndexed)), U(&figure), U(&self_->surface_descriptor),
-                 ThisCall(CallAddress(S3RE_CALL(kPoint16, Point16_Construct)), U(&position), X(3), Y(row + 35)), U(&screen_), palette);
+        const std::uint32_t palette = reinterpret_cast<gfx::CGraphicsData*>(U(self_->graphics))
+                                          ->PalettePointer(kPlayerColours + g_playerColourIndex[player], kAnyPalette);
+        gfx::GfxDword figure = gfx::ListImage(gfx::ColourAnimation(self_->graphics, kPlayerFigure), 0);
+        const gfx::Point16 position = gfx::MakePoint(X(3), Y(row + 35));
+        figure.DrawColorIndexed(&self_->surface_descriptor, &position, &screen_, palette);
         SelectSprite(kPlayerIcons, entry.icon * 2);
         DrawSprite(X(5), Y(row + 33), &screen_, kFullBrightness);
         // The name (0x4c2227..0x4c22eb), passed by value: PanelString frees it.
@@ -403,13 +345,13 @@ void PanelDrawer::DrawPlayers() {
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         } else {
             msvc6::String opened{};
-            S3RE_CALL(kStringConcatCharsLeft, msvc6::String_ConcatCharsLeft)(&opened, texts::kOpenParenthesisOnly, &name_);
+            msvc6::Join(&opened, texts::kOpenParenthesisOnly, &name_);
             msvc6::String closed{};
-            S3RE_CALL(kStringConcatChars, msvc6::String_ConcatChars)(&closed, &opened, texts::kCloseParenthesis);
+            msvc6::Join(&closed, &opened, texts::kCloseParenthesis);
             ThisCall(CallAddress(S3RE_CALL(kStringFromSubstrDefault, msvc6::String_FromSubstrDefault)), U(&text), U(&closed), 0, kWholeString);
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
-            ThisCall(CallAddress(S3RE_CALL(kStringDestroy, msvc6::String_Destroy)), U(&closed));
-            ThisCall(CallAddress(S3RE_CALL(kStringDestroy, msvc6::String_Destroy)), U(&opened));
+            reinterpret_cast<msvc6::String*>(U(&closed))->Destroy();
+            reinterpret_cast<msvc6::String*>(U(&opened))->Destroy();
         }
         SelectSprite(kTicks, static_cast<std::int32_t>(kTickOff - static_cast<std::uint32_t>(entry.ticked) * 7));
         DrawSprite(X(14), Y(row + 35), &screen_, kFullBrightness);

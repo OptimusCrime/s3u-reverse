@@ -48,6 +48,9 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -75,8 +78,6 @@ SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 std::uint32_t __fastcall VectorDestructor_472440(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_473000(::s3re::watcom::VectorBase* self,
@@ -107,14 +108,12 @@ constexpr std::uintptr_t kIterKey = 0x00473100;          // Net_IsvListFirst20: 
 constexpr std::uintptr_t kIterValue = 0x00472ef0;        // WCValSkipListDictIter<...>::value(result)
 constexpr std::uintptr_t kExecuteTypeDelete = 0x0046db20;  // the CExecuteType's scalar deleting destructor
 constexpr std::uintptr_t kTypesDestroy = 0x00472c10;     // ~WCBareVectorBase<void*> (the copied value)
-constexpr std::uintptr_t kInsertAt = 0x00428d10;         // watcom::PtrVector::insertAt(index, &value)
 constexpr std::uintptr_t kDictRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove(&key slot)
 constexpr std::uintptr_t kOnNetRequest = 0x0046c8d0;     // CNetThread::OnNetRequest(request, player)
 constexpr std::uintptr_t kStepsDestroy = 0x00473000;     // ~WCBareVectorBase<unsigned long>
 constexpr std::uintptr_t kStepsSortedDestroy = 0x00472440;  // ~WCValSortedVector<unsigned long> (unwinding)
 constexpr std::uintptr_t kTypesSortedDestroy = 0x004721c0;  // ~WCPtrSortedVector<CExecuteType> (unwinding)
 constexpr std::uintptr_t kIterDestroy = 0x00499620;         // ~WCIterExcept (unwinding)
-constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;   // the library's (empty) error hook
 
 const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;
 const std::uint32_t kStepsVtable = vtables::kWCValSortedVector_ulong;
@@ -140,9 +139,6 @@ struct DictIterator {
 using net::ExecuteToMessage;
 static_assert(sizeof(DictIterator) == 0x14);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
@@ -159,7 +155,7 @@ std::uint32_t* Words(std::uint32_t address) {
 // The current entry's key: 0 (after the empty error hook) without a node.
 std::uint32_t CurrentKey(DictIterator* iterator) {
     if (iterator->node == 0) {
-        S3RE_CALL_AS(kEmptyErrorHook, NoOp, Member0)(Word(iterator), nullptr);
+        watcom::ErrorHook(Word(iterator));
         return 0;
     }
     return *Words(S3RE_CALL(kIterKey, Net_IsvListFirst20)(Word(iterator), nullptr));
@@ -217,7 +213,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
     std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 0
         [&] {
-            VectorBase steps;
+            watcom::IntVector steps;
             S3RE_CALL(kStepsConstruct, watcom::VectorConstructor_472700)(
                 reinterpret_cast<watcom::VectorBase*>(&steps), nullptr, kStepsCapacity, kStepsGrow);
             steps.vtable = kStepsVtable;
@@ -249,14 +245,12 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                             const std::uint32_t find = Words(steps.vtable)[kFindSlot];
                             Call3(find, Word(&steps), Word(&key), kFindInsert, Word(&index));
                         }
-                        S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(
-                            reinterpret_cast<watcom::VectorBase*>(&steps), nullptr, index, Word(&key));
+                        steps.InsertAt(index, &key);
                     }
                     // 0x46d9f8: their dictionary entries removed.
                     for (std::uint32_t i = 0; i < steps.length; ++i) {
                         self->execute_key = At(&steps, i);
-                        S3RE_CALL(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove)(
-                            &self->execute_types, nullptr, Word(&self->execute_key));
+                        watcom::SkipListOf(&self->execute_types)->BaseRemove(&self->execute_key);
                     }
                     GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
                     // 0x46da44: the queued requests handled here or sent again.
@@ -272,9 +266,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     } else {
                         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
                             std::uint32_t request = At(&self->requests_sorted, i);
-                            S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(
-                                &self->outgoing, nullptr,
-                                self->outgoing.length, Word(&request));
+                            self->outgoing.InsertAt(self->outgoing.length, &request);
                         }
                     }
                     reinterpret_cast<watcom::PtrVector*>(&self->requests_sorted)->Resize(0);

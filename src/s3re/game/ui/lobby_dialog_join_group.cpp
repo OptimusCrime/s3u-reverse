@@ -98,7 +98,7 @@ void TextFrom(msvc6::String* text, const char* source, std::uint8_t allocator, s
 }
 
 const char* Text(CLobbyDialog* self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(self->graphics->TextAddress(id, jg::kAnyLanguage));
+    return self->graphics->TextAddress(id, jg::kAnyLanguage);
 }
 
 }  // namespace
@@ -123,7 +123,7 @@ std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std
                 if (text.ptr != nullptr) {  // the inlined release
                     auto* count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
                     if (*count == 0 || *count == 0xff) {
-                        S3RE_CALL_AS(jg::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
+                        msvc6::GameOperatorDelete(count);
                     } else {
                         --*count;
                     }

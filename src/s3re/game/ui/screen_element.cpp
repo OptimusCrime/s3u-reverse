@@ -110,7 +110,7 @@ R CallVirtual(void* self, std::size_t slot, A... args) {
 using ui::Message;
 
 using CtorFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
-using CtorRectFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect);
+using CtorRectFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 using DtorFn = std::uint32_t(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
 using DeletingDtorFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 using RectFn = RECT*(__fastcall*)(ui::CScreenElement* self, void* edx);
@@ -697,15 +697,15 @@ std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(std::uintptr_t self, voi
 // CStaticControl (RTTI name; vtable 0x6560d8): a CScreenElement with its
 // own vtable (probably static text or pictures in the menus).
 
-void* __fastcall CStaticControl_Construct(void* self, void* edx, const RECT* rect);
+void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 
 S3RE_HOOK(0x0041c3c0, CStaticControl_Construct, CtorRectFn, Original_CStaticControl_Construct,
           CStaticControl_Construct);
 
 // Purpose: Constructor of a static control (probably a text or picture
 // element of a menu) at a screen rectangle.
-void* __fastcall CStaticControl_Construct(void* self, void* /*edx*/, const RECT* rect) {
-    CScreenElement_ConstructRect(static_cast<s3re::game::ui::CScreenElement*>(self), nullptr, rect);
+void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void* /*edx*/, const RECT* rect) {
+    CScreenElement_ConstructRect(self, nullptr, rect);
     AsElement(self)->vtable = vtables::kCStaticControl;
     return self;
 }
@@ -1468,7 +1468,7 @@ std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inp
     const auto ptr = [](const void* p) { return reinterpret_cast<std::uint32_t>(p); };
     switch (op) {
         case 0: return ptr(f.construct(static_cast<s3re::game::ui::CScreenElement*>(element), nullptr));
-        case 1: return ptr(f.constructRect(element, nullptr, &in.rects[0]));
+        case 1: return ptr(f.constructRect(reinterpret_cast<ui::CScreenElement*>(element), nullptr, &in.rects[0]));
         case 2: return f.destroy(reinterpret_cast<s3re::game::ui::CScreenElement*>(element), nullptr);
         case 3: return ptr(f.deletingDestroy(static_cast<s3re::game::ui::CScreenElement*>(element), nullptr, in.a & ~1u));
         case 4: return ptr(f.rect(test::AnyPointer(element), nullptr));
@@ -1810,8 +1810,8 @@ S3RE_TEST(CStaticControl_Construct_MatchesOriginal) {
         std::memcpy(b, a, sizeof(b));
         RECT rect;
         ctx.rng().Fill(&rect, sizeof(rect));
-        const void* ra = Original_CStaticControl_Construct(a + 8, nullptr, &rect);
-        const void* rb = CStaticControl_Construct(b + 8, nullptr, &rect);
+        const void* ra = Original_CStaticControl_Construct(reinterpret_cast<ui::CScreenElement*>(a + 8), nullptr, &rect);
+        const void* rb = CStaticControl_Construct(reinterpret_cast<ui::CScreenElement*>(b + 8), nullptr, &rect);
         if (!S3RE_EXPECT(ra == a + 8 && rb == b + 8) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return;

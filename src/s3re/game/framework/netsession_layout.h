@@ -20,6 +20,20 @@ namespace s3re::game::framework {
 
 #pragma pack(push, 1)
 
+// DirectX::CGameNetSession::CPlayerIndex: an entry of the session's player
+// index, sorted by id. (Lobby::priv::CPlayerIndex is another class.)
+struct SessionPlayerIndex {
+    std::uint32_t id;  // +0x00 the DirectPlay id (the sort key)
+    CPlayer* player;   // +0x04 owned: deleted by DeletePlayer
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Construct(s3re::game::framework::CPlayer* player);
+    void DeletePlayer();
+    std::uint32_t Less(const s3re::game::framework::SessionPlayerIndex* other);
+    // </generated methods>
+};
+static_assert(sizeof(SessionPlayerIndex) == 8);
+
 // DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0).
 struct CGameNetSession {
     CDirectPlay play;                   // +0x00
@@ -75,3 +89,4 @@ static_assert(offsetof(CGameNetSession, found) == 0xf4);
 
 }  // namespace s3re::game::framework
 #include "game/framework/game_net_session_methods.h"
+#include "game/framework/session_player_index_methods.h"

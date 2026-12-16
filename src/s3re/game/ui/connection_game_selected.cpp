@@ -43,6 +43,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -53,8 +54,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -77,8 +76,6 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy(true)
 
 
 constexpr std::uint32_t kNoGame = 0xffffffffu;
@@ -104,11 +101,11 @@ void UnwindFrame(Frame& frame, int state) {
             case 1: msvc6::String_Tidy(&frame.first, nullptr, 1); state = 0; break;
             case 2: msvc6::String_Tidy(&frame.second, nullptr, 1); state = 1; break;
             case 3:
-                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.message);
+                static_cast<msvc6::String*>(&frame.message)->Destroy();
                 state = -1;
                 break;
             case 4:
-                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.message);
+                frame.message.TidyFree();
                 state = -1;
                 break;
             case 5:
@@ -116,15 +113,15 @@ void UnwindFrame(Frame& frame, int state) {
                 state = -1;
                 break;
             case 6:
-                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.second);
+                frame.second.TidyFree();
                 state = 5;
                 break;
             case 7:
-                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.first);
+                frame.first.TidyFree();
                 state = 6;
                 break;
             case 8:
-                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.temp);
+                frame.temp.TidyFree();
                 state = 7;
                 break;
             case 9:
@@ -134,7 +131,7 @@ void UnwindFrame(Frame& frame, int state) {
                 state = 5;
                 break;
             default:
-                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.second);
+                frame.second.TidyFree();
                 state = 5;
                 break;
         }
@@ -150,21 +147,20 @@ void ReleaseInline(const String& s) {
     if (count != 0 && count != 0xff) {
         --count;
     } else {
-        CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
+        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
     }
 }
 
 void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state, std::uint8_t allocator) {
-    const std::uint32_t text =
+    const char* const text =
         self->graphics->TextAddress(kTextBusy, kAnyVariant);
     frame.message.allocator = allocator;
     msvc6::String_Tidy(&frame.message, nullptr, 0);
     state = 0;
-    if (text != 0) {
-        const char* chars = reinterpret_cast<const char*>(text);
+    if (text != nullptr) {
         frame.first.allocator = allocator;
         msvc6::String_Tidy(&frame.first, nullptr, 0);
-        msvc6::String_AssignChars(&frame.first, nullptr, chars, msvc6::detail::Length(chars));
+        msvc6::String_AssignChars(&frame.first, nullptr, text, msvc6::detail::Length(text));
         state = 1;
         frame.second.allocator = allocator;
         msvc6::String_Tidy(&frame.second, nullptr, 0);

@@ -60,6 +60,8 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/ui/screen_dialogs_layout.h"
+#include "msvc6/game_heap.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -96,12 +98,8 @@ namespace s3re::game {
 // framework/game_config_lobby.cpp
 // graphics/graphics_helpers.cpp
 // ui/main_menu_construct.cpp
-s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
-                                              menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_video.cpp
-std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/menu_thread_screens.cpp
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
@@ -117,11 +115,9 @@ constexpr std::uintptr_t kShutdown = 0x00416760;           // Dialog::Shutdown
 constexpr std::uintptr_t kConcat = 0x004077f0;             // std::string::string_concat_string (fastcall)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;        // __RTDynamicCast (cdecl)
 constexpr std::uintptr_t kPlayVideo = 0x004988d0;          // Menus::priv::CDrawer::PlayVideo
-constexpr std::uintptr_t kSprintf = 0x0061f27e;            // the CRT's sprintf
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
-
 
 constexpr std::size_t kLogonDialogBytes = 0x5b4;
 constexpr std::size_t kMainMenuBytes = 0x98c;
@@ -204,7 +200,7 @@ void UnwindFrame(Frame& frame, int state) {
     while (state >= 0) {
         const FrameUnwind& entry = kUnwindMap[state];
         if (entry.slot == nullptr) {
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), frame.allocation);
+            msvc6::GameOperatorDelete(frame.allocation);
         } else {
             CallThis(entry.destroy, &(frame.*entry.slot));
         }
@@ -251,11 +247,11 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     const auto* directory = reinterpret_cast<const String*>(
         g_config.get().GetCDVideoDirectory(strings.directory, which));
     state = strings.first;
-    const String* file = S3RE_CALL(kConcat, msvc6::String_ConcatString)(strings.file, directory, &frame.video);
+    const String* file = msvc6::Join(strings.file, directory, &frame.video);
     state = strings.first + 1;
     const std::uint32_t drawer = CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
                                            type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = CallThis(S3RE_CALL(kPlayVideo, MenuDrawer_PlayVideo), drawer, file);
+    const std::uint32_t code = reinterpret_cast<menus::CDrawer*>(drawer)->PlayVideo(file);
     state = strings.first + 2;
     EraseAndFree(strings.file);
     state = strings.first + 3;
@@ -266,9 +262,9 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     }
     // 0x496503: the error message.
     self->OnVideoFinished();
-    const std::uint32_t errorText =
+    const char* const errorText =
         self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
-    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
+    msvc6::Sprintf(frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
     const int message = strings.first + 4;
     text->allocator = 0;
     msvc6::String_Tidy(text, nullptr, 0);
@@ -284,7 +280,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     msvc6::String_Tidy(copy, nullptr, 1);
     msvc6::String_Tidy(built, nullptr, 1);
     state = message + 3;
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self, text, 1);
+    self->ShowMessageBox(text, 1);
     state = message + 4;
     EraseAndFree(text);
 }
@@ -392,7 +388,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
                                           ->GetLobbyLogin(&frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
-            frame.allocation = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kLogonDialogBytes);
+            frame.allocation = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes)));
             state = 3;
             CLogonDialog* dialog = nullptr;
             if (frame.allocation != 0) {
@@ -410,13 +406,12 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
                 self->unk144 = kNoMission;
-                frame.allocation = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kMainMenuBytes);
+                frame.allocation = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMainMenuBytes)));
                 state = 4;
                 CMainMenu* menu = nullptr;
                 if (frame.allocation != 0) {
                     menu = reinterpret_cast<CMainMenu*>(static_cast<std::uintptr_t>(
-                        CallThis(S3RE_CALL(kMainMenuConstruct, CMainMenu_Construct), frame.allocation,
-                                 self->graphics, self, 1)));
+                        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<CMainMenu*>(frame.allocation)->Construct(self->graphics, self, 1)))));
                 }
                 state = 2;
                 self->SetActualScreen(kStateMainMenu, menu);

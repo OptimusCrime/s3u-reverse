@@ -73,23 +73,22 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos,
+void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos,
+void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                      gfx::ClipRect clip, std::uint32_t brightness);
 // framework/directx_draw.cpp
 // framework/framework_constant_slots.cpp
 void CMessageQueue_vf02();
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id,
+s3re::game::gfx::SequenceFrame* __fastcall CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, void*, s3re::game::gfx::SequenceFrame* out, std::uint32_t id,
                                                         std::uint32_t frame);
-std::uint32_t __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);
+s3re::game::gfx::GfxDword* __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);
 // graphics/graphics_helpers.cpp
-void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);
-void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
+s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
@@ -98,7 +97,6 @@ std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 namespace {
 
 using gfx::Point16;
-constexpr std::uintptr_t kPoint16 = 0x005fdab0;          // Point16::Point16 (ours)
 constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBodyImage = S3RE_CODE(0x005fd9a0, SequenceFrame_BodyImage);        // SequenceFrame::BodyImage (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawGuiImage = S3RE_CODE(0x005f64c0, GfxDword_DrawGuiImage);     // GfxDword::DrawGuiImage (ours)
@@ -132,9 +130,6 @@ struct AnimationTable {
 };
 #pragma pack(pop)
 
-struct ClipRect {  // passed by value to DrawGuiImage
-    RECT rect;
-};
 
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -144,8 +139,6 @@ using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Thiscall5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d, std::uint32_t e);
-using DrawGuiImageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, SurfaceDesc* desc, Point16 point,
-                                                  ClipRect clip, std::uint32_t alpha);
 
 // One Draw call's state: what the drawing inside the try block needs.
 struct DrawState {
@@ -154,8 +147,7 @@ struct DrawState {
     const RECT* clip;
     SurfaceDesc desc;
     Point16 point;
-    std::uint32_t scratch[2];  // the callees' out locals
-    std::uint32_t sprite;      // the GfxDword local DrawSprite runs on
+    gfx::GfxDword sprite;      // the local DrawSprite runs on
     bool nothingDrawn;
 };
 
@@ -163,7 +155,7 @@ void BeginDraw(DrawState& state, ui::CScreenElement* element) {
     const RECT* rect = element->Rect();
     const auto top = static_cast<std::uint16_t>(rect->top);
     rect = element->Rect();
-    S3RE_CALL(kPoint16, Point16_Construct)(&state.point, nullptr, static_cast<std::uint16_t>(rect->left), top);
+    static_cast<gfx::Point16*>(&state.point)->Construct(static_cast<std::uint16_t>(rect->left), top);
 }
 
 void LockSurface(DrawState& state) {
@@ -192,21 +184,20 @@ void GuardedBody(DrawState& state, BodyFn body) {
 
 gfx::CGraphicsData& GraphicsData() {
     using Fn = gfx::CGraphicsData*(__stdcall*)();
-    return *S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Fn)();
+    return *S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
 }
 
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
-    const std::uint32_t tableAddress =
-        GraphicsData().AnimationPointer(AddressOf(&state.scratch[0]), file);
-    const std::uint32_t table = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(tableAddress));
+    gfx::GfxDword slot{};
+    const std::uint32_t table =
+        GraphicsData().AnimationPointer(&slot, file)->image;
     const auto* animation = reinterpret_cast<const AnimationTable*>(static_cast<std::uintptr_t>(table));
     const std::uint32_t offset =
         frame >= 0 && frame < animation->frame_count ? animation->offsets[frame] : animation->offsets[0];
-    state.sprite = offset + table;
-    S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Thiscall5)(AddressOf(&state.sprite), nullptr, AddressOf(&state.desc),
-                                             AddressOf(&state.point), AddressOf(state.clip), kOpaque, kSpriteScale);
+    state.sprite.image = offset + table;
+    state.sprite.DrawSprite(&state.desc, &state.point, reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque, kSpriteScale);
 }
 
 std::uint32_t EndStatic(DrawState& state, std::uint32_t b) {
@@ -240,9 +231,10 @@ void StaticImageBody(DrawState& state) {
         state.nothingDrawn = true;
         return;
     }
-    const std::uint32_t gfx = GraphicsData().GuiImagePointer(AddressOf(&state.scratch[0]), static_cast<std::uint32_t>(image));
-    ClipRect clip{*state.clip};
-    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, &state.desc, state.point, clip, kOpaque);
+    gfx::GfxDword slot{};
+    gfx::GfxDword* const picture =
+        GraphicsData().GuiImagePointer(&slot, static_cast<std::uint32_t>(image));
+    picture->DrawGuiImage(&state.desc, state.point, *reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque);
 }
 
 void StaticFrameBody(DrawState& state) {
@@ -272,12 +264,12 @@ void AnimatedButtonBody(DrawState& state) {
         state.nothingDrawn = true;
         return;
     }
-    const std::uint32_t sequenceFrame =
-        GraphicsData().GetSequenceFrame(AddressOf(&state.scratch[1]), sequence, frame);
-    const std::uint32_t body = S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(reinterpret_cast<s3re::game::gfx::SequenceFrame*>(sequenceFrame),
-                                                                              nullptr, AddressOf(&state.scratch[0]));
-    S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Thiscall5)(body, nullptr, AddressOf(&state.desc), AddressOf(&state.point),
-                                             AddressOf(state.clip), kOpaque, kSpriteScale);
+    gfx::SequenceFrame slot;
+    gfx::GfxDword image{};
+    GraphicsData()
+        .GetSequenceFrame(&slot, sequence, frame)
+        ->BodyImage(&image)
+        ->DrawSprite(&state.desc, &state.point, reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque, kSpriteScale);
 }
 
 bool PressedOrChecked(CButton& button) {
@@ -334,8 +326,9 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenEl
     DrawState state{reinterpret_cast<void*>(self), surface, clip};
     BeginDraw(state, self);
     state.nothingDrawn = false;
-    S3RE_CALL(kGfxConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&state.scratch[0]), nullptr, 0);
-    S3RE_CALL(kGfxConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&state.scratch[1]), nullptr, 0);
+    gfx::GfxDword unused[2];  // two locals of the original, never drawn
+    unused[0].Construct(0);
+    unused[1].Construct(0);
     LockSurface(state);
     GuardedBody(state, &ColorIndexedFrameBody);
     return EndStatic(state, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
@@ -487,16 +480,16 @@ std::uint32_t __fastcall SpriteStub(std::uint32_t self, void*, const SurfaceDesc
 }
 
 std::uint32_t __fastcall GuiImageStub(std::uint32_t self, void*, const SurfaceDesc* desc, Point16 point,
-                                      ClipRect clip, std::uint32_t alpha) {
+                                      gfx::ClipRect clip, std::uint32_t alpha) {
     std::uint32_t pointValue;
     std::memcpy(&pointValue, &point, 4);
     const std::uint32_t values[8] = {desc->size,
                                      reinterpret_cast<std::uint32_t>(desc->surface),
                                      pointValue,
-                                     static_cast<std::uint32_t>(clip.rect.left),
-                                     static_cast<std::uint32_t>(clip.rect.top),
-                                     static_cast<std::uint32_t>(clip.rect.right),
-                                     static_cast<std::uint32_t>(clip.rect.bottom),
+                                     static_cast<std::uint32_t>(clip.left),
+                                     static_cast<std::uint32_t>(clip.top),
+                                     static_cast<std::uint32_t>(clip.right),
+                                     static_cast<std::uint32_t>(clip.bottom),
                                      alpha};
     return kit::Record(kGuiImageId, self, values, 8, false);
 }

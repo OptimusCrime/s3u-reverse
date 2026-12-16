@@ -49,9 +49,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kConcatTextLeft = 0x00408e50;  // string = text + string (ours)
-constexpr std::uintptr_t kConcatChars = 0x00401c70;     // string = string + text (ours)
-
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Erase(String* s) { s->Erase(0, msvc6::detail::Npos()); }
@@ -99,10 +96,9 @@ void __stdcall Menus_PlayBriefingAudio(const String* file) {
     Empty(&play, allocator);
     {
         String withFile;
-        S3RE_CALL(kConcatTextLeft, msvc6::String_ConcatCharsLeft)(&withFile, texts::kMciOpen.c_str(), file);
+        msvc6::Join(&withFile, texts::kMciOpen.c_str(), file);
         String withAlias;
-        TakeOver(&open, S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&withAlias, &withFile,
-                                                                           texts::kMciAliasBriefing.c_str()));
+        TakeOver(&open, msvc6::Join(&withAlias, &withFile, texts::kMciAliasBriefing.c_str()));
         Erase(&withAlias);
         Tidy(&withAlias, true);
         Erase(&withFile);

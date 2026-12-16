@@ -25,6 +25,7 @@
 // the low byte of the result pointer: the compiler reads the allocator
 // argument from the stack slot of `result`.
 
+#include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -42,7 +43,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_CObject_Destroy(void* self, void*);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
 void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
@@ -53,7 +53,6 @@ namespace {
 using framework::CException;
 using msvc6::String;
 
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;  // Win32::CObject::~CObject
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assign(that, 0, -1)
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -69,12 +68,12 @@ using OverflowDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CExc
 using OverflowDescribeFn = String*(__fastcall*)(s3re::game::framework::CException* self, void* edx, String* result);
 
 void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
-std::uint32_t __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* edx);
 String* __fastcall CEventQueueOverflow_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 
 S3RE_HOOK(0x00430410, CEventQueueOverflow_Construct, OverflowConstructFn, Original_CEventQueueOverflow_Construct,
           CEventQueueOverflow_Construct);
-S3RE_HOOK(0x00430460, CEventQueueOverflow_Destroy, OverflowDestroyFn, Original_CEventQueueOverflow_Destroy,
+S3RE_HOOK(0x00430460, CEventQueueOverflow_Destroy, decltype(&CEventQueueOverflow_Destroy), Original_CEventQueueOverflow_Destroy,
           CEventQueueOverflow_Destroy);
 S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original_CEventQueueOverflow_Describe,
           CEventQueueOverflow_Describe);
@@ -92,9 +91,9 @@ void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException
 }
 
 // Purpose: Destructor of the queue-overflow exception (frees its message).
-std::uint32_t __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
+void __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
     framework::EraseAndFree(&self->message);
-    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
+    reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
@@ -255,7 +254,7 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
     const MessageSpec spec = RandomMessage(rng);
     const std::uint32_t mostDerived = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? 1 : rng.Next32());
     const std::uint32_t resultOffset = rng.Below(9);
-    const Functions originals{Original_CEventQueueOverflow_Construct, Original_CEventQueueOverflow_Destroy,
+    const Functions originals{Original_CEventQueueOverflow_Construct, test::AnyFunction(Original_CEventQueueOverflow_Destroy),
                               Original_CEventQueueOverflow_Describe};
     const Run a = RunOnce(originals, op, initial, spec, mostDerived, resultOffset);
     const Run b = RunOnce(ours, op, initial, spec, mostDerived, resultOffset);
@@ -294,19 +293,19 @@ void* __fastcall WrongConstruct(s3re::game::framework::CException* self, void* e
 }  // namespace
 
 S3RE_TEST(EventQueueOverflow_MatchOriginal) {
-    Compare(ctx, {&CEventQueueOverflow_Construct, &CEventQueueOverflow_Destroy, &CEventQueueOverflow_Describe},
+    Compare(ctx, {&CEventQueueOverflow_Construct, test::AnyFunction(&CEventQueueOverflow_Destroy), &CEventQueueOverflow_Describe},
             6000);
 }
 
 S3RE_TEST(EventQueueOverflow_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        Compare(probe, {&CEventQueueOverflow_Construct, &CEventQueueOverflow_Destroy, &WrongOverflowDescribe}, 600);
+        Compare(probe, {&CEventQueueOverflow_Construct, test::AnyFunction(&CEventQueueOverflow_Destroy), &WrongOverflowDescribe}, 600);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {
         test::Context probe(ctx.name(), 2, /*quiet=*/true);
-        Compare(probe, {&WrongConstruct, &CEventQueueOverflow_Destroy, &CEventQueueOverflow_Describe}, 600);
+        Compare(probe, {&WrongConstruct, test::AnyFunction(&CEventQueueOverflow_Destroy), &CEventQueueOverflow_Describe}, 600);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }

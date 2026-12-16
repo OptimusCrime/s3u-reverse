@@ -46,7 +46,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -54,7 +53,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace callee {
-constexpr std::uint32_t kCompareText = 0x0040a0e0;      // std::string::compare(const char*)
 S3RE_CODE_CONSTANT std::uint32_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);     // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // LobbyClient::CGroup::~CGroup
 constexpr std::uint32_t kSwitchGroup = 0x00452120;      // CLobbyManager::SwitchGroup
@@ -138,8 +136,7 @@ void __fastcall CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/
     title.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&title, nullptr, 0);
     Dword flags = kFlagsOpen;
-    const bool hasPassword = S3RE_CALL(callee::kCompareText, msvc6::String_CompareText)(
-                                 reinterpret_cast<const msvc6::String*>(password), nullptr, texts::kEmpty.c_str()) != 0;
+    const bool hasPassword = password->CompareText(texts::kEmpty.c_str()) != 0;
     if (hasPassword) {
         PreparePasswordGame(self, description, &title);
         flags = kFlagsPassword;

@@ -90,7 +90,7 @@ namespace s3re::game {
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/net_small.cpp
-std::uint32_t __fastcall Menu_FtpCloseHandle(std::uintptr_t self, void*);
+std::uint32_t __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*);
 // ui/controls.cpp
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
@@ -286,7 +286,7 @@ void CloseTransfer(CLobbyDialog* dialog) {
     if (dialog->download == nullptr) {
         return;
     }
-    Call0(S3RE_CALL(kFtpCloseHandle, Menu_FtpCloseHandle), reinterpret_cast<std::uintptr_t>(dialog->download));
+    dialog->download->CloseConnection();
     dialog->download->Stop(kStopTimeout, 1);
     if (dialog->download != nullptr) {
         dialog->download->Delete();

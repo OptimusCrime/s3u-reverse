@@ -37,7 +37,7 @@ struct CButton : ui::CControl {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Click();
     s3re::game::CButton* Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
     std::uint32_t KillFocus();

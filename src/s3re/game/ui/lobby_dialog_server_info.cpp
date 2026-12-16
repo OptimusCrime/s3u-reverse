@@ -57,7 +57,7 @@ void __cdecl Hooked_DebugLog(const char*, ...);
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);  // framework/string_members.cpp
 // framework/win32_thread_members.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
+std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*, const void* other);  // net/lobby_socket_address.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
@@ -77,7 +77,7 @@ void __cdecl Crt_sprintf();
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string_search.cpp
-std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
+std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -185,14 +185,13 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
     }
     void* memory = S3RE_CALL(si::kOperatorNew, msvc6::Crt_OperatorNew)(si::kThreadBytes);
     self->download = memory != nullptr
-                         ? S3RE_CALL(si::kFtpThread, CFTPThread_ConstructFile)(static_cast<menus::CFTPThread*>(memory),
-                                                                               nullptr, &a.banner.name, 0, 1, 1)
+                         ? static_cast<menus::CFTPThread*>(memory)->ConstructFile(&a.banner.name, 0, 1, 1)
                          : nullptr;
     if (self->download == nullptr) {
         S3RE_CALL(si::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
     }
-    S3RE_CALL(si::kStartThread, Win32_CMessagedThread_Start)(self->download, nullptr, framework::AppThread());
+    reinterpret_cast<framework::CMessagedThread*>(self->download)->Start(framework::AppThread());
     S3RE_CALL(si::kAssignBanner, AssignTwoDwordsAndString_4499e0)(&shown, nullptr, &a.banner);
 }
 

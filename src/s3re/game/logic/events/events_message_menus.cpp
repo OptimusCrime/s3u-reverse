@@ -25,19 +25,23 @@
 //     pages 3, 4, 5: no buttons.
 // None of these buttons sets a tooltip on the hover event.
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
+#include "msvc6/format.h"
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -91,15 +95,7 @@ constexpr std::uint32_t kSignal = 1;
 constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
-S3RE_CODE_CONSTANT std::uintptr_t kOption2a = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings +0x2a (NewGame arg 2) -> AL
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
-S3RE_CODE_CONSTANT std::uintptr_t kStringFromCstr = S3RE_CODE(0x00401a10, String_FromChars);      // (text, n) ret 8
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // ~string()
 S3RE_CODE_CONSTANT std::uintptr_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);         // string() (allocator byte from this)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);  // (src, pos, n) ret 0xc
-constexpr std::uintptr_t kStringConcatCstr = 0x00401c70;    // fastcall (ECX this, EDX left, right text) ret 4
-constexpr std::uintptr_t kStringConcatString = 0x004077f0;  // fastcall (ECX this, EDX left, right string) ret 4
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssignText = S3RE_CODE(0x00413d70, String_AssignTextOrEmpty);    // (text, or "" when null) ret 4
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;        // (ECX = out wstring, EDX = string)
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
@@ -113,15 +109,14 @@ String* SlotCaption(CLogicThread* thread, std::int32_t slot, std::int32_t line) 
 // 0x52e45a / 0x52e55f: a game text as a message line.
 void ShowTextMessage(Run& run, std::uint32_t textId) {
     char* buffer = run.frame->text;
-    const std::uint32_t format = CallOn<callee::kTextAddress>(g_gfxData.get(), textId, kAnyTextVariant);
-    using SprintfFn = int(__cdecl*)(char*, std::uint32_t);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, format);
+    const char* format = g_gfxData.get()->TextAddress(textId, kAnyTextVariant);
+    msvc6::Sprintf(buffer, format);
     String text;
-    CallOn<kStringFromCstr>(&text, U(buffer), kWholeString);
+    text.FromChars(buffer, kWholeString);
     WString wide;
     S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
     ShowWideMessage(run, wide);
-    CallOn<kStringDestroy>(&text);
+    text.Destroy();
 }
 
 // 0x52e2ac..0x52e433: single player: the captions of the eight save slots
@@ -137,24 +132,23 @@ void ReadSaveSlotCaptions(Run& run) {
         CallOn<kStringEmpty>(&third);
         CallOn<kStringEmpty>(&label);
         const auto valid = static_cast<std::uint8_t>(
-            CallThread<callee::kReadSaveSlotInfo>(thread, slot + 1, 0, U(&label), U(&second), U(&third)));
+            thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {
-            CallOn<kStringAssignSubstr>(SlotCaption(thread, slot, 0), U(&label), 0, g_stringNpos.get());
+            SlotCaption(thread, slot, 0)->AssignSubstr(&label, 0, g_stringNpos.get());
             String withSeparator;  // [F+0x260]
-            const String* joined = S3RE_CALL(kStringConcatCstr, msvc6::String_ConcatChars)(
-                &withSeparator, &third, texts::kSaveSlotSeparator.c_str());
+            const String* joined = msvc6::Join(&withSeparator, &third, texts::kSaveSlotSeparator.c_str());
             String line;  // [F+0x2c0]
-            const String* full = S3RE_CALL(kStringConcatString, msvc6::String_ConcatString)(&line, joined, &second);
-            CallOn<kStringAssignSubstr>(SlotCaption(thread, slot, 1), U(full), 0, g_stringNpos.get());
-            CallOn<kStringDestroy>(&line);
-            CallOn<kStringDestroy>(&withSeparator);
+            const String* full = msvc6::Join(&line, joined, &second);
+            SlotCaption(thread, slot, 1)->AssignSubstr(full, 0, g_stringNpos.get());
+            line.Destroy();
+            withSeparator.Destroy();
         } else {
-            CallOn<kStringAssignText>(SlotCaption(thread, slot, 0), U(texts::kEmptySaveSlot.c_str()));
-            CallOn<kStringAssignText>(SlotCaption(thread, slot, 1), U(texts::kEmpty.c_str()));
+            SlotCaption(thread, slot, 0)->AssignTextOrEmpty(texts::kEmptySaveSlot.c_str());
+            SlotCaption(thread, slot, 1)->AssignTextOrEmpty(texts::kEmpty.c_str());
         }
-        CallOn<kStringDestroy>(&label);
-        CallOn<kStringDestroy>(&third);
-        CallOn<kStringDestroy>(&second);
+        label.Destroy();
+        third.Destroy();
+        second.Destroy();
     }
     run.world()->ui_special_menu = kPageSlots;
     RefreshUi(run);
@@ -168,7 +162,7 @@ void RequestMultiplayerSave(Run& run) {
         ShowTextMessage(run, kTextSaveRequestPending);
         return;
     }
-    if (static_cast<std::uint8_t>(CallOn<kOption2a>(&g_gameSettings)) != 0) {
+    if (static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(&g_gameSettings)->Option2A()) != 0) {
         ShowTextMessage(run, kTextSaveNotPossible);
         return;
     }
@@ -182,7 +176,7 @@ void RequestMultiplayerSave(Run& run) {
     command[2] = kSaveAllowedSize;
     command[4] = static_cast<std::uint8_t>(run.world()->local_player);
     PushCommand(run, kSaveAllowedDwords, kSignal);
-    CallThread<callee::kClearSelection>(thread);
+    thread->ClearSelection();
     run.world()->ui_special_menu = kPageSaveRequested;
     RefreshUi(run);
 }
@@ -232,7 +226,7 @@ void SlotsPage(Run& run) {
             if (!In(row, top, top + kSlotRowHeight) || !run.Acting()) {
                 continue;
             }
-            const auto saved = static_cast<std::uint8_t>(CallThread<callee::kSaveGameToSlot>(run.thread, 0, slot + 1));
+            const auto saved = static_cast<std::uint8_t>(run.thread->SaveGameToSlot(0, slot + 1));
             run.world()->ui_special_menu = saved == 1 ? kPageSaved : kPageSaveFailed;
             RefreshUi(run);
         }
@@ -248,7 +242,7 @@ void QuitConfirmPage(Run& run) {
     const std::int32_t column = run.column;
     const std::int32_t row = run.row;
     if (In(column, 3, 16) && In(row, 87, 91) && run.Acting()) {  // yes
-        CallThread<callee::kFinishGame>(run.thread);
+        run.thread->FinishGame();
         Feedback(run, kFeedbackQuit);
         run.world()->ui_special_menu = kPageMain;
         RefreshUi(run);
@@ -268,7 +262,7 @@ void MessageMenusClick(Run& run) {
         run.Acting()) {
         Feedback(run);
         CGameData* world = run.world();
-        Call<callee::kCenterCameraOnTile>(world, world->jump_return_x, world->jump_return_y);
+        world->CenterCameraOnTile(world->jump_return_x, world->jump_return_y);
         run.world()->ui_selection_mode = kMenuClosed;
         RefreshUi(run);
     }

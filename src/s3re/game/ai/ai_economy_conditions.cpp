@@ -114,6 +114,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -122,7 +123,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -1327,7 +1327,6 @@ S3RE_HOOK(0x00568890, T_ECONOMY_AGENT_ConsiderResidences, ConditionFn, Original_
 namespace {
 
 constexpr std::uintptr_t kCountSitesOfType = 0x0059db30;  // AI::CountSitesOfType (fastcall)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;           // the CRT's sprintf
 constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl)
 constexpr std::size_t kTextBytes = 256;                   // the original's stack buffer (0x100 bytes)
 
@@ -1409,8 +1408,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) 
     const std::uint32_t draw =
         static_cast<std::uint32_t>(g_aiWorld->Random() & 0xffff) % 100;
     char text[kTextBytes];
-    using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kAiResidentialRandom.c_str(), draw);
+    msvc6::Sprintf(text, texts::kAiResidentialRandom.c_str(), draw);
     S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
     const B type = ResidenceFor(agent->population, draw);
     Request(type, static_cast<std::uint16_t>(agent->last_priority));

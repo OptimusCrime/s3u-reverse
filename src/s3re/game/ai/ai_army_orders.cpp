@@ -105,6 +105,7 @@
 //              variables are not initialized by the original (only read
 //              after a search step wrote them; ours start at 0).
 
+#include "game/world.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -120,6 +121,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/format.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -130,7 +132,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
 void __fastcall Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
@@ -187,7 +188,6 @@ constexpr std::uint32_t kFarMask = 127;
 constexpr std::size_t kTextBytes = 256;               // the original's stack buffers
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kRandom = 0x004feb70;                // CGameData::Random (thiscall)
 constexpr std::uintptr_t kTileDistance = 0x004ff320;          // TileDistance (stdcall)
 constexpr std::uintptr_t kIsOnMap = 0x00572090;               // AI::IsOnMap (fastcall)
 constexpr std::uintptr_t kClampToMap = 0x00572050;            // AI::ClampToMap (fastcall)
@@ -202,12 +202,11 @@ constexpr std::uintptr_t kRandomPointFar = 0x005952d0;        // AI::RandomPoint
 constexpr std::uintptr_t kSendMoveSettler = 0x00590a30;       // AI::SendMoveSettler
 constexpr std::uintptr_t kSendPatrolSettler = 0x00590af0;     // AI::SendPatrolSettler
 constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;         // AI::SendMoveGroup
-constexpr std::uintptr_t kSprintf = 0x0061f27e;               // the CRT's sprintf
 constexpr std::uintptr_t kDebugLog = 0x00428720;              // DebugLog (cdecl)
 constexpr std::uintptr_t kGarrisonXran = 0x0058b520;          // std::bitset::_Xran of g_aiGarrisonedBuildings (throws)
 
 std::uint32_t Random() {
-    return S3RE_CALL_AS(kRandom, CGameData_Random, std::uint32_t(__fastcall*)(CGameData* world, void* edx))(g_aiMapWorld, nullptr);
+    return g_aiMapWorld->Random();
 }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
@@ -215,7 +214,7 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
 }
 
 bool IsOnMap(std::int32_t v) {
-    return S3RE_CALL_AS(kIsOnMap, AI_IsOnMap, bool(__fastcall*)(std::int32_t v))(v);
+    return S3RE_CALL(kIsOnMap, AI_IsOnMap)(v);
 }
 
 std::uint32_t ClampToMap(std::int32_t* x, std::int32_t* y) {
@@ -229,7 +228,7 @@ std::int32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint3
 // AI::ResetUnitGroup is stdcall; the original sets ECX to g_aiGroupOrders.
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
-    S3RE_CALL_AS(kResetUnitGroup, AI_ResetUnitGroup, Fn)(&g_aiGroupOrders.get(), nullptr, player, group);
+    S3RE_CALL(kResetUnitGroup, AI_ResetUnitGroup)(player, group);
 }
 
 using Sender4Fn = std::uint32_t(__fastcall*)(AiCommandSender* self, void* edx, std::uint32_t, std::uint32_t,
@@ -242,8 +241,7 @@ std::uint32_t Send(std::uintptr_t sender, std::uint32_t player, std::uint32_t wh
 
 template <typename... Args>
 void Format(char* text, const GameText& format, Args... args) {
-    using Fn = int(__cdecl*)(char* buffer, const char* format, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, Fn)(text, format.c_str(), args...);
+    msvc6::Sprintf(text, format.c_str(), args...);
 }
 
 // sprintf into a stack buffer and OutputDebugStringA, as the original logs.
@@ -590,8 +588,8 @@ std::uint32_t __fastcall AI_WeakestFrontierMilitaryBuilding(void* /*self*/, void
 std::uint32_t __fastcall AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
     using RegionFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
     const std::uint32_t region =
-        S3RE_CALL_AS(kStartPositionWalkRegion, AI_StartPositionWalkRegion, RegionFn)(&g_aiCensus.get(), nullptr, kAttacker);
-    const std::uint32_t target = S3RE_CALL_AS(kWeakestFrontier, AI_WeakestFrontierMilitaryBuilding, WeakestFrontierFn)(
+        S3RE_CALL(kStartPositionWalkRegion, AI_StartPositionWalkRegion)(kAttacker);
+    const std::uint32_t target = S3RE_CALL(kWeakestFrontier, AI_WeakestFrontierMilitaryBuilding)(
         &g_aiEnemySearch.get(), nullptr, kAttacker, kDefender, static_cast<std::int32_t>(region));
     if (target == 0) {
         return 0;

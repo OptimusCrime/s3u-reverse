@@ -48,6 +48,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -58,7 +59,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
 struct Msvc6File;
 std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);  // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
@@ -82,7 +82,6 @@ constexpr std::uintptr_t kDebugPrint2 = 0x0059e720;
 constexpr std::uintptr_t kDebugPrintFileLine = 0x0059e730;
 constexpr std::uintptr_t kDescribeException = 0x0059f200;  // empty (NoOp)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerFire = S3RE_CODE(0x0059f230, cmy_impuls_Timer_Fire);
-constexpr std::uintptr_t kSprintf = 0x0061f27e;  // the CRT's sprintf
 constexpr std::uintptr_t kFclose = 0x00621459;   // the CRT's fclose
 constexpr std::size_t kFileLineBuffer = 128;
 
@@ -158,7 +157,7 @@ void __fastcall Credits_DebugPrint2(const char* a, const char* b) {
 // Purpose: The credits code's debug output of a source file and line.
 void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line) {
     char text[kFileLineBuffer];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, ...))(
+    msvc6::Sprintf(
         text, texts::kFileLineFormat.c_str(), file, line);
     S3RE_CALL(kDebugPrintLine, Credits_DebugPrintLine)(text);
 }

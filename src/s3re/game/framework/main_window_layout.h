@@ -49,6 +49,23 @@ struct CSiedlerMainWindowFields {
     watcom::SkipNonTempBase cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors
     std::uint32_t cached_cursor_id;  // +0xc0 the dictionary's key buffer ...
     std::uint32_t cached_cursor;     // +0xc4 ... and its value
+
+    // <generated methods: python tools/class_methods.py gen>
+    void FlushMouseDelta();
+    std::uint32_t OnClose(std::uint32_t hwnd);
+    void OnMciNotify(std::uint32_t arg2, std::uint32_t flags, std::uint32_t arg4);
+    std::uint32_t OnMessage(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+    void OnMouseData(const std::uint32_t* data);
+    void OnNcLButtonDown(std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
+    void OnNcLButtonUp(std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+    void OnNcMouseMove(std::uint32_t hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+    void OnNcRButtonDown(std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
+    void OnNcRButtonUp(std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+    void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
+    std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
+    std::uint32_t WindowProc(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+    std::uint32_t IsRightButtonHeld() const;
+    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
@@ -84,3 +101,5 @@ static_assert(sizeof(InputMessage) == 0x14);
 static_assert(offsetof(InputMessage, x) == 0x08);
 
 }  // namespace s3re::game
+
+#include "game/framework/main_window_methods.h"

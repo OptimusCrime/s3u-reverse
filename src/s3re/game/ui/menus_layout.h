@@ -120,6 +120,19 @@ struct CDrawer {
     gfx::CGraphicsData* graphics;  // +0x98 (constructor argument 2; closed by ReleaseSurfaces)
     std::uint32_t unk9c;         // +0x9c constructor argument 3
     std::int32_t cursor;         // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct(std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t c);
+    std::uint32_t DrawAndFlip(s3re::game::ui::CScreenElement* element);
+    std::uint32_t InitSurfaces(std::uint32_t flag);
+    std::uint32_t PlayVideo(const s3re::msvc6::String* file);
+    std::uint32_t ReleaseSurfaces(std::uint32_t flag);
+    std::uint32_t RestoreSurfaces();
+    std::uint32_t SetCursor(std::int32_t cursor);
+    std::uint32_t SetDisplayMode();
+    void StopVideo();
+    std::uint32_t GetBackSurface() const;
+    // </generated methods>
 };
 static_assert(offsetof(CDrawer, window) == 0x0c);
 static_assert(offsetof(CDrawer, width) == 0x80);
@@ -130,3 +143,4 @@ static_assert(sizeof(CDrawer) == 0xa4);
 
 }  // namespace s3re::game::menus
 #include "game/ui/menu_draw_thread_methods.h"
+#include "game/ui/menu_drawer_methods.h"

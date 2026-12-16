@@ -68,6 +68,7 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -76,7 +77,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
@@ -91,8 +92,6 @@ std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::Vecto
 std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
                                                          std::int32_t index,
                                                          std::uint32_t value);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
@@ -196,13 +195,13 @@ PlayerIndex* EntryAt(const watcom::VectorBase* index, std::uint32_t at);
 // checked; an empty index first gets an entry).
 PlayerIndex* FindEntry(watcom::VectorBase* players, std::uint32_t key) {
     PlayerIndex probe;
-    S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
+    probe.Construct(key);
     std::int32_t at = 0;
     std::int32_t position = -1;
     if (players->length != 0 && FindIndex(players, &probe, 1, &at) != 0) {
         position = at;
     }
-    S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&probe, nullptr);
+    probe.Destroy();
     const std::uint32_t checked = watcom::CheckedIndex(
         players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });
     return EntryAt(players, checked);
@@ -283,10 +282,10 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::gam
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
     watcom::VectorBase* const index = &reinterpret_cast<LobbyProtocol*>(self)->players;
     PlayerIndex probe;
-    S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
+    probe.Construct(key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
     const bool found = index->length != 0 && FindIndex(index, &probe, 0, &at) != 0;
-    S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&probe, nullptr);
+    probe.Destroy();
     return found ? 1 : 0;
 }
 
@@ -314,10 +313,10 @@ PlayerIndex* AddOrFindEntry(void* self, std::uint32_t key) {
     watcom::VectorBase* const players = &static_cast<LobbyProtocol*>(self)->players;
     if ((reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->HasPlayer(key) & 0xFF) == 0) {
         PlayerIndex entry;
-        S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&entry, nullptr, key);
+        entry.Construct(key);
         S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
             reinterpret_cast<watcom::VectorBase*>(players), nullptr, players->length, Address(&entry));
-        S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&entry, nullptr);
+        entry.Destroy();
     }
     return FindEntry(players, key);
 }
@@ -385,10 +384,9 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/
     element.key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
     (reinterpret_cast<framework::CLMMessageBlock*>(element.block))
         ->Copy(value);
-    const std::uint32_t inserted =
-        S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(self, nullptr, Address(&element));
+    const std::uint32_t* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
     reinterpret_cast<framework::CLMMessageBlock*>(element.block)->Destroy();
-    return inserted != 0 ? 1 : 0;
+    return inserted != nullptr ? 1 : 0;
 }
 
 // Purpose: The current value of a message-block dictionary iterator (an

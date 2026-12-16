@@ -40,6 +40,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/call.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -49,10 +50,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels,
-                                                        std::uint32_t allocatorArg);  // ../watcom/skiplist_base.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void* /*edx*/);          // ../watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -123,8 +120,7 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t c
     self->char_bytes[0] = 0;
     self->mouse_surface = 0;
     self->cursor_hidden = 0;
-    CallThis(S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct),
-             reinterpret_cast<std::uintptr_t>(&self->cursor_cache), kCacheProbability, kCacheMaxLevel, 0u);
+    watcom::SkipListOf(&self->cursor_cache)->Construct(kCacheProbability, kCacheMaxLevel, 0u);
     self->cursor_cache.vtable = vtables::kWCValSkipListDict_IntHICON;
     self->vtable = vtables::kCSiedlerMainWindow;
     return self;
@@ -135,8 +131,7 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t c
 std::uint32_t __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
     const auto address = reinterpret_cast<std::uintptr_t>(self);
     self->cursor_cache.vtable = vtables::kWCSkipListBase_IntHICON;
-    CallThis(S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear),
-             reinterpret_cast<std::uintptr_t>(&self->cursor_cache));
+    watcom::SkipListOf(&self->cursor_cache)->Clear();
     self->cursor_cache.vtable = vtables::kWCExcept;
     return CallThis(S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor), address);
 }
@@ -156,7 +151,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_Create(Self* self, void*, const Stri
     create.hMenu = nullptr;
     create.lpCreateParams = nullptr;
     std::uint32_t eax =
-        CallThis(S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx), reinterpret_cast<std::uintptr_t>(self), &create);
+        S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, &create);
     const std::uint8_t demo = g_optionDemo.get();
     eax = (eax & 0xffffff00u) | demo;
     if (demo != 0) {
@@ -177,15 +172,14 @@ WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(Self* self, void*, WNDCL
                                         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result)));
         const std::uint32_t error = g_importGetLastError.get()();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
                 &location);
         });
     }
     WNDCLASSA windowClass;
     const auto* base =
-        reinterpret_cast<const WNDCLASSA*>(CallThis(S3RE_CALL(kBaseWindowClass, Win32_CWindow_GetWindowClass),
-                                                    reinterpret_cast<std::uintptr_t>(self), &windowClass));
+        reinterpret_cast<const WNDCLASSA*>(S3RE_CALL(kBaseWindowClass, Win32_CWindow_GetWindowClass)(self, nullptr, &windowClass));
     std::memcpy(&windowClass, base, sizeof(windowClass));
     windowClass.lpszClassName = texts::kWindowClassName.c_str();
     windowClass.style |= kStyleDoubleClicks;

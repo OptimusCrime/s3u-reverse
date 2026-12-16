@@ -15,6 +15,7 @@
 // The original never checks the group number, so code indexes the arrays
 // with any group (the same address arithmetic as the original).
 
+#include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
 #include "msvc6/string.h"
@@ -84,14 +85,6 @@ static_assert(offsetof(SequenceTable, sequences) == 0x08);
 // pointer to the Draw* functions and by value to the blitters).
 using ddraw::SurfaceDesc;
 
-// A clip rectangle (left/top inclusive, right/bottom exclusive).
-struct ClipRect {
-    std::int32_t left;
-    std::int32_t top;
-    std::int32_t right;
-    std::int32_t bottom;
-};
-
 // CGraphicsData (RTTI; base Win32::CObject), 0xc44 bytes.
 struct CGraphicsData {
     std::uint32_t vtable;                        // +0x000 0x65d3e4 (slot 0: scalar deleting destructor 0x5f6890)
@@ -113,27 +106,27 @@ struct CGraphicsData {
     std::uint32_t language;                      // +0xc40 the current language (TextAddress uses it for -1)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AnimationPointer(std::uint32_t out, std::uint32_t id);
+    s3re::game::gfx::GfxDword* AnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
     void Close();
-    std::uint32_t ColorIndexedAnimationPointer(std::uint32_t out, std::uint32_t id);
+    s3re::game::gfx::GfxDword* ColorIndexedAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
     s3re::game::gfx::CGraphicsData* Construct();
     void* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t DetachFromMedium(std::uint32_t otherwise);
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
     std::uint32_t GetPixelFormat(std::uint32_t out);
-    std::uint32_t GetSequenceFrame(std::uint32_t out, std::uint32_t id, std::uint32_t frame);
-    std::uint32_t GuiImagePointer(std::uint32_t out, std::uint32_t id);
-    std::uint32_t GuiImagePointerAt(std::uint32_t out, std::uint32_t id, std::uint32_t add);
-    std::uint32_t LandscapeTexturePointer(std::uint32_t out, std::uint32_t id);
+    s3re::game::gfx::SequenceFrame* GetSequenceFrame(s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
+    s3re::game::gfx::GfxDword* GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
+    s3re::game::gfx::GfxDword* GuiImagePointerAt(s3re::game::gfx::GfxDword* out, std::uint32_t id, std::uint32_t add);
+    s3re::game::gfx::GfxDword* LandscapeTexturePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
     std::uint32_t LanguageCount();
     void Open(const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
     std::uint32_t PalettePointer(std::uint32_t id, std::uint32_t brightness);
     std::uint32_t SequenceFrameCount(std::uint32_t id);
     std::uint32_t SetLanguage(std::uint32_t language);
     void SetShadowMethod(std::uint32_t method);
-    std::uint32_t ShadowAnimationPointer(std::uint32_t out, std::uint32_t id);
-    std::uint32_t TextAddress(std::uint32_t id, std::uint32_t variant);
+    s3re::game::gfx::GfxDword* ShadowAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
+    const char* TextAddress(std::uint32_t id, std::uint32_t variant);
     // </generated methods>
 };
 static_assert(offsetof(CGraphicsData, name) == 0x024);

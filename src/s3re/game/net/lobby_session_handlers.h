@@ -94,7 +94,7 @@ inline VectorBase* GroupsOf(LobbySession* session) {
 // The address of group `index` after the vector's index check (0x44d600).
 inline std::uint32_t GroupAt(LobbySession* session, std::uint32_t index) {
     VectorBase* const groups = GroupsOf(session);
-    const std::uint32_t at = Call(S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex), groups, index);
+    const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(groups, nullptr, index);
     return groups->data + at * kGroupBytes;
 }
 
@@ -121,7 +121,7 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
-    const std::uint32_t entryAddress = Call(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct), entry);
+    const std::uint32_t entryAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr)));
     c.Push(kEntryDestroy, entry);
     const std::uint32_t id = Call(readId, message);
     Call(S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull), group, id, 0, Address(&second),
@@ -141,13 +141,13 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     c.Pop();
     Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), entry + kEntryHostOffset);
     c.Retarget(kStringTidyFree);
-    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &second, 0, Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(&second, nullptr, 0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &second, 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&second, nullptr, 1);
     c.Retarget(kStringTidyFree);
-    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &first, 0, Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(&first, nullptr, 0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &first, 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&first, nullptr, 1);
     return index;
 }
 

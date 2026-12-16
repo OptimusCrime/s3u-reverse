@@ -44,6 +44,7 @@
 // ours: one framework::UndoOnUnwind per state, nested as the map chains
 // them (c5; the state numbers are in the comments).
 
+#include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -58,6 +59,7 @@
 #include "game/fileformats/map_file_test_support.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -85,13 +87,8 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
-std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self,
-                                                         void*);  // framework/console_command_line.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
                                                    std::uint32_t priority);      // framework/win32_synchronize.cpp
-void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*);  // framework/console_mission_cd.cpp
-void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*);  // framework/console_map_renaming.cpp
-void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void*);                    // framework/console_patch_runner.cpp
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // net/net_help_types.cpp
 std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
@@ -112,8 +109,6 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960; // Win32::ThrowOutOfMem
 constexpr std::uintptr_t kEventCreate = 0x0060c530;      // Win32::CEvent::Create(security, manual, state, name)
 constexpr std::uintptr_t kReadSettings = 0x0040d700;     // GameConfig::ReadSettings
 constexpr std::uintptr_t kMbsrchr = 0x0061f783;          // _mbsrchr (CRT)
-constexpr std::uintptr_t kConcat = 0x004077f0;           // string_concat_string (fastcall)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kParseThreadCommandLine = 0x00405e50;  // CConsoleThread::ParseCommandLine
 constexpr std::uintptr_t kParseConfigCommandLine = 0x00410da0;  // GameConfig::ParseCommandLine
 S3RE_CODE_CONSTANT std::uintptr_t kTime = S3RE_CODE(0x0061f6a7, HostCrt_Time);             // time (CRT)
@@ -123,7 +118,6 @@ constexpr std::uintptr_t kSetPriority = 0x0060e9d0;      // Win32::CThread::SetP
 constexpr std::uintptr_t kConsoleMember409270 = 0x00409270;
 constexpr std::uintptr_t kConsoleMember406420 = 0x00406420;
 constexpr std::uintptr_t kConsoleMember407c30 = 0x00407c30;
-constexpr std::uintptr_t kDetachFlag = 0x0049d8f0;       // GetMemberDword2C
 constexpr std::uintptr_t kDetachFromMedium = 0x0060edb0; // Win32::CApplication::DetachFromMedium
 constexpr std::uintptr_t kGameAppDrawOnStart = 0x005b5a30;  // DirectX::CGameAppDraw::OnStart
 
@@ -222,16 +216,14 @@ void AssignUnwinding(String* target, const char* text) {
 
 // 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(ConsoleThreadStart* thread) {
-    using ChecksumFn = std::uint64_t(__fastcall*)(const void*, void*);
     const std::uint64_t checksum =
-        S3RE_CALL_AS(kChecksumCode, Win32_CApplication_ChecksumCode, ChecksumFn)(thread, nullptr);
+        S3RE_CALL(kChecksumCode, Win32_CApplication_ChecksumCode)(thread, nullptr);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    CallThis(S3RE_CALL(kMutexCreate, Win32_CMutex_Create), thread->mutex, 0u, 1u,
-             msvc6::detail::CStr(&g_appMutexName.get()));
+    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(thread->mutex, nullptr, 0u, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
 
     void* block = reinterpret_cast<void*>(
-        static_cast<std::uintptr_t>(CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kEventBytes)));
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes)))));
     void* event = nullptr;
     if (block != nullptr) {
         // State 0: the block freed if the constructor throws.
@@ -240,12 +232,12 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
                 event = reinterpret_cast<void*>(
                     reinterpret_cast<framework::CEvent*>(block)->Construct());
             },
-            [&] { CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), block); });
+            [&] { msvc6::GameOperatorDelete(block); });
     }
     g_mouseTypeChanged = event;
     if (event == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpMouseTypeChanged.c_str(),
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMouseTypeChanged.c_str(),
                                                                          texts::kConsoleInitFile.c_str(), kEventLine);
     }
     reinterpret_cast<framework::CEvent*>(g_mouseTypeChanged.get())->Create(0u, 0u, 0u, 0u);
@@ -283,7 +275,7 @@ void SetGameFolder() {
 
 // 6. (0x40b623..0x40b705)
 void ParseCommandLines(ConsoleThreadStart* thread) {
-    CallThis(S3RE_CALL(kParseThreadCommandLine, CConsoleThread_ParseCommandLine), thread);
+    reinterpret_cast<ConsoleThreadFields*>(thread)->ParseCommandLine();
     const char* commandLine = thread->commandLine;
     String line;
     MakeEmpty(&line);
@@ -325,7 +317,7 @@ void BuildTestRunText() {
                         [&] { TidyFreeOnUnwind(&prefix); });
                     framework::UndoOnUnwind(  // state 21
                         [&] {
-                            S3RE_CALL(kConcat, msvc6::String_ConcatString)(&message, &prefix, &day);
+                            msvc6::Join(&message, &prefix, &day);
                             EraseAndFreeUnwinding(&message);  // state 22
                         },
                         [&] { DestroyOnUnwind(&prefix); });
@@ -367,16 +359,16 @@ std::uint32_t __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
 
     const auto* vbaseHolder = reinterpret_cast<const std::uint8_t*>(&thread->vbtable);
     CallThis(S3RE_CALL(kSetPriority, Win32_CThread_SetPriority), vbaseHolder + thread->vbtable[1], kThreadPriority);
-    CallThis(S3RE_CALL(kConsoleMember409270, CConsoleThread_InstallMissionCDGraphics), thread);
-    CallThis(S3RE_CALL(kConsoleMember406420, CConsoleThread_RenameOldMultiplayerMaps), thread);
-    CallThis(S3RE_CALL(kConsoleMember407c30, CConsoleThread_RunPatches), thread);
+    reinterpret_cast<ConsoleThreadFields*>(thread)->InstallMissionCDGraphics();
+    reinterpret_cast<ConsoleThreadFields*>(thread)->RenameOldMultiplayerMaps();
+    reinterpret_cast<ConsoleThreadFields*>(thread)->RunPatches();
 
-    if (CallThis(S3RE_CALL(kDetachFlag, GetMemberDword2C), &g_config.get()) != kDetachNever) {
-        const std::uint32_t flag = CallThis(S3RE_CALL(kDetachFlag, GetMemberDword2C), &g_config.get());
+    if (g_config.get().GetDetachFlags() != kDetachNever) {
+        const std::uint32_t flag = g_config.get().GetDetachFlags();
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
-        CallThis(S3RE_CALL(kDetachFromMedium, Win32_CApplication_DetachFromMedium), thread, all);
+        S3RE_CALL(kDetachFromMedium, Win32_CApplication_DetachFromMedium)(thread, nullptr, all);
     }
-    return CallThis(S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart), thread->appDraw);
+    return S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart)(thread->appDraw, nullptr);
 }
 
 using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);
@@ -424,7 +416,7 @@ Case g_case;
 void ThrowTestException() {
     static std::uint32_t value = 0x7e57;
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
+    msvc6::ThrowObject(&value, throw_info::kInt);
 }
 
 std::uint32_t Hash(const char* text) {

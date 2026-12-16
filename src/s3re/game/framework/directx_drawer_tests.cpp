@@ -49,10 +49,7 @@ constexpr std::size_t kPalettes = 0x380;  // CPalettes, 8 bytes apart
 constexpr std::size_t kPaletteCount = 6;
 constexpr std::size_t kPoolLinks = 32;
 
-struct Link {
-    Link* next;
-    void* element;
-};
+using Link = watcom::SLink;
 
 Link g_pools[2][kPoolLinks];
 std::size_t g_poolNext = 0;

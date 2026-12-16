@@ -31,7 +31,7 @@ namespace s3re::game {
 using framework::PtrSList;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
 
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void* self, void* edx,
                                                                             std::uint32_t queue,
@@ -93,7 +93,7 @@ void BuildBag(test::Rng& rng, TestBag* t, std::uint32_t n) {
         rng.Fill(&t->waitables[i], sizeof(Waitable));
         t->links[i].next = 0;
         t->links[i].element = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->waitables[i]));
-        S3RE_CALL(kListInsert, WCIsvList_Insert)(&t->bag.list, nullptr,
+        S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<s3re::watcom::IsvSList*>(&t->bag.list), nullptr,
                                                  static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->links[i])));
     }
 }

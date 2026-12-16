@@ -39,6 +39,7 @@
 #include "test/difftest.h"
 #include "test/fake_dsound.h"
 #include "test/fake_win32.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -55,8 +56,6 @@ struct VectorBase;
 VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);    // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -138,8 +137,6 @@ Functions Ours() {
 constexpr std::uintptr_t kStringVectorConstruct = 0x005fda00;
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;
 constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;
-constexpr std::uintptr_t kDictFind = 0x0060bab0;
-constexpr std::uintptr_t kDictInsert = 0x0060bbe0;
 constexpr std::uintptr_t kPrimaryConstruct = 0x005c2180;
 constexpr std::uintptr_t kEffectDestroy = 0x005c2b00;
 constexpr std::uintptr_t kEffectRestore = 0x005c2d20;
@@ -312,11 +309,7 @@ using DictFindFn = std::uint32_t(__fastcall*)(void* dict, void* edx, const std::
 // dict[key] = value, as GetEffect's inlined operator[] does it.
 void DictSet(fileformats::SkipListDict* dict, std::uint32_t key, std::uint32_t value) {
     dict->key_slot = key;
-    std::uint32_t node = S3RE_CALL_AS(kDictFind, watcom::WCSkipNonTempBase_BaseFind, DictFindFn)(dict, nullptr, &dict->key_slot);
-    if (node == 0) {
-        node = S3RE_CALL_AS(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert, DictFindFn)(dict, nullptr, &dict->key_slot);
-    }
-    *reinterpret_cast<std::uint32_t*>(node - 4) = value;
+    watcom::SkipListOf(dict)->FindOrInsert(&dict->key_slot)[-1] = value;
 }
 
 void ApplyState(CSoundData* s, const State& st) {

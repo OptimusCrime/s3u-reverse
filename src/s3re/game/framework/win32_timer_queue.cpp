@@ -26,6 +26,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_timer.h"
+#include "game/framework/thread_layout.h"
 
 #include <windows.h>
 
@@ -37,8 +38,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
-                                                            std::uint32_t* quitCode);  // framework/win32_timer.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
                                             std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
@@ -70,8 +69,7 @@ std::uint32_t AddressOf(const void* p) {
 // comes; returns its exit code.
 std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*) {
     std::uint32_t result = AddressOf(self);
-    while (CallThis(S3RE_CALL(kProcessMessage, Win32_CMessageQueue_ProcessMessage), AddressOf(self),
-                    AddressOf(&result)) != kQuit) {
+    while (self->ProcessMessage(&result) != kQuit) {
     }
     return result;
 }
@@ -83,8 +81,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
     for (;;) {
         MSG message;
         if (g_importPeekMessageA.get()(&message, nullptr, 0, 0, PM_NOREMOVE) != 0) {
-            if (CallThis(S3RE_CALL(kProcessMessage, Win32_CMessageQueue_ProcessMessage), AddressOf(self),
-                         AddressOf(&result)) == kQuit) {
+            if (self->ProcessMessage(&result) == kQuit) {
                 return result;
             }
         } else {
@@ -105,7 +102,7 @@ std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint
         return handlePart->Set(handle, 1);
     }
     self->event->Create(a, b, 0, reinterpret_cast<const char*>(c));
-    const std::uint32_t handle = CallThis(S3RE_CALL(kGetMember4, Folded_GetMember4), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4);
+    const std::uint32_t handle = reinterpret_cast<framework::CWin32Handle*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4)->GetHandle();
     return handlePart->Set(handle, 0);
 }
 

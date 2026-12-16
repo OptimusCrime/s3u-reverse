@@ -46,6 +46,7 @@
 // the original's [ebp-18h]) while a constructor runs, the temporaries, the
 // message (0x434680), and the catch (...)'s Leave.
 
+#include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -65,6 +66,7 @@
 #include "test/stack_fill.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -80,8 +82,6 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
     lobby::SocketAddress* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void*,
-                                                     std::uint32_t address);  // game/net/lobby_udp_senders.cpp
 void* __fastcall Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
@@ -97,7 +97,6 @@ std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, vo
                                              std::uint32_t n);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -117,16 +116,13 @@ S3RE_CODE_CONSTANT std::uintptr_t kDwordsResize = S3RE_CODE(0x00429a00, PtrVecto
 S3RE_CODE_CONSTANT std::uintptr_t kDwordsBaseCopy = S3RE_CODE(0x004732f0, VectorBaseCopy_4732f0);    // WCBareVectorBase<void*>::base_copy
 constexpr std::uintptr_t kAddressCheckIndex = 0x005dee90;  // WCValOrderedVector<CSocketAddress>::CheckIndex
 constexpr std::uintptr_t kAddressGetText = 0x005ecee0;    // Lobby::CSocketAddress::GetText (hidden result, withPort)
-constexpr std::uintptr_t kConcatTextString = 0x00408e50;  // operator+(const char*, const string&) (fastcall)
 constexpr std::uintptr_t kAddSender = 0x005ee8a0;         // Lobby::CUDPSession::AddSender
 constexpr std::uintptr_t kOpenPlayer = 0x00608a80;        // Lobby::CLobbyProtocol::OpenPlayer
 constexpr std::uintptr_t kRequestConstruct = 0x005e8380;  // Lobby::CLMCheckFileVersion
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kErrorCode = 0x00613900;         // GetMemberDword18 (CSocketError's code)
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
-constexpr std::uintptr_t kCxxThrow = 0x0061f027;
 
 constexpr std::uint32_t kAddressBytes = 0x24;
 constexpr std::uint32_t kErrorBytes = 0x1c;
@@ -179,15 +175,13 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, built);
     std::uint32_t thrown = error;
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    S3RE_CALL(kCxxThrow, msvc6::Crt_CxxThrowException)(
-        &thrown, reinterpret_cast<const void*>(throw_info::kCLobbyClientErrorPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCLobbyClientErrorPointer);
 }
 
 std::uint32_t AddressAt(LobbySession* session, std::uint32_t i) {
     auto* const addresses = &session->indexServerAddresses;
     const std::uint32_t at =
-        Call(S3RE_CALL(kAddressCheckIndex, watcom::SocketAddressVector_CheckIndex), addresses, i);
+        S3RE_CALL(kAddressCheckIndex, watcom::SocketAddressVector_CheckIndex)(addresses, nullptr, i);
     return addresses->data + at * kAddressBytes;
 }
 
@@ -235,16 +229,14 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
                                             AddressAt(session, i), Address(&host), kWithPort);
         c.Push(kStringDestroy, &host);
         String line{};
-        S3RE_CALL(kConcatTextString, msvc6::String_ConcatCharsLeft)(
-            &line, texts::kSearchingIndexServer.c_str(),
-            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(hostMade)));
+        msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(hostMade)));
         c.Push(kStringTidyFree, &line);
         line.Erase(0, Npos());
         c.Pop();
         line.Tidy(1);
         EraseAndFree(c, &host);
         const std::uint32_t sender =
-            Call(S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender), session, AddressAt(session, i));
+            reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(AddressAt(session, i));
         session->connection->OpenPlayer(sender);
         std::uint8_t request[0x20] = {};
         const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct), request,
@@ -324,9 +316,9 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             void* caught = nullptr;
             if (TryResolveAddresses(cleanups, session, &caught)) {
                 // The catch (CSocketError* e) block.
-                const std::uint32_t code = Call(S3RE_CALL(kErrorCode, GetMemberDword18), caught);
+                const std::uint32_t code = reinterpret_cast<framework::CException*>(caught)->GetCode();
                 const bool unresolved =
-                    code == kHostNotFound || Call(S3RE_CALL(kErrorCode, GetMemberDword18), caught) == kTryAgain;
+                    code == kHostNotFound || reinterpret_cast<framework::CException*>(caught)->GetCode() == kTryAgain;
                 if (caught != nullptr) {
                     msvc6::DeleteCaughtException(caught);
                 }
@@ -398,8 +390,7 @@ void ThrowSocketError() {
     static const std::uint32_t kCodes[] = {kHostNotFound, kTryAgain, 10060};
     error[0x18 / 4] = kCodes[rng.Below(3)];
     void* thrown = error;
-    S3RE_CALL(kCxxThrow, msvc6::Crt_CxxThrowException)(&thrown,
-        reinterpret_cast<const void*>(throw_info::kCSocketErrorPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCSocketErrorPointer);
 }
 
 void InstallStubs(test::CalleeStubs& stubs) {

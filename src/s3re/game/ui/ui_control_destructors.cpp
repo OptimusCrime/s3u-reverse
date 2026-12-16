@@ -31,6 +31,7 @@
 //   at this-0x37c.
 // The inlined ~string is the one of 0x401b60 (split, erase, release).
 
+#include "watcom/isv_slist.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
@@ -51,7 +52,6 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct IsvSList;
 // watcom/isv_slist.cpp
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -60,7 +60,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 
 using namespace ui;
 
@@ -129,11 +129,11 @@ std::uint32_t __fastcall CScreen_Destroy(std::uintptr_t self, void* /*edx*/) {
     messages.vtable = vtables::kWCValListBase_MsgConsole;
     if (messages.last != nullptr) {
         Call0(S3RE_CALL(kNoOp, NoOp), list);
-        Call0(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), list);
+        reinterpret_cast<watcom::IsvSList*>(list)->ClearAndDestroy();
     }
     messages.vtable = vtables::kWCIsvSListBase_MsgConsole;
-    Call0(S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy), list);
-    return S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy)(ElementPlace<CScreenGroup>(screen), nullptr);
+    reinterpret_cast<watcom::IsvSList*>(list)->Destroy();
+    return screen->CScreenGroup::Destroy();
 }
 
 // Purpose: Destructor of a scroll bar: its four buttons, then the control.

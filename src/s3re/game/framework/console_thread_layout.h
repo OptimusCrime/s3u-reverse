@@ -7,6 +7,8 @@
 // vf04 0x404b60 passes to Win32::ThrowOutOfMemory when a block can't be
 // allocated.
 
+#include "game/class_types.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -75,6 +77,33 @@ struct ConsoleThreadFields {
     std::uint32_t step_key_b8;    // +0xb8 the value CountStartupStep counts
     std::uint32_t value_bc;       // +0xbc 14 or 15 (SetGameState from state 1)
     std::uint8_t mutex_c0[0x18];  // +0xc0 a Win32::CMutex; the virtual bases follow
+
+    // <generated methods: python tools/class_methods.py gen>
+    void CheckWinsock();
+    std::uint32_t CountStartupStep(std::uint32_t value);
+    void DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key);
+    void DestroyMembers();
+    void EnterGame();
+    void EnterMenus(std::uint32_t flag);
+    std::uint32_t EnterState();
+    std::uint32_t ForwardUnhandledException(std::uint32_t a, std::uint32_t b);
+    void InstallMissionCDGraphics();
+    void LeaveGame();
+    void LeaveMenus();
+    void LeaveState();
+    std::uint32_t Main();
+    void OnExit();
+    std::uint32_t OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+    std::uint32_t ParseCommandLine();
+    void ReleaseDirectDraw();
+    void RenameOldMultiplayerMaps();
+    void RunPatches();
+    s3re::game::ConsoleThreadFields* ScalarDeletingDestructor(std::uint32_t flags);
+    std::uint32_t SetDisplayMode(std::uint32_t mode);
+    std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
+    std::uint32_t vf06(std::uint8_t* out) const;
+    std::uint32_t vf07() const;
+    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(offsetof(ConsoleThreadFields, game_state) == 0x44);
@@ -101,3 +130,5 @@ static_assert(offsetof(ConsoleThreadFields, command_line) == 0x14);
 static_assert(offsetof(ConsoleThreadFields, mutex_c0) == 0xc0);
 
 }  // namespace s3re::game
+
+#include "game/framework/console_thread_methods.h"

@@ -11,7 +11,7 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 namespace s3re::game::framework {
 struct CPlayer;
@@ -43,7 +43,8 @@ struct DirkPlayer {
                             //       AttachNetPlayer's second argument
     std::uint32_t version;  // +0x08 "Version" in that log line (AttachNetPlayer: a size of the net player's
                             //       data, or 0)
-    std::uint8_t attach_flag;  // +0x0c AttachNetPlayer's fourth argument
+    std::uint8_t is_local;     // +0x0c AttachNetPlayer's fourth argument; probably this computer's player
+                               //       (only it sends its setup and records typed keys; was attach_flag)
     std::uint8_t unk00d[3];
     std::uint32_t value10;  // +0x10 saved as a byte in chunk 0x14 (getter 0x49f4d0); the first of the
                             //       "SLOT: Ids": the network id (SetupLocalPlayer passes the lowest free one)
@@ -77,12 +78,13 @@ struct DirkPlayer {
     // The getters the linker folded with other classes' (GetMemberDwordNN,
     // framework/folded_getters.cpp), and the name's, folded with
     // LobbyClient::CGroup::GetText.
-    std::uint32_t PlayerId();        // value10 (0x49f4d0)
-    std::uint32_t Party();           // (0x49f590)
-    std::uint32_t Type();            // (0x49f350)
-    std::uint32_t Race();            // (0x49f510)
-    std::uint32_t RaceLocked();      // race_byte, in AL (0x49f580)
-    std::uint32_t RequestedParty();  // party70 (0x49dec0)
+    std::uint32_t NetPlayerId() const;     // id04 (0x618250)
+    std::uint32_t PlayerId() const;        // value10 (0x49f4d0)
+    std::uint32_t Party() const;           // (0x49f590)
+    std::uint32_t Type() const;            // (0x49f350)
+    std::uint32_t Race() const;            // (0x49f510)
+    std::uint8_t RaceLocked() const;      // race_byte, in AL (0x49f580)
+    std::uint32_t RequestedParty() const;  // party70 (0x49dec0)
     msvc6::String* Name(msvc6::String* result);  // text18 (0x5db260)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -117,13 +119,14 @@ struct DirkPlayer {
     s3re::watcom::VectorBase* TakeTypedKeys(s3re::watcom::VectorBase* result);
     std::uint32_t TypeChatKey(std::uint32_t ch);
     std::uint32_t Value58();
+    std::uint8_t IsLocal() const;
     // </generated methods>
 };
 static_assert(sizeof(DirkPlayer) == 0xcc);
 static_assert(offsetof(DirkPlayer, id04) == 0x04);
 static_assert(offsetof(DirkPlayer, version) == 0x08);
 static_assert(offsetof(DirkPlayer, value10) == 0x10);
-static_assert(offsetof(DirkPlayer, attach_flag) == 0x0c);
+static_assert(offsetof(DirkPlayer, is_local) == 0x0c);
 static_assert(offsetof(DirkPlayer, text18) == 0x18);
 static_assert(offsetof(DirkPlayer, wtext28) == 0x28);
 static_assert(offsetof(DirkPlayer, flag54) == 0x54);
@@ -149,6 +152,16 @@ struct CTeam {
                                    //       the team's players
     watcom::VectorBase players;    // +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; DirkPlayer
                                    //       elements)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AddPlayerId(std::int32_t id);
+    std::uint32_t AddWaitingPlayer(std::uint32_t player);
+    std::uint32_t CheckClans(std::uint32_t arg2);
+    std::uint32_t FirstClan();
+    std::uint32_t FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
+    std::int32_t MissingFreeSlots();
+    std::uint32_t PlaceWaitingPlayers();
+    // </generated methods>
 };
 static_assert(sizeof(CTeam) == 0x40);
 static_assert(offsetof(CTeam, player_ids) == 0x08);
@@ -199,7 +212,7 @@ struct GameSettings {
     std::uint8_t slot_infos_requested;  // +0x8c set by GameSettings::RequestSlotInfos 0x437060 ("NET:
                                         //       SendSlotInfos requested")
     std::uint8_t unk08d[3];
-    watcom::VectorBase net_ids;  // +0x90 a vector of ints (watcom::PtrVector code; length +0xa4): the network
+    watcom::IntVector net_ids;  // +0x90 a vector of ints (watcom::PtrVector code; length +0xa4): the network
                                  //       id of each player slot (LoadSaveGame fills it from chunk 0x14 +4 and
                                  //       logs "NET: Mapping %i to %i")
     std::uint32_t local_net_id;  // +0xac the local player's network id: a savegame's chunk 0x1a +8 (the saved
@@ -271,6 +284,8 @@ struct GameSettings {
     std::uint32_t TeamLayoutKind();
     std::uint32_t UpdatePlayerFromNet(std::uint32_t id);
     std::uint32_t ValueC8();
+    std::uint32_t GetMapFile() const;
+    std::uint8_t AreSlotInfosRequested() const;
     // </generated methods>
 };
 static_assert(offsetof(GameSettings, is_savegame) == 0x28);
@@ -328,20 +343,22 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 namespace s3re::game {
 
 // framework/folded_getters.cpp, net/lobby_group.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);
-std::uint32_t __fastcall GetMemberByte68(void* self, void*);
+std::uint8_t __fastcall GetMemberByte68(void* self, void*);
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);
 
-inline std::uint32_t DirkPlayer::PlayerId() { return S3RE_CALL(0x0049f4d0, GetMemberDword10)(this, nullptr); }
-inline std::uint32_t DirkPlayer::Party() { return S3RE_CALL(0x0049f590, GetMemberDword14)(this, nullptr); }
-inline std::uint32_t DirkPlayer::Type() { return S3RE_CALL(0x0049f350, GetMemberDword5C)(this, nullptr); }
-inline std::uint32_t DirkPlayer::Race() { return S3RE_CALL(0x0049f510, GetMemberDword64)(this, nullptr); }
-inline std::uint32_t DirkPlayer::RaceLocked() { return S3RE_CALL(0x0049f580, GetMemberByte68)(this, nullptr); }
-inline std::uint32_t DirkPlayer::RequestedParty() { return S3RE_CALL(0x0049dec0, GetMemberDword70)(this, nullptr); }
+inline std::uint32_t DirkPlayer::NetPlayerId() const { return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<DirkPlayer*>(this), nullptr); }
+inline std::uint32_t DirkPlayer::PlayerId() const { return S3RE_CALL(0x0049f4d0, GetMemberDword10)(const_cast<DirkPlayer*>(this), nullptr); }
+inline std::uint32_t DirkPlayer::Party() const { return S3RE_CALL(0x0049f590, GetMemberDword14)(const_cast<DirkPlayer*>(this), nullptr); }
+inline std::uint32_t DirkPlayer::Type() const { return S3RE_CALL(0x0049f350, GetMemberDword5C)(const_cast<DirkPlayer*>(this), nullptr); }
+inline std::uint32_t DirkPlayer::Race() const { return S3RE_CALL(0x0049f510, GetMemberDword64)(const_cast<DirkPlayer*>(this), nullptr); }
+inline std::uint8_t DirkPlayer::RaceLocked() const { return S3RE_CALL(0x0049f580, GetMemberByte68)(const_cast<DirkPlayer*>(this), nullptr); }
+inline std::uint32_t DirkPlayer::RequestedParty() const { return S3RE_CALL(0x0049dec0, GetMemberDword70)(const_cast<DirkPlayer*>(this), nullptr); }
 inline msvc6::String* DirkPlayer::Name(msvc6::String* result) {
     return reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(
         S3RE_CALL(0x005db260, LobbyClient_CGroup_GetText)(
@@ -351,3 +368,5 @@ inline msvc6::String* DirkPlayer::Name(msvc6::String* result) {
 inline std::uint32_t GameSettings::PlayerCount() { return reinterpret_cast<DirkPlayer*>(this)->RequestedRace(); }
 
 }  // namespace s3re::game
+
+#include "game/ui/team_methods.h"

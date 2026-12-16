@@ -41,6 +41,7 @@
 #include "test/difftest.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
+#include "msvc6/format.h"
 
 #include <excpt.h>
 
@@ -57,7 +58,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp, a naked function
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
@@ -81,7 +81,6 @@ S3RE_HOOK(0x005b1750, png_set_pCAL, SetPcalFn, Original_png_set_pCAL, png_set_pC
 
 namespace {
 
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 constexpr std::uintptr_t kPngCrcFinish = 0x005aa930;
 constexpr std::uintptr_t kPngCrcRead = 0x005aa900;
@@ -89,7 +88,6 @@ constexpr std::uintptr_t kPngSetChrm = 0x005b1590;
 constexpr std::uintptr_t kPngSetSrgb = 0x005b1920;  // png_set_sRGB_gAMA_and_cHRM
 constexpr std::uintptr_t kPngSetText = 0x005b19a0;
 constexpr std::uintptr_t kPngSetPcal = 0x005b1750;
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kInflate = 0x005aa4a0;
 constexpr std::uintptr_t kInflateReset = 0x005aa270;
 constexpr std::uint32_t kPngInfoPcal = 0x0400;
@@ -337,7 +335,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
         compression = static_cast<std::int8_t>(*text);  // (sign-extended)
         if (compression != kPngTextCompressionZtxt) {
             char message[52];
-            S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(message, t::kPngZtxtUnknownType, compression);
+            msvc6::Sprintf(message, t::kPngZtxtUnknownType, compression);
             Warning(png, message);
             CopyBytes(text, t::kPngZtxtError.c_str(), messageBytes(text) + 1);
         } else {

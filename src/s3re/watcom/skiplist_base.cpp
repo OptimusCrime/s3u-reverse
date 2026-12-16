@@ -3,7 +3,7 @@
 // only the vtable differs) and two dictionaries' insert wrappers.
 //
 // WCSkipNonTempBase::WCSkipNonTempBase (0x0060b9f0; 17 callers):
-//   (probability, levels, allocatorArg) ret 0xc: +4 = +0x5c = +0x60 = +0x6c
+//   (probability, levels, allowDuplicates) ret 0xc: +4 = +0x5c = +0x60 = +0x6c
 //   = +0x74 = 0, +0x58 = the third argument, vtable 0x65d638, then
 //   base_init(probability, levels) (0x60bb80). EAX = this.
 // WCSkipListBase<WCSkipListDictKeyVal<K, V>> constructors, (a, b, c) ret
@@ -50,11 +50,6 @@ using SkipInsertPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* ed
                                                     const std::uint32_t* value);
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void* edx, std::uint32_t probability,
-                                                        std::uint32_t levels, std::uint32_t allocatorArg);  // below
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(void* self, void* edx, std::uint32_t probability,
-                                                    std::uint32_t levels);                        // skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* edx, std::uint32_t key);  // skiplist_ops.cpp
 
 namespace {
 
@@ -66,43 +61,36 @@ using InsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::
 
 SkipNonTempBase* ConstructDerived(SkipNonTempBase* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                   std::uint32_t vtable) {
-    S3RE_CALL(kBaseConstruct, WCSkipNonTempBase_Construct)(self, nullptr, a, b, c);
+    self->Construct(a, b, c);
     self->vtable = vtable;
     return self;
 }
 
 std::uint32_t InsertValue(std::uint32_t self, std::uint32_t value, std::uint32_t pairSize) {
-    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(
-               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, value - pairSize) != 0
-               ? 1
-               : 0;
+    return SkipListOf(self)->BaseInsert(reinterpret_cast<const void*>(value - pairSize)) != nullptr ? 1 : 0;
 }
 
 std::uint32_t InsertPair(std::uint32_t self, const std::uint32_t* key, const std::uint32_t* value) {
     const std::uint32_t pair[2] = {*key, *value};
     // EDX as the original leaves it (the value; base_new_node passes it on
-    // to a dictionary allocator).
+    // to a dictionary allocator), so not the method, which passes nothing.
     void* const edx = reinterpret_cast<void*>(static_cast<std::uintptr_t>(pair[1]));
-    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(
-               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), edx,
-               reinterpret_cast<std::uint32_t>(pair)) != 0
-               ? 1
-               : 0;
+    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(SkipListOf(self), edx, pair) != nullptr ? 1 : 0;
 }
 
 }  // namespace
 
 // Purpose: Constructor of the skip-list base of every Watcom dictionary.
 SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels, std::uint32_t allocatorArg) {
+                                                        std::uint32_t levels, std::uint32_t allowDuplicates) {
     self->unk04 = 0;
     self->allocate = 0;
     self->deallocate = 0;
-    self->unk6c = 0;
+    self->level = 0;
     self->count = 0;
-    self->allocatorArg = allocatorArg;
+    self->allowDuplicates = allowDuplicates;
     self->vtable = vt::kWCSkipNonTempBase;
-    S3RE_CALL(kBaseInit, WCSkipNonTempBase_BaseInit)(self, nullptr, probability, levels);
+    self->BaseInit(probability, levels);
     return self;
 }
 
@@ -328,13 +316,13 @@ std::uint32_t __fastcall WrongInsertPair(std::uint32_t self, void*, const std::u
 // Wrong: +0x58 not set / the insert's result passed through.
 SkipNonTempBase* __fastcall WrongConstruct(SkipNonTempBase* self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c) {
-    const std::uint32_t keep = self->allocatorArg;
+    const std::uint32_t keep = self->allowDuplicates;
     WCSkipNonTempBase_Construct(self, edx, a, b, c);
-    self->allocatorArg = keep;
+    self->allowDuplicates = keep;
     return self;
 }
 std::uint32_t __fastcall WrongInsert(std::uint32_t self, void*, std::uint32_t value) {
-    return S3RE_CALL_AS(kBaseInsert, WCSkipNonTempBase_BaseInsert, InsertFn)(self, nullptr, value - 0x28);
+    return reinterpret_cast<std::uint32_t>(SkipListOf(self)->BaseInsert(reinterpret_cast<const void*>(value - 0x28)));
 }
 
 }  // namespace
@@ -386,11 +374,7 @@ namespace {
 
 std::uint32_t InsertKeyValue(std::uint32_t self, const std::uint32_t* key, const std::uint32_t* value) {
     const std::uint32_t pair[2] = {*key, *value};
-    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(
-               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
-               reinterpret_cast<std::uint32_t>(pair)) != 0
-               ? 1
-               : 0;
+    return SkipListOf(self)->BaseInsert(pair) != nullptr ? 1 : 0;
 }
 
 }  // namespace

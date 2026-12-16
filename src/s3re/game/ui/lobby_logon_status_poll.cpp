@@ -72,6 +72,8 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -81,7 +83,6 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -198,7 +199,7 @@ struct Locals {
 };
 
 const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
-    return build::As<const char>(self->graphics->TextAddress(id, poll::kAllChars));
+    return self->graphics->TextAddress(id, poll::kAllChars);
 }
 
 // `out` (constructed empty) = the text, through two temporaries.
@@ -257,7 +258,7 @@ struct Caught {
 };
 
 std::uint32_t ErrorCode(void* error) {
-    return S3RE_CALL(callee::kErrorCode, GetMemberDword18)(error, nullptr);
+    return reinterpret_cast<framework::CException*>(error)->GetCode();
 }
 
 // catch (CLobbyClientError*). The error's code is read in the catch block
@@ -316,7 +317,7 @@ void AcceptDownload(CLogonStatusDialog* self, Locals* locals, std::uint32_t down
     AssignStrings(&shared->patch_files, &locals->files);
     if (&shared->patch_versions != &locals->ids) {
         reinterpret_cast<watcom::PtrVector*>(&shared->patch_versions)->ResizeClampLength(0);
-        S3RE_CALL(callee::kIdsAssign, watcom::DwordVector_Assign)(&shared->patch_versions, nullptr, &locals->ids);
+        shared->patch_versions.Assign(&locals->ids);
     }
     shared->patch_offered = download;
     self->RunDownloadDialog();
@@ -589,13 +590,11 @@ void MaybeThrow(int call) {
     if (g_case.throwAt != call) {
         return;
     }
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     void* thrown = scene::ScenePtr(kErrorAt);
     scene::Put32(kErrorAt, scene::ThisVtableAddress());
     scene::Put32(kErrorAt + 0x18, g_case.errorCode);
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
-        &thrown, reinterpret_cast<const void*>(g_case.throwOther ? throw_info::kCHResultPointer
-                                                                  : throw_info::kCLobbyClientErrorPointer));
+    msvc6::ThrowObject(&thrown, g_case.throwOther ? throw_info::kCHResultPointer
+                                                                  : throw_info::kCLobbyClientErrorPointer);
 }
 
 std::uint32_t __fastcall VectorStub(void* self, void*, std::uint32_t capacity, std::uint32_t grow) {

@@ -62,6 +62,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -70,7 +71,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);        // ../msvc6/crt_support.cpp
 char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
 char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
@@ -89,7 +89,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kItoa = 0x00621380;
 constexpr std::uintptr_t kUltoa = 0x006213aa;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 // Sizes of the exception objects these throw helpers allocate.
 constexpr std::uint32_t kAssertmentFailedBytes = 0x24;
 constexpr std::uint32_t kOutOfMemoryBytes = 0x18;
@@ -112,8 +111,7 @@ CAssertmentFailed* AsAssertment(void* self) {
 
 [[noreturn]] void Throw(void* object, std::uintptr_t info) {
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object,
-                                                                            reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&object, info);
     __assume(0);
 }
 
@@ -261,7 +259,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
     // The block is freed if the constructor throws (the original's EH state
     // 0, funclet 0x652f90).
     void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
-        return S3RE_CALL_AS(kAssertmentFailedCtor, Win32_CAssertmentFailed_Construct, AssertCtorFn)(
+        return S3RE_CALL(kAssertmentFailedCtor, Win32_CAssertmentFailed_Construct)(
             static_cast<s3re::game::framework::CAssertmentFailed*>(block), nullptr, expression, file, static_cast<std::uint32_t>(line), 1);
     });
     Throw(thrown, throw_info::kCAssertmentFailed);

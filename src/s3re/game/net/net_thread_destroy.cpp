@@ -22,6 +22,9 @@
 //   bag (0x463020 on +0xac), ~CNetThreadBase 0x46a050 (the handle part).
 //   EAX: ~CNetThreadBase's.
 
+#include "game/framework/thread_layout.h"
+#include "game/net/net_help_layout.h"
+#include "watcom/isv_slist.h"
 #include "game/net/net_thread_layout.h"
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
@@ -34,6 +37,8 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -56,8 +61,6 @@ s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, vo
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall VectorDestructor_472bb0(::s3re::watcom::VectorBase* self,
                                                  void*);                         // watcom/bare_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);             // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
 std::uint32_t __fastcall VectorDestructor_472660(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_472e00(::s3re::watcom::VectorBase* self,
@@ -68,7 +71,6 @@ std::uint32_t __fastcall SkipListDestructor_472120(std::uint32_t self, void*);  
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
     void* self, void*);  // game/framework/win32_app_destructors.cpp
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
@@ -118,14 +120,11 @@ const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatLogicCurrentSteps,
 };
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using DeleteFn = std::uint32_t(__cdecl*)(std::uint32_t block);
-using Log0Fn = std::uint32_t(__cdecl*)(const char* format);
 using Log1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t value);
 
 void Delete(std::uint32_t block) {
-    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
+    msvc6::GameOperatorDelete(block);
 }
 // An object's slot 0 (its scalar deleting destructor) with flag 1.
 void DeleteVirtual(std::uint32_t object) {
@@ -186,8 +185,7 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     thread->waitable.vtable = vtables::kCNetThread;
     thread->waitable.handle.vtable = vtables::kCNetThread_sub4;
     DeleteExecuteTypes(thread);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(
-        &thread->execute_types, nullptr);
+    watcom::SkipListOf(&thread->execute_types)->Clear();
     for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {
         if (const std::uint32_t request = ElementAt(thread->outgoing, i); request != 0) {
             DeleteVirtual(request);
@@ -196,7 +194,7 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     Empty(&thread->outgoing);
     for (std::uint32_t i = 0; i < thread->pending.length; ++i) {
         if (const std::uint32_t announce = ElementAt(thread->pending, i); announce != 0) {
-            S3RE_CALL(kPacketFreeData, NetPendingPacket_FreeData)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(announce), nullptr);
+            reinterpret_cast<s3re::game::net::NetPendingPacket*>(announce)->FreeData();
             Delete(announce);
         }
     }
@@ -208,14 +206,13 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
         }
     }
     Empty(&thread->acknowledge_vector);
-    S3RE_CALL(kSListClear, watcom::WCIsvSListBase_ClearAndDestroy)(
-        framework::AsIsvList(&thread->waits.waitables), nullptr);
+    thread->waits.waitables.ClearAndDestroy();
     if (thread->event_file != 0) {
         DeleteVirtual(thread->event_file);
     }
     thread->event_file = 0;
     // (the counters follow each other in the order of the texts)
-    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, Log0Fn)(texts::kNetStatistics.c_str());
+    GameDebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, Log1Fn)(kStatTexts[i]->c_str(), (&thread->packets_received)[i]);
     }
@@ -237,8 +234,7 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
         nullptr);
     S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
         reinterpret_cast<std::uintptr_t>(&thread->execute_types), nullptr);
-    S3RE_CALL(kBagDestroy, Win32_CWin32WaitableBag_Waitable_Destructor)(
-        &thread->waits, nullptr);
+    thread->waits.Waitable_Destructor();
     return S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(handle, nullptr);
 }
 

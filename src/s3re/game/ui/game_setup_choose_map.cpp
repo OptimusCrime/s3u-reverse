@@ -55,6 +55,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/skip_list.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -72,14 +74,11 @@ void Crt_OperatorDelete();
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -113,8 +112,6 @@ constexpr std::uintptr_t kGetSelectedMap = 0x00481e90;      // CMapSelectDialog:
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kDictClear = 0x0060bd80;           // WCSkipNonTempBase::clear
 constexpr std::uintptr_t kDictInsert = 0x0060bbe0;          // WCSkipNonTempBase::base_insert(pair*)
-constexpr std::uintptr_t kStringTidyBuilt = 0x00401d20;     // std::string::_Tidy(true), no argument (unwind)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string
 constexpr std::uintptr_t kTeamSetupPairDestroy = 0x00499470;  // the {index, name} pair's destructor
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;       // CStaticText::SetText (string by value)
 
@@ -184,31 +181,31 @@ void UnwindTeamSetup(TeamSetupLocals& locals, int state) {
     while (state >= 1) {
         switch (state) {
         case 7:  // 0x63e69b
-            CallThis(S3RE_CALL(kStringTidyBuilt, msvc6::String_TidyFree), &locals.name);
+            locals.name.TidyFree();
             state = -1;
             break;
         case 6:  // 0x63e693
-            CallThis(S3RE_CALL(kStringTidyBuilt, msvc6::String_TidyFree), &locals.pair.name);
+            locals.pair.name.TidyFree();
             state = 4;
             break;
         case 5:  // 0x63e68b
-            CallThis(S3RE_CALL(kTeamSetupPairDestroy, DestroyStringMember04_499470), &locals.pair);
+            S3RE_CALL(kTeamSetupPairDestroy, DestroyStringMember04_499470)(&locals.pair, nullptr);
             state = 4;
             break;
         case 4:  // 0x63e683
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &locals.name);
+            static_cast<msvc6::String*>(&locals.name)->Destroy();
             state = -1;
             break;
         case 3:  // 0x63e67b
-            CallThis(S3RE_CALL(kStringTidyBuilt, msvc6::String_TidyFree), &locals.part);
+            locals.part.TidyFree();
             state = 2;
             break;
         case 2:  // 0x63e673
-            CallThis(S3RE_CALL(kStringTidyBuilt, msvc6::String_TidyFree), &locals.whole);
+            locals.whole.TidyFree();
             state = 1;
             break;
         default:  // 1: 0x63e66b
-            CallThis(S3RE_CALL(kStringTidyBuilt, msvc6::String_TidyFree), &locals.name);
+            locals.name.TidyFree();
             state = -1;
             break;
         }
@@ -243,7 +240,7 @@ void AddTeamSetup(CGameSetupDialog* self, std::uint32_t chunk, std::uint32_t ind
         locals.pair.index = index;
         locals.pair.name.FromSubstrDefault(&locals.name, 0u, kAll);
         state = 5;
-        CallThis(S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert), &self->team_setups, &locals.pair);
+        watcom::SkipListOf(&self->team_setups)->BaseInsert(&locals.pair);
         state = 6;
         locals.pair.name.Erase(0u, msvc6::detail::Npos());
         locals.pair.name.Tidy(1u);
@@ -259,7 +256,7 @@ void AddTeamSetup(CGameSetupDialog* self, std::uint32_t chunk, std::uint32_t ind
 }
 
 void ReadTeamSetups(CGameSetupDialog* self) {
-    CallThis(S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear), &self->team_setups);
+    watcom::SkipListOf(&self->team_setups)->Clear();
     std::uint32_t index = 0;
     std::uint32_t chunk;
     do {
@@ -289,7 +286,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
 }
 
 std::uintptr_t NewMapSelectDialog(CGameSetupDialog* self) {
-    const std::uint32_t memory = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kMapSelectBytes);
+    const std::uint32_t memory = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapSelectBytes)));
     if (memory == 0) {
         return 0;
     }
@@ -303,7 +300,7 @@ std::uintptr_t NewMapSelectDialog(CGameSetupDialog* self) {
         built = true;
     } __finally {
         if (!built) {
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), memory);
+            msvc6::GameOperatorDelete(memory);
         }
     }
     return dialog;

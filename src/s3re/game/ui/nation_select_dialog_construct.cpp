@@ -61,7 +61,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
@@ -141,7 +141,7 @@ enum Str : std::uint8_t { s18, s28, s38, s48, s58, s68, kArg };
 struct Frame {
     String s[6];
     String argument;
-    std::uint32_t imageOut;
+    gfx::GfxDword imageOut;
 };
 
 enum Kind : std::uint8_t { kMember, kString };
@@ -306,7 +306,7 @@ void AddChildren(CNationSelectDialog* dialog, std::initializer_list<CScreenEleme
 }
 
 std::uint32_t Background(Context& c, gfx::CGraphicsData* graphics, std::uint32_t image) {
-    return *build::As<const std::uint32_t>(graphics->GuiImagePointer(build::Address(&c.f.imageOut), image));
+    return graphics->GuiImagePointer(&c.f.imageOut, image)->image;
 }
 
 void SetCaption(CStaticText& caption) {
@@ -350,7 +350,7 @@ void SetUpMode1(Context& c, gfx::CGraphicsData* graphics) {
     SetCaption(dialog->caption1);
     auto text = [&](std::uint32_t id) {
         const std::uint32_t index = g_config.get().Dword28();
-        return build::As<const char>(graphics->TextAddress(id, index));
+        return graphics->TextAddress(id, index);
     };
     SetTextByValue(c, dialog->mission_cd_text0, text(0x90126), c.allocator, 78, true);
     SetTextByValue(c, dialog->mission_cd_text1, text(0x90127), c.allocator, 81, true);
@@ -375,12 +375,12 @@ void SetUpMode2(Context& c, gfx::CGraphicsData* graphics) {
     dialog->campaign_button4.command_id = 21;
     dialog->amazon_picture1.command_id = 21;
     SetCaption(dialog->caption2);
-    SetTextByValue(c, dialog->amazon_text0, build::As<const char>(graphics->TextAddress(0x90164u, kAll)), c.allocator,
+    SetTextByValue(c, dialog->amazon_text0, graphics->TextAddress(0x90164u, kAll), c.allocator,
                    87, false);
     // 0x478978: the allocator bytes from the text pointer (stored in the
     // slot they are read from).
-    const std::uint32_t second = graphics->TextAddress(0x90165u, kAll);
-    SetTextByValue(c, dialog->amazon_text1, build::As<const char>(second), static_cast<std::uint8_t>(second), 90, true);
+    const char* const second = graphics->TextAddress(0x90165u, kAll);
+    SetTextByValue(c, dialog->amazon_text1, second, static_cast<std::uint8_t>(build::Address(second)), 90, true);
     AddChildren(dialog, {dialog->close_button.Element(), dialog->campaign_button3.Element(),
                          dialog->campaign_button4.Element(), &dialog->amazon_text0, &dialog->amazon_text1,
                          dialog->amazon_picture0.Element(), dialog->amazon_picture1.Element(), &dialog->caption2});
@@ -642,7 +642,7 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CNationSelectDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CNationSelectDialog_Construct(self, edx, graphicsData, unused, mode, mostDerived));
-    reinterpret_cast<CNationSelectDialog*>(self)->close_button.command_id = 0;
+    self->close_button.command_id = 0;
     return result;
 }
 

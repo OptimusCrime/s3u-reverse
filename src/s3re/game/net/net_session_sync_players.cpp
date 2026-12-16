@@ -55,6 +55,8 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,14 +67,9 @@ namespace s3re::watcom {
 struct SkipListIterBase;
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
-                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_472780(
     SkipListIterBase* self, void*, std::uint32_t dictionary);                    // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);             // watcom/skiplist_ops.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
@@ -106,7 +103,6 @@ constexpr std::uintptr_t kListClear = 0x0060bd80;        // WCSkipNonTempBase::c
 constexpr std::uintptr_t kListFind = 0x0060bab0;         // WCSkipNonTempBase::base_find(key*)
 constexpr std::uintptr_t kListInsert = 0x0060bbe0;       // WCSkipNonTempBase::base_insert(info*)
 constexpr std::uintptr_t kFixIndex = 0x004729a0;         // Record8Vector_FixIndex
-constexpr std::uintptr_t kInsertAt = 0x00428d10;         // insertAt(pos, value*)
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;         // removeAt(pos)
 constexpr std::uintptr_t kSetPair = 0x005bd200;          // NetSession::SetPair_5bd200(a, b)
 constexpr std::uintptr_t kGetPlayer = 0x005bd080;        // DirectX::CGameNetSession::GetPlayer(id)
@@ -157,25 +153,23 @@ std::uint32_t Find(std::uint32_t object, std::uint32_t value, std::uint32_t mode
 std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 
 // find (mode 3) on a non-empty vector, then insertAt.
-void InsertSorted(VectorBase* vector, std::uint32_t value) {
+void InsertSorted(VectorBase* vector, std::uint32_t value) {  // (the value's address)
     std::uint32_t pos = 0;
     if (vector->length != 0) {
         Find(Word(vector), value, kModeInsert, &pos);
     }
-    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(vector), nullptr, pos,
-                                                     value);
+    watcom::IntVectorOf(vector)->InsertAt(pos, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(value)));
 }
 
 // The sync dictionary: true when `key` is there (the key goes through +0x9a0).
 bool SyncHas(net::NetSession* session, std::uint32_t key) {
     session->sync_list.key = key;
-    return S3RE_CALL(kListFind, watcom::WCSkipNonTempBase_BaseFind)(&session->sync_list, nullptr,
-                                                                    Word(&session->sync_list.key)) != 0;
+    return watcom::SkipListOf(&session->sync_list)->BaseFind(&session->sync_list.key) != nullptr;
 }
 
 void AddSync(net::NetSession* session, std::uint32_t id, std::uint32_t flags, std::uint32_t time) {
     SyncInfo info{id, flags, time};
-    S3RE_CALL(kListInsert, watcom::WCSkipNonTempBase_BaseInsert)(&session->sync_list, nullptr, Word(&info));
+    watcom::SkipListOf(&session->sync_list)->BaseInsert(&info);
 }
 
 // 0x471a8d..0x471b39: the old entries logged, the dictionary cleared.
@@ -198,7 +192,7 @@ void ClearSyncList(net::NetSession* session) {
         }
         GameDebugLog(texts::kNetClearingSyncEntry, key, flags);
     }
-    S3RE_CALL(kListClear, watcom::WCSkipNonTempBase_Clear)(&session->sync_list, nullptr);
+    watcom::SkipListOf(&session->sync_list)->Clear();
     iterator[0] = kIterBaseVtable;  // (stored at the end in the original; the local is not read again)
 }
 
@@ -465,6 +459,5 @@ S3RE_TEST(NetSessionSyncPlayers_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS
-
 
 }  // namespace s3re::game

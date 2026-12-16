@@ -48,6 +48,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/ui/game_settings_layout.h"
 
 #include <windows.h>
 
@@ -166,7 +167,7 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, framew
     auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
     RECT rect = ScaledRect(kBriefingRect);
     dialog->CScreenGroup::Draw(surface, a, b);
-    auto* mapFile = reinterpret_cast<game::fileformats::CMapFile*>(S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr));
+    auto* mapFile = reinterpret_cast<game::fileformats::CMapFile*>(reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile());
     const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
     ddraw::SurfaceDesc desc;

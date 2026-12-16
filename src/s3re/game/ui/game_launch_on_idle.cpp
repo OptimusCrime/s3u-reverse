@@ -77,6 +77,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -134,14 +135,10 @@ using namespace ui::dialog;
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;         // CStaticText::SetText (string by value)
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;     // CDirectPlayException::ErrorCodeToString (fastcall)
 constexpr std::uintptr_t kDebugLog = 0x00428720;              // DebugLog (cdecl)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;               // sprintf (cdecl)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;       // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kStringTidy = 0x00402170;            // std::string::_Tidy(built)
-constexpr std::uintptr_t kConcatChars = 0x00401c70;           // string + const char* (fastcall)
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;          // its twin in GameParams.cpp's unit
-constexpr std::uintptr_t kConcatString = 0x004077f0;          // string + string (fastcall)
-constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;       // const char* + string (fastcall)
 
 // The dialog.
 
@@ -187,11 +184,10 @@ constexpr std::uint32_t kTextOtherObjective = 0x9013e;  // raw-ok: a text id
 constexpr std::size_t kLabelBufferSize = 2048;  // the original's frame buffer (esp+0x168) is about as large
 constexpr std::size_t kNumberBufferSize = 112;
 
-
 GameSettings* Settings() { return &g_gameSettings.get(); }
 
 const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(self->graphics->TextAddress(id, kAnyVariant));
+    return self->graphics->TextAddress(id, kAnyVariant);
 }
 
 void Lock(CGameLaunchDialog* self, framework::CLock* lock) { lock->Lock(self->shared->GetLock()); }
@@ -322,8 +318,7 @@ void ShowDirectPlayError(CGameLaunchDialog* self, std::uint32_t code, String* me
     String name{};
     String joined{};
     const String* text = S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&name, code);
-    const String* full = S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft)(
-        &joined, texts::kDirectPlayErrorPrefix.c_str(), text);
+    const String* full = msvc6::Join(&joined, texts::kDirectPlayErrorPrefix.c_str(), text);
     message->AssignSubstr(full, 0u, msvc6::detail::Npos());
     EraseAndFree(&joined);
     EraseAndFree(&name);
@@ -391,8 +386,7 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
     const std::uint32_t size = Settings()->RandomMapSize();
     const char* title = TextOf(self, kTextMap);
     char buffer[kLabelBufferSize];
-    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size,
-              symmetryText);
+    msvc6::Sprintf(buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
     EraseAndFree(&map);
     String argument{};
     AssignText(&argument, 0, buffer);
@@ -408,8 +402,8 @@ void ShowNamedMapLabel(CGameLaunchDialog* self) {
     String argument{};
     const String* const name = Settings()->MapName(&map);
     title.FromChars(TextOf(self, kTextMap), kAll);
-    const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
-    const String* text = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&joined, left, name);
+    const String* left = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
+    const String* text = msvc6::Join(&joined, left, name);
     BuildArgument(&argument, text, Build::kSubstrConstructor);
     SetLabel(self->map_text, argument);
     EraseAndFree(&joined);
@@ -440,7 +434,7 @@ void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint3
     String joined{};
     String argument{};
     title.FromChars(TextOf(self, titleId), kAll);
-    const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
+    const String* left = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, valueId);
     const String* text = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&joined, left, value);
     BuildArgument(&argument, text, build);
@@ -470,8 +464,7 @@ void ShowGoodsLabel(CGameLaunchDialog* self) {
 // 0x48f6be: "<objective> <goods objective> (<minutes> min)".
 void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     char minutes[kNumberBufferSize];
-    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), minutes, texts::kIntFormat.c_str(),
-              Settings()->NgoTimeout());
+    msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), Settings()->NgoTimeout());
     String title{};
     String spaced{};
     String joined{};
@@ -480,12 +473,12 @@ void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     String closed{};
     String argument{};
     title.FromChars(TextOf(self, kTextObjective), kAll);
-    const String* a = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
+    const String* a = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, kTextGoodsObjective);
     const String* b = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&joined, a, value);
-    const String* c = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&opened, b, texts::kOpenParenthesis.c_str());
-    const String* d = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&counted, c, minutes);
-    const String* e = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&closed, d, texts::kMinutesClose.c_str());
+    const String* c = msvc6::Join(&opened, b, texts::kOpenParenthesis.c_str());
+    const String* d = msvc6::Join(&counted, c, minutes);
+    const String* e = msvc6::Join(&closed, d, texts::kMinutesClose.c_str());
     BuildArgument(&argument, e, Build::kTidyAssign);
     SetLabel(self->objective_text, argument);
     EraseAndFree(&closed);

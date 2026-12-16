@@ -48,6 +48,7 @@
 #include "test/difftest.h"
 #include "test/stack_fill.h"
 #include "game/ui/screen_dialogs_layout.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -68,7 +69,6 @@ namespace s3re::game::ui {
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
 // msvc6/crt_rtti.cpp
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
                                const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
@@ -94,7 +94,6 @@ s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(s3re::game::CB
                                                     std::uint32_t mostDerived);
 // ui/game_settings_load.cpp
 // ui/menu_drawer_video.cpp
-std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
 // ui/menu_thread_screens.cpp
 std::uint32_t __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
@@ -421,7 +420,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
     case kResultStart: {
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().IsMultiplayer()) == 0) {
-            const std::uint32_t map = Call0(S3RE_CALL(kSettingsMapFile, GetMemberDword84), g_gameSettings.address());
+            const std::uint32_t map = reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile();
             const std::uint32_t briefingChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(map)->GetChunk(kChunkBriefing, 0)));
             if (briefingChunk != 0) {
                 ShowBriefing(self, map, briefingChunk);
@@ -476,7 +475,6 @@ constexpr std::uintptr_t kDialogShutdown = 0x00416760;         // Dialog::Shutdo
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;           // std::string::ConcatChars2 (fastcall)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;            // __RTDynamicCast (cdecl)
 constexpr std::uintptr_t kPlayVideo = 0x004988d0;              // Menus::priv::CDrawer::PlayVideo
-constexpr std::uintptr_t kSprintf = 0x0061f27e;                // the CRT's sprintf
 
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateGameSetup = 9;
@@ -536,18 +534,17 @@ void PlayAmazonsIntro(CDrawThread* self) {
         &file, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(built)), g_amazonsCampaignVideos.get()[0]);
     const std::uint32_t drawer = CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), Address(self->drawer), 0,
                                             type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = Call1(S3RE_CALL(kPlayVideo, MenuDrawer_PlayVideo), drawer, Address(path));
+    const std::uint32_t code = reinterpret_cast<menus::CDrawer*>(drawer)->PlayVideo(path);
     EraseAndRelease(&file);
     EraseAndRelease(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
     self->OnVideoFinished();
-    const std::uint32_t errorText =
+    const char* const errorText =
         self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
     char text[0x800];
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kVideoErrorFormat.c_str(), errorText, code);
+    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), errorText, code);
     String message{};
     msvc6::String_Tidy(&message, nullptr, 0);
     AssignChunkText(&message, text);

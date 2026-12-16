@@ -35,6 +35,8 @@
 //      thief of another team than the local player's (flag 0x10 clear) is
 //      drawn as a standing carrier in the colour of the cell's owner.
 
+#include "game/graphics/gfx_lookup.h"
+#include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
@@ -64,20 +66,19 @@ namespace s3re::game {
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
-std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
+s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -122,17 +123,6 @@ constexpr std::uintptr_t kColorIndexedAnimationPointer = 0x005fab50;
 constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
 constexpr std::uintptr_t kPalettePointer = 0x005fac10;
 constexpr std::uintptr_t kGetSequenceFrame = 0x005fad50;
-constexpr std::uintptr_t kOffsetX = 0x005fd980;
-constexpr std::uintptr_t kOffsetY = 0x005fd990;
-constexpr std::uintptr_t kBodyImage = 0x005fd9a0;
-constexpr std::uintptr_t kColorIndexedImage = 0x005fd9b0;
-constexpr std::uintptr_t kShadowImage = 0x005fd9c0;
-constexpr std::uintptr_t kSoundId = 0x005fd9d0;
-constexpr std::uintptr_t kSoundHighByte = 0x005fd9f0;
-constexpr std::uintptr_t kIsValid = 0x005f6460;
-constexpr std::uintptr_t kListImageChecked = 0x005fcce0;
-constexpr std::uintptr_t kListImageChecked2 = 0x004b19c0;
-constexpr std::uintptr_t kListImage = 0x005fc5a0;
 constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
 constexpr std::uintptr_t kQueueShadowPart = 0x004d7d50;
 constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
@@ -339,24 +329,14 @@ struct Drawing {
     std::uint32_t Race() const { return S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner); }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
-    std::uint32_t Getter(std::uintptr_t fn, std::uint32_t id) const {
-        std::uint32_t slot = 0;
-        const auto* result = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Arg2Fn>(fn)(self->graphics, nullptr, reinterpret_cast<std::uint32_t>(&slot), id)));
-        return *result;
-    }
-    std::uint32_t ShadowAnimation(std::uint32_t id) const { return Getter(CallAddress(S3RE_CALL(kShadowAnimationPointer, CGraphicsData_ShadowAnimationPointer)), id); }
-    std::uint32_t ColourAnimation(std::uint32_t id) const { return Getter(CallAddress(S3RE_CALL(kColorIndexedAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer)), id); }
-    std::uint32_t Animation(std::uint32_t id) const { return Getter(CallAddress(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)), id); }
-    static std::uint32_t ImageOf(std::uintptr_t fn, std::uint32_t list, std::uint32_t frame) {
-        std::uint32_t local = list;
-        std::uint32_t slot = 0;
-        const auto* result = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Arg2Fn>(fn)(&local, nullptr, reinterpret_cast<std::uint32_t>(&slot), frame)));
-        return *result;
-    }
+    std::uint32_t ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id).image; }
+    std::uint32_t ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics, id).image; }
+    std::uint32_t Animation(std::uint32_t id) const { return gfx::Animation(self->graphics, id).image; }
+    static std::uint32_t ImageAt(std::uint32_t list, std::uint32_t frame) { return gfx::ListImage({list}, frame).image; }
+    // Frame 0 when out of range.
+    static std::uint32_t ImageChecked(std::uint32_t list, std::uint32_t frame) { return gfx::ListImageChecked({list}, frame).image; }
     static std::uint32_t FrameOf(std::uint32_t animation, std::uint32_t frame) {
-        return ImageOf(CallAddress(S3RE_CALL(kListImageChecked2, GfxDword_ListImageChecked_4b19c0)), animation, frame);
+        return gfx::ListImageChecked_4b19c0({animation}, frame).image;
     }
     std::uint32_t Palette(std::uint32_t player) const {
         return self->graphics->PalettePointer(g_playerColourIndex[player] + 0x10000u, param);
@@ -378,7 +358,7 @@ struct Drawing {
         self->QueueSpriteWithColour(queueRow, sx, sy, image, param, layer);
     }
     void AddHitArea(std::uint32_t kind, std::int32_t hx) const {
-        S3RE_CALL_AS(kAddHitArea, CDrawer_AddHitArea, Arg5Fn)(self, nullptr, kind, hx, y, cell->id, 0);
+        S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kind, hx, y, cell->id, 0);
     }
     // The hit areas are only for the local player's settlers, and not in
     // UI mode 1 with a group and item chosen.
@@ -509,9 +489,9 @@ void QueueStatusMarkers(const Drawing& d, bool sequence) {
 // 0x4cbe1e): shadow, colour layer in the owner's colour, sprite.
 void QueueTriple(const Drawing& d, std::uint32_t slot) {
     const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
-    d.QueueShadow(d.row, d.x, d.y, Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), d.ShadowAnimation(d.RaceAnimation(slot)), frame));
+    d.QueueShadow(d.row, d.x, d.y, Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(slot)), frame));
     const std::uint32_t palette = d.Palette(d.owner);
-    const std::uint32_t colour = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), d.ColourAnimation(d.RaceAnimation(slot + 1)), frame);
+    const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), frame);
     const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     d.QueueSpriteWithColour(d.row, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame), layer);
 }
@@ -555,7 +535,7 @@ void QueuePassengers(const Drawing& d, std::uint32_t firstOrder, std::uint32_t q
         const std::int32_t sy = seat.dy + d.y;
         const std::uint32_t palette = d.Palette(d.owner);
         const std::uint32_t image = frame * 12 + kCarrierPassengerFrame;
-        const std::uint32_t colour = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), d.ColourAnimation(d.RaceAnimation(slot + 1)), image);
+        const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), image);
         const std::uint32_t layer = d.QueueColourLayer(queueRow, sx, sy, colour, palette);
         d.QueueSpriteWithColour(queueRow, sx, sy,
                                 InlineFrame(d.Animation(d.RaceAnimation(slot + 2)), static_cast<std::int32_t>(image)),
@@ -609,13 +589,13 @@ void QueueShip(Drawing& d) {
         const std::uint32_t quotient = scaled / (time * 10 + 11);
         const std::uint32_t fraction =
             quotient < kFractionKnee ? quotient >> 1 : (quotient * 0xb1dfu + 0x936fa440u) / 25535u + 20000u;
-        const std::uint32_t shadow = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame);
+        const std::uint32_t shadow = Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame);
         d.self->QueueShadowPart(d.row, d.x, d.y, shadow, fraction);
         const std::uint32_t sprite = InlineFrame(d.Animation(d.RaceAnimation(slot + 5)), d.frame);
         d.self->QueueSpritePart(d.row, d.x, d.y, sprite, d.param, fraction);
         return;
     }
-    d.QueueShadow(d.row, d.x, d.y, Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame));
+    d.QueueShadow(d.row, d.x, d.y, Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame));
     // The parts behind the hull, the passengers or cargo behind, the hull
     // with its colour, the ones in front, the front part.
     if (trade) {
@@ -630,7 +610,7 @@ void QueueShip(Drawing& d) {
         }
     }
     const std::uint32_t palette = d.Palette(d.owner);
-    const std::uint32_t colour = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), d.ColourAnimation(d.RaceAnimation(slot + 3)), frame);
+    const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 3)), frame);
     const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     const std::uint32_t hull = trade ? Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame)
                                      : InlineFrame(d.Animation(d.RaceAnimation(slot + 2)), d.frame);
@@ -687,7 +667,7 @@ void QueueCatapult(Drawing& d) {
         const std::uint32_t frame = race3 ? static_cast<std::uint32_t>(d.frame)
                                           : static_cast<std::uint32_t>(d.frame / 36);
         d.QueueShadow(row, d.x, d.y,
-                      Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), d.ShadowAnimation(d.RaceAnimation(kCatapultShadowSlot)), frame));
+                      Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(kCatapultShadowSlot)), frame));
         d.QueueSprite(row, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(kCatapultSlot)), frame), d.param);
         if (d.Race() != kRace3) {
             d.QueueSprite(row, d.x, d.y,
@@ -710,7 +690,7 @@ void QueueCatapult(Drawing& d) {
     const std::uint32_t frame = static_cast<std::uint32_t>(g_raceShotTime[d.Race()]) - cell.steps - 1;
     d.QueueSprite(row, d.x, d.y, Drawing::FrameOf(animation, frame), d.param);
     const std::uint32_t shadow = d.ShadowAnimation(d.RaceAnimation(cell.action - kCatapultShotShadowOffset));
-    d.QueueShadow(row, d.x, d.y, Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), shadow, frame));
+    d.QueueShadow(row, d.x, d.y, Drawing::ImageChecked(shadow, frame));
     QueueCatapultHitAreas(d, false);
 }
 
@@ -718,52 +698,44 @@ void QueueCatapult(Drawing& d) {
 
 void QueueSequence(Drawing& d) {
     const SettlerCell& cell = *d.cell;
-    std::uint32_t record[5];
-    const auto* source = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-        d.self->graphics->GetSequenceFrame(reinterpret_cast<std::uint32_t>(record), cell.action, cell.steps)));
-    std::uint32_t frame[5];
-    std::memcpy(frame, source, sizeof(frame));
-    auto accessor = [&frame](std::uintptr_t fn) { return reinterpret_cast<Arg0Fn>(fn)(frame, nullptr); };
-    d.x += static_cast<std::int16_t>(accessor(CallAddress(S3RE_CALL(kOffsetX, SequenceFrame_OffsetX))));
-    d.y += static_cast<std::int16_t>(accessor(CallAddress(S3RE_CALL(kOffsetY, SequenceFrame_OffsetY))));
+    gfx::SequenceFrame slot;
+    gfx::SequenceFrame frame = *d.self->graphics->GetSequenceFrame(&slot, cell.action, cell.steps);
+    d.x += static_cast<std::int16_t>(frame.OffsetX());
+    d.y += static_cast<std::int16_t>(frame.OffsetY());
     if (d.data->sound_level != -1) {
-        const std::uint32_t sound = accessor(CallAddress(S3RE_CALL(kSoundId, SequenceFrame_SoundId)));
-        if (accessor(CallAddress(S3RE_CALL(kSoundHighByte, SequenceFrame_SoundHighByte))) <=
+        const std::uint32_t sound = frame.SoundId();
+        if (frame.SoundHighByte() <=
                 static_cast<std::uint32_t>(d.data->sound_level) &&
             static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0 &&
-            S3RE_CALL_AS(kIsNearView, Render_IsNearView, Arg2Fn)(d.self, nullptr, d.x, d.y) != 0 &&
+            S3RE_CALL(kIsNearView, Render_IsNearView)(d.x, d.y) != 0 &&
             static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0) {
             auto* effect = reinterpret_cast<framework::CSoundEffect*>(
                 reinterpret_cast<sound::CSoundData*>(d.self->sound)->GetEffect(sound, 0xffffffffu));
             (effect)->Play(0, 0, 0);
         }
     }
-    const std::uint32_t row = d.row + static_cast<std::uint32_t>(static_cast<std::int16_t>(accessor(CallAddress(S3RE_CALL(kOffsetY, SequenceFrame_OffsetY)))) / 4);
+    const std::uint32_t row = d.row + static_cast<std::uint32_t>(static_cast<std::int16_t>(frame.OffsetY()) / 4);
     QueueStatusMarkers(d, true);
     QueueGroupMarker(d, d.raise);
     if (HasSequenceHitArea(cell.type) && d.GetsHitAreas()) {
         d.AddHitArea(static_cast<std::uint16_t>(g_settlerTypeClass[cell.type]), d.x);
     }
-    auto image = [&frame](std::uintptr_t fn) {
-        std::uint32_t out = 0;
-        std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Arg1Fn>(fn)(frame, nullptr, reinterpret_cast<std::uint32_t>(&out))));
-        return value;
-    };
-    auto valid = [](std::uint32_t& value) { return (S3RE_CALL(kIsValid, GfxDword_IsValid)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&value), nullptr) & 0xff) != 0; };
-    std::uint32_t shadow = image(CallAddress(S3RE_CALL(kShadowImage, SequenceFrame_ShadowImage)));
-    if (valid(shadow)) {
-        d.QueueShadow(row, d.x, d.y, shadow);
+    gfx::GfxDword shadowSlot{};
+    gfx::GfxDword shadow = *frame.ShadowImage(&shadowSlot);
+    if ((shadow.IsValid() & 0xff) != 0) {
+        d.QueueShadow(row, d.x, d.y, shadow.image);
     }
     const std::uint32_t palette = d.Palette(cell.player);
-    std::uint32_t colour = image(CallAddress(S3RE_CALL(kColorIndexedImage, SequenceFrame_ColorIndexedImage)));
+    gfx::GfxDword colourSlot{};
+    gfx::GfxDword colour = *frame.ColorIndexedImage(&colourSlot);
     std::uint32_t layer = 0;
-    if (valid(colour)) {
-        layer = d.QueueColourLayer(row, d.x, d.y, colour, palette);
+    if ((colour.IsValid() & 0xff) != 0) {
+        layer = d.QueueColourLayer(row, d.x, d.y, colour.image, palette);
     }
-    std::uint32_t body = image(CallAddress(S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)));
-    if (valid(body)) {
-        d.QueueSpriteWithColour(row, d.x, d.y, body, layer);
+    gfx::GfxDword bodySlot{};
+    gfx::GfxDword body = *frame.BodyImage(&bodySlot);
+    if ((body.IsValid() & 0xff) != 0) {
+        d.QueueSpriteWithColour(row, d.x, d.y, body.image, layer);
     }
 }
 
@@ -982,8 +954,8 @@ void RunQueueSettler(QueueSettlerFn fn, CDrawer* drawer, const DrawDataView* dat
         return a[0];
     });
     // Only words are stored by the hit area function.
-    stubs.Install<5, kAddHitArea>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {14, self, a[0] & 0xffff, a[1] & 0xffff, a[2] & 0xffff, a[3] & 0xffff,
+    stubs.Install<5, kAddHitArea>([&](CGameData*, std::uint32_t, const std::uint32_t* a) {
+        log.values.insert(log.values.end(), {14, a[0] & 0xffff, a[1] & 0xffff, a[2] & 0xffff, a[3] & 0xffff,
                                              a[4] & 0xffff});
         return 0;
     });

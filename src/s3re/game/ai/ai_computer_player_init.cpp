@@ -31,6 +31,7 @@
 //              MarkBuildingTypesInLandGrid 0x5723a0 and the flag 0; area =
 //              0xffffffff. EAX: left over.
 
+#include "game/framework/thread_layout.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/races.h"
@@ -61,7 +62,7 @@ void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, vo
 std::uint32_t __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);  // ai/ai_helpers.cpp
 void* __fastcall AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
 ai::AiLandEvaluation* __cdecl AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
@@ -69,7 +70,6 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.
 
 namespace {
 
-constexpr std::uintptr_t kCObjectConstruct = 0x00610320;       // Win32::CObject::CObject (thiscall)
 constexpr std::uintptr_t kSetCurrentPlayer = 0x00551a30;       // AI::SetCurrentPlayer (fastcall)
 constexpr std::uintptr_t kCreateAgent = 0x0056f6d0;            // AI::CreateAgent (fastcall)
 constexpr std::uintptr_t kAcquire = 0x00553d30;                // CEvaLand::Acquire (cdecl)
@@ -96,7 +96,6 @@ void SendAreaCondition(std::uint8_t player, const std::uint32_t* area, std::uint
 // 0x550b77..0x550ecb: the records and starting settings of an area the
 // player owns.
 void StartArea(ComputerPlayer& self, std::uint32_t area) {
-    using AddAreaFn = void(__fastcall*)(std::uint32_t land, void* edx, std::uint32_t area, std::uint32_t player);
     self.land_evaluation->AddArea(area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
     SendToolSetting(player, &area, 1);
@@ -147,7 +146,7 @@ S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComp
 // player drops out of a network game).
 ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
                                                      std::uint32_t queue, std::uint32_t player, std::uint32_t first) {
-    S3RE_CALL(kCObjectConstruct, Win32_CObject_Construct)(self, nullptr);
+    reinterpret_cast<framework::CObject*>(self)->Construct();
     self->world = world;
     self->message_queue = queue;
     self->steps = 0;
@@ -205,7 +204,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
         upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
         self->AddAgent(reinterpret_cast<s3re::game::ai::BlackBoardAgent*>(agent));
     }
-    self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL_AS(kAcquire, AI_CEvaLand_Acquire, void*(__cdecl*)())());
+    self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL(kAcquire, AI_CEvaLand_Acquire)());
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
@@ -217,7 +216,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
         }
     }
     if (g_aiMarkBuildingTypesPending == 1) {
-        S3RE_CALL_AS(kMarkBuildingTypes, AI_MarkBuildingTypesInLandGrid, void(__cdecl*)())();
+        S3RE_CALL(kMarkBuildingTypes, AI_MarkBuildingTypesInLandGrid)();
         g_aiMarkBuildingTypesPending = 0;
     }
     self->area = kNoArea;
@@ -372,7 +371,7 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
             land.land.tiles_per_cell = 64;
             g_aiEvaLand = &land.land;
             g_aiEvaLandRefCount = refs;
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land.land);
+            g_aiLandEvaluation = &land.land;
             g_aiMarkBuildingTypesPending = pending;
             g_aiMilitaryResetRequest = reset;
             marks = 0;

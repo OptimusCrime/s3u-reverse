@@ -135,8 +135,8 @@ using ScaleFn = std::uint32_t(__stdcall*)(std::uint32_t* out, std::uint32_t a, s
                                           std::uint32_t d);
 using CopyWordsFn = std::uint32_t(__fastcall*)(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 
-std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* edx);
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void* edx, std::uint32_t node);
+std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void* edx, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* edx);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -151,14 +151,14 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 
-S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, ThisFn, Original_WCIsvListBase_Destroy, WCIsvListBase_Destroy);
+S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, decltype(&WCIsvListBase_Destroy), Original_WCIsvListBase_Destroy, WCIsvListBase_Destroy);
 
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
-std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
     IsvList* const list = As<IsvList>(self);
     list->vtable = vtables::kWCIsvListBase;
     const std::uint32_t last = list->last;
@@ -166,10 +166,10 @@ std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* /*edx*/) {
     return last;
 }
 
-S3RE_HOOK(0x0060b430, WCIsvList_Insert, This1Fn, Original_WCIsvList_Insert, WCIsvList_Insert);
+S3RE_HOOK(0x0060b430, WCIsvList_Insert, decltype(&WCIsvList_Insert), Original_WCIsvList_Insert, WCIsvList_Insert);
 
 // Purpose: Puts a node at the front of a Watcom intrusive circular list.
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/, std::uint32_t node) {
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/, std::uint32_t node) {
     IsvList* const list = As<IsvList>(self);
     auto* added = reinterpret_cast<std::uint32_t*>(node);
     const std::uint32_t last = list->last;
@@ -338,7 +338,7 @@ S3RE_HOOK(0x005fac70, CGraphicsData_GuiImagePointer, decltype(&CGraphicsData_Gui
 
 // Purpose: The address of a GUI image (menus, buttons) in the loaded
 // graphics (group << 16 | index).
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out, std::uint32_t id) {
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = self;
@@ -352,7 +352,7 @@ S3RE_HOOK(0x005faaf0, CGraphicsData_AnimationPointer, decltype(&CGraphicsData_An
 
 // Purpose: The address of an animation's data in the loaded graphics, with
 // the original's (only logged) range check.
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out,
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out,
                                                          std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
@@ -387,7 +387,7 @@ struct Pair {
 
 struct Functions {
     ThisFn isvDestroy;
-    This1Fn isvInsert;
+    decltype(&WCIsvList_Insert) isvInsert;
     This2Fn intCtor;
     ThisFn intDtor;
     ScaleFn scale;
@@ -406,7 +406,7 @@ struct Functions {
 };
 
 Functions OriginalFunctions() {
-    return {Original_WCIsvListBase_Destroy,     Original_WCIsvList_Insert,
+    return {test::AnyFunction(Original_WCIsvListBase_Destroy),     Original_WCIsvList_Insert,
             Original_WCIntVector_Construct,     Original_WCIntVector_Destroy,
             Original_Lobby_ScaleBy4_44c450,     reinterpret_cast<This2Fn>(Original_Win32_CWin32Handle_Set),
             reinterpret_cast<This1Fn>(Original_Lobby_MemoryBlock_Assign),  test::AnyFunction(Original_Win32_CRegistryKey_Construct),
@@ -418,7 +418,7 @@ Functions OriginalFunctions() {
 }
 
 Functions OurFunctions() {
-    return {&WCIsvListBase_Destroy,     &WCIsvList_Insert,         &WCIntVector_Construct,
+    return {test::AnyFunction(&WCIsvListBase_Destroy),     &WCIsvList_Insert,         &WCIntVector_Construct,
             &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    reinterpret_cast<This2Fn>(&Win32_CWin32Handle_Set),
             reinterpret_cast<This1Fn>(&Lobby_MemoryBlock_Assign),  test::AnyFunction(&Win32_CRegistryKey_Construct), test::AnyFunction(&Win32_CEvent_Construct),
             test::AnyFunction(&Lobby_HasField4_5da3a0),    &UI_CopyWords_418fb0,      test::AnyFunction(&std_wstring_Eos),
@@ -496,8 +496,8 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 break;
             case 1: {
                 const bool node = ctx.rng().Chance(1, 2);
-                ra = original.isvInsert(p.a, nullptr, Address(p.a + (node ? 0x30 : 0x38)));
-                rb = candidate.isvInsert(p.b, nullptr, Address(p.b + (node ? 0x30 : 0x38)));
+                ra = original.isvInsert(reinterpret_cast<watcom::IsvSList*>(p.a), nullptr, Address(p.a + (node ? 0x30 : 0x38)));
+                rb = candidate.isvInsert(reinterpret_cast<watcom::IsvSList*>(p.b), nullptr, Address(p.b + (node ? 0x30 : 0x38)));
                 if (ra >= Address(p.a) && ra < Address(p.a + kBytes)) {
                     ra -= Address(p.a);
                     rb -= Address(p.b);
@@ -652,7 +652,7 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongInsert(void* self, void* edx, std::uint32_t node) {
+std::uint32_t __fastcall WrongInsert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node) {
     const std::uint32_t r = WCIsvList_Insert(self, edx, node);
     if (As<IsvList>(self)->count > 1) {
         As<IsvList>(self)->last = node;  // wrong: the node becomes the last one

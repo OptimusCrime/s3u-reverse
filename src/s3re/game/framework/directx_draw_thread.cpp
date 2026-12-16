@@ -62,6 +62,7 @@
 #include "test/unwind_marker.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -73,7 +74,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -113,7 +113,6 @@ using framework::CGameDrawThread;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
 
 template <typename Fn>
 Fn Slot(void* object, std::uint32_t slot) {
@@ -142,7 +141,7 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
         [&] {
             CallSlot(thread, kSlotCreateDrawer);
             if (thread->drawer == nullptr) {
-                S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowOutOfMemoryFn)(
+                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                     texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
             }
             result = CallSlot(thread->drawer, kDrawerSlotInitialize, reinterpret_cast<std::uint32_t>(thread->window));
@@ -248,7 +247,7 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* /*e
     thread->waitable.vtable = kGameDrawThreadVtable;
     thread->waitable.handle.vtable = kGameDrawThreadHandleVtable;
     g_drawThread = nullptr;
-    return S3RE_CALL_AS(kGameThreadDestroy, DirectX_CGameThread_Destroy, MemberFn)(handle, nullptr);
+    return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(handle, nullptr);
 }
 
 // Purpose: starts the draw thread for the game window.
@@ -313,7 +312,6 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDraw
 
 namespace {
 
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 struct Script {
     test::Rng rng{0};
@@ -340,8 +338,7 @@ void MaybeThrow(std::uint32_t slot) {
     test::ThrowUnwinding(
         [] {
             void* object = g_script->thrownObject;
-            using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, g_script->throwInfo);
+            msvc6::ThrowObject(&object, g_script->throwInfo);
         },
         [] { g_script->log.push_back(0x0f1u); });
 }

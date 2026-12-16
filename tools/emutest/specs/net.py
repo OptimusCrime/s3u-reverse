@@ -854,7 +854,7 @@ SPECS += [
     Spec("CEventFile_Construct", 0x0049da20, "thiscall", [],
          callees={0x00610320: net_probe(), 0x0061d1cb: net_probe(1)}),
     Spec("CEventFile_Destroy", 0x0049dab0, "thiscall", [],
-         callees={0x0061d28c: net_probe(), 0x0061cb9e: net_probe(), 0x00610330: net_probe()}),
+         callees={0x0061d28c: net_probe(), 0x0061cb9e: net_probe(), 0x00610330: net_probe()}, eax_mask=0),
 ]
 
 
@@ -1435,7 +1435,7 @@ SPECS += [
          presets=string_world),
     Spec("Lobby_CSocketError_Describe", 0x005eda90, "thiscall", [one_of(STRING_RESULT_PTR)],
          presets=socket_error_world, ignore_bytes=(STRING_RESULT,)),
-    Spec("Lobby_CSocketError_Destroy", 0x005ed990, "thiscall", [], presets=SOCKET_ERROR_STRINGS),
+    Spec("Lobby_CSocketError_Destroy", 0x005ed990, "thiscall", [], presets=SOCKET_ERROR_STRINGS, eax_mask=0),
     Spec("Lobby_ThrowSocketError", 0x005edd80, "fastcall",
          [text_or_null, one_of(0x007a2358, STRING_TEXT_PTR), anything, anything], presets=string_world,
          new_fails=0.2, new_fails_size=0x1c),
@@ -1820,7 +1820,7 @@ SPECS += [
          presets=player_full_world, callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9b37, 0x005d9b5c)),
     # Dead: as in the constructor (0x5d9c5d, 0x5d9c7f).
     Spec("LobbyClient_CLobbyClientError_Destroy", 0x005d9bc0, "thiscall", [], presets=ERROR_STRINGS,
-         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9c5d, 0x005d9c7f)),
+         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9c5d, 0x005d9c7f), eax_mask=0),
     # The result's allocator byte: an uninitialized byte of the original's
     # frame (docs/reimplementation_notes.md). Dead: freeing the locals'
     # buffers (0x5d9dc4, 0x5d9df5): the result still shares them.
@@ -2768,7 +2768,7 @@ SPECS += [
     # clear has just set it to null).
     Spec("Lobby_CLobbyProtocol_Destroy", 0x00606ef0, "thiscall", [], presets=_lobby_dtor_state,
          virtuals={0x00: 1}, callees=LIFETIME_CALLEES,
-         exempt_blocks=(0x00606f8f, 0x00606f9f, 0x00606fa1, 0x00606fb9)),
+         exempt_blocks=(0x00606f8f, 0x00606f9f, 0x00606fa1, 0x00606fb9), eax_mask=0),
 ]
 SPECS += [
     # CLMMessageBlock::GetSize: the CMemoryBlock at +4 (its used size at +0x10).

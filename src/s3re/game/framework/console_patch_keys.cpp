@@ -47,6 +47,7 @@
 #include "test/scene.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -70,30 +71,15 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* 
 std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
                                                      std::uint32_t value);     // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* /*edx*/,
-                                                         std::uint32_t subKey);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
-                                                      std::uint32_t index);  // framework/win32_registry.cpp
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* /*edx*/,
-                                                   std::uint32_t other);                // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/);         // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* /*edx*/, const char* subKey);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, framework::CRegistryKey* result, std::uint32_t index);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, char* name,
-                                                    std::uint32_t nameLength, std::uint32_t keyClass,
-                                                    std::uint32_t classLength,
-                                                    std::uint32_t lastWrite);      // framework/win32_registry.cpp
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* /*edx*/);  // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);      // framework/win32_registry.cpp
 
 namespace {
 
 using msvc6::String;
 
-// Win32::CRegistryKey: its vtable and the HKEY (0: none open).
-struct PatchRegistryKey {
-    std::uint32_t vtable;
-    std::uint32_t hkey;
-};
-static_assert(sizeof(PatchRegistryKey) == 8);
 
 constexpr std::uintptr_t kKeyConstruct = 0x00616430;   // CRegistryKey::CRegistryKey
 constexpr std::uintptr_t kKeyDestruct = 0x00616490;    // CRegistryKey::~CRegistryKey
@@ -111,18 +97,12 @@ constexpr std::uintptr_t kAtoi = 0x0061f39d;           // atoi
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 // The value names (std::string globals built at startup; by address).
-const std::uint32_t kPatchDoneValue = Word(&g_patchDoneValueName);
-const std::uint32_t kPatchFileValue = Word(&g_patchFileValueName);
-const std::uint32_t kPatchValue7a7758 = Word(&g_patchValue7a7758Name);
+const String* const kPatchDoneValue = &g_patchDoneValueName.get();
+const String* const kPatchFileValue = &g_patchFileValueName.get();
+const String* const kPatchValue7a7758 = &g_patchValue7a7758Name.get();
 
 constexpr std::uint32_t kKeyNameBytes = 0x400;
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
-
-template <typename Target, typename... Args>
-std::uint32_t CallKey(Target address, const void* key, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(key, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -143,12 +123,12 @@ struct Temp {
 };
 
 // 0x408ffb..0x40902a: the file name read once and dropped.
-void ReadAndDrop(const PatchRegistryKey* sub, std::uint8_t allocator) {
+void ReadAndDrop(framework::CRegistryKey* sub, std::uint8_t allocator) {
     Temp t{};
     t.s.allocator = allocator;
     bool live = false;
     __try {
-        CallKey(S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString), sub, Word(&t.s), kPatchFileValue);
+        sub->QueryString(&t.s, kPatchFileValue);
         live = true;
     } __finally {
         if (live) {
@@ -158,12 +138,12 @@ void ReadAndDrop(const PatchRegistryKey* sub, std::uint8_t allocator) {
 }
 
 // 0x40903c..0x40908a: file = sub.QueryString(file value).
-void ReadFile(const PatchRegistryKey* sub, String* file, std::uint8_t allocator) {
+void ReadFile(framework::CRegistryKey* sub, String* file, std::uint8_t allocator) {
     Temp t{};
     t.s.allocator = allocator;
     bool live = false;
     __try {
-        CallKey(S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString), sub, Word(&t.s), kPatchFileValue);
+        sub->QueryString(&t.s, kPatchFileValue);
         live = true;
         msvc6::String_AssignSubstr(file, nullptr, &t.s, 0, g_stringNpos.get());
     } __finally {
@@ -207,24 +187,24 @@ void DeleteFile(const String* file) {
 
 // 0x408fdc..0x409180: the try block's body. Returns true when the key was
 // deleted (the index stays).
-bool HandleSubKey(const PatchRegistryKey* key, const PatchRegistryKey* sub, int number, const char* text,
+bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int number, const char* text,
                   String* file, String* name, std::uint8_t allocator) {
-    if (number == 0 || CallKey(S3RE_CALL(kQueryDword, Win32_CRegistryKey_QueryDword), sub, kPatchDoneValue) != 0) {
+    if (number == 0 || sub->QueryDword(kPatchDoneValue) != 0) {
         return false;
     }
     ReadAndDrop(sub, allocator);
-    CallKey(S3RE_CALL(kQueryDword, Win32_CRegistryKey_QueryDword), sub, kPatchValue7a7758);
+    sub->QueryDword(kPatchValue7a7758);
     ReadFile(sub, file, allocator);
     SetName(name, text, allocator);
-    CallKey(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), sub, kPatchDoneValue, 1);
-    CallKey(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), sub);
-    CallKey(S3RE_CALL(kDeleteSubKey, Win32_CRegistryKey_DeleteSubKey), key, Word(CStr(*name)));
+    sub->SetDword(kPatchDoneValue, 1);
+    sub->Close();
+    key->DeleteSubKey(CStr(*name));
     DeleteFile(file);
     return true;
 }
 
 // The try block with its catch: the next index.
-int TryHandleSubKey(const PatchRegistryKey* key, const PatchRegistryKey* sub, int index, int number,
+int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index, int number,
                     const char* text, String* file, String* name, std::uint8_t allocator) {
     void* caught = nullptr;
     __try {
@@ -238,29 +218,27 @@ int TryHandleSubKey(const PatchRegistryKey* key, const PatchRegistryKey* sub, in
 }
 
 // 0x408fb3..0x408fd5: sub = key->GetSubKey(index), through a temporary.
-void OpenSubKey(const PatchRegistryKey* key, PatchRegistryKey* sub, int index) {
-    PatchRegistryKey temp{};
-    CallKey(S3RE_CALL(kGetSubKey, Win32_CRegistryKey_GetSubKey), key, Word(&temp), index);
+void OpenSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index) {
+    framework::CRegistryKey temp{};
+    key->GetSubKey(&temp, index);
     __try {
-        CallKey(S3RE_CALL(kKeyAssign, Win32_CRegistryKey_Assign), sub, Word(&temp));
+        sub->Assign(&temp);
     } __finally {
-        CallKey(S3RE_CALL(kKeyDestruct, Win32_CRegistryKey_Destroy), &temp);
+        temp.Destroy();
     }
 }
 
-void WalkSubKeys(const PatchRegistryKey* key, PatchRegistryKey* sub, String* file, String* name,
+void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, String* file, String* name,
                  std::uint8_t allocator) {
     char text[kKeyNameBytes];
     int index = 0;
-    while (index < static_cast<int>(CallKey(S3RE_CALL(kSubKeyCount, Win32_CRegistryKey_GetSubKeyCount), key))) {
+    while (index < static_cast<int>(key->GetSubKeyCount())) {
         std::uint32_t size = kKeyNameBytes;
-        if ((CallKey(S3RE_CALL(kEnumKey, Win32_CRegistryKey_EnumKey), key, index, Word(text), Word(&size), 0, 0, 0) &
-             0xFF) == 0) {
+        if ((key->EnumKey(index, text, &size, nullptr, nullptr, nullptr) & 0xFF) == 0) {
             ++index;
             continue;
         }
-        using AtoiFn = int(__cdecl*)(const char*);
-        const int number = S3RE_CALL_AS(kAtoi, msvc6::Crt_atoi, AtoiFn)(text);
+        const int number = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(text);
         OpenSubKey(key, sub, index);
         index = TryHandleSubKey(key, sub, index, number, text, file, name, allocator);
     }
@@ -271,16 +249,16 @@ void WalkSubKeys(const PatchRegistryKey* key, PatchRegistryKey* sub, String* fil
 // Purpose: Probably deletes the registry entries of patches that have been
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
-void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, const void* key) {
+void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framework::CRegistryKey* key) {
     const std::uint8_t allocator = static_cast<std::uint8_t>(Word(key) >> 24);
-    PatchRegistryKey sub{};
-    CallKey(S3RE_CALL(kKeyConstruct, Win32_CRegistryKey_Construct), &sub);
+    framework::CRegistryKey sub{};
+    sub.Construct();
     String file{};
     String name{};
     framework::MakeEmpty(&file, allocator);
     framework::MakeEmpty(&name, allocator);
     __try {
-        WalkSubKeys(static_cast<const PatchRegistryKey*>(key), &sub, &file, &name, allocator);
+        WalkSubKeys(key, &sub, &file, &name, allocator);
         msvc6::String_Destroy(&name, nullptr);
         framework::CallEraseAndFree(&file);
     } __finally {
@@ -288,11 +266,11 @@ void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, const 
             msvc6::String_Destroy(&name, nullptr);
             msvc6::String_Destroy(&file, nullptr);
         }
-        CallKey(S3RE_CALL(kKeyDestruct, Win32_CRegistryKey_Destroy), &sub);
+        sub.Destroy();
     }
 }
 
-using DeletePatchKeysFn = void(__fastcall*)(void* self, void* edx, const void* key);
+using DeletePatchKeysFn = void(__fastcall*)(void* self, void* edx, framework::CRegistryKey* key);
 S3RE_HOOK(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Original_CConsoleThread_DeleteDonePatchKeys,
           CConsoleThread_DeleteDonePatchKeys);
 
@@ -345,14 +323,12 @@ std::uint32_t TextHash(const char* text) {
 void* __fastcall PatchDummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void ThrowPatchException(std::uintptr_t info) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&PatchDummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
 }
 
 // Logs the call, maybe throws; returns the call's hash.
@@ -366,52 +342,52 @@ std::uint32_t Step(std::initializer_list<std::uint32_t> words) {
     return PatchHash(index);
 }
 
-PatchRegistryKey* KeyOf(void* p) { return static_cast<PatchRegistryKey*>(p); }
+framework::CRegistryKey* KeyOf(void* p) { return static_cast<framework::CRegistryKey*>(p); }
 
 void* __fastcall FakeConstruct(void* self, void*) {
     Step({12});
     KeyOf(self)->vtable = kFakeKeyVtable;
-    KeyOf(self)->hkey = 0;
+    KeyOf(self)->key = 0;
     return self;
 }
 std::uint32_t __fastcall FakeDestruct(void* self, void*) {
-    Step({5, KeyOf(self)->hkey});
+    Step({5, KeyOf(self)->key});
     return 0;
 }
 void* __fastcall FakeAssign(void* self, void*, const void* other) {
-    Step({4, KeyOf(const_cast<void*>(other))->hkey});
-    KeyOf(self)->hkey = KeyOf(const_cast<void*>(other))->hkey;
+    Step({4, KeyOf(const_cast<void*>(other))->key});
+    KeyOf(self)->key = KeyOf(const_cast<void*>(other))->key;
     return self;
 }
 std::uint32_t __fastcall FakeClose(void* self, void*) {
-    Step({9, KeyOf(self)->hkey});
-    KeyOf(self)->hkey = 0;
+    Step({9, KeyOf(self)->key});
+    KeyOf(self)->key = 0;
     return 0;
 }
 std::uint32_t __fastcall FakeSubKeyCount(void* self, void*) {
-    const std::uint32_t h = Step({1, KeyOf(self)->hkey});
+    const std::uint32_t h = Step({1, KeyOf(self)->key});
     return g_patchCalls >= kCallLimit ? 0 : h % 5;
 }
 std::uint32_t __fastcall FakeEnumKey(void* self, void*, std::uint32_t index, char* buffer, std::uint32_t* size,
                                      std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const std::uint32_t h = Step({2, KeyOf(self)->hkey, index, *size, a, b, c});
+    const std::uint32_t h = Step({2, KeyOf(self)->key, index, *size, a, b, c});
     static const char* const kNames[] = {"0", "3", "17", "x", "05", "2a"};
     std::memcpy(buffer, kNames[(h >> 8) % 6], std::strlen(kNames[(h >> 8) % 6]) + 1);
     *size = static_cast<std::uint32_t>(std::strlen(buffer));
     return (h & 0xFFFFFF00u) | (h % 6 != 0 ? 1u : 0u);
 }
 void* __fastcall FakeGetSubKey(void* self, void*, void* result, std::uint32_t index) {
-    const std::uint32_t h = Step({3, KeyOf(self)->hkey, index});
+    const std::uint32_t h = Step({3, KeyOf(self)->key, index});
     KeyOf(result)->vtable = kFakeKeyVtable;
-    KeyOf(result)->hkey = h | 1;
+    KeyOf(result)->key = h | 1;
     return result;
 }
 std::uint32_t __fastcall FakeQueryDword(void* self, void*, std::uint32_t name) {
-    const std::uint32_t h = Step({6, KeyOf(self)->hkey, name});
+    const std::uint32_t h = Step({6, KeyOf(self)->key, name});
     return h % 3 == 0 ? 1 : 0;
 }
 void* __fastcall FakeQueryString(void* self, void*, String* result, std::uint32_t name) {
-    const std::uint32_t h = Step({7, KeyOf(self)->hkey, name});
+    const std::uint32_t h = Step({7, KeyOf(self)->key, name});
     std::string text = "patch" + std::to_string(h % 1000) + ".exe";
     if (h % 7 == 0) {
         text.clear();
@@ -421,11 +397,11 @@ void* __fastcall FakeQueryString(void* self, void*, String* result, std::uint32_
     return result;
 }
 std::uint32_t __fastcall FakeSetDword(void* self, void*, std::uint32_t name, std::uint32_t value) {
-    Step({8, KeyOf(self)->hkey, name, value});
+    Step({8, KeyOf(self)->key, name, value});
     return 0;
 }
 std::uint32_t __fastcall FakeDeleteSubKey(void* self, void*, const char* name) {
-    Step({10, KeyOf(self)->hkey, TextHash(name)});
+    Step({10, KeyOf(self)->key, TextHash(name)});
     return 0;
 }
 int __stdcall FakeDeleteFileA(const char* path) {
@@ -464,7 +440,7 @@ void PatchCompare(test::Context& ctx, DeletePatchKeysFn ours, int cases) {
         g_patchCase.seed = fill.Next32();
         g_patchCase.throwAt = fill.Chance(1, 2) ? 1 + fill.Below(40) : 0;
         g_patchCase.throwInfo = fill.Chance(7, 8) ? throw_info::kCHResultPointer : throw_info::kCTimeoutPointer;
-        void* const key = scene::ScenePtr(kKeyOffset);
+        auto* const key = reinterpret_cast<framework::CRegistryKey*>(scene::ScenePtr(kKeyOffset));
         void* const self = reinterpret_cast<void*>(static_cast<std::uintptr_t>(fill.Next32()));
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -486,9 +462,9 @@ void PatchCompare(test::Context& ctx, DeletePatchKeysFn ours, int cases) {
 }
 
 // Wrong: the key passed in is closed as well at the end.
-void __fastcall WrongDeletePatchKeys(void* self, void* edx, const void* key) {
+void __fastcall WrongDeletePatchKeys(void* self, void* edx, framework::CRegistryKey* key) {
     CConsoleThread_DeleteDonePatchKeys(self, edx, key);
-    CallKey(kKeyClose, key);
+    key->Close();
 }
 
 }  // namespace

@@ -49,7 +49,7 @@ std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void* edx, std::uint32_t message,
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
@@ -71,7 +71,7 @@ extern decltype(&Win32_CSemaphore_Create) Original_Win32_CSemaphore_Create;
 extern decltype(&Win32_CMutex_Create) Original_Win32_CMutex_Create;
 extern decltype(&Win32_CWin32Waitable_Wait) Original_Win32_CWin32Waitable_Wait;
 extern decltype(&Win32_CThread_SetPriority) Original_Win32_CThread_SetPriority;
-extern Member3Fn Original_Win32_CMessagedThread_PostThreadMessage;
+extern decltype(&Win32_CMessagedThread_PostThreadMessage) Original_Win32_CMessagedThread_PostThreadMessage;
 extern decltype(&Win32_CWindowBase_PostMessage) Original_Win32_CWindowBase_PostMessage;
 extern decltype(&Win32_CWindowBase_Destroy) Original_Win32_CWindowBase_Destroy;
 extern decltype(&Win32_CThread_Start) Original_Win32_CThread_Start;
@@ -101,7 +101,7 @@ Functions Originals() {
             test::AnyFunction(Original_Win32_CEvent_Pulse),       test::AnyFunction(Original_Win32_CWindowBase_Destroy),
             Original_Win32_CSemaphore_Release, test::AnyFunction(Original_Win32_CThread_SetPriority),
             test::AnyFunction(Original_Win32_CEvent_Create),      test::AnyFunction(Original_Win32_CSemaphore_Create),
-            test::AnyFunction(Original_Win32_CMutex_Create),      Original_Win32_CMessagedThread_PostThreadMessage,
+            test::AnyFunction(Original_Win32_CMutex_Create),      test::AnyFunction(Original_Win32_CMessagedThread_PostThreadMessage),
             test::AnyFunction(Original_Win32_CWindowBase_PostMessage), test::AnyFunction(Original_Win32_CWin32Waitable_Wait),
             test::AnyFunction(Original_Win32_CThread_Start), test::AnyFunction(Original_Win32_CWindowBase_Show), Original_Win32_HasPendingMessage,
             test::AnyFunction(Original_Win32_CCriticalSection_Construct), test::AnyFunction(Original_DirectX_CGameThread_OnExit)};
@@ -111,7 +111,7 @@ Functions Ours() {
     return {test::AnyFunction(&Win32_CEvent_Set),         test::AnyFunction(&Win32_CEvent_Reset),         test::AnyFunction(&Win32_CEvent_Pulse),
             test::AnyFunction(&Win32_CWindowBase_Destroy), &Win32_CSemaphore_Release, test::AnyFunction(&Win32_CThread_SetPriority),
             test::AnyFunction(&Win32_CEvent_Create),      test::AnyFunction(&Win32_CSemaphore_Create),    test::AnyFunction(&Win32_CMutex_Create),
-            &Win32_CMessagedThread_PostThreadMessage, test::AnyFunction(&Win32_CWindowBase_PostMessage), test::AnyFunction(&Win32_CWin32Waitable_Wait),
+            test::AnyFunction(&Win32_CMessagedThread_PostThreadMessage), test::AnyFunction(&Win32_CWindowBase_PostMessage), test::AnyFunction(&Win32_CWin32Waitable_Wait),
             test::AnyFunction(&Win32_CThread_Start), test::AnyFunction(&Win32_CWindowBase_Show), &Win32_HasPendingMessage,
             test::AnyFunction(&Win32_CCriticalSection_Construct), test::AnyFunction(&DirectX_CGameThread_OnExit)};
 }

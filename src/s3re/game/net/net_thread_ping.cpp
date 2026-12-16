@@ -44,6 +44,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -72,13 +73,11 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kSortedConstruct = 0x00472920;     // WCVectorBase<unsigned long>(capacity, grow)
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
 constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kInsertAt = 0x00428d10;            // insertAt(pos, value*)
 constexpr std::uintptr_t kSetTimesFromPing = 0x0046f100;    // CNetThread::SetTimesFromPing
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
@@ -128,11 +127,11 @@ S3RE_HOOK(0x0046ec90, CNetThread_OnPingTimeReceived, OnPingFn, Original_CNetThre
 std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint32_t player,
                                                        std::uint32_t ping) {
     net::NetThread* const view = self;
-    VectorBase ids;
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kCapacity, kGrow);
+    watcom::IntVector ids;
+    ids.Construct(kCapacity, kGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     bool allMeasured = true;
-    VectorBase sorted;
+    watcom::IntVector sorted;
     S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472920)(reinterpret_cast<watcom::VectorBase*>(&sorted),
                                                                   nullptr, kCapacity, kGrow);
     sorted.vtable = vtables::kWCValSortedVector_ulong;
@@ -157,8 +156,7 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
             reinterpret_cast<Member3>(Words(sorted.vtable)[kFindSlot])(Word(&sorted), nullptr, Word(&view->ping_ring[player][k]),
                                                                        kModeInsert, Word(&slot));
         }
-        S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&sorted), nullptr,
-                                                         slot, Word(&view->ping_ring[player][k]));
+        sorted.InsertAt(slot, &view->ping_ring[player][k]);
     }
     // 0x46ede2..0x46ee7d: the average.
     view->average_ping[player] = 0;
@@ -175,19 +173,17 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
     }
     // 0x46ee76..0x46f043: the worst average.
     self->ping = 0;
-    VectorBase fetched;  // filled by the callee
+    watcom::IntVector fetched;  // filled by the callee
     const std::uint32_t from =
         Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }
-        S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
-            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
-            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
+        ids.Assign(from);
     }
     fetched.vtable = vtables::kWCVectorBase_int;
-    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
+    fetched.Destroy();
     std::uint32_t worst = slot;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         if (view->average_ping[At(&ids, i)] > self->ping) {
@@ -199,7 +195,7 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
         }
     }
     if (allMeasured) {
-        reinterpret_cast<net::NetThread*>(self)->SetTimesFromPing();
+        self->SetTimesFromPing();
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetTimingsAdapted, worst, self->ping, static_cast<std::uint32_t>(self->ping_steps22c),
                          static_cast<std::uint32_t>(self->ping_steps228), static_cast<std::uint32_t>(self->transfer_min),

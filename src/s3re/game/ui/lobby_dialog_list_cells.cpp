@@ -43,6 +43,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -130,11 +131,11 @@ std::uint32_t CheckedIndex(lobby::GroupVector* v, std::uint32_t index) {
         return index;
     }
     if (v->length != 0) {
-        CallThis(S3RE_CALL(kVectorError, NoOp), v);
+        watcom::ErrorHook(v);
         return i < 0 ? 0 : static_cast<std::uint32_t>(last);
     }
-    CallThis(S3RE_CALL(kVectorError, NoOp), v);
-    CallThis(S3RE_CALL(kVectorError, NoOp), v);
+    watcom::ErrorHook(v);
+    watcom::ErrorHook(v);
     if (v->capacity == 0) {
         if (v->BareResize(1) == 0) {
             return 0;

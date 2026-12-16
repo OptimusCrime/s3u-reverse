@@ -106,7 +106,7 @@ std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint3
 
 using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
 
-std::uint32_t __fastcall GetMemberByte189(void* self, void* edx);
+std::uint8_t __fastcall GetMemberByte189(void* self, void* edx);
 std::uint32_t __fastcall CGameData_BuildingPileHasGoods(CGameData* world, void* edx, std::uint32_t building,
                                                         std::uint32_t slot);
 std::uint32_t __fastcall CGameData_TakeGoodFromPile(CGameData* world, void* edx, std::uint32_t pile);

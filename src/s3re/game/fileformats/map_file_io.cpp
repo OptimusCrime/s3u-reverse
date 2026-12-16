@@ -73,6 +73,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -81,10 +82,6 @@
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct SkipNonTempBase;
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);  // watcom/skiplist_ops.cpp
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels,
-                                                        std::uint32_t allocatorArg);  // watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -128,8 +125,6 @@ using DictConstructFn = SkipListDict*(__fastcall*)(SkipListDict* self, void* edx
                                                    std::uint32_t probability, std::uint32_t allowDuplicates);
 
 constexpr std::uintptr_t kStreamConstruct = 0x004a55e0;
-constexpr std::uintptr_t kDictConstruct = 0x0060b9f0;
-constexpr std::uintptr_t kDictClear = 0x0060bd80;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
 
 constexpr std::int32_t kWriteChunkLine = 494;          // 0x1ee
@@ -214,11 +209,9 @@ CMapFile* __fastcall CMapFile_Construct(CMapFile* self, void* /*edx*/, std::uint
     self->path.ptr = nullptr;
     self->path.len = 0;
     self->path.res = 0;
-    S3RE_CALL_AS(kDictConstruct, watcom::WCSkipNonTempBase_Construct, DictConstructFn)(
-        &self->chunks, nullptr, kDictMaxLevels, kDictProbability, 0);
+    watcom::SkipListOf(&self->chunks)->Construct(kDictMaxLevels, kDictProbability, 0);
     self->chunks.vtable = vtables::kChunkDict;
-    S3RE_CALL_AS(kDictConstruct, watcom::WCSkipNonTempBase_Construct, DictConstructFn)(
-        &self->references, nullptr, kDictMaxLevels, kDictProbability, 0);
+    watcom::SkipListOf(&self->references)->Construct(kDictMaxLevels, kDictProbability, 0);
     self->references.vtable = vtables::kReferenceDict;
     self->checksum = 0;
     self->vtable = vtables::kCMapFile;
@@ -232,7 +225,7 @@ void DestroyDict(SkipListDict* dict, std::uint32_t baseVtable) {
     dict->vtable = baseVtable;
     // With entries left the original calls 0x59f200, a bare `ret` (an
     // inlined member that compiled to nothing); there is nothing to do.
-    S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear)(dict, nullptr);
+    watcom::SkipListOf(dict)->Clear();
     dict->vtable = vtables::kWCExcept;
 }
 
@@ -298,8 +291,8 @@ void __fastcall CMapFile_Close(CMapFile* self, void* /*edx*/) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(fields[-1])));
         next = fields[0];
     }
-    S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear)(&self->chunks, nullptr);
-    S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear)(&self->references, nullptr);
+    watcom::SkipListOf(&self->chunks)->Clear();
+    watcom::SkipListOf(&self->references)->Clear();
     if (self->mode == fileformats::kOpenWrite) {
         std::uint32_t buffer[kChecksumBlock / 4] = {};
         const std::uint32_t checksum = ChecksumFile(&self->stream, buffer);

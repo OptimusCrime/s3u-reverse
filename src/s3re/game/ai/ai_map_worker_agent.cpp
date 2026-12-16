@@ -55,6 +55,7 @@
 // pushes with leftover upper halves are passed as their low words here (all
 // callees read words; checked, CEvaLand::RefillAreaSiteList included).
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -90,14 +91,13 @@ std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const s
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
-s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_Construct(s3re::game::ai::BlackBoardNote* self, void*);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
-void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -115,7 +115,6 @@ constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // fastcall (type, x
 constexpr std::uintptr_t kHasBuildingTypeNear = 0x00558f00;  // CEvaLand (thiscall cell x, cell y, type, radius)
 constexpr std::uintptr_t kNextGarrisonedMilitaryBuilding = 0x00571ee0;  // fastcall (start, player)
 constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;      // fastcall (id)
-constexpr std::uintptr_t kBlackBoardNoteConstruct = 0x005801b0;  // BLACK_BOARD_NOTE::BLACK_BOARD_NOTE
 constexpr std::uintptr_t kDoBuildHouseNoteInit = 0x00565470;     // T_DO_BUILD_HOUSE_NOTE::Init
 constexpr std::uintptr_t kDoBuildHouseNoteConstruct = 0x005801c0;  // T_DO_BUILD_HOUSE_NOTE::T_DO_BUILD_HOUSE_NOTE
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
@@ -297,7 +296,7 @@ std::uint32_t PlayerWord(const ComputerPlayer* player) {
 
 void RefillSiteList(std::uint32_t type) {
     const ComputerPlayer* player = g_aiPlayer;
-    reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get())
+    g_aiLandEvaluation
         ->RefillAreaSiteList(PlayerWord(player), player->area & 0xffff, type);
 }
 
@@ -318,7 +317,7 @@ bool Passes(const SiteCheck& check, Site site) {
                                                       g_aiPlayerNumber) == 0;
     }
     case Check::NoTypeInCells: {
-        return reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get())
+        return g_aiLandEvaluation
                    ->HasBuildingTypeNear(site.x, site.y, check.type, check.distance) == 0;
     }
     }
@@ -346,7 +345,7 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
         const Site site = siteAfterNew();
         switch (rule.making) {
         case NoteMaking::BaseAndInit:
-            S3RE_CALL(kBlackBoardNoteConstruct, BLACK_BOARD_NOTE_Construct)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr);
+            reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->Construct();
             [[fallthrough]];
         case NoteMaking::Init:
             *static_cast<std::uint32_t*>(note) = vtables::kDoBuildHouseNote;
@@ -419,7 +418,7 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
         S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->residence_cursor, g_aiPlayerNumber);
     self->residence_cursor = static_cast<std::uint16_t>(id);
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
-    const layout::Building* building = S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, BuildingFn)(id);
+    const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
     if (building == nullptr) {
         return;
     }
@@ -456,7 +455,6 @@ void OrderFromFarmTree(const BuildOrderRule& rule) {
 // order) passes a tile position, not a cell position.
 
 namespace {
-constexpr std::uintptr_t kGridCell = 0x00554700;     // CEvaLand::GridCell (thiscall x, y)
 constexpr std::uintptr_t kBitsetXran = 0x00559550;   // std::bitset::_Xran (throws)
 constexpr std::uint32_t kSidesPerRing = 4;
 // The step per side (0x558f8a..0x558fb4, jump table 0x55908c).
@@ -468,8 +466,7 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
         cellY >= static_cast<std::int32_t>(land->height)) {
         return false;
     }
-    using CellFn = AiGridCell*(__fastcall*)(AiLandEvaluation*, void*, std::int32_t, std::int32_t);
-    AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, CellFn)(land, nullptr, cellX, cellY);
+    AiGridCell* cell = land->GridCell(cellX, cellY);
     std::uint32_t* bits = cell->building_types[g_aiPlayerNumber];
     if (type >= kBuildingTypeCount) {
         S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);
@@ -644,7 +641,7 @@ struct SavedWorkerGlobals {
     AiPlayerData* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     ~SavedWorkerGlobals() {
         g_aiWorld = world;
         g_aiPlayer = player;
@@ -688,7 +685,7 @@ struct WorkerScene {
         g_aiMapSizeY = kWorkerMap;
         g_aiPlayer = player();
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataBytes.data());
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land);
+        g_aiLandEvaluation = &land;
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(3));
         std::memset(playerBytes.data(), 0, playerBytes.size());
         player()->player_number = g_aiPlayerNumber;

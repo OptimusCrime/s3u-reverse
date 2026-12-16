@@ -97,6 +97,10 @@
 #include "game/framework/framework_layout.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
+#include "msvc6/throw.h"
 
 #include <cstdint>
 #include <cstring>
@@ -108,20 +112,10 @@ struct SkipNonTempBase;
 SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*,
                                                             std::uint32_t dictionary);  // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* /*edx*/,
-                                                    std::uint32_t key);  // ../watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* /*edx*/,
-                                                      std::uint32_t key);  // ../watcom/skiplist_ops.cpp
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels,
-                                                        std::uint32_t allocatorArg);  // ../watcom/skiplist_base.cpp
 std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*);        // ../watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void* /*edx*/);          // ../watcom/skiplist_ops.cpp
 void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);                     // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // ../watcom/vector_insert.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void* /*edx*/,
-                                                      std::uint32_t key);  // ../watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -157,18 +151,12 @@ using framework::SkipListIter;
 using msvc6::String;
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;  // WCSkipNonTempBase(probability, levels, duplicates)
-constexpr std::uintptr_t kDictFind = 0x0060bab0;
-constexpr std::uintptr_t kDictInsert = 0x0060bbe0;
-constexpr std::uintptr_t kDictClear = 0x0060bd80;
-constexpr std::uintptr_t kDictRemove = 0x0060be20;
 constexpr std::uintptr_t kDictDestroy = 0x005c33e0;     // ~WCValSkipListDict<int, CSoundEffectBuffer>
 constexpr std::uintptr_t kIterConstruct = 0x005c34f0;   // WCSkipListIterBase(dict)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;   // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x005c3640;
 constexpr std::uintptr_t kIterDestroy = 0x00499620;     // ~WCIterExcept
 constexpr std::uintptr_t kDictIndex = 0x005c3600;       // operator[]
-constexpr std::uintptr_t kNoOp = 0x0059f200;            // the containers' empty error hook
 constexpr std::uintptr_t kEffectBufferConstruct = 0x005c28b0;
 S3RE_CODE_CONSTANT std::uintptr_t kBufferValueDestroy = S3RE_CODE(0x005c3730, SoundEffectList_DestroyBufferAt4);  // the thunk to ~CDirectSoundBuffer(block + 4)
 constexpr std::uintptr_t kSecondaryCreate = 0x005c2220;
@@ -176,13 +164,10 @@ constexpr std::uintptr_t kDuplicateInto = 0x005c2a60;
 constexpr std::uintptr_t kEffectUnload = 0x005c2ce0;
 constexpr std::uintptr_t kEffectRestore = 0x005c2d20;
 constexpr std::uintptr_t kPurgeStoppedDuplicates = 0x005c3210;
-constexpr std::uintptr_t kKeyVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
-constexpr std::uintptr_t kKeyVectorInsertAt = 0x00428d10;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;
 constexpr std::uintptr_t kApplicationIsActive = 0x005b8c40;
 constexpr std::uintptr_t kAppNotActiveConstruct = 0x005b8890;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 constexpr std::uint32_t kDictProbability = 3;
 constexpr std::uint32_t kDictLevels = 8;
@@ -231,9 +216,6 @@ using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using ThisArgsFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using ThisPtrFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* p);
 using ThisPtrsFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* a, const void* b);
-using NodeFn = std::uint32_t(__fastcall*)(void* dict, void* edx, const std::int32_t* key);
-using CheckFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-using ThrowAtFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
 
 std::uint32_t Virtual(void* object, std::uint32_t slot) {
     return Method<ThisFn>(object, slot)(object, nullptr);
@@ -295,7 +277,7 @@ void UnlockBuffer(void* buffer, const LockedParts& parts) {
 std::uint8_t* ReadSample(CSoundEffect* effect, std::uint32_t line) {
     auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(effect->bytes));
     if (block == nullptr) {
-        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowAtFn)(texts::kTempBuffer.c_str(),
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTempBuffer.c_str(),
                                                                            texts::kDsoundCppFile.c_str(), line);
     }
     Method<ThisArgsFn>(effect->file, kSlotFileRead)(effect->file, nullptr, effect->bytes,
@@ -315,7 +297,7 @@ bool Next(SkipListIter* iter) {
 }
 
 void CurrentBuffer(SkipListIter* iter, CSoundEffectBuffer* copy) {
-    S3RE_CALL_AS(kIterValue, EffectBufferDictIter_Value, ThisPtrFn)(iter, nullptr, copy);
+    S3RE_CALL(kIterValue, EffectBufferDictIter_Value)(iter, nullptr, copy);
 }
 
 // A copy of the iterator's current duplicate, destroyed at the end of its
@@ -337,7 +319,7 @@ private:
 // The key of the iterator's node (0 and the error hook without one).
 std::int32_t CurrentKey(SkipListIter* iter) {
     if (iter->node == 0) {
-        S3RE_CALL_AS(kNoOp, NoOp, ThisFn)(iter, nullptr);
+        watcom::ErrorHook(iter);
         return 0;
     }
     return *reinterpret_cast<const std::int32_t*>(iter->node - kNodeKey);
@@ -353,15 +335,9 @@ bool CurrentStopped(SkipListIter* iter) {
 // null if the insert failed.
 CSoundEffectBuffer* Lookup(EffectBufferDict* dict, std::int32_t key) {
     dict->keySlot = key;
-    std::uint32_t node =
-        S3RE_CALL_AS(kDictFind, watcom::WCSkipNonTempBase_BaseFind, NodeFn)(dict, nullptr, &dict->keySlot);
-    if (node == 0) {
-        node = S3RE_CALL_AS(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert, NodeFn)(dict, nullptr, &dict->keySlot);
-        if (node == 0) {
-            return nullptr;
-        }
-    }
-    return reinterpret_cast<CSoundEffectBuffer*>(node - kNodeValue);
+    std::uint32_t* const node = watcom::SkipListOf(dict)->FindOrInsert(&dict->keySlot);
+    return node != nullptr ? reinterpret_cast<CSoundEffectBuffer*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
+                           : nullptr;
 }
 
 using BufferValueFn = std::int32_t(__stdcall*)(void* sound, std::int32_t value);
@@ -403,7 +379,7 @@ public:
     ~KeyVectorScope() {
         keys_->vtable = vtables::kWCBareVectorBase_int;
         if (keys_->data != nullptr) {
-            S3RE_CALL_AS(kNoOp, NoOp, ThisFn)(keys_, nullptr);
+            watcom::ErrorHook(keys_);
             msvc6::GameOperatorDelete(keys_->data);
         }
     }
@@ -441,9 +417,7 @@ private:
             S3RE_CALL_AS(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct, ThisArgsFn)(
                 object, nullptr, reinterpret_cast<std::uint32_t>(&message), 1));
     }
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object,
-                                                                            throw_info::kAppNotActiveException);
+    msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
     __assume(0);
 }
 
@@ -452,7 +426,7 @@ namespace {
 bool ApplicationActive() {
     void* const application =
         reinterpret_cast<void*>(S3RE_CALL_AS(kGetApplication, DirectX_GetApplication, ThisFn)(nullptr, nullptr));
-    return (S3RE_CALL_AS(kApplicationIsActive, DirectX_CApplication_IsActive, ThisFn)(application, nullptr) & 0xFF) ==
+    return (S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(application, nullptr) & 0xFF) ==
            1;
 }
 
@@ -494,16 +468,13 @@ S3RE_HOOK(0x005c2aa0, DirectX_CSoundEffect_Construct, EffectThisFn, Original_Dir
 void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     EffectBufferDict* const dict = &effect->duplicates;
-    using BaseFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t probability, std::uint32_t levels,
-                                      std::uint32_t duplicates);
-    S3RE_CALL_AS(kSkipNonTempConstruct, watcom::WCSkipNonTempBase_Construct, BaseFn)(dict, nullptr, kDictProbability,
-                                                                                     kDictLevels, 0);
+    watcom::SkipListOf(dict)->Construct(kDictProbability, kDictLevels, 0);
     std::uint32_t* const dictVtable = reinterpret_cast<std::uint32_t*>(dict->base);
     *dictVtable = vtables::kEffectBufferSkipListBase;
-    S3RE_CALL_AS(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct, ThisPtrFn)(&dict->valueSlot, nullptr,
+    S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&dict->valueSlot, nullptr,
                                                                                           nullptr);
     *dictVtable = vtables::kEffectBufferDict;
-    S3RE_CALL_AS(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct, ThisPtrFn)(&effect->master, nullptr,
+    S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&effect->master, nullptr,
                                                                                           effect);
     effect->bytes = 0;
     effect->lastPurge = 0;
@@ -530,7 +501,7 @@ S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffec
 // Purpose: releases the effect's buffers and deletes its sound file.
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
-    S3RE_CALL_AS(kDictClear, watcom::WCSkipNonTempBase_Clear, ThisFn)(&effect->duplicates, nullptr);
+    watcom::SkipListOf(&effect->duplicates)->Clear();
     std::uint32_t result = Virtual(&effect->master, kSlotBufferRelease);
     if (effect->file != nullptr) {
         result = Method<ThisArgFn>(effect->file, kSlotDelete)(effect->file, nullptr, 1);
@@ -624,12 +595,12 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
         if (key == kNewKey) {
             key = static_cast<std::int32_t>(g_soundDuplicateCounter);
             g_soundDuplicateCounter = g_soundDuplicateCounter + 1;
-            S3RE_CALL_AS(kDuplicateInto, DirectX_CSoundEffectBuffer_DuplicateInto, ThisPtrFn)(&effect->master, nullptr,
+            S3RE_CALL(kDuplicateInto, DirectX_CSoundEffectBuffer_DuplicateInto)(&effect->master, nullptr,
                                                                                               Lookup(dict, key));
         }
         SetPan(Lookup(dict, key), pan);
         SetVolume(Lookup(dict, key), volume);
-        PlayBuffer(S3RE_CALL_AS(kDictIndex, EffectBufferDict_Index, DictIndexFn)(dict, nullptr, &key), flags);
+        PlayBuffer(S3RE_CALL(kDictIndex, EffectBufferDict_Index)(dict, nullptr, &key), flags);
     }
     S3RE_CALL_AS(kPurgeStoppedDuplicates, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_PurgeStoppedDuplicates), ThisFn)(effect, nullptr);
     iter.vtable = vtables::kEffectBufferDictIter;
@@ -649,8 +620,7 @@ std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::
     SkipListIter iter;
     StartIterator(&iter, effect);
     KeyVector keys;
-    S3RE_CALL_AS(kKeyVectorConstruct, WCIntVector_Construct, ThisArgsFn)(&keys, nullptr, kKeyVectorCapacity,
-                                                                         kKeyVectorGrowth);
+    watcom::IntVectorOf(&keys)->Construct(kKeyVectorCapacity, kKeyVectorGrowth);
     keys.vtable = vtables::kWCValOrderedVector_int;
     const KeyVectorScope keysScope(&keys);
     std::uint8_t idle = 0;
@@ -660,15 +630,14 @@ std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::
         while (Next(&iter)) {
             if (CurrentStopped(&iter)) {
                 std::int32_t key = CurrentKey(&iter);
-                S3RE_CALL_AS(kKeyVectorInsertAt, watcom::WordVectorInsertAt, ThisArgsFn)(
-                    &keys, nullptr, keys.length, reinterpret_cast<std::uint32_t>(&key));
+                watcom::IntVectorOf(&keys)->InsertAt(keys.length, &key);
             }
         }
         for (std::uint32_t i = 0; i < keys.length; ++i) {
             const std::uint32_t index =
                 reinterpret_cast<watcom::PtrVector*>(&keys)->Index(i);
             dict->keySlot = keys.data[index];
-            S3RE_CALL_AS(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove, NodeFn)(dict, nullptr, &dict->keySlot);
+            watcom::SkipListOf(dict)->BaseRemove(&dict->keySlot);
         }
     }
     const std::uint32_t count = *reinterpret_cast<const std::uint32_t*>(dict->base + framework::kDictCount);
@@ -791,9 +760,9 @@ S3RE_HOOK(0x005c3640, EffectBufferDictIter_Value, IterValueFn, Original_EffectBu
 s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(SkipListIter* iter, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* result) {
     CSoundEffectBuffer* const copy = result;
     if (iter->node == 0) {
-        S3RE_CALL_AS(kNoOp, NoOp, ThisFn)(iter, nullptr);
+        watcom::ErrorHook(iter);
         CSoundEffectBuffer empty;
-        S3RE_CALL_AS(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct, ThisPtrFn)(&empty, nullptr, nullptr);
+        S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&empty, nullptr, nullptr);
         reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(
             reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(&empty));
         copy->base.vtable = vtables::kCSoundEffectBuffer;

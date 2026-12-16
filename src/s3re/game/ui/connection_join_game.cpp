@@ -220,7 +220,7 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
 // Everything between the session's construction and its destruction.
 void JoinGame(CConnectionDialog* self, CRunningSession& session) {
     WithName(self, [&](const String* name) {
-        CallThis(S3RE_CALL(kSetPlayerName, SetStringMember14_412130), g_config.address(), name);
+        g_config->SetPlayerName(name);
     });
     if (self->shared->busy != 0) {
         ShowText(self, kTextBusy, kAnyRace);
@@ -270,8 +270,7 @@ std::uint32_t __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, v
         JoinGame(self, session);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060),
-                     &session);
+            S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&session, nullptr);
         }
     }
     __try {

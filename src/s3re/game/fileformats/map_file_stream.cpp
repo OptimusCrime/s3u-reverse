@@ -46,6 +46,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "game/framework/framework_layout.h"
 
 #include <windows.h>
 
@@ -104,7 +105,7 @@ Caught MatchClauses(const EXCEPTION_RECORD* record, bool withFileNotFound) {
 
 // Win32::CHResult's code (the folded getter 0x613900: +0x18).
 std::uint32_t HResultCode(void* exception) {
-    return S3RE_CALL(0x00613900, GetMemberDword18)(exception, nullptr);
+    return reinterpret_cast<framework::CException*>(exception)->GetCode();
 }
 
 // The part of the catch block before `throw;` / delete.

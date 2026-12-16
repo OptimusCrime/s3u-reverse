@@ -15,6 +15,17 @@ struct CInternetHandle {
     std::uint8_t owns;         // +0x08 closed by Close
     std::uint8_t pad09[3];     // +0x09
     std::uint32_t lastStatus;  // +0x0c the last status the status callback reported
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Assign(void* other);
+    std::uint32_t Attach(void* handle, std::uint32_t owns);
+    std::uint32_t Close();
+    void* Construct(void* handle, std::uint32_t owns);
+    std::uint32_t Destroy();
+    std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t arg3, std::uint32_t arg4);
+    void* ScalarDeletingDestructor(std::uint32_t flags);
+    std::uint32_t GetHandle() const;
+    // </generated methods>
 };
 static_assert(sizeof(CInternetHandle) == 0x10);
 
@@ -22,9 +33,18 @@ static_assert(sizeof(CInternetHandle) == 0x10);
 struct CFTPSession {
     CInternetHandle base;  // +0x00
     std::uint32_t bytesReceived;  // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Construct(void* handle);
+    std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags);
+    std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length);
+    // </generated methods>
 };
 static_assert(offsetof(CFTPSession, bytesReceived) == 0x10);
 
 #pragma pack(pop)
 
 }  // namespace s3re::game::framework
+
+#include "game/framework/internet_handle_methods.h"
+#include "game/framework/ftp_session_methods.h"

@@ -69,6 +69,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/value_vectors.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -167,8 +169,7 @@ void ReleaseNarrowInline(String* s) {
         if (count != 0 && count != 0xff) {
             --count;
         } else {
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete),
-                      reinterpret_cast<std::uint8_t*>(s->ptr) - 1);
+            msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s->ptr) - 1);
         }
     }
     s->ptr = nullptr;
@@ -182,8 +183,7 @@ void ReleaseWideInline(msvc6::WString* s) {
         if (count != 0 && count != 0xff) {
             --count;
         } else {
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete),
-                      reinterpret_cast<std::uint8_t*>(s->ptr) - 2);
+            msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s->ptr) - 2);
         }
     }
     s->ptr = nullptr;
@@ -261,7 +261,7 @@ void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, c
 }
 
 const char* GameText(CGameLaunchDialog* self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(self->graphics->TextAddress(id, kAnyRace));
+    return self->graphics->TextAddress(id, kAnyRace);
 }
 
 // The original asks for the kind again before each comparison (0x48fd26,
@@ -357,7 +357,7 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         l.temp.Tidy(1u);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kWideDestroy, msvc6::WString_Destroy), &l.wide);
+            S3RE_CALL(kWideDestroy, msvc6::WString_Destroy)(&l.wide, nullptr);
         }
     }
     ReleaseWideInline(&l.wide);
@@ -484,7 +484,7 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
         l.player.Destruct();
         constructed = 0;
         l.vector.vtable = vtables::kWCVectorBase_int;
-        result = S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&l.vector, nullptr);
+        result = watcom::IntVectorOf(&l.vector)->Destroy();
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {

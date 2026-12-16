@@ -64,7 +64,7 @@ namespace s3re::game {
 
 // ai_helpers.cpp
 std::uint32_t __fastcall CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
-void* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
 using namespace ai;
 
@@ -91,18 +91,18 @@ using TileCentreFn = std::uint32_t(__stdcall*)(std::uint32_t x, std::uint32_t y,
                                                std::uint16_t* outY);
 using TileOwnerFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
 using CellOwnerFn = std::uint32_t(__stdcall*)(std::uint32_t bx, std::uint32_t by);
-using GridCellOfTileFn = void*(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-using BuildingIfUsedFn = void*(__fastcall*)(std::uint32_t id);
+using GridCellOfTileFn = ai::AiGridCell*(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+using BuildingIfUsedFn = s3re::game::layout::Building*(__fastcall*)(std::uint32_t id);
 
 std::uint32_t __fastcall CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t record);
+std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* record);
 std::uint32_t __fastcall AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY);
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);
-void* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);
 
 S3RE_HOOK(0x00551780, CComputerPlayer_DoomNoteId, decltype(&CComputerPlayer_DoomNoteId), Original_CComputerPlayer_DoomNoteId,
           CComputerPlayer_DoomNoteId);
@@ -118,10 +118,10 @@ S3RE_HOOK(0x00551760, CComputerPlayer_DoomNoteOf, decltype(&CComputerPlayer_Doom
 
 // Purpose: Marks a computer player's blackboard note for deletion (by the
 // note's id).
-std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note) {
+std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
     // The note's id (word +8); the original loads it with `mov dx`, so the
     // upper half of the pushed dword is the caller's EDX.
-    const std::uint16_t id = RawAtAddress<std::uint16_t>(note + 8);
+    const std::uint16_t id = note->id;
     const std::uint32_t value = (reinterpret_cast<std::uint32_t>(edx) & 0xffff0000u) | id;
     return CComputerPlayer_DoomNoteId(self, nullptr, value);
 }
@@ -175,7 +175,7 @@ S3RE_HOOK(0x00554770, AI_CEvaLand_GridCellOfTile, decltype(&AI_CEvaLand_GridCell
           AI_CEvaLand_GridCellOfTile);
 
 // Purpose: The land evaluation grid cell (8x8 tiles) that contains a tile.
-void* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     return AI_CEvaLand_GridCellWrapped(self, nullptr, (x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
@@ -184,7 +184,7 @@ S3RE_HOOK(0x0058e1c0, AI_BuildingIfUsed_58e1c0, BuildingIfUsedFn, Original_AI_Bu
 
 // Purpose: The record of a building for the computer players, or null for
 // an id past the building count or an unused slot.
-void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id) {
+s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id) {
     CGameData* world = g_aiWorld.get();
     id &= 0xffff;
     if (id > world->building_high_water) {

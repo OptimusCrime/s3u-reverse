@@ -74,13 +74,13 @@ using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* fil
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
     const std::uint32_t error = g_importGetLastError.get()();
-    S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(texts::kFalse, texts::kDetachFile, line,
+    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kFalse, texts::kDetachFile, line,
                                                                              error, &message);
 }
 
 void ThrowUnexpected(std::uint32_t line) {
     const msvc6::String message{};
-    S3RE_CALL_AS(kThrowHResult, Win32_ThrowHResult, ThrowHResultFn)(texts::kErrorCheck, texts::kDetachFile, line,
+    S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck, texts::kDetachFile, line,
                                                                     kUnexpected, &message);
 }
 

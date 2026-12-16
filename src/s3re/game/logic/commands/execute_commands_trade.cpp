@@ -37,6 +37,8 @@
 // idle: state = kind + race, extra tiles 0xff. Then a UI refresh for the
 // local player in the building menu on special menus 14..16.
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
@@ -278,7 +280,7 @@ void SetTradeRoute(Run& run) {
     }
     world->refresh_ui = 1;
     if (kind >= kClearRoute && kind <= kSetEndPoint && static_cast<std::uint32_t>(g_selectedBuilding) == number) {
-        CallThread<kDrawBuildingRouteOverlay>(run.thread, static_cast<std::uint32_t>(g_selectedBuilding));
+        run.thread->DrawBuildingRouteOverlay(static_cast<std::uint32_t>(g_selectedBuilding));
     }
 }
 
@@ -287,7 +289,7 @@ namespace {
 // 0x53861e / 0x538730: stop the production.
 void StopProduction(Run& run, std::uint32_t number, bool running) {
     if (running && BuildingAt(run.world(), number).workshop.extra_tiles != kExtraTilesNotTaken) {
-        Call<kReleaseBuildingExtraTiles>(run.world(), number);
+        run.world()->ReleaseBuildingExtraTiles(number);
     }
     BuildingAt(run.world(), number).workshop.state = 0;
     BuildingAt(run.world(), number).workshop.extra_tiles = 0;

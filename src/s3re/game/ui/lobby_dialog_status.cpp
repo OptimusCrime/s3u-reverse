@@ -136,9 +136,9 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
             }
         } else if (kind == kKindDisconnected) {
             if (message.GetValue() != 0) {
-                const Dword text = self->graphics
+                const char* const text = self->graphics
                                        ->TextAddress(kConnectionLostText, kAnyLanguage);
-                ShowMessage(self, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
+                ShowMessage(self, text, TextTemp::kAssign);
                 self->leaving = 1;
                 result = 0;
                 self->Element()->PostCommand(kCommandLeave, 0);

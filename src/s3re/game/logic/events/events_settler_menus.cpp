@@ -25,6 +25,7 @@
 // and sets its tooltip on the hover event; the Amazons get their own
 // texts for many of them. Page 4 has no tooltips.
 
+#include "game/logic/logic_thread_layout.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"
@@ -129,7 +130,7 @@ void Tabs(Run& run) {
         if (tab.page == kPageGoods) {
             world->draw_flag_2d280 = 1;
         }
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
     }
 }
 
@@ -157,7 +158,7 @@ void Shares(Run& run) {
         }
         Feedback(run, button.value != 0 ? kFeedbackMore : kFeedbackLess);
         ToolSettingsCommand(run, button.kind, button.value);
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
     }
 }
 
@@ -192,7 +193,7 @@ void SelectSpecialists(Run& run) {
             continue;
         }
         // No feedback and no ClearSelection here.
-        CallThread<callee::kSelectSettlersOfType>(run.thread, static_cast<std::uint32_t>(button.type), button.mode);
+        run.thread->SelectSettlersOfType(static_cast<std::uint32_t>(button.type), button.mode);
     }
 }
 
@@ -256,7 +257,7 @@ void ConvertCarriers(Run& run) {
         command[9] = static_cast<std::uint8_t>(centre.y);
         command[10] = button.count;
         SendCommand(run, 3);
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
     }
 }
 
@@ -287,7 +288,7 @@ void Promotions(Run& run) {
         command[4] = static_cast<std::uint8_t>(run.world()->local_player);
         command[5] = kind;
         SendCommand(run, 2);
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
     }
 }
 
@@ -320,7 +321,7 @@ void Percentages(Run& run) {
         }
         Feedback(run, button.feedback);
         ToolSettingsCommand(run, button.kind, button.value);
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
     }
 }
 
@@ -345,7 +346,7 @@ void AreaSwitch(Run& run) {
     }
     Feedback(run, SwitchOfArea(run) == 0 ? kFeedbackMuchMore : kFeedbackMuchLess);
     ToolSettingsCommand(run, kSwitchKind, static_cast<std::uint8_t>(1 - SwitchOfArea(run)));
-    CallThread<callee::kClearSelection>(run.thread);
+    run.thread->ClearSelection();
 }
 
 // ---------------------------------------------------------------- page 4

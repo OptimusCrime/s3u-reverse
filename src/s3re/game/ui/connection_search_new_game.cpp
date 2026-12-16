@@ -139,7 +139,7 @@ void StartNewGame(CConnectionDialog* self) {
     }
     String name;
     WithText(self->name_edit, &name,
-             [&] { CallThis(S3RE_CALL(kSetPlayerName, SetStringMember14_412130), g_config.address(), &name); });
+             [&] { g_config->SetPlayerName(&name); });
     msvc6::String_Tidy(&name, nullptr, 1);
     String again;
     WithText(self->name_edit, &again,

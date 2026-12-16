@@ -39,6 +39,9 @@
 // function (DebugLog 0x428720, a bare ret in this build) for the link:
 // left out; state 4 (the inline destructor) calls 0x423a10.
 
+#include "watcom/isv_slist.h"
+#include "game/framework/waitable_bag.h"
+#include "game/net/event_file_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -57,6 +60,8 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -70,10 +75,8 @@ namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);  // game/net/net_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void*, const msvc6::String* path,
-                                         std::uint32_t mode);  // game/net/event_file_open.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
@@ -96,11 +99,9 @@ using net::NetThread;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kSettingsIsHost = 0x00470e00;     // folded: GameSettings::IsHost of the global settings
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;    // DwordVector_Assign
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;   // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSortedVectorDestroy = 0x004143b0;  // ~WCValSortedVector<int> (unwinding)
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;          // the containers' error hook (a bare ret)
 constexpr std::uintptr_t kLinkInit = 0x00473270;           // Net_LinkInit(&value)
 constexpr std::uintptr_t kListInsert = 0x0060b430;         // WCIsvList::insert(link)
 constexpr std::uintptr_t kEventFileOpen = 0x0049db10;      // CEventFile::Open(path, mode)
@@ -109,7 +110,6 @@ constexpr std::uintptr_t kNetThreadBaseOnStart = 0x0046a090;  // CNetThreadBase:
 
 constexpr std::uint32_t kIdsCapacity = 10;
 constexpr std::uint32_t kIdsGrow = 5;
-constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kReadMode = 0;            // CEventFile::Open
 constexpr std::uint32_t kWriteMode = 1;
 constexpr std::uint32_t kTimeoutDefault = 30000;  // ms
@@ -122,8 +122,6 @@ constexpr std::size_t kClearedDwords = 13;       // +0x54..+0x87 zeroed
 #pragma pack(pop)
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using AllocateFn = std::uint32_t(__fastcall*)(std::uint32_t size);
 
 std::uint32_t Word(const void* p) {
@@ -164,16 +162,14 @@ void FindPlayers(NetThread* thread) {
 
 // 0x46a7cb..0x46a816: ids = the settings' player ids of type 1.
 void FetchIds(VectorBase* ids) {
-    VectorBase fetched;  // filled by the callee
+    watcom::IntVector fetched;  // filled by the callee
     const std::uint32_t from =
         Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     framework::UndoOnUnwind(
         [&] {
             if (Word(ids) != from) {
                 reinterpret_cast<watcom::PtrVector*>(ids)->ResizeClampLength(0);
-                S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
-                    reinterpret_cast<watcom::VectorBase*>(ids), nullptr,
-                    reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
+                watcom::IntVectorOf(ids)->Assign(from);
             }
         },
         [&] {
@@ -181,7 +177,7 @@ void FetchIds(VectorBase* ids) {
                 reinterpret_cast<watcom::VectorBase*>(&fetched), nullptr);
         });
     fetched.vtable = vtables::kWCVectorBase_int;
-    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
+    fetched.Destroy();
 }
 
 // 0x46a81b..0x46a927: the per-player times and marks.
@@ -206,35 +202,23 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
 
 // 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
 void AddWaitable(net::NetThread* view, std::uint32_t value) {
-    framework::PtrSList& waitables = view->waits.waitables;
-    const std::uint32_t list = Word(&waitables);
-    const std::uint32_t link = waitables.allocator != nullptr
-                                   ? reinterpret_cast<AllocateFn>(waitables.allocator)(kLinkBytes)
-                                   : Word(msvc6::GameOperatorNew(kLinkBytes));
-    if (link == 0) {
-        S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(list, nullptr);
-        return;
+    framework::PtrSList* const waitables = &view->waits.waitables;
+    watcom::SLink* const link = framework::AllocateLink(waitables);
+    if (link != nullptr) {
+        S3RE_CALL(kLinkInit, Net_LinkInit)(Word(link), nullptr, Word(&value));
     }
-    S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, Word(&value));
-    S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(list)), nullptr,
-                                             link);
-    waitables.last = reinterpret_cast<void*>(static_cast<std::uintptr_t>(link));
+    framework::AppendLink(waitables, link);
 }
 
 // 0x46aa09..0x46aa5b: the -record / -play event file.
 void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
-        S3RE_CALL(kEventFileOpen, CEventFile_Open)(
-            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr,
-            reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
-            kWriteMode);
+        reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
+            ->Open(reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()), kWriteMode);
     } else if (thread->playing != 0) {
-        S3RE_CALL(kEventFileOpen, CEventFile_Open)(
-            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr,
-            reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
-            kReadMode);
-        thread->play_last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);
+        reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
+            ->Open(reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()), kReadMode);
+        thread->play_last_step = reinterpret_cast<net::CEventFile*>(thread->event_file)->GetLastStep();
     }
 }
 
@@ -256,8 +240,8 @@ std::uint32_t SilenceTimeout() {
 // makes the thread wait on its player and its message queue, opens the
 // -record / -play event file and sets the timeout for silent players.
 void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
-    VectorBase ids;
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
+    watcom::IntVector ids;
+    ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     framework::UndoOnUnwind(
         [&] {
@@ -283,7 +267,7 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
         });
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data != 0) {
-        S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&ids), nullptr);
+        watcom::ErrorHook(Word(&ids));
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
     }
 }

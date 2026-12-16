@@ -64,6 +64,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -96,7 +97,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
@@ -266,10 +267,10 @@ void UnwindFrame(CConnectionDialog* dialog, Frame& f, int state, std::uint32_t f
             switch (e.kind) {
                 case kMember: CallThis(e.destroy, build::Address(dialog) + e.offset); break;
                 case kDelete6c:
-                    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.slot6c);
+                    msvc6::GameOperatorDelete(f.slot6c);
                     break;
                 case kDelete78:
-                    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.slot78);
+                    msvc6::GameOperatorDelete(f.slot78);
                     break;
                 case kArgString: CallThis(e.destroy, f.slot78); break;
                 case kS1c: CallThis(e.destroy, &f.s1c); break;
@@ -307,20 +308,19 @@ Control* NewObject(Context& c, std::uint32_t bytes, bool slot78, int s) {
 void BuildText(Context& c, std::uint32_t id, bool textInSlot6c, int s, String* first, String* second,
                bool substr) {
     Frame& f = c.f;
-    const std::uint32_t text = c.dialog->graphics->TextAddress(id, kAll);
+    const char* const text = c.dialog->graphics->TextAddress(id, kAll);
     if (textInSlot6c) {
-        f.slot6c = text;
+        f.slot6c = build::Address(text);
     }
     f.s1c.allocator = static_cast<std::uint8_t>(f.slot6c);
     msvc6::String_Tidy(&f.s1c, nullptr, 0);
     c.state = s + 1;
-    if (text == 0) {
+    if (text == nullptr) {
         return;
     }
-    const char* chars = build::As<const char>(text);
     first->allocator = static_cast<std::uint8_t>(f.slot6c);
     msvc6::String_Tidy(first, nullptr, 0);
-    first->AssignChars(chars, static_cast<std::uint32_t>(std::strlen(chars)));
+    first->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     if (substr) {
         c.state = s + 2;
         second->FromSubstr(first, 0, kAll, reinterpret_cast<const std::uint8_t*>(&f.slot6c));
@@ -499,7 +499,7 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
         }
         auto* const graphics = graphicsData;
         const std::uint32_t background =
-            *build::As<const std::uint32_t>(graphics->GuiImagePointer(build::Address(&f.slot78), kBackgroundImage));
+            graphics->GuiImagePointer(reinterpret_cast<gfx::GfxDword*>(&f.slot78), kBackgroundImage)->image;
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         dialog->CDialog::Construct(screen, background, 0);
         dialog->shared = sharedData;
@@ -810,7 +810,7 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* arg2, MenuSharedData* sharedData, std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CConnectionDialog_Construct(self, edx, graphicsData, arg2, sharedData, mostDerived));
-    auto* const cancel = reinterpret_cast<CConnectionDialog*>(self)->cancel_button;
+    auto* const cancel = self->cancel_button;
     if (cancel != nullptr) {
         cancel->command_id = 0;
     }

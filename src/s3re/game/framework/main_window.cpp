@@ -102,6 +102,7 @@
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/console_thread_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -114,19 +115,14 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self, void*,
-                                                       std::uint32_t mode);  // framework/console_thread_members.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* /*edx*/, void* window,
                                                             std::uint32_t message, std::uint32_t wParam,
                                                             std::uint32_t lParam);  // framework/win32_windows.cpp
-void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self,
-                                                 void*);  // framework/console_thread_members.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* /*self*/, void* /*edx*/,
                                                          void* window);  // framework/directx_gamebase.cpp
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* self,
@@ -143,7 +139,6 @@ constexpr std::uintptr_t kReleaseDirectDraw = 0x00405b40;      // CConsoleThread
 constexpr std::uintptr_t kGameMainWindowOnClose = 0x005b5dc0;  // DirectX::CGameMainWindow::OnClose
 constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;        // CSiedlerMainWindow::ClipCursorToPoint (ours)
 constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;          // CSiedlerMainWindow::ReleaseCursorClip (ours)
-constexpr std::uintptr_t kPostMouseDelta = 0x0045cea0;         // CSiedlerMainWindow::PostMouseDelta (ours)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (verified)
 constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;     // DirectX::CGameMainWindow::WindowProc (ours)
 constexpr std::uintptr_t kSetDisplayMode = 0x00405c80;         // CConsoleThread::SetDisplayMode (ours)
@@ -345,7 +340,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* 
     case wm::kGameCursor: CallVirtual(me, slot::kGameCursor, hwnd, wParam); return 0;
     case wm::kMessage803: CallVirtual(me, slot::kMessage803, hwnd, lParam); return 0;
     case wm::kDisplayMode:
-        return CallThis(S3RE_CALL(kSetDisplayMode, CConsoleThread_SetDisplayMode), self->console_thread, wParam) & 0xff;
+        return reinterpret_cast<ConsoleThreadFields*>(self->console_thread)->SetDisplayMode(wParam) & 0xff;
     default:
         return CallThis(S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc), me, hwnd, message, wParam,
                         lParam);
@@ -361,7 +356,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* se
         return 1;
     }
     CallVirtual(self->console_thread, kThreadSlot3);
-    CallThis(S3RE_CALL(kReleaseDirectDraw, CConsoleThread_ReleaseDirectDraw), self->console_thread);
+    reinterpret_cast<ConsoleThreadFields*>(self->console_thread)->ReleaseDirectDraw();
     return CallThis(S3RE_CALL(kGameMainWindowOnClose, DirectX_CGameMainWindow_OnClose), AddressOf(self), hwnd);
 }
 
@@ -405,7 +400,7 @@ void __fastcall CSiedlerMainWindow_OnNcRButtonDown(CSiedlerMainWindowFields* sel
     }
     PostAt(self, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), x, y);
     if (self->mouse_mode == kMouseModeClip) {
-        CallThis(S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint), AddressOf(self));
+        S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint)(self, nullptr);
     }
 }
 
@@ -418,7 +413,7 @@ void __fastcall CSiedlerMainWindow_OnNcRButtonUp(CSiedlerMainWindowFields* self,
     }
     PostAt(self, input::kRightUp, x, y);
     if (self->mouse_mode == kMouseModeClip) {
-        CallThis(S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip), AddressOf(self));
+        S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
     }
 }
 
@@ -455,7 +450,7 @@ void __fastcall CSiedlerMainWindow_PostMouseDelta(CSiedlerMainWindowFields* self
 
 // Purpose: Posts the mouse movement collected so far.
 void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindowFields* self, void*) {
-    CallThis(S3RE_CALL(kPostMouseDelta, CSiedlerMainWindow_PostMouseDelta), AddressOf(self), 0, 0, 1);
+    self->PostMouseDelta(0, 0, 1);
 }
 
 // Purpose: One record of the DirectInput mouse's buffered data: the X and
@@ -464,14 +459,14 @@ void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, v
     const std::uint32_t offset = data[0];
     const std::uint32_t value = data[1];
     if (offset == kOffsetX) {
-        CallThis(S3RE_CALL(kPostMouseDelta, CSiedlerMainWindow_PostMouseDelta), AddressOf(self), value, 0, 0);
+        self->PostMouseDelta(value, 0, 0);
     } else if (offset == kOffsetY) {
-        CallThis(S3RE_CALL(kPostMouseDelta, CSiedlerMainWindow_PostMouseDelta), AddressOf(self), 0, value, 0);
+        self->PostMouseDelta(0, value, 0);
     } else if (offset == kOffsetWheel || (offset >= kOffsetButton0 && offset <= kOffsetButton3)) {
         // nothing
     } else {
         using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, ThrowFn)(
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kUnexpectedDeviceData, texts::kMainWindowFile, kUnexpectedDataLine);
     }
 }
@@ -559,14 +554,11 @@ std::uintptr_t g_fakeThreadVtable[4] = {};
 
 void ThrowFromSetPosition() {
     void* block = msvc6::GameOperatorNew(0x20);
-    using ConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
-                                           std::uint32_t flag);
-    void* exception = S3RE_CALL_AS(0x005be180, DirectX_CDirectDrawException_Construct, ConstructFn)(
+    void* exception = S3RE_CALL(0x005be180, DirectX_CDirectDrawException_Construct)(
         block, nullptr, static_cast<std::int32_t>(0x80004005), texts::kUnexpectedDeviceData.c_str(), 1);
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
     [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
-        &exception, reinterpret_cast<const void*>(throw_info::kDirectDrawException));
+    msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
 }
 
 struct WindowOutcome {

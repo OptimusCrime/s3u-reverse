@@ -41,6 +41,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/unwind_marker.h"
+#include "game/framework/framework_layout.h"
+#include "game/framework/app_thread.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -51,13 +54,12 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win32_exception_copies.cpp
 
 namespace {
@@ -66,10 +68,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kGameThreadOnStart = S3RE_CODE(0x005b6160, Dir
 S3RE_CODE_CONSTANT std::uintptr_t kGameDrawThreadOnStart = S3RE_CODE(0x005b65d0, DirectX_CGameDrawThread_OnStart);  // DirectX::CGameDrawThread::OnStart (ours)
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;      // Win32::CMessagedThread::PostThreadMessage (ours)
 constexpr std::uintptr_t kSignalFrameDone = 0x0042c810;        // CDrawThread::SignalFrameDone (ours)
-constexpr std::uintptr_t kExceptionCode = 0x00613900;          // GetMemberDword18 (the folded getter, ours)
 
 constexpr std::uint32_t kMessageThreadStarted = 0x800;   // to the application's message thread
-constexpr std::int32_t kAppMessageThread = 0x0c;         // g_app's CMessagedThread part
 constexpr std::uint32_t kDDErrNoExclusiveMode = 0x887600e1u;
 constexpr std::uint32_t kSlotDelete = 0;    // scalar deleting destructor (1)
 constexpr std::uint32_t kSlotDescribe = 1;  // (std::string* out) -> out
@@ -94,8 +94,7 @@ Fn Slot(void* object, std::uint32_t slot) {
 // The try block (0x42c3ba..0x42c3fa).
 void Start(CDrawThread* self) {
     reinterpret_cast<MemberFn>(self->no_drawer != 0 ? kGameThreadOnStart : kGameDrawThreadOnStart)(self, nullptr);
-    S3RE_CALL_AS(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage, PostFn)(reinterpret_cast<std::uintptr_t>(g_app.get()) + kAppMessageThread,
-                                                 nullptr, kMessageThreadStarted, self->start_wparam, 0);
+    framework::AppMessagedThread()->Post(kMessageThreadStarted, self->start_wparam, 0);
     self->SignalFrameDone();
     GameDebugLog(texts::kDrawInitDone);
     self->initialized = 1;
@@ -153,7 +152,7 @@ int StartFilter(const EXCEPTION_POINTERS* info, Catch* out, msvc6::SavedExceptio
         return EXCEPTION_EXECUTE_HANDLER;
     case Handled::kDirectDraw:
         LogDescription(out->object);
-        return S3RE_CALL(kExceptionCode, GetMemberDword18)(out->object, nullptr) == kDDErrNoExclusiveMode
+        return reinterpret_cast<framework::CException*>(out->object)->GetCode() == kDDErrNoExclusiveMode
                    ? EXCEPTION_EXECUTE_HANDLER
                    : EXCEPTION_CONTINUE_SEARCH;
     case Handled::kWin32:
@@ -175,7 +174,7 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
     case Handled::kDirectDraw:
         if (saved->saved) {
             LogDescription(caught.object);
-            if (S3RE_CALL(kExceptionCode, GetMemberDword18)(caught.object, nullptr) != kDDErrNoExclusiveMode) {
+            if (reinterpret_cast<framework::CException*>(caught.object)->GetCode() != kDDErrNoExclusiveMode) {
                 msvc6::Rethrow(saved);
             }
         }
@@ -228,7 +227,6 @@ S3RE_HOOK(0x0042c390, CDrawThread_OnStart, decltype(&CDrawThread_OnStart), Origi
 
 namespace {
 
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 const std::uintptr_t kIntThrowInfo = throw_info::kInt;
 
 struct Fake {
@@ -267,15 +265,14 @@ void MaybeThrow(std::uint32_t at) {
     if (g_script->throwAt != at) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
     static const std::uintptr_t kInfos[] = {throw_info::kAppNotActiveException, throw_info::kDirectDrawException,
                                             throw_info::kCHResultPointer};
     if (g_script->kind == 3) {
         static int value = 7;
-        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&value, kIntThrowInfo);
+        msvc6::ThrowObject(&value, kIntThrowInfo);
     }
     void* object = &g_script->fake;
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, kInfos[g_script->kind]);
+    msvc6::ThrowObject(&object, kInfos[g_script->kind]);
 }
 
 // The throw inside a frame that unwinds (a marker in the log): the catch

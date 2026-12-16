@@ -23,6 +23,7 @@
 // The original's unwind map deletes the new bag if a constructor throws
 // (none can).
 
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -47,11 +48,11 @@ IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  //
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
                                           std::uint32_t node);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(
     void* bag, void*, std::uint32_t queue, std::uint32_t timeout,
@@ -62,7 +63,6 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(
 namespace {
 
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;        // Win32::CObject::CObject (verified)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (verified)
 constexpr std::uintptr_t kBagWaitDispatching = 0x0060da30;     // CWin32WaitableBag::WaitForDispatchingMessages
 constexpr std::uintptr_t kBagMsgWaitFor = 0x0060dcd0;          // CWin32WaitableBag::MsgWaitFor
@@ -91,13 +91,13 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
     }
     auto* bag = static_cast<CWaitableBag*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(CWaitableBag)));
     if (bag != nullptr) {
-        S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(bag, nullptr);
+        reinterpret_cast<framework::CObject*>(bag)->Construct();
         framework::ConstructWaitableList(bag);
     }
     self->bag = bag;
     if (bag == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpBag.c_str(),
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpBag.c_str(),
                                                                          texts::kSynchronizeFile.c_str(), line);
     }
     framework::AppendWaitable(&self->bag->waitables, reinterpret_cast<framework::CWaitable*>(self));
@@ -113,8 +113,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(Waitabl
     EnsureBag(self, kLineDispatchingBag);
     using WaitFn = std::uint32_t(__fastcall*)(CWaitableBag* bag, void* edx, std::uint32_t queue,
                                               std::uint32_t timeout, std::uint32_t wakeMask);
-    return S3RE_CALL_AS(kBagWaitDispatching, Win32_CWin32WaitableBag_WaitForDispatchingMessages, WaitFn)(
-        self->bag, nullptr, queue, timeout, wakeMask);
+    return self->bag->WaitForDispatchingMessages(queue, timeout, wakeMask);
 }
 
 // Purpose: Waits until either the waitable is signalled or a window message
@@ -124,7 +123,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(Waitable* self, void*, 
     EnsureBag(self, kLineMsgWaitBag);
     using WaitFn = std::uint32_t(__fastcall*)(CWaitableBag* bag, void* edx, std::uint32_t timeout,
                                               std::uint32_t wakeMask);
-    return S3RE_CALL_AS(kBagMsgWaitFor, Win32_CWin32WaitableBag_MsgWaitFor, WaitFn)(self->bag, nullptr, timeout,
+    return self->bag->MsgWaitFor(timeout,
                                                                                     wakeMask) == 0
                ? 1u
                : 0u;

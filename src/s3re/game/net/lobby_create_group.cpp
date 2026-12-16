@@ -35,6 +35,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "game/net/lobby_group_access.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,7 +62,6 @@ using lobby::LobbySession;
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock(section)
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost (AL)
-constexpr std::uintptr_t kGetId = 0x00618250;             // Folded_GetMember4 (the object's +4)
 constexpr std::uintptr_t kInfoConstruct = 0x005e2d20;     // Lobby::CGroupInfo::CGroupInfo
 S3RE_CODE_CONSTANT std::uintptr_t kInfoDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);       // ~CGroupInfo (the EH map's)
 S3RE_CODE_CONSTANT std::uintptr_t kAddGroupConstruct = S3RE_CODE(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct);  // Lobby::CLMAddGroupToGroup (8 arguments)
@@ -120,10 +120,10 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
         BuildString(c, &first, empty, kFirstRecipe);
         BuildString(c, &second, empty, kOtherRecipe);
         BuildString(c, &third, empty, kOtherRecipe);
-        const std::uint32_t infoAddress = Call(S3RE_CALL(kInfoConstruct, Lobby_CGroupInfo_Construct), info);
+        const std::uint32_t infoAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kInfoConstruct, Lobby_CGroupInfo_Construct)(info, nullptr)));
         c.Push(kInfoDestroy, info);
-        const std::uint32_t parentId = Call(S3RE_CALL(kGetId, Folded_GetMember4), parent);
-        const std::uint32_t groupId = Call(S3RE_CALL(kGetId, Folded_GetMember4), group);
+        const std::uint32_t parentId = reinterpret_cast<lobby::Group*>(parent)->GetId();
+        const std::uint32_t groupId = reinterpret_cast<lobby::Group*>(group)->GetId();
         const std::uint32_t made =
             Call(kAddGroupConstruct, message, groupId, parentId,
                  Address(&third), Address(&second), Address(&first), 0, 0, infoAddress);

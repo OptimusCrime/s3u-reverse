@@ -8,7 +8,7 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "watcom/skip_list.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -65,9 +65,9 @@ struct NetThread : framework::CGameThread {
                                     //       the commands per ExecuteStep
     std::uint32_t execute_key;      // +0x140 the key it is searched with
     watcom::VectorBase execute_types_vector;  // +0x144 its value member
-    watcom::VectorBase outgoing;    // +0x160 CRequestType*: requests to send, our announces not seen back yet
+    watcom::IntVector outgoing;    // +0x160 CRequestType*: requests to send, our announces not seen back yet
     watcom::VectorBase requests_sorted;  // +0x17c WCPtrSortedVector<CRequestType>
-    watcom::VectorBase pending;     // +0x198 NetPendingPacket*: sent, not yet acknowledged by everyone
+    watcom::IntVector pending;     // +0x198 NetPendingPacket*: sent, not yet acknowledged by everyone
     watcom::VectorBase acknowledge_vector;  // +0x1b4
     std::uint8_t sequence;          // +0x1d0 of the requests we send (OnLogicRequest counts it up)
     std::uint8_t unk1d1[3];

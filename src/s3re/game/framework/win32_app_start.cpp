@@ -56,6 +56,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -72,13 +73,11 @@ void __cdecl JmpThunk_60e5d0();                         // ../msvc6/thunks_adjus
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*);    // framework/win32_timer_queue.cpp
 std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
 
 namespace {
@@ -89,7 +88,6 @@ constexpr std::uintptr_t kThreadOnStartThunk = 0x0060e5d0;  // jmp CThread::OnSt
 constexpr std::uintptr_t kEventSet = 0x0042cf80;          // Win32::CEvent::Set
 constexpr std::uintptr_t kMessageQueueRun = 0x0060d6b0;   // Win32::CMessageQueue::Run
 constexpr std::uintptr_t kChecksumModuleCode = 0x0061b6e0;  // Win32::ChecksumModuleCode (ECX = HMODULE)
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 // ThrowInfo of the rethrown objects.
 const std::uintptr_t kThrowExceptionPointer = throw_info::kCExceptionPointer;
@@ -131,9 +129,7 @@ std::uint32_t CreateMessageQueue() {
 }
 
 [[noreturn]] void Throw(void* object, std::uintptr_t info) {
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* info);
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, CxxThrowFn)(object,
-                                                                               reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(object, info);
     __assume(0);
 }
 
@@ -199,7 +195,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_OnStart(void* self, void* /*edx*/
 
 // Purpose: the body of a thread with a message queue: its message loop.
 std::uint32_t __fastcall Win32_CMessagedThread_Main(void* self, void* /*edx*/) {
-    return S3RE_CALL_AS(kMessageQueueRun, Win32_CMessageQueue_Run, ThisFn)(VirtualBasePart(self, 2), nullptr);
+    return reinterpret_cast<framework::CMessageQueue*>(VirtualBasePart(self, 2))->Run();
 }
 
 // Purpose: start-up of a windowed application's thread: its Windows message
@@ -270,8 +266,8 @@ std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* thread) {
 // CConsoleThread::OnStart keeps it).
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* /*edx*/) {
     void* const module = *reinterpret_cast<void**>(Bytes(self) + 8);
-    return S3RE_CALL_AS(kChecksumModuleCode, Win32_ChecksumModuleCode, std::uint64_t(__fastcall*)(void*, void*))(
-        module, nullptr);
+    return S3RE_CALL(kChecksumModuleCode, Win32_ChecksumModuleCode)(
+        module);
 }
 
 #if S3RE_WITH_TESTS

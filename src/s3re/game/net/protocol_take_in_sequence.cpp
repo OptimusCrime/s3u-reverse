@@ -33,6 +33,8 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -66,10 +68,7 @@ constexpr std::uint32_t kFindContains = 0;
 constexpr std::uint32_t kFindInsertAt = 3;
 
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;     // Lobby_DwordVector_RemoveAt_60b1e0
-constexpr std::uintptr_t kInsertAt = 0x00428d10;     // insertAt(index, &value)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;    // the library's empty error hook
 
-using Fn0 = std::uint32_t(__fastcall*)(VectorBase* self, void* edx);
 using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const std::uint32_t* value,
                                           std::uint32_t mode, std::int32_t* at);
 
@@ -88,7 +87,7 @@ void InsertSorted(VectorBase* v, const std::uint32_t* value) {
     if (v->length != 0) {
         Find(v, value, kFindInsertAt, &at);
     }
-    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(v, nullptr, static_cast<std::uint32_t>(at), Word(value));
+    watcom::IntVectorOf(v)->InsertAt(at, value);
 }
 
 }  // namespace
@@ -116,7 +115,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
                 break;
             }
             if (early->length == 0) {
-                S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(early, nullptr);
+                watcom::ErrorHook(early);
             } else {
                 const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(early)->Index(0);
                 S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early, nullptr, at);

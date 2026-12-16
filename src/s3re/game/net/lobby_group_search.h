@@ -38,7 +38,7 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, how.first);
     BuildString(c, &second, empty, how.second);
-    const std::uint32_t entryAddress = Call(kEntryConstruct, entry);
+    const std::uint32_t entryAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr)));
     c.Push(kEntryDestroy, entry);
     const std::uint32_t id = Call(readId, message);
     Call(kGroupConstruct, group, id, 0, Address(&second), Address(&first), 0, entryAddress, 0, 0);

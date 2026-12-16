@@ -64,20 +64,15 @@ std::uint32_t __fastcall GetMemberDword10(void* self, void*);
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // net/net_small.cpp
 // ui/game_settings_access.cpp
-std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
 // ui/game_settings_counts.cpp
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
 // ui/game_settings_local_player.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
 std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
 std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
 // ui/game_team_slots.cpp
-std::uint32_t __fastcall CTeam_FitsPlayerCounts(s3re::game::CTeam* self, void*, std::int32_t minHumans,
-                                                std::int32_t maxHumans, std::int32_t minComputers,
-                                                std::int32_t maxComputers);
 
 namespace {
 
@@ -85,7 +80,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kSetupCopyConstruct = S3RE_CODE(0x0049eaf0, Di
 S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);       // ~DirkPlayer (verified)
 S3RE_CODE_CONSTANT std::uintptr_t kTeamCopyConstruct = S3RE_CODE(0x004a03a0, CTeam_CopyConstruct);   // Dirk::CTeam(const&) (verified)
 S3RE_CODE_CONSTANT std::uintptr_t kTeamDestruct = S3RE_CODE(0x004a04d0, CTeam_Destroy);        // ~Dirk::CTeam (verified)
-constexpr std::uintptr_t kSetupType = 0x0049f350;           // DirkPlayer's type getter (verified)
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
@@ -98,21 +92,16 @@ const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
 
 std::uint32_t SetupType(const DirkPlayer* setup) {
     using GetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
-    return S3RE_CALL_AS(kSetupType, GetMemberDword5C, GetterFn)(setup, nullptr);
+    return setup->Type();
 }
 
 constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;   // WCValSortedVector<CTeam>::IndexCheck (verified)
 S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x00437d00, TeamVector_Resize);       // WCValSortedVector<CTeam>::resize (verified)
 S3RE_CODE_CONSTANT std::uintptr_t kTeamResizeClamp = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);  // GameSetup_sub_4382a0 (a team vector resize; original)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerResize = S3RE_CODE(0x00437820, PlayerVector_Resize);     // WCValOrderedVector<CPlayer>::resize (verified)
-constexpr std::uintptr_t kTeamTest = 0x004a0950;         // Dirk::CTeam::FitsPlayerCounts (ours)
-constexpr std::uintptr_t kOption2A = 0x00435aa0;         // GameSettings::Option2A (ours)
-constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // DirkPlayer's +0x10 getter (verified)
 
 bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
-    return (S3RE_CALL(kTeamTest, CTeam_FitsPlayerCounts)(
-                reinterpret_cast<CTeam*>(team), nullptr, a, b, c, d) &
-            0xff) != 0;
+    return (reinterpret_cast<CTeam*>(team)->FitsPlayerCounts(a, b, c, d) & 0xff) != 0;
 }
 
 std::uintptr_t CheckedTeam(watcom::VectorBase* teams, std::int32_t index) {
@@ -164,7 +153,7 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
         }
         if (pairs) {
             using OptionFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-            const bool option = (S3RE_CALL_AS(kOption2A, GameSettings_Option2A, OptionFn)(self, nullptr) & 0xff) != 0;
+            const bool option = (self->Option2A() & 0xff) != 0;
             return option ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
         if (twoTwo) {
@@ -205,7 +194,7 @@ void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32
     if (current != type) {
         if (current == kLocal) {
             const std::uint32_t netId =
-                S3RE_CALL_AS(kSetupNetId, GetMemberDword10, SetupGetterFn)(GrowingSetupAt(self, index), nullptr);
+                reinterpret_cast<DirkPlayer*>(GrowingSetupAt(self, index))->PlayerId();
             (reinterpret_cast<net::NetSession*>(self->value80))->KillPlayer(netId, 0);
         }
         (GrowingSetupAt(self, index))->SetType(type);
@@ -349,7 +338,6 @@ S3RE_TEST(GameSettingsCounts_ComparisonDetectsWrongImplementation) {
 namespace {
 
 constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;  // Dirk::CTeam::CTeam(id) (verified)
-constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;      // Dirk::CTeam::AddPlayerId (verified)
 
 // Two settings objects with the same 0..3 real teams (CTeam(id) and
 // AddPlayerId with indexes into 0..6 player setups of random types). The
@@ -366,7 +354,7 @@ public:
         for (std::uint32_t t = 0; t < teamCount; ++t) {
             S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&teams_[t], nullptr, static_cast<std::int32_t>(t));
             for (const std::uint32_t id : members[t]) {
-                S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId)(&teams_[t], nullptr, static_cast<std::int32_t>(id));
+                teams_[t].AddPlayerId(static_cast<std::int32_t>(id));
             }
         }
         GameSettings* s = get();

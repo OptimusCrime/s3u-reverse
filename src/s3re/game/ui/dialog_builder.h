@@ -5,6 +5,7 @@
 // its background image, rectangles in the menus' units of 4 pixels, edit
 // controls, and the vtables stored once the members are built.
 
+#include "game/graphics/gfx_lookup.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_vtables.h"
@@ -54,8 +55,7 @@ CScreenElement* ElementOf(Control* control) {
 
 // A picture of the menus' graphics file.
 inline std::uint32_t GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
-    std::uint32_t image = 0;
-    return *As<const std::uint32_t>(graphics->GuiImagePointer(Address(&image), id));
+    return gfx::GuiImage(graphics, id).image;
 }
 
 // A rectangle given in units of 4 pixels, built in `local`.

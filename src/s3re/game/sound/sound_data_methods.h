@@ -19,7 +19,7 @@ s3re::msvc6::String* __fastcall CSoundData_FindDirectoryContainingFile(void* sel
 void* __fastcall CSoundData_GetEffect(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
 std::uint32_t __fastcall CSoundData_GetSetNumber(s3re::game::sound::CSoundData* self, void* edx);
 std::int32_t __fastcall CSoundData_GetVolume(s3re::game::sound::CSoundData* self, void* edx);
-std::uint32_t __fastcall CSoundData_IsEnabled(s3re::game::sound::CSoundData* self, void* edx);
+std::uint8_t __fastcall CSoundData_IsEnabled(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Open(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
 void __fastcall CSoundData_PurgeEffects(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
 void __fastcall CSoundData_ReleaseBuffers(s3re::game::sound::CSoundData* self, void* edx);
@@ -57,7 +57,7 @@ __forceinline std::uint32_t CSoundData::GetSetNumber() {
 __forceinline std::int32_t CSoundData::GetVolume() {
     return S3RE_CALL(0x005ffa30, s3re::game::CSoundData_GetVolume)(this, nullptr);
 }
-__forceinline std::uint32_t CSoundData::IsEnabled() {
+__forceinline std::uint8_t CSoundData::IsEnabled() {
     return S3RE_CALL(0x005ff4d0, s3re::game::CSoundData_IsEnabled)(this, nullptr);
 }
 __forceinline void CSoundData::Open(std::uint32_t window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format) {

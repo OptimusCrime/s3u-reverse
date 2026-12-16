@@ -33,6 +33,7 @@
 #include "test/difftest.h"
 #include "test/world_buffer.h"
 #include "game/enums/commands.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -47,7 +48,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -109,10 +109,8 @@ inline std::uint32_t __fastcall FakeWait(MessageQueue* queue, void*, std::uint32
         static FakeTimeout object;
         static FakeTimeout* thrown;
         thrown = &object;
-        S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
         const std::uintptr_t kTimeoutPointerThrowInfo = throw_info::kCTimeoutPointer;
-        using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(kTimeoutPointerThrowInfo));
+        msvc6::ThrowObject(&thrown, kTimeoutPointerThrowInfo);
     }
     return 1;
 }

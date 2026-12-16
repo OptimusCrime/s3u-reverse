@@ -56,6 +56,7 @@
 // paths can't run (the index is below the length; nothing in the dump
 // changes the vector); ours reads the element directly for those.
 
+#include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
@@ -75,6 +76,7 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -95,12 +97,7 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
-std::uint32_t __fastcall NetPendingPacket_Acknowledge(s3re::game::net::NetPendingPacket* self, void*,
-                                                      std::uint32_t player);     // game/net/net_help_types.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void*,
-                                                         std::uint32_t player);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, std::uint32_t,
@@ -127,7 +124,6 @@ constexpr std::uintptr_t kFreeData = 0x0049d870;          // NetPendingPacket::F
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;       // __RTDynamicCast (cdecl, 5 arguments)
 constexpr std::uintptr_t kMayBecomeHost = 0x00470e00;     // a forwarder to GameSettings 0x4318a0 (AL)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
-constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;    // the library's (empty) error hook
 
 constexpr int kPlayers = 20;
 constexpr std::uint32_t kAckDumpPlayers = 11;  // the NoAck log shows players 0..10
@@ -189,13 +185,13 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     for (std::uint32_t i = 0; i < pending->length;) {
         const std::uint32_t packet =
             Words(pending->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i))];
-        if (!Flag(S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet), nullptr, p))) {
+        if (!Flag(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->Acknowledge(p))) {
             ++i;
             continue;
         }
         // The inlined removeAt(i).
         if (pending->length == 0) {
-            S3RE_CALL_AS(kEmptyErrorHook, NoOp, Member0)(Word(pending), nullptr);
+            watcom::ErrorHook(Word(pending));
             continue;
         }
         std::int32_t j = static_cast<std::int32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i));
@@ -207,7 +203,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
         --pending->length;
         --pending->filled;
         if (removed != 0) {
-            S3RE_CALL(kFreeData, NetPendingPacket_FreeData)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(removed), nullptr);
+            reinterpret_cast<s3re::game::net::NetPendingPacket*>(removed)->FreeData();
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(removed)));
         }
     }
@@ -230,9 +226,10 @@ void LogPendingPackets(net::NetThread* thread) {
         const std::uint32_t* const element = Words(pending->data) + i;  // the inlined copies (in range)
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
-            acks[k] = S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(
-                          reinterpret_cast<s3re::game::net::NetPendingPacket*>(k == kAckDumpPlayers - 1 ? *checked : *element), nullptr, k) &
-                      0xff;
+            acks[k] =
+                reinterpret_cast<s3re::game::net::NetPendingPacket*>(k == kAckDumpPlayers - 1 ? *checked : *element)
+                    ->IsAcknowledged(k) &
+                0xff;
         }
         const auto* const data = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(*Words(*element)));
         GameDebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]),

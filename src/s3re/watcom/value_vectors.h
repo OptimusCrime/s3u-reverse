@@ -25,6 +25,8 @@ namespace s3re::watcom {
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+// watcom/vector_copies.cpp
+std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
 
 struct StringVector : VectorBase {
     // operator[]: an index out of range gives the first or last string.
@@ -61,11 +63,21 @@ struct IntVector : VectorBase {
         return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(data))[at];
     }
     // The library takes the value's address.
-    void AppendFrom(const std::uint32_t* value) {
-        S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(length),
-                                                  static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value)));
+    void AppendFrom(const std::uint32_t* value) { InsertAt(length, value); }
+    // Inserts the dword at `value` (a number or a pointer); grows by `grow`.
+    std::uint32_t InsertAt(std::uint32_t index, const void* value) {
+        return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index),
+                                                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value)));
     }
+    std::uint32_t Assign(const void* from) {
+        return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, static_cast<const VectorBase*>(from));
+    }
+    std::uint32_t Assign(std::uintptr_t from) { return Assign(reinterpret_cast<const void*>(from)); }
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));
+
+// Any vector of dwords (numbers or pointers) as that class.
+inline IntVector* IntVectorOf(void* vector) { return static_cast<IntVector*>(vector); }
+inline IntVector* IntVectorOf(std::uintptr_t vector) { return reinterpret_cast<IntVector*>(vector); }
 
 }  // namespace s3re::watcom

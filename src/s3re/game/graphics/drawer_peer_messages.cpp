@@ -71,7 +71,6 @@ std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*);  // w
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
@@ -109,7 +108,7 @@ GameSettings* Settings() {
 }
 
 const char* Text(void* graphics, std::uint32_t id) {
-    return S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextAddressFn)(graphics, nullptr, id, kAnyVariant);
+    return reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(id, kAnyVariant);
 }
 
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
@@ -201,7 +200,7 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
     }
     if (self->lobby != 0) {
         // 2. The lobby's closing message.
-        if ((S3RE_CALL_AS(kOption2A, GameSettings_Option2A, std::uint32_t(__fastcall*)(const void* self, void* edx))(Settings(), nullptr) & 0xff) != 0) {
+        if ((g_gameSettings->Option2A() & 0xff) != 0) {
             g_importSleep.get()(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyReady);
             String line;

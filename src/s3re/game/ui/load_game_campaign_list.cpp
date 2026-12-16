@@ -33,6 +33,8 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,7 +61,6 @@ namespace s3re::game {
 // framework/game_config.cpp
 // framework/game_config_members.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
@@ -71,9 +72,6 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-
-constexpr std::uintptr_t kSprintf = 0x0061f27e;         // the CRT's sprintf
-
 
 constexpr std::uint32_t kColumnTitle = 0x900e6;  // raw-ok: a text id
 constexpr std::uint32_t kColumnWidth = 400;
@@ -101,7 +99,7 @@ constexpr Campaign kCampaigns[] = {
 void ClearMissionVector(CLoadGameDialog* self) {
     const std::int32_t field110 = self->indices.filled;
     const std::int32_t kept = field110 >= 0 ? 0 : field110;
-    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), self->indices.data);
+    msvc6::GameOperatorDelete(self->indices.data);
     self->indices.filled = kept;
     self->indices.data = 0;
     self->indices.capacity = 0;
@@ -114,10 +112,9 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
     for (const Campaign& c : kCampaigns) {
         if (*mission < c.end) {
-            const std::uint32_t name = CallThis(S3RE_CALL(ui::message::kTextAddress, CGraphicsData_TextAddress),
-                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), c.text, kAnyRace);
-            CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), label, texts::kMissionLabelFormat.c_str(),
-                      *mission - c.first + 1, name);
+            const std::uint32_t name = static_cast<std::uint32_t>(
+                reinterpret_cast<std::uintptr_t>(self->graphics->TextAddress(c.text, kAnyRace)));
+            msvc6::Sprintf(label, texts::kMissionLabelFormat.c_str(), *mission - c.first + 1, name);
             break;
         }
     }

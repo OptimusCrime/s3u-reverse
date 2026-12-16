@@ -30,6 +30,7 @@
 //              one of the player's apiaries (type 51) within 32. EAX =
 //              GetBuilding's end flag (1).
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -60,7 +61,6 @@ std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/
 std::uint32_t __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 ai::AiPlayerData** __fastcall AI_FindNode(ai::AiPlayerData** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
-void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 
 namespace {
@@ -73,7 +73,6 @@ constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;         // AI::HasBuildi
 constexpr std::uintptr_t kBuildingArea = 0x00599610;            // AI::BuildingArea (fastcall, const u16*)
 constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;         // AI::AreaGoodsAmount (fastcall, pointers)
 constexpr std::uintptr_t kFindNode = 0x00573be0;                // AI::FindNode (fastcall)
-constexpr std::uintptr_t kGetBuilding = 0x0058e170;             // AI::GetBuilding (fastcall)
 
 using BuildingAreaFn = std::uint32_t(__fastcall*)(const void* building);
 using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
@@ -147,12 +146,12 @@ std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const
         amount / kLogsPerWoodcutter < found->building_counts[Value(BuildingType::Woodcutter)] ? 1 : 0;
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0;) {
-        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &end);
+        const layout::Building* building = ai::BuildingOf(id, &end);
         const std::uint32_t buildingId = id++;
         if (building == nullptr || building->buildup != 0 || TypeOf(*building) != BuildingType::Forester) {
             continue;
         }
-        if (static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, BuildingAreaFn)(&buildingId)) != *area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&buildingId))) != *area) {
             continue;
         }
         const auto owner = static_cast<std::uint8_t>(*player);
@@ -219,7 +218,7 @@ struct OrderFunctions {
 struct SavedOrderGlobals {
     CGameData* world = g_aiWorld;
     ComputerPlayer* player = g_aiPlayer;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ~SavedOrderGlobals() {
         g_aiWorld = world;
@@ -297,7 +296,7 @@ void CompareOrders(test::Context& ctx, const OrderFunctions& candidate, int case
     NodeLists lists;
     g_aiWorld = world;
     g_aiPlayer = player;
-    g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&lists.land);
+    g_aiLandEvaluation = &lists.land;
     g_aiMapSizeX = kTestMap;
     g_aiMapSizeY = kTestMap;
     std::vector<Pushed> pushed;

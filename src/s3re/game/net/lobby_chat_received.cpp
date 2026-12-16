@@ -70,6 +70,7 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "watcom/vector_base.h"
+#include "game/net/lobby_group_access.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -86,12 +87,7 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self,
-                                                                   void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self,
-                                                             void*);        // game/net/lobby_client_records.cpp
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);   // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);          // game/net/lobby_group.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall PrivateChatVector_Find(::s3re::watcom::VectorBase* self, void*, std::uint32_t value,
@@ -113,12 +109,9 @@ constexpr std::uintptr_t kChatDefault = 0x005dc4e0;          // LobbyClient::CPr
 constexpr std::uintptr_t kChatFromId = 0x005dc5f0;           // CPrivateChat(id)
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);          // ~CPrivateChat
 constexpr std::uintptr_t kChatFind = 0x005dfbe0;             // WCValSortedVector<CPrivateChat>::Find
-constexpr std::uintptr_t kChatAddress = 0x005dc770;          // CPrivateChat::GetUnk178Address
-constexpr std::uintptr_t kChatPartner = 0x005dc760;          // CPrivateChat::GetPartner (+0x120)
 constexpr std::uintptr_t kMessageConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
 S3RE_CODE_CONSTANT std::uintptr_t kMessageDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // ~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;       // CLobbySession::AddChatMessage
-constexpr std::uintptr_t kGetMember4 = 0x00618250;           // Folded_GetMember4 (a player's id)
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
@@ -208,7 +201,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
     c.Pop();
     reinterpret_cast<lobby::Player*>(key2)->Destroy();
 
-    std::uint32_t senderId = Call(S3RE_CALL(kGetMember4, Folded_GetMember4), player);
+    std::uint32_t senderId = reinterpret_cast<lobby::Player*>(player)->GetId();
     index = 0;
     if (VectorFind(&session->ignoredPlayers, &senderId, kContainsMode, &index)) {
         GameDebugLog(texts::kLogDroppingChat, Call(h.readPlayerId, message));
@@ -251,15 +244,14 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, 
     }
     reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(Call(h.readPlayerId, message));
     c.Push(kChatDestroy, key);
-    Call(S3RE_CALL(kChatFind, watcom::PrivateChatVector_Find), chats, Address(key), Address(chat));
+    S3RE_CALL(kChatFind, watcom::PrivateChatVector_Find)(chats, nullptr, Address(key), Address(chat));
     c.Pop();
     reinterpret_cast<lobby::PrivateChat*>(key)->Destroy();
     if (*static_cast<const std::uint32_t*>(
-            Pointer(Call(S3RE_CALL(kChatAddress, LobbyClient_CPrivateChat_GetUnk178Address), chat))) != sender) {
+            Pointer(reinterpret_cast<lobby::PrivateChat*>(chat)->GetUnk178Address())) != sender) {
         Assert(kFromChars, texts::kChatAddressIsSender, kFromChars, kThrowDataError, h.firstLine + 15);
     }
-    const std::uint32_t partnerId = Call(S3RE_CALL(kGetMember4, Folded_GetMember4),
-                                         Call(S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner), chat));
+    const std::uint32_t partnerId = reinterpret_cast<lobby::Player*>(reinterpret_cast<lobby::PrivateChat*>(chat)->GetPartner())->GetId();
     if (partnerId != Call(h.readPlayerId, message)) {
         Assert(kFromChars, texts::kChatPartnerIsSender, kFromChars, kThrowDataError, h.firstLine + 16);
     }
@@ -267,8 +259,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, 
     const std::uint32_t textAddress = Call(h.readText, message, Address(&text));
     c.Push(kStringDestroy, &text);
     std::uint32_t playerId = Call(h.readPlayerId, message);
-    std::uint32_t partner = Call(S3RE_CALL(kGetMember4, Folded_GetMember4),
-                                 Call(S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner), chat));
+    std::uint32_t partner = reinterpret_cast<lobby::Player*>(reinterpret_cast<lobby::PrivateChat*>(chat)->GetPartner())->GetId();
     if (h.swapIds) {
         std::swap(playerId, partner);
     }
@@ -307,7 +298,7 @@ std::uint32_t HandleChat(void* self, std::uint32_t sender, s3re::game::framework
         c.Pop();
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         c.Pop();
-        eax = Call(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group);
+        eax = reinterpret_cast<lobby::Group*>(group)->Destroy();
     });
     return eax;
 }

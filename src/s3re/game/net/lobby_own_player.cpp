@@ -34,6 +34,7 @@
 // the new CPlayer's string by CPlayer_full (no behavioural effect: the
 // allocator is empty).
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_handlers_test.h"
@@ -54,10 +55,10 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*,
                                            const s3re::game::lobby::SocketAddress* other);       // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
@@ -77,7 +78,6 @@ using namespace lobby_handlers;
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;      // Lobby::CSocketAddress::CSocketAddress_copy
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall, line)
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 S3RE_CODE_CONSTANT std::uintptr_t kMessage14Id = S3RE_CODE(0x005e8000, Lobby_CLMMessage14_GetDword4);       // Lobby::CLMMessage14::GetDword4
 S3RE_CODE_CONSTANT std::uintptr_t kMessage36Text = S3RE_CODE(0x005e8250, Lobby_CLMMessage36_GetText);     // Lobby::CLMMessage36::GetText (hidden result)
 constexpr std::uintptr_t kReadDword4 = 0x005eb160;        // Lobby::ReadMessageDword4
@@ -125,9 +125,8 @@ void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     const auto* const read = static_cast<const String*>(Pointer(Call(kMessage36Text, message, Address(&text))));
     c.Push(kStringDestroy, &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
-    const std::uint32_t id = Call(S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4), message);
-    using DebugLogFn = void(__cdecl*)(const char* format, ...);
-    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogClanLogon.c_str(), id, chars);
+    const std::uint32_t id = message->DwordAt4();
+    GameDebugLog(texts::kLogClanLogon, id, chars);
     EraseAndFree(c, &text);
 }
 
@@ -177,8 +176,8 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, s3re::game::fram
                 c.Pop();
                 flags = kFirstString | kSecondString;
                 c.PushIf(kStringDestroy, Address(&second), &flags, kSecondString);
-                const std::uint32_t count = Call(S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4), message);
-                const std::uint32_t id = Call(S3RE_CALL(kReadDword, Lobby_ReadMessageDword), message);
+                const std::uint32_t count = message->DwordAt4();
+                const std::uint32_t id = message->FirstDword();
                 made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
                     block, nullptr, id, count, Address(&first), text, address, 0);
             }

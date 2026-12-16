@@ -35,9 +35,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);  // environment/map_effect_queries.cpp
-std::uint32_t __fastcall MapEffects_Spawn_5450d0(layout::MapEffectTable* self, void* edx, std::uint32_t a1,
-                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                 std::uint32_t a5);  // environment/map_effects.cpp
 
 std::uint32_t __fastcall GetMemberDword64(void* self, void* edx);
 
@@ -45,7 +42,6 @@ namespace {
 
 using layout::Notification;
 using layout::NotificationTimer;
-
 
 constexpr std::uint32_t kListEntries = 100;
 constexpr std::uint32_t kTimersPerType = 10;
@@ -209,7 +205,6 @@ S3RE_TEST(CGameData_NotifyLocalPlayer_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-
 // CGameData::GoToNotification (0x004fee90): (list) thiscall, ret 4; ProcessEvents calls it when the player
 //   clicks one of the four notification buttons (list 1..4, not checked). Takes the list's oldest entry:
 //   notification_icon = the icon of its type (g_notificationKinds); unless the last jump (jump_tick) was at
@@ -228,12 +223,6 @@ constexpr std::int32_t kMarkerOffsetX = 3;  // the marker effect's end tile, rel
 constexpr std::int32_t kMarkerOffsetY = 6;
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileX = S3RE_CODE(0x005158f0, CGameData_ScreenCenterTileX);
-S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileY = S3RE_CODE(0x00515980, CGameData_ScreenCenterTileY);
-S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnTile = S3RE_CODE(0x0051b560, CGameData_CenterCameraOnTile);
-S3RE_CODE_CONSTANT std::uintptr_t kTileScreenX = S3RE_CODE(0x00519610, CGameData_TileScreenX);
-S3RE_CODE_CONSTANT std::uintptr_t kTileScreenY = S3RE_CODE(0x00519640, CGameData_TileScreenY);
-constexpr std::uintptr_t kSpawnMarker = 0x005450d0;  // MapEffects::Spawn_5450d0, ECX = the effect table
 }  // namespace callee
 
 template <S3RE_CODE_PARAM Address, typename... Args>
@@ -255,18 +244,17 @@ std::uint32_t __fastcall CGameData_GoToNotification(CGameData* world, void*, std
     world->notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;
     const std::uint32_t seconds = (g_gameTick - world->jump_tick) * kTickMilliseconds / 1000u;
     if (world->jump_return_x == 0 || seconds > kJumpMemorySeconds) {
-        world->jump_return_x = static_cast<std::int32_t>(Call<callee::kScreenCenterTileX>(world));
-        world->jump_return_y = static_cast<std::int32_t>(Call<callee::kScreenCenterTileY>(world));
+        world->jump_return_x = static_cast<std::int32_t>(world->ScreenCenterTileX());
+        world->jump_return_y = static_cast<std::int32_t>(world->ScreenCenterTileY());
     }
     world->jump_tick = g_gameTick;
-    Call<callee::kCenterCameraOnTile>(world, entries[0].x, entries[0].y);
+    world->CenterCameraOnTile(entries[0].x, entries[0].y);
     const std::int32_t x = entries[0].x;
     const std::int32_t y = entries[0].y;
-    const std::uint32_t screenY = Call<callee::kTileScreenY>(world, x, y);
-    const std::uint32_t screenX = Call<callee::kTileScreenX>(world, x, y);
-    S3RE_CALL(callee::kSpawnMarker, MapEffects_Spawn_5450d0)(&world->map_effects, nullptr, g_gameTick, screenX, screenY,
-                                                             static_cast<std::uint32_t>(x + kMarkerOffsetX),
-                                                             static_cast<std::uint32_t>(y + kMarkerOffsetY));
+    const std::uint32_t screenY = world->TileScreenY(x, y);
+    const std::uint32_t screenX = world->TileScreenX(x, y);
+    world->map_effects.Spawn_5450d0(g_gameTick, screenX, screenY, static_cast<std::uint32_t>(x + kMarkerOffsetX),
+                                    static_cast<std::uint32_t>(y + kMarkerOffsetY));
     for (std::uint32_t k = 0; k + 1 < kListEntries && entries[k].type != 0; ++k) {
         entries[k] = entries[k + 1];
     }
@@ -278,7 +266,6 @@ S3RE_HOOK(0x004fee90, CGameData_GoToNotification, GoToFn, Original_CGameData_GoT
           CGameData_GoToNotification);
 
 namespace {
-
 
 void CompareGoTo(test::Context& ctx, GoToFn candidate, int cases) {
     const std::uint32_t savedTick = g_gameTick;

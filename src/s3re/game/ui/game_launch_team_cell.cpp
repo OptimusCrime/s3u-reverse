@@ -91,7 +91,7 @@ std::uint32_t Tidy(String* s, std::uint32_t built) {
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
 std::uint32_t ShowText(CGameLaunchDialog* self, std::uint32_t textId, const std::uint32_t* rowSlot) {
-    const char* text = reinterpret_cast<const char*>(self->graphics->TextAddress(textId, kAnyRace));
+    const char* text = self->graphics->TextAddress(textId, kAnyRace);
     const auto* allocator = reinterpret_cast<const std::uint8_t*>(rowSlot);
     String message;
     message.allocator = *allocator;

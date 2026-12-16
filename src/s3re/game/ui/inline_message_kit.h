@@ -15,6 +15,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menus_layout.h"
 #include "msvc6/string.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -24,7 +25,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 }  // namespace s3re::game
@@ -112,7 +113,7 @@ inline std::uint32_t ReleaseInline(const String* s) {
         *count = static_cast<std::uint8_t>(*count - 1);
         return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(s->ptr)) & 0xffffff00u) | *count;
     }
-    return dialog::CallCdecl(S3RE_CALL(dialog::kOperatorDelete, msvc6::Crt_OperatorDelete), count);
+    return msvc6::GameOperatorDelete(count);
 }
 
 S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress

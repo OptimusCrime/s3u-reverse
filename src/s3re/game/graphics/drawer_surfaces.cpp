@@ -52,6 +52,7 @@
 // ThrowIfDDFailed, replaces the first one, as from the original's catch
 // block), then the same exception goes on (b2-part4; was an SEH filter).
 
+#include "game/graphics/gfx_lookup.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
@@ -79,9 +80,9 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
+void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
 void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);  // graphics/gfx_files.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
@@ -122,35 +123,25 @@ struct ImageList {
 // the position).
 struct ImageHeader {
     std::uint8_t unk00[8];
-    std::uint32_t offset;      // +0x08 Point16 (x low word, y high word)
-};
-struct ClipRect {
-    std::int32_t left, top, right, bottom;
+    gfx::Point16 offset;      // +0x08
 };
 #pragma pack(pop)
 static_assert(offsetof(ImageList, count) == 7);
 static_assert(offsetof(ImageList, offsets) == 8);
 static_assert(offsetof(ImageHeader, offset) == 8);
 
-using AnimationPointerFn = std::uint32_t*(__fastcall*)(void* graphics, void* edx, std::uint32_t* out, std::uint32_t id);
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
-using NegateFn = std::uint32_t*(__fastcall*)(const std::uint32_t* point, void* edx, std::uint32_t* out);
-using DrawSpriteFn = void(__fastcall*)(const std::uint32_t* image, void* edx, const ddraw::SurfaceDesc* desc,
-                                       const std::uint32_t* pos, const ClipRect* clip, std::uint32_t brightness,
-                                       std::uint32_t fraction);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 
 // 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
-void DrawCursorImage(gfx::CMouseSurface* mouseSurface, const std::uint32_t* image, const ddraw::SurfaceDesc* desc) {
-    const ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(*image)->offset;
-    std::uint32_t negated = 0;
+void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
+    const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
+    gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image->image)->offset;
+    gfx::Point16 negated{};
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; }
         [&] {
-            const std::uint32_t* position = S3RE_CALL_AS(kNegate, Point16_Negate, NegateFn)(&offset, nullptr, &negated);
-            S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(image, nullptr, desc, position, &clip, kFullBrightness,
-                                                        kWholeSprite);
+            image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
         },
         [&] { ddraw::UnlockChecked(mouseSurface, desc->surface); });
 }
@@ -159,12 +150,12 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, const std::uint32_t* imag
 std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     std::uint32_t slot = static_cast<std::uint32_t>(id);  // (the original passes the argument's stack slot)
     const auto* const list = reinterpret_cast<const ImageList*>(static_cast<std::uintptr_t>(
-        *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, AnimationPointerFn)(self->graphics, nullptr, &slot, kCursorAnimation)));
+        self->graphics->AnimationPointer(reinterpret_cast<gfx::GfxDword*>(&slot), kCursorAnimation)->image));
     const std::uint32_t frameOffset = (id >= 0 && id < list->count) ? list->offsets[id] : list->offsets[0];
-    const std::uint32_t image = reinterpret_cast<std::uint32_t>(list) + frameOffset;  // a GfxDword
-    const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(image)->offset;
-    const auto x = static_cast<std::int16_t>(offset & 0xffff);
-    const auto y = static_cast<std::int16_t>(offset >> 16);
+    gfx::GfxDword image{reinterpret_cast<std::uint32_t>(list) + frameOffset};
+    const gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image.image)->offset;
+    const auto x = static_cast<std::int16_t>(offset.x);
+    const auto y = static_cast<std::int16_t>(offset.y);
     self->mouse_surface->SetHotspot(-x, -y);
     self->mouse_surface->Clear();
     ddraw::SurfaceDesc desc;
@@ -470,7 +461,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         });
         stubs.Install<5, kDrawSprite>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
             const auto* desc = reinterpret_cast<const ddraw::SurfaceDesc*>(a[0]);
-            const auto* clip = reinterpret_cast<const ClipRect*>(a[2]);
+            const auto* clip = reinterpret_cast<const gfx::ClipRect*>(a[2]);
             script.log.insert(script.log.end(),
                               {0xd5u, Rel(Word(self + script.base)), Rel(reinterpret_cast<std::uint32_t>(desc->surface)),
                                Word(a[1]), static_cast<std::uint32_t>(clip->left), static_cast<std::uint32_t>(clip->top),

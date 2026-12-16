@@ -50,7 +50,7 @@ std::uint32_t __fastcall GetMemberDword10(void* self, void*);      // game/frame
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);      // game/framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberByte68(void* self, void*);       // game/framework/folded_getters.cpp
+std::uint8_t __fastcall GetMemberByte68(void* self, void*);       // game/framework/folded_getters.cpp
 void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);                // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
@@ -122,17 +122,12 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
     reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup))
         ->Assign(reinterpret_cast<const DirkPlayer*>(g_gameSettings->PlayerSetup(static_cast<std::uint32_t>(index))));
-    entry->member4 = S3RE_CALL(kGetMember4, Folded_GetMember4)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr);
-    entry->member10 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember10, GetMemberDword10)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
+    entry->member4 = reinterpret_cast<DirkPlayer*>(setup)->NetPlayerId();
+    entry->member10 = static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(setup)->PlayerId());
     entry->index = static_cast<std::uint8_t>(index);
-    entry->member14 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember14, GetMemberDword14)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
-    entry->member5c = static_cast<std::uint8_t>(S3RE_CALL(kGetMember5C, GetMemberDword5C)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
-    entry->member64 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember64, GetMemberDword64)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
+    entry->member14 = static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(setup)->Party());
+    entry->member5c = static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(setup)->Type());
+    entry->member64 = static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(setup)->Race());
     entry->member68 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember68, GetMemberByte68)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
     entry->colour =
@@ -159,7 +154,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
     static_assert(sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
-    reinterpret_cast<DirkPlayer*>(reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup)))->Construct();
+    reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup))->Construct();
     frame.lock.Lock(static_cast<framework::CCriticalSection*>(
         S3RE_CALL(kReturnThis, ReturnThis)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr)));
     __try {
@@ -178,7 +173,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
     }
     frame.lock.Unlock();
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
-    reinterpret_cast<net::NetSession*>(self)->local_player->Send(kSendToAll, kSendGuaranteed, frame.packet, size);
+    self->local_player->Send(kSendToAll, kSendGuaranteed, frame.packet, size);
     return S3RE_CALL_AS(kSetupDestruct, DirkPlayer_Destruct, Member0)(setup, nullptr);
 }
 

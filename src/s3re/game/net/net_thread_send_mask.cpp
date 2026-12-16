@@ -29,6 +29,8 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -51,8 +53,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity)
-constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;           // NoOp (the vector's empty hook)
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -68,8 +68,6 @@ using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -91,7 +89,7 @@ std::uint32_t DestroyIntVector(watcom::VectorBase& v) {
     if (v.data == 0) {
         return 0;
     }
-    S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&v), nullptr);
+    watcom::ErrorHook(Word(&v));
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
 }
 
@@ -107,7 +105,7 @@ S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask, decltype(&CNetThread_SendToPl
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.
 std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
-    watcom::VectorBase ids{};
+    watcom::IntVector ids{};
     S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&ids, nullptr, kLocalCapacity);
     ids.grow = kLocalGrow;
     ids.length = 0;
@@ -130,9 +128,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length > 0) {
             ids.length = 0;
         }
-        S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
-            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(result)));
+        ids.Assign(result);
     }
     DestroyIntVector(found);
 

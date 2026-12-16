@@ -29,6 +29,7 @@
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636a0c).
 
+#include "game/net/lobby_client_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -108,9 +109,9 @@ Dword FindPlayer(CLobbyDialog* self, Dword id) {
 }
 
 void SetTitle(CLobbyDialog* self) {
-    const Dword text = self->graphics->TextAddress(rf::kTitleText, kAllChars);
+    const char* const text = self->graphics->TextAddress(rf::kTitleText, kAllChars);
     String label;
-    CallThis(fn::kStringFromChars, Addr(&label), text, kAllChars);
+    label.FromChars(text, kAllChars);
     String spaced;
     msvc6::String_ConcatChars(&spaced, &label, texts::kSpace.c_str());
     String title;
@@ -189,7 +190,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     ui::CTextView* const view = &self->chat_view;
     if (message()->GetMember8() == 0) {
         String text;
-        const Dword got = CallThis(rf::kPlayerName, Addr(message()), Addr(&text));
+        const Dword got = reinterpret_cast<lobby::Player*>(message())->GetName(Addr(&text));
         String line;
         msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), StringAt(got));
         view->AppendLine(&line, 1);
@@ -203,7 +204,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     }
     const bool whispered = (message()->GetUnk1c() & 1) != 0;
     String text;
-    const String* const got = StringAt(CallThis(rf::kPlayerName, Addr(message()), Addr(&text)));
+    const String* const got = StringAt(reinterpret_cast<lobby::Player*>(message())->GetName(Addr(&text)));
     String who;
     const String* const name = StringAt(PlayerAt(self, line)->GetName(Addr(&who)));
     String prefix;

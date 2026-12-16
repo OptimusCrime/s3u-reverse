@@ -46,6 +46,7 @@
 
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -55,6 +56,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/skip_list.h"
 
 #include <cstring>
 #include <vector>
@@ -187,7 +189,7 @@ void TakeIds(CLobbyManager* self, Group* group) {
 // and were fetched into text and lines.
 bool FetchText(CLobbyManager* self, Dword key, String* text, StringVector& lines) {
     self->texts.lookup_key = key;
-    if (watcom::FindNode(&self->texts, &self->texts.lookup_key) != 0) {
+    if (watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key) != nullptr) {
         return false;
     }
     return (self->client->GetTextMessage(key, text, &lines) & 0xff) != 0;
@@ -197,7 +199,7 @@ bool FetchText(CLobbyManager* self, Dword key, String* text, StringVector& lines
 void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text, StringVector& lines) {
     Group* const group = &self->lobby_group;
     Refresh(self, groups, group);
-    if ((CallThis(up::kIsSavegame, Addr(group)) & 0xff) == 0) {
+    if ((reinterpret_cast<const GameSettings*>(group)->IsSavegame() & 0xff) == 0) {
         return;
     }
     if (self->selected_index == -1) {
@@ -215,11 +217,11 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
     }
     KeyedText keyedText;
     CallThis(up::kKeyedText, Addr(&keyedText), Addr(&key), Addr(text));
-    watcom::InsertNode(&self->texts, &keyedText);
+    watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     EraseAndTidy(&keyedText.text);
     KeyedLines keyedLines;
     CallThis(up::kKeyedLines, Addr(&keyedLines), Addr(&key), Addr(&lines));
-    watcom::InsertNode(&self->text_lists, &keyedLines);
+    watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
     keyedLines.lines.vtable = up::kStringVectorVtable;
     CallThis(up::kStringsBareDestroyTemp, Addr(&keyedLines.lines));
     self->selection_changed = 1;
@@ -293,12 +295,12 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     KeyedText keyedText;
     keyedText.key = key;
     keyedText.text.FromSubstrDefault(text, 0, kAllChars);
-    watcom::InsertNode(&self->texts, &keyedText);
+    watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     Destroy(&keyedText.text);
     KeyedLines keyedLines;
     keyedLines.key = key;
     CallThis(up::kLinesCopy, Addr(&keyedLines.lines), Addr(&lines));
-    watcom::InsertNode(&self->text_lists, &keyedLines);
+    watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
     CallThis(up::kLinesDestroy, Addr(&keyedLines.lines));
     if (self->selected_key != -1) {
         self->selected_index = FindId(self, &self->selected_key);  // the field itself, as the original

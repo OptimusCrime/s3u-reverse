@@ -44,8 +44,7 @@ constexpr std::uintptr_t kDestroy = 0x00401b60;       // ~string
 // static_stub_concat.cpp, stubs-r5).
 void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t text) {
     String temp;
-    S3RE_CALL(kPlusChars, String_ConcatChars)(&temp, reinterpret_cast<const String*>(left),
-                                              reinterpret_cast<const char*>(text));
+    Join(&temp, reinterpret_cast<const String*>(left), reinterpret_cast<const char*>(text));
     auto* const dest = reinterpret_cast<String*>(destination);
     dest->allocator = 0;  // (an uninitialized stack byte in the original)
     dest->ptr = nullptr;

@@ -179,8 +179,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, 
         Leave(self);
         if (self->active == 0 && self->wait_inactive != 0) {
             void* const event = self->event;
-            using GetTimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-            CallSlot(event, kSlotWait, S3RE_CALL_AS(kGetTimeout, DirectX_GetTimeout, GetTimeoutFn)(kTimeoutKind), 0);
+            CallSlot(event, kSlotWait, S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kTimeoutKind), 0);
         } else {
             CallSlot(self, kSlotStep);
         }

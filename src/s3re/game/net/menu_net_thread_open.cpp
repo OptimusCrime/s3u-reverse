@@ -39,6 +39,8 @@
 // never-written frame byte (ours 0; no behaviour); other exceptions than
 // CDirectPlayException* don't unwind.
 
+#include "watcom/isv_slist.h"
+#include "game/framework/waitable_bag.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -90,14 +92,12 @@ S3RE_CODE_CONSTANT std::uintptr_t kSessionListCtor = S3RE_CODE(0x00462cf0, Vecto
 S3RE_CODE_CONSTANT std::uintptr_t kSessionListDestroy = S3RE_CODE(0x004633d0, ElementVectorDestructor_4633d0);  // its destructor
 S3RE_CODE_CONSTANT std::uintptr_t kFindSession = S3RE_CODE(0x005bbed0, DirectX_CGameNetSession_FindSession);        // DirectX::CGameNetSession::FindSession(desc*, flags)
 constexpr std::uintptr_t kOpenGame = 0x0046ff80;           // CNetSession::OpenGame(session*, name*, password*, flag)
-S3RE_CODE_CONSTANT std::uintptr_t kHResultOf = S3RE_CODE(0x00613900, GetMemberDword18);          // GetMemberDword18
 S3RE_CODE_CONSTANT std::uintptr_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);       // LobbyClient::CLobbyClient::GetOwnPlayer(result*)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerId = S3RE_CODE(0x00451100, Folded_GetMember8);           // Folded_GetMember8
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerName = S3RE_CODE(0x00613910, GetMemberString1c);         // GetMemberString1c(result*)
 S3RE_CODE_CONSTANT std::uintptr_t kCreateLocalPlayer = S3RE_CODE(0x00470250, CNetSession_CreateLocalPlayer);  // CNetSession::CreateLocalPlayer(name*, id, lobbyName*)
 S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
 S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
-S3RE_CODE_CONSTANT std::uintptr_t kEmptyHook = S3RE_CODE(0x0059f200, NoOp);          // NoOp
 S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);       // std::string::assign(x, pos, n)
@@ -185,7 +185,7 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 std::int32_t TakeHResult(void* caught) {
-    const auto hr = static_cast<std::int32_t>(Call0(kHResultOf, Word(caught)));
+    const auto hr = static_cast<std::int32_t>(reinterpret_cast<framework::CException*>(caught)->GetCode());
     msvc6::DeleteCaughtException(caught);
     return hr;
 }
@@ -271,14 +271,9 @@ void AddLocalPlayerBody(menus::CNetThread* thread, std::uint32_t playerName, std
         Call3(kCreateLocalPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)),
               playerName, id, Word(lobbyName))));
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
-    const std::uint32_t list = Word(&thread->waits.waitables);
-    const std::uint32_t link = Call1(kNewLink, list, Word(&value));
-    if (link != 0) {
-        Call1(kListInsert, list, link);
-        thread->waits.waitables.last = reinterpret_cast<void*>(static_cast<std::uintptr_t>(link));
-    } else {
-        Call0(kEmptyHook, list);
-    }
+    framework::AppendLink(&thread->waits.waitables,
+                          reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(
+                              Call1(kNewLink, Word(&thread->waits.waitables), Word(&value)))));
     thread->poll_countdown = kCountdown;
 }
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::uint32_t lobby,
@@ -477,7 +472,7 @@ std::uint32_t StringHash(std::uint32_t address) {
     return Mix(TextHash(s->ptr), s->len);
 }
 [[noreturn]] void Throw() {
-    S3RE_CALL_AS(kThrowIfDPFailed, DirectX_ThrowIfDPFailed, ThrowFn)(g_case.hr,
+    S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(g_case.hr,
                                                                      texts::kNetCaughtDPlayException.c_str());
     std::abort();
 }

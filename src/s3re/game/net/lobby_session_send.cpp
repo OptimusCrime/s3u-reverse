@@ -26,6 +26,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -35,7 +36,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -81,7 +81,7 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 std::uint32_t GetId(std::uint32_t object) {
-    return S3RE_CALL(kGetId, Folded_GetMember4)(Pointer(object), nullptr);
+    return reinterpret_cast<framework::LobbyIdObject*>(object)->GetId();
 }
 
 // The message's constructor arguments (at most ten) and its constructor.
@@ -219,14 +219,12 @@ void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void Tick() {
     if (++g_callIndex == g_case.throwAt) {
-        constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
         static std::uintptr_t vtable[1] = {};
         static std::uintptr_t object[2] = {};
         vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
         object[0] = reinterpret_cast<std::uintptr_t>(vtable);
         void* thrown = object;
-        S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
-            reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+        msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
     }
 }
 

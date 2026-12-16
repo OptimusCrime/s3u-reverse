@@ -122,7 +122,6 @@ constexpr std::uintptr_t kWideTidy = 0x004286d0;        // std::wstring::_Tidy (
 constexpr std::uintptr_t kWideConcat = 0x00429600;      // operator+(wstring, wstring) (ours)
 constexpr std::uintptr_t kWideEos = 0x00428880;         // std::wstring::_Eos (ours)
 constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;  // the game's operator delete
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);        // the CRT's iswctype
 S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
 
@@ -151,8 +150,7 @@ void DestroyInline(WString* s) {
         if (*count != 0 && *count != 0xff) {
             --*count;
         } else {
-            S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete,
-                         OperatorDeleteFn)(reinterpret_cast<std::uint8_t*>(s->ptr) - 2);
+            msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s->ptr) - 2);
         }
     }
     s->ptr = nullptr;
@@ -262,7 +260,6 @@ std::uint32_t Refresh(ui::CEditControl* self) {
 }
 
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (ours; ECX = result, EDX = wide)
-
 
 constexpr std::uintptr_t kDialogPen = 0x00416c50;       // Dialog::Pen (ours)
 

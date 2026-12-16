@@ -50,7 +50,6 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
                                             std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
 std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
-std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
 std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
@@ -106,13 +105,12 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
             const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(teams->vtable));
             vtable[kFindSlot](teams, nullptr, team, kFindOccurrence, &index);
         }
-        CallThis(S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt), reinterpret_cast<std::uintptr_t>(teams), index,
-                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(team)));
+        S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, team);
         CallThis(S3RE_CALL(kTeamDestroy, CTeam_Destroy), reinterpret_cast<std::uintptr_t>(team));
     }
     const std::uintptr_t entry =
         InlinedVectorAtResize<kTeamBytes, kTeamResize, false>(teams, static_cast<std::int32_t>(party));
-    CallThis(S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId), entry, slot);
+    reinterpret_cast<CTeam*>(entry)->AddPlayerId(slot);
 }
 
 }  // namespace
@@ -128,7 +126,7 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     const auto checked = static_cast<std::uint32_t>(
         CallThis(S3RE_CALL(kPlayerIndexCheck, PlayerVector_Index), reinterpret_cast<std::uintptr_t>(setups), slot));
     const std::uintptr_t setup = setups->data + checked * kSetupBytes;
-    if (static_cast<std::int32_t>(CallThis(S3RE_CALL(kParty, GetMemberDword14), setup)) == kNoParty) {
+    if (static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(setup)->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
     const std::uintptr_t forSet = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);

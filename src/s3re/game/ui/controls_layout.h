@@ -372,7 +372,7 @@ struct CEditControl : CControl {
     std::uint32_t max_length;        // 0x68
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
     s3re::msvc6::WString* GetTextW(s3re::msvc6::WString* result);
@@ -398,7 +398,7 @@ struct CTextButton : CImageButton {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CTextButton* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
     s3re::game::ui::CTextButton* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
     std::uint32_t SetStyle(std::uint32_t style);
     std::uint32_t SetText(const s3re::msvc6::String* text);

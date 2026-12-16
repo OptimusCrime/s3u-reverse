@@ -64,6 +64,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -99,7 +100,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
@@ -112,7 +113,6 @@ namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kConcatCstr = 0x00401c70;       // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kNamesResize = 0x0040a580;      // WCValVector<string>::resize (ours)
 constexpr std::uintptr_t kNamesInsert = 0x004148a0;      // WCValVector<string>::insertAt (ours)
 constexpr std::uintptr_t kHeadersResize = 0x00499790;    // WCBareVectorBase<GameChunkDescription>::resize (ours)
@@ -123,8 +123,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_Find
 constexpr std::uintptr_t kFindClose = 0x00621273;        // the CRT's _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocalTime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // the CRT's localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // the CRT's strftime
-constexpr std::uintptr_t kSprintf = 0x0061f27e;          // the CRT's sprintf
-
 
 constexpr std::uint32_t kMapFileBytes = 0x134;  // the original's frame space for the local CMapFile
 constexpr std::uint32_t kFindDataBytes = 0x118; // sizeof(_finddata_t)
@@ -158,13 +156,12 @@ constexpr Campaign kCampaigns[] = {
 };
 constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inlined
 
-
 // The two joined paths' temporaries: `joined` = left + right (operator+;
 // nothing to undo when it throws), then target = string(joined, 0, -1)
 // with joined destroyed (~string) on unwinding (EH states 0 and 4).
 void JoinInto(String* target, String* joined, const String* left, const char* right) {
     const std::uint8_t allocator = 0;
-    S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(joined, left, right);
+    msvc6::Join(joined, left, right);
     __try {
         msvc6::String_FromSubstr(target, nullptr, joined, 0, kAllChars, &allocator);
     } __finally {
@@ -223,7 +220,7 @@ using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
     auto* const headers = &self->chunks;
-    const std::uint32_t index = CallThis(S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex), headers, i);
+    const std::uint32_t index = S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex)(headers, nullptr, i);
     return reinterpret_cast<const SaveHeaderChunk*>(static_cast<std::uintptr_t>(headers->data))[index];
 }
 
@@ -242,7 +239,7 @@ void ReadSave(CLoadGameDialog* self, std::uintptr_t mapFile, const String* folde
     // The path temporary (folder + name): ~string while the file is opened
     // (state 9), _Tidy_free while erased (state 10).
     String path{};
-    S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&path, folder, fileName);
+    msvc6::Join(&path, folder, fileName);
     __try {
         reinterpret_cast<fileformats::CMapFile*>(mapFile)->Open(&path, kOpenMode);
     } __finally {
@@ -283,16 +280,14 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
                 return;
             }
             const SaveHeaderChunk& header = HeaderInlined(self, row);
-            const std::uint32_t name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
-            CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
-                      header.mission_minus_one - campaign.first + 1, name);
+            const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
+            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1, name);
             return;
         }
         if (Header(self, row).mission_minus_one < campaign.end) {
             const SaveHeaderChunk& header = Header(self, row);
-            const std::uint32_t name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
-            CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
-                      header.mission_minus_one - campaign.first + 1, name);
+            const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
+            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1, name);
             return;
         }
     }
@@ -310,7 +305,7 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     }
     if (Header(self, row).mission_minus_one == kMission98) {
         const char* text =
-            reinterpret_cast<const char*>(self->graphics->TextAddress(kTextMission98, msg::kAnyRace));
+            self->graphics->TextAddress(kTextMission98, msg::kAnyRace);
         SetCell(self, row, 1, text, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
         return;
     }
@@ -354,7 +349,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self,
                 CallThis(S3RE_CALL(kNamesResize, watcom::StringVector_Resize), names, 0u);
                 names->length = 0;
                 auto* headers = &self->chunks;
-                CallThis(S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize), headers, 0u);
+                S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize)(headers, nullptr, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
                 const auto handle = static_cast<std::int32_t>(CallCdecl(kFindFirst, patternText, findData));
@@ -363,7 +358,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self,
                     do {
                         ReadSave(self, mapFileAt, &folder, fileName);
                     } while (CallCdecl(kFindNext, handle, findData) == 0);
-                    CallCdecl(S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose), handle);
+                    S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose)(handle);
                 }
                 auto* list = &self->list;
                 list->Clear();

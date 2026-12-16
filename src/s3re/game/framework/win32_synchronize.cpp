@@ -129,7 +129,7 @@ void ThrowLastError(const char* expression, const char* file, std::uint32_t line
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
     const std::uint32_t error = g_importGetLastError.get()();
     framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
-        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(expression, file, line, error,
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, file, line, error,
                                                                                  &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
@@ -156,7 +156,7 @@ std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, s
 
 using MemberFn = std::uint32_t(__fastcall*)(s3re::game::framework::CWindowBase* self, void* edx);
 using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member3Fn = std::uint32_t(__fastcall*)(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, const char* d);
@@ -174,7 +174,7 @@ std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void* edx, std::uint32_t message,
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
@@ -261,7 +261,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, v
         if ((throwOnTimeout & 0xFF) == 0) {
             return result & 0xFFFFFF00u;  // AL = false over WAIT_TIMEOUT
         }
-        S3RE_CALL_AS(kThrowTimeout, Win32_ThrowTimeout, ThrowTimeoutFn)(
+        S3RE_CALL(kThrowTimeout, Win32_ThrowTimeout)(
             texts::kWaitForTimeout.c_str(), texts::kSynchronizeFile.c_str(), kLineWaitTimeout);
         return 1;  // not reached (the original returns true after the throw call)
     }
@@ -285,17 +285,16 @@ std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, voi
     return Verify(result, texts::kVerifyResult.c_str(), texts::kClassesFile.c_str(), kLineSetPriority);
 }
 
-S3RE_HOOK(0x0060f480, Win32_CMessagedThread_PostThreadMessage, Member3Fn,
+S3RE_HOOK(0x0060f480, Win32_CMessagedThread_PostThreadMessage, decltype(&Win32_CMessagedThread_PostThreadMessage),
           Original_Win32_CMessagedThread_PostThreadMessage, Win32_CMessagedThread_PostThreadMessage);
 
 // Purpose: posts a message to a framework thread's message queue (e.g. the
 // unhandled-exception report to the parent thread).
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void* /*edx*/, std::uint32_t message,
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam) {
     // The CThread part through the virtual-base table (entry 1: its offset).
-    const auto* vbtable = *static_cast<const std::int32_t* const*>(self);
-    const auto* thread =
-        reinterpret_cast<const framework::CThread*>(static_cast<const std::uint8_t*>(self) + vbtable[1]);
+    const auto* thread = reinterpret_cast<const framework::CThread*>(reinterpret_cast<const std::uint8_t*>(self) +
+                                                                     self->vbtable[1]);
     const int result = g_importPostThreadMessageA.get()(thread->threadId, message, wParam, lParam);
     if (result == 0 && g_importGetLastError.get()() != 0) {
         ThrowLastError(texts::kVerifySuccess.c_str(), texts::kClassesFile.c_str(), kLinePostThreadMessage);

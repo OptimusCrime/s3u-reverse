@@ -49,6 +49,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 #include <ddraw.h>
@@ -60,7 +61,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 void __cdecl JmpThunk_54be60();                                             // msvc6/thunks_adjustor.cpp, naked
 }  // namespace s3re::msvc6
 
@@ -81,7 +81,6 @@ constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
 constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
 constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bits, not an offset
 constexpr std::uintptr_t kDirectDrawExceptionCtor = 0x005be180;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kDDBltFastWait = 0x10;
 // IDirectDrawSurface methods (byte offsets into the COM vtable).
 constexpr std::uint32_t kSurfaceBlt = 0x14;      // slot 5
@@ -143,7 +142,7 @@ void ThrowGameException(std::uintptr_t ctor, std::uintptr_t throwInfo, std::int3
     if (exception != nullptr) {
         exception = ConstructGameException(ctor, exception, hr, where);
     }
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&exception, reinterpret_cast<const void*>(throwInfo));
+    msvc6::ThrowObject(&exception, throwInfo);
 }
 
 }  // namespace
@@ -552,8 +551,7 @@ std::uint32_t __stdcall LeakingThrowIfDDFailed(std::int32_t hr, const char* wher
         if (exception != nullptr) {
             exception = S3RE_CALL(kDirectDrawExceptionCtor, DirectX_CDirectDrawException_Construct)(exception, nullptr, hr, where, 1);
         }
-        S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
-            &exception, reinterpret_cast<const void*>(throw_info::kDirectDrawException));
+        msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
     }
     return 0;
 }
@@ -591,7 +589,7 @@ S3RE_TEST(DirectXThrowCleanup_ComparisonDetectsWrongImplementation) {
 //   shading tables.)
 // CLandscapeSurface scalar deleting destructor (0x0054be40): the same shape.
 
-void __fastcall Win32_CObject_Destroy(void* self, void* edx);  // win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);  // win32_classes.cpp
 
 using SurfaceFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSurface* self, void* edx);
 using SurfaceDeletingFn = void*(__fastcall*)(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
@@ -631,7 +629,7 @@ std::uint32_t __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurfac
     if (AsSurface(self)->createdInterface != nullptr) {
         DirectX_CSurface_Release(self, nullptr);
     }
-    Win32_CObject_Destroy(self, nullptr);
+    Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
     return 0;
 }
 

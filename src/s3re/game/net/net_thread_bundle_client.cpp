@@ -56,7 +56,6 @@ constexpr int kSendTimes = 2;
 
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
-using LogFn = void(__cdecl*)(std::uint32_t, ...);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -123,7 +122,7 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, vo
         count += OutgoingPacket(self, index)[2] >> 2;
     }
     if (self->debug_log != 0 && index < self->outgoing.length) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetUnsentAnnounces.address(),
+        GameDebugLog(texts::kNetUnsentAnnounces,
                                                         self->outgoing.length - index);
     }
     // 0x46baab: the packets to repeat, all of them.
@@ -141,7 +140,7 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, vo
         self->local_player->Send(self->host_player, 0, packet, size);
     }
     if (self->debug_log != 0) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetBundleClientLog.address(),
+        GameDebugLog(texts::kNetBundleClientLog,
                                                         self->player_steps[self->local_index], size);
     }
     return 0;

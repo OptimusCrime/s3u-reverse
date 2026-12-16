@@ -110,7 +110,7 @@ std::uint32_t __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std
     if (!group.IsValid()) {
         // 0x4430a7..0x443192: the message box.
         const auto* source =
-            reinterpret_cast<const char*>(self->graphics->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage));
+            self->graphics->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage);
         msvc6::String message;
         lobby::StartEmpty(&message);
         if (source != nullptr) {
@@ -157,7 +157,7 @@ std::uint32_t __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std
     if (description.ptr != nullptr) {  // the inlined release
         auto* count = reinterpret_cast<std::uint8_t*>(description.ptr - 1);
         if (*count == 0 || *count == 0xff) {
-            S3RE_CALL_AS(cg::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
+            msvc6::GameOperatorDelete(count);
         } else {
             --*count;
         }

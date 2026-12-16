@@ -57,6 +57,7 @@
 #include "test/fake_win32.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/paintlib_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -68,7 +69,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
@@ -223,8 +223,7 @@ void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t 
         CTextException exception;
         S3RE_CALL(kTextExceptionConstruct, CTextException_Construct)(&exception, nullptr, kEndOfFileCode,
                                                                      game::texts::kPaintlibEndOfFile.c_str());
-        S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(
-            &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
+        msvc6::ThrowObject(&exception, game::throw_info::kCTextException);
     }
     std::memcpy(data, from, length);
     return source;

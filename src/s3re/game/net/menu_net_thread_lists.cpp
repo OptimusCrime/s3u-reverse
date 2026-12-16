@@ -61,6 +61,7 @@
 // throws, the original's EH frames destroy the local vectors; ours don't
 // (their blocks stay allocated). Only on fatal-error paths.
 
+#include "game/net/ftp_thread_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -97,9 +98,6 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(::s3re::watcom::VectorB
                                                          std::uint32_t n);  // watcom/running_session_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
-    s3re::game::framework::CConnectionShortcut* self, void*,
-    const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
@@ -169,11 +167,9 @@ void AssignShortcuts(VectorBase* to, const VectorBase* from) {
             for (std::int32_t i = 0; i < to->filled; ++i) {
                 const std::uint32_t offset = static_cast<std::uint32_t>(i) * kShortcutBytes;
                 if (to->data + offset != 0) {
-                    S3RE_CALL(kShortcutCopy, DirectX_CConnectionShortcut_CopyConstruct)(
-                        reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(
-                            static_cast<std::uintptr_t>(to->data + offset)),
-                        nullptr,
-                        reinterpret_cast<const framework::CConnectionShortcut*>(
+                    reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(
+                        static_cast<std::uintptr_t>(to->data + offset))
+                        ->CopyConstruct(reinterpret_cast<const framework::CConnectionShortcut*>(
                             static_cast<std::uintptr_t>(from->data + offset)));
                 }
             }
@@ -237,11 +233,11 @@ std::uint32_t DestroyKeys(VectorBase* keys) {
 std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void* edx);
 std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void* edx);
 std::uint32_t __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void* edx, std::uint32_t state);
-String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void* edx, String* result);
+String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, String* result);
 
 using RefreshFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 using ResetFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t state);
-using TextFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
+using TextFn = String*(__fastcall*)(s3re::game::menus::CFTPThread* self, void* edx, String* result);
 
 S3RE_HOOK(0x00460120, MenuCNetThread_RefreshConnectionShortcuts, decltype(&MenuCNetThread_RefreshConnectionShortcuts),
           Original_MenuCNetThread_RefreshConnectionShortcuts, MenuCNetThread_RefreshConnectionShortcuts);
@@ -351,13 +347,12 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, v
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
-String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void*, String* result) {
-    const auto* const text = reinterpret_cast<const String*>(self + kFtpTextOffset);
+String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, String* result) {
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    msvc6::String_AssignSubstr(result, nullptr, text, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(result, nullptr, &self->status, 0, msvc6::detail::Npos());
     return result;
 }
 
@@ -549,7 +544,7 @@ int CompareText(test::Context& ctx, TextFn ours, int cases) {
         for (int side = 0; side < 2; ++side) {
             objects[side].text.ptr = hasBuffer ? storage[side] + 1 : nullptr;
             String* result = self ? &objects[side].text : &results[side];
-            const std::uintptr_t object = reinterpret_cast<std::uintptr_t>(&objects[side]);
+            auto* const object = reinterpret_cast<menus::CFTPThread*>(&objects[side]);
             returned[side] = side == 0 ? Original_Menu_FtpResponseText(object, nullptr, result)
                                        : ours(object, nullptr, result);
         }
@@ -646,7 +641,7 @@ std::uint32_t __fastcall WrongReset(menus::CNetThread* self, void* edx, std::uin
 
 // Wrong: the allocator byte 0.
 String* __fastcall WrongText(menus::CNetThread* self, void* edx, String* result) {
-    Menu_FtpResponseText(reinterpret_cast<std::uintptr_t>(self), edx, result);
+    Menu_FtpResponseText(reinterpret_cast<menus::CFTPThread*>(self), edx, result);
     result->allocator = 0;
     return result;
 }

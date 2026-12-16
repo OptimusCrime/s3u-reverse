@@ -25,7 +25,7 @@ std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);          // ui/controls.cpp
+void __fastcall CButton_Destroy(std::uintptr_t self, void*);          // ui/controls.cpp
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);                  // ui/controls.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);     // ui/ui_group_members.cpp
 std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);    // ui/ui_control_destructors.cpp
@@ -34,8 +34,8 @@ std::uint32_t __fastcall CUpDown_Destroy(std::uintptr_t self, void*);          /
 std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void*);        // ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*);                       // ui/ui_list_destructors.cpp
 std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*);                      // ui/ui_list_destructors.cpp
-std::uint32_t __fastcall CEditControl_Destroy(std::uintptr_t self, void*);                   // ui/ui_list_destructors.cpp
-std::uint32_t __fastcall CTextButton_Destroy(std::uintptr_t self, void*);                    // ui/ui_list_destructors.cpp
+void __fastcall CEditControl_Destroy(std::uintptr_t self, void*);                   // ui/ui_list_destructors.cpp
+void __fastcall CTextButton_Destroy(std::uintptr_t self, void*);                    // ui/ui_list_destructors.cpp
 std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*);                      // ui/ui_list_destructors.cpp
 
 namespace ui {

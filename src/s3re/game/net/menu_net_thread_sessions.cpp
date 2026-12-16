@@ -66,6 +66,8 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "game/framework/running_session.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -126,8 +128,6 @@ constexpr std::uintptr_t kEnumSessions = 0x005bbd60;      // DirectX::CDirectPla
 constexpr std::uintptr_t kSessionsResize = 0x00463bc0;    // RunningSessionVector_Resize(n)
 constexpr std::uintptr_t kSessionsAssign = 0x00463b80;    // RunningSessionVector_Assign(other)
 constexpr std::uintptr_t kSessionsDestroy = 0x00463730;   // ~WCBareVectorBase<CRunningSession>
-constexpr std::uintptr_t kConcatLeft = 0x00408e50;        // string(const char* left, const string& right) (fastcall)
-constexpr std::uintptr_t kHResultOf = 0x00613900;         // GetMemberDword18 (the exception's HRESULT)
 constexpr std::uintptr_t kLeaveSession = 0x00461c00;      // Menus::CNetThread::LeaveSession(a, b)
 constexpr std::uintptr_t kSetNetError = 0x00468200;       // CMenuSharedData::SetNetError(hr)
 constexpr std::uintptr_t kGetPlayers = 0x005bbfe0;        // DirectX::CDirectPlay::GetPlayers(result*, session*)
@@ -138,7 +138,6 @@ constexpr std::uintptr_t kPtrResize = 0x00429a00;         // watcom::PtrVector::
 constexpr std::uintptr_t kSortedVectorCtor = 0x00462c70;  // WCSortedVectorBase<void*>(n, grow)
 constexpr std::uintptr_t kSortedVectorDestroy = 0x00462eb0;  // ~WCBareVectorBase<void*> 0x462eb0
 constexpr std::uintptr_t kRunningSessionDelete = 0x004639c0;  // Menu_ScalarDeletingDestructor_4639c0(flags)
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;         // NoOp
 
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
@@ -160,9 +159,7 @@ struct VectorView {  // a Watcom vector object with its vtable
 
 using framework::CRunningSession;
 using framework::SessionDescription;
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 struct DescValue {
@@ -206,7 +203,7 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 std::uint32_t HResultOf(void* caught) {
-    return S3RE_CALL(kHResultOf, GetMemberDword18)(caught, nullptr);
+    return reinterpret_cast<framework::CException*>(caught)->GetCode();
 }
 
 // 0x4620a2: the first catch block's message (built, never logged).
@@ -215,7 +212,7 @@ void DropDescription(void* caught) {
     String message{};
     const auto* const text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
         reinterpret_cast<Member1>(Virtual(Word(caught), kSlotDescribe))(Word(caught), nullptr, Word(&described))));
-    S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft)(&message, texts::kNetCaughtDPlayException.c_str(), text);
+    msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
     msvc6::String_Erase(&message, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&message, nullptr, 1);
     msvc6::String_Erase(&described, nullptr, 0, msvc6::detail::Npos());
@@ -290,9 +287,7 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, VectorBase* players, 
                                                     ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), copy));
         if (found != players) {
             reinterpret_cast<watcom::PtrVector*>(players)->ResizeClampLength(0);
-            S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-                reinterpret_cast<watcom::VectorBase*>(players), nullptr,
-                reinterpret_cast<const watcom::VectorBase*>(found));
+            watcom::IntVectorOf(players)->Assign(found);
         }
         result.vtable = vtables::kWCSortedVectorBase_voidp;
         S3RE_CALL(kVoidVectorDestroy, watcom::VectorDestructor_462f10)(
@@ -327,9 +322,7 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
             if (reinterpret_cast<watcom::PtrVector*>(target)->Resize(0) != 0 && target->length > 0) {
                 target->length = 0;
             }
-            S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-                reinterpret_cast<watcom::VectorBase*>(target), nullptr,
-                reinterpret_cast<const watcom::VectorBase*>(&players));
+            watcom::IntVectorOf(target)->Assign(&players);
         }
         if (hr < 0) {
             ResetSelectedSession(shared, second);
@@ -422,9 +415,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* s
                 VectorBase* const target = &shared->players;
                 if (target != players) {
                     reinterpret_cast<watcom::PtrVector*>(target)->ResizeClampLength(0);
-                    S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-                        reinterpret_cast<watcom::VectorBase*>(target), nullptr,
-                        reinterpret_cast<const watcom::VectorBase*>(players));
+                    watcom::IntVectorOf(target)->Assign(players);
                 }
                 result.vtable = vtables::kWCSortedVectorBase_voidp;
                 S3RE_CALL(kVoidVectorDestroy, watcom::VectorDestructor_462f10)(
@@ -440,7 +431,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* s
     // L destroyed (0x46257d).
     list.vtable = vtables::kWCBareVectorBase_CRunningSession;
     if (list.data != 0) {
-        S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&list), nullptr);
+        watcom::ErrorHook(Word(&list));
         for (std::int32_t i = 0; i < list.filled; ++i) {
             S3RE_CALL(kRunningSessionDelete, msvc6::ScalarDeletingDestructor_4639c0)(
                 list.data + static_cast<std::uint32_t>(i) * kRunningSessionBytes, nullptr, 0);
@@ -508,7 +499,7 @@ std::uint32_t __fastcall PlayerVectorCtorStub(std::uint32_t self, void*, std::ui
     return self;
 }
 [[noreturn]] void Throw() {
-    S3RE_CALL_AS(kThrowIfDPFailed, DirectX_ThrowIfDPFailed, ThrowFn)(g_case.hr,
+    S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(g_case.hr,
                                                                      texts::kNetCaughtDPlayException.c_str());
     std::abort();
 }

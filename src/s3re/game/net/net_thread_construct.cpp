@@ -21,6 +21,8 @@
 //   and +0xdd0 (dwords) = 0, the 30 dwords at +0x470 + 0x78 * player = -1;
 //   SetTimesFromPing 0x46f100; +0x234 = timeGetTime() - +0x230. EAX: this.
 
+#include "game/framework/thread_layout.h"
+#include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
@@ -32,6 +34,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,8 +46,7 @@ net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self
                                                         void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-void* __fastcall Win32_CObject_Construct(void* self, void*);                // game/framework/win32_classes.cpp
-std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                // game/framework/win32_classes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -53,9 +55,6 @@ struct AllocatingSList;
 struct SkipNonTempBase;
 AllocatingSList* __fastcall SListConstructor_4639e0(AllocatingSList* self, void*, std::uint32_t allocate,
                                                     std::uint32_t deallocate);  // watcom/list_iterators.cpp
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels,
-                                                        std::uint32_t allocatorArg);  // watcom/skiplist_base.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_4728a0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
@@ -129,8 +128,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->is_host = 0;
     thread->host_index = kNone;
     // The waitable bag.
-    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(
-        &thread->waits, nullptr);
+    reinterpret_cast<framework::CObject*>(&thread->waits)->Construct();
     S3RE_CALL(kPtrListConstruct, watcom::SListConstructor_4639e0)(
         reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables),
         nullptr, 0, 0);
@@ -139,9 +137,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
     thread->waits.waitables.unk04 = kListLimit;
     // The execute-type dictionary and the vectors.
-    S3RE_CALL(kSkipNonTempConstruct, watcom::WCSkipNonTempBase_Construct)(
-        &thread->execute_types,
-        nullptr, kSkipListProbability, kSkipListLevels, 0);
+    watcom::SkipListOf(&thread->execute_types)->Construct(kSkipListProbability, kSkipListLevels, 0);
     thread->execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
     S3RE_CALL(kExecuteVectorConstruct, watcom::VectorConstructor_4728a0)(
         &thread->execute_types_vector,
@@ -186,7 +182,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
         std::uint32_t file = static_cast<std::uint32_t>(
             reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes)));
         if (file != 0) {
-            file = S3RE_CALL(kEventFileConstruct, CEventFile_Construct)(file, nullptr);
+            file = reinterpret_cast<net::CEventFile*>(file)->Construct();
         }
         thread->event_file = file;
         if (file == 0) {
@@ -283,7 +279,7 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
 // Wrong: sets +0x180 like the other vectors' +4.
 std::uint32_t __fastcall WrongConstruct(net::NetThread* self, void* edx) {
     const std::uint32_t eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(CNetThread_Construct(self, edx)));
-    reinterpret_cast<net::NetThread*>(self)->requests_sorted.unk04 ^= 1;
+    self->requests_sorted.unk04 ^= 1;
     return eax;
 }
 

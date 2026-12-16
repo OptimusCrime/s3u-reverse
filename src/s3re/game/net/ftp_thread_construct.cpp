@@ -32,6 +32,8 @@
 // constructor (ours: 0; they're never read). The strings and vectors
 // aren't destroyed when a callee throws (no unwinding; known difference).
 
+#include "game/framework/thread_layout.h"
+#include "game/framework/win32_internet_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
@@ -47,6 +49,7 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -57,14 +60,10 @@
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void*,
-                                               std::uint32_t window);  // game/framework/win32_classes.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
 void* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInternetHandle* self, void*);  // game/framework/win32_internet.cpp
-void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*,
-                                             void* handle);  // game/framework/win32_internet.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // game/ui/ui_list_vectors.cpp
 }  // namespace s3re::game
@@ -97,10 +96,8 @@ constexpr std::uintptr_t kInternetCtor = 0x00618a50;        // Win32::CInternetC
 constexpr std::uintptr_t kFtpSessionCtor = 0x00619110;      // Win32::CFTPSession::CFTPSession(0)
 constexpr std::uintptr_t kStringVectorCtor = 0x00457ea0;    // WCOrderedVectorBase<String>(10, 5)
 constexpr std::uintptr_t kUIntVectorCtor = 0x00466110;      // WCOrderedVectorBase<unsigned>(n, grow)
-constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign(other)
 constexpr std::uintptr_t kStringVectorIndex = 0x00428c80;   // WCValOrderedVector<String>::IndexCheck
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt(i, s*)
-constexpr std::uintptr_t kPtrVectorInsertAt = 0x00428d10;     // watcom::PtrVector::insertAt(i, value*)
 
 constexpr std::uint32_t kNpos = 0xffffffffu;
 constexpr std::uint32_t kSchemeLength = 6;  // "ftp://"
@@ -109,7 +106,6 @@ constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::int32_t kThreadBaseOffset = 0xa8;  // the vtordisp: vbtable entry minus this
 
 using menus::CFTPThread;
-
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -137,14 +133,12 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
         auto* const object = static_cast<menus::CFTPThreadObject*>(ftp);
         ftp->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
         object->thread.Construct(0, 0);
-        S3RE_CALL(kMessageQueueCtor, Win32_CMessageQueue_Construct)(
-            reinterpret_cast<s3re::game::framework::CMessageQueue*>(&object->message_queue), nullptr, 0);
+        reinterpret_cast<s3re::game::framework::CMessageQueue*>(&object->message_queue)->Construct(0);
     }
-    S3RE_CALL(kMessagedThreadCtor, Win32_CMessagedThread_Construct)(ftp, nullptr, 0, 0, 0);
+    reinterpret_cast<framework::CMessagedThread*>(ftp)->Construct(0, 0, 0);
     S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(
         reinterpret_cast<s3re::game::framework::CInternetHandle*>(&ftp->connection), nullptr);
-    S3RE_CALL(kFtpSessionCtor, Win32_CFTPSession_Construct)(
-        reinterpret_cast<s3re::game::framework::CFTPSession*>(&ftp->session), nullptr, 0);
+    reinterpret_cast<s3re::game::framework::CFTPSession*>(&ftp->session)->Construct(0);
     ftp->owner = owner;
     ftp->host.allocator = allocator;
     msvc6::String_Tidy(&ftp->host, nullptr, 0);
@@ -210,8 +204,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, 0, 0);
     ftp->versions.vtable = vtables::kUIntVector;
-    S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-        &ftp->versions, nullptr, sizes);
+    ftp->versions.Assign(sizes);
     ftp->progress = 0;
     ftp->done = 0;
     ftp->error = 0;
@@ -255,8 +248,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     String file{};
     directory.Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[0]));
     file.Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[1]));
-    S3RE_CALL(kPtrVectorInsertAt, watcom::WordVectorInsertAt)(&ftp->versions, nullptr, ftp->versions.length,
-                                                              Word(&value));
+    ftp->versions.InsertAt(ftp->versions.length, &value);
     SplitUrl(ftp, url, &url);
     // The file: what follows the path's last slash.
     msvc6::String_AssignSubstr(&file, nullptr, &ftp->path, 0, kNpos);

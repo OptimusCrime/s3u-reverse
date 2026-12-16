@@ -13,7 +13,7 @@ namespace s3re::game {
 // ---- DirectX::CDirectDraw
 void* __fastcall DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, void* edx, const s3re::game::framework::CDirectDraw* other);
 void* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(s3re::game::framework::CDirectDraw* self, void* edx);
+void __fastcall DirectX_CDirectDraw_Destroy(s3re::game::framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, void* edx, void* callback,
                                                                    void* context);
 std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, void* edx, const void* device);

@@ -846,7 +846,7 @@ S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId, decltype(&Lobby_CLM
 // messages to send.
 std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t id) {
     CLMGeneric message;
-    Call(kMessageIdConstruct, &message, id);
+    S3RE_CALL(kMessageIdConstruct, Lobby_CLMMessageId_Construct)(&message, nullptr, id);
     self->AppendMessage(&message);
     return message.Destroy();
 }
@@ -866,8 +866,8 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMess
     static_cast<framework::CMemoryBlock*>(&first.block)->Assign(Address(&parsed.block));
     parsed.Destroy();
     std::uint32_t id = 0;
-    if ((Call(protocol::kGetId, &first) & 0xFF) == static_cast<std::uint32_t>(MessageId::MessageId)) {
-        id = Call(kGetMessageId, &first);
+    if ((first.GetId() & 0xFF) == static_cast<std::uint32_t>(MessageId::MessageId)) {
+        id = S3RE_CALL(kGetMessageId, Lobby_CLMMessageId_GetMessageId)(&first, nullptr);
     }
     first.Destroy();
     return id;

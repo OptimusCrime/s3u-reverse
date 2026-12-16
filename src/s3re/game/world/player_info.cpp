@@ -72,9 +72,6 @@ constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
 
-constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // text + string
-constexpr std::uintptr_t kConcatChars = 0x00401c70;      // string + text
-
 template <typename T>
 std::uint32_t AddressOf(const T* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -114,8 +111,7 @@ const DirkPlayer* SetupOf(std::uint32_t player) {
 }
 
 const char* Text(std::uint32_t id) {
-    return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        g_gfxData.get()->TextAddress(id, kCurrentLanguage)));
+    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
 }
 
 // The lobby's name of setup `player` into `out`; the returned string.
@@ -138,11 +134,9 @@ void SetName(String* name, std::uint32_t player) {
         String lobby;
         String* got = LobbyName(player, &lobby);
         String open;
-        S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft)(
-            &open, texts::kOpenParenthesisOnly.c_str(), got);
+        msvc6::Join(&open, texts::kOpenParenthesisOnly.c_str(), got);
         String closed;
-        S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(
-            &closed, &open, texts::kCloseParenthesis.c_str());
+        msvc6::Join(&closed, &open, texts::kCloseParenthesis.c_str());
         AssignString(name, &closed);
         DestroyString(&closed);
         DestroyString(&open);  // (its _Tidy inlined in the original)

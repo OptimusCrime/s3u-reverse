@@ -37,6 +37,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -60,7 +61,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uint32_t kIdsCapacity = 10;
@@ -103,8 +103,8 @@ S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, SendAliveFn, Original_CNet
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).
 std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
-    VectorBase ids;
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
+    watcom::IntVector ids;
+    ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     AliveMessage message{};
     message.type = kMessageAlive;
@@ -112,19 +112,17 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, v
     message.player = static_cast<std::uint8_t>(
         g_gameSettings->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
-        VectorBase fetched;  // filled by the callee
+        watcom::IntVector fetched;  // filled by the callee
         const std::uint32_t from =
             Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
         if (Word(&ids) != from) {
             if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
                 ids.length = 0;
             }
-            S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
-                reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
-                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
+            ids.Assign(from);
         }
         fetched.vtable = vtables::kWCVectorBase_int;
-        S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
+        fetched.Destroy();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =
                 g_gameSettings->LocalPlayerId();
@@ -139,7 +137,7 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, v
         }
     }
     ids.vtable = vtables::kWCVectorBase_int;
-    return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
+    return ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS

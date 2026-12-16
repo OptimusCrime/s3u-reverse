@@ -21,6 +21,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/world.h"
+#include "game/framework/app_thread.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -34,12 +35,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;  // thiscall (message, wParam, lParam)
-constexpr std::uint32_t kAppThreadOffset = 0xc;            // the messaged thread inside g_app
 constexpr std::uint32_t kMessageGameFinished = 0x801;      // probably "show the end-of-game screen"
 constexpr std::int32_t kRanks = 20;
 
@@ -82,7 +82,7 @@ void RankPlayers(const CGameData* world) {
 }
 
 void PostToApp(std::uint32_t message) {
-    S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(g_app.get() + kAppThreadOffset, nullptr, message, 0, 0);
+    framework::AppMessagedThread()->Post(message, 0, 0);
 }
 
 }  // namespace

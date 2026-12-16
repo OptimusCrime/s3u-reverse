@@ -168,6 +168,33 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-16 (79): typed calls, and four bugs our own conversion made
+
+Stage 4 went on: calls that described a function with a hand-written type
+(`S3RE_CALL_AS`) went from 1,053 to about 530, shared helpers replaced many
+copies (`watcom/error_hook.h`, `msvc6/throw.h`, `msvc6/format.h`,
+`framework/waitable_bag.h`, `watcom/isv_slist.h`, `ai/ai_map_access.h`), and
+the private `WideString` structs became `msvc6::WString`. A player setup's
+byte +0xc is now `is_local` (was `attach_flag`): probably "this computer's
+player", since only it sends its setup and records typed keys.
+
+Bugs the conversion introduced, all found by the tests before a push:
+- the menu cursor: the original negates a copy, ours negated the object;
+- `SendGameStatusToLobby`: a wrapper that looked up the player's setup was
+  unpacked as if it passed its argument on;
+- `note + 8` on a pointer that had become typed (now `note->id`);
+- `CMainMenu::OnOptionButton`: `GetByte189` was declared to return 32 bits,
+  so `!= 0` looked at more than the byte. The getters of single bytes
+  (`GetMemberByte68/189`, `Menu_FtpByte8C`, `CSoundData_IsEnabled`,
+  `String_EqualsText`) now return a byte.
+
+Then: the registry key class takes strings and pointers instead of numbers
+(a duplicate key struct in `console_patch_keys.cpp` is gone), about 470
+calls through helpers (`Call`, `CallOn<k>`, `CallThread<k>`...) became typed
+calls or methods, and destructors of 25 classes return nothing. A test that
+records the object of a function that ignores it (TileDistance,
+Dialog_GraphicsData) compares noise: use a stub that doesn't record it.
+
 ### 2026-12-15 (78): methods and objects, and an endless recursion
 
 - 73 classes with methods: the network session, locks, events, handles,
@@ -192,6 +219,21 @@ integer fields turned into typed pointers; one `menus::CNetThread` for nine
 local copies (+0xd0 is the game's name, not the player's); the large
 dialogs' constructors write named members. The whole-game checks passed up
 to `e1c015ff` (pushed); the later batches still need them.
+
+After that (2026-12-16): the controls and dialogs are a class hierarchy with
+a real `CScreenElement` base (`Element()`); virtual calls go through
+`game/ui/element_virtuals.h`; one UI message type, `ui::Message`
+(`ui_message_views.h` is gone); callbacks are `ui::CFunctor` objects; the
+scroll bar, spin control, progress bar and lists have real sub-objects.
+
+- **A bug this introduced, found by the checks:** `CMessageBox`'s
+  constructor passed its buttons instead of their elements to `AddChild`
+  (a crash after the lobby log on). `ElementOf(void*)` in
+  `screen_element_layout.h`, a plain cast, accepted any typed pointer; it
+  is now `AsElement`, so such a call doesn't compile.
+- **The emulator doesn't cover the constructors:** they have in-process
+  tests only, so `run.py --changed` says nothing about them. Run
+  `s3re_launcher --test` with a UI filter for every UI batch.
 
 ### 2026-12-15 (77): no image range
 

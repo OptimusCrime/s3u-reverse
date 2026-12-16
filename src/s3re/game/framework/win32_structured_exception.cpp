@@ -66,6 +66,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -103,7 +104,6 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data,
 }  // namespace s3re::thirdparty
 
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -126,7 +126,6 @@ constexpr std::uintptr_t kCStructuredExceptionConstruct = 0x00614610;
 constexpr std::uintptr_t kCStructuredExceptionDescribe = 0x00614870;
 constexpr std::uintptr_t kRunTimeErrorConstruct = 0x00614c60;  // Win32::CRunTimeError::CRunTimeError
 constexpr std::uintptr_t kRecordExceptionInfo = 0x0061b990;    // Win32::RecordExceptionInfo (cdecl)
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 // The old iostream library (MSVCIRT, statically linked; platform).
 constexpr std::uintptr_t kOstrstreamConstruct = 0x0061daae;  // ostrstream(char*, int, int mode) (+ vbase flag)
@@ -220,7 +219,7 @@ void SetHex(Ios* ios, bool outOfLineLock) {
     if (outOfLineLock) {
         CallCdecl(kIosLock, ios);
     } else if (ios->lockFlag < 0) {
-        CallCdecl(S3RE_CALL(kMtLock, msvc6::old_ios::Host_MtLock), ios->lock);
+        S3RE_CALL(kMtLock, msvc6::old_ios::Host_MtLock)(ios->lock);
     }
     ios->flags = (ios->flags & ~static_cast<std::uint32_t>(basefield)) |
                  (static_cast<std::uint32_t>(basefield) & kIosHex);
@@ -295,7 +294,7 @@ void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_PO
     CallThis(S3RE_CALL(kCStructuredExceptionConstruct, Win32_CStructuredException_Construct), object, code, pointers,
              1);
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(object, throw_info::kCStructuredException);
+    msvc6::ThrowObject(object, throw_info::kCStructuredException);
 }
 
 // Purpose: builds the exception object for a structured exception: message
@@ -317,10 +316,9 @@ void* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CSt
     std::memcpy(&exception->record, pointers->ExceptionRecord, sizeof(exception->record));
     std::memcpy(&exception->context, pointers->ContextRecord, sizeof(exception->context));
     exception->base.vtable = vtables::kCStructuredException;
-    CallCdecl(S3RE_CALL(kRecordExceptionInfo, thirdparty::Win32_RecordExceptionInfo), pointers,
-              texts::kStructuredExceptionTitle.c_str());
+    S3RE_CALL(kRecordExceptionInfo, thirdparty::Win32_RecordExceptionInfo)(pointers, texts::kStructuredExceptionTitle.c_str());
     String description;  // (a removed log call's leftover; Describe sets its allocator byte)
-    CallThis(S3RE_CALL(kCStructuredExceptionDescribe, Win32_CStructuredException_Describe), self, &description);
+    S3RE_CALL(kCStructuredExceptionDescribe, Win32_CStructuredException_Describe)(self, nullptr, &description);
     framework::EraseAndFree(&description);
     return self;
 }
@@ -407,7 +405,7 @@ String* DescribeStructured(void* self, String* result, int wrongStreambufByte) {
     framework::MakeEmpty(result, allocator);
     msvc6::String_AssignSubstr(result, nullptr, &whole, 0, kWhole);
     framework::CallEraseAndFree(&whole);
-    CallThis(S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor), stream + 8);
+    S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor)(stream + 8, nullptr);
     CallThis(S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor), stream + 8);
     return result;
 }
@@ -800,7 +798,7 @@ void __cdecl WrongTranslateStructured(std::uint32_t code, EXCEPTION_POINTERS* po
     alignas(4) std::uint8_t object[sizeof(CStructuredException)] = {};
     CallThis(kCStructuredExceptionConstruct, object, code, pointers, 0);
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(object, throw_info::kCStructuredException);
+    msvc6::ThrowObject(object, throw_info::kCStructuredException);
 }
 
 // --- the small copies and the stream destructor ---

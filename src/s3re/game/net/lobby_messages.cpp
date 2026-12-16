@@ -145,7 +145,7 @@ void AppendString(void* self, const String* text) {
 void AppendSockAddr(void* self, const void* address) {
     std::uint8_t resolved[16];
     const auto* p = static_cast<const std::uint8_t*>(
-        reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(const_cast<void*>(address)))
+        reinterpret_cast<lobby::SocketAddress*>(const_cast<void*>(address))
             ->CopySockAddr(resolved));
     std::uint8_t copy[16];
     std::memcpy(copy, p, sizeof(copy));

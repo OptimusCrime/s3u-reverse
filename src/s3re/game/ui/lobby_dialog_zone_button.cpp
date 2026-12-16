@@ -59,7 +59,6 @@ namespace zb {
 constexpr std::uint32_t kStates[] = {1, 2, 4, 6};
 constexpr std::uint32_t kStateGameList = 4;
 constexpr std::uint32_t kStateLeave = 0xffffffffu;  // OnLeaveButton's -1
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace zb
 
@@ -69,7 +68,7 @@ void ReleaseInline(msvc6::String* s) {
     if (s->ptr != nullptr) {
         auto* count = reinterpret_cast<std::uint8_t*>(s->ptr - 1);
         if (*count == 0 || *count == 0xff) {
-            S3RE_CALL_AS(zb::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
+            msvc6::GameOperatorDelete(count);
         } else {
             --*count;
         }

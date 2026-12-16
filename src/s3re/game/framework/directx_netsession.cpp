@@ -140,7 +140,7 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
     void* const block = msvc6::GameOperatorNew(shortcut->connectionSize);
     shortcut->connection = block;
     if (block == nullptr) {
-        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowOutOfMemoryFn)(
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpConnection.c_str(), texts::kNetsessionFile.c_str(), line);
     }
     std::memcpy(shortcut->connection, data, shortcut->connectionSize);
@@ -394,7 +394,7 @@ bool __fastcall DirectX_CRunningSession_Less(s3re::game::framework::CRunningSess
 // Purpose: whether the session's connection came from the DirectPlay lobby
 // (probably; set by 0x5bb630).
 std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self, void*) {
-    return reinterpret_cast<const framework::CGameNetSession*>(self)->lobbyConnected;  // the byte as stored
+    return self->lobbyConnected;  // the byte as stored
 }
 
 using SessionCtorFn = void*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, const Guid* instance);

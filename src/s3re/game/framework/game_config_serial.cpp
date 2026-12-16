@@ -49,12 +49,7 @@ constexpr std::uint32_t kSecondPart[] = {16, 0, 10, 11, 18, 23, 15, 1, 13};
 constexpr std::uint32_t kFirstCheckPosition = 6;
 constexpr std::uint32_t kSecondCheckPosition = 3;
 
-using IndexConstFn = const char*(__fastcall*)(const msvc6::String* self, void* edx, std::uint32_t pos);
-using CompareTextFn = std::int32_t(__fastcall*)(const msvc6::String* self, void* edx, const char* s);
-using CompareCharsFn = std::int32_t(__fastcall*)(const msvc6::String* self, void* edx, std::uint32_t pos,
-                                                 std::uint32_t n0, const char* s, std::uint32_t count);
 using CheckDigitFn = std::uint32_t(__fastcall*)(const void* self, void* edx, const char* text);
-using AtoiFn = int(__cdecl*)(const char* text);
 S3RE_CODE_CONSTANT std::uintptr_t kCheckDigit = S3RE_CODE(0x00411fd0, GameConfig_SerialCheckDigit);   // GameConfig::SerialCheckDigit (verified)
 constexpr std::uintptr_t kAtoi = 0x0061f39d;         // the CRT's atoi
 
@@ -124,8 +119,8 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const
         return 0;
     }
     // 0x411f87: both parts are converted and the results dropped.
-    S3RE_CALL_AS(kAtoi, msvc6::Crt_atoi, AtoiFn)(firstPart);
-    S3RE_CALL_AS(kAtoi, msvc6::Crt_atoi, AtoiFn)(secondPart);
+    S3RE_CALL(kAtoi, msvc6::Crt_atoi)(firstPart);
+    S3RE_CALL(kAtoi, msvc6::Crt_atoi)(secondPart);
     return 1;
 }
 

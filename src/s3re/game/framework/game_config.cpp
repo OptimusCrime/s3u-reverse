@@ -162,7 +162,6 @@ msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msv
 
 // Purpose: Forgets the start map name once the menu has used it.
 std::uint32_t __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
-    using AssignFn = std::uint32_t(__fastcall*)(msvc6::String* self, void* edx, const char* text);
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->start_map.AssignTextOrEmpty(texts::kEmpty)));
 }
 
@@ -175,8 +174,7 @@ std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std:
     if (index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];
     }
-    using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-    S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, ThrowFn)(
+    S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
         texts::kUnknownFunction, texts::kDGlobalsFile, group61 ? kAssertLineGroup61 : kAssertLineDefault);
     return 0;  // (not reached: the assert throws)
 }
@@ -231,13 +229,12 @@ constexpr std::int32_t kSerialRow = 10;
 // it): a Verhoeff-like checksum over the digits; a non-digit starts a second
 // sum, the second non-digit ends the text. Returns the digit as a character.
 std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig*, void*, const char* text) {
-    using IsDigitFn = int(__cdecl*)(int c);
     std::int32_t first = 0;    // the sum before the separator
     std::int32_t second = -1;  // the sum after it (-1: no separator yet)
     std::int32_t separator = -1;
     for (std::int32_t i = 0; text[i] != 0; ++i) {
         const int c = static_cast<signed char>(text[i]);
-        if (S3RE_CALL_AS(kIsDigit, msvc6::Crt_isdigit, IsDigitFn)(c) != 0 && i != separator) {
+        if (S3RE_CALL(kIsDigit, msvc6::Crt_isdigit)(c) != 0 && i != separator) {
             // The character code, not the digit, indexes the row (reads
             // past the position table; reproduced).
             const std::int32_t permuted = SerialTable(g_serialPermute.get(), (i % kSerialPositions) * kSerialRow + c);

@@ -105,7 +105,7 @@ std::uint32_t __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*,
         if (temporary.ptr != nullptr) {
             auto* count = reinterpret_cast<std::uint8_t*>(temporary.ptr - 1);
             if (*count == 0 || *count == 0xff) {
-                S3RE_CALL_AS(pc::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
+                msvc6::GameOperatorDelete(count);
             } else {
                 --*count;
             }

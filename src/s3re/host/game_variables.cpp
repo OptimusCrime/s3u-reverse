@@ -249,7 +249,7 @@ constinit const GameVariable<ai::AiPlayerData*> g_aiPlayerData{0x7e2eb0};  // ra
 constinit const GameVariable<ai::AiPlayerSetup*> g_aiPlayerSetup{0x7e2eb4};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiPlayerNumber{0x7e2eb8};  // raw-ok
 constinit const GameVariable<ai::ComputerPlayer*> g_aiPlayer{0x7e3130};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_aiLandEvaluation{0x7e3134};  // raw-ok
+constinit const GameVariable<ai::AiLandEvaluation*> g_aiLandEvaluation{0x7e3134};  // raw-ok
 constinit const GameVariable<CGameData*> g_aiWorld{0x7e3408};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiUnk7e340c{0x7e340c};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiMilitaryResetRequest{0x7e3410};  // raw-ok

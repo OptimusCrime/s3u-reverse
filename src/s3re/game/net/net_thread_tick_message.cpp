@@ -28,6 +28,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -35,12 +36,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
-                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
@@ -77,16 +72,10 @@ std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords
 // The map entry of `key` (find, else insert); null when both fail.
 watcom::VectorBase* Entry(net::NetThread* thread, std::uint32_t key) {
     thread->execute_key = key;
-    std::uint32_t node = S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(&thread->execute_types, nullptr,
-                                                                                 Word(&thread->execute_key));
-    if (node == 0) {
-        node = S3RE_CALL(kMapInsert, watcom::WCSkipNonTempBase_BaseInsert)(&thread->execute_types, nullptr,
-                                                                           Word(&thread->execute_key));
-        if (node == 0) {
-            return nullptr;
-        }
-    }
-    return reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(node - kNodeValue));
+    const std::uint32_t* const node =
+        watcom::SkipListOf(&thread->execute_types)->FindOrInsert(&thread->execute_key);
+    return node != nullptr ? reinterpret_cast<watcom::VectorBase*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
+                           : nullptr;
 }
 
 // &vector[index] through the bounds check.
@@ -121,8 +110,7 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, voi
     }
     if (tick < self->last_step) {
         self->execute_key = tick + 1;
-        if (S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(&self->execute_types, nullptr,
-                                                                    Word(&self->execute_key)) != 0) {
+        if (watcom::SkipListOf(&self->execute_types)->BaseFind(&self->execute_key) != nullptr) {
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
                 watcom::VectorBase* const v = Entry(self, tick + 1);
@@ -149,8 +137,7 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, voi
             reinterpret_cast<watcom::PtrVector*>(v)->Resize(0);
             v->length = 0;
             self->execute_key = tick + 1;
-            S3RE_CALL(kMapRemove, watcom::WCSkipNonTempBase_BaseRemove)(&self->execute_types, nullptr,
-                                                                        Word(&self->execute_key));
+            watcom::SkipListOf(&self->execute_types)->BaseRemove(&self->execute_key);
         }
     }
     if (tick >= self->last_step) {

@@ -10,18 +10,40 @@
 namespace s3re::watcom {
 
 #pragma pack(push, 1)
+// A list is its levels of links: a node is the array of its next pointers
+// (as many as its level), its key and value lie right before it.
 struct SkipNonTempBase {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint8_t unk08[0x58 - 0x08];
-    std::uint32_t allocatorArg;  // +0x58 the third constructor argument
-    std::uint32_t allocate;      // +0x5c the node allocator (0: operator new)
-    std::uint32_t deallocate;    // +0x60 the node deallocator (0: operator delete)
-    std::uint32_t levels;        // +0x64 the second constructor argument: the most links of a node
-    std::uint32_t probability;   // +0x68 the first constructor argument
-    std::uint32_t unk6c;
-    std::uint32_t header;  // +0x70 the header node: its first dword leads to the first node
-    std::uint32_t count;  // +0x74
+    std::uint32_t vtable;           // +0x00
+    std::uint32_t unk04;            // +0x04 copied by an assignment
+    std::uint32_t headerNext[20];   // +0x08 the header node's next pointers
+    std::uint32_t allowDuplicates;  // +0x58
+    std::uint32_t allocate;         // +0x5c the node allocator (0: operator new)
+    std::uint32_t deallocate;       // +0x60 the node deallocator (0: operator delete)
+    std::uint32_t maxLevels;        // +0x64 the most links of a node
+    std::uint32_t probability;      // +0x68 the level probability mask
+    std::int32_t level;             // +0x6c the top level
+    std::uint32_t* header;          // +0x70 the header node (points to headerNext)
+    std::int32_t count;             // +0x74
+
+    // operator[] as the game has it inlined: the node of the key at `entry`,
+    // inserted with the value behind the key when missing (null: no memory).
+    std::uint32_t* FindOrInsert(const void* entry) {
+        std::uint32_t* const node = BaseFind(entry);
+        return node != nullptr ? node : BaseInsert(entry);
+    }
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t BaseAssign(const s3re::watcom::SkipNonTempBase* other);
+    std::uint32_t* BaseFind(const void* key);
+    std::uint32_t* BaseFindWithUpdate(const void* key, std::uint32_t* update);
+    std::uint32_t BaseInit(std::uint32_t probability, std::uint32_t levels);
+    std::uint32_t* BaseInsert(const void* key);
+    std::uint32_t BaseRandomLevel();
+    std::uint32_t BaseRemove(const void* key);
+    std::uint32_t* BaseRemoveWithUpdate(const void* key, std::int32_t* levelOut);
+    std::uint32_t Clear();
+    s3re::watcom::SkipNonTempBase* Construct(std::uint32_t probability, std::uint32_t levels, std::uint32_t allowDuplicates);
+    // </generated methods>
 };
 
 // WCSkipListDictIter and the like: a position in a skip list.
@@ -36,19 +58,12 @@ struct SkipListIterBase {
 static_assert(sizeof(SkipNonTempBase) == 0x78);
 static_assert(sizeof(SkipListIterBase) == 0x14);
 
-// watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* edx, std::uint32_t key);
-
-// base_find(&key), base_insert(&entry): the place behind the key and value
-// of a node, or 0.
-__forceinline std::uint32_t FindNode(SkipNonTempBase* list, const void* key) {
-    return S3RE_CALL(0x0060bab0, WCSkipNonTempBase_BaseFind)(
-        list, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)));
-}
-__forceinline std::uint32_t InsertNode(SkipNonTempBase* list, const void* entry) {
-    return S3RE_CALL(0x0060bbe0, WCSkipNonTempBase_BaseInsert)(
-        list, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(entry)));
+// Any of the dictionary structs as the library's class.
+inline SkipNonTempBase* SkipListOf(void* dictionary) { return static_cast<SkipNonTempBase*>(dictionary); }
+inline SkipNonTempBase* SkipListOf(std::uintptr_t dictionary) {
+    return reinterpret_cast<SkipNonTempBase*>(dictionary);
 }
 
 }  // namespace s3re::watcom
+
+#include "watcom/skip_list_methods.h"

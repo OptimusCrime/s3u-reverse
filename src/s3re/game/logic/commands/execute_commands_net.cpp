@@ -12,6 +12,8 @@
 // is a leftover of 0x60b840's own frame (or of our frame for the texts
 // built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
@@ -20,6 +22,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "msvc6/format.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -27,6 +30,7 @@
 #include "game/enums/commands.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/framework/app_thread.h"
 
 #include <cstring>
 
@@ -48,7 +52,6 @@ struct WString;
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
@@ -56,12 +59,11 @@ ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* sel
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
 void __cdecl GetApp();  // framework/framework_constant_slots.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::commands {
@@ -72,18 +74,12 @@ using layout::Building;
 using layout::Player;
 using msvc6::String;
 
-// std::wstring of MSVC 6 (allocator byte, pointer, length, capacity), passed by value.
-struct WideString {
-    std::uint32_t words[4];
-};
-static_assert(sizeof(WideString) == 16);
+using msvc6::WString;
 
 S3RE_CODE_CONSTANT std::uintptr_t kCrushBuilding = S3RE_CODE(0x004d9250, CGameData_CrushBuilding);
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;  // CGraphicsData: text by id
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kStringFromChars = 0x00401a10;
 constexpr std::uintptr_t kWiden = 0x0060b840;           // fastcall (wide string out, narrow string)
-constexpr std::uintptr_t kWideFromText = 0x0053ba60;    // thiscall (wide text, allocator*)
 constexpr std::uintptr_t kShowMessage = 0x0051e440;     // thiscall on the thread (wide string, colour)
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;     // thiscall on g_gameSettings (player)
 constexpr std::uintptr_t kPlayerName = 0x005db260;      // thiscall (std::string* out) -> out
@@ -143,18 +139,16 @@ Building& BuildingAt(CGameData* world, std::uint32_t n) {
 // The text `id` of the graphics data.
 const char* GfxText(std::uint32_t id) {
     using Fn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
-    return S3RE_CALL_AS(kTextAddress, game::CGraphicsData_TextAddress, Fn)(g_gfxData.get(), nullptr, id, kCurrentLanguage);
+    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
 }
 
 template <typename... Args>
 void Format(char* buffer, const char* format, Args... args) {
-    using Fn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, Fn)(buffer, format, args...);
+    msvc6::Sprintf(buffer, format, args...);
 }
 
-void ShowWide(Run& run, const WideString& text, std::uint32_t colour) {
-    using Fn = void(__fastcall*)(CLogicThread*, void*, WideString, std::uint32_t);
-    S3RE_CALL_AS(kShowMessage, game::CLogicThread_ShowMessage, Fn)(run.thread, nullptr, text, colour);
+void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
+    S3RE_CALL(kShowMessage, game::CLogicThread_ShowMessage)(run.thread, nullptr, text, colour);
 }
 
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
@@ -163,9 +157,8 @@ void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
     text.FromChars(buffer, kWholeString);
     const std::uint32_t colour = ColourOf(colourPlayer);
-    WideString wide;
-    using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
-    S3RE_CALL_AS(kWiden, game::NarrowToWideString, WidenFn)(&wide, &text);
+    WString wide;
+    S3RE_CALL(kWiden, game::NarrowToWideString)(&wide, &text);
     ShowWide(run, wide, colour);
     text.Destroy();
 }
@@ -179,7 +172,6 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
-    using SetupFn = void*(__fastcall*)(void*, void*, std::uint32_t);
     void* setup = g_gameSettings->PlayerSetup(player);
     String name;
     using NameFn = String*(__fastcall*)(void*, void*, String*);
@@ -192,12 +184,11 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
 }
 
 // Shows a wide text of S3.EXE (0x53ba60 builds the string).
-void ShowWideText(Run& run, const void* text, std::uint32_t colourPlayer) {
+void ShowWideText(Run& run, const std::uint16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
     const std::uint8_t allocator = 0;  // the original passes an unrelated frame byte; not kept by 0x51e440
-    WideString wide;
-    using Fn = WideString*(__fastcall*)(WideString*, void*, const void*, const std::uint8_t*);
-    S3RE_CALL_AS(kWideFromText, msvc6::WString_FromWcs, Fn)(&wide, nullptr, text, &allocator);
+    WString wide;
+    wide.FromWcs(text, &allocator);
     ShowWide(run, wide, colour);
 }
 
@@ -247,8 +238,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, std::uint32_t upperBits,
     if (run.world()->objectives_enabled != 0) {
         return;
     }
-    using NewFn = void*(__cdecl*)(std::uint32_t);
-    void* block = S3RE_CALL_AS(kOperatorNew, msvc6::Crt_OperatorNew, NewFn)(kComputerPlayerBytes);
+    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kComputerPlayerBytes);
     std::uint32_t computer = 0;
     if (block != nullptr) {
         world = run.world();
@@ -282,7 +272,7 @@ void DestroyBuilding(Run& run) {
     if (IsBigTemple(TypeOf(building)) && building.buildup == 0) {
         PlayerAt(world, player).flags |= kPlayerFlagNoTempleMana;
     }
-    if (Call<kCrushBuilding>(run.world(), number) == 0) {
+    if (run.world()->CrushBuilding(number) == 0) {
         world = run.world();
         if (BuildingAt(world, number).owner == static_cast<std::uint32_t>(world->local_player)) {
             ShowGfxText(run, kTextCannotDestroy, LocalPlayer(run));  // 0x537353
@@ -296,7 +286,7 @@ void DestroyBuilding(Run& run) {
 // ------------------------------------------------------------ 0xf2 ClearPlayerFlag (0x53a1af)
 void ClearPlayerFlag(Run& run) {
     run.thread->player_flags[run.Byte(0)] = 0;
-    CallThread<kUpdatePlayers>(run.thread);
+    run.thread->CheckLobbyConnections();
 }
 
 // ------------------------------------------------------------ 0xf4 SyncCheck (0x53a1ce)
@@ -326,7 +316,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     if (part.wide == nullptr) {
         return;  // kind 3: no check behind it (jump table 0x53ba34)
     }
-    ShowWideText(run, part.wide->c_str(), LocalPlayer(run));
+    ShowWideText(run, part.wide->chars(), LocalPlayer(run));
     GameDebugLog(*part.log);
     // The records of that part, from the first to one past the high water mark.
     CGameData* world = run.world();
@@ -382,7 +372,7 @@ void SaveRequest(Run& run) {
     run.thread->save_acks = 0;
     run.thread->save_failures = 0;
     GameDebugLog(texts::kStartingMultiplayerSave);
-    if (static_cast<std::uint8_t>(CallThread<kSaveStart>(run.thread, 1, 0)) != 0) {
+    if (static_cast<std::uint8_t>(run.thread->SaveGameToSlot(1, 0)) != 0) {
         run.thread->save_request_tick = g_gameTick;
         PushReply(run, CommandId::SaveDone, static_cast<std::uint8_t>(run.world()->local_player));
         return;
@@ -406,8 +396,8 @@ void SaveDone(Run& run) {
     char buffer[2048];
     Format(buffer, GfxText(kTextSaveAllPlayersDone));
     GameDebugLog(texts::kMultiplayerSaveOk);
-    if (static_cast<std::uint8_t>(CallThread<kSaveCommit>(run.thread)) == 0) {
-        ShowWideText(run, texts::kWideSaveError.c_str(), LocalPlayer(run));
+    if (static_cast<std::uint8_t>(run.thread->CommitMultiplayerSave()) == 0) {
+        ShowWideText(run, texts::kWideSaveError.chars(), LocalPlayer(run));
         return;
     }
     ShowBuffer(run, buffer, LocalPlayer(run));
@@ -428,8 +418,8 @@ void SaveFailed(Run& run) {
     }
     run.thread->save_request_tick = 0;
     GameDebugLog(texts::kMultiplayerSaveFailed);
-    if (static_cast<std::uint8_t>(CallThread<kSaveRollBack>(run.thread)) == 0) {
-        ShowWideText(run, texts::kWideCannotDeleteTemp.c_str(), LocalPlayer(run));
+    if (static_cast<std::uint8_t>(run.thread->DiscardMultiplayerTempSave()) == 0) {
+        ShowWideText(run, texts::kWideCannotDeleteTemp.chars(), LocalPlayer(run));
     }
 }
 
@@ -470,7 +460,7 @@ void PlayerLost(Run& run) {
     if (player != LocalPlayer(run)) {
         ShowPlayerText(run, kTextPlayerLost, player, player);
     }
-    CallThread<kGameOverFor>(run.thread, 0);
+    run.thread->SendGameStatusToLobby(0);
     CGameData* world = run.world();
     if (world->objectives_enabled != 0 && world->counters_disabled != 0) {
         return;
@@ -481,7 +471,7 @@ void PlayerLost(Run& run) {
         if (building.owner != run.Byte(0) || !IsMilitaryBuilding(TypeOf(building))) {
             continue;
         }
-        Call<kCrushBuilding>(world, n);
+        world->CrushBuilding(n);
         if (n == static_cast<std::uint32_t>(g_selectedBuilding)) {
             g_selectedBuilding = 0;
         }
@@ -489,7 +479,7 @@ void PlayerLost(Run& run) {
 }
 
 void PlayerWon(Run& run) {
-    CallThread<kGameOverFor>(run.thread, 0);
+    run.thread->SendGameStatusToLobby(0);
 }
 
 // ------------------------------------------------------------ 0xfe DropPlayer (0x53aefe), 0xff PlayerLeft (0x53b145)
@@ -506,7 +496,7 @@ void DropPlayer(Run& run) {
     kill[1] = static_cast<std::uint8_t>(PlayerAt(run.world(), run.Byte(0)).net_slot);
     PushToNet(run.thread, kill, kill[2] >> 2);
     run.thread->player_flags[run.Byte(0)] = 0;
-    CallThread<kUpdatePlayers>(run.thread);
+    run.thread->CheckLobbyConnections();
 }
 
 void PlayerLeft(Run& run) {
@@ -519,7 +509,7 @@ void PlayerLeft(Run& run) {
                        kLeftAssertLine);
     ShowPlayerText(run, kTextPlayerLeft, run.Byte(0), run.Byte(0));
     run.thread->player_flags[run.Byte(0)] = 0;
-    CallThread<kUpdatePlayers>(run.thread);
+    run.thread->CheckLobbyConnections();
 }
 
 // ------------------------------------------------------------ network messages
@@ -545,7 +535,7 @@ void NetFilmEnd(Run&) {
     GameDebugLog(texts::kMessageFilmEnd);
     using GetAppFn = std::uint8_t*(__cdecl*)();
     std::uint8_t* app = S3RE_CALL_AS(kGetApp, game::GetApp, GetAppFn)();
-    S3RE_CALL(kPostAppMessage, game::Win32_CMessagedThread_PostThreadMessage)(app + 0xc, nullptr, kQuitMessage, 0, 0);
+    reinterpret_cast<framework::CMessagedThread*>(app + 0xc)->Post(kQuitMessage, 0, 0);
 }
 
 // 5 (0x53b483): kill the player with network id byte 1: 0xff for it.
@@ -565,7 +555,7 @@ void NetInGameChat(Run& run) {
     if (player >= kPlayers) {
         return;
     }
-    ShowWideText(run, &run.frame->message.bytes[12], player);
+    ShowWideText(run, reinterpret_cast<const std::uint16_t*>(&run.frame->message.bytes[12]), player);
 }
 
 // 8 (0x53b59a): another machine's checksums differ (network id byte 4).
@@ -669,14 +659,14 @@ const char* __fastcall FakeGfxText(void*, void*, std::uint32_t id, std::uint32_t
     }
 }
 
-void __fastcall FakeShowMessage(CLogicThread* thread, void*, WideString text, std::uint32_t colour) {
+void __fastcall FakeShowMessage(CLogicThread* thread, void*, WString text, std::uint32_t colour) {
     std::string content;
-    const auto* chars = reinterpret_cast<const wchar_t*>(static_cast<std::uintptr_t>(text.words[1]));
-    for (std::uint32_t i = 0; chars != nullptr && i < text.words[2] && i < 200; ++i) {
+    const auto* chars = text.ptr;
+    for (std::uint32_t i = 0; chars != nullptr && i < text.len && i < 200; ++i) {
         content += static_cast<char>(chars[i]);
     }
     // Word 0 holds the allocator byte (a frame leftover) and padding: not compared.
-    Log("show %x '%s' len %u res %u colour %u", Rel(thread), content.c_str(), text.words[2], text.words[3], colour);
+    Log("show %x '%s' len %u res %u colour %u", Rel(thread), content.c_str(), text.len, text.res, colour);
 }
 
 void* __fastcall FakePlayerSetup(void* settings, void*, std::uint32_t player) {
@@ -689,7 +679,7 @@ String* __fastcall FakePlayerName(void* setup, void*, String* out) {
     std::snprintf(name, sizeof(name), "Name%u", static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(setup)) - 0x1000);
     Log("name of %s", name);
     using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
-    S3RE_CALL_AS(kStringFromChars, msvc6::String_FromChars, FromCharsFn)(out, nullptr, name, kWholeString);
+    S3RE_CALL(kStringFromChars, msvc6::String_FromChars)(out, nullptr, name, kWholeString);
     return out;
 }
 

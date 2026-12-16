@@ -178,6 +178,7 @@ struct GameConfig {
     std::uint32_t Byte6C() const;
     std::uint32_t CampaignMissionCD(std::int32_t mission);
     std::uint32_t ClearStartMap();
+    s3re::game::GameConfig* Construct();
     void Destruct();
     void DetectDirectX();
     std::uint32_t Dword28() const;
@@ -225,6 +226,14 @@ struct GameConfig {
     std::uint32_t WriteCampaigns();
     std::uint32_t WriteSerial();
     std::uint32_t WriteSettings();
+    std::uint32_t GetDetachFlags() const;
+    std::uint32_t GetScreenLayout() const;
+    void SetPlayerName(const s3re::msvc6::String* x) const;
+    std::uint8_t GetByte189() const;
+    std::uint32_t GetByte60() const;
+    std::uint32_t GetDword84() const;
+    std::uint32_t GetDisplayWidth() const;
+    std::uint32_t GetDisplayHeight() const;
     // </generated methods>
 };
 static_assert(offsetof(GameConfig, serial) == 0x04);
@@ -568,7 +577,7 @@ S3RE_GLOBAL(g_aiEvaLand, 0x7e056c, ai::AiLandEvaluation*);
 // end of CEvaLand::Init (0x553ea0), cleared by AI_CEvaLand_Destroy and by
 // CComputerPlayer::InitAiGlobals (0x551b80); the AI code reads the land grid
 // and the per-player area lists through it.
-S3RE_GLOBAL(g_aiLandEvaluation, 0x7e3134, std::uint32_t);
+S3RE_GLOBAL(g_aiLandEvaluation, 0x7e3134, ai::AiLandEvaluation*);
 // The nil node shared by every AI::SiteTree (MSVC6 _Tree::_Nil; black, made
 // by the first tree, freed with the last) and the number of trees using it.
 S3RE_GLOBAL(g_aiSiteTreeNil, 0x7e0570, ai::SiteTreeNode*);

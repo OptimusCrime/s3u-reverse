@@ -115,7 +115,7 @@ std::uint32_t Now() { return g_importTimeGetTime.get()(); }
 // 0x43a939..0x43aa0f: the status text shows text 0x90061.
 void ShowConnectingText(CLogonStatusDialog* dialog) {
     const char* const text =
-        build::As<const char>(dialog->graphics->TextAddress(lsd::kConnectingTextId, lsd::kAllChars));
+        dialog->graphics->TextAddress(lsd::kConnectingTextId, lsd::kAllChars);
     String argument;
     argument.allocator = 0;  // the low byte of its stack address in the original; never read
     msvc6::detail::Clear(&argument);

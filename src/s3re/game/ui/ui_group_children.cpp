@@ -38,6 +38,7 @@
 //   3 and 4 are a and b; bytes 1..11 are left uninitialized (the
 //   original's stack). EAX = PostMessage's.
 
+#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/ui/member_test_kit.h"
@@ -71,7 +72,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, std::uint32_t node);
 
 namespace {
 
@@ -115,7 +116,7 @@ void Push(watcom::IsvSList& list, std::uintptr_t newLink, const T* value) {
     const std::uint32_t link = reinterpret_cast<Thiscall1>(newLink)(reinterpret_cast<std::uintptr_t>(&list), nullptr,
                                                                     AddressOf(value));
     if (link != 0) {
-        S3RE_CALL(kIsvListInsert, WCIsvList_Insert)(&list, nullptr, link);
+        list.Insert(link);
     }
 }
 

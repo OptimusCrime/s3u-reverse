@@ -199,7 +199,7 @@ void __fastcall SetStringMember14_412130(void* self, void* edx, const String* x)
 void __fastcall SetStringMember10_4181f0(void* self, void* edx, const String* x);
 void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::CRunningSession* x);
-void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
+s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
 void* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid, const char* description,
                                              const char* name);
@@ -342,13 +342,13 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assig
     return to;
 }
 
-S3RE_HOOK(0x005ed590, LobbyRecord_Assign_5ed590, AssignFn, Original_LobbyRecord_Assign_5ed590,
+S3RE_HOOK(0x005ed590, LobbyRecord_Assign_5ed590, decltype(&LobbyRecord_Assign_5ed590), Original_LobbyRecord_Assign_5ed590,
           LobbyRecord_Assign_5ed590);
 
 // Purpose: Copies a lobby record (operator=; Dirk/Lobby.cpp): 16 bytes at +4
 // and a string at +0x14, nothing when assigned to itself; +0 (probably the
 // vtable) stays.
-void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* /*edx*/, const void* x) {
+s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* x) {
     if (self != x) {
         LobbyRecord5ed590* const to = As<LobbyRecord5ed590>(self);
         const LobbyRecord5ed590* const from = As<LobbyRecord5ed590>(x);
@@ -573,7 +573,7 @@ Members OriginalMembers() {
             Original_SetStringMember10_4181f0,
             Original_AssignTwoDwordsAndString_4499e0,
             test::AnyFunction(Original_DirectX_CRunningSession_Assign),
-            Original_LobbyRecord_Assign_5ed590,
+            test::AnyFunction(Original_LobbyRecord_Assign_5ed590),
             test::AnyFunction(Original_DirectX_CRunningSession_ConstructFromDescription),
             Original_CDirectDrawDevice_Construct,
             test::AnyFunction(Original_CRegistryValueInfo_Construct)};
@@ -588,7 +588,7 @@ Members OurMembers() {
             &SetStringMember10_4181f0,
             &AssignTwoDwordsAndString_4499e0,
             test::AnyFunction(&DirectX_CRunningSession_Assign),
-            &LobbyRecord_Assign_5ed590,
+            test::AnyFunction(&LobbyRecord_Assign_5ed590),
             test::AnyFunction(&DirectX_CRunningSession_ConstructFromDescription),
             &CDirectDrawDevice_Construct,
             test::AnyFunction(&CRegistryValueInfo_Construct)};

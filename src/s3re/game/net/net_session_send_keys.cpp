@@ -105,8 +105,7 @@ std::uint32_t __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*,
         message.keys[i] = reinterpret_cast<const std::uint16_t*>(static_cast<std::uintptr_t>(keys->data))[i];
     }
     const std::uint32_t count = keys->length;
-    reinterpret_cast<const net::NetSession*>(self)->local_player->Send(kSendTo, kSendGuaranteed, &message.type,
-                                                                       count * 2 + kHeaderBytes);
+    self->local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
     // 0x471fd1..0x472004: ~WCBareVectorBase<int> inlined.
     message.recipients.vtable = vtables::kWCBareVectorBase_int;
     if (message.recipients.data == 0) {

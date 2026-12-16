@@ -15,6 +15,7 @@
 //         count) (0x6011c0).
 // EAX: callers ignore it.
 
+#include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "hooks.h"
@@ -30,7 +31,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
+s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
@@ -129,9 +130,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
         self->e = e;
     }
     if ((flags & kFlagRecord) != 0) {
-        S3RE_CALL(kRecordAssign, LobbyRecord_Assign_5ed590)(
-            self->record, nullptr,
-            reinterpret_cast<const void*>(record));
+        reinterpret_cast<lobby::SocketAddress*>(self->record)->Assign(reinterpret_cast<const lobby::SocketAddress*>(record));
         const auto* source = static_cast<const std::uint8_t*>(record);
         std::memcpy(self->recordTail1, source + 0x24, sizeof(self->recordTail1));
         std::memcpy(self->recordTail2, source + 0x34, sizeof(self->recordTail2));

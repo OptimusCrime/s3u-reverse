@@ -25,6 +25,7 @@
 // Every button acts on a real click and sets its tooltip on the hover event
 // (the page 4 goods only act).
 
+#include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
@@ -105,7 +106,7 @@ void PushAreaCommand(Run& run, CommandId id, std::uint8_t a, std::uint8_t b) {
     if (g_gameOutcome != 0) {
         PushCommand(run, 3, kSignal);
     }
-    CallThread<callee::kClearSelection>(run.thread);
+    run.thread->ClearSelection();
 }
 
 // 0x528b9e (page 2) / 0x52c19f (page 4): command 9 {0x21, 9, 8, ?, which,
@@ -128,7 +129,7 @@ void Command9Button(Run& run, std::uint32_t feedback, std::uint8_t which) {
     if (g_gameOutcome != 0) {
         PushCommand(run, 2, kSignal);
     }
-    CallThread<callee::kClearSelection>(run.thread);
+    run.thread->ClearSelection();
 }
 
 // 0x528a45..0x528b8b: the page tabs (rows 11..18, ten columns each).
@@ -159,7 +160,7 @@ void PageTabs(Run& run) {
             world->ui_2d290[1] = 0;
         }
         world->refresh_ui = 1;
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
     }
 }
 
@@ -273,7 +274,7 @@ void ConditionCategories(Run& run) {
             }
         }
         RefreshUi(run);
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
     }
 }
 
@@ -327,7 +328,7 @@ void GoodsMap(Run& run) {
         Feedback(run);
         const auto good = static_cast<std::uint32_t>(i + 1);
         Ui2d2a4(run, kTransportChoice) =
-            static_cast<std::int32_t>(CallThread<callee::kGoodsPriorityPosition>(thread, AreaNumber(thread), good));
+            static_cast<std::int32_t>(thread->GoodsPriorityPosition(AreaNumber(thread), good));
         if (i == 0) {  // 0x52b1ee: only the first good logs
             S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kGoodsPriorityLog.c_str(),
                                                static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
@@ -335,7 +336,7 @@ void GoodsMap(Run& run) {
                                                static_cast<std::uint32_t>(thread->area_low));
         }
         RefreshUi(run);
-        CallThread<callee::kClearSelection>(thread);
+        thread->ClearSelection();
     }
 }
 

@@ -155,7 +155,7 @@ void ClearState(CEventFile* file) {
 // 0x49dba2..0x49dc45: open(g_gameFolder + path), the temporary erased and freed.
 void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
     msvc6::String joined;
-    S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&joined, &g_gameFolder.get(), path);
+    msvc6::Join(&joined, &g_gameFolder.get(), path);
     framework::UndoOnUnwind([&] { Open(file, msvc6::detail::CStr(&joined), kOpenRead); },
                             [&] { msvc6::String_Destroy(&joined, nullptr); });
     framework::UndoOnUnwind([&] { msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos()); },
@@ -236,7 +236,7 @@ std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void
 
 using EventFileOpenFn = std::uint32_t(__fastcall*)(s3re::game::net::CEventFile* self, void* edx, const msvc6::String* path,
                                                    std::uint32_t mode);
-S3RE_HOOK(0x0049db10, CEventFile_Open, EventFileOpenFn, Original_CEventFile_Open, CEventFile_Open);
+S3RE_HOOK(0x0049db10, CEventFile_Open, decltype(&CEventFile_Open), Original_CEventFile_Open, CEventFile_Open);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

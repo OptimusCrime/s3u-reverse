@@ -57,6 +57,7 @@
 // 0x65cb4c, state 1 from the WCListIterBase constructor) and call the list
 // code (watcom/isv_slist.cpp) through its S3.EXE addresses.
 
+#include "watcom/isv_slist.h"
 #include "game/framework/directx_drawer.h"
 
 #include "game/framework/framework_layout.h"
@@ -80,7 +81,6 @@ struct IsvSListIter;
 SLink* __fastcall WCIsvSListBase_Next(IsvSList* self, void* /*edx*/, SLink* link,
                                       std::uint32_t reset);                               // ../watcom/isv_slist.cpp
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
 SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
                                          std::int32_t steps);  // ../watcom/isv_slist.cpp
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
@@ -91,7 +91,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::PtrSListIter* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* /*edx*/, s3re::game::framework::PtrSList* list);  // framework/directx_drawer.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
                                           std::uint32_t node);  // framework/framework_small.cpp
 
 namespace {
@@ -106,11 +106,7 @@ constexpr std::uintptr_t kDDEnumDisplayModes = 0x005bed10;
 constexpr std::uintptr_t kPaletteRelease = 0x005bfd60;
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;
 constexpr std::uintptr_t kListIterConstruct = 0x005b72b0;
-constexpr std::uintptr_t kListNext = 0x0060b400;
 constexpr std::uintptr_t kListInsert = 0x0060b430;
-constexpr std::uintptr_t kListGet = 0x0060b500;
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
-constexpr std::uintptr_t kListIterAdvance = 0x0060b5f0;
 constexpr std::uintptr_t kListNewLink = 0x00463b50;
 // Callbacks the drawer hands to DirectDraw.
 S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
@@ -131,10 +127,7 @@ constexpr std::uint32_t kListSlotEquivalent = 0x08;
 // to slot 13 (draw a frame) as "full redraw".
 
 // A WCPtrSList link: next, the element pointer.
-struct Link {
-    Link* next;
-    void* element;
-};
+using Link = watcom::SLink;
 
 template <typename Fn>
 Fn CallAt(std::uintptr_t address) {
@@ -145,7 +138,6 @@ template <typename Fn>
 Fn Method(const void* object, std::uint32_t offset) {
     return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
 }
-
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -170,21 +162,8 @@ CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) {
     return drawer->primary != nullptr ? SurfacePart(drawer->primary) : nullptr;
 }
 
-// The list code (watcom/isv_slist.cpp).
-Link* ListNext(PtrSList* list, Link* link, std::uint32_t reset) {
-    using Fn = Link*(__fastcall*)(PtrSList* self, void* edx, Link* link, std::uint32_t reset);
-    return S3RE_CALL_AS(kListNext, watcom::WCIsvSListBase_Next, Fn)(list, nullptr, link, reset);
-}
-Link* ListGet(PtrSList* list, std::int32_t index) {
-    using Fn = Link*(__fastcall*)(PtrSList* self, void* edx, std::int32_t index);
-    return S3RE_CALL_AS(kListGet, watcom::WCIsvSListBase_Get, Fn)(list, nullptr, index);
-}
-std::uint32_t ListClearAndDestroy(PtrSList* list) {
-    return S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, ThisFn)(list, nullptr);
-}
 bool Advance(PtrSListIter* iterator) {
-    using Fn = void*(__fastcall*)(PtrSListIter* self, void* edx, std::int32_t steps);
-    return S3RE_CALL_AS(kListIterAdvance, watcom::WCIsvSListIter_Advance, Fn)(iterator, nullptr, 1) != nullptr;
+    return iterator->Advance(1) != nullptr;
 }
 // The iterator's current element (the library's error hook and null
 // without a list or a current link).
@@ -203,7 +182,7 @@ void DestroyLink(PtrSList* list, Link* link) {
 PtrSListIter MakeIterator(PtrSList* list, std::uint32_t vtable) {
     PtrSListIter iterator;
     using Fn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
-    S3RE_CALL_AS(kListIterConstruct, WCListIterBase_Construct, Fn)(&iterator, nullptr, list);
+    S3RE_CALL(kListIterConstruct, WCListIterBase_Construct)(&iterator, nullptr, list);
     iterator.vtable = vtable;
     return iterator;
 }
@@ -226,7 +205,7 @@ std::uint32_t Append(PtrSList* list, void* element) {
 // (ReleaseSurfaces, and the destructor).
 void DeleteAllElements(PtrSList* list) {
     while (list->last != nullptr) {
-        Link* const link = ListGet(list, 0);
+        Link* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
@@ -384,7 +363,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawe
     CGameDrawer* const drawer = self;
     PtrSList* const list = &drawer->surfaces;
     std::int32_t index = 0;
-    Link* link = ListNext(list, nullptr, 1);
+    Link* link = list->Next(nullptr, 1);
     for (;; ++index) {
         if (link == nullptr) {
             index = -1;
@@ -393,9 +372,9 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawe
         if (Method<ThisPtrsFn>(list, kListSlotEquivalent)(list, nullptr, &link->element, &surface) != 0) {
             break;
         }
-        link = ListNext(list, link, 0);
+        link = list->Next(link, 0);
     }
-    if (Link* const removed = ListGet(list, index); removed != nullptr) {
+    if (Link* const removed = list->Get(index); removed != nullptr) {
         DestroyLink(list, removed);
     }
     CSurface* const primary = PrimaryPartOrNull(drawer);
@@ -439,7 +418,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDra
     drawer->primary = nullptr;
     ClearPrimaryRect();
     DeleteAllElements(&drawer->surfaces);
-    const std::uint32_t result = ListClearAndDestroy(&drawer->surfaces);
+    const std::uint32_t result = drawer->surfaces.ClearAndDestroy();
     drawer->surfacesMade = 0;
     return result;
 }
@@ -503,7 +482,7 @@ S3RE_HOOK(0x005b6730, DirectX_CGameDrawThread_RequestFullRedraw,
 // Purpose: Asks the draw thread to draw the next frame completely (after a
 // display mode change).
 std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(framework::CGameDrawThread* self, void* /*edx*/) {
-    reinterpret_cast<framework::CGameDrawThread*>(self)->full_redraw = 1;
+    self->full_redraw = 1;
     return 0;  // the original leaves EAX as the caller had it
 }
 

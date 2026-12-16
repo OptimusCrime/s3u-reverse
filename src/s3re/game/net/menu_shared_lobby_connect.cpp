@@ -36,6 +36,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -71,7 +72,6 @@ constexpr std::uintptr_t kVectorBaseCopy = 0x0040a380;   // WCBareVectorBase<Str
 constexpr std::uintptr_t kNewSession = 0x005dcbd0;       // LobbyClient::CLobbyClient::NewSession
 constexpr std::uintptr_t kManagerLogon = 0x00450e60;     // Lobby_sub_450e60 (the lobby manager)
 constexpr std::uintptr_t kGroupClear = 0x005dadf0;       // LobbyClient::CGroup::Clear
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;        // NoOp (the vector's empty hook)
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -129,7 +129,7 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
     if (v.data == 0) {
         return 0;
     }
-    S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&v), nullptr);
+    watcom::ErrorHook(Word(&v));
     for (std::int32_t i = 0; i < v.filled; ++i) {
         const std::uint32_t element = v.data + static_cast<std::uint32_t>(i) * kStringBytes;
         reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(element))->Erase(0, g_stringNpos.get());

@@ -17,7 +17,11 @@ struct CTextException;
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
+struct IsvSList;
+struct IsvSListIter;
+struct SLink;
 struct PtrVector;
+struct SkipNonTempBase;
 struct VectorBase;
 }  // namespace s3re::watcom
 
@@ -50,6 +54,7 @@ struct CUpDown;
 struct CVScrollBar;
 struct ConsoleThreadFields;
 struct DirkPlayer;
+struct GameConfig;
 struct DrawDataView;
 struct ListColumn;
 struct ListLine;
@@ -60,6 +65,7 @@ namespace ai {
 struct AiAgentData;
 struct AiArea;
 struct AiArmyState;
+struct AiGridCell;
 struct AiLandEvaluation;
 struct BlackBoardAgent;
 struct BlackBoardNote;
@@ -116,10 +122,10 @@ struct CLock;
 struct CMemoryBlock;
 struct CMemorySoundFile;
 struct CMessageQueue;
+struct CMessagedThread;
 struct CObject;
 struct COffscreenSurface;
 struct CPlayer;
-struct CPlayerIndex;
 struct CPrimaryFlipSurfaceObject;
 struct CPrimarySurfaceObject;
 struct CRegistryKey;
@@ -133,6 +139,7 @@ struct CStructuredException;
 struct CSurface;
 struct CThread;
 struct CWaitable;
+struct CWaitableBag;
 struct CWin32Handle;
 struct CWindowBase;
 struct CreatePlayerMessage;
@@ -141,18 +148,21 @@ struct DirectPlayName;
 struct GameAppView;
 struct LobbyIdObject;
 struct PtrSList;
-struct PtrSListIter;
+using PtrSListIter = watcom::IsvSListIter;
 struct SessionDescription;
+struct SessionPlayerIndex;
 }  // namespace framework
 namespace gfx {
 struct CDrawThread;
 struct CGraphicsData;
 struct CMouseSurface;
+struct ClipRect;
 struct GfxDword;
 struct Point16;
 struct SequenceFrame;
 }  // namespace gfx
 namespace layout {
+struct Building;
 struct MapEffect;
 }  // namespace layout
 namespace lobby {
@@ -181,6 +191,7 @@ struct PlayerProtocol;
 namespace menus {
 struct CDrawThread;
 struct CDrawer;
+struct CFTPThread;
 }  // namespace menus
 namespace net {
 struct BounceThread;

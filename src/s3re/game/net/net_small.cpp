@@ -120,6 +120,10 @@
 //   ~CThread on the part, operator delete of the object with bit 0. EAX =
 //   the object.
 
+#include "game/net/ftp_thread_layout.h"
+#include "game/framework/win32_internet_layout.h"
+#include "game/net/event_file_layout.h"
+#include "watcom/isv_slist.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
@@ -141,6 +145,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -159,16 +164,11 @@ namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
-std::uint32_t __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void*,
-                                                   std::uint32_t value);  // game/net/net_player_setup.cpp
-std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void*);    // game/net/net_player_setup.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);   // game/framework/win32_synchronize.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
@@ -235,16 +235,6 @@ struct PtrVector {
 };
 static_assert(offsetof(PtrVector, unk18) == 0x18);
 
-// The FTP transfer object of 0x4653a0..0x4653d0 (unit of CFTPThread).
-struct FtpTransfer {
-    std::uint8_t unk000[8];
-    std::uint8_t handle[0x18 - 8];  // +0x08 a Win32::CInternetHandle
-    std::uint8_t part18[0x88 - 0x18];  // +0x18 an object whose +0x10 is read
-    std::uint32_t offset88;         // +0x88
-    std::uint8_t byte8c;            // +0x8c
-};
-static_assert(offsetof(FtpTransfer, offset88) == 0x88);
-static_assert(offsetof(FtpTransfer, byte8c) == 0x8c);
 #pragma pack(pop)
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
@@ -293,10 +283,10 @@ std::uintptr_t DeleteThreadAtPart(std::uintptr_t part, std::uint32_t flags, std:
 // The shared OnExit of the two in-game network threads.
 void FinishEventFile(std::uint8_t recording, std::uint8_t playing, std::uint32_t file, std::uint32_t headerValue) {
     if (recording != 0) {
-        S3RE_CALL(kEventFileSetHeader, CEventFile_SetHeaderValue)(reinterpret_cast<s3re::game::net::CEventFile*>(file), nullptr, headerValue);
-        S3RE_CALL(kEventFileClose, CEventFile_Close)(reinterpret_cast<s3re::game::net::CEventFile*>(file), nullptr);
+        reinterpret_cast<s3re::game::net::CEventFile*>(file)->SetHeaderValue(headerValue);
+        reinterpret_cast<s3re::game::net::CEventFile*>(file)->Close();
     } else if (playing != 0) {
-        S3RE_CALL(kEventFileClose, CEventFile_Close)(reinterpret_cast<s3re::game::net::CEventFile*>(file), nullptr);
+        reinterpret_cast<s3re::game::net::CEventFile*>(file)->Close();
     }
 }
 
@@ -474,8 +464,7 @@ std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
     }
     const std::uint32_t setup = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
         g_gameSettings->PlayerSetupById(player)));
-    return S3RE_CALL(kSetupType, GetMemberDword5C)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)),
-                                                   nullptr) == kLocalPlayerType
+    return reinterpret_cast<DirkPlayer*>(setup)->Type() == kLocalPlayerType
                ? 1
                : 0;
 }
@@ -521,10 +510,7 @@ std::uint32_t __stdcall Net_LessKey(std::uint32_t a, std::uint32_t b) {
 
 // Purpose: Inserts the record of a link (0x20 before it); 1 on success.
 std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uint32_t link) {
-    return S3RE_CALL(kSkipBaseInsert, watcom::WCSkipNonTempBase_BaseInsert)(
-               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, link - 0x20) != 0
-               ? 1
-               : 0;
+    return watcom::SkipListOf(self)->BaseInsert(As<void>(link - 0x20)) != nullptr ? 1 : 0;
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
@@ -558,7 +544,7 @@ std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*, std::
 // Purpose: The menu network thread's shutdown: drops its pending entries
 // and stops its timer.
 std::uint32_t __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
-    Call0(kListClearAndDestroy, reinterpret_cast<std::uintptr_t>(&self->waits.waitables));
+    self->waits.waitables.ClearAndDestroy();
     Call0(kTimerStop, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)));
     return reinterpret_cast<framework::CGameThread*>(self)->OnExit();
 }
@@ -580,7 +566,8 @@ std::uint32_t __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
 // Purpose: Takes the entry with a key out of a waitable list; returns its
 // value (+4), or 0.
 std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*, std::uint32_t key) {
-    const std::uint32_t node = Call1(kListGet, self, key);
+    const std::uint32_t node = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(reinterpret_cast<watcom::IsvSList*>(self)->Get(key)));
     if (node == 0) {
         return 0;
     }
@@ -621,24 +608,23 @@ std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* s
 
 // Purpose: The FTP transfer's position (its stream's +0x10 plus the start
 // offset; probably).
-std::uint32_t __fastcall Menu_FtpPosition(std::uintptr_t self, void*) {
-    FtpTransfer* const transfer = As<FtpTransfer>(self);
-    return Call0(kGetMemberDword10, reinterpret_cast<std::uintptr_t>(transfer->part18)) + transfer->offset88;
+std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*) {
+    return Call0(kGetMemberDword10, reinterpret_cast<std::uintptr_t>(&self->session)) + self->progress;
 }
 
 // Purpose: A flag of the FTP transfer (AL only).
-std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*) {
-    return As<FtpTransfer>(self)->byte8c;
+std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*) {
+    return As<menus::CFTPThread>(self)->done;
 }
 
 // Purpose: Closes the FTP transfer's internet handle if it is open.
-std::uint32_t __fastcall Menu_FtpCloseHandle(std::uintptr_t self, void*) {
-    const std::uintptr_t handle = reinterpret_cast<std::uintptr_t>(As<FtpTransfer>(self)->handle);
-    const std::uint32_t open = Call0(kGetMember4, handle);
+std::uint32_t __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) {
+    auto* const handle = reinterpret_cast<framework::CInternetHandle*>(self->connection);
+    const std::uint32_t open = handle->GetHandle();
     if (open == 0) {
         return open;
     }
-    return Call0(kInternetHandleClose, handle);
+    return handle->Close();
 }
 
 // Purpose: Deletes the FTP thread (called through its thread part).
@@ -746,9 +732,9 @@ S3RE_HOOK(0x00462ff0, Menu_RemoveWaitable, Member1, Original_Menu_RemoveWaitable
 S3RE_HOOK(0x004628d0, Menu_SameWaitable, Std2, Original_Menu_SameWaitable, Menu_SameWaitable);
 S3RE_HOOK(0x00463960, Menu_VectorGrowZeroed, IndexFn, Original_Menu_VectorGrowZeroed, Menu_VectorGrowZeroed);
 S3RE_HOOK(0x00463bc0, RunningSessionVector_Resize, decltype(&RunningSessionVector_Resize), Original_RunningSessionVector_Resize, RunningSessionVector_Resize);
-S3RE_HOOK(0x004653a0, Menu_FtpPosition, Member0, Original_Menu_FtpPosition, Menu_FtpPosition);
-S3RE_HOOK(0x004653c0, Menu_FtpByte8C, Member0, Original_Menu_FtpByte8C, Menu_FtpByte8C);
-S3RE_HOOK(0x004653d0, Menu_FtpCloseHandle, Member0, Original_Menu_FtpCloseHandle, Menu_FtpCloseHandle);
+S3RE_HOOK(0x004653a0, Menu_FtpPosition, decltype(&Menu_FtpPosition), Original_Menu_FtpPosition, Menu_FtpPosition);
+S3RE_HOOK(0x004653c0, Menu_FtpByte8C, decltype(&Menu_FtpByte8C), Original_Menu_FtpByte8C, Menu_FtpByte8C);
+S3RE_HOOK(0x004653d0, Menu_FtpCloseHandle, decltype(&Menu_FtpCloseHandle), Original_Menu_FtpCloseHandle, Menu_FtpCloseHandle);
 S3RE_HOOK(0x00466240, CFTPThread_ScalarDeletingDestructor, Member1, Original_CFTPThread_ScalarDeletingDestructor,
           CFTPThread_ScalarDeletingDestructor);
 
@@ -1149,10 +1135,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              0xffffffffu, node);
         Pair(ctx, "SameWaitable", cases, NoSetup, Original_Menu_SameWaitable, Std2{&Menu_SameWaitable},
              [](Std2 fn, std::uintptr_t base, test::Rng&) { return fn(Ptr(base, kThis), Ptr(base, kOther)); });
-        Pair(ctx, "FtpPosition", cases, NoSetup, Original_Menu_FtpPosition, Member0{&Menu_FtpPosition}, m0);
-        Pair(ctx, "FtpByte8C", cases, NoSetup, Original_Menu_FtpByte8C, Member0{&Menu_FtpByte8C}, m0, 0xff);
+        Pair(ctx, "FtpPosition", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpPosition)}, Member0{test::AnyFunction(&Menu_FtpPosition)}, m0);
+        Pair(ctx, "FtpByte8C", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpByte8C)}, Member0{test::AnyFunction(&Menu_FtpByte8C)}, m0, 0xff);
         // `this` varies by 4 so that GetMember4's effect returns 0 sometimes.
-        Pair(ctx, "FtpCloseHandle", cases, NoSetup, Original_Menu_FtpCloseHandle, Member0{&Menu_FtpCloseHandle},
+        Pair(ctx, "FtpCloseHandle", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpCloseHandle)}, Member0{test::AnyFunction(&Menu_FtpCloseHandle)},
              [](Member0 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis + 4 * r.Below(2), nullptr); },
              0xffffffffu, node);
     }

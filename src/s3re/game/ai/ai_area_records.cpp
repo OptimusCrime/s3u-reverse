@@ -97,7 +97,6 @@ namespace {
 constexpr std::uintptr_t kAreaCopy = 0x0055a440;               // CEvaLand::Area::Area(const Area&)
 constexpr std::uintptr_t kAreaDestruct = 0x00556080;           // CEvaLand::Area::~Area
 constexpr std::uintptr_t kAreaConstruct = 0x0055a3d0;          // AreaList::_Construct (fastcall)
-constexpr std::uintptr_t kEvaLandConstruct = 0x00553e10;       // CEvaLand::CEvaLand
 constexpr std::uintptr_t kVectorConstructor = 0x0042c9d0;      // `vector constructor iterator' (stdcall)
 constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;    // CRT `eh vector constructor iterator' (stdcall)
 S3RE_CODE_CONSTANT std::uintptr_t kListConstruct = S3RE_CODE(0x00553e70, AI_AreaList_Construct_List);          // std::list<Area>::list (thiscall)
@@ -300,8 +299,7 @@ AiLandEvaluation* __cdecl AI_CEvaLand_Acquire() {
     void* memory = msvc6::GameOperatorNew(sizeof(AiLandEvaluation));
     AiLandEvaluation* instance = nullptr;
     if (memory != nullptr) {
-        instance = S3RE_CALL(kEvaLandConstruct, AI_CEvaLand_Construct)(static_cast<AiLandEvaluation*>(memory),
-                                                                            nullptr);
+        instance = static_cast<AiLandEvaluation*>(memory)->Construct();
     }
     g_aiEvaLand = instance;
     if (instance == nullptr) {
@@ -352,7 +350,7 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
     std::memset(self->areas_changed, 0, sizeof(self->areas_changed));
     self->EvaluateAllCells();
     self->SumAllCells();
-    g_aiLandEvaluation = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    g_aiLandEvaluation = self;
 }
 
 // Purpose: Compiler helper: runs a constructor on every element of an
@@ -640,7 +638,7 @@ std::uint32_t __fastcall WrongRemoveArea(AiLandEvaluation* self, void* edx, std:
 struct SavedEvaLandGlobals {
     std::uint32_t refs = g_aiEvaLandRefCount;
     AiLandEvaluation* instance = g_aiEvaLand;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     ComputerPlayer* player = g_aiPlayer;
     CGameData* world = g_aiWorld;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
@@ -667,12 +665,12 @@ struct EvaLandOutcome {
 EvaLandOutcome RunAcquire(AcquireFn acquire, std::uint32_t refs, AiLandEvaluation* existing) {
     g_aiEvaLandRefCount = refs;
     g_aiEvaLand = existing;
-    g_aiLandEvaluation = 0x1234;
+    g_aiLandEvaluation = reinterpret_cast<ai::AiLandEvaluation*>(0x1234);
     AiLandEvaluation* land = acquire();
     EvaLandOutcome out{};
     out.refs = g_aiEvaLandRefCount;
     out.same_instance = land == g_aiEvaLand.get();
-    out.is_current = g_aiLandEvaluation.get() == reinterpret_cast<std::uintptr_t>(land);
+    out.is_current = static_cast<const void*>(g_aiLandEvaluation.get()) == land;
     if (land != existing) {
         out.lists_ok = true;
         for (const AiList& list : land->lists) {
@@ -689,7 +687,7 @@ EvaLandOutcome RunAcquire(AcquireFn acquire, std::uint32_t refs, AiLandEvaluatio
             out.cells.assign(cells, cells + land->cell_count * sizeof(AiGridCell));
         }
         g_aiEvaLandRefCount = 1;
-        S3RE_CALL_AS(kRelease, AI_CEvaLand_Release, std::uint32_t(__cdecl*)())();
+        S3RE_CALL(kRelease, AI_CEvaLand_Release)();
     }
     return out;
 }

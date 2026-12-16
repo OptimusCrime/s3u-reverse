@@ -66,7 +66,7 @@ struct CFileMapping {
     s3re::game::framework::CFileMapping* Construct();
     std::uint32_t Create(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
     void* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
     std::uint32_t UnmapView(std::uint32_t view);
     // </generated methods>
@@ -79,6 +79,15 @@ static_assert(sizeof(CFileMapping) == 0x2c);
 struct CWindowBase {
     std::uint32_t vtable;  // +0x00
     std::uint32_t window;  // +0x04 the window handle
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CWindowBase* Construct();
+    std::uint32_t Destroy();
+    void Destructor();
+    std::uint32_t PostMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+    std::uint32_t Show();
+    std::uint32_t GetHandle() const;
+    // </generated methods>
 };
 
 // Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
@@ -86,6 +95,14 @@ struct CWindowBase {
 struct CMessageQueue {
     std::uint32_t vtable;  // +0x00
     std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
+    void OnIdle();
+    std::uint32_t ProcessMessage(std::uint32_t* quitCode);
+    std::uint32_t Run();
+    std::uint32_t RunWithIdle();
+    // </generated methods>
 };
 
 // Win32::CRegistryKey.
@@ -94,27 +111,28 @@ struct CRegistryKey {
     std::uint32_t key;     // +0x04 probably the HKEY (0: none open)
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CRegistryKey* Assign(std::uint32_t other);
+    s3re::game::framework::CRegistryKey* Assign(const s3re::game::framework::CRegistryKey* other);
     std::uint32_t Close();
     s3re::game::framework::CRegistryKey* Construct();
-    s3re::game::framework::CRegistryKey* Copy(std::uint32_t other);
-    std::uint32_t Create(std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);
-    std::uint32_t DeleteSubKey(std::uint32_t subKey);
+    s3re::game::framework::CRegistryKey* Copy(const s3re::game::framework::CRegistryKey* other);
+    std::uint32_t Create(std::uint32_t parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
+    std::uint32_t DeleteSubKey(const char* subKey);
     std::uint32_t Destroy();
-    std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t nameLength, std::uint32_t keyClass, std::uint32_t classLength, std::uint32_t lastWrite);
-    std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t nameLength, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
-    std::uint32_t GetSubKey(std::uint32_t result, std::uint32_t index);
+    std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);
+    std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data, std::uint32_t* dataSize);
+    std::uint32_t GetSubKey(s3re::game::framework::CRegistryKey* result, std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
     s3re::game::framework::CRegistryValueInfo* GetValueInfo(s3re::game::framework::CRegistryValueInfo* result, std::uint32_t index);
-    std::uint32_t Open(std::uint32_t parent, std::uint32_t subKey, std::uint32_t sam);
+    std::uint32_t Open(std::uint32_t parent, const char* subKey, std::uint32_t sam);
     std::uint32_t QueryDword(const s3re::msvc6::String* name);
-    std::uint32_t QueryInfo(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
+    std::uint32_t QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values, std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize, void* lastWrite);
     s3re::msvc6::String* QueryString(s3re::msvc6::String* result, const s3re::msvc6::String* name);
-    std::uint32_t QueryValue(const char* name, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
+    std::uint32_t QueryValue(const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);
     std::uint32_t SetDword(const s3re::msvc6::String* name, std::uint32_t value);
-    std::uint32_t SetValue(const char* name, std::uint32_t type, std::uint32_t data, std::uint32_t size);
+    std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
     std::uint32_t ValueExists(const char* name);
+    std::uint32_t GetHandle() const;
     // </generated methods>
 };
 
@@ -134,6 +152,14 @@ struct CException {
     std::uint32_t vtable;   // +0x00
     std::uint32_t vbase;    // +0x04 virtual-base pointer (set by the most derived constructor)
     msvc6::String message;  // +0x08
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
+    void* CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived);
+    s3re::msvc6::String* Describe(s3re::msvc6::String* result);
+    std::uint32_t Destroy();
+    std::uint32_t GetCode() const;
+    // </generated methods>
 };
 static_assert(sizeof(CException) == 0x18);
 static_assert(offsetof(CException, message) == 0x08);
@@ -290,7 +316,7 @@ struct CDirectDraw {
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
     void* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Disconnect();
     std::uint32_t RestoreSurfaces();
     // </generated methods>
@@ -298,14 +324,8 @@ struct CDirectDraw {
 static_assert(offsetof(CDirectDraw, owns) == 8);
 
 // An iterator over a PtrSList (thread_layout.h).
-struct PtrSListIter {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t unk04;   // +0x04
-    PtrSList* list;        // +0x08
-    void* current;         // +0x0c the current link (0: before the first)
-    std::uint32_t state;   // +0x10 bit 1: past the end
-};
-static_assert(sizeof(PtrSListIter) == 0x14);
+using PtrSListIter = watcom::IsvSListIter;
+
 // WCValOrderedVector<T> as CGameDrawer keeps its devices and display modes.
 struct ValOrderedVector {
     std::uint32_t vtable;    // +0x00
@@ -337,7 +357,7 @@ struct CGameDrawer {
     std::uint32_t Create(const void* guid);
     std::uint32_t CreateOnDevice(void* device);
     std::uint32_t Destroy();
-    std::uint32_t Destroy_5b6d70();
+    void Destroy_5b6d70();
     std::uint32_t Initialize(void* window);
     std::uint32_t ReleasePalettes(std::uint32_t unused);
     std::uint32_t ReleaseSurfaces(std::uint32_t unused);
@@ -548,6 +568,7 @@ struct CMemoryBlock {
     std::uint32_t Equal(const void* other);
     std::uint32_t Reserve(std::uint32_t n);
     std::uint32_t Size();
+    std::uint32_t GetData() const;
     // </generated methods>
 };
 static_assert(sizeof(CMemoryBlock) == 0x10);
@@ -580,6 +601,10 @@ struct CLMGeneric {
     std::uint32_t Write(const void* p, std::uint32_t n);
     std::uint32_t WriteDword(std::uint32_t value);
     std::uint32_t WriteString(const s3re::msvc6::String* s);
+    std::uint32_t FirstDword();
+    std::uint32_t DwordAt12();
+    std::uint32_t DwordAt4();
+    std::uint32_t DwordAt8();
     // </generated methods>
 };
 static_assert(sizeof(CLMGeneric) == 0x14);
@@ -616,13 +641,6 @@ static_assert(offsetof(CLMMessageBlock, key) == 0x14);
 static_assert(offsetof(CLMMessageBlock, resends) == 0x20);
 static_assert(sizeof(CLMMessageBlock) == 0x24);
 
-// Lobby::priv::CPlayerIndex.
-struct CPlayerIndex {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t index;   // +0x04
-    std::uint32_t unk08;   // +0x08
-};
-
 // An unidentified lobby class (Dirk\lobbyclient.cpp, Dirk\protocol.cpp)
 // with an id at +4: Lobby_EqualField4 (0x606ac0) compares two ids,
 // Lobby_HasField4 (0x5da3a0) tests for one, and its assignment 0x5db590
@@ -633,6 +651,10 @@ struct LobbyIdObject {
     std::uint32_t id;      // +0x04
     msvc6::String unk08;   // +0x08
     msvc6::String unk18;   // +0x18
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t GetId() const;
+    // </generated methods>
 };
 static_assert(offsetof(LobbyIdObject, id) == 0x04);
 static_assert(offsetof(LobbyIdObject, unk18) == 0x18);
@@ -690,3 +712,7 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/lobby_server_methods.h"
 #include "game/framework/directsound_methods.h"
 #include "game/framework/offscreen_surface_methods.h"
+#include "game/framework/exception_methods.h"
+#include "game/framework/message_queue_methods.h"
+#include "game/framework/window_base_methods.h"
+#include "game/framework/lobby_id_object_methods.h"

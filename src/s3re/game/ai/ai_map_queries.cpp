@@ -57,6 +57,7 @@
 //              with Player::active == 1 is in the player's team (itself
 //              included), else 0 (g_aiMapWorld).
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -79,13 +80,11 @@ using layout::kPlayers;
 using layout::Tile;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kGetBuilding = 0x0058e170;   // AI_GetBuilding
 constexpr std::uintptr_t kBuildingArea = 0x00599610;  // AI_BuildingArea
 
 constexpr std::uint16_t kNone = 0xffff;
@@ -323,17 +322,16 @@ std::uint32_t __fastcall AI_TakeBestCandidate(std::uint32_t typeArg) {
 // Purpose: How many construction sites a player has in an economy area,
 // for the computer players.
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area) {
-    using GetBuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
     using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* id);
     std::uint32_t error = 0;
     std::uint16_t count = 0;
     std::uint32_t id = 0;
     do {
         ++id;
-        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &error);
+        const layout::Building* building = ai::BuildingOf(id, &error);
         if (building != nullptr && building->owner == *player && building->buildup != 0) {
             const std::uint32_t number = id;
-            if (*area == static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, BuildingAreaFn)(&number))) {
+            if (*area == static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number)))) {
                 ++count;
             }
         }

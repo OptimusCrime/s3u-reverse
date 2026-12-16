@@ -40,6 +40,9 @@
 // in its low byte and register leftovers above (ours zeros); other
 // exceptions than CDirectPlayException* don't unwind.
 
+#include "watcom/isv_slist.h"
+#include "game/framework/waitable_bag.h"
+#include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -86,15 +89,12 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kHResultOf = S3RE_CODE(0x00613900, GetMemberDword18);          // GetMemberDword18
-constexpr std::uintptr_t kConcatLeft = 0x00408e50;         // string(const char*, const string&) (fastcall)
 S3RE_CODE_CONSTANT std::uintptr_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);       // LobbyClient::CLobbyClient::GetOwnPlayer(result*)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerId = S3RE_CODE(0x00451100, Folded_GetMember8);           // Folded_GetMember8
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerName = S3RE_CODE(0x00613910, GetMemberString1c);         // GetMemberString1c(result*)
 S3RE_CODE_CONSTANT std::uintptr_t kCreateLocalPlayer = S3RE_CODE(0x00470250, CNetSession_CreateLocalPlayer);  // CNetSession::CreateLocalPlayer(name*, id, lobbyName*)
 S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
 S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
-S3RE_CODE_CONSTANT std::uintptr_t kEmptyHook = S3RE_CODE(0x0059f200, NoOp);          // NoOp
 S3RE_CODE_CONSTANT std::uintptr_t kGetInstance = S3RE_CODE(0x005bb200, DirectX_CRunningSession_GetInstance);        // DirectX::CRunningSession::GetInstance
 S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);         // GameSettings::IsSavegame
@@ -107,7 +107,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kHumanCount = S3RE_CODE(0x00435ac0, GameSettin
 S3RE_CODE_CONSTANT std::uintptr_t kTeamLayoutKind = S3RE_CODE(0x00436b90, GameSettings_TeamLayoutKind);     // GameSettings::TeamLayoutKind
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);       // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kConcatString = 0x004077f0;       // string(const string&, const string&) (fastcall)
 
 constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
@@ -200,8 +199,8 @@ void DropDescription(void* caught) {
         reinterpret_cast<Member1>(reinterpret_cast<const std::uint32_t*>(
             static_cast<std::uintptr_t>(*static_cast<const std::uint32_t*>(caught)))[kSlotDescribe])(
             Word(caught), nullptr, Word(&described));
-    S3RE_CALL_AS(kConcatLeft, msvc6::String_ConcatCharsLeft, FastString)(
-        Word(&message), Word(texts::kNetCaughtDPlayException.c_str()), text);
+    msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(),
+                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
     DestroyString(&message);
     DestroyString(&described);
 }
@@ -215,7 +214,7 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         DropDescription(caught);
-        const auto hr = static_cast<std::int32_t>(Call0(kHResultOf, Word(caught)));
+        const auto hr = static_cast<std::int32_t>(reinterpret_cast<framework::CException*>(caught)->GetCode());
         msvc6::DeleteCaughtException(caught);
         return hr;
     }
@@ -242,18 +241,13 @@ void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::ui
         Call3(kCreateLocalPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)),
               playerName, id, Word(lobbyName))));
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
-    const std::uint32_t list = Word(&thread->waits.waitables);
-    const std::uint32_t link = Call1(kNewLink, list, Word(&value));
-    if (link != 0) {
-        Call1(kListInsert, list, link);
-        thread->waits.waitables.last = reinterpret_cast<void*>(static_cast<std::uintptr_t>(link));
-    } else {
-        Call0(kEmptyHook, list);
-    }
+    framework::AppendLink(&thread->waits.waitables,
+                          reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(
+                              Call1(kNewLink, Word(&thread->waits.waitables), Word(&value)))));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
     const std::uint32_t out = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CGameNetSession*>(thread->session)->GetSessionDesc(&desc)));
-    std::memcpy(guid, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call0(kGetInstance, out))), 16);
+    std::memcpy(guid, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CRunningSession*>(out)->GetInstance())))), 16);
     DestroyString(&desc.name);
 }
 
@@ -278,10 +272,8 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
     copy.Tidy(1);
     chars.Tidy(1);
     String sum{};
-    const std::uint32_t joined =
-        S3RE_CALL_AS(kConcatString, msvc6::String_ConcatString, FastString)(
-            Word(&sum), Word(&prefix), static_cast<std::uint32_t>(g_savedGameName.address()));
-    Assign(map, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(joined)));
+    const msvc6::String* const joined = msvc6::Join(&sum, &prefix, &g_savedGameName.get());
+    Assign(map, joined);
     DestroyString(&sum);
     ReleaseString(&prefix);
 }
@@ -486,7 +478,7 @@ std::uint32_t __fastcall OpenGameStub(std::uint32_t self, void*, std::uint32_t s
     const std::uint32_t args[5] = {session, name, password, flag & 0xff, StringHash(password)};
     const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kOpenGame), self, args, 5, false);
     if (g_case.open_throws) {
-        S3RE_CALL_AS(kThrowIfDPFailed, DirectX_ThrowIfDPFailed, ThrowFn)(g_case.hr,
+        S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(g_case.hr,
                                                                          texts::kNetCaughtDPlayException.c_str());
     }
     return h;

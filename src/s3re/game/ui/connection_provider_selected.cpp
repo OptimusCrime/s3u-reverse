@@ -38,6 +38,7 @@
 // Known differences: the strings' allocator bytes are uninitialized frame
 // bytes in the original, ours 0.
 
+#include "game/framework/running_session.h"
 #include "game/net/session_lists.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -55,6 +56,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -73,10 +75,6 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_netsession.cpp
-bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectionShortcut* self, void*,
-                                                           const game::framework::CConnectionShortcut* other);
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*,
-                                                    const game::framework::CConnectionShortcut* other);
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -116,11 +114,11 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     const std::uintptr_t self = Addr(&list);
     if (list.length != 0) {
         const std::int32_t clamped = index < 0 ? 0 : lastIndex;
-        CallThis(S3RE_CALL(kErrorHook, NoOp), self);
+        watcom::ErrorHook(self);
         return static_cast<std::uint32_t>(clamped);
     }
-    CallThis(S3RE_CALL(kErrorHook, NoOp), self);
-    CallThis(S3RE_CALL(kErrorHook, NoOp), self);
+    watcom::ErrorHook(self);
+    watcom::ErrorHook(self);
     if (list.capacity == 0 &&
         CallThis(S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize), self, 1u) == 0) {
         return 0;
@@ -146,7 +144,7 @@ void ResetCurrentShortcut(MenuSharedData& shared) {
     framework::CConnectionShortcut local;
     const auto* const made = static_cast<const framework::CConnectionShortcut*>(local.ConstructEmpty());
     __try {
-        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, made);
+        static_cast<framework::CConnectionShortcut*>(&shared.shortcut)->Assign(made);
     } __finally {
         if (AbnormalTermination()) {
             local.Destroy();
@@ -227,7 +225,7 @@ void PulseNetThread(MenuSharedData& shared) {
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
     const framework::CConnectionShortcut& chosen = ShortcutAt(shared.shortcuts, static_cast<std::uint32_t>(index));
-    if (S3RE_CALL(kSameConnection, DirectX_CConnectionShortcut_SameConnection)(&shared.shortcut, nullptr, &chosen)) {
+    if (shared.shortcut.SameConnection(&chosen)) {
         return;
     }
     const std::uint32_t element = ShortcutIndex(shared.shortcuts, index);

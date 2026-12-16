@@ -51,6 +51,8 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
+#include "msvc6/game_heap.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -106,13 +108,11 @@ using watcom::PtrVector;
 constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCValVector<String>(capacity, grow)
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String> (EH)
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // ~WCBareVectorBase (EH)
-constexpr std::uintptr_t kVectorNoOp = 0x0059f200;             // the empty error hook
 constexpr std::uintptr_t kStringDestroyFlags = 0x0044e300;     // String's deleting destructor (flags)
 constexpr std::uintptr_t kIterConstruct = 0x00499600;  // WCSkipListIterBase<...>(dict)
 S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
-constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
@@ -192,7 +192,7 @@ void EmptyTidy(String* s) {
     msvc6::String_Tidy(s, nullptr, 0);
 }
 
-std::uint32_t Text(CGameSetupDialog* self, std::uint32_t id) {
+const char* Text(CGameSetupDialog* self, std::uint32_t id) {
     return self->graphics->TextAddress(id, kAll);
 }
 
@@ -205,12 +205,12 @@ void Enable(ui::CControl* control, bool enable) {
 // t1c and two temporaries; states s .. s + 4).
 void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint32_t id, int s, String* first,
                 String* second) {
-    const std::uint32_t text = Text(self, id);
+    const char* const text = Text(self, id);
     EmptyTidy(&f.t1c);
     state = s;
-    if (text != 0) {
+    if (text != nullptr) {
         const std::uint8_t allocator = 0;
-        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), first, text, &allocator);
+        first->FromText(text, &allocator);
         state = s + 1;
         msvc6::String_FromSubstr(second, nullptr, first, 0, kAll, &allocator);
         state = s + 2;
@@ -304,16 +304,15 @@ void SetStatic(ui::CStaticText& label, const String& text) {
 
 void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
     const bool locked = self->teams_locked != 0;
-    const std::uint32_t text = Text(self, locked ? kTextTitleLocked : kTextTitle);
+    const char* const text = Text(self, locked ? kTextTitleLocked : kTextTitle);
     f.argument = &f.argumentStorage;
     EmptyTidy(f.argument);
-    const char* chars = reinterpret_cast<const char*>(text);
     if (locked) {
         state = 54;
-        if (text != 0) {
+        if (text != nullptr) {
             EmptyTidy(&f.t2c);
-            f.t2c.AssignChars(chars,
-                     static_cast<std::uint32_t>(std::strlen(chars)));
+            f.t2c.AssignChars(text,
+                     static_cast<std::uint32_t>(std::strlen(text)));
             state = 55;
             EmptyTidy(&f.t1c);
             msvc6::String_AssignSubstr(&f.t1c, nullptr, &f.t2c, 0, kAll);
@@ -324,10 +323,10 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
         }
     } else {
         state = 57;
-        if (text != 0) {
+        if (text != nullptr) {
             EmptyTidy(&f.t2c);
-            f.t2c.AssignChars(chars,
-                     static_cast<std::uint32_t>(std::strlen(chars)));
+            f.t2c.AssignChars(text,
+                     static_cast<std::uint32_t>(std::strlen(text)));
             state = 58;
             const std::uint8_t allocator = 0;
             msvc6::String_FromSubstr(&f.t3c, nullptr, &f.t2c, 0, kAll, &allocator);
@@ -362,8 +361,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
     __try {
-        CallThis(S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510), &f.items, kListCapacity,
-                 kListGrow);
+        S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(&f.items, nullptr, kListCapacity, kListGrow);
         f.items.vtable = vtables::kWCValOrderedVector_String;
         state = 0;
         CallThis(S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600), &f.iter, &self->team_setups);
@@ -427,11 +425,11 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         f.items.vtable = vtables::kWCBareVectorBase_String;
         state = 60;
         if (f.items.data != 0) {
-            CallThis(S3RE_CALL(kVectorNoOp, NoOp), &f.items);
+            watcom::ErrorHook(&f.items);
             for (std::int32_t i = 0; i < f.items.filled; ++i) {
                 CallThis(S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300), f.items.Strings() + i, 0u);
             }
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.items.data);
+            msvc6::GameOperatorDelete(f.items.data);
         }
     } __finally {
         if (AbnormalTermination()) {

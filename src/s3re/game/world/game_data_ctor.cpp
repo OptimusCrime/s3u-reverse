@@ -32,6 +32,7 @@
 // emulator's per-byte write tracking can't hold; every game start runs it,
 // so the whole-game checks cover it.
 
+#include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -55,7 +56,7 @@ namespace s3re::game {
 // logic/commands/command_helpers.cpp
 // environment/map_effect_queries.cpp
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);
-void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 
 namespace {
 
@@ -164,7 +165,7 @@ using GameDataConstructFn = CGameData*(__fastcall*)(CGameData* self, void* edx);
 // marked free, the player records set to their starting values, the
 // offset, reciprocal and statistics tables computed.
 CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
-    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(self, nullptr);
+    reinterpret_cast<framework::CObject*>(self)->Construct();
     S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(
         &self->map_effects, nullptr);
     self->vtable = vtables::kCGameData;

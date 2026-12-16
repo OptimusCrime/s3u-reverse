@@ -126,7 +126,7 @@ String* ReadString(void* message, String* result, std::uint32_t* cursor) {
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {
-    reinterpret_cast<msvc6::String*>(s)->Erase(0, msvc6::detail::Npos());
+    s->Erase(0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 

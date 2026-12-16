@@ -58,7 +58,6 @@ using DestroyFn = std::uint32_t(__fastcall*)(String* self, void* edx);
 using SpawnlFn = std::int32_t(__cdecl*)(std::int32_t mode, const char* path, const char* arg0, const char* arg1,
                                         const char* end);
 
-constexpr std::uintptr_t kConcatChars = 0x00401c70;   // string = string + text (ours)
 constexpr std::uintptr_t kDestroy = 0x00401b60;       // ~string (ours)
 constexpr std::uintptr_t kSpawnl = 0x00620814;        // _spawnl (CRT)
 constexpr std::uint32_t kInfoBytes = 0x3c;            // sizeof(SHELLEXECUTEINFOA)
@@ -103,7 +102,7 @@ std::uintptr_t ElementOf(std::uint8_t* button, const std::int32_t* const* vbptr)
 
 // to = g_gameFolder + text, through a temporary.
 String* Concat(String* temporary, const char* text) {
-    return S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(temporary, &g_gameFolder.get(), text);
+    return msvc6::Join(temporary, &g_gameFolder.get(), text);
 }
 
 void Take(String* to, const String* from) {

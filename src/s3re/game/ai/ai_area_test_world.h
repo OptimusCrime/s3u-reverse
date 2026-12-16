@@ -33,7 +33,7 @@ inline constexpr std::uint32_t kGridSide = kTestMap / 8;
 
 struct SavedGlobals {
     CGameData* world = g_aiWorld;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ~SavedGlobals() {
         g_aiWorld = world;

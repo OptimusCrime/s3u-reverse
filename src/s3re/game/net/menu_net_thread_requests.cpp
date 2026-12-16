@@ -50,9 +50,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall DirectX_CGameNetSession_Connect(
-    framework::CGameNetSession* self, void*,
-    const ::s3re::game::framework::CConnectionShortcut* shortcut);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 std::uintptr_t __fastcall ScalarDeletingDestructor_4639c0(std::uintptr_t self, void*,
@@ -160,8 +157,8 @@ S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession, decltype(&MenuCNetThread_Sel
 std::uint32_t __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
-    S3RE_CALL(kConnect, DirectX_CGameNetSession_Connect)(reinterpret_cast<framework::CGameNetSession*>(thread->session), nullptr,
-        reinterpret_cast<const framework::CConnectionShortcut*>(&shortcut));
+    reinterpret_cast<framework::CGameNetSession*>(thread->session)
+        ->Connect(reinterpret_cast<const framework::CConnectionShortcut*>(&shortcut));
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
     __try {
@@ -182,7 +179,7 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, 
     }
     lock.Unlock();
     thread->shared->EndNetOperation(0);
-    return reinterpret_cast<framework::CConnectionShortcut*>(&shortcut)->Destroy();
+    return shortcut.Destroy();
 }
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's

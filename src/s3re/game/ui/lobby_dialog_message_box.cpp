@@ -74,7 +74,7 @@ void ReleaseInline(msvc6::String* s) {
     if (s->ptr != nullptr) {
         auto* count = reinterpret_cast<std::uint8_t*>(s->ptr - 1);
         if (*count == 0 || *count == 0xff) {
-            S3RE_CALL_AS(mb::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
+            msvc6::GameOperatorDelete(count);
         } else {
             --*count;
         }
@@ -106,7 +106,7 @@ std::uint32_t __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*
             return;
         }
         const auto* source =
-            reinterpret_cast<const char*>(self->graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage));
+            self->graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage);
         msvc6::String text;
         text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
         msvc6::String_Tidy(&text, nullptr, 0);

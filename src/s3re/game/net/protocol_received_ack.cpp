@@ -39,6 +39,8 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -49,10 +51,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
-                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
@@ -77,7 +75,6 @@ using lobby_protocol::PlayerProtocol;
 using lobby_protocol::SkipDict;
 #pragma pack(pop)
 
-constexpr std::uintptr_t kInsertAt = 0x00428d10;      // insertAt(index, &value)
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;      // Lobby_DwordVector_RemoveAt_60b1e0
 constexpr std::uintptr_t kBaseFind = 0x0060bab0;      // WCSkipNonTempBase::base_find(&key) -> node
 constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;    // WCSkipNonTempBase::base_insert(&key) -> node
@@ -104,23 +101,20 @@ void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
 }
 
-std::uint32_t Find(SkipDict* dict, std::uint32_t key) {
+std::uint32_t* Find(SkipDict* dict, std::uint32_t key) {
     dict->key = key;
-    return S3RE_CALL(kBaseFind, watcom::WCSkipNonTempBase_BaseFind)(dict, nullptr, Word(&dict->key));
+    return watcom::SkipListOf(dict)->BaseFind(&dict->key);
 }
 
 // The dictionary's operator[]: the node of key (inserted when missing; 0
 // when that fails).
-std::uint32_t FindOrInsertNode(SkipDict* dict, std::uint32_t key) {
-    const std::uint32_t node = Find(dict, key);
-    if (node != 0) {
-        return node;
-    }
-    return S3RE_CALL(kBaseInsert, watcom::WCSkipNonTempBase_BaseInsert)(dict, nullptr, Word(&dict->key));
+std::uint32_t* FindOrInsertNode(SkipDict* dict, std::uint32_t key) {
+    dict->key = key;
+    return watcom::SkipListOf(dict)->FindOrInsert(&dict->key);
 }
 
-std::uint32_t ValueBefore(std::uint32_t node, std::uint32_t offset) {
-    return node != 0 ? node - offset : 0;
+std::uint32_t ValueBefore(const std::uint32_t* node, std::uint32_t offset) {
+    return node != nullptr ? Word(node) - offset : 0;
 }
 
 std::uint32_t FindInVector(VectorBase* v, std::uint32_t* value, std::uint32_t mode, std::uint32_t* index) {
@@ -156,8 +150,7 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
     if (ids->length != 0) {
         FindInVector(ids, msgid, kFindInsertPosition, &index);
     }
-    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(ids), nullptr, index,
-                                                     Word(msgid));
+    watcom::IntVectorOf(ids)->InsertAt(index, msgid);
     return true;
 }
 
@@ -176,7 +169,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protoco
     if (p->state == kStateAnswered && msgid == kOpeningMessageId) {
         p->state = kStateOpen;
     }
-    if (Find(&p->sentBlocks, msgid) == 0) {
+    if (Find(&p->sentBlocks, msgid) == nullptr) {
         protocol::CheckFailedFormatted(texts::kNonAckContainsMsgid, kLineContains, texts::kInvalidId, msgid);
     }
     const std::uint32_t* const sends =

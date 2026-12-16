@@ -58,8 +58,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* /*edx*/,
-                                               std::uint32_t window);  // framework/win32_classes.cpp
 void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* /*edx*/, std::uint32_t instance, std::uint32_t b,
                                                 std::uint32_t c,
                                                 std::uint32_t mostDerived);  // framework/win32_app_constructors.cpp
@@ -178,9 +176,9 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
         Store(object + 4, vbtables::kCConsoleThread);
         Store(object + 0xc, vbtables::kCConsoleThread_messaged);
         reinterpret_cast<framework::CThread*>(object + kThreadPart)->Construct(0u, 0u);
-        Call(S3RE_CALL(kQueueConstruct, Win32_CMessageQueue_Construct), object + kQueuePart, 0u);
+        reinterpret_cast<framework::CMessageQueue*>(object + kQueuePart)->Construct(0u);
     }
-    Call(S3RE_CALL(kGameAppDrawConstruct, DirectX_CGameAppDraw_Construct), self, instance, cmdLine, showCmd, 0u);
+    S3RE_CALL(kGameAppDrawConstruct, DirectX_CGameAppDraw_Construct)(self, nullptr, instance, cmdLine, showCmd, 0u);
     fields->game_state = 0;
     fields->console_queue = 0;
     fields->object4c = 0;

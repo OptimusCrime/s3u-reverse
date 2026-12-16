@@ -121,7 +121,6 @@ using framework::EraseAndFree;
 using msvc6::String;
 
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;   // DirectX::ThrowIfDPFailed (hr, where) stdcall
-constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl, printf style)
 constexpr std::uintptr_t kStringCopyOf = 0x00444580;      // Lobby_ToUpperCopy: upper-case copy of ECX into (result)
 const std::uintptr_t kGuidDirectPlay = g_clsidDirectPlay.address();
 const std::uintptr_t kGuidDirectPlay4A = g_iidDirectPlay4A.address();
@@ -146,7 +145,6 @@ constexpr std::uint32_t kLobbyGetConnectionSettings = 0x20;
 constexpr std::uint32_t kLobbySetConnectionSettings = 0x30;
 constexpr std::uint32_t kLobbyCreateCompoundAddress = 0x38;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 CDirectPlay* AsPlay(void* self) { return static_cast<CDirectPlay*>(self); }
 CPlayer* AsPlayer(void* self) { return static_cast<CPlayer*>(self); }
@@ -167,7 +165,7 @@ std::int32_t ComCall(void* object, std::uint32_t offset, Args... args) {
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    return S3RE_CALL_AS(kThrowIfDPFailed, DirectX_ThrowIfDPFailed, Fn)(hr, where);
+    return S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(hr, where);
 }
 
 std::uint32_t ReleasePlay(void* self) {
@@ -190,9 +188,6 @@ std::uint32_t CreateChecked(void* self, std::uintptr_t clsid, std::uintptr_t iid
 
 }  // namespace
 
-using DPThisFn = std::uint32_t(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx);
-using DPCtorFn = void*(__fastcall*)(void* self, void* edx);
-using PlayerCtorFn = void*(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
 
 void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
@@ -423,7 +418,7 @@ S3RE_HOOK(0x005c0960, DirectX_CDirectPlay_DPDestroyPlayer, decltype(&DirectX_CDi
 
 // Purpose: removes a player from the network session.
 std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t id) {
-    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, void(__cdecl*)(const char*, ...))(texts::kDPDestroyPlayerLog.c_str(), id);
+    GameDebugLog(texts::kDPDestroyPlayerLog, id);
     return ThrowIfFailed(ComCall(self->play, kPlayDestroyPlayer, id), texts::kDPDestroyPlayer.c_str());
 }
 
@@ -608,12 +603,9 @@ namespace {
 // fold(this's name) < fold(other's name), as the original: both
 // case-folded copies made (the other's first), compared, both destroyed.
 bool NameLess(const String* mine, const String* theirs) {
-    using CopyFn = String*(__fastcall*)(const String* self, void* edx, String* result);
-    using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
-                                                const char* s, std::uint32_t count);
     String theirCopy, myCopy;
-    S3RE_CALL_AS(kStringCopyOf, ui::Lobby_ToUpperCopy, CopyFn)(theirs, nullptr, &theirCopy);
-    S3RE_CALL_AS(kStringCopyOf, ui::Lobby_ToUpperCopy, CopyFn)(mine, nullptr, &myCopy);
+    S3RE_CALL(kStringCopyOf, ui::Lobby_ToUpperCopy)(theirs, nullptr, &theirCopy);
+    S3RE_CALL(kStringCopyOf, ui::Lobby_ToUpperCopy)(mine, nullptr, &myCopy);
     const char* const text = msvc6::detail::CStr(&theirCopy);  // null: the static empty string
     const bool less = myCopy.CompareChars(0, myCopy.len, text, theirCopy.len) < 0;
     framework::CallEraseAndFree(&myCopy);

@@ -111,8 +111,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 // login name, the second empty.
 void ConstructEdits(CLogonDialog* dialog) {
     String text;
-    S3RE_CALL(lgd::kStringFromSubstr, msvc6::String_FromSubstrDefault)(
-        &text, nullptr, build::As<const String>(g_config.get().String14()), 0, lgd::kAllChars);
+    text.FromSubstrDefault(build::As<const String>(g_config.get().String14()), 0, lgd::kAllChars);
     build::ConstructEdit(&dialog->name_edit, RECT{348, 200, 472, 224}, text);
     text.FromChars(texts::kEmpty.c_str(), lgd::kAllChars);
     build::ConstructEdit(&dialog->password_edit, RECT{348, 234, 580, 258}, text);

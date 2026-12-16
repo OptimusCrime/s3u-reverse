@@ -35,6 +35,8 @@
 // unlock, then the same exception goes on, as in the original; b2-part4,
 // was an SEH filter that unlocked in the search phase).
 
+#include "game/graphics/gfx_lookup.h"
+#include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -60,7 +62,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos,
+void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                      gfx::ClipRect clip, std::uint32_t brightness);
 // Our replacement called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
@@ -70,7 +72,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);
 // graphics/graphics_helpers.cpp
-void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
+s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 
@@ -82,7 +84,6 @@ constexpr std::uintptr_t kGroupDraw = 0x00417480;            // CScreenGroup::Dr
 constexpr std::uintptr_t kGroupFillBackground = 0x00417460;  // CScreenGroup::FillBackground (ours)
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;          // DirectX::CSurface::Lock (ours)
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;          // DirectX::CSurface::CheckResult (ours)
-constexpr std::uintptr_t kPoint16 = 0x005fdab0;              // Point16::Point16 (ours)
 constexpr std::uintptr_t kGraphicsData = 0x004168c0;         // Dialog::GraphicsData (ours)
 constexpr std::uintptr_t kGuiImagePointer = 0x005fac70;      // CGraphicsData::GuiImagePointer (ours)
 constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;         // GfxDword::DrawGuiImage (ours)
@@ -98,8 +99,6 @@ constexpr LONG kThumbCap = 8;  // the top and bottom images' height
 using ddraw::SurfaceDesc;
 
 using GraphicsDataFn = std::uint32_t(__stdcall*)();
-using DrawGuiImageFn = std::uint32_t(__fastcall*)(std::uint32_t image, void* edx, SurfaceDesc* desc,
-                                                  std::uint32_t point, RECT rect, std::uint32_t alpha);
 
 // The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX is
 // the low dword (0 for NaN and out of range).
@@ -128,17 +127,16 @@ std::int32_t Unlock(framework::CSurface* surface, const SurfaceDesc& desc) {
     return ddraw::UnlockChecked(surface, desc.surface);
 }
 
+const gfx::ClipRect& AsClip(const RECT& rect) { return reinterpret_cast<const gfx::ClipRect&>(rect); }
+
 // One GUI image at `part`'s top-left, clipped to `clip`.
 void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32_t image) {
     RECT clipped;
     g_importIntersectRect.get()(&clipped, clip, &part);
-    std::uint32_t point = 0;
-    S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, static_cast<std::uint32_t>(part.left),
-                                           static_cast<std::uint32_t>(part.top));
-    std::uint32_t found = 0;  // GuiImagePointer's out value (unused here)
-    auto* data = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
-    const std::uint32_t gfx = (data)->GuiImagePointer(Address(&found), image);
-    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, desc, point, clipped, kOpaque);
+    const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
+    gfx::GfxDword found{};  // GuiImagePointer's out value (unused here)
+    gfx::GfxDword* const picture = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)()->GuiImagePointer(&found, image);
+    picture->DrawGuiImage(desc, point, AsClip(clipped), kOpaque);
 }
 
 // The thumb rect (see the header): x87 code done in double.
@@ -200,20 +198,17 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, fram
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;
-    std::uint32_t point = 0;
-    S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, static_cast<std::uint32_t>(left),
-                                           static_cast<std::uint32_t>(top));
-    std::uint32_t* const image = &dialog->background;  // (the GfxDword)
+    const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
+    auto* const image = reinterpret_cast<gfx::GfxDword*>(&dialog->background);
     if (static_cast<std::uint8_t>(
-            S3RE_CALL(kImageIsValid, GfxDword_IsValid)(reinterpret_cast<s3re::game::gfx::GfxDword*>(image), nullptr)) == 0) {
+            image->IsValid()) == 0) {
         return dialog->CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(Address(image), nullptr, &desc, point,
-                                                            *clip, kOpaque);
+            image->DrawGuiImage(&desc, point, AsClip(*clip), kOpaque);
         },
         [&] { Unlock(surface, desc); });
     return static_cast<std::uint32_t>(Unlock(surface, desc));
@@ -416,8 +411,7 @@ std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, framework::CSu
 std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip) {
     SurfaceDesc desc;
     Lock(surface, &desc);
-    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(
-        Address(&ui::ObjectFromElement<ui::CDialog>(self)->background), nullptr, &desc, 0, *clip, kOpaque);
+    reinterpret_cast<gfx::GfxDword*>(&ui::ObjectFromElement<ui::CDialog>(self)->background)->DrawGuiImage(&desc, gfx::Point16{}, AsClip(*clip), kOpaque);
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
@@ -431,18 +425,15 @@ std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, framew
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;
-    std::uint32_t point = 0;
-    S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, static_cast<std::uint32_t>(left),
-                                           static_cast<std::uint32_t>(top));
-    std::uint32_t* const image = &dialog->background;
-    if (static_cast<std::uint8_t>(S3RE_CALL(kImageIsValid, GfxDword_IsValid)(reinterpret_cast<s3re::game::gfx::GfxDword*>(image), nullptr)) == 0) {
+    const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
+    auto* const image = reinterpret_cast<gfx::GfxDword*>(&dialog->background);
+    if (static_cast<std::uint8_t>(image->IsValid()) == 0) {
         return dialog->CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
     __try {
-        S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(Address(image), nullptr, &desc, point,
-                                                        *clip, kOpaque);
+        image->DrawGuiImage(&desc, point, AsClip(*clip), kOpaque);
     } __except (UnlockInFilter(surface, &desc)) {
     }
     return static_cast<std::uint32_t>(Unlock(surface, desc));

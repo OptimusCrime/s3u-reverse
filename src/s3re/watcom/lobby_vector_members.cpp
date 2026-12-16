@@ -76,6 +76,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -85,7 +87,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -99,7 +100,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat*
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
-void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
+s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
 void NoOp();  // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
 
@@ -160,11 +161,10 @@ constexpr std::uint32_t kDwordSize = 4;
 constexpr int kSlotDeletingDestructor = 0;  // the elements' vtable
 constexpr int kSlotClear = 1;               // the vector's vtable slot 1 (+4), called with 0
 
-using This0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 std::uint32_t ErrorHook(VectorBase* self) {
-    return S3RE_CALL_AS(kErrorHook, game::NoOp, This0Fn)(self, nullptr);
+    return watcom::ErrorHook(self);
 }
 
 std::uint32_t Element(const VectorBase* self, std::int32_t index, std::uint32_t size) {
@@ -1034,14 +1034,12 @@ std::uintptr_t g_findVtable[4] = {};
 void* __fastcall FindDummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void FindThrow() {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&FindDummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(game::throw_info::kCHResultPointer));
+    msvc6::ThrowObject(&thrown, game::throw_info::kCHResultPointer);
 }
 
 bool CallFind(LobbyVector2Fn fn, VectorBase* self, std::uint32_t value, std::uint32_t result, std::uint32_t* eax) {

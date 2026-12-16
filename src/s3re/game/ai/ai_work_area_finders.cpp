@@ -58,6 +58,7 @@
 // value's padding byte (+1, the node's +0xd) is an uninitialized byte of
 // the original's frame (ours 0); the nodes are freed before the return.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -82,7 +83,6 @@ using msvc6::GameLockit;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
 void __fastcall AI_FieldMap_Init(ai::SiteTree* self, void*);  // ai/ai_field_map.cpp
 std::uint32_t __fastcall AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
@@ -93,8 +93,7 @@ std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building)
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 ai::SiteTreeNode* __fastcall AI_FieldMap_BuyNode(void*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -105,9 +104,6 @@ constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;           // AI_AreaGood
 constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;  // (fastcall)
 constexpr std::uintptr_t kCountPlayersResourcesAround = 0x00599f50;  // (fastcall, pointers)
 constexpr std::uintptr_t kHasSameTypeWorkAreaNear = 0x0058e390;   // (fastcall)
-constexpr std::uintptr_t kTileCentre = 0x00554880;                // AI::TileCentre_554880 (thiscall)
-constexpr std::uintptr_t kCellCentreOwner = 0x00554850;           // AI::CellCentreOwner (thiscall)
-constexpr std::uintptr_t kGridCell = 0x00554700;                  // AI::CEvaLand::GridCell (thiscall)
 // AI::SiteTree (ai_site_tree.cpp).
 constexpr std::uintptr_t kSiteTreeInsert = 0x00559270;
 // The library's map<u8, position, greater<u8>> and its _Buynode.
@@ -128,8 +124,6 @@ constexpr std::int32_t kFarmDistanceWeight = 8;
 constexpr std::int32_t kFarmBelowPenalty = 2;
 constexpr std::int32_t kFarmStraightBelowPenalty = 4;
 
-using CellFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::int32_t x, std::int32_t y);
-
 std::uint32_t CountResourceInOwnersLand(std::int32_t cellX, std::int32_t cellY, std::uint32_t owner,
                                         std::uint32_t goods) {
     return S3RE_CALL(kCountResourceInOwnersLand, AI_CountResourceInOwnersLand)(cellX, cellY, owner, goods);
@@ -138,7 +132,7 @@ std::uint32_t CountResourceInOwnersLand(std::int32_t cellX, std::int32_t cellY, 
 void TileCentre(std::int32_t cellX, std::int32_t cellY, std::uint16_t* x, std::uint16_t* y) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::int32_t, std::int32_t, std::uint16_t*,
                                           std::uint16_t*);
-    S3RE_CALL_AS(kTileCentre, AI_TileCentre_554880, Fn)(g_aiLandEvaluation, nullptr, cellX, cellY, x, y);
+    ai::CellCentre(g_aiLandEvaluation, cellX, cellY, x, y);
 }
 
 bool InGrid(std::int32_t cellX, std::int32_t cellY) {
@@ -204,7 +198,7 @@ FieldScore RiceFarmScore(const FieldCell& cell) {
     std::uint32_t goods = Value(Good::Rice);
     using Fn = std::uint32_t(__fastcall*)(const std::uint32_t*, const std::uint32_t*, const std::uint32_t*,
                                           const std::uint32_t*);
-    const std::uint32_t rice = S3RE_CALL_AS(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround, Fn)(&x, &y, &player, &goods);
+    const std::uint32_t rice = S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(&x), ai::LowWord(&y), ai::LowWord(&player), ai::LowWord(&goods));
     return {(rice & 0xffff) != 0, static_cast<std::uint8_t>(rice)};
 }
 
@@ -293,7 +287,7 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
     const std::uint32_t area = S3RE_CALL(kBuildingRecordArea, AI_BuildingRecordArea)(building);
     const auto stockGoods = static_cast<std::uint8_t>(Value(goods));
     using StockFn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint32_t*);
-    const bool plenty = S3RE_CALL_AS(kAreaGoodsAmount, AI_AreaGoodsAmount, StockFn)(&stockGoods, &area) > kPlentyOfGoods;
+    const bool plenty = S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&stockGoods, ai::LowWord(&area)) > kPlentyOfGoods;
     bool firstFound = false;
     WalkRings(building->x >> kCellShift, building->y >> kCellShift, kCutterRings,
               [&](std::int32_t cx, std::int32_t cy, int /*ring*/) {
@@ -427,12 +421,11 @@ std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building
     const bool found = WalkRings(0, 0, kFisheryRings, [&](std::int32_t dx, std::int32_t dy, int /*ring*/) {
         const auto cx = static_cast<std::int16_t>(cellX + dx);
         const auto cy = static_cast<std::int16_t>(cellY + dy);
-        if (static_cast<std::uint16_t>(S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, CellFn)(g_aiLandEvaluation, nullptr, cx,
-                                                                                   cy)) != owner) {
+        if (ai::CellCentreOwner(g_aiLandEvaluation, cx,
+                                                                                   cy) != owner) {
             return false;
         }
-        using GridCellFn = const AiGridCell*(__fastcall*)(std::uint32_t, void*, std::int32_t, std::int32_t);
-        const AiGridCell* grid = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, GridCellFn)(g_aiLandEvaluation, nullptr, cx, cy);
+        const AiGridCell* grid = g_aiLandEvaluation->GridCell(cx, cy);
         if (grid->resources_around[kGridFish] == 0) {
             return false;
         }
@@ -450,7 +443,6 @@ std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building
     DestroySiteTree(tree);
     return found ? 1 : 0;
 }
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -476,7 +468,7 @@ constexpr std::uint32_t kTestPiles = 200;
 
 struct SavedFinderGlobals {
     CGameData* world = g_aiWorld;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     SiteTreeNode* fieldNil = g_aiFieldMapNil;
     std::uint32_t fieldRefs = g_aiFieldMapNilRefs;
@@ -610,7 +602,7 @@ void CompareFinders(test::Context& ctx, const FinderSet& ours, int cases) {
     land.width = kGridSide;
     land.height = kGridSide;
     g_aiWorld = world;
-    g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land);
+    g_aiLandEvaluation = &land;
     int found[6] = {};
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();

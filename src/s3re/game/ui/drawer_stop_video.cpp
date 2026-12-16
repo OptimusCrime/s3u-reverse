@@ -126,7 +126,7 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
     }
     reinterpret_cast<Slot1Fn>(drawer->vtable[kSlotRestore])(self, nullptr, 1);
     GameDebugLog(texts::kStopAviEnd2);
-    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(reinterpret_cast<game::menus::CDrawer*>(self), nullptr, kDefaultCursor);
+    reinterpret_cast<game::menus::CDrawer*>(self)->SetCursor(kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
 }
 

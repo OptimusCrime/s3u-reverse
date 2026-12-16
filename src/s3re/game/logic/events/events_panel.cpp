@@ -13,6 +13,8 @@
 // real click (hover_state 0) and sets its tooltip on the hover event.
 // At the end, a hover event that found a tooltip asks for a UI refresh.
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/globals.h"
@@ -80,7 +82,7 @@ void CenterCameraOnMinimapPoint(Run& run) {
     if (tileY > last) {
         tileY = last;
     }
-    Call<callee::kCenterCameraOnTile>(world, tileX, tileY);
+    world->CenterCameraOnTile(tileX, tileY);
     world->redraw = 0;
 }
 
@@ -99,7 +101,7 @@ void MinimapButtons(Run& run) {
         if (Press(run, Tooltip(0x90))) {
             run.world()->ui_selection_mode = kMenuPlayers;
             RefreshUi(run);
-            CallThread<callee::kClearSelection>(thread);
+            thread->ClearSelection();
         }
     }
     if (In(column, 10, 15) && In(row, 1, 5) && run.Acting()) {  // 0x5268e1: minimap colours
@@ -107,7 +109,7 @@ void MinimapButtons(Run& run) {
         if (++g_minimapMode == kMinimapModes) {
             g_minimapMode = 0;
         }
-        Call<callee::kBuildMinimap>(run.world());
+        run.world()->BuildMinimap();
         RefreshUi(run);
     }
     if (In(column, 7, 12) && In(row, 7, 11) && run.Acting()) {  // 0x52693a: settlers on the minimap
@@ -115,13 +117,13 @@ void MinimapButtons(Run& run) {
         if (++g_minimapShowSettlers == kMinimapModes) {
             g_minimapShowSettlers = 0;
         }
-        Call<callee::kBuildMinimap>(run.world());
+        run.world()->BuildMinimap();
         RefreshUi(run);
     }
     if (In(column, 4, 9) && In(row, 13, 18) && run.Acting()) {  // 0x526993: buildings on the minimap
         Feedback(run);
         g_minimapShowBuildings = 1 - g_minimapShowBuildings;
-        Call<callee::kBuildMinimap>(run.world());
+        run.world()->BuildMinimap();
         RefreshUi(run);
     }
 }
@@ -136,7 +138,7 @@ void TabsAndButtons(Run& run) {
         world->ui_selection_mode = kMenuBuild;
         world->ui_selection_param2 = 0;
         world->refresh_ui = 1;
-        CallThread<callee::kClearSelection>(thread);
+        thread->ClearSelection();
     }
     if (In(column, 15, 26) && In(row, 1, 8) && Press(run, Tooltip(0x4b))) {  // statistics
         run.world()->ui_selection_mode = kMenuStatistics;
@@ -151,7 +153,7 @@ void TabsAndButtons(Run& run) {
         world->ui_selection_mode = kMenuSaveLoad;
         world->ui_special_menu = 0;
         world->refresh_ui = 1;
-        CallThread<callee::kClearSelection>(thread);
+        thread->ClearSelection();
     }
     // 0x526c60..0x526e07: the four notification lists (a button acts only
     // when its list has an entry).
@@ -170,9 +172,9 @@ void TabsAndButtons(Run& run) {
         }
         Feedback(run);
         run.world()->ui_selection_mode = kMenuMessages;
-        Call<callee::kGoToNotification>(run.world(), list + 1);
+        run.world()->GoToNotification(list + 1);
         RefreshUi(run);
-        CallThread<callee::kClearSelection>(thread);
+        thread->ClearSelection();
     }
 }
 
@@ -197,7 +199,7 @@ void PanelClick(Run& run) {
     CGameData* world = run.world();
     if (world->ui_selection_mode == 11 && world->counters_disabled != 0 && In(run.column, 3, 37) &&
         In(run.row, 87, 91)) {
-        CallThread<callee::kFinishGame>(thread);
+        thread->FinishGame();
     }
 }
 
@@ -244,7 +246,7 @@ void LeftClick(Run& run) {
     const UiEventType type = run.type();
     if (type == UiEventType::LeftDown || type == UiEventType::LeftDouble) {
         thread->hover_state = kHoverNone;
-        CallThread<callee::kClearPendingUiRefresh>(thread);
+        thread->ClearPendingUiRefresh();
     }
     if (g_optionPlay == 0) {
         ClickByPosition(run);

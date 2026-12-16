@@ -31,6 +31,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -61,8 +63,6 @@ watcom::VectorBase* __fastcall CTeam_PlayerIds(const CTeam* self, void*, watcom:
 
 namespace {
 
-using EmptyFn = void(__fastcall*)(watcom::VectorBase* self, void* edx);
-
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (ours)
 constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (ours)
 constexpr std::uintptr_t kTeamAt = 0x00435680;              // GameSettings::TeamAt (ours)
@@ -71,7 +71,6 @@ constexpr std::uintptr_t kResize = 0x00437fe0;              // watcom::PtrVector
 constexpr std::uintptr_t kAssign = 0x00463ab0;              // DwordVector_Assign (ours)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int> (ours)
 constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // watcom::PtrVector::IndexCheck (ours)
-constexpr std::uintptr_t kEmpty = 0x0059f200;               // NoOp (a lone ret)
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::int32_t kNoPlayer = -1;
@@ -80,7 +79,7 @@ constexpr std::int32_t kNoPlayer = -1;
 // ~WCBareVectorBase<int> with WCVectorBase<int>'s vtable.
 void DestroyVector(watcom::VectorBase* vector) {
     vector->vtable = vtables::kWCVectorBase_int;
-    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(vector, nullptr);
+    watcom::IntVectorOf(vector)->Destroy();
 }
 
 }  // namespace
@@ -90,8 +89,8 @@ void DestroyVector(watcom::VectorBase* vector) {
 // remove a player, close a slot or chat.
 std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, void*, std::uint32_t row) {
     GameSettings* settings = &g_gameSettings;
-    watcom::VectorBase ids;
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
+    watcom::IntVector ids;
+    ids.Construct(kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     std::uint32_t first = 0;
     for (std::int32_t team = 0;
@@ -103,7 +102,7 @@ std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, voi
             S3RE_CALL(kPlayerIds, CTeam_PlayerIds)(reinterpret_cast<const CTeam*>(teamObject), nullptr, &teamIds);
         if (&ids != got) {
             reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
-            S3RE_CALL(kAssign, watcom::DwordVector_Assign)(&ids, nullptr, got);
+            ids.Assign(got);
         }
         DestroyVector(&teamIds);
         const std::uint32_t end = ids.length + first;
@@ -123,7 +122,7 @@ std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, voi
     // 0x49178c: the local destroyed inline.
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data != 0) {
-        S3RE_CALL_AS(kEmpty, NoOp, EmptyFn)(&ids, nullptr);
+        watcom::ErrorHook(&ids);
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
     }
     return kNoPlayer;

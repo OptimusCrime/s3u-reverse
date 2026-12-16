@@ -142,8 +142,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 framework::CSurface* __cdecl Dialog_Surface();
 std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_constructors.cpp
-s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(s3re::game::CVScrollBar* self, void*, const RECT* rect, std::uint32_t,
-                                                std::uint32_t mostDerived);
 // ui/ui_group_members.cpp
 // ui/ui_text_control_constructors.cpp
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
@@ -159,7 +157,6 @@ using msvc6::String;
 
 S3RE_CODE_CONSTANT std::uintptr_t kStaticControlConstruct = S3RE_CODE(0x0041c3c0, CStaticControl_Construct);  // CStaticControl::CStaticControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
-constexpr std::uintptr_t kScrollBarConstruct = 0x0041df70;     // CVScrollBar::CVScrollBar (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVScrollBar_SetRange);      // CVScrollBar::SetRange (ours)
 constexpr std::uintptr_t kEditConstruct = 0x00418820;          // CEditControl::CEditControl
@@ -199,7 +196,7 @@ void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall
 // The scroll bar of a text view or list box: at {right - 12, top, right, bottom}.
 void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
     const RECT bar{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom};
-    S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(reinterpret_cast<s3re::game::CVScrollBar*>(at), nullptr, reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
+    reinterpret_cast<s3re::game::CVScrollBar*>(at)->Construct(reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
 }
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).

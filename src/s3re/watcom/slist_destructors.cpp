@@ -33,6 +33,7 @@
 // (0x00462f70 and 0x005dfe30 were named as constructors; they are these
 // destructors.)
 
+#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -45,7 +46,7 @@
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; framework/framework_small.cpp).
-std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* edx);
+std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -77,7 +78,7 @@ using ThisFn = std::uint32_t(__fastcall*)(SListObject* self, void* edx);
 
 std::uint32_t DestroyIsvSList(SListObject* self, std::uint32_t isvVtable) {
     self->vtable = isvVtable;
-    return S3RE_CALL(kIsvListBaseDestroy, game::WCIsvListBase_Destroy)(self, nullptr);
+    return reinterpret_cast<IsvSList*>(self)->Destroy();
 }
 
 std::uint32_t DestroyValList(SListObject* self, std::uint32_t valueListVtable, std::uint32_t isvVtable) {

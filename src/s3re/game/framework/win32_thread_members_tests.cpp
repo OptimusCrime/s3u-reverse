@@ -36,7 +36,7 @@ std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx,
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void* edx);       // framework/win32_thread_destructors.cpp
 
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
-std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
+std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* edx, std::uint32_t all);
 using GameThreadCtorFn = decltype(&DirectX_CGameThread_Construct);
 using MessagedStartFn = decltype(&Win32_CMessagedThread_Start);
@@ -267,7 +267,8 @@ int CompareAll(test::Context& ctx, GameThreadCtorFn construct, MessagedStartFn s
                         std::memcpy(g_pool + b, &e, 4);
                         std::memcpy(g_pool + b + 4, &h, 4);
                     }
-                    return s(self, nullptr, reinterpret_cast<void*>(static_cast<std::uintptr_t>(argument)));
+                    return s(reinterpret_cast<framework::CMessagedThread*>(self), nullptr,
+                             reinterpret_cast<void*>(static_cast<std::uintptr_t>(argument)));
                 }
                 return d(self, nullptr, argument);
             });
@@ -385,7 +386,7 @@ void* __fastcall WrongGameThreadConstruct(void* self, void* edx) {
     static_cast<std::uint8_t*>(self)[0x29] = 1;
     return self;
 }
-std::uint32_t __fastcall WrongMessagedStart(void* self, void* edx, void* parent) {
+std::uint32_t __fastcall WrongMessagedStart(s3re::game::framework::CMessagedThread* self, void* edx, void* parent) {
     return Win32_CMessagedThread_Start(self, edx, static_cast<std::uint8_t*>(parent) + 4);
 }
 std::uint32_t __fastcall WrongDetach(void* self, void* edx, std::uint32_t all) {

@@ -28,6 +28,7 @@
 //   Then +0xa0 = cursor. EAX = the last call's (Hide's, the last
 //   CheckResult's or PostMessageA's).
 
+#include "game/graphics/gfx_lookup.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
@@ -53,13 +54,13 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos,
+void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, std::uint32_t out);
+s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out);
 
 namespace {
 
@@ -90,33 +91,24 @@ struct ImageList {             // an animation list of CGraphicsData
 };
 struct ImageHeader {
     std::uint8_t unk00[8];
-    std::uint32_t offset;      // +0x08 Point16 drawing offset (x low word, y high word)
-};
-struct ClipRect {
-    std::int32_t left, top, right, bottom;
+    gfx::Point16 offset;      // +0x08
 };
 #pragma pack(pop)
 static_assert(offsetof(ImageList, count) == 7);
 static_assert(offsetof(ImageList, offsets) == 8);
 static_assert(offsetof(ImageHeader, offset) == 8);
 
-using NegateFn = std::uint32_t*(__fastcall*)(const std::uint32_t* point, void* edx, std::uint32_t* out);
-using DrawSpriteFn = void(__fastcall*)(const std::uint32_t* image, void* edx, const ddraw::SurfaceDesc* desc,
-                                       const std::uint32_t* pos, const ClipRect* clip, std::uint32_t brightness,
-                                       std::uint32_t fraction);
 
 void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 // 0x49877c..0x4987c3, the try block: the image drawn at its negated offset.
-void DrawCursorImage(CDrawer* self, const std::uint32_t* image, const ddraw::SurfaceDesc* desc) {
-    const ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(static_cast<std::uintptr_t>(*image))->offset;
-    std::uint32_t negated = 0;
+void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
+    const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
+    gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image->image)->offset;
+    gfx::Point16 negated{};
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498819)
         [&] {
-            const std::uint32_t* position = S3RE_CALL_AS(kNegate, Point16_Negate, NegateFn)(&offset, nullptr, &negated);
-            S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(image, nullptr, desc, position, &clip, kFullBrightness,
-                                                        kWholeSprite);
+            image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
         },
         [&] { ddraw::UnlockChecked(self->mouse_surface, desc->surface); });
 }
@@ -127,16 +119,13 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     if (self->cursor == kNoCursor) {
         mouse->Show();
     }
-    std::uint32_t slot = 0;
-    const auto* const list = reinterpret_cast<const ImageList*>(static_cast<std::uintptr_t>(
-        *reinterpret_cast<std::uint32_t*>(
-            self->graphics->AnimationPointer(reinterpret_cast<std::uint32_t>(&slot), kCursorAnimation))));
+    const auto* const list = reinterpret_cast<const ImageList*>(gfx::Animation(self->graphics, kCursorAnimation).image);
     const std::uint32_t frameOffset =
         (cursor >= 0 && cursor < list->count) ? list->offsets[cursor] : list->offsets[0];
-    const std::uint32_t image = reinterpret_cast<std::uint32_t>(list) + frameOffset;  // a GfxDword
-    const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(static_cast<std::uintptr_t>(image))->offset;
-    const auto x = static_cast<std::int16_t>(offset & 0xffff);
-    const auto y = static_cast<std::int16_t>(offset >> 16);
+    gfx::GfxDword image{reinterpret_cast<std::uint32_t>(list) + frameOffset};
+    const gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image.image)->offset;
+    const auto x = static_cast<std::int16_t>(offset.x);
+    const auto y = static_cast<std::int16_t>(offset.y);
     mouse->SetHotspot(-x, -y);
     mouse->Clear();
     ddraw::SurfaceDesc desc;

@@ -67,7 +67,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGameData_ClearSightSlice(CGameData* world, void*, std::uint32_t first);  // map/map_marks.cpp
 
 namespace {
 
@@ -640,7 +639,6 @@ S3RE_TEST(CGameData_UpdateFogSlice_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-
 // CGameData::RebuildFogOfWar (0x00518e70): () thiscall, called twice by InitAfterMapLoad: runs the whole
 //   56-step fog cycle at once: ClearSightSlice(0..7), MarkRevealPointsSight(), MarkBuildingSight(0..15),
 //   MarkSettlerSight(0..15), UpdateFogSlice(0..15), each through its S3.EXE address. EAX not used.
@@ -649,7 +647,6 @@ namespace {
 
 namespace fog_callee {
 constexpr std::uintptr_t kClearSightSlice = 0x00518ec0;
-constexpr std::uintptr_t kMarkRevealPointsSight = 0x00518f20;
 constexpr std::uintptr_t kMarkBuildingSight = 0x00519fa0;
 constexpr std::uintptr_t kMarkSettlerSight = 0x0051a150;
 constexpr std::uintptr_t kUpdateFogSlice = 0x00519010;
@@ -668,17 +665,17 @@ void CallSlice(std::uintptr_t address, CGameData* world, std::uint32_t slice) {
 // loaded), instead of spread over 56 game steps.
 void __fastcall CGameData_RebuildFogOfWar(CGameData* world, void*) {
     for (std::uint32_t slice = 0; slice < kSightSlices; ++slice) {
-        S3RE_CALL(fog_callee::kClearSightSlice, CGameData_ClearSightSlice)(world, nullptr, slice);
+        world->ClearSightSlice(slice);
     }
-    S3RE_CALL(fog_callee::kMarkRevealPointsSight, CGameData_MarkRevealPointsSight)(world, nullptr);
+    world->MarkRevealPointsSight();
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
-        S3RE_CALL(fog_callee::kMarkBuildingSight, CGameData_MarkBuildingSight)(world, nullptr, first);
+        world->MarkBuildingSight(first);
     }
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
-        S3RE_CALL(fog_callee::kMarkSettlerSight, CGameData_MarkSettlerSight)(world, nullptr, first);
+        world->MarkSettlerSight(first);
     }
     for (std::uint32_t slice = 0; slice < kFogSteps; ++slice) {
-        S3RE_CALL(fog_callee::kUpdateFogSlice, CGameData_UpdateFogSlice)(world, nullptr, slice);
+        world->UpdateFogSlice(slice);
     }
 }
 
@@ -715,7 +712,7 @@ void __fastcall WrongRebuildFog(CGameData* world, void*) {
     for (std::uint32_t slice = 0; slice < kSightSlices; ++slice) {
         CallSlice(fog_callee::kClearSightSlice, world, slice);
     }
-    S3RE_CALL(fog_callee::kMarkRevealPointsSight, CGameData_MarkRevealPointsSight)(world, nullptr);
+    world->MarkRevealPointsSight();
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
         CallSlice(fog_callee::kMarkBuildingSight, world, first);
     }

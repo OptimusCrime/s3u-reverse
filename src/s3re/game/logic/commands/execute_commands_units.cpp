@@ -22,6 +22,7 @@
 // on land, lies in water terrain 5). The offset index runs on over the whole
 // group. A target tile in water (terrain class 0) makes walk_state 1.
 
+#include "game/world.h"
 #include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
@@ -330,7 +331,7 @@ void ReleaseWorkTile(Run& run, std::uint32_t number) {
 }
 
 void SetTarget(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
-    Call<kSetSettlerTarget>(run.world(), number, x, y);
+    run.world()->SetSettlerTarget(number, x, y);
 }
 
 // The common end of every order: walking, not holding position.

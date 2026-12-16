@@ -57,7 +57,7 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberByte189(void* self, void*);
+std::uint8_t __fastcall GetMemberByte189(void* self, void*);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // graphics/graphics_helpers.cpp
@@ -137,8 +137,7 @@ std::uint32_t Free(String* s) {
 }
 
 const char* Text(const MainMenuOption* menu, std::uint32_t id) {
-    return reinterpret_cast<const char*>(
-        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace));
+    return (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace);
 }
 
 }  // namespace
@@ -151,8 +150,8 @@ std::uint32_t __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/
     void* button = menu->optionButton;
     void* config = &g_config.get();
     reinterpret_cast<game::GameConfig*>(config)->SetByte189(
-        S3RE_CALL_AS(kIsChecked, CButton_IsChecked, IsCheckedFn)(button, nullptr));
-    const bool set = S3RE_CALL_AS(kGetByte189, GetMemberByte189, ByteFn)(config, nullptr) != 0;
+        reinterpret_cast<CButton*>(button)->IsChecked());
+    const bool set = reinterpret_cast<const GameConfig*>(config)->GetByte189() != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
@@ -243,7 +242,10 @@ void Compare(test::Context& ctx, OnOptionButtonFn ours, int cases) {
             auto log = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
                 return LogString(args);
             };
-            stubs.Install<0, kIsChecked>(byte);
+            // (a clean bool: the original passes the whole EAX on, SetByte189 stores the low byte)
+            stubs.Install<0, kIsChecked>([](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
+                return scene::Current().rng.Chance(1, 2) ? 1 : 0;
+            });
             stubs.Install<1, kSetByte189>();
             stubs.Install<0, kGetByte189>(byte);
             stubs.Install<2, kTextAddress>(text);
@@ -266,8 +268,8 @@ std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintpt
     void* button = menu->optionButton;
     void* config = &g_config.get();
     reinterpret_cast<game::GameConfig*>(config)->SetByte189(
-        S3RE_CALL_AS(kIsChecked, CButton_IsChecked, IsCheckedFn)(button, nullptr));
-    const bool set = S3RE_CALL_AS(kGetByte189, GetMemberByte189, ByteFn)(config, nullptr) != 0;
+        reinterpret_cast<CButton*>(button)->IsChecked());
+    const bool set = reinterpret_cast<const GameConfig*>(config)->GetByte189() != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);

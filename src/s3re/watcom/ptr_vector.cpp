@@ -54,7 +54,7 @@ void LengthChanged(PtrVector* self) {
 
 }  // namespace
 
-S3RE_HOOK(0x00429a00, PtrVector_Resize, ResizeFn, Original_PtrVector_Resize, PtrVector_Resize);
+S3RE_HOOK(0x00429a00, PtrVector_Resize, PtrVectorResizeFn, Original_PtrVector_Resize, PtrVector_Resize);
 
 // Purpose: Changes the number of entries a pointer vector has room for
 // (keeping the ones that fit); the screen groups use it to grow their child
@@ -63,7 +63,7 @@ std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void* /*edx*/, std::u
     return Reallocate(self, n) ? 1 : 0;
 }
 
-S3RE_HOOK(0x00437fe0, PtrVector_ResizeClampLength, ResizeFn, Original_PtrVector_ResizeClampLength,
+S3RE_HOOK(0x00437fe0, PtrVector_ResizeClampLength, PtrVectorResizeFn, Original_PtrVector_ResizeClampLength,
           PtrVector_ResizeClampLength);
 
 // Purpose: The same resize for another vector type, which also shortens the
@@ -78,7 +78,7 @@ std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void* /*ed
     return 1;
 }
 
-S3RE_HOOK(0x00428ee0, PtrVector_Index, IndexFn, Original_PtrVector_Index, PtrVector_Index);
+S3RE_HOOK(0x00428ee0, PtrVector_Index, PtrVectorIndexFn, Original_PtrVector_Index, PtrVector_Index);
 
 // Purpose: The bounds check of a vector access: an index outside the
 // vector is replaced by the nearest valid one, and an empty vector first gets

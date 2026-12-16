@@ -44,7 +44,7 @@ std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void
 std::uint32_t __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
 s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
-std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
+std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
 std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
 
 using SoundFileConstructFn = decltype(&DirectX_CSoundFile_Construct);
@@ -57,7 +57,7 @@ using DSExceptionConstructFn = decltype(&DirectX_CDirectSoundException_Construct
 using DSExceptionDescribeFn = decltype(&DirectX_CDirectSoundException_Describe);
 using ExceptionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppNotActiveConstructFn = decltype(&DirectX_CAppNotActiveException_Construct);
-using SndGetterFn = decltype(&CSoundData_IsEnabled);
+using SndGetterFn = decltype(&CSoundData_GetSetNumber);
 
 extern SoundFileConstructFn Original_DirectX_CSoundFile_Construct;
 extern SoundFileDestroyFn Original_DirectX_CSoundFile_Destroy;
@@ -98,7 +98,7 @@ Functions Originals() {
             Original_DirectX_CMemorySoundFile_GetFormat,   Original_DirectX_CMemorySoundFile_Read,
             Original_DirectX_CDirectSoundException_Construct, Original_DirectX_CDirectSoundException_Describe,
             test::AnyFunction(Original_DirectX_CDirectSoundException_Destroy), Original_DirectX_CAppNotActiveException_Destroy,
-            Original_DirectX_CAppNotActiveException_Construct, Original_CSoundData_IsEnabled,
+            Original_DirectX_CAppNotActiveException_Construct, test::AnyFunction(Original_CSoundData_IsEnabled),
             Original_CSoundData_GetSetNumber};
 }
 
@@ -108,7 +108,7 @@ Functions Ours() {
             &DirectX_CMemorySoundFile_GetFormat,   &DirectX_CMemorySoundFile_Read,
             test::AnyFunction(&DirectX_CDirectSoundException_Construct), test::AnyFunction(&DirectX_CDirectSoundException_Describe),
             test::AnyFunction(&DirectX_CDirectSoundException_Destroy), &DirectX_CAppNotActiveException_Destroy,
-            test::AnyFunction(&DirectX_CAppNotActiveException_Construct), &CSoundData_IsEnabled,
+            test::AnyFunction(&DirectX_CAppNotActiveException_Construct), test::AnyFunction(&CSoundData_IsEnabled),
             &CSoundData_GetSetNumber};
 }
 

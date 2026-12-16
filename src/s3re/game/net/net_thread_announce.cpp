@@ -55,6 +55,8 @@
 //   are deleted when their constructors throw (as ours).
 
 #include "watcom/ptr_vector.h"
+#include "watcom/skip_list.h"
+#include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -66,6 +68,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -76,7 +79,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -146,7 +148,6 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
 }
 
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
-    using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what.c_str(), texts::kNetCppFile.c_str(), line);
     __assume(0);
 }
@@ -230,9 +231,11 @@ void InsertAt(watcom::VectorBase* v, std::int32_t index, std::uint32_t value) {
 // inserted).
 watcom::VectorBase* StepList(net::NetThread* view, std::uint32_t step) {
     view->execute_key = step;
-    std::uint32_t node = Call(kSkipFind, Address(&view->execute_types), Address(&view->execute_key));
+    std::uint32_t node =
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view->execute_types.BaseFind(&view->execute_key)));
     if (node == 0) {
-        node = Call(kSkipInsert, Address(&view->execute_types), Address(&view->execute_key));
+        node = static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(view->execute_types.BaseInsert(&view->execute_key)));
     }
     return node != 0 ? reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(node - kSkipNodeToEntry))
                      : nullptr;
@@ -342,7 +345,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetAnnounceRecorded, ExecuteStepOf(packet));
         }
-        Call(kWriteEvent, self->event_file, Address(packet));
+        reinterpret_cast<net::CEventFile*>(self->event_file)->WriteEvent(Address(packet));
     }
 
     list = StepList(view, ExecuteStepOf(packet));
@@ -429,9 +432,7 @@ void ThrowNow() {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
-        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
 }
 
 void MaybeThrow() {

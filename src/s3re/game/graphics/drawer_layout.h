@@ -75,13 +75,8 @@ struct CDrawer {
     std::uint8_t unk010[0x7c - 0x10];
     std::uint8_t has_surfaces;                        // +0x07c surfaces exist (SetDisplayMode releases and recreates them)
     std::uint8_t unk07d[0x80 - 0x7d];
-    std::uint8_t surface_descriptor;                  // +0x080 the start of the descriptor of the draw surface the
-                                                      //        GfxDword draw methods get (pitch +0x90, pixels +0xa4)
-    std::uint8_t unk081[0x90 - 0x81];
-    std::int32_t pitch;                               // +0x090 bytes per row of the surfaces below
-    std::uint8_t unk094[0xa4 - 0x94];
-    std::uint16_t* pixels_a4;                         // +0x0a4 a locked 16-bit surface (statistics bars)
-    std::uint8_t unk0a8[0xec - 0xa8];
+    ddraw::SurfaceDesc surface_descriptor;            // +0x080 of the locked draw surface; the GfxDword draw methods
+                                                      //        get it, the rest uses its pitch and surface (pixels)
     std::uint16_t* pixels_ec;                         // +0x0ec another one (debug text glyphs)
     std::int32_t unk0f0;                              // +0x0f0 set to -1 by ApplyScreenLayout 0x4c6d40; the cursor
                                                       //        last set by the frame drawer 0x4b26c0
@@ -152,7 +147,7 @@ struct CDrawer {
     void ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     void* Construct(void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
     std::uint32_t CreateSurfaces(std::uint32_t flag);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t DoFlip();
     std::uint32_t DrawFrame(s3re::game::DrawDataView* data, std::uint32_t fullRedraw);
     std::uint32_t DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits);
@@ -205,8 +200,8 @@ static_assert(offsetof(CDrawer, label_text) == 0x208);
 static_assert(offsetof(CDrawer, surface_descriptor) == 0x80);
 static_assert(offsetof(CDrawer, panel_redraw) == 0xf8);
 static_assert(offsetof(CDrawer, panel_buttons_redraw) == 0xfc);
-static_assert(offsetof(CDrawer, pitch) == 0x90);
-static_assert(offsetof(CDrawer, pixels_a4) == 0xa4);
+static_assert(offsetof(CDrawer, surface_descriptor.pitch) == 0x90);
+static_assert(offsetof(CDrawer, surface_descriptor.surface) == 0xa4);
 static_assert(offsetof(CDrawer, pixels_ec) == 0xec);
 static_assert(offsetof(CDrawer, shadows) == 0x20c);
 static_assert(offsetof(CDrawer, shadows.tails) == 0x13a8c);

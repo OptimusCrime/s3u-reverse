@@ -45,7 +45,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 void __cdecl NoOp_ret4();  // ai/ai_constant_slots.cpp
 
 namespace {
@@ -130,7 +130,7 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(void* /*self*/, v
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, void* /*edx*/, BlackBoardNote* note) {
     note->handler = self->kind;
     using ActivateFn = std::uint32_t(__fastcall*)(ComputerPlayer* player, void* edx, BlackBoardNote* note);
-    const std::uint32_t result = S3RE_CALL_AS(kActivateNoteOf, CComputerPlayer_ActivateNoteOf, ActivateFn)(g_aiPlayer, nullptr, note);
+    const std::uint32_t result = S3RE_CALL(kActivateNoteOf, CComputerPlayer_ActivateNoteOf)(g_aiPlayer, nullptr, note);
     return result & 0xffff0000u;  // AX = 0
 }
 

@@ -100,8 +100,6 @@ constexpr std::uint32_t kTrackMask = 0xFF;            // MCI_MAKE_TMSF(track, 0,
 constexpr std::uint32_t kLineOpen = 83;               // the checks' lines in cdaudio.cpp
 constexpr std::uint32_t kLineClose = 155;
 constexpr std::uintptr_t kThrowMCIError = 0x006114f0;
-constexpr std::uintptr_t kGetTrackCount = 0x00615fc0;
-constexpr std::uintptr_t kClose = 0x00615e20;
 
 using ThrowMCIErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                           std::uint32_t error);
@@ -110,7 +108,7 @@ using CDCountFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 // The MCI checks: an error (its low word) is thrown as CMCIException.
 void CheckMci(std::uint32_t error, std::uint32_t line) {
     if ((error & kMciErrorMask) != 0) {
-        S3RE_CALL_AS(kThrowMCIError, Win32_ThrowMCIError, ThrowMCIErrorFn)(texts::kErrorCheck.c_str(),
+        S3RE_CALL(kThrowMCIError, Win32_ThrowMCIError)(texts::kErrorCheck.c_str(),
                                                                            texts::kCDAudioFile.c_str(), line, error);
     }
 }
@@ -275,7 +273,7 @@ std::uint32_t __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* 
     if (from != kNoTrack) {
         flags |= kMciFrom;
     }
-    if (to != kNoTrack && to < S3RE_CALL_AS(kGetTrackCount, Win32_CCDAudio_GetTrackCount, CDCountFn)(self, nullptr)) {
+    if (to != kNoTrack && to < self->GetTrackCount()) {
         flags |= kMciTo;
     }
     const std::uint32_t error = SendCommand(cd->device, kMciPlay, flags, parameters);
@@ -294,7 +292,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio*
     if (cd->device == 0) {
         return 0;
     }
-    return S3RE_CALL_AS(kClose, Win32_CCDAudio_Close, CDCountFn)(self, nullptr);
+    return static_cast<framework::CCDAudio*>(self)->Close();
 }
 
 #if S3RE_WITH_TESTS

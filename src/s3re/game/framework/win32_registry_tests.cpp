@@ -49,33 +49,26 @@ using Member10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32
                                               std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
                                               std::uint32_t a10);
 
-std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                   std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey*, void*, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey*, void*, std::uint32_t, const char*, const char*, std::uint32_t, std::uint32_t, const void*, std::uint32_t*);
+std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey*, void*, const char*);
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey*, void*, std::uint32_t, const char*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey*, void*);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                      std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                      std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey*, void*, std::uint32_t, char*, std::uint32_t,
-                                                    std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(framework::CRegistryKey*, void*, std::uint32_t, char*, std::uint32_t,
-                                                      std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey*, void*, const char*, std::uint32_t, std::uint32_t,
-                                                       std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey*, void*, const char*, std::uint32_t, std::uint32_t,
-                                                     std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(framework::CRegistryKey*, void*, char*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, void*);
+std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey*, void*, std::uint32_t, char*, std::uint32_t*, char*, std::uint32_t*, void*);
+std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(framework::CRegistryKey*, void*, std::uint32_t, char*, std::uint32_t*, std::uint32_t*, void*, std::uint32_t*);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey*, void*, const char*, std::uint32_t*, void*, std::uint32_t*);
+std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey*, void*, const char*, std::uint32_t, const void*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey*, void*, const char*);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey*, void*, const s3re::msvc6::String*);
 std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey*, void*, const s3re::msvc6::String*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey*, void*);
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey*, void*, std::uint32_t);
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey*, void*, std::uint32_t);
+s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey*, void*, const framework::CRegistryKey*);
+s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey*, void*, const framework::CRegistryKey*);
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*, void*, s3re::msvc6::String*, const s3re::msvc6::String*);
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey*, void*, const s3re::msvc6::String*, msvc6::String, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey*, void*, framework::CRegistryKey*, std::uint32_t);
 s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey*, void*, s3re::game::framework::CRegistryValueInfo*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo*, void*);
 using SetStringFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, msvc6::String, std::uint32_t);
@@ -651,8 +644,8 @@ std::uint32_t __fastcall WrongValueExists(framework::CRegistryKey* self, void* e
 }
 
 // Wrong: EnumKey returns the flag in all of EAX.
-std::uint32_t __fastcall WrongEnumKey(framework::CRegistryKey* self, void* edx, std::uint32_t a, char* b, std::uint32_t c,
-                                      std::uint32_t d, std::uint32_t e, std::uint32_t f) {
+std::uint32_t __fastcall WrongEnumKey(framework::CRegistryKey* self, void* edx, std::uint32_t a, char* b, std::uint32_t* c,
+                                      char* d, std::uint32_t* e, void* f) {
     return Win32_CRegistryKey_EnumKey(self, edx, a, b, c, d, e, f) & 0xFF;
 }
 

@@ -111,8 +111,6 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
-constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
-constexpr std::uintptr_t kConcatString = 0x004077f0;    // operator+(const string&, const string&) (fastcall)
 constexpr std::uintptr_t kSortedConstruct = 0x004993f0;  // WCValSortedVector<String> base (capacity, grow)
 constexpr std::uintptr_t kSortedDestroy = 0x0044c980;    // ~WCValSortedVector<String>
 constexpr std::uintptr_t kLongConstruct = 0x00499580;    // WCOrderedVectorBase<long> (capacity, grow)
@@ -122,7 +120,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_Find
 constexpr std::uintptr_t kFindClose = 0x00621273;        // _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // strftime
-
 
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
@@ -160,12 +157,11 @@ struct Locals {
 };
 
 String* Concat(String* result, const String* left, const char* right) {
-    return S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(result, left, right);
+    return msvc6::Join(result, left, right);
 }
 String* Concat(String* result, const String* left, const String* right) {
-    return S3RE_CALL(kConcatString, msvc6::String_ConcatString)(result, left, right);
+    return msvc6::Join(result, left, right);
 }
-
 
 void Destroy(String* s) { s->Destroy(); }
 void TidyFree(String* s) { s->TidyFree(); }
@@ -282,7 +278,7 @@ void FindFiles(Locals& l) {
     do {
         AddFound(l, l.find.name);
     } while (CallCdecl(kFindNext, handle, &l.find) == 0);
-    CallCdecl(S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose), handle);
+    S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose)(handle);
 }
 
 // EH states 25..26.
@@ -410,33 +406,33 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, vo
         const std::uint8_t allocator = 0;
         l.pattern.Default(&allocator);
         constructed = 1;
-        CallThis(S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_4993f0), &l.found, kVectorCapacity, kVectorGrow);
+        S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_4993f0)(&l.found, nullptr, kVectorCapacity, kVectorGrow);
         l.found.vtable = vtables::kWCValSortedVector_String;
         constructed = 2;
         l.mapFile.Construct(0u);
         constructed = 3;
-        CallThis(S3RE_CALL(kLongConstruct, watcom::VectorConstructor_499580), &l.times, kVectorCapacity, kVectorGrow);
+        S3RE_CALL(kLongConstruct, watcom::VectorConstructor_499580)(&l.times, nullptr, kVectorCapacity, kVectorGrow);
         l.times.vtable = vtables::kWCValOrderedVector_long;
         constructed = 4;
         Body(self, l);
         constructed = 3;
-        CallThis(S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0), &l.times);
+        S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0)(&l.times, nullptr);
         constructed = 2;
         l.mapFile.Destruct();
         constructed = 1;
-        CallThis(S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980), &l.found);
+        S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);
         constructed = 0;
         result = CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &l.pattern);
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
-                CallThis(S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0), &l.times);
+                S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0)(&l.times, nullptr);
             }
             if (constructed >= 3) {
                 l.mapFile.Destruct();
             }
             if (constructed >= 2) {
-                CallThis(S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980), &l.found);
+                S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);
             }
             if (constructed >= 1) {
                 l.pattern.Destroy();

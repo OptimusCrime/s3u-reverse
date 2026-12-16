@@ -24,6 +24,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -38,7 +39,6 @@ namespace s3re::msvc6 {
 void* __fastcall Exception_FromText(void* self, void* edx, const char* const* what);
 void* __fastcall Exception_Copy(void* self, void* edx, const void* x);
 void __fastcall Exception_Destroy(void* self, void* edx);
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 
 namespace {
 
@@ -82,10 +82,9 @@ void ExceptionFromText(void* self, const char* const* what) {
     S3RE_CALL(0x006215c3, Exception_FromText)(self, nullptr, what);
 }
 
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 [[noreturn]] void ThrowByValue(void* object, std::uintptr_t throwInfo) {
-    S3RE_CALL(kCxxThrowException, Crt_CxxThrowException)(object, reinterpret_cast<const void*>(throwInfo));
+    msvc6::ThrowObject(object, throwInfo);
     __assume(false);  // _CxxThrowException never returns
 }
 

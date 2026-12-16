@@ -34,6 +34,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,7 +60,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kCorrectExecuteTo = 0x0046d820;    // CNetThread::CorrectExecuteTo(message)
@@ -97,22 +97,20 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
     auto* const header = reinterpret_cast<std::uint8_t*>(message);
     header[0] = kMessageCorrectExecuteTo;
     header[2] = kMessageBytes;
-    VectorBase ids;
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
+    watcom::IntVector ids;
+    ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
-    VectorBase fetched;  // filled by the callee
+    watcom::IntVector fetched;  // filled by the callee
     const std::uint32_t from =
         Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }
-        S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
-            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
-            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
+        ids.Assign(from);
     }
     fetched.vtable = vtables::kWCVectorBase_int;
-    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
+    fetched.Destroy();
     std::uint32_t step = 0;
     for (std::uint32_t i = 0; i < ids.length && allReported; ++i) {
         const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i);
@@ -133,7 +131,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
         self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }
     ids.vtable = vtables::kWCVectorBase_int;
-    return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
+    return ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS

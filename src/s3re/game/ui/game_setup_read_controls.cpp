@@ -44,6 +44,9 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/value_vectors.h"
+#include "msvc6/game_heap.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -85,7 +88,6 @@ using watcom::PtrVector;
 S3RE_CODE_CONSTANT std::uintptr_t kGetSelectionThunk = S3RE_CODE(0x00422110, AdjustorThunk_422110);  // adjustor thunk to CListBox::GetSelection
 constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kInsertAt = 0x00428d10;           // watcom::PtrVector::insertAt
 constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
 
 // The controls (elements of the dialog; only passed on as `this`).
@@ -103,7 +105,7 @@ std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint
 // The inlined clear of B (0x488c1d).
 void ClearInline(PtrVector* v) {
     const std::int32_t keep = v->filled < 0 ? v->filled : 0;
-    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), v->data);
+    msvc6::GameOperatorDelete(v->data);
     v->filled = keep;
     v->data = nullptr;
     v->capacity = 0;
@@ -114,11 +116,11 @@ void ClearInline(PtrVector* v) {
 void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) {
     std::int32_t at = static_cast<std::int32_t>(v->length);
     if (at < 0) {
-        CallThis(S3RE_CALL(kVectorError, NoOp), v);
+        watcom::ErrorHook(v);
         at = 0;
     }
     if (v->length == v->capacity) {
-        CallThis(S3RE_CALL(kVectorError, NoOp), v);
+        watcom::ErrorHook(v);
         if (step == 0) {
             return;
         }
@@ -218,7 +220,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, v
     ClearInline(&dialog->computers_per_team);
     for (std::int32_t team = 0; team < dialog->shown_team_count; ++team) {
         std::uint32_t valueA = CellValue(self, team, kColumnA);
-        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->humans_per_team, dialog->humans_per_team.length, &valueA);
+        watcom::IntVectorOf(&dialog->humans_per_team)->InsertAt(dialog->humans_per_team.length, &valueA);
         AppendInline(&dialog->computers_per_team, dialog->computers_grow, CellValue(self, team, kColumnB));
     }
 
@@ -251,7 +253,6 @@ constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::
 S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
 
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
-
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

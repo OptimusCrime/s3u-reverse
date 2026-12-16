@@ -74,6 +74,8 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "watcom/error_hook.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -83,7 +85,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -139,7 +140,6 @@ constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAs
 constexpr std::uintptr_t kNoOpRet8 = 0x0045c380;                // NoOp_ret8
 constexpr std::uintptr_t kCorrectExecuteTo = 0x0046d820;        // CNetThread::CorrectExecuteTo
 constexpr std::uintptr_t kNet46c8d0 = 0x0046c8d0;
-constexpr std::uintptr_t kErrorHook = 0x0059f200;               // the Watcom containers' (empty) error hook
 
 constexpr std::uint32_t kWaitKindNet = 1;            // App::WaitTime's kind for this wait
 constexpr std::uint32_t kPacketBufferBytes = 0x9c40;  // 40,000
@@ -218,7 +218,7 @@ void WaitForWork(NetThread* thread) {
     if (thread->to_net_queue->count == 0 &&
         static_cast<std::uint8_t>(
             S3RE_CALL(kLocalPlayerHasMessages, DirectX_CLocalPlayer_HasMessages)(thread->local_player, nullptr)) != 1) {
-        const std::uint32_t timeout = S3RE_CALL_AS(kWaitTime, App_WaitTime, Member0)(kWaitKindNet, nullptr);
+        const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet);
         reinterpret_cast<Member2>(kBagWaitFor)(Address(&thread->waits), nullptr, timeout, 0);
     }
 }
@@ -454,7 +454,7 @@ std::uint32_t __fastcall CNetThread_FillPingInfo(net::NetThread* self, void*, st
     if (unused.data == nullptr) {
         return 0;
     }
-    S3RE_CALL_AS(kErrorHook, NoOp, Member0)(Address(&unused), nullptr);
+    watcom::ErrorHook(Address(&unused));
     return msvc6::GameOperatorDelete(unused.data);
 }
 
@@ -588,14 +588,14 @@ std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
         if ((flags & 0x30) == 0x30) {
             void* object = Buffer() + kThrown;
             using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCTimeoutPointer);
+            msvc6::ThrowObject(&object, throw_info::kCTimeoutPointer);
         }
         return 0;
     case kBagWaitFor:
         if ((flags & 2) != 0) {
             void* object = Buffer() + kThrown;
             using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCTimeoutPointer);
+            msvc6::ThrowObject(&object, throw_info::kCTimeoutPointer);
         }
         return 0;
     case kit::kVirtualId + 4 * kSlotHasPackets: {

@@ -30,6 +30,19 @@ struct CDirectInputDevice {
     CWaitable waitable;    // +0x04 (its CWin32Handle at +0x08)
     void* directInput;     // +0x18 IDirectInput (only during Create)
     void* device;          // +0x1c IDirectInputDevice
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct();
+    std::uint32_t Create(const void* guid);
+    std::int32_t DIAcquire();
+    std::int32_t DIGetDeviceData(std::uint32_t size, void* data, std::uint32_t* count, std::uint32_t flags);
+    std::int32_t DISetCooperativeLevel(std::uint32_t window, std::uint32_t flags);
+    std::int32_t DISetEventNotification(std::uint32_t event);
+    std::int32_t DISetProperty(std::uint32_t property, std::uint32_t header);
+    std::int32_t DIUnacquire();
+    void Destroy();
+    std::uint32_t Release();
+    // </generated methods>
 };
 static_assert(offsetof(CDirectInputDevice, waitable) == 0x04);
 static_assert(offsetof(CDirectInputDevice, directInput) == 0x18);
@@ -40,9 +53,20 @@ static_assert(sizeof(CDirectInputDevice) == 0x20);
 struct CDIMouse {
     CDirectInputDevice base;  // +0x00
     std::uint8_t* event;      // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct();
+    void Destroy();
+    std::uint32_t HasBufferedData();
+    std::uint32_t Initialize();
+    std::uint32_t ReadBufferedData(void* data, std::uint32_t count, std::uint32_t flags);
+    // </generated methods>
 };
 static_assert(offsetof(CDIMouse, event) == 0x20);
 
 #pragma pack(pop)
 
 }  // namespace s3re::game::framework
+
+#include "game/framework/direct_input_device_methods.h"
+#include "game/framework/direct_input_mouse_methods.h"

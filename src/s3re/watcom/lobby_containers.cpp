@@ -44,6 +44,7 @@
 //     element for which the vtable's slot 2 (equivalent(element, value))
 //     is non-zero: *index = its index, EAX = 1; none: EAX = 0.
 
+#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
@@ -51,6 +52,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <cstdint>
 #include <cstring>
@@ -106,7 +108,7 @@ std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* ed
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
 void NoOp();  // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
 
@@ -126,7 +128,6 @@ constexpr std::uint32_t kSlotFindWithIndex = 3;
 constexpr std::uint32_t kFindFirst = 0;  // base_find_with_index's modes (as the callers pass them)
 constexpr std::uint32_t kFindIndex = 1;
 
-using This0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value, std::uint32_t mode,
                                           std::int32_t* index);
 
@@ -287,10 +288,10 @@ S3RE_HOOK(0x005dfef0, StatusList_Append, Watcom1Fn, Original_StatusList_Append, 
 std::uint32_t __fastcall StatusList_Append(void* self, void* /*edx*/, std::uint32_t value) {
     const std::uint32_t link = S3RE_CALL(kStatusListNewLink, StatusList_NewLink)(self, nullptr, value);
     if (link == 0) {
-        S3RE_CALL_AS(kErrorHook, game::NoOp, This0Fn)(self, nullptr);
+        watcom::ErrorHook(self);
         return 0;
     }
-    S3RE_CALL(kIsvListInsert, game::WCIsvList_Insert)(self, nullptr, link);
+    static_cast<IsvSList*>(self)->Insert(link);
     At(self, kListLast) = link;
     return 1;
 }
@@ -591,7 +592,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases) {
 
 // Wrong: the resize clamps with a signed compare.
 std::uint32_t __fastcall WrongResize(VectorBase* vector, void* /*edx*/, std::uint32_t n) {
-    const std::uint32_t result = S3RE_CALL_AS(0x005e1460, LobbyPairVector_BareResize, Watcom1Fn)(vector, nullptr, n);
+    const std::uint32_t result = S3RE_CALL(0x005e1460, LobbyPairVector_BareResize)(vector, nullptr, n);
     if (result != 0 && static_cast<std::int32_t>(vector->length) > static_cast<std::int32_t>(n)) {
         vector->length = n;
     }

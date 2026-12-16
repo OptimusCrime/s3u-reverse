@@ -64,9 +64,6 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kConcatLeft = 0x00408e50;     // string_concat_cstr_left (fastcall: self, text; string)
-constexpr std::uintptr_t kConcatRight = 0x00401c70;    // string_concat_cstr (fastcall: self, string; text)
-
 constexpr std::uint32_t kNoLine = 0xffffffffu;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
@@ -88,10 +85,10 @@ void Destroy(String* s) { s->Destroy(); }
 // "/whisper " + name + ":" into the chat edit control (0x4447f4..0x44494e).
 void PutWhisper(CLobbyDialog* self, String* name) {
     String left;
-    S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft)(&left, texts::kChatWhisper.c_str(), name);
+    msvc6::Join(&left, texts::kChatWhisper.c_str(), name);
     __try {
         String line;
-        S3RE_CALL(kConcatRight, msvc6::String_ConcatChars)(&line, &left, texts::kColon.c_str());
+        msvc6::Join(&line, &left, texts::kColon.c_str());
         __try {
             self->chat_edit.SetText(&line);
         } __finally {

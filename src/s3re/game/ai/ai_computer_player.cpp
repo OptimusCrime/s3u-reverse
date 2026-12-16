@@ -83,6 +83,7 @@
 //     next_sibling, ids into g_aiPlayer->notes) for one whose type equals
 //     the low word; EAX = it, or 0.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -127,9 +128,9 @@ std::uint32_t __fastcall CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self,
 std::uint32_t __fastcall CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CComputerPlayer_ActivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note);
+std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
 std::uint32_t __fastcall CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note);
+std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
 void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
@@ -137,7 +138,7 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBo
 std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
+s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
 // Package A3: the note tree, the agents, destruction.
 std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note, std::uint32_t parent,
                                                  const s3re::game::ai::BlackBoardAgent* requester);
@@ -163,7 +164,7 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::Black
 
 // ai_evaland.cpp, win32_classes.cpp
 std::uint32_t __cdecl AI_CEvaLand_Release();
-void __fastcall Win32_CObject_Destroy(void* self, void* edx);
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
@@ -194,8 +195,8 @@ std::uint32_t RemoveFromList(std::uint32_t id, std::uint16_t* list, std::size_t 
 
 // The id of an note as 0x5515c0 / 0x551610 push it: `mov dx, [note+8]`
 // keeps the caller's EDX in the upper half.
-std::uint32_t NoteIdWithCallerEdx(std::uint32_t note, void* edx) {
-    const std::uint16_t id = reinterpret_cast<const BlackBoardNote*>(note)->id;
+std::uint32_t NoteIdWithCallerEdx(const BlackBoardNote* note, void* edx) {
+    const std::uint16_t id = note->id;
     return (reinterpret_cast<std::uint32_t>(edx) & 0xffff0000u) | id;
 }
 
@@ -287,7 +288,7 @@ S3RE_HOOK(0x005515c0, CComputerPlayer_ActivateNoteOf, decltype(&CComputerPlayer_
           CComputerPlayer_ActivateNoteOf);
 
 // Purpose: ActivateNote for an note given by pointer.
-std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note) {
+std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
     return CComputerPlayer_ActivateNote(self, nullptr, NoteIdWithCallerEdx(note, edx));
 }
 
@@ -309,7 +310,7 @@ S3RE_HOOK(0x00551610, CComputerPlayer_DeactivateNoteOf, decltype(&CComputerPlaye
           CComputerPlayer_DeactivateNoteOf);
 
 // Purpose: DeactivateNote for an note given by pointer.
-std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note) {
+std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
     return CComputerPlayer_DeactivateNote(self, nullptr, NoteIdWithCallerEdx(note, edx));
 }
 
@@ -410,7 +411,7 @@ S3RE_HOOK(0x005824d0, BLACK_BOARD_NOTE_FindChildOfType, decltype(&BLACK_BOARD_NO
 
 // Purpose: Finds a child note of a given type (e.g. whether a house
 // request already has a building order; callers 0x5656e0, 0x5789b0).
-std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
+s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
     std::uint16_t child = self->first_child;
     if (child == kNoNote) {
         return 0;
@@ -419,7 +420,7 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackB
     do {
         BlackBoardNote* candidate = player->notes[child];
         if (candidate->type == static_cast<std::uint16_t>(type)) {
-            return reinterpret_cast<std::uint32_t>(candidate);
+            return candidate;
         }
         child = candidate->next_sibling;
     } while (child != kNoNote);
@@ -769,7 +770,7 @@ void __fastcall CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/)
     player->world = nullptr;
     player->message_queue = 0;
     CComputerPlayer_Shutdown(self, nullptr);
-    Win32_CObject_Destroy(self, nullptr);
+    Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
 }
 
 S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, decltype(&CComputerPlayer_DeletingDestroy), Original_CComputerPlayer_DeletingDestroy,
@@ -800,7 +801,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
     // The original's upper half of this dword is the caller's EAX; 0x59dbb0
     // compares only the low word.
     const std::uint32_t area = player->area & 0xffff;
-    const auto sites = S3RE_CALL_AS(kCountSitesInArea, AI_CountSitesInArea, CountSitesFn)(&playerNumber, &area);
+    const auto sites = S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerNumber, ai::LowWord(&area));
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }
@@ -1790,7 +1791,7 @@ void __fastcall WrongStartBestBuilding(ai::ComputerPlayer* self, void* /*edx*/) 
     const ComputerPlayer* player = AsPlayer(self);
     const auto playerNumber = static_cast<std::uint8_t>(player->player);
     const std::uint32_t area = player->area & 0xffff;
-    if (static_cast<std::uint16_t>(S3RE_CALL_AS(kCountSitesInArea, AI_CountSitesInArea, CountSitesFn)(&playerNumber, &area)) >=
+    if (static_cast<std::uint16_t>(S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerNumber, ai::LowWord(&area))) >=
         kMaxConstructionSites) {
         return;
     }

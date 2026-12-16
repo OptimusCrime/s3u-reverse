@@ -95,6 +95,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -110,7 +111,6 @@ namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text,
                                     std::uint32_t count);                   // ../msvc6/host_crt_locale.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -190,9 +190,6 @@ constexpr std::uint32_t kLineGetCursorPos = 974;
 constexpr std::uint32_t kLineClipCursor = 980;
 constexpr std::uint32_t kLineUnclipCursor = 994;
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
-using DebugLogFn = void(__cdecl*)(const char* format, ...);
 
 template <typename Target, typename... Args>
 std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
@@ -229,7 +226,7 @@ void PushScreenPoint(const CSiedlerMainWindowFields* self, std::uint8_t type, st
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
         const std::uint32_t error = g_importGetLastError.get()();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
         });
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
@@ -267,7 +264,7 @@ void ThrowVerify(const GameText& expression, std::uint32_t line, const String* l
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             expression.c_str(), texts::kMainWindowFile.c_str(), line, error, location);
     });
 }
@@ -332,14 +329,14 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDestroy(Self* self, void*, std::ui
 // game threads know.
 std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(Self* self, void*, std::uint32_t hwnd,
                                                           std::uint32_t active, std::uint32_t threadId) {
-    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kActivateAppLog.c_str(), active);
+    GameDebugLog(texts::kActivateAppLog, active);
     self->modifiers = 0;
     if (self->active != 0 && self->unk30 != 0) {
         InputMessage message{};
         message.type = input::kRightUp;
         PushAtMessagePos(self, message);
         if (self->mouse_mode == kMouseModeClip) {
-            CallThis(S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip), AddressOf(self));
+            S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
         }
     }
     if (self->mouse != 0) {
@@ -368,7 +365,6 @@ void __fastcall CSiedlerMainWindow_OnChar(Self* self, void*, std::uint32_t, std:
     if (self->active == 0) {
         return;
     }
-    using MbLenFn = int(__cdecl*)(const char* text, std::uint32_t count);
     using MbToWcFn = int(__cdecl*)(std::uint16_t* wide, const char* text, std::uint32_t count);
     auto* const pending = reinterpret_cast<char*>(&self->char_bytes[1]);
     InputMessage message{};
@@ -376,7 +372,7 @@ void __fastcall CSiedlerMainWindow_OnChar(Self* self, void*, std::uint32_t, std:
     std::uint16_t wide = 0;
     if (self->char_bytes[0] == 0) {
         const char byte = static_cast<char>(ch);
-        if (g_mbCurMax.get() != 1 && S3RE_CALL_AS(kMbLen, msvc6::HostCrt_Mblen, MbLenFn)(&byte, 1) != 1) {
+        if (g_mbCurMax.get() != 1 && S3RE_CALL(kMbLen, msvc6::HostCrt_Mblen)(&byte, 1) != 1) {
             self->char_bytes[0] = 1;
             self->char_bytes[1] = static_cast<std::uint8_t>(ch);
             return;
@@ -435,7 +431,7 @@ void __fastcall CSiedlerMainWindow_OnRButtonDown(Self* self, void*, std::uint32_
     PushScreenPoint(self, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), hwnd, x, y,
                     kLineRButtonDown);
     if (self->mouse_mode == kMouseModeClip) {
-        CallThis(S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint), AddressOf(self));
+        S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint)(self, nullptr);
     }
 }
 
@@ -448,7 +444,7 @@ void __fastcall CSiedlerMainWindow_OnRButtonUp(Self* self, void*, std::uint32_t 
     }
     PushScreenPoint(self, input::kRightUp, hwnd, x, y, kLineRButtonUp);
     if (self->mouse_mode == kMouseModeClip) {
-        CallThis(S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip), AddressOf(self));
+        S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
     }
 }
 
@@ -668,14 +664,10 @@ std::uintptr_t g_inputVtable[30] = {};
 // main_window.cpp's test): constructor 0x5be180, then _CxxThrowException.
 void ThrowDirectDrawException() {
     void* block = msvc6::GameOperatorNew(0x20);
-    using ConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
-                                           std::uint32_t flag);
-    void* exception = S3RE_CALL_AS(0x005be180, DirectX_CDirectDrawException_Construct, ConstructFn)(
+    void* exception = S3RE_CALL(0x005be180, DirectX_CDirectDrawException_Construct)(
         block, nullptr, static_cast<std::int32_t>(0x80004005), texts::kActivateAppLog.c_str(), 1);
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
     [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
-        &exception, reinterpret_cast<const void*>(throw_info::kDirectDrawException));
+    msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
 }
 
 struct InputOutcome {

@@ -105,6 +105,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -134,7 +135,7 @@ void __cdecl Hooked_DebugLog(const char*, ...);
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
-void* __fastcall CStaticControl_Construct(void* self, void*, const RECT* rect);
+void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 
@@ -221,11 +222,10 @@ std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, st
     }
     // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
     // pushes TextAddress's two arguments before calling it.
-    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(
-        reinterpret_cast<std::uintptr_t>(self->Element()), nullptr));
-    const std::uint32_t text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
+    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    const char* const text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
     return reinterpret_cast<std::uint32_t>(
-        tooltipText->AssignTextOrEmpty(reinterpret_cast<const char*>(text)));
+        tooltipText->AssignTextOrEmpty(text));
 }
 
 // Purpose: Whether a screen has UI messages waiting.
@@ -389,7 +389,7 @@ std::uint32_t __fastcall CUpDown_OnResized(std::uintptr_t self, void*, const REC
 }
 
 // Purpose: Destroys an edit field: releases its text, then the control.
-std::uint32_t __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
+void __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
     auto* const edit = ObjectFromElement<ui::CEditControl>(self);
     msvc6::WString& text = edit->text;
     if (text.ptr != nullptr) {
@@ -397,13 +397,13 @@ std::uint32_t __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
         if (count != 0 && count != 0xff) {
             --count;  // still shared
         } else {
-            S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(text.ptr - 1);
+            msvc6::GameOperatorDelete(text.ptr - 1);
         }
     }
     text.ptr = nullptr;
     text.len = 0;
     text.res = 0;
-    return S3RE_CALL_AS(kControlDestroy, CControl_Destroy, Thiscall0)(ui::ElementPlace<ui::CControl>(edit), nullptr);
+    S3RE_CALL(kControlDestroy, CControl_Destroy)(ui::ElementPlace<ui::CControl>(edit), nullptr);
 }
 
 // Purpose: Draws a list view: its frame, header, border and the visible
@@ -456,7 +456,7 @@ void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link) {
         return;
     }
     S3RE_CALL_FOLDED_RET(Thiscall0)(link, nullptr);
-    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(reinterpret_cast<void*>(link));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(link));
 }
 
 // Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
@@ -530,7 +530,7 @@ S3RE_HOOK(0x00427fc0, CColumnVector_BaseEquivalent, BaseEquivalentFn, Original_C
           CColumnVector_BaseEquivalent);
 S3RE_HOOK(0x00428300, WCIsvSListBase_ListDelete, ListDeleteFn, Original_WCIsvSListBase_ListDelete,
           WCIsvSListBase_ListDelete);
-S3RE_HOOK(0x00421f50, CEditControl_Destroy, DestroyFn, Original_CEditControl_Destroy, CEditControl_Destroy);
+S3RE_HOOK(0x00421f50, CEditControl_Destroy, decltype(&CEditControl_Destroy), Original_CEditControl_Destroy, CEditControl_Destroy);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -569,6 +569,9 @@ using Dword = std::uint32_t;
 
 template <std::uintptr_t Callee, std::size_t... I>
 std::uint32_t __fastcall RecordingStub(std::uint32_t self, void*, Dword<I>... args) {
+    if constexpr (Callee == kGraphicsData) {
+        self = 0;  // takes no object: ECX is whatever the caller left there
+    }
     const std::uint32_t values[sizeof...(I) + 1] = {args..., 0};
     CallLog entry{Callee, Normalize(self), {}, {}};
     for (std::size_t i = 0; i < sizeof...(I) && i < 4; ++i) {
@@ -756,7 +759,7 @@ struct Members {
     OnResizedFn scrollResized = &CVScrollBar_OnResized;
     OnResizedFn dropdownResized = &CDropdown_OnResized;
     OnResizedFn upDownResized = &CUpDown_OnResized;
-    DestroyFn editDestroy = &CEditControl_Destroy;
+    DestroyFn editDestroy = test::AnyFunction(&CEditControl_Destroy);
     ControlDrawFn listDraw = &CListView_Draw;
     ListFillFn listFill = &CListView_FillBackground;
     BaseEquivalentFn baseEquivalent = &CColumnVector_BaseEquivalent;
@@ -1029,8 +1032,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const std::uint8_t counts[] = {0, 0xff, 1, 2, 0xfe};
             buf[0x301] = counts[rng.Below(5)];
         },
-        [&](std::uintptr_t base, std::uint64_t) { return Original_CEditControl_Destroy(at(base, kThis), nullptr); },
-        [&](std::uintptr_t base, std::uint64_t) { return ours.editDestroy(at(base, kThis), nullptr); }, cases);
+        [&](std::uintptr_t base, std::uint64_t) {
+            Original_CEditControl_Destroy(at(base, kThis), nullptr);
+            return 0u;
+        },
+        [&](std::uintptr_t base, std::uint64_t) {
+            ours.editDestroy(at(base, kThis), nullptr);
+            return 0u;
+        }, cases);
 
     // CListView::Draw / FillBackground: vbptrs at this-0x598, -0xa4, -0x400;
     // the flags and rects random; the a/b arguments rects in the buffer.

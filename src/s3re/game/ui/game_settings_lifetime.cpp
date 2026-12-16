@@ -47,6 +47,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -100,7 +101,6 @@ constexpr std::uintptr_t kPlayerVectorConstruct = 0x004377a0;     // WCBareVecto
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;        // WCBareVectorBase<int>(capacity)
 constexpr std::uintptr_t kTeamVectorResize = 0x00437d00;          // WCValSortedVector<Dirk::CTeam>::resize
 constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;        // WCValOrderedVector<Dirk::CPlayer>::resize
-constexpr std::uintptr_t kIntVectorDestruct = 0x00414590;         // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kPlayerVectorDestruct = 0x004146d0;      // ~WCBareVectorBase<Dirk::CPlayer>
 constexpr std::uintptr_t kTeamDeletingDestructor = 0x00414b90;    // Dirk::CTeam's scalar deleting destructor
 using ResetFn = void(__fastcall*)(GameSettings* self, void* edx);
@@ -207,7 +207,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
 // Purpose: Destroys the global game settings object at program exit.
 void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     self->net_ids.vtable = vtables::kWCVectorBase_int;
-    S3RE_CALL(kIntVectorDestruct, WCIntVector_Destroy)(&self->net_ids, nullptr);
+    self->net_ids.Destroy();
     self->player_setups.vtable = vtables::kWCVectorBase_CPlayer;
     S3RE_CALL(kPlayerVectorDestruct, watcom::VectorDestructor_4146d0)(
         reinterpret_cast<watcom::VectorBase*>(&self->player_setups), nullptr);

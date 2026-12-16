@@ -81,19 +81,10 @@ constexpr std::uint32_t kSlotHandleClose = 1;     // its handle part's (+4)
 constexpr std::uint32_t kDetachAll = 0x1f1f;      // DetachModule's flags
 constexpr std::uint32_t kDetachSome = 0x1f09;
 
-#pragma pack(push, 1)
-// Win32::CMessagedThread: its vbtable pointer and the started event.
-struct MessagedThreadFields {
-    const std::int32_t* vbtable;  // +0x00
-    std::uint8_t* startedEvent;   // +0x04 Win32::CEvent*
-};
-#pragma pack(pop)
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d);
 using ThrowOutOfMemoryFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
 
 template <typename Fn>
@@ -153,7 +144,7 @@ std::uint32_t CallVirtual(void* object, std::uint32_t slot, std::uint32_t a, std
 }  // namespace
 
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
-std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
+std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* edx, std::uint32_t all);
 using GameThreadCtorFn = decltype(&DirectX_CGameThread_Construct);
 using MessagedStartFn = decltype(&Win32_CMessagedThread_Start);
@@ -177,7 +168,7 @@ void CreateEventAndSection(framework::CGameThread* thread) {
         static_cast<framework::CCriticalSection*>(
             NewObjectFreedOnUnwind(kSectionBytes, S3RE_CALL(kSectionConstruct, Win32_CCriticalSection_Construct)));
     if (thread->section == nullptr) {
-        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowOutOfMemoryFn)(
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSignalGuard.c_str(), texts::kGamebaseFile.c_str(), kLineSignalGuard);
     }
 }
@@ -196,7 +187,7 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
     thread->event = static_cast<framework::CEvent*>(
         NewObjectFreedOnUnwind(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
     if (thread->event == nullptr) {
-        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowOutOfMemoryFn)(
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(), kLineSigActive);
     }
     msvc6::CatchAllCleanUpRethrow([&] { CreateEventAndSection(thread); },
@@ -221,7 +212,7 @@ void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
         ConstructGameThreadParts(thread);
     } __finally {
         if (AbnormalTermination()) {  // EH state 0
-            S3RE_CALL_AS(kThreadPartDestruct, Win32_CThread_Destroy, ThisFn)(static_cast<std::uint8_t*>(self) + 4,
+            S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(static_cast<std::uint8_t*>(self) + 4,
                                                                              nullptr);
         }
     }
@@ -230,18 +221,17 @@ void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
 
 // Purpose: starts a thread that has a message queue and waits until the
 // new thread has created it (so that messages can be posted to it at once).
-std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* /*edx*/, void* parent) {
-    auto* const thread = static_cast<MessagedThreadFields*>(self);
+std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* /*edx*/, void* parent) {
+    auto* const thread = self;
     thread->startedEvent =
-        static_cast<std::uint8_t*>(NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
-    reinterpret_cast<framework::CEvent*>(thread->startedEvent)->Create(0, 0, 0, 0);
-    std::uint8_t* const threadPart = static_cast<std::uint8_t*>(self) + thread->vbtable[1];
+        static_cast<framework::CEvent*>(NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
+    thread->startedEvent->Create(0, 0, 0, 0);
+    std::uint8_t* const threadPart = reinterpret_cast<std::uint8_t*>(self) + thread->vbtable[1];
     reinterpret_cast<framework::CThread*>(threadPart)
         ->Start(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(parent)));
-    using TimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-    const std::uint32_t timeout = S3RE_CALL_AS(kGetTimeout, Win32_GetTimeout, TimeoutFn)(kTimeoutStart);
+    const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
     CallVirtual(thread->startedEvent, kSlotWait, timeout, 1);
-    return CallVirtual(thread->startedEvent + 4, kSlotHandleClose);
+    return CallVirtual(&thread->startedEvent->waitable.handle, kSlotHandleClose);
 }
 
 // Purpose: copies the game's executable into memory (all of it, or only
@@ -258,7 +248,7 @@ std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /
         framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
         using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                                  std::int32_t result, const String* message);
-        S3RE_CALL_AS(kThrowHResult, Win32_ThrowHResult, ThrowHResultFn)(
+        S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
         msvc6::String_Tidy(&message, nullptr, 1);  // (not reached: ThrowHResult never returns)
     }

@@ -27,6 +27,7 @@
 //   The second call site passes only 4 arguments; the fifth (y) is then
 //   whatever its caller's stack holds there (ours reads the same slot).
 
+#include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/global_access.h"
 #include "game/graphics/drawer_layout.h"
@@ -44,11 +45,10 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
 
 namespace {
 
@@ -74,7 +74,6 @@ constexpr std::uint32_t kFrameMask = 0x7f;
 constexpr std::uint32_t kAnimationsPerType = 8;  // 4 shadows, then 4 sprites (by Entry204's value)
 constexpr std::uint32_t kSpriteAnimations = 4;
 
-constexpr std::uintptr_t kGfxDwordConstruct = 0x005fc540;
 constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
 constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
 constexpr std::uintptr_t kListImageChecked = 0x005fcce0;
@@ -103,7 +102,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
                                         std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     std::uint32_t locals[4];
     for (std::uint32_t& local : locals) {
-        S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&local), nullptr, 0);
+        reinterpret_cast<s3re::game::gfx::GfxDword*>(&local)->Construct(0);
     }
     const auto& cell = *reinterpret_cast<const DrawCellObject*>(
         data + kCellGridOffset + (column * kCellGridRows + row) * sizeof(DrawCellObject));

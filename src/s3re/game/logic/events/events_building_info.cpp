@@ -30,6 +30,7 @@
 // tooltip on the hover event; the conditions of the hover differ in places
 // (kept as in the original).
 
+#include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
@@ -45,18 +46,18 @@
 #include "game/typed_fields.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
+#include "msvc6/format.h"
 
 #include <initializer_list>
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -151,9 +152,6 @@ constexpr std::int32_t kOwnerValues = 256;  // Building::owner
 constexpr std::int32_t kRaces = 4;
 
 // Callees by address.
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
-S3RE_CODE_CONSTANT std::uintptr_t kStringFromCstr = S3RE_CODE(0x00401a10, String_FromChars);  // (text, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;    // (ECX = out wstring, EDX = text)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
@@ -633,17 +631,14 @@ void TradePage(Run& run) {
 // 0x531b1c: the text before the last military building's destroy page.
 void ShowLastMilitaryBuildingText(Run& run) {
     char* buffer = run.frame->text;
-    using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
-    const char* format = S3RE_CALL_AS(callee::kTextAddress, CGraphicsData_TextAddress, TextFn)(
-        g_gfxData.get(), nullptr, kTextLastMilitaryBuilding, kCurrentLanguage);
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, format);
+    const char* format = g_gfxData.get()->TextAddress(kTextLastMilitaryBuilding, kCurrentLanguage);
+    msvc6::Sprintf(buffer, format);
     String text;
-    CallOn<kStringFromCstr>(&text, U(buffer), kWholeString);
+    text.FromChars(buffer, kWholeString);
     WString wide;
     S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
     ShowWideMessage(run, wide);
-    CallOn<kStringDestroy>(&text);
+    text.Destroy();
 }
 
 // 0x531466..0x531bff: a finished tower or castle: the garrison buttons
@@ -700,7 +695,7 @@ void GarrisonButtons(Run& run) {
     // active player is counted past the 20 entries (in the original into
     // the frame's chat line buffer [F+0x320]), so there is room for all.
     std::int32_t counts[kOwnerValues];
-    CallThread<callee::kCountMilitaryBuildings>(run.thread, U(counts));
+    run.thread->CountMilitaryBuildings(counts);
     if (counts[world->local_player] == 1) {
         ShowLastMilitaryBuildingText(run);
     }
@@ -808,7 +803,7 @@ void SpecialButtons(Run& run) {
     const std::int32_t number = Selected();
     if (number != 0 && OwnedByLocal(world, number) && HasWorkArea(BuildingAt(world, number).art) &&
         Press(run, Tooltip(0x59), kFeedbackWorkArea)) {
-        CallThread<callee::kDrawWorkAreaOverlay>(run.thread, Selected());
+        run.thread->DrawWorkAreaOverlay(Selected());
         SetPage(run, kPageWorkArea);
     }
     const Building& building = BuildingAt(world, Selected());
@@ -878,7 +873,7 @@ void OpenGoodsStatistics(Run& run, const GoodsStatistics& statistics) {
         }
     }
     RefreshUi(run);
-    CallThread<callee::kClearSelection>(run.thread);
+    run.thread->ClearSelection();
 }
 
 // 0x532294..0x532f49: a click on one of the four input goods (rows

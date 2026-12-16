@@ -26,6 +26,8 @@
 // the empty allocator carries no behaviour. CreateLocalPlayer's string
 // arguments are compared without that byte.
 
+#include "watcom/isv_slist.h"
+#include "game/framework/waitable_bag.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -58,7 +60,6 @@ namespace {
 S3RE_CODE_CONSTANT std::uintptr_t kSessionCall = S3RE_CODE(0x00470160, Net_CallSession5bb910);        // Net_CallSession5bb910
 S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
 S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
-S3RE_CODE_CONSTANT std::uintptr_t kEmptyHook = S3RE_CODE(0x0059f200, NoOp);          // NoOp
 S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 
 constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok: text id
@@ -127,13 +128,9 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, vo
 
     // 0x4610a6: the local player into the list.
     std::uint32_t link = Word(framework::CLocalPlayer::WaitableOf(self->local_player));
-    const std::uint32_t node = Call1(kNewLink, Word(&self->waits.waitables), Word(&link));
-    if (node != 0) {
-        Call1(kListInsert, Word(&self->waits.waitables), node);
-        self->waits.waitables.last = reinterpret_cast<void*>(static_cast<std::uintptr_t>(node));
-    } else {
-        Call0(kEmptyHook, Word(&self->waits.waitables));
-    }
+    framework::AppendLink(&self->waits.waitables,
+                          reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(
+                              Call1(kNewLink, Word(&self->waits.waitables), Word(&link)))));
     self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.

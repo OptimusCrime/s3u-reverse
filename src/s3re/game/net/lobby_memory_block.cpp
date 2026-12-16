@@ -99,7 +99,7 @@ void* GameNew(std::uint32_t size) {
 }
 
 void GameDelete(void* block) {
-    S3RE_CALL_AS(0x0061e4ef, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(block);
+    msvc6::GameOperatorDelete(block);
 }
 
 int LogAndPass(const GameText& text) {

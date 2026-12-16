@@ -54,6 +54,7 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
+#include "watcom/error_hook.h"
 
 #include <intrin.h>
 
@@ -80,7 +81,6 @@ constexpr std::uint32_t kEnumOk = 1;        // DDENUMRET_OK
 // EnumDevicesCallback's local device sits at its entry ESP - 0x3c.
 constexpr std::uintptr_t kLocalDeviceBelowEntry = 0x3c;
 
-constexpr std::uintptr_t kExceptionHook = 0x0059f200;    // NoOp: Watcom's (empty) exception hook
 constexpr std::uintptr_t kDeviceGuidConstruct = 0x005b6790;  // CDirectDrawDevice(guid, description, name)
 constexpr std::uintptr_t kDeviceCopy = 0x005b8560;
 constexpr std::uintptr_t kDeviceAssign = 0x005b69e0;
@@ -88,11 +88,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kDeviceResize = S3RE_CODE(0x005b8080, WCValOrd
 constexpr std::uintptr_t kModeConstruct = 0x005b6c30;    // CDisplayMode(desc) ret 4
 S3RE_CODE_CONSTANT std::uintptr_t kModeResize = S3RE_CODE(0x005b8330, WCValOrderedVector_CDisplayMode_Resize);
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
 using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t n);
-using GuidConstructFn = void*(__fastcall*)(void* self, void* edx, const void* guid, const char* description,
-                                           const char* name);
 
 template <typename Fn>
 Fn CallAt(std::uintptr_t address) {
@@ -101,7 +98,7 @@ Fn CallAt(std::uintptr_t address) {
 
 DirectDrawDevice* AsDevice(void* p) { return static_cast<DirectDrawDevice*>(p); }
 
-void CallExceptionHook(ValOrderedVector* vector) { S3RE_CALL_AS(kExceptionHook, NoOp, ThisFn)(vector, nullptr); }
+void CallExceptionHook(ValOrderedVector* vector) { watcom::ErrorHook(vector); }
 
 void EmptyString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -166,8 +163,6 @@ void Append(ValOrderedVector* vector, std::uintptr_t resize, std::uint32_t size,
 
 }  // namespace
 
-using DeviceThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DeviceCopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
 using VectorResizeFn = std::uint32_t(__fastcall*)(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 using EnumDevicesFn = std::uint32_t(__stdcall*)(const void* guid, const char* description, const char* name,
                                                 void* drawer);
@@ -320,7 +315,7 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid
     const auto entry = reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress());
     const auto allocator = static_cast<std::uint8_t>((entry - kLocalDeviceBelowEntry) & 0xFF);
     DirectDrawDevice device;
-    S3RE_CALL_AS(kDeviceGuidConstruct, CDirectDrawDevice_Construct, GuidConstructFn)(&device, nullptr, guid,
+    S3RE_CALL(kDeviceGuidConstruct, CDirectDrawDevice_Construct)(&device, nullptr, guid,
                                                                                      description, name);
     Append(
         &static_cast<CGameDrawer*>(drawer)->devices, kDeviceResize, sizeof(DirectDrawDevice), &device,
@@ -346,7 +341,7 @@ S3RE_HOOK(0x005b7810, DirectX_CGameDrawer_EnumModesCallback, EnumModesFn,
 // description) to the drawer's mode list.
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
     std::uint8_t mode[kModeBytes];
-    S3RE_CALL_AS(kModeConstruct, DirectX_CDisplayMode_Construct, CopyFn)(mode, nullptr, desc);
+    S3RE_CALL(kModeConstruct, DirectX_CDisplayMode_Construct)(mode, nullptr, desc);
     const auto copy = [](void* dst, const void* src) { std::memcpy(dst, src, kModeBytes); };
     Append(&static_cast<CGameDrawer*>(drawer)->modes, kModeResize, kModeBytes, mode, copy, copy);
     return kEnumOk;

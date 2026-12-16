@@ -253,13 +253,13 @@ S3RE_TEST(StringSearch_ComparisonDetectsWrongImplementation) {
 
 // Purpose: Standard string comparison with C text (null counts as ""):
 // whether they are equal.
-std::uint32_t __fastcall String_EqualsText(const String* self, const char* text) {
+std::uint8_t __fastcall String_EqualsText(const String* self, const char* text) {
     return String_NotEqualText(self, text) == 0 ? 1 : 0;
 }
 
-using EqualsTextFn = std::uint32_t(__fastcall*)(const String*, const char*);
+using EqualsTextFn = std::uint8_t(__fastcall*)(const String*, const char*);
 
-S3RE_HOOK(0x00444710, String_EqualsText, EqualsTextFn, Original_String_EqualsText, String_EqualsText);
+S3RE_HOOK(0x00444710, String_EqualsText, decltype(&String_EqualsText), Original_String_EqualsText, String_EqualsText);
 
 namespace {
 
@@ -292,7 +292,7 @@ int CompareEqualsText(test::Context& ctx, EqualsTextFn ours, int cases) {
 }
 
 // Wrong: ignores the last character.
-std::uint32_t __fastcall WrongEqualsText(const String* self, const char* text) {
+std::uint8_t __fastcall WrongEqualsText(const String* self, const char* text) {
     if (self->len > 1 && text != nullptr && std::strlen(text) == self->len &&
         std::memcmp(self->ptr, text, self->len - 1) == 0) {
         return 1;

@@ -116,7 +116,6 @@ constexpr std::uintptr_t kNow = 0x0059f2b0;           // cmy::impuls::Now (GetTi
 constexpr std::uintptr_t kTimerUpdate = 0x0059f250;   // cmy::impuls::Timer::Update
 constexpr std::uintptr_t kScrollerDraw = 0x005a1bf0;  // _t_Scroller::Draw
 
-
 using NowFn = std::int32_t(__stdcall*)();
 
 template <typename Fn>
@@ -377,19 +376,17 @@ std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx
 
 namespace {
 
-constexpr std::uintptr_t kConcatChars = 0x00401c70;   // std::string::string_concat_cstr
 constexpr std::uintptr_t kLoad = 0x005a1f70;          // CreditsText::Load
 constexpr std::uintptr_t kTimerRestart = 0x0059f2a0;  // cmy::impuls::Timer::Restart
 
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-
 // Init's unwind states of the path string (unwind map 0x680e00).
 enum class PathState { None, Built, Erasing };
 
 void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state) {
-    S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
+    msvc6::Join(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
     *state = PathState::Built;
     const char* const name = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
     S3RE_CALL(kLoad, Credits_CreditsText_Load)(reinterpret_cast<game::credits::CreditsText*>(&self->text), nullptr,

@@ -23,6 +23,7 @@
 // uninitialized stack bytes in the original; ours are 0. The constructor
 // never reads them (the allocator is empty). The test masks them.
 
+#include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -43,9 +44,6 @@
 namespace s3re::game {
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(
-    framework::CConnectionShortcut* self, void*,
-    const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -117,27 +115,27 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))->Lock();
     // 0x467ca2: string(""), built into the by-value argument.
     msvc6::String name = NewString(allocator);
-    reinterpret_cast<msvc6::String*>(&name)->Tidy(0);
+    name.Tidy(0);
     msvc6::String chars = NewString(allocator);
-    reinterpret_cast<msvc6::String*>(&chars)->Tidy(0);
+    chars.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
     (reinterpret_cast<msvc6::String*>(&chars))
         ->AssignChars(reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy = NewString(allocator);
-    reinterpret_cast<msvc6::String*>(&copy)->Tidy(0);
+    copy.Tidy(0);
     (reinterpret_cast<msvc6::String*>(&copy))
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&chars), 0, 0xffffffffu);
     (reinterpret_cast<msvc6::String*>(&name))
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&copy), 0, g_stringNpos.get());
-    reinterpret_cast<msvc6::String*>(&copy)->Tidy(1);
+    copy.Tidy(1);
     DestroyInline(chars);
     // 0x467d9d: the shortcut made current.
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
         Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
             reinterpret_cast<framework::CConnectionShortcut*>(shortcut), nullptr, name));
-    S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(reinterpret_cast<framework::CConnectionShortcut*>(self + kCurrentShortcut), nullptr,
-        reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
+    reinterpret_cast<framework::CConnectionShortcut*>(self + kCurrentShortcut)
+        ->Assign(reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
     reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->Destroy();
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))
         ->RequestCreateSession(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),

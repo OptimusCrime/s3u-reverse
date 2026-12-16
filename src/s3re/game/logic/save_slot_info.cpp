@@ -36,6 +36,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -48,7 +49,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 struct Msvc6Tm;
 struct CrtTm;
 Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
@@ -59,7 +59,6 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
@@ -72,12 +71,10 @@ using framework::MakeEmpty;
 using msvc6::String;
 
 using TextAddressFn = const char*(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t variant);
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 using LocaltimeFn = void*(__cdecl*)(const std::uint32_t* time);
 using StrftimeFn = std::uint32_t(__cdecl*)(char* buffer, std::uint32_t size, const char* format, const void* time);
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress (verified)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;           // the CRT's sprintf
 constexpr std::uintptr_t kLocaltime = 0x0061f547;         // the CRT's localtime
 constexpr std::uintptr_t kStrftime = 0x0062082c;          // the CRT's strftime
 
@@ -106,7 +103,7 @@ constexpr Campaign kCampaigns[] = {
 };
 
 const char* GameText(std::uint32_t id) {
-    return S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextAddressFn)(g_gfxData.get(), nullptr, id, kCurrentLanguage);
+    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
 }
 
 // target = string(text) through one constructed temporary (0x407a50,
@@ -165,7 +162,7 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
     for (const Campaign& campaign : kCampaigns) {
         if (mission < campaign.end) {  // (signed: a negative mission counts as the first campaign's)
             const char* name = GameText(campaign.text);
-            S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kMissionLabelFormat.c_str(),
+            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(),
                                                   mission - campaign.first + 1, name);
             break;
         }
@@ -208,7 +205,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
     char buffer[kTextBuffer];
     String name;
     MakeEmpty(&name, allocator);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kSlotSaveName.c_str(), slot);
+    msvc6::Sprintf(buffer, texts::kSlotSaveName.c_str(), slot);
     {
         String text;  // assign(text, n) 0x4021c0, then name.assign(text, 0, npos), _Tidy(true)
         MakeEmpty(&text, allocator);

@@ -100,7 +100,6 @@ using S = SettlerType;
 // Callees (all verified replacements; called through their S3.EXE
 // addresses).
 S3RE_CODE_CONSTANT std::uintptr_t kConfigDword74 = S3RE_CODE(0x00412300, GameSettings_StartGoods);        // GameConfig getter of +0x74 (thiscall)
-S3RE_CODE_CONSTANT std::uintptr_t kTakeDrawRequest = S3RE_CODE(0x0051f0b0, CLogicThread_TakeDrawRequest);      // CLogicThread, () -> non-zero: requested
 S3RE_CODE_CONSTANT std::uintptr_t kDrawDataConstruct = S3RE_CODE(0x00523480, DrawData_Construct);    // DrawData::DrawData, () -> this
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (fastcall what, file; line)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);   // std::string::assign(x, pos, n)
@@ -114,7 +113,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kCountListNear = S3RE_CODE(0x0050e8f0, CGameDa
 S3RE_CODE_CONSTANT std::uintptr_t kBuildStatisticsChart = S3RE_CODE(0x004ff550, CGameData_BuildStatisticsChart); // CGameData::BuildStatisticsChart(player, good)
 S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);    // CGameData::CheckBuildingSite(x, y, mode, player, 0) -> AL
 S3RE_CODE_CONSTANT std::uintptr_t kSettlerStartHealth = S3RE_CODE(0x00510470, CGameData_SettlerStartHealth);   // CGameData::SettlerStartHealth(settler) -> AL
-S3RE_CODE_CONSTANT std::uintptr_t kPublishDrawData = S3RE_CODE(0x0051f0e0, CLogicThread_PublishDrawData);      // CLogicThread::PublishDrawData()
 
 constexpr std::uint32_t kDrawDataBytes = sizeof(DrawDataView);  // 0xc7720
 constexpr std::uint32_t kDrawDataCheckLine = 127;    // ThrowOutOfMemory's line (0x51f1a3 push 7Fh)
@@ -1626,7 +1624,7 @@ std::uint32_t Finish(const Frame& f) {
     const std::uint32_t tick = g_gameTick.get();
     draw->sound_level = last == tick ? -1 : static_cast<std::int32_t>(tick - last - 1);
     g_lastDrawnTick = static_cast<std::uint32_t>(g_gameTick.get());
-    return CallOn<kPublishDrawData>(f.thread);
+    return f.thread->PublishDrawData();
 }
 
 }  // namespace prepare_draw_data
@@ -1639,7 +1637,7 @@ std::uint32_t __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*,
     using namespace prepare_draw_data;
     const std::uint32_t config74 = CallOn<kConfigDword74>(&g_config);
     if (static_cast<std::uint8_t>(force) == 0) {
-        const std::uint32_t requested = CallOn<kTakeDrawRequest>(self);
+        const std::uint32_t requested = self->TakeDrawRequest();
         if (requested == 0) {
             return requested;
         }

@@ -95,7 +95,6 @@ std::uint32_t __fastcall GetMemberDword10(void* self, void*);
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0);
 // net/lobby_private_chat.cpp
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
@@ -183,11 +182,10 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* se
     self->ShowChild(1, self->password_edit.Element());
     self->ShowChild(1, &self->password_caption);
     self->ShowChild(0, self->third_button.Element());
-    std::uint32_t image;  // GuiImagePointer's output (an uninitialized local in the original)
-    const std::uint32_t got = self->graphics->GuiImagePointer(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&image)), kExpandedImage);
-    self->background = *reinterpret_cast<const std::uint32_t*>(got);
-    return got;
+    gfx::GfxDword image;  // GuiImagePointer's output (an uninitialized local in the original)
+    const gfx::GfxDword* const got = self->graphics->GuiImagePointer(&image, kExpandedImage);
+    self->background = got->image;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(got));
 }
 
 // Purpose: The lobby's exit button (the side menu's last): marks the lobby as left and closes it.
@@ -248,8 +246,7 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, voi
         const std::uint32_t chatAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(chat));
         reinterpret_cast<lobby::PrivateChat*>(chatAddress)->ConstructWithId(partner);
         __try {
-            Call1(S3RE_CALL(kClosePrivateChat, LobbyClient_CLobbyClient_ClosePrivateChat),
-                  reinterpret_cast<std::uintptr_t>(self->shared->lobby_client), chatAddress);
+            static_cast<lobby::LobbyClient*>(self->shared->lobby_client)->ClosePrivateChat(chatAddress);
         } __finally {
             reinterpret_cast<lobby::PrivateChat*>(chatAddress)->Destroy();
         }

@@ -46,6 +46,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -85,7 +88,6 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
 // ui/main_menu_serial.cpp
-std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/prompt_for_cd.cpp
 // ui/ui_group_children.cpp
 
@@ -101,7 +103,6 @@ constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(bui
 constexpr std::uintptr_t kTidyUnwind = 0x00401d20;          // string::_Tidy(true) (unwinding)
 constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kConcatChars = 0x00401c70;         // string = string + text
@@ -110,11 +111,8 @@ constexpr std::uintptr_t kMapOpen = 0x004a5c80;             // Dirk::CMapFile::O
 constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;   // GameConfig::HasAmazons
 constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
-constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-constexpr std::uintptr_t kListCtor = 0x004376b0;            // WCValVector<int>(length, grow)
 constexpr std::uintptr_t kListDtor = 0x00437570;            // ~WCValOrderedVector<int>
-constexpr std::uintptr_t kBareDtor = 0x00414590;            // ~WCBareVectorBase<int>
 
 constexpr std::uint32_t kMapFileBytes = 0x134;
 constexpr std::int32_t kLineNewMap = 626;
@@ -137,16 +135,13 @@ struct MainMenuTutorial {
 #pragma pack(pop)
 static_assert(offsetof(MainMenuTutorial, drawThread) == 0xc0);
 
-using BoolFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
 using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DeleteFn = void(__cdecl*)(void* block);
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
 void ConstructList(std::uint8_t* list) {
-    S3RE_CALL(kListCtor, WCIntVector_Construct)(list, nullptr, kListLength, kListGrow);
+    watcom::IntVectorOf(list)->Construct(kListLength, kListGrow);
     const std::uint32_t vtable = vtables::kWCValOrderedVector_int;
     std::memcpy(list, &vtable, 4);
 }
@@ -154,7 +149,7 @@ void ConstructList(std::uint8_t* list) {
 std::uint32_t DestroyList(std::uint8_t* list) {
     const std::uint32_t vtable = vtables::kWCVectorBase_int;
     std::memcpy(list, &vtable, 4);
-    return S3RE_CALL(kBareDtor, WCIntVector_Destroy)(list, nullptr);
+    return watcom::IntVectorOf(list)->Destroy();
 }
 
 void EraseAndFree(String* s) {
@@ -174,12 +169,12 @@ bool CdPresent(const MainMenuTutorial* menu) {
     bool present = false;
     __try {
         const String* got =
-            reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+            reinterpret_cast<menus::CDrawThread*>(menu->drawThread)
                 ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&cd))->Destroy();
+            cd.Destroy();
         }
     }
     EraseAndFree(&cd);
@@ -193,11 +188,11 @@ void* NewMapFile() {
     }
     void* map = nullptr;
     __try {
-        map = reinterpret_cast<fileformats::CMapFile*>(reinterpret_cast<game::fileformats::CMapFile*>(block))
+        map = reinterpret_cast<game::fileformats::CMapFile*>(block)
                   ->Construct(0);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
+            msvc6::GameOperatorDelete(block);
         }
     }
     return map;
@@ -207,21 +202,20 @@ void* NewMapFile() {
 void OpenTutorialMap(void* map) {
     String folder;
     __try {
-        const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&folder, &g_gameFolder.get(),
-                                                                                texts::kMapSubfolder.c_str());
+        const String* left = msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
         String path;
         __try {
-            const String* full = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&path, left, TutorialMapName());
+            const String* full = msvc6::Join(&path, left, TutorialMapName());
             reinterpret_cast<game::fileformats::CMapFile*>(map)->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
-                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&path))->Destroy();
+                path.Destroy();
             }
         }
         EraseAndFree(&path);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&folder))->Destroy();
+            folder.Destroy();
         }
     }
     EraseAndFree(&folder);
@@ -236,7 +230,7 @@ void StartTutorial(CMainMenu* self, std::uint8_t* listA, std::uint8_t* listB) {
     if (!CdPresent(menu)) {
         return;
     }
-    if (S3RE_CALL_AS(kCheckSerialNumber, CMainMenu_CheckSerialNumber, BoolFn)(reinterpret_cast<std::uintptr_t>(self), nullptr) == 0) {
+    if (static_cast<std::uint8_t>(self->CheckSerialNumber()) == 0) {
         return;
     }
     void* map = NewMapFile();
@@ -255,7 +249,7 @@ void StartTutorial(CMainMenu* self, std::uint8_t* listA, std::uint8_t* listB) {
                                               reinterpret_cast<watcom::VectorBase*>(listB),
                                               static_cast<fileformats::CMapFile*>(map), TutorialMapName(), 0, 0, 0, race,
                                               0, kNewGameLast);
-    S3RE_CALL_AS(kSettingsNoOp, NoOp, ThisFn)(settings, nullptr);
+    watcom::ErrorHook(settings);
     auto* element =
         reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
     (element)->PostCommand(kCommandStartGame, 0);

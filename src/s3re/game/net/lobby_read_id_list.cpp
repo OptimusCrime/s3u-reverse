@@ -33,8 +33,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
@@ -59,7 +57,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
 constexpr std::uintptr_t kUIntVectorConstruct = 0x0044ce10;  // WCVectorBase<unsigned int>(capacity, grow)
 constexpr std::uintptr_t kSortedInsert = 0x005f3fc0;     // WCValSortedVector<unsigned int>::insert(&v)
 constexpr std::uintptr_t kVectorCopy = 0x005f3cc0;       // its copy constructor
@@ -80,7 +77,7 @@ std::uint32_t Word(const void* p) {
 }
 
 std::uint32_t DwordAt(void* message, std::uint32_t offset) {
-    void* const data = reinterpret_cast<void*>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
+    void* const data = reinterpret_cast<void*>(reinterpret_cast<framework::CLMGeneric*>(message)->GetData());
     return *reinterpret_cast<const std::uint32_t*>(
         (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset));
 }

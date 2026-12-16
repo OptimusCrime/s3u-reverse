@@ -36,6 +36,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -46,7 +47,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -211,8 +211,7 @@ Log* g_log = nullptr;
 // A stub's throw: a game C++ exception (an int).
 void ThrowTestException() {
     static std::uint32_t value = 0x7e57;
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
+    msvc6::ThrowObject(&value, throw_info::kInt);
 }
 
 // OnStart with a game C++ exception caught: true when one came out.

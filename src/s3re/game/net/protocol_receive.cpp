@@ -128,6 +128,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -146,7 +147,6 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::Ty
                                std::int32_t isReference);  // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -158,7 +158,7 @@ std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
     lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(
     void*, void*, s3re::watcom::VectorBase* messages);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
@@ -217,7 +217,6 @@ constexpr std::uintptr_t kOrderedBareDestroy = 0x0060a590; // ~WCBareVectorBase<
 constexpr std::uintptr_t kReceiveMinMissing = 0x006095b0;  // CLobbyProtocol::OnMinMissingAcknowledge(key, msg)
 constexpr std::uintptr_t kAcknowledgeIds = 0x00609420;     // CLobbyProtocol::AcknowledgeMessageIds(key, msg)
 constexpr std::uintptr_t kReceiveClose = 0x006095e0;       // CLobbyProtocol::OnCloseConnection(key, msg)
-constexpr std::uintptr_t kReadMessageDword = 0x005e9b60;   // Lobby::ReadMessageDword (ECX = the message)
 constexpr std::uintptr_t kOnOpenConnection = 0x00609600;   // CLobbyProtocol::OnOpenConnection(key, msg, accept)
 constexpr std::uintptr_t kTakeInSequence = 0x00605a40;     // CPlayerProtocol::TakeInSequence(id)
 constexpr std::uintptr_t kAcknowledgeUpTo = 0x00605d90;    // CPlayerProtocol::AcknowledgeUpTo(id)
@@ -472,7 +471,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol
         case kIdAdjustTimeout:
             if (delivering) {
                 void* const message = MessageAt(messages, *index);
-                const std::uint32_t value = S3RE_CALL(kReadMessageDword, Lobby_ReadMessageDword)(message, nullptr);
+                const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
                 CallListener2(p, kSlotTimeout, key, value);
             }
             break;
@@ -589,7 +588,7 @@ void CloseUnlessOpening(void* self, std::uint32_t key) {
 // HandleBlockMessages through its address (the flags zero-extended, see
 // the header).
 void HandleMessages(ReceiveFrame* f, void* block, bool haveMessages, bool updatePlayer, std::uint8_t deliver) {
-    reinterpret_cast<lobby_protocol::LobbyProtocol*>(reinterpret_cast<lobby_protocol::LobbyProtocol*>(f->self))
+    reinterpret_cast<lobby_protocol::LobbyProtocol*>(f->self)
         ->HandleBlockMessages(f->key, static_cast<s3re::game::framework::CLMMessageBlock*>(block),
                               reinterpret_cast<watcom::VectorBase*>(f->messages), haveMessages ? 1u : 0u,
                               updatePlayer ? 1u : 0u, &f->index, deliver);
@@ -597,7 +596,7 @@ void HandleMessages(ReceiveFrame* f, void* block, bool haveMessages, bool update
 
 // 0x607657..0x607729: the try block.
 void ReceiveOnce(ReceiveFrame* f) {
-    reinterpret_cast<lobby_protocol::LobbyProtocol*>(reinterpret_cast<lobby_protocol::LobbyProtocol*>(f->self))
+    reinterpret_cast<lobby_protocol::LobbyProtocol*>(f->self)
         ->FilterReceivedBlock(f->key, f->block, reinterpret_cast<watcom::VectorBase*>(f->messages));
     const auto onlyAcks = static_cast<std::uint8_t>(
         S3RE_CALL(kOnlyIds0And1, Lobby_MessagesHaveOnlyIds0And1)(f->self, nullptr, f->messages));
@@ -630,7 +629,7 @@ void OnDataError(ReceiveFrame* f) {
             reinterpret_cast<msvc6::String*>(&text), kWithPort))));
     const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kGotDataError, chars, f->index);
-    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&text))->Destroy();
+    text.Destroy();
     if (HasPlayer(f->self, f->key)) {
         GameDebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }
@@ -1101,7 +1100,6 @@ void* __fastcall LoggedDelete(void* self, void*, std::uint32_t flags) {
 }
 
 void ThrowFake(ThrowKind kind) {
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[4] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&LoggedDelete);
@@ -1114,7 +1112,7 @@ void ThrowFake(ThrowKind kind) {
     case ThrowKind::Other: info = throw_info::kCHResultPointer; break;
     default: break;
     }
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
 }
 
 // Every stub call counts; the listed ones throw.

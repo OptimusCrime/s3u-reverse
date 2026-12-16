@@ -86,6 +86,8 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -94,7 +96,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
@@ -118,10 +119,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 std::uint32_t __fastcall CMapFile_AddChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex, const std::uint8_t* data);
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
-void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
@@ -139,11 +137,7 @@ using msvc6::String;
 
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-constexpr std::uintptr_t kIntVector = 0x004376b0;           // WCValVector<int>(capacity, grow)
-constexpr std::uintptr_t kConcatString = 0x004077f0;        // result = left + right (strings)
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;        // result = left + chars
-constexpr std::uintptr_t kConcatChars = 0x00401c70;         // result = left + chars
-constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;     // result = chars + right
 constexpr std::uintptr_t kMemmove = 0x0061e860;             // the CRT's memmove
 constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70;    // Dirk::CMapFile::CMapFile
 constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;         // Dirk::CMapFile::Open
@@ -194,7 +188,6 @@ struct MapInfoChunk {
     std::uint32_t unk10[4];         // +0x10 0 (the start goods: the game's setting)
 };
 static_assert(sizeof(MapInfoChunk) == 0x20);
-
 
 template <typename R = std::uint32_t, typename F, typename... Args>
 R CallThis(F address, const void* self, Args... args) {
@@ -291,14 +284,13 @@ bool OpenSavegame(GameSettings* self) {
         [&] { TidyFreeOnUnwind(&folder); });
     WithStringLive(&folder, [&] {  // state 6
         String base{};
-        Concat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &base, &g_gameFolder.get(), &folder);
+        msvc6::Join(&base, &g_gameFolder.get(), &folder);
         WithStringLive(&base, [&] {  // state 7
             String withGuid{};
             Concat(S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2), &withGuid, &base, guidText);
             WithStringLive(&withGuid, [&] {  // state 8
                 String path{};
-                Concat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &path, &withGuid,
-                       texts::kMultiplayerSaveExtension.c_str());
+                msvc6::Join(&path, &withGuid, texts::kMultiplayerSaveExtension.c_str());
                 WithStringLive(&path, [&] {  // state 9
                     self->map_file->Open(&path, fileformats::kOpenRead);
                 });
@@ -312,9 +304,9 @@ bool OpenSavegame(GameSettings* self) {
     g_importRpcStringFreeA.get()(&guidText);
 
     const auto* chunk =
-        CallThis<const GameChunk*>(S3RE_CALL(kGetChunk, CMapFile_GetChunk), self->map_file, kChunkGame, 0);
+        reinterpret_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));
     if (chunk == nullptr) {
-        CallThis<void>(S3RE_CALL(kMapFileClose, CMapFile_Close), self->map_file);
+        static_cast<fileformats::CMapFile*>(self->map_file)->Close();
         return true;
     }
     bool failed = false;
@@ -362,10 +354,10 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
     String folder{};
-    Concat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &folder, &g_gameFolder.get(), texts::kMapFolder.c_str());
+    msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapFolder.c_str());
     WithStringLive(&folder, [&] {  // state 16
         String path{};
-        Concat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &path, &folder, &self->map_name);
+        msvc6::Join(&path, &folder, &self->map_name);
         WithStringLive(&path, [&] {  // state 17
             self->map_file->Open(&path, fileformats::kOpenRead);
         });
@@ -382,8 +374,7 @@ bool OpenMap(GameSettings* self, std::uint32_t checksum) {
 // Whether the map name is "\Random" (0x43278c..0x432811).
 bool IsRandomMapName(GameSettings* self) {
     String random{};
-    Concat(S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft), &random, texts::kBackslash.c_str(),
-           &g_randomMapName.get());
+    msvc6::Join(&random, texts::kBackslash.c_str(), &g_randomMapName.get());
     const char* text = random.ptr != nullptr ? random.ptr : static_cast<const char*>(g_stringNullBuffer.get());
     bool equal = false;
     WithStringLive(&random, [&] {  // state 14
@@ -437,8 +428,8 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
     bool ok = false;
     framework::UndoOnUnwind(  // state 0
         [&] {
-            watcom::VectorBase unused{};  // made and freed, never used
-            CallThis(S3RE_CALL(kIntVector, WCIntVector_Construct), &unused, kVectorCapacity, kVectorGrow);
+            watcom::IntVector unused{};  // made and freed, never used
+            unused.Construct(kVectorCapacity, kVectorGrow);
             unused.vtable = vtables::kWCValSortedVector_int;
             framework::UndoOnUnwind(  // state 1
                 [&] {
@@ -508,7 +499,7 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
                     // Step 5.
                     ok = !failed && self->map_file->GetError() == 0;
                 },
-                [&] { CallThis(S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0), &unused); });
+                [&] { S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(&unused, nullptr); });
             framework::UndoOnUnwind(  // state 21
                 [&] {
                     if (unused.data != 0) {
@@ -633,7 +624,7 @@ std::uint32_t LogPath(CGameData*, std::uint32_t, const std::uint32_t* args) {
         // A game exception while the path strings are live (states 9 / 17;
         // scene::Run catches it, the heap shows their unwinding; c5).
         static std::uint32_t value = 0x7e57;
-        S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&value, reinterpret_cast<const void*>(throw_info::kInt));
+        msvc6::ThrowObject(&value, throw_info::kInt);
     }
     return 0;
 }

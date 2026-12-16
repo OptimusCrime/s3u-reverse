@@ -23,6 +23,7 @@
 //   (WCValOrderedVector::resize 0x5b8080) and its entries = 0. EAX:
 //   resize's.
 
+#include "watcom/isv_slist.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
@@ -94,10 +95,7 @@ std::uint32_t CallSlot(void* object, std::uint32_t slot, std::uint32_t a) {
 }
 
 // A WCPtrSList link: next, then the element.
-struct Link {
-    void* next;
-    void* element;  // +0x04
-};
+using Link = watcom::SLink;
 
 }  // namespace
 
@@ -154,8 +152,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* se
     CallSlot(self, kSlotDestroy);
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
-        auto* const link = reinterpret_cast<Link*>(static_cast<std::uintptr_t>(
-            S3RE_CALL_AS(kListGet, watcom::WCIsvSListBase_Get, Member1Fn)(list, nullptr, 0)));
+        auto* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
@@ -165,9 +162,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* se
             CallSlot(palette, kSlotDelete, 1);
         }
     }
-    S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, MemberFn)(list, nullptr);
-    const std::uint32_t result = S3RE_CALL_AS(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize,
-                                              Member1Fn)(&drawer->devices, nullptr, 0);
+    list->ClearAndDestroy();
+    const std::uint32_t result = S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&drawer->devices, nullptr, 0);
     drawer->devices.entries = 0;
     return result;
 }
@@ -289,7 +285,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
     if (target == Target::Shutdown) {
         fx.drawer.draw.vtable = 0;
         fx.drawer.palettes.vtable = 0;
-        fx.drawer.palettes.last = fx.drawer.palettes.last == nullptr ? nullptr : reinterpret_cast<void*>(1);
+        fx.drawer.palettes.last = fx.drawer.palettes.last == nullptr ? nullptr : reinterpret_cast<Link*>(1);
         for (int i = 0; i < kFakeLinks; ++i) {
             fx.palettes[i] = nullptr;
             fx.links[i].element = fx.links[i].element == nullptr ? nullptr : reinterpret_cast<void*>(2);
@@ -327,8 +323,7 @@ std::uint32_t __fastcall WrongShutdown(CGameDrawer* drawer, void* /*edx*/) {
     CallSlot(drawer, kSlotDestroy);
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
-        auto* const link = reinterpret_cast<Link*>(static_cast<std::uintptr_t>(
-            S3RE_CALL_AS(kListGet, watcom::WCIsvSListBase_Get, Member1Fn)(list, nullptr, 0)));
+        auto* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }

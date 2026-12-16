@@ -51,6 +51,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -75,7 +76,6 @@ std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);
 std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
-std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
 
@@ -92,7 +92,6 @@ constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::Po
 constexpr std::uintptr_t kTidy = 0x00402170;               // string::_Tidy(built)
 constexpr std::uintptr_t kGrow = 0x00401f80;               // string::_Grow(n, trim)
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the CRT's memmove
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kCommandLan = 7;       // PostCommand's command (the main menu's result)
 constexpr std::uint32_t kCommandInternet = 8;
@@ -118,7 +117,6 @@ static_assert(offsetof(MainMenuNetwork, drawThread) == 0xc0);
 using FlagFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using GrowFn = std::uint8_t(__fastcall*)(String* self, void* edx, std::uint32_t n, std::uint32_t trim);
-using DeleteFn = std::uint32_t(__cdecl*)(void* block);
 
 std::uint32_t Tidy(String* s, std::uint32_t built) {
     return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
@@ -201,8 +199,7 @@ void EraseMessage(String* message, EraseKind kind) {
 
 // The text in a message box; `message` is left erased.
 void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
-    const char* text = reinterpret_cast<const char*>(
-        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(textId, kAnyRace));
+    const char* text = (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(textId, kAnyRace);
     MakeEmpty(message);
     __try {
         if (text != nullptr) {
@@ -222,7 +219,8 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
 // With DirectPlay: the serial number check, then the menu's command.
 std::uint32_t StartNetwork(CMainMenu* self, std::uint32_t command) {
     const auto* menu = reinterpret_cast<const MainMenuNetwork*>(reinterpret_cast<std::uintptr_t>(self));
-    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, CMainMenu_CheckSerialNumber)(reinterpret_cast<CMainMenu*>(reinterpret_cast<std::uintptr_t>(self)), nullptr);
+    const std::uint32_t serial =
+        reinterpret_cast<CMainMenu*>(reinterpret_cast<std::uintptr_t>(self))->CheckSerialNumber();
     if ((serial & 0xff) == 0) {
         return serial;
     }
@@ -243,7 +241,7 @@ std::uint32_t ReleaseMessage(String* message) {
     }
     auto* count = reinterpret_cast<std::uint8_t*>(message->ptr) - 1;
     if (*count == kSharedCount || *count == kFrozenCount) {
-        return S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(count);
+        return msvc6::GameOperatorDelete(count);
     }
     *count = static_cast<std::uint8_t>(*count - 1);
     return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message->ptr)) & 0xFFFFFF00u) | *count;

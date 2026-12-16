@@ -31,6 +31,7 @@
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
+#include "game/framework/app_thread.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
@@ -43,7 +44,7 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    void* self, void*, std::uint32_t message, std::uint32_t wParam,
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
@@ -60,7 +61,6 @@ constexpr std::uintptr_t kDestroyThunk = 0x0046a050;         // CNetThreadBase::
 
 constexpr std::uint32_t kNetThreadPriority = 2;            // THREAD_PRIORITY_HIGHEST
 constexpr std::uint32_t kMessageThreadStarted = 0x800;     // to the application's message thread
-constexpr std::uint32_t kAppMessageThread = 0x0c;          // g_app's CMessagedThread part
 constexpr std::uint32_t kHandlePart = 4;                   // the CWin32Handle part (the virtual base)
 
 using net::NetThreadBase;
@@ -120,9 +120,7 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, std::u
 std::uint32_t __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
     reinterpret_cast<framework::CGameThread*>(self)->OnStart();
     reinterpret_cast<framework::CThread*>(self)->SetPriority(kNetThreadPriority);
-    const std::uint32_t result = S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(g_app.get()) + kAppMessageThread)), nullptr,
-        kMessageThreadStarted, self->game_counter, 0);
+    const std::uint32_t result = framework::AppMessagedThread()->Post(kMessageThreadStarted, self->game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);
     return result;
 }

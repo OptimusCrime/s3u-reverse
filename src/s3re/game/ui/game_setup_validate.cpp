@@ -92,7 +92,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/game_setup_read_controls.cpp
 
 namespace {
@@ -102,12 +102,8 @@ namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kConcatCstr = 0x00401c70;       // operator+(const string&, const char*) (fastcall)
-constexpr std::uintptr_t kConcatString = 0x004077f0;     // operator+(const string&, const string&) (fastcall)
 S3RE_CODE_CONSTANT std::uintptr_t kCheckMapChecksum = S3RE_CODE(0x0045dff0, CheckMapChecksum); // CheckMapChecksum (ours)
 constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed (fastcall)
-constexpr std::uintptr_t kStringFromText = 0x00401a10;   // std::string::string(const char*, n) (ours)
-
 
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;     // raw-ok: text ids
 constexpr std::uint32_t kTextNoTeamSetups = 0x90095;   // raw-ok
@@ -159,7 +155,7 @@ bool HasNoGameName(CGameSetupDialog* self) {
         return true;
     }
     const char* defaultName =
-        reinterpret_cast<const char*>(self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace));
+        self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace);
     if (defaultName != nullptr) {
         return name.CompareText(defaultName) == 0;
     }
@@ -174,8 +170,8 @@ void EraseAndTidy(String* s) {
 // path = folder + "\" + file into `path` (its first part in `head`).
 String* BuildPath(CGameSetupDialog* self, String* head, String* path) {
     String* left =
-        S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(head, &self->map_folder, texts::kBackslash.c_str());
-    return S3RE_CALL(kConcatString, msvc6::String_ConcatString)(path, left, &self->map_name);
+        msvc6::Join(head, &self->map_folder, texts::kBackslash.c_str());
+    return msvc6::Join(path, left, &self->map_name);
 }
 
 // The chosen map is not the random map and not a known ladder map.
@@ -210,8 +206,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
             const std::uint32_t checksum =
                 self->map_file->GetChecksum();
             std::uint32_t unusedThis = 0;
-            rejected = (CallThis(S3RE_CALL(kCheckMapChecksum, game::ui::CheckMapChecksum), &unusedThis, path, checksum,
-                                 kKnownMapKind) &
+            rejected = (S3RE_CALL(kCheckMapChecksum, game::ui::CheckMapChecksum)(&unusedThis, nullptr, path, checksum, kKnownMapKind) &
                         0xff) == 0;
         } __finally {
             if (AbnormalTermination()) {
@@ -286,9 +281,9 @@ bool EconomicWarAllowed(CGameSetupDialog* self) {
 }
 
 void ShowEconomicWar(CGameSetupDialog* self) {
-    const std::uint32_t text = self->graphics->TextAddress(kTextEconomicWar, msg::kAnyRace);
+    const char* const text = self->graphics->TextAddress(kTextEconomicWar, msg::kAnyRace);
     String message;
-    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromChars), &message, text, kAllText);
+    message.FromChars(text, kAllText);
     __try {
         self->draw_thread->ShowMessageBox(&message, msg::kMessageBoxOk);
     } __finally {

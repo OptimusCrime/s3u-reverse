@@ -167,9 +167,6 @@ constexpr double kMeasureSeconds = 0.2;              // 0x65cfc0
 constexpr std::uint32_t kMaxMeasureCalls = 50;
 constexpr double kSecondsPerTick = 0.001;            // 0x65c5e8
 
-using LockFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* rect, ddraw::SurfaceDesc* desc,
-                                          std::uint32_t flags);
-using CheckResultFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t hr, const char* where);
 using GetBltStatusFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using BltFn = std::uint32_t(__fastcall*)(void* self, void* edx, const SurfaceCopyRect* dstRect, void* src,
                                          const SurfaceCopyRect* srcRect, std::uint32_t flags, ddraw::BltFx* fx);
@@ -443,8 +440,8 @@ S3RE_HOOK(0x005c3810, Cpu_Detect, CpuFn, Original_Cpu_Detect, Cpu_Detect);
 // Purpose: identifies the CPU (signature, MMX, a name for Intel Pentium /
 // Pentium Pro / Pentium II and some AMD models) before the copy benchmark.
 std::uint32_t __cdecl Cpu_Detect() {
-    g_cpuSignature.get() = S3RE_CALL_AS(kCpuGetSignature, Cpu_GetSignature, CpuFn)();
-    g_cpuHasMmx.get() = S3RE_CALL_AS(kCpuHasMmx, Cpu_HasMmx, CpuFn)();
+    g_cpuSignature.get() = S3RE_CALL(kCpuGetSignature, Cpu_GetSignature)();
+    g_cpuHasMmx.get() = S3RE_CALL(kCpuHasMmx, Cpu_HasMmx)();
     const std::uint32_t signature = g_cpuSignature.get();
     const std::uint32_t family = (signature >> 8) & 0xf;
     const std::uint32_t model = (signature >> 4) & 0xf;
@@ -533,7 +530,7 @@ S3RE_HOOK(0x005c3a40, SurfaceCopy_Movs, CopyRoutineFn, Original_SurfaceCopy_Movs
 // Purpose: copies rectangles from one surface to another with rep movs.
 std::uint32_t __fastcall SurfaceCopy_Movs(void* src, void* dst, std::uint32_t count, const SurfaceCopyRect* srcRects,
                                           const SurfaceCopyRect* dstRects) {
-    return S3RE_CALL_AS(kLockedCopy, SurfaceCopy_LockedCopy, LockedCopyFn)(src, dst, count, srcRects, dstRects,
+    return S3RE_CALL(kLockedCopy, SurfaceCopy_LockedCopy)(src, dst, count, srcRects, dstRects,
                                                                            kCopyRectsMovs);
 }
 
@@ -542,7 +539,7 @@ S3RE_HOOK(0x005c3d40, SurfaceCopy_Fpu, CopyRoutineFn, Original_SurfaceCopy_Fpu, 
 // Purpose: copies rectangles from one surface to another through the FPU.
 std::uint32_t __fastcall SurfaceCopy_Fpu(void* src, void* dst, std::uint32_t count, const SurfaceCopyRect* srcRects,
                                          const SurfaceCopyRect* dstRects) {
-    return S3RE_CALL_AS(kLockedCopy, SurfaceCopy_LockedCopy, LockedCopyFn)(src, dst, count, srcRects, dstRects,
+    return S3RE_CALL(kLockedCopy, SurfaceCopy_LockedCopy)(src, dst, count, srcRects, dstRects,
                                                                            kCopyRectsFpu);
 }
 
@@ -551,7 +548,7 @@ S3RE_HOOK(0x005c3ee0, SurfaceCopy_Mmx, CopyRoutineFn, Original_SurfaceCopy_Mmx, 
 // Purpose: copies rectangles from one surface to another with MMX.
 std::uint32_t __fastcall SurfaceCopy_Mmx(void* src, void* dst, std::uint32_t count, const SurfaceCopyRect* srcRects,
                                          const SurfaceCopyRect* dstRects) {
-    return S3RE_CALL_AS(kLockedCopy, SurfaceCopy_LockedCopy, LockedCopyFn)(src, dst, count, srcRects, dstRects,
+    return S3RE_CALL(kLockedCopy, SurfaceCopy_LockedCopy)(src, dst, count, srcRects, dstRects,
                                                                            kCopyRectsMmx);
 }
 
@@ -639,13 +636,13 @@ S3RE_HOOK(0x005c3740, SurfaceCopy_SelectFastest, SelectFastestFn, Original_Surfa
 // Purpose: picks the fastest way to copy between the drawer's surfaces on
 // this machine (rep movs, FPU, MMX, Blt or BltFast) by timing each.
 std::uintptr_t __fastcall SurfaceCopy_SelectFastest(void* src, void* dst) {
-    S3RE_CALL_AS(kCpuDetect, Cpu_Detect, CpuFn)();
+    S3RE_CALL(kCpuDetect, Cpu_Detect)();
     const std::uintptr_t routines[kRoutineCount] = {kCopyMovs, kCopyFpu, kCopyBlt, kCopyBltFast,
                                                     g_cpuHasMmx.get() != 0 ? kCopyMmx : 0};
     double times[kRoutineCount];
     for (std::uint32_t i = 0; i != kRoutineCount; ++i) {
         if (routines[i] != 0) {
-            S3RE_CALL_AS(kMeasureTime, SurfaceCopy_MeasureTime, MeasureTimeFn)(routines[i], src, dst, &times[i]);
+            S3RE_CALL(kMeasureTime, SurfaceCopy_MeasureTime)(routines[i], src, dst, &times[i]);
         } else {
             times[i] = 0.0;
         }

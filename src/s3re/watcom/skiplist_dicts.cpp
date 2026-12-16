@@ -61,6 +61,8 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
+#include "watcom/error_hook.h"
 
 #include <cstdint>
 #include <cstring>
@@ -68,7 +70,7 @@
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* edx);  // framework/directx_sound.cpp
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx);  // framework/directx_sound.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);       // net/protocol_messages.cpp
 void NoOp();                                                                         // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
@@ -76,7 +78,6 @@ void NoOp();                                                                    
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; skiplist_ops.cpp).
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void* edx);
 
 namespace vt = game::vtables;
 
@@ -87,7 +88,6 @@ constexpr std::uintptr_t kNoOp = 0x0059f200;           // the library's empty er
 constexpr std::uintptr_t kBufferDestroy = 0x005c1fe0;  // DirectX::CDirectSoundBuffer::~CDirectSoundBuffer
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;  // Lobby::CLMMessageBlock::~CLMMessageBlock
 
-using ThisFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
 template <typename Dict>
 Dict* DictAt(std::uint32_t address) {
@@ -98,9 +98,9 @@ std::uint32_t DestroySkipList(std::uint32_t self, std::uint32_t vtable) {
     auto* const list = DictAt<SkipNonTempBase>(self);
     list->vtable = vtable;
     if (list->count != 0) {
-        S3RE_CALL_AS(kNoOp, game::NoOp, ThisFn)(self, nullptr);
+        watcom::ErrorHook(self);
     }
-    const std::uint32_t result = S3RE_CALL(kDictClear, WCSkipNonTempBase_Clear)(list, nullptr);
+    const std::uint32_t result = SkipListOf(list)->Clear();
     list->vtable = vt::kWCExcept;
     return result;
 }
@@ -132,7 +132,7 @@ std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*) {
     // The value is a CSoundEffectBuffer (a CDirectSoundBuffer).
     auto* const dict = DictAt<SkipListDict<std::uint32_t>>(self);
     dict->vtable = vt::kEffectBufferDict;
-    S3RE_CALL(kBufferDestroy, game::DirectX_CDirectSoundBuffer_Destroy)(&dict->last.value, nullptr);
+    S3RE_CALL(kBufferDestroy, game::DirectX_CDirectSoundBuffer_Destroy)(reinterpret_cast<game::framework::CDirectSoundBuffer*>(&dict->last.value), nullptr);
     return DestroySkipList(self, vt::kEffectBufferSkipListBase);
 }
 
@@ -430,7 +430,7 @@ bool CompareKeyValue(test::Context& ctx, IterPairFn candidate, int cases) {
 // Wrong: the count not checked / the pair 4 bytes off.
 std::uint32_t __fastcall WrongDestructor(std::uint32_t self, void*) {
     Field(self, 0) = vt::kSoundUseSkipListBase;
-    const std::uint32_t result = S3RE_CALL_AS(kDictClear, WCSkipNonTempBase_Clear, ThisFn)(self, nullptr);
+    const std::uint32_t result = SkipListOf(self)->Clear();
     Field(self, 0) = vt::kWCExcept;
     return result;
 }

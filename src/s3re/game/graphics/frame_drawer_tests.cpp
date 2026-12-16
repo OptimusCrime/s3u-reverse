@@ -204,7 +204,7 @@ void FillWorld(test::Rng& rng, Fixture& fx) {
     data->label_x = rng.Range(0, 800);
     data->label_y = rng.Range(0, 600);
     drawer->label_text = rng.Range(0, 3);
-    drawer->pitch = 2 * rng.Range(800, 900);
+    drawer->surface_descriptor.pitch = 2 * rng.Range(800, 900);
     drawer->panel_left = rng.Range(0, 100);
     drawer->panel_top = rng.Range(0, 100);
     drawer->panel_right = drawer->panel_left + rng.Range(0, 100);
@@ -266,7 +266,7 @@ void Relocate(std::uint8_t* w) {
     const auto base = reinterpret_cast<std::uint32_t>(w);
     auto* drawer = reinterpret_cast<CDrawer*>(w + kDrawerAt);
     auto* data = reinterpret_cast<DrawDataView*>(w + kDataAt);
-    drawer->pixels_a4 = reinterpret_cast<std::uint16_t*>(w + kPixelsAt + 0x8000);
+    drawer->surface_descriptor.surface = reinterpret_cast<void*>(w + kPixelsAt + 0x8000);
     drawer->draw_surface = w + kSurfaceAt;
     *reinterpret_cast<std::uint32_t*>(w + kSurfaceAt + 8) = base + kSurfaceAt + 0x40;
     *reinterpret_cast<void* const**>(w + kSurfaceAt + 0x40) = FakeIfaceVtable();
@@ -527,7 +527,7 @@ std::uint32_t __fastcall WrongDrawFrame(CDrawer* self, void* edx, DrawDataView* 
     const std::int32_t active = g_dragSelecting;
     const std::uint32_t eax = CDrawer_DrawFrame(self, edx, data, fullRedraw);
     if (active != 0) {
-        self->pixels_a4[0] ^= 1;
+        static_cast<std::uint16_t*>(self->surface_descriptor.surface)[0] ^= 1;
     }
     return eax;
 }

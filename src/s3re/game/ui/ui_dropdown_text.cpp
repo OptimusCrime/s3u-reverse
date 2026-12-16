@@ -35,6 +35,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -86,8 +87,6 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     return reinterpret_cast<Fn>(vtable[slot / 4]);
 }
 
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // An MSVC 6 16-bit string as the local of SetText (16 bytes).
 struct WideLocal {
@@ -130,7 +129,6 @@ using OnListSelectFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, st
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text) {
-    using DeleteFn = std::uint32_t(__cdecl*)(void* block);
     WideLocal wide;  // filled by NarrowToWideString
     const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
         reinterpret_cast<msvc6::WString*>(&wide), text));
@@ -140,7 +138,7 @@ std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, con
     if (wide.buffer != nullptr) {
         const std::uint8_t count = wide.buffer[-1];
         if (count == kUnshared || count == kFrozen) {
-            result = S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(wide.buffer - 2);
+            result = msvc6::GameOperatorDelete(wide.buffer - 2);
         } else {
             wide.buffer[-1] = static_cast<std::uint8_t>(count - 1);
             result = (result & 0xffffff00u) | wide.buffer[-1];

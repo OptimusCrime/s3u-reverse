@@ -79,6 +79,8 @@
 #include "thirdparty/paintlib_layout.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
+#include "msvc6/throw.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -93,7 +95,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
-void __cdecl Crt_sprintf();                                                 // msvc6/crt_format.cpp, a naked function
 Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);       // msvc6/host_crt_stdio.cpp
 std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
@@ -192,7 +193,6 @@ constexpr std::uintptr_t kCalcDestBpp = 0x005a4cc0;         // CPicDecoder::Calc
 S3RE_CODE_CONSTANT std::uintptr_t kCFileSourceConstruct = S3RE_CODE(0x005a9b90, CFileSource_Construct);  // thiscall
 S3RE_CODE_CONSTANT std::uintptr_t kCTextExceptionConstruct = S3RE_CODE(0x005a4230, CTextException_Construct);  // thiscall (code, text)
 S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kFopen = 0x00621543;
 constexpr std::uintptr_t kFclose = 0x00621459;
 
@@ -205,8 +205,6 @@ using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, DataSou
                                            std::int32_t bppWanted);
 using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
 using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using FopenFn = void*(__cdecl*)(const char* name, const char* mode);
 using FcloseFn = int(__cdecl*)(void* file);
 
 template <typename Fn>
@@ -350,7 +348,7 @@ void Trace(const char* text, std::int32_t minimum) {
         return;
     }
     void* const file =
-        S3RE_CALL_AS(kFopen, msvc6::HostCrt_Fopen, FopenFn)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+        S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
@@ -381,13 +379,12 @@ DataSource* NewFileSource() {
 [[noreturn]] void ThrowOpeningFailed(std::int32_t code, const char* fileName) {
     char opening[kMessageBytes];
     char text[kMessageBytes];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(opening, game::texts::kPaintlibOpeningFailed, fileName);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, game::texts::kPaintlibDecoderError, opening);
+    msvc6::Sprintf(opening, game::texts::kPaintlibOpeningFailed, fileName);
+    msvc6::Sprintf(text, game::texts::kPaintlibDecoderError, opening);
     Trace(text, kErrorTraceLevel);
     TextExceptionObject exception;
     S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(reinterpret_cast<CTextException*>(&exception), nullptr, code, text);
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
-        &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
+    msvc6::ThrowObject(&exception, game::throw_info::kCTextException);
     __assume(0);
 }
 
@@ -448,7 +445,7 @@ void __fastcall CPNGDecoder_DoDecode(CPicDecoder* self, void* /*edx*/) {
 void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* /*edx*/, const char* fileName, void* bitmap,
                                             std::int32_t bppWanted) {
     char message[kMessageBytes];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPaintlibDecodingFile, fileName);
+    msvc6::Sprintf(message, game::texts::kPaintlibDecodingFile, fileName);
     Trace(message, kDecodingTraceLevel);
     DataSource* source = nullptr;
     bool exception = false;

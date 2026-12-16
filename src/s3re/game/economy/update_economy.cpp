@@ -231,7 +231,7 @@ void Dispatch(CGameData* world, std::uint32_t pile) {
     world->DispatchPileCarrier(pile);
 }
 std::uint32_t Distance(CGameData* world, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, x0, y0, x1, y1);
+    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
 }
 
 // --- shared building parts -------------------------------------------------

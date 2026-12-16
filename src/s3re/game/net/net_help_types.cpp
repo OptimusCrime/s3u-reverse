@@ -76,6 +76,7 @@
 // constructor throws; the original's frame destroys the half-built message
 // while unwinding, ours leaks it (as protocol_messages.cpp).
 
+#include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
@@ -97,8 +98,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Win32_CObject_Construct(void* self, void*);                  // game/framework/win32_classes.cpp
-void __fastcall Win32_CObject_Destroy(void* self, void*);                     // game/framework/win32_classes.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                  // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
 void* __fastcall Host_Fstream_Ctor(void* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
@@ -282,7 +282,7 @@ std::uint32_t __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* sel
 }
 
 std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
-    S3RE_CALL(0x0049d7d0, CRequestType_Destroy)(self, nullptr);  // ~CRequestType
+    static_cast<net::CRequestType*>(self)->Destroy();  // ~CRequestType
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(self));
     }
@@ -412,8 +412,7 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
 
 // Purpose: Constructor of the `-record` / `-play` event file.
 std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*) {
-    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+    reinterpret_cast<framework::CObject*>(self)->Construct();
     S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kFstreamPart)), nullptr, kConstructVirtualBase);
     CEventFile* const file = As<CEventFile>(self);
@@ -425,13 +424,13 @@ std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destructor of the event file (closes the stream).
-std::uint32_t __fastcall CEventFile_Destroy(std::uintptr_t self, void*) {
+void __fastcall CEventFile_Destroy(std::uintptr_t self, void*) {
     As<CEventFile>(self)->vtable = vtables::kCEventFile;
     S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kIosPart)), nullptr);
     S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(
         reinterpret_cast<msvc6::old_ios::Ios*>(static_cast<std::uintptr_t>(self + kIosPart)), nullptr);
-    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, Member0)(self, nullptr);
+    reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
 S3RE_HOOK(0x0049ca80, CLMPlayerdata_Construct, decltype(&CLMPlayerdata_Construct), Original_CLMPlayerdata_Construct, CLMPlayerdata_Construct);
@@ -468,7 +467,7 @@ S3RE_HOOK(0x0049d8e0, NetPendingPacket_Resends, decltype(&NetPendingPacket_Resen
           NetPendingPacket_Resends);
 S3RE_HOOK(0x0049d8f0, GetMemberDword2C, decltype(&GetMemberDword2C), Original_GetMemberDword2C, GetMemberDword2C);
 S3RE_HOOK(0x0049da20, CEventFile_Construct, Member0, Original_CEventFile_Construct, CEventFile_Construct);
-S3RE_HOOK(0x0049dab0, CEventFile_Destroy, Member0, Original_CEventFile_Destroy, CEventFile_Destroy);
+S3RE_HOOK(0x0049dab0, CEventFile_Destroy, decltype(&CEventFile_Destroy), Original_CEventFile_Destroy, CEventFile_Destroy);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -686,7 +685,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         stubs.This<kObjectConstruct, 0>().This<kFstreamConstruct, 1>().This<kFstreamDestroy, 0>()
             .This<kIosDestroy, 0>().This<kObjectDestroy, 0>();
         Pair(ctx, "CEventFile()", cases, NoSetup, Original_CEventFile_Construct, Member0{&CEventFile_Construct}, m0);
-        Pair(ctx, "~CEventFile", cases, NoSetup, Original_CEventFile_Destroy, Member0{&CEventFile_Destroy}, m0);
+        Pair(ctx, "~CEventFile", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CEventFile_Destroy)),
+             Member0{test::AnyFunction(&CEventFile_Destroy)}, m0, 0);
     }
 }
 

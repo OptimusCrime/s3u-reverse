@@ -36,6 +36,7 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -83,7 +84,6 @@ constexpr std::uintptr_t kRecvFrom = 0x005ec990;         // CWinsockLoader::recv
 constexpr std::uintptr_t kLastError = 0x005ec8c0;        // WSAGetLastError wrapper
 constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // (fastcall text, file; line, error)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
-constexpr std::uintptr_t kInsertAt = 0x00428d10;         // insertAt(index, &value)
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;
 constexpr std::int32_t kLineSocketError = 2486;
@@ -198,8 +198,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
         if (senders->length != 0) {
             Find(senders, &value, kFindInsertPosition, &index);
         }
-        S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(senders), nullptr,
-                                                         index, Word(&value));
+        watcom::IntVectorOf(senders)->InsertAt(index, &value);
     }
     const std::uint32_t index = SenderIndex(senders, from);
     *lplpFrom = static_cast<const std::uint32_t*>(Ptr(senders->data))[index];

@@ -40,6 +40,7 @@
 //              is the API's EAX; the caller 0x5655c0 tests AX). Else
 //              ExecuteAtHandler(child)'s EAX.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -66,21 +67,15 @@ using B = BuildingType;
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
-std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void*);  // ai/ai_computer_player.cpp
 
 namespace {
 
 // Callees, called through their S3.EXE addresses.
 constexpr std::uintptr_t kCheckBasicEconomy = 0x005720c0;  // AI::CheckBasicEconomy (ECX ptr, stack data)
 constexpr std::uintptr_t kTileOwner = 0x00599570;          // AI::TileOwner (fastcall, pointers)
-constexpr std::uintptr_t kSiteKindOf = 0x0058ed70;         // AI::SiteKindOf (fastcall, CX)
 constexpr std::uintptr_t kNoSmallTowerNear = 0x0058ede0;   // AI::NoSmallTowerNear (fastcall)
-constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;       // AI::AreaAlongRow (fastcall)
 constexpr std::uintptr_t kIsAllowed = 0x005721a0;          // AI::IsAllowedBeforeBasicEconomy
 constexpr std::uintptr_t kOrderPlaceBuilding = 0x0058e200; // AI::OrderPlaceBuilding (fastcall)
 constexpr std::uintptr_t kPlaceBuilding = 0x00576430;      // HOUSE_GROUND_REQUEST_NOTE::PlaceBuilding
@@ -124,8 +119,7 @@ std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std:
         return 1;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
-    using BasicFn = std::uint32_t(__fastcall*)(const std::uint32_t* player, std::uint32_t edx, AiPlayerData* data);
-    if (S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicFn)(&player, edx, data) != 0) {
+    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), reinterpret_cast<void*>(edx), data) != 0) {
         return 1;
     }
     const CGameData* world = g_aiWorld;
@@ -153,16 +147,16 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
     using OwnerFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-    if (static_cast<std::uint16_t>(S3RE_CALL_AS(kTileOwner, AI_TileOwner, OwnerFn)(&x, &y)) != g_aiPlayerNumber) {
+    if (static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(ai::LowWord(&x), ai::LowWord(&y))) != g_aiPlayerNumber) {
         return 0;
     }
     const std::uint16_t type = self->request.building_type;
-    if (static_cast<std::uint8_t>(S3RE_CALL(kSiteKindOf, AI_SiteKindOf)(type)) == kMilitarySite) {
+    if (ai::SiteKindOf(type) == kMilitarySite) {
         if (S3RE_CALL(kNoSmallTowerNear, AI_NoSmallTowerNear)(x, y, g_aiPlayerNumber) == 0) {
             return 0;
         }
     }
-    const std::uint32_t area = S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y);
+    const std::uint32_t area = ai::AreaAlongRow(x, y);
     if (S3RE_CALL(kIsAllowed, AI_IsAllowedBeforeBasicEconomy)(type, area) == 0) {
         return 0;
     }
@@ -173,18 +167,18 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
 // Purpose: The ground request agent's part of carrying out a request:
 // place the building.
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
-    return S3RE_CALL(kPlaceBuilding, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding)(reinterpret_cast<HouseGroundRequestNote*>(note), nullptr);
+    return reinterpret_cast<HouseGroundRequestNote*>(note)->PlaceBuilding();
 }
 
 namespace {
 
 BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) {
     using Fn = BlackBoardNote*(__fastcall*)(BlackBoardNote* note, void* edx, std::uint32_t type);
-    return S3RE_CALL_AS(kFindChildOfType, BLACK_BOARD_NOTE_FindChildOfType, Fn)(note, nullptr, type);
+    return note->FindChildOfType(type);
 }
 
 std::uint32_t ExecuteAtHandler(BlackBoardNote* note) {
-    return S3RE_CALL(kExecuteAtHandler, BLACK_BOARD_NOTE_ExecuteAtHandler)(note, nullptr);
+    return note->ExecuteAtHandler();
 }
 
 constexpr std::uint32_t kGroundRequestNote = 1;  // the child types the agents pass the request on to
@@ -397,16 +391,16 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
 std::uint32_t __fastcall WrongPlaceBuilding(HouseGroundRequestNote* self, void* edx) {
     // Wrong: skips the small-tower check of military sites.
     const std::uint16_t type = self->request.building_type;
-    if (static_cast<std::uint8_t>(S3RE_CALL(kSiteKindOf, AI_SiteKindOf)(type)) != kMilitarySite) {
+    if (ai::SiteKindOf(type) != kMilitarySite) {
         return HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(self, edx);
     }
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
     using OwnerFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-    if (static_cast<std::uint16_t>(S3RE_CALL_AS(kTileOwner, AI_TileOwner, OwnerFn)(&x, &y)) != g_aiPlayerNumber) {
+    if (static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(ai::LowWord(&x), ai::LowWord(&y))) != g_aiPlayerNumber) {
         return 0;
     }
-    const std::uint32_t area = S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y);
+    const std::uint32_t area = ai::AreaAlongRow(x, y);
     if (S3RE_CALL(kIsAllowed, AI_IsAllowedBeforeBasicEconomy)(type, area) == 0) {
         return 0;
     }

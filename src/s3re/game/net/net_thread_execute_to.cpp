@@ -24,6 +24,7 @@
 // not unwound the same way (the key's constructor runs in an EH state that
 // frees the block; ours leaks it). Out of memory only.
 
+#include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -41,8 +42,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void*, std::uint32_t a,
-                                                   std::uint32_t b);  // game/net/net_help_types.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*,
@@ -57,7 +56,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kRequestConstruct = 0x0049d7b0;  // CRequestType::CRequestType(player, number)
 constexpr std::uintptr_t kRemoveAt = 0x004730c0;          // Net_PtrVectorRemoveAt(index)
 constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // Net::DeletePointee_49d980
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory(expression, file, line)
@@ -94,8 +92,7 @@ void DeleteObject(std::uint32_t object) {
 void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kRequestBytes));
     const std::uint32_t key = block == 0 ? 0
-                                         : S3RE_CALL(kRequestConstruct, CRequestType_ConstructKey)(
-                                               reinterpret_cast<s3re::game::net::CRequestType*>(block), nullptr,
+                                         : reinterpret_cast<s3re::game::net::CRequestType*>(block)->ConstructKey(
                                                Bytes(entry->data)[4], Bytes(entry->data)[5]);
     if (key == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),

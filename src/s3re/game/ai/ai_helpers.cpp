@@ -117,10 +117,10 @@ using WordListFn = std::uint32_t(__stdcall*)(std::uint32_t value, std::uint16_t*
 using IsOnMapFn = bool(__fastcall*)(std::int32_t v);
 using ClampToMapFn = std::uint32_t(__fastcall*)(std::int32_t* x, std::int32_t* y);
 using AreaGoodsAmountFn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint16_t* area);
-using GetBuildingFn = void*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
+using GetBuildingFn = s3re::game::layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
 using RecordBestCandidateFn = std::uint32_t(__fastcall*)(std::uint32_t index, std::uint32_t score, std::uint32_t a,
                                                          std::uint32_t b);
-using GridCellFn = void*(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+using GridCellFn = ai::AiGridCell*(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 using FreeGridFn = void(__fastcall*)(ai::AiLandEvaluation* self, void* edx);
 using CopySixBytesFn = void(__fastcall*)(void* dst, const void* src);
 using SetWord4Fn = std::uint16_t(__fastcall*)(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
@@ -131,10 +131,10 @@ std::uint32_t __stdcall AI_WordListRemove(std::uint32_t value, std::uint16_t* li
 bool __fastcall AI_IsOnMap(std::int32_t v);
 std::uint32_t __fastcall AI_ClampToMap(std::int32_t* x, std::int32_t* y);
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);
-void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
+s3re::game::layout::Building* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a,
                                                 std::uint32_t b);
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 void __fastcall AI_CopySixBytes(void* dst, const void* src);
 std::uint16_t __fastcall AI_SetWord4(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
@@ -241,7 +241,7 @@ S3RE_HOOK(0x0058e170, AI_GetBuilding, GetBuildingFn, Original_AI_GetBuilding, AI
 
 // Purpose: Looks up a building record by number for the computer players;
 // null (with an error flag for a bad number) if there is no such building.
-void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error) {
+s3re::game::layout::Building* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error) {
     *error = 0;
     CGameData* world = g_aiWorld.get();
     const std::uint32_t index = id & 0xffff;
@@ -280,11 +280,11 @@ S3RE_HOOK(0x00554700, AI_CEvaLand_GridCell, decltype(&AI_CEvaLand_GridCell), Ori
 
 // Purpose: The cell at (x, y) of a computer player's map evaluation grid
 // (Cevaland, "evaluate land").
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
     const std::uint32_t index = y * evaluation->width + x;
     // 32-bit address arithmetic (wraps like the original's for any x, y).
-    return reinterpret_cast<void*>(reinterpret_cast<std::uint32_t>(evaluation->cells) +
+    return reinterpret_cast<AiGridCell*>(reinterpret_cast<std::uint32_t>(evaluation->cells) +
                                    index * static_cast<std::uint32_t>(sizeof(AiGridCell)));
 }
 
@@ -420,7 +420,7 @@ using SiteTreeBeginFn = void*(__fastcall*)(ai::SiteTree* self, void* edx, std::u
 std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
-void* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __cdecl AI_CEvaLand_ResetGlobals();
@@ -503,12 +503,12 @@ S3RE_HOOK(0x00554730, AI_CEvaLand_GridCellWrapped, decltype(&AI_CEvaLand_GridCel
 
 // Purpose: A cell of a computer player's map evaluation grid, with the
 // coordinates wrapped around the grid size.
-void* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
     const std::uint32_t width = evaluation->width;
     const std::uint32_t row = y % evaluation->height;
     const std::uint32_t column = x % width;
-    return reinterpret_cast<std::uint8_t*>(evaluation->cells) + (row * width + column) * sizeof(AiGridCell);
+    return evaluation->cells + (row * width + column);
 }
 
 S3RE_HOOK(0x00554530, AI_CEvaLand_GridSumAround, decltype(&AI_CEvaLand_GridSumAround), Original_AI_CEvaLand_GridSumAround, AI_CEvaLand_GridSumAround);
@@ -804,9 +804,9 @@ void CompareAi(test::Context& ctx, const AiFunctions& candidate, int cases) {
                 }
                 std::uint32_t ea = 7, eb = 7;
                 useWorld(false);
-                auto* ra = static_cast<std::uint8_t*>(original.getBuilding(id, &ea));
+                auto* ra = reinterpret_cast<std::uint8_t*>(original.getBuilding(id, &ea));
                 useWorld(true);
-                auto* rb = static_cast<std::uint8_t*>(candidate.getBuilding(id, &eb));
+                auto* rb = reinterpret_cast<std::uint8_t*>(candidate.getBuilding(id, &eb));
                 same &= S3RE_EXPECT_EQ(ra == nullptr, rb == nullptr);
                 if (ra != nullptr && rb != nullptr) {
                     same &= S3RE_EXPECT_EQ(ra - worlds.originalBytes(), rb - worlds.oursBytes());
@@ -1086,7 +1086,7 @@ void CompareAi25(test::Context& ctx, const Ai25Functions& candidate, int cases) 
                 case 0: return f.countBuildings(args[0], args[1], args[2]);
                 case 1: return f.areaAlongRow(args[0], args[1]) & 0xffff;
                 case 2: return f.doomNote(test::AnyPointer(object), nullptr, args[0]);
-                case 3: return static_cast<std::uint32_t>(static_cast<std::uint8_t*>(f.gridCellWrapped(test::AnyPointer(object), nullptr, args[0], args[1])) - object);
+                case 3: return static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(f.gridCellWrapped(test::AnyPointer(object), nullptr, args[0], args[1])) - object);
                 case 4: return f.gridSumAround(test::AnyPointer(object), nullptr, args[0], args[1]);
                 case 5: return f.resetAgentData(reinterpret_cast<s3re::game::ai::AiAgentData*>(object), nullptr);
                 case 6: return f.clearGlobals();

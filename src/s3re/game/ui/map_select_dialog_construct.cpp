@@ -139,7 +139,6 @@ S3RE_CODE_CONSTANT std::uint32_t kStringVectorResize = S3RE_CODE(0x0040a580, Str
 S3RE_CODE_CONSTANT std::uint32_t kStringInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);     // WCValOrderedVector<String>::insertAt
 S3RE_CODE_CONSTANT std::uint32_t kVectorNoOp = S3RE_CODE(0x0059f200, NoOp);         // the empty error hook
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall name, file; line)
 constexpr std::uint32_t kRand = 0x0061f802;               // the CRT's rand
 constexpr std::uint32_t kSprintf = 0x0061f27e;            // the CRT's sprintf
@@ -228,7 +227,7 @@ void AppendText(VectorBase* items, const char* text, std::uint8_t allocator) {
 }
 
 const char* TextAddress(CMapSelectDialog* dialog, std::uint32_t id) {
-    return build::As<const char>(dialog->graphics->TextAddress(id, msd::kAllChars));
+    return dialog->graphics->TextAddress(id, msd::kAllChars);
 }
 
 // 0x47ff55..0x4806a0: the controls.
@@ -426,7 +425,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(items.filled); ++i) {
             EraseAndTidy(&strings[i]);
         }
-        S3RE_CALL_AS(msd::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(strings);
+        msvc6::GameOperatorDelete(strings);
     }
     return dialog;
 }

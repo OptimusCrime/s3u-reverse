@@ -57,6 +57,7 @@
 #include "test/scene.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -68,21 +69,19 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
 char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);     // ../msvc6/crt_convert.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);          // ../msvc6/crt_support.cpp
 std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);  // ../msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // win32_classes.cpp
-void* __fastcall Win32_CObject_Construct(void* self, void* edx);
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
 
 namespace {
 
 using msvc6::String;
 
 constexpr std::uintptr_t kItoa = 0x00621380;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kDataErrorBytes = 0x18;  // the Lobby::CDataError object
 constexpr std::int32_t kDecimal = 10;            // _itoa's radix
 constexpr std::uintptr_t kVsprintf = 0x00621408;
@@ -125,7 +124,7 @@ void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* s
     if (mostDerived != 0) {
         self->vbase = vbtables::kCException;
     }
-    Win32_CObject_Construct(self, nullptr);
+    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     msvc6::String_FromSubstr(&self->message, nullptr, msg, 0, Npos(), &allocator);
     self->vtable = vtables::kCException;
@@ -257,8 +256,7 @@ void* ConstructDataError(ExceptionCtorFn construct, void* block, String message[
             thrown = ConstructDataError(construct, error, message, &messageAlive);
         }
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
-            &thrown, reinterpret_cast<const void*>(throwInfo));
+        msvc6::ThrowObject(&thrown, throwInfo);
     } __finally {
         if (messageAlive) {
             for (const int k : {0, 1, 2, 3}) {
@@ -559,8 +557,7 @@ void __fastcall ReversedThrowDataError(const String* text, const String* file, s
     }
     __try {
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
-            &thrown, reinterpret_cast<const void*>(throw_info::kCDataError));
+        msvc6::ThrowObject(&thrown, throw_info::kCDataError);
     } __finally {
         if (error != nullptr) {
             for (const int k : {3, 2, 1, 0}) {

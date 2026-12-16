@@ -80,8 +80,6 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::r
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

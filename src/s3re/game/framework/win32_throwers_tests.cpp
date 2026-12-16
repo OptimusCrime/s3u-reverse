@@ -21,6 +21,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -30,7 +31,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -767,8 +767,7 @@ void __fastcall LeakingThrowTimeout(const char* text, const char* file, std::int
     Win32_BuildPlaceMessage(&message, text, file, line);
     void* const block = msvc6::GameOperatorNew(0x18);
     void* thrown = block != nullptr ? Win32_CTimeout_Construct(static_cast<s3re::game::framework::CException*>(block), nullptr, &message, 1) : nullptr;
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
 }
 
 UnwindFunctions OurThrowers() {

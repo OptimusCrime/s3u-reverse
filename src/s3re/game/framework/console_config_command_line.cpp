@@ -223,7 +223,7 @@ void WriteVersionFile(const String* fileName) {
     stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
     CallThis(kIosSetf, IosOf(stream), kIosDec, g_iosBasefield.get());
     EndLine(stream);
-    CallCdecl(S3RE_CALL(kExit, host::HostExit), 0);
+    S3RE_CALL(kExit, host::HostExit)(0);
 }
 
 }  // namespace

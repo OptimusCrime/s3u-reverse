@@ -16,6 +16,14 @@ struct CRequestType {
     std::uint32_t byte4;    // +0x08 the packet's byte 4
     std::uint32_t byte5;    // +0x0c the packet's byte 5
     std::uint32_t value;    // +0x10
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct(std::uint32_t packet, std::uint32_t value);
+    std::uint32_t ConstructKey(std::uint32_t a, std::uint32_t b);
+    std::uint32_t Destroy();
+    std::uint32_t Equal(s3re::game::net::CRequestType* other);
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    // </generated methods>
 };
 static_assert(sizeof(CRequestType) == 0x14);
 
@@ -24,6 +32,11 @@ struct CExecuteType {
     std::uint32_t vtable;   // +0x00
     std::int32_t first;     // +0x04
     std::int32_t second;    // +0x08
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Equal(s3re::game::net::CExecuteType* other);
+    std::uint32_t Less(s3re::game::net::CExecuteType* other);
+    // </generated methods>
 };
 
 // A packet we sent, with a flag and a counter for each of the 20 players.
@@ -32,6 +45,16 @@ struct NetPendingPacket {
     std::uint8_t acknowledged[20];    // +0x04 1: acknowledged or not in the game
     std::uint8_t resends[20];         // +0x18
     std::uint32_t sent_time;                // +0x2c
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Acknowledge(std::uint32_t player);
+    std::uint32_t Construct(std::uint32_t data, std::uint32_t time, std::uint32_t present);
+    std::uint32_t CountResend(std::uint32_t player);
+    std::uint32_t FreeData();
+    std::uint32_t IsAcknowledged(std::uint32_t player);
+    std::uint32_t Resends(std::uint32_t player);
+    std::uint32_t GetSentTime() const;
+    // </generated methods>
 };
 static_assert(offsetof(NetPendingPacket, resends) == 0x18);
 static_assert(sizeof(NetPendingPacket) == 0x30);
@@ -39,3 +62,7 @@ static_assert(sizeof(NetPendingPacket) == 0x30);
 #pragma pack(pop)
 
 }  // namespace s3re::game::net
+
+#include "game/net/net_pending_packet_methods.h"
+#include "game/net/request_type_methods.h"
+#include "game/net/execute_type_methods.h"

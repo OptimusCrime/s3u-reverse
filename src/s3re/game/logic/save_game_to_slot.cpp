@@ -25,13 +25,13 @@
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/format.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -41,9 +41,7 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void*, const msvc6::St
 
 namespace {
 
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 // SaveGame's result is a bool in AL; it is passed on as the byte it is.
-constexpr std::uintptr_t kSprintf = 0x0061f27e;   // the CRT's sprintf
 constexpr std::uintptr_t kSaveGame = 0x00509980;  // CLogicThread::SaveGame (verified)
 
 // Saves under `text` (a C string) and destroys the name again; SaveGame's
@@ -72,7 +70,7 @@ std::uint32_t __fastcall CLogicThread_SaveGameToSlot(CLogicThread* self, void* /
                                                      std::int32_t slot) {
     if (static_cast<std::uint8_t>(multiplayer) == 0) {
         char fileName[32];
-        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(fileName, texts::kSlotSaveName.c_str(), slot);
+        msvc6::Sprintf(fileName, texts::kSlotSaveName.c_str(), slot);
         return SaveUnder(self, fileName);
     }
     std::uint32_t guid[4];

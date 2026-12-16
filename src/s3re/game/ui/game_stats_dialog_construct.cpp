@@ -78,7 +78,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
@@ -519,7 +519,7 @@ void Compare(test::Context& ctx, GameStatsConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CGameStatsDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CGameStatsDialog_Construct(self, edx, graphicsData, mostDerived));
-    reinterpret_cast<CGameStatsDialog*>(self)->close_button.command_id = 1;
+    self->close_button.command_id = 1;
     return result;
 }
 

@@ -61,6 +61,8 @@
 // throwing constructor leaves (operator new blocks, the parts built so far);
 // ours don't. Only on the way to a fatal error.
 
+#include "game/framework/win32_internet_layout.h"
+#include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -87,18 +89,19 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+
+std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);  // framework/win32_app_destructors.cpp
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           std::uint32_t node);       // game/framework/framework_small.cpp
-void* __fastcall Win32_CObject_Construct(void* self, void*);         // game/framework/win32_classes.cpp
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);  // game/framework/framework_helpers.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
 ::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*,
                                              std::uint32_t key);  // game/net/net_small.cpp
-void __fastcall Win32_CObject_Destroy(void* self, void*);         // game/framework/win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game
@@ -108,7 +111,6 @@ struct IsvSList;
 struct SListObject;
 AllocatingSList* __fastcall SListConstructor_4639e0(AllocatingSList* self, void*, std::uint32_t allocate,
                                                     std::uint32_t deallocate);   // watcom/list_iterators.cpp
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
 std::uint32_t __fastcall SListDestructor_462f80(SListObject* self, void*);       // watcom/slist_destructors.cpp
 }  // namespace s3re::watcom
 
@@ -206,7 +208,7 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3
     thread->session = session;
     thread->shared = shared;
     thread->local_player = nullptr;
-    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(&thread->waits, nullptr);
+    reinterpret_cast<framework::CObject*>(&thread->waits)->Construct();
     S3RE_CALL(kWaitableListConstruct, watcom::SListConstructor_4639e0)(
         reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables), nullptr, 0, 0);
     thread->waits.waitables.vtable = vtables::kWaitablePtrSListBase;
@@ -214,7 +216,7 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3
     thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
     thread->waits.waitables.unk04 = kListInitial;
     thread->timer = nullptr;
-    S3RE_CALL(kRunningSessionInit, DirectX_CRunningSession_ConstructEmpty)(&thread->chosen, nullptr);
+    static_cast<framework::CRunningSession*>(&thread->chosen)->ConstructEmpty();
     thread->game_name.ptr = nullptr;
     thread->game_name.allocator = flagByte;
     thread->game_name.len = 0;
@@ -260,13 +262,11 @@ std::uint32_t __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
             DeleteThroughPart(waitable + 4);
         }
     }
-    S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(
-        reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list)), nullptr);
+    reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list))->ClearAndDestroy();
     thread->waits.waitables.vtable = vtables::kWaitableValListBase_Menu;
     S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(
         reinterpret_cast<watcom::SListObject*>(static_cast<std::uintptr_t>(list)), nullptr);
-    S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(bag)),
-                                                     nullptr);
+    reinterpret_cast<framework::CObject*>(bag)->Destroy();
     return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
 }
@@ -339,9 +339,9 @@ std::uint32_t __fastcall CFTPThread_Destroy(std::uintptr_t part, void*) {
     Call0(kStringVectorDestroy, part - 0x5c);
     EraseAndTidyInline(reinterpret_cast<String*>(part - 0x6c));
     EraseAndTidy(reinterpret_cast<String*>(part - 0x7c));
-    Call0(kInternetHandleDestroy, part - 0x94);
-    Call0(kInternetHandleDestroy, part - 0xa4);
-    return Call0(kMessagedThreadDestroy, part - 0x9c);
+    reinterpret_cast<framework::CInternetHandle*>(part - 0x94)->Destroy();
+    reinterpret_cast<framework::CInternetHandle*>(part - 0xa4)->Destroy();
+    return S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(part - 0x9c), nullptr);
 }
 
 S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, decltype(&MenuCNetThread_Construct), Original_MenuCNetThread_Construct, MenuCNetThread_Construct);

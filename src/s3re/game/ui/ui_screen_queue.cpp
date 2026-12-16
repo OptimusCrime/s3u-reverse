@@ -24,6 +24,7 @@
 //   call's (SetFocus's; the delete's when the saved focus is null; 0 when
 //   the list was empty).
 
+#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/member_test_kit.h"
@@ -41,13 +42,11 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 // watcom/isv_slist.cpp
-SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 
 namespace {
 
@@ -78,7 +77,7 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Message = ui::Message;
 
 watcom::SLink* TakeFirst(watcom::IsvSList& list) {
-    return S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get)(&list, nullptr, 0);
+    return list.Get(0);
 }
 
 std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) {
@@ -89,7 +88,7 @@ std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) {
 
 std::uint8_t HasQueued(std::uintptr_t screen) {
     return static_cast<std::uint8_t>(  // the callers read AL only
-        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ui::CScreen*>(screen), nullptr));
+        reinterpret_cast<const ui::CScreen*>(screen)->HasQueuedMessages());
 }
 
 // Takes the first queued message out into `message`; false (message
@@ -105,7 +104,7 @@ bool TakeMessage(watcom::IsvSList& queue, Message& message) {
 }
 
 std::uint32_t Dispatch(std::uintptr_t element, const Message& message) {
-    return S3RE_CALL(kElementOnMessage, CScreenElement_OnMessage)(reinterpret_cast<ui::CScreenElement*>(element), nullptr, ui::AsMessage(message));
+    return reinterpret_cast<ui::CScreenElement*>(element)->OnMessage(ui::AsMessage(message));
 }
 
 }  // namespace
@@ -118,7 +117,7 @@ using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx,
 // from the UI loop).
 std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*) {
     const std::uint32_t queued =
-        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ui::CScreen*>(self), nullptr);
+        reinterpret_cast<const ui::CScreen*>(self)->HasQueuedMessages();
     if (static_cast<std::uint8_t>(queued) == 0) {
         return queued;
     }

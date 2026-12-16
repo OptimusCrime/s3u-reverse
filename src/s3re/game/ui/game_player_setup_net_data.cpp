@@ -60,9 +60,9 @@ namespace s3re::game {
 // framework/directx_play.cpp
 // net/lobby_memory_block.cpp
 // net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*);
-std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);
-std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);
+std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);
 // net/net_help_types.cpp
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
@@ -82,10 +82,7 @@ using msvc6::String;
 
 constexpr std::uintptr_t kPlayerdataConstruct = 0x0049cb70;  // CLMPlayerdata(data, size)
 constexpr std::uintptr_t kPlayerdataIsFlagSet = 0x0049cba0;
-constexpr std::uintptr_t kReadMessageDword4 = 0x005eb160;
-constexpr std::uintptr_t kReadMessageDword12 = 0x005eb1a0;
 constexpr std::uintptr_t kPlayerdataValue4 = 0x0049cbc0;
-constexpr std::uintptr_t kReadMessageDword8 = 0x005eb180;
 constexpr std::uintptr_t kPlayerdataValue5 = 0x0049cbe0;
 constexpr std::uintptr_t kPlayerdataClanPack = 0x0049cc00;
 constexpr std::uintptr_t kPlayerdataText = 0x0049cc20;       // (string* result)
@@ -126,10 +123,10 @@ void CopyFields(DirkPlayer* setup, void* message) {
     __try {
         setup->flag54 =
             static_cast<std::uint8_t>(Call0(S3RE_CALL(kPlayerdataIsFlagSet, CLMPlayerdata_IsFlagSet), message));
-        setup->value58 = Call0(S3RE_CALL(kReadMessageDword4, Lobby_ReadMessageDword4), message);
-        setup->party70 = Call0(S3RE_CALL(kReadMessageDword12, Lobby_ReadMessageDword12), message);
+        setup->value58 = reinterpret_cast<framework::CLMGeneric*>(message)->DwordAt4();
+        setup->party70 = reinterpret_cast<framework::CLMGeneric*>(message)->DwordAt12();
         setup->request74 = Call0(S3RE_CALL(kPlayerdataValue4, CLMPlayerdata_Value4), message);
-        setup->race6c = Call0(S3RE_CALL(kReadMessageDword8, Lobby_ReadMessageDword8), message);
+        setup->race6c = reinterpret_cast<framework::CLMGeneric*>(message)->DwordAt8();
         setup->version = Call0(S3RE_CALL(kPlayerdataValue5, CLMPlayerdata_Value5), message);
         setup->clan = Call0(S3RE_CALL(kPlayerdataClanPack, CLMPlayerdata_ClanPack), message);
         String local{};
@@ -199,7 +196,7 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlay
     auto* const setup = reinterpret_cast<DirkPlayer*>(self);
     setup->net_player = reinterpret_cast<framework::CPlayer*>(other->net_player);
     setup->id04 = other->id04;
-    setup->attach_flag = other->attach_flag;
+    setup->is_local = other->is_local;
     setup->value10 = other->value10;
     setup->type = other->type;
     setup->byte60 = other->byte60;

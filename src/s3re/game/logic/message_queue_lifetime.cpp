@@ -45,7 +45,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::gam
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 

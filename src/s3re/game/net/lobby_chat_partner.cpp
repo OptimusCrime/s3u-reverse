@@ -28,6 +28,8 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -37,7 +39,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -83,7 +84,7 @@ std::uint32_t PrivateChatAt(watcom::VectorBase* chats, std::uint32_t i) {
     std::int32_t index = static_cast<std::int32_t>(i);
     if (index < 0 || index > last) {
         index = index < 0 ? 0 : last;
-        S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(Address(chats), nullptr);
+        watcom::ErrorHook(Address(chats));
     }
     return chats->data + static_cast<std::uint32_t>(index) * kPrivateChatBytes;
 }
@@ -169,14 +170,12 @@ void MaybeThrow() {
     if (++g_test.calls != g_test.throwAt) {
         return;
     }
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
-        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
 }
 
 void InstallStubs(test::CalleeStubs& stubs) {

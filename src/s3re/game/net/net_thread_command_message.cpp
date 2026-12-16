@@ -23,6 +23,7 @@
 //   or the tail moved up one; length and filled counted up.
 //   EAX: unused by the caller (not compared).
 
+#include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -34,6 +35,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,8 +44,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void*, std::uint32_t packet,
-                                                std::uint32_t value);  // game/net/net_help_types.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -60,7 +60,6 @@ namespace {
 constexpr std::uintptr_t kDebugLog = 0x00428720;         // DebugLog (cdecl)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
 constexpr std::uintptr_t kPacketConstruct = 0x0049d760;   // the 0x14-byte packet (copy, value)
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;         // NoOp (the vector's empty hook)
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;   // watcom::PtrVector::resize
 constexpr std::uintptr_t kSendDirect = 0x0046c8d0;        // CNetThread member (copy, slot)
 const std::uint32_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
@@ -73,7 +72,6 @@ constexpr std::uint32_t kPacketBytes = 0x14;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using LogFn = void(__cdecl*)(std::uint32_t, ...);
 
 std::uint32_t Word(const void* p) {
@@ -87,11 +85,11 @@ std::uint32_t* Data(const watcom::VectorBase& v) {
 void Append(watcom::VectorBase& v, std::uint32_t value) {
     std::int32_t index = static_cast<std::int32_t>(v.length);
     if (index < 0) {
-        S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&v), nullptr);
+        watcom::ErrorHook(Word(&v));
         index = 0;
     }
     if (v.length == v.capacity) {
-        S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&v), nullptr);
+        watcom::ErrorHook(Word(&v));
         if (v.grow == 0) {
             return;
         }
@@ -128,8 +126,7 @@ std::uint32_t NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
     if (block == nullptr) {
         return 0;
     }
-    return S3RE_CALL(kPacketConstruct, CRequestType_Construct)(static_cast<net::CRequestType*>(block), nullptr, Word(copy),
-                                                               thread->now);
+    return static_cast<net::CRequestType*>(block)->Construct(Word(copy), thread->now);
 }
 
 }  // namespace

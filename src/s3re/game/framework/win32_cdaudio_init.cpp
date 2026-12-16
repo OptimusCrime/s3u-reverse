@@ -34,6 +34,7 @@
 // filter before). Like the original's MSVC 6 catch (...), it also takes
 // non-C++ (SEH) exceptions.
 
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -55,9 +56,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* /*edx*/);               // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* /*edx*/);              // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
                                     std::uint32_t code);  // framework/win32_throwers.cpp
 
@@ -80,7 +78,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kCreateCallbackWindow = S3RE_CODE(0x006157c0, 
 constexpr std::uintptr_t kOpen = 0x00615740;                  // CCDAudio::Open (ours)
 constexpr std::uintptr_t kSetTimeFormatTMSF = 0x00615e60;     // CCDAudio::SetTimeFormatTMSF (ours)
 constexpr std::uintptr_t kClose = 0x00615e20;                 // CCDAudio::Close (ours)
-constexpr std::uintptr_t kConcatTextLeft = 0x00408e50;        // self = text + string
 constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuation (EAX after the catch)
 constexpr std::uint32_t kSlotDescribe = 1;                    // (std::string* out) -> out
 
@@ -99,8 +96,7 @@ std::uint32_t CallMember(Target address, void* self) {
 void BuildMessage(void* caught, String* described, String* message) {
     const auto describe = reinterpret_cast<DescribeFn>((*static_cast<void* const* const*>(caught))[kSlotDescribe]);
     const String* s = describe(caught, nullptr, described);
-    S3RE_CALL_AS(kConcatTextLeft, msvc6::String_ConcatCharsLeft, ConcatTextLeftFn)(message, texts::kCDOpenError.c_str(),
-                                                                                   s);
+    msvc6::Join(message, texts::kCDOpenError.c_str(), s);
 }
 
 // The first try's clause: CMCIException* only.
@@ -119,7 +115,7 @@ void CreateAndOpen(CCDAudioInit* self) {
     void* caught = nullptr;
     __try {
         CallMember(kCreateCallbackWindow, self);
-        CallMember(S3RE_CALL(kOpen, Win32_CCDAudio_Open), self);
+        reinterpret_cast<framework::CCDAudio*>(self)->Open();
     } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         String described{};
         String message{};
@@ -147,7 +143,7 @@ int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudioInit* self, void
     if (msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_EXECUTE_HANDLER;
     }
-    CallMember(S3RE_CALL(kClose, Win32_CCDAudio_Close), self);
+    reinterpret_cast<framework::CCDAudio*>(self)->Close();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -172,10 +168,10 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
     saved.saved = false;
     std::uint32_t eax = 0;
     __try {
-        eax = CallMember(S3RE_CALL(kSetTimeFormatTMSF, Win32_CCDAudio_SetTimeFormatTMSF), self);
+        eax = reinterpret_cast<framework::CCDAudio*>(self)->SetTimeFormatTMSF();
     } __except (SetTimeFormatFilter(GetExceptionInformation(), self, &caught, &saved)) {
         if (saved.saved) {  // catch (...)
-            CallMember(S3RE_CALL(kClose, Win32_CCDAudio_Close), self);
+            reinterpret_cast<framework::CCDAudio*>(self)->Close();
             msvc6::Rethrow(&saved);
         }
         String described{};
@@ -185,7 +181,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
         msvc6::String_Tidy(&message, nullptr, 1);
         msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&described, nullptr, 1);
-        CallMember(S3RE_CALL(kClose, Win32_CCDAudio_Close), self);
+        reinterpret_cast<framework::CCDAudio*>(self)->Close();
         return kAfterSecondCatch;
     }
     return eax;

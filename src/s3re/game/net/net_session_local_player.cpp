@@ -45,8 +45,6 @@ void* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlay
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);         // game/framework/folded_getters.cpp
-::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
     void* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp
@@ -147,9 +145,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
     self->local_player->SetDirectPlay(
         reinterpret_cast<s3re::game::framework::CDirectPlay*>(reinterpret_cast<std::uint32_t>(self)));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(data))->GetSize();
-    const std::uint32_t bytes = S3RE_CALL(kGetMember4, Folded_GetMember4)(
-        reinterpret_cast<void*>(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(data), nullptr)),
-        nullptr);
+    const std::uint32_t bytes = reinterpret_cast<framework::CMemoryBlock*>(reinterpret_cast<framework::CLMGeneric*>(data)->GetData())->GetData();
     S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
         reinterpret_cast<void*>(self->local_player), nullptr,
         reinterpret_cast<const s3re::game::framework::DirectPlayName*>(&dpname), reinterpret_cast<const void*>(bytes),

@@ -98,8 +98,8 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
         if ((Game(games, k)->entry.flags & 1) != 0) {
             Game(games, k)->GetName(Addr(&name));
             const char* text = PtrOrEmpty(name);
-            const Dword extra = self->graphics->TextAddress(gl::kTextFull, kAllChars);
-            sprintf(buffer, texts::kTwoStrings.c_str(), text, reinterpret_cast<const char*>(extra));
+            const char* const extra = self->graphics->TextAddress(gl::kTextFull, kAllChars);
+            sprintf(buffer, texts::kTwoStrings.c_str(), text, extra);
         } else {
             Game(games, k)->GetName(Addr(&name));
             sprintf(buffer, texts::kPercentS.c_str(), PtrOrEmpty(name));
@@ -138,7 +138,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
         EraseAndTidy(&name);
     }
     char number[128];
-    sprintf(number, texts::kIntFormat.c_str(), CallThis(gl::kDescriptionDword, Addr(&description)));
+    sprintf(number, texts::kIntFormat.c_str(), description.FirstDword());
     SetCell(list, k, 2, number, TextTemp::kConstruct);
     {
         const Group* const first = Game(games, k);
@@ -170,8 +170,8 @@ void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
     const bool flag = got->joined != 0;
     group.Destroy();
     list->AddLine(gl::kNoLine, 0);
-    const Dword text = self->graphics->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
-    SetCell(list, 0, 0, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kConstruct);
+    const char* const text = self->graphics->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
+    SetCell(list, 0, 0, text, TextTemp::kConstruct);
 }
 
 }  // namespace

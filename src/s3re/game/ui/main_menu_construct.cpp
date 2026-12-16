@@ -77,6 +77,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -95,7 +96,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // graphics/graphics_helpers.cpp
@@ -155,7 +156,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGfxGroup61 = S3RE_CODE(0x00413be0, GameConfig
 S3RE_CODE_CONSTANT std::uintptr_t kConfigByte15A = S3RE_CODE(0x00414020, GameConfig_Byte15A);        // GameConfig::Byte15A
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;              // the CRT's sprintf
 
 // The handlers of the member functors.
 S3RE_CODE_CONSTANT std::uint32_t kOnTutorial = S3RE_CODE(0x004753c0, CMainMenu_OnTutorialButton);
@@ -351,7 +351,7 @@ constexpr ui::WithElement<CTextButton> CMainMenu::*kButtons[] = {
 // TextAddress's text into a local string, SetText, the string destroyed.
 void SetOptionText(CMainMenu* dialog, Frame& frame, volatile int& state, bool on) {
     const auto* const chars =
-        build::As<const char>(dialog->graphics->TextAddress(on ? kOptionTextOn : kOptionTextOff, kAnyVariant));
+        dialog->graphics->TextAddress(on ? kOptionTextOn : kOptionTextOff, kAnyVariant);
     MakeEmpty(&frame.text);
     const int base = on ? 28 : 33;
     state = base;
@@ -516,8 +516,7 @@ s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, 
         // 0x47524b: the version text, "Version %i.%2i" (C division).
         char version[1024];
         const std::int32_t number = g_versionNumber;
-        CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), version, texts::kVersionFormat.c_str(),
-                  number / kVersionDivisor, number % kVersionDivisor);
+        msvc6::Sprintf(version, texts::kVersionFormat.c_str(), number / kVersionDivisor, number % kVersionDivisor);
         frame.argument.allocator = 0;  // the original's unwritten frame byte (see the header)
         msvc6::detail::Clear(&frame.argument);
         state = 38;
@@ -675,7 +674,7 @@ void Compare(test::Context& ctx, MainMenuConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CMainMenu* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CMainMenu_Construct(self, edx, graphicsData, drawThread, mostDerived));
-    reinterpret_cast<CMainMenu*>(self)->quit_button.command_id = 2;
+    self->quit_button.command_id = 2;
     return result;
 }
 

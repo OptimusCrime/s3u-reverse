@@ -59,6 +59,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -67,7 +68,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
 // msvc6/string.cpp
 String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 void __fastcall String_Destroy(String* self, void*);
@@ -109,7 +109,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kListBoxSetItems = S3RE_CODE(0x0041f0f0, CList
 S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);           // CEditControl::SetText (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGetLineHeight = S3RE_CODE(0x004168d0, CScreenElement_GetLineHeight);         // CScreenElement::GetLineHeight (ours)
 constexpr std::uintptr_t kStaticTextSetText = 0x0041c810;     // CStaticText::SetText (ours; string by value)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;               // the CRT's sprintf
 
 constexpr std::uint32_t kNoMaximum = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
@@ -118,7 +117,6 @@ constexpr std::uint32_t kLineHeightFont = 2;  // CScreenElement::GetLineHeight's
 constexpr std::uint32_t kEmptyListLines = 3;  // the drop list's height without items
 constexpr std::size_t kTextBufferSize = 1024;
 
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 // The items with their growth step.
 watcom::VectorBase& ItemsOf(ui::CListBox* list) { return reinterpret_cast<watcom::VectorBase&>(list->items); }
@@ -284,7 +282,7 @@ std::uint32_t __fastcall CProgressBar_SetProgress(ui::CProgressBar* bar, void*, 
     bar->value = value;
     bar->maximum = maximum;
     char buffer[kTextBufferSize];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), value);
+    msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
     String argument{};
     BuildString(&argument, buffer);
     return S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(&bar->text, nullptr, argument);

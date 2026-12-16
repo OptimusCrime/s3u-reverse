@@ -2,6 +2,8 @@
 
 // CEventFile (Dirk\nethelp.cpp): the file of -record and -play.
 
+#include "msvc6/string.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -21,6 +23,17 @@ struct CEventFile {
     std::uint32_t buffer;              // +0x74 the whole file when reading
     std::int32_t size;                 // +0x78 its size
     std::int32_t position;             // +0x7c the read position
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Close();
+    std::uint32_t Construct();
+    void Destroy();
+    std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
+    std::uint32_t ReadEvent();
+    std::uint32_t SetHeaderValue(std::uint32_t value);
+    std::uint32_t WriteEvent(std::uint32_t packet);
+    std::uint32_t GetLastStep() const;
+    // </generated methods>
 };
 static_assert(offsetof(CEventFile, istream_gcount) == 0x0c);
 static_assert(offsetof(CEventFile, mode) == 0x68);
@@ -30,3 +43,5 @@ static_assert(offsetof(CEventFile, position) == 0x7c);
 #pragma pack(pop)
 
 }  // namespace s3re::game::net
+
+#include "game/net/event_file_methods.h"

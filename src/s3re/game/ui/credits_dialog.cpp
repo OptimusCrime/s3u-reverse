@@ -71,7 +71,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/framework_small.cpp
 // framework/game_config.cpp
 // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void*, std::uint32_t from, std::uint32_t to);
 // ui/controls.cpp
 // ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void*);
@@ -177,7 +176,7 @@ s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* 
         // 0x492556: the credits music.
         const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;
         const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
-        S3RE_CALL(kCdAudioPlay, Win32_CCDAudio_Play)(&g_cdAudio.get(), nullptr, track,
+        reinterpret_cast<framework::CCDAudio*>(&g_cdAudio.get())->Play(track,
                                                      track);
     } __finally {
         if (AbnormalTermination()) {
@@ -313,7 +312,7 @@ void CompareAll(test::Context& ctx, CreditsDialogConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CCreditsDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CCreditsDialog_Construct(self, edx, graphics, mostDerived));
-    reinterpret_cast<CCreditsDialog*>(self)->close_button.command_id = 2;
+    self->close_button.command_id = 2;
     return result;
 }
 

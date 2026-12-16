@@ -47,7 +47,7 @@ void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress
 void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
 void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
 void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
-void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
+s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, std::uint32_t data);
 std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
 std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, std::uint32_t name, std::uint32_t length);

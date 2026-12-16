@@ -43,17 +43,6 @@
 
 namespace s3re::watcom {
 
-#pragma pack(push, 1)
-struct IsvSListIter {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t unk04;
-    IsvSList* list;        // +0x08
-    SLink* current;        // +0x0c 0: before the first
-    std::uint32_t state;   // +0x10 bit 1: past the end
-};
-#pragma pack(pop)
-static_assert(sizeof(IsvSListIter) == 0x14);
-
 constexpr std::uint32_t kPastEnd = 2;
 constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kSlotDestroyLink = 0x04;

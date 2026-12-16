@@ -96,6 +96,7 @@
 // RestoreSurfaces (0x00498690, slot 4): CGameDrawer::RestoreSurfaces,
 //   SetCursor(+0xa0). EAX: SetCursor's.
 
+#include "watcom/isv_slist.h"
 #include "game/ui/new_screen.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -109,6 +110,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
+#include "game/framework/app_thread.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -135,7 +137,6 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct IsvSList;
 // watcom/isv_slist.cpp
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -150,7 +151,7 @@ void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawe
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message,
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam);
 // framework/win32_timer.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(game::framework::CTimer* self, void*);
@@ -162,13 +163,11 @@ void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);
 // logic/message_queue.cpp
 std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void*);
 // ui/drawer_stop_video.cpp
-void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*);
 // ui/game_settings_lifetime.cpp
 // ui/game_settings_load.cpp
 // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*);
 // ui/menu_drawer_cursor.cpp
-std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
 std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
@@ -212,7 +211,6 @@ constexpr std::uint32_t kElementPart = 0x150;      // the thread's CScreenElemen
 constexpr std::uint32_t kHandlePart = 4;           // the thread's handle part (the destructor's `this`)
 constexpr std::uint32_t kEventDwords = 5;
 constexpr std::uint32_t kMessageExitMenus = 0x801;  // to the application's message thread
-constexpr std::uint32_t kAppMessageThread = 0xc;    // g_app's Win32::CMessagedThread part
 constexpr std::uint32_t kMessageReleaseSurfaces = 0x803;
 constexpr std::uint32_t kMessageSetDisplayMode = 0x804;
 constexpr std::uint32_t kKeyMenu = 0x12;            // VK_MENU (Alt) does not end a video
@@ -377,7 +375,7 @@ std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t 
 // Purpose: The menu thread's cleanup when it ends: closes the current screen
 // and the menu resources, and remembers the chosen campaign mission.
 std::uint32_t __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
-    Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), Address(&self->waits.waitables));
+    self->waits.waitables.ClearAndDestroy();
     Call0(S3RE_CALL(kTimerStop, Win32_CTimer_Stop), self->timer);
     self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
@@ -676,8 +674,7 @@ std::uint32_t __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void
         return self->exiting;
     }
     const std::uint32_t result =
-        Call3(S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage),
-              reinterpret_cast<std::uintptr_t>(g_app.get()) + kAppMessageThread, kMessageExitMenus, code, 0);
+        framework::AppMessagedThread()->Post(kMessageExitMenus, code, 0);
     self->exiting = 1;
     return result;
 }
@@ -759,9 +756,9 @@ std::uintptr_t MenuDrawer(CDrawThread* self) {
 // Purpose: After an intro video: stops it, sets up the dialogs again and
 // shows the screen the video was started from.
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*) {
-    Call0(S3RE_CALL(kStopVideo, MenuDrawer_StopVideo), MenuDrawer(self));
+    reinterpret_cast<menus::CDrawer*>(MenuDrawer(self))->StopVideo();
     const std::uint32_t graphics = Address(self->graphics);
-    const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), Address(self->drawer));
+    const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
     Call2(S3RE_CALL(kInitDialogs, CScreen_InitDialogs), Address(&self->screen), surface, graphics);
     CNationSelectDialog* dialog = nullptr;
     if (self->unk108 == kStateNationSelect) {
@@ -773,7 +770,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
 
 // Purpose: Sets the menus' mouse cursor.
 std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void*, std::uint32_t cursor) {
-    return Call1(S3RE_CALL(kDrawerSetCursor, MenuDrawer_SetCursor), MenuDrawer(self), cursor);
+    return reinterpret_cast<menus::CDrawer*>(MenuDrawer(self))->SetCursor(cursor);
 }
 
 // ---------------------------------------------------------------------------
@@ -787,8 +784,8 @@ std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, 
     Call1(S3RE_CALL(kGameDrawerConstruct, DirectX_CGameDrawer_Construct), reinterpret_cast<std::uintptr_t>(self), a);
     CDrawer* const drawer = self;
     const std::uintptr_t config = g_config.address();
-    drawer->width = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword8C, GetMemberDword8C), config));
-    drawer->height = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), config));
+    drawer->width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
+    drawer->height = static_cast<std::int32_t>(g_config.get().GetDisplayHeight());
     drawer->depth = reinterpret_cast<const GameConfig*>(config)->Dword94();
     drawer->graphics = graphics;
     drawer->primary = 0;
@@ -837,8 +834,7 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, 
 // Purpose: Restores the menus' surfaces and the cursor.
 std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void*) {
     reinterpret_cast<framework::CGameDrawer*>(self)->RestoreSurfaces();
-    return Call1(S3RE_CALL(kDrawerSetCursor, MenuDrawer_SetCursor), self,
-                 static_cast<std::uint32_t>(As<CDrawer>(self)->cursor));
+    return reinterpret_cast<menus::CDrawer*>(self)->SetCursor(static_cast<std::uint32_t>(As<CDrawer>(self)->cursor));
 }
 
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t, std::uint32_t,

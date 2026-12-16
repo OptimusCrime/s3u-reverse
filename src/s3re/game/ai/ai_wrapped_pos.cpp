@@ -45,8 +45,6 @@ using namespace ai;
 namespace {
 
 // Calls of the other replaced members through their S3.EXE addresses.
-constexpr std::uintptr_t kSetPosition = 0x005970c0;
-constexpr std::uintptr_t kSetSize = 0x005970f0;
 
 // The directions of Step and Advance (jump tables 0x5971d8, 0x5973b8).
 enum class GridDirection : std::uint16_t {
@@ -151,8 +149,8 @@ S3RE_HOOK(0x00597300, AI_WrappedPos_Advance, PairFn, Original_AI_WrappedPos_Adva
 // Purpose: Makes a 1 x 1 wrapping position at (0, 0) (a site search's
 // cursor before it gets its real size).
 WrappedPos* __fastcall AI_WrappedPos_Construct(WrappedPos* self, void* /*edx*/) {
-    CallPair(CallAddress(S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)), self, 1, 1);
-    CallPair(CallAddress(S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)), self, 0, 0);
+    self->SetSize(1, 1);
+    self->SetPosition(0, 0);
     return self;
 }
 
@@ -160,8 +158,8 @@ WrappedPos* __fastcall AI_WrappedPos_Construct(WrappedPos* self, void* /*edx*/) 
 // search's cursor, starting at the search's centre).
 WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(WrappedPos* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                                    std::uint32_t width, std::uint32_t height) {
-    CallPair(CallAddress(S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)), self, width, height);
-    CallPair(CallAddress(S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)), self, x, y);
+    self->SetSize(width, height);
+    self->SetPosition(x, y);
     return self;
 }
 

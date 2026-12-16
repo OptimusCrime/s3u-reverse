@@ -82,10 +82,12 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "game/framework/app_thread.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -115,7 +117,6 @@ DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlay
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __stdcall AI_LoadGlobals(void* file);  // ai/ai_state.cpp
-std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
@@ -123,10 +124,8 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/fol
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 void __fastcall CGameData_LoadMap(CGameData* world, void*, fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);  // map/load_map.cpp
-std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*);  // ui/game_settings_access.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);  // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
-std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*);  // ui/game_settings_access.cpp
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, std::uint32_t node);  // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -136,18 +135,10 @@ using msvc6::WString;
 
 // --- callees -------------------------------------------------------------
 constexpr std::uintptr_t kSetupAssign = 0x0049edf0;           // Dirk::CPlayer::operator=
-constexpr std::uintptr_t kSetupType = 0x0049f350;             // +0x5c
-constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;            // +0x10
-constexpr std::uintptr_t kSetupRace = 0x0049f510;             // +0x64
-constexpr std::uintptr_t kSetupParty = 0x0049f590;            // +0x14
 constexpr std::uintptr_t kSetupSavedValues = 0x0049fed0;      // (slot*, x*, y*)
 constexpr std::uintptr_t kSetupName = 0x005db260;             // a copy of the name (+0x18) into a result string
-constexpr std::uintptr_t kSettingsMapFile = 0x00412340;       // GetMemberDword84: the game's CMapFile
 constexpr std::uintptr_t kSettingsPlayerSetup = 0x004351e0;   // GameSettings::PlayerSetup(i)
 constexpr std::uintptr_t kSettingsRandomSeed = 0x00437050;    // GameSettings::GetRandomSeed
-constexpr std::uintptr_t kSettingsIsSavegame = 0x004373c0;
-constexpr std::uintptr_t kSettingsAmazons = 0x00437450;       // GameSettings::RandomRaceAmazons
-constexpr std::uintptr_t kSettingsGoodsObjective = 0x00437460;
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;              // App::WaitTime (fastcall kind)
 constexpr std::uintptr_t kLoadSaveGame = 0x00508fa0;          // CLogicThread::LoadSaveGame(map file)
 constexpr std::uintptr_t kSeedRandom = 0x004feb40;            // CGameData::SeedRandom
@@ -156,13 +147,9 @@ constexpr std::uintptr_t kLoadMap = 0x004fd540;               // CGameData::Load
 constexpr std::uintptr_t kComputerConstruct = 0x00550900;     // CComputerPlayer::CComputerPlayer(world, queue, player, first)
 constexpr std::uintptr_t kAiLoadGlobals = 0x00551210;         // AI::LoadGlobals(map file)
 constexpr std::uintptr_t kShowMessage = 0x0051e440;           // CLogicThread::ShowMessage(wstring, kind)
-constexpr std::uintptr_t kWideFromText = 0x0053ba60;          // std::wstring(const wchar_t*, alloc)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerCreate = S3RE_CODE(0x0060d040, Win32_CTimer_Create);           // Win32::CTimer::Create(0, 0, 0)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerStartPeriodic = S3RE_CODE(0x0060d3a0, Win32_CTimer_StartPeriodic);    // Win32::CTimer::StartPeriodic(ms)
-constexpr std::uintptr_t kNoOp = 0x0059f200;                  // (the Watcom exception hooks)
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;     // Win32::CMessagedThread::PostThreadMessage
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kMemberLobbyId = 0x00618250;         // the member's +4
 constexpr std::uintptr_t kMembersResize = 0x0044d0d0;         // the members vector's resize(n)
 
 // --- values -----------------------------------------------------------------
@@ -202,7 +189,6 @@ constexpr std::uint32_t kSetupHuman3 = 3;
 constexpr std::int32_t kActiveNone = 0;
 constexpr std::int32_t kActiveHuman = 1;
 constexpr std::int32_t kActiveComputer = 2;
-
 
 // The lobby group's member vector (LobbyClient::CGroup +0x9c): a Watcom
 // ordered vector of 0x54-byte members.
@@ -280,26 +266,25 @@ Player& PlayerOf(CGameData* world, std::uint32_t i) {
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
     const std::uint8_t allocator = 0;  // (an unrelated frame byte in the original; not kept)
     WString wide;
-    using FromTextFn = WString*(__fastcall*)(WString*, void*, const void*, const std::uint8_t*);
-    S3RE_CALL_AS(kWideFromText, msvc6::WString_FromWcs, FromTextFn)(&wide, nullptr, text.c_str(), &allocator);
+    wide.FromWcs(text.chars(), &allocator);
     S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, wide, 0);
 }
 
 // "LOGIC: Reading Player %i, %i, %i, %i" (index, type, party, race): the
 // getters are called race first, as the original pushes them.
 void LogReadingPlayer(const DirkPlayer* setup, std::uint32_t i) {
-    const std::uint32_t race = Call(CallAddress(S3RE_CALL(kSetupRace, GetMemberDword64)), setup);
-    const std::uint32_t party = Call(CallAddress(S3RE_CALL(kSetupParty, GetMemberDword14)), setup);
-    const std::uint32_t type = Call(CallAddress(S3RE_CALL(kSetupType, GetMemberDword5C)), setup);
+    const std::uint32_t race = setup->Race();
+    const std::uint32_t party = setup->Party();
+    const std::uint32_t type = setup->Type();
     GameDebugLog(texts::kReadingPlayer, i, type, party, race);
 }
 
 // Player::active from the setup's type (1 and 3: human, 2: computer).
 void SetPlayerKind(CGameData* world, const DirkPlayer* setup, std::uint32_t i) {
-    const std::uint32_t type = Call(CallAddress(S3RE_CALL(kSetupType, GetMemberDword5C)), setup);
-    if (type == kSetupHuman || Call(CallAddress(S3RE_CALL(kSetupType, GetMemberDword5C)), setup) == kSetupHuman3) {
+    const std::uint32_t type = setup->Type();
+    if (type == kSetupHuman || setup->Type() == kSetupHuman3) {
         PlayerOf(world, i).active = kActiveHuman;
-    } else if (Call(CallAddress(S3RE_CALL(kSetupType, GetMemberDword5C)), setup) == kSetupComputer) {
+    } else if (setup->Type() == kSetupComputer) {
         PlayerOf(world, i).active = kActiveComputer;
     } else {
         PlayerOf(world, i).active = kActiveNone;
@@ -380,11 +365,11 @@ void CreateWorld(CLogicThread* self) {
 
 // 3a. 0x53cba1..0x53cdf4: a savegame.
 void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
-    Call(CallAddress(S3RE_CALL(kLoadSaveGame, CLogicThread_LoadSaveGame)), self, Call(CallAddress(S3RE_CALL(kSettingsMapFile, GetMemberDword84)), Settings()));
+    Call(CallAddress(S3RE_CALL(kLoadSaveGame, CLogicThread_LoadSaveGame)), self, Settings()->GetMapFile());
     self->tick = g_gameTick.get();
     const std::uint32_t tickAgain = g_gameTick.get();  // (read again, as the original does)
     g_lastSaveTick = tickAgain;
-    for (std::uint32_t i = 0; i < reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace(); ++i) {
+    for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
         Call(CallAddress(S3RE_CALL(kSetupAssign, DirkPlayer_Assign)), setup, Call(CallAddress(S3RE_CALL(kSettingsPlayerSetup, GameSettings_PlayerSetup)), Settings(), i));
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world, setup, i);
@@ -392,8 +377,8 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         Call(CallAddress(S3RE_CALL(kSetupAssign, DirkPlayer_Assign)), setup, Call(CallAddress(S3RE_CALL(kSettingsPlayerSetup, GameSettings_PlayerSetup)), Settings(), i));
         if (PlayerOf(self->world, i).active != kActiveNone) {
-            PlayerOf(self->world, i).team = static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kSetupParty, GetMemberDword14)), setup));
-            PlayerOf(self->world, i).net_slot = static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kSetupNetId, GetMemberDword10)), setup));
+            PlayerOf(self->world, i).team = static_cast<std::int32_t>(setup->Party());
+            PlayerOf(self->world, i).net_slot = static_cast<std::int32_t>(setup->PlayerId());
             CGameData* world = self->world;
             world->player_races[i] = world->players[i].race;
         }
@@ -405,20 +390,20 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
             continue;  // (computer_players[i] is left as it is)
         }
         const std::uint32_t computer = NewComputerPlayer(self, i, kSavedComputerCheckLine);
-        Call(CallAddress(S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)), P(computer), Call(CallAddress(S3RE_CALL(kSettingsMapFile, GetMemberDword84)), Settings()));
+        Call(CallAddress(S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)), P(computer), Settings()->GetMapFile());
         self->world->flag15394b0 = 1;
     }
     self->world->search_generation = kSearchGenerationReset;
     self->world->NextSearchGeneration();
-    reinterpret_cast<GameSettings*>(Settings())->DeleteMapFile();
+    Settings()->DeleteMapFile();
 }
 
 // 3b, 0x53cf6e..0x53cfee: a player's race; 0xff draws one.
 std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
-    if (Call(CallAddress(S3RE_CALL(kSetupRace, GetMemberDword64)), setup) != kRandomRace) {
-        return static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kSetupRace, GetMemberDword64)), setup));
+    if (setup->Race() != kRandomRace) {
+        return static_cast<std::int32_t>(setup->Race());
     }
-    if (static_cast<std::uint8_t>(Call(CallAddress(S3RE_CALL(kSettingsAmazons, GameSettings_RandomRaceAmazons)), Settings())) != 0) {
+    if (static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(Settings())->RandomRaceAmazons()) != 0) {
         const auto draw = static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kRandom, CGameData_Random)), self->world) & 0xffff);
         return draw % kRacesWithAmazons;
     }
@@ -428,15 +413,15 @@ std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
 
 // 3b, 0x53ce77..0x53d07a: the players of a map.
 void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotToPlayer) {
-    for (std::uint32_t i = 0; i < reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace(); ++i) {
+    for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
         Call(CallAddress(S3RE_CALL(kSetupAssign, DirkPlayer_Assign)), setup, Call(CallAddress(S3RE_CALL(kSettingsPlayerSetup, GameSettings_PlayerSetup)), Settings(), i));
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world, setup, i);
         if (PlayerOf(self->world, i).active == kActiveNone) {
             continue;
         }
-        PlayerOf(self->world, i).team = static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kSetupParty, GetMemberDword14)), setup));
-        PlayerOf(self->world, i).net_slot = static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kSetupNetId, GetMemberDword10)), setup));
+        PlayerOf(self->world, i).team = static_cast<std::int32_t>(setup->Party());
+        PlayerOf(self->world, i).net_slot = static_cast<std::int32_t>(setup->PlayerId());
         const std::int32_t race = ChooseRace(self, setup);
         PlayerOf(self->world, i).race = race;
         CGameData* world = self->world;
@@ -447,7 +432,7 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
         if (slot < kStartSlots) {
             slotToPlayer[slot] = i;
         }
-        if (Call(CallAddress(S3RE_CALL(kSetupNetId, GetMemberDword10)), setup) == self->setup_3b8) {
+        if (setup->PlayerId() == self->setup_3b8) {
             self->world->local_player = static_cast<std::int32_t>(i);
         }
     }
@@ -461,8 +446,8 @@ std::uint8_t* MemberAt(MemberVector* members, std::int32_t index) {
     const std::uint32_t count = members->count;
     if (index < 0 || index > static_cast<std::int32_t>(count - 1)) {
         if (count == 0) {
-            Call(CallAddress(S3RE_CALL(kNoOp, NoOp)), members);
-            Call(CallAddress(S3RE_CALL(kNoOp, NoOp)), members);
+            watcom::ErrorHook(members);
+            watcom::ErrorHook(members);
             bool grown = true;
             if (members->capacity == 0) {
                 grown = Call(CallAddress(S3RE_CALL(kMembersResize, watcom::LobbyPlayerVector_BareResize)), members, 1) != 0;
@@ -477,7 +462,7 @@ std::uint8_t* MemberAt(MemberVector* members, std::int32_t index) {
             at = 0;
         } else {
             at = index < 0 ? 0 : static_cast<std::int32_t>(count - 1);
-            Call(CallAddress(S3RE_CALL(kNoOp, NoOp)), members);
+            watcom::ErrorHook(members);
         }
     }
     return members->data + static_cast<std::uint32_t>(at) * kMemberBytes;
@@ -519,7 +504,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             if (members()->count > 0) {
                 for (;;) {
                     String name;
-                    const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetup(i))));
+                    const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Settings()->PlayerSetup(i))));
                     const String* playerName = P<String>(Call(CallAddress(S3RE_CALL(kSetupName, LobbyClient_CGroup_GetText)), setup, U(&name)));
                     bool differ = false;
                     WithStringLive(&name, [&] {  // state 4
@@ -542,7 +527,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             }
             if (static_cast<std::uint32_t>(found) < members()->count) {
                 std::uint8_t* member = MemberAt(members(), found);
-                self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kMemberLobbyId, Folded_GetMember4)), member));
+                self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(reinterpret_cast<lobby::Player*>(member)->GetId());
             }
             reinterpret_cast<const GameSettings*>(Settings())->Option2A();
         },
@@ -555,7 +540,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
         String name;
-        const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetup(i))));
+        const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Settings()->PlayerSetup(i))));
         Call(CallAddress(S3RE_CALL(kSetupName, LobbyClient_CGroup_GetText)), setup, U(&name));
         WithStringLive(&name, [&] {  // state 8
             GameDebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
@@ -588,15 +573,16 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uin
         self->world->GenerateRandomMap(random->seed, random->size, random->symmetry);
         reinterpret_cast<fileformats::CMapFile*>(mapFile)->ReleaseChunk(kRandomMapChunk, 0);
     }
-    Call(CallAddress(S3RE_CALL(kSeedRandom, CGameData_SeedRandom)), self->world, Call(CallAddress(S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)), Settings()));
+    S3RE_CALL(kSeedRandom, CGameData_SeedRandom)(self->world, nullptr, Call(CallAddress(S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)), Settings()));
     GameDebugLog(texts::kGameLogicSeed, Call(CallAddress(S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)), Settings()) & 0xffff);
     ReadMapPlayers(self, setup, slotToPlayer);
     Call(CallAddress(S3RE_CALL(kLoadMap, CGameData_LoadMap)), self->world, U(mapFile), U(slotToPlayer));
     self->world->InitAfterMapLoad();
     SetUpMapPlayerSlots(self);
-    reinterpret_cast<GameSettings*>(Settings())->DeleteMapFile();
+    Settings()->DeleteMapFile();
     self->world->RecountPlayerGoods();
-    self->world->objectives_enabled = static_cast<std::uint8_t>(Call(CallAddress(S3RE_CALL(kSettingsGoodsObjective, GameSettings_GoodsObjective)), Settings()));
+    self->world->objectives_enabled =
+        static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(Settings())->GoodsObjective());
     self->world->ChooseNewGameObjectives();
 }
 
@@ -643,7 +629,7 @@ void StartTimers(CLogicThread* self) {
     Call(kTimerStartPeriodic, self->timer, kTimerPeriodMs);
     framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->timer));
     framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->draw_request_event));
-    Call(CallAddress(S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)), g_app.get() + 0xc, kAppMessageLogicStarted, self->setup_3a8, 0);  // raw-ok: the app's message thread part
+    framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
     self->caption_format = 0;
     self->caption_text = -1;
     self->tooltip = 0xffffffffu;
@@ -678,7 +664,7 @@ void CheckCd(CLogicThread* self) {
             }
         }
     }
-    if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(Settings())->IsMultiplayer()) != 0 &&
+    if (static_cast<std::uint8_t>(Settings()->IsMultiplayer()) != 0 &&
         g_campaignMission == kNoCampaignMission) {
         g_campaignMission = 0;
         g_gameOutcome = 0;
@@ -726,8 +712,8 @@ void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
                 player = kNoSlot;
             }
             CreateWorld(self);
-            void* mapFile = P(Call(CallAddress(S3RE_CALL(kSettingsMapFile, GetMemberDword84)), Settings()));
-            if (static_cast<std::uint8_t>(Call(CallAddress(S3RE_CALL(kSettingsIsSavegame, GameSettings_IsSavegame)), Settings())) != 0) {
+            void* mapFile = P(Settings()->GetMapFile());
+            if (static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(Settings())->IsSavegame()) != 0) {
                 StartFromSavegame(self, &setup);
             } else {
                 StartFromMap(self, &setup, mapFile, slotToPlayer);

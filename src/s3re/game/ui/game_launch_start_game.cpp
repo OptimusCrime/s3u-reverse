@@ -37,6 +37,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/debug_log.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,7 +70,6 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;       // DebugLog (passthrough)
 
 
 constexpr std::uint32_t kCdGame = 10;           // the Settlers III CD
@@ -80,7 +80,6 @@ constexpr std::uint32_t kPromptRetry = 1;       // PromptForCD's third argument
 constexpr std::uint32_t kCommandStartGame = 10;
 constexpr std::int32_t kNetStateStartGame = 6;
 
-using DebugLogFn = void(__cdecl*)(const char* format, ...);
 
 // The CD to ask for (see the header).
 std::uint32_t RequiredCd() {
@@ -130,7 +129,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, 
         return canStart;
     }
     const std::uint32_t cd = RequiredCd();
-    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), cd);
+    GameDebugLog(texts::kRequiringCdLog, cd);
     String answer;
     const String* const prompted = self->draw_thread->PromptForCD(&answer, cd, kPromptRetry);
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
@@ -277,7 +276,7 @@ void Compare(test::Context& ctx, StartGameFn ours, StartGameFn original, int cas
 // Wrong: a random race never needs the Amazons CD.
 std::uint32_t __fastcall WrongOnStartGame(std::uintptr_t self, void* edx, std::uint32_t sender) {
     if ((CallThis(kCanStartGame, self) & 0xff) != 0 && (CallThis(kIsMultiplayer, g_gameSettings.address()) & 0xff) == 0) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), kCdGame);
+        GameDebugLog(texts::kRequiringCdLog, kCdGame);
         return 0;
     }
     return CGameLaunchDialog_OnStartGame(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);

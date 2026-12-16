@@ -37,6 +37,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -121,8 +122,8 @@ S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
 // synchronized, ready and that all slots are filled; tells the host what is
 // missing in a message box.
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void*) {
-    VectorBase unused;
-    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &unused, kVectorCapacity, kVectorGrow);
+    watcom::IntVector unused;
+    unused.Construct(kVectorCapacity, kVectorGrow);
     unused.vtable = vtables::kWCValSortedVector_int;
     bool ok = true;
     __try {
@@ -140,11 +141,11 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self,
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kSortedVectorDestroy, watcom::VectorDestructor_4143b0), &unused);
+            S3RE_CALL(kSortedVectorDestroy, watcom::VectorDestructor_4143b0)(&unused, nullptr);
         }
     }
     unused.vtable = vtables::kWCVectorBase_int;
-    const std::uint32_t eax = CallThis(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), &unused);
+    const std::uint32_t eax = unused.Destroy();
     return (eax & 0xffffff00u) | (ok ? 1u : 0u);
 }
 

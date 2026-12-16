@@ -18,6 +18,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/error_hook.h"
 
 #include <cstdint>
 #include <cstring>
@@ -37,9 +38,7 @@ void NoOp();
 namespace {
 
 using msvc6::String;
-using EmptyFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;     // NoOp: the iterator's error hook
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
 constexpr std::uint32_t kValueBeforeLink = 0x10;      // the node's value lies 0x10 bytes before +0xc's target
 
@@ -71,7 +70,7 @@ String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* resu
         Assign(result, reinterpret_cast<const String*>(iter->current - kValueBeforeLink), kAll);
         return result;
     }
-    S3RE_CALL_AS(kEmptyHook, NoOp, EmptyFn)(self, nullptr);
+    watcom::ErrorHook(self);
     String empty;
     empty.allocator = allocator;
     Tidy(&empty, false);

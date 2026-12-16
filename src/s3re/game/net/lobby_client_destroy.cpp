@@ -11,6 +11,7 @@
 // Unwinding (0x64bb3e): the remaining members on a throw (none of these
 // calls throws in practice); ours has none.
 
+#include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
@@ -27,7 +28,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void __fastcall Win32_CObject_Destroy(void* self, void*);                     // game/framework/win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);                     // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -56,7 +57,6 @@ static_assert(offsetof(LobbyClientParts, textA0) == 0xa0);
 constexpr std::uintptr_t kLogout = 0x005dd380;               // CLobbyClient::Logout
 S3RE_CODE_CONSTANT std::uintptr_t kAddressVectorDestroy = S3RE_CODE(0x005deb60, ElementVectorDestructor_5deb60);  // ~WCBareVectorBase<CSocketAddress>
 S3RE_CODE_CONSTANT std::uintptr_t kServerVectorDestroy = S3RE_CODE(0x005dff70, ElementVectorDestructor_5dff70);   // ~WCBareVectorBase<CLobbyServer>
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;         // Win32::CObject::~CObject
 constexpr std::uint32_t kDeletingDestructorSlot = 1;
 constexpr std::uint32_t kDeleteFlag = 1;
 
@@ -102,7 +102,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::Lob
     DestroyVector(c->vector40, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
     DestroyVector(c->servers, vtables::kWCVectorBase_CLobbyServer, kServerVectorDestroy);
     const std::uint32_t eax = DestroyVector(c->addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
-    S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy)(self, nullptr);  // (leaves EAX unchanged)
+    reinterpret_cast<framework::CObject*>(self)->Destroy();  // (leaves EAX unchanged)
     return eax;
 }
 

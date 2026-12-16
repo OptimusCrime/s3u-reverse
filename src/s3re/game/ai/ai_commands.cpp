@@ -102,6 +102,7 @@
 //              and stays put while that is above 0 (EAX = the count). 12
 //              bytes: player, group, x, y.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
@@ -295,8 +296,8 @@ std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* pl
     std::uint32_t y = Word(yPtr);
     const std::uint32_t number = Word(building);
     using AreaFn = std::uint32_t(__fastcall*)(const void* a, const void* b);
-    const auto buildingArea = static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, AreaFn)(&number, nullptr));
-    const auto tileArea = static_cast<std::uint16_t>(S3RE_CALL_AS(kAreaAt, AI_AreaAt, AreaFn)(xPtr, yPtr));
+    const auto buildingArea = static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number)));
+    const auto tileArea = static_cast<std::uint16_t>(S3RE_CALL(kAreaAt, AI_AreaAt)(ai::LowWord(xPtr), ai::LowWord(yPtr)));
     if (tileArea != buildingArea) {
         // 0x58e26f..0x58e2f7: the nearest tile of the building's area.
         const CGameData* world = g_aiWorld;

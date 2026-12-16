@@ -66,6 +66,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -115,8 +116,6 @@ using namespace ui::dialog;
 
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
-constexpr std::uintptr_t kConcatCstrLeft = 0x00408e50;  // operator+(const char*, const string&) (fastcall)
-constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatCstr2 = 0x00437480;     // its byte-identical twin
 constexpr std::uintptr_t kItoa = 0x00621380;            // _itoa
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
@@ -124,8 +123,6 @@ constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayExcepti
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;      // ReturnThis (the session's description)
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
-
-
 
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
 constexpr std::uint32_t kIgnoredError = 0x88770136u;
@@ -218,15 +215,13 @@ void EraseAndFree(String* s) {
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
-
 // 0x47e2fc: the connection error, then the flag cleared and the event pulsed.
 void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t code) {
     if (code != kUserCancelled && code != kIgnoredError) {
         const String* text =
             S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&f.err, code);
         state = 2;
-        const String* joined = S3RE_CALL(kConcatCstrLeft, msvc6::String_ConcatCharsLeft)(
-            &f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
+        const String* joined = msvc6::Join(&f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
         state = 3;
         msvc6::String_AssignSubstr(&f.message, nullptr, joined, 0, msvc6::detail::Npos());
         state = 4;
@@ -320,8 +315,7 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     msvc6::String_Tidy(&f.tD8, nullptr, 1);
     msvc6::String_Tidy(&f.tE8, nullptr, 1);
     state = 28;
-    const auto* text = reinterpret_cast<const char*>(
-        self->graphics->TextAddress(kTextOtherBuild, kAnyVariant));
+    const auto* text = self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
     const String* joined = S3RE_CALL(kConcatCstr2, msvc6::String_ConcatChars2)(&f.t98, &f.err, text);
     state = 29;
     f.line.AppendSubstr(joined, 0, msvc6::detail::Npos());
@@ -352,16 +346,16 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     char minor[36];
     const std::uint32_t majorValue = Description(majorSession).version / 100;
     const auto* majorText =
-        reinterpret_cast<const char*>(CallCdecl(S3RE_CALL(kItoa, msvc6::Crt_itoa), majorValue, major, 10u));
-    const String* a = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tA8, &f.cat, majorText);
-    const String* b = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.t88, a, texts::kFullStop.c_str());
+        reinterpret_cast<const char*>(S3RE_CALL(kItoa, msvc6::Crt_itoa)(majorValue, major, 10u));
+    const String* a = msvc6::Join(&f.tA8, &f.cat, majorText);
+    const String* b = msvc6::Join(&f.t88, a, texts::kFullStop.c_str());
     state = 16;
     state = 17;
     const std::uint32_t minorValue = Description(minorSession).version % 100;
     const auto* minorText =
-        reinterpret_cast<const char*>(CallCdecl(S3RE_CALL(kItoa, msvc6::Crt_itoa), minorValue, minor, 10u));
-    const String* c = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tB8, b, minorText);
-    const String* d = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tC8, c, texts::kCloseParenthesis.c_str());
+        reinterpret_cast<const char*>(S3RE_CALL(kItoa, msvc6::Crt_itoa)(minorValue, minor, 10u));
+    const String* c = msvc6::Join(&f.tB8, b, minorText);
+    const String* d = msvc6::Join(&f.tC8, c, texts::kCloseParenthesis.c_str());
     state = 18;
     state = 19;
     f.line.AppendSubstr(d, 0, msvc6::detail::Npos());
@@ -413,14 +407,13 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
         self->player_list->AddItem(
             reinterpret_cast<const s3re::msvc6::String*>(PlayerAt(self->shared->players, p)->GetName()), kScrollTo);
     }
-    const std::uint32_t text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
+    const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
     f.argument = &f.argumentStorage;
     Empty(f.argument);
     state = 32;
-    if (text != 0) {
-        const char* chars = reinterpret_cast<const char*>(text);
+    if (text != nullptr) {
         Empty(&f.cat);
-        msvc6::String_AssignChars(&f.cat, nullptr, chars, msvc6::detail::Length(chars));
+        msvc6::String_AssignChars(&f.cat, nullptr, text, msvc6::detail::Length(text));
         state = 33;
         const std::uint8_t allocator = 0;
         msvc6::String_FromSubstr(&f.t68, nullptr, &f.cat, 0, kAll, &allocator);
@@ -443,7 +436,7 @@ void ReleaseInline(const String& s) {
     if (count != 0 && count != 0xff) {
         --count;
     } else {
-        CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
+        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
     }
 }
 

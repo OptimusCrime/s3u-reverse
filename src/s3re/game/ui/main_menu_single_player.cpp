@@ -41,7 +41,7 @@ using SerialFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);  //
 // number has been checked.
 std::uint32_t __fastcall CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /*edx*/,
                                                       std::uintptr_t /*sender*/) {
-    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, CMainMenu_CheckSerialNumber)(self, nullptr);
+    const std::uint32_t serial = self->CheckSerialNumber();
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }

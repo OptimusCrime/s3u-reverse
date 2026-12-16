@@ -37,6 +37,7 @@
 //   +4 = 0x65d704; EAX = this. ret 8.
 
 #include "game/framework/framework_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -67,7 +68,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::gam
 namespace {
 
 using framework::CPlayer;
-using framework::CPlayerIndex;
+using lobby_protocol::PlayerIndex;
 using framework::CMemoryBlock;
 using framework::CThread;
 using framework::CWin32Handle;
@@ -132,13 +133,13 @@ std::uint8_t TopByte(const void* self) {
 }  // namespace
 
 using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using Obj1Fn = s3re::game::lobby_protocol::PlayerIndex*(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Obj2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void* edx, std::uint32_t a);
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
 std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
@@ -183,17 +184,16 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* /*edx*/)
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x006065f0, Lobby_CPlayerIndex_Construct, Obj1Fn, Original_Lobby_CPlayerIndex_Construct,
+S3RE_HOOK(0x006065f0, Lobby_CPlayerIndex_Construct, decltype(&Lobby_CPlayerIndex_Construct), Original_Lobby_CPlayerIndex_Construct,
           Lobby_CPlayerIndex_Construct);
 
 // Purpose: Constructor of the online lobby's player index (a player number
 // with one more field).
-std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void* /*edx*/, std::uint32_t a) {
-    CPlayerIndex* const object = As<CPlayerIndex>(self);
-    object->index = a;
-    object->unk08 = 0;
-    object->vtable = vtables::kCPlayerIndex;
-    return reinterpret_cast<std::uint32_t>(self);
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/, std::uint32_t a) {
+    self->key = a;
+    self->protocol = 0;
+    self->vtable = vtables::kCPlayerIndex;
+    return self;
 }
 
 S3RE_HOOK(0x00600e00, Lobby_CMemoryBlock_Construct, decltype(&Lobby_CMemoryBlock_Construct), Original_Lobby_CMemoryBlock_Construct,
@@ -343,7 +343,7 @@ struct FrameworkFunctions {
     ObjFn deletePointee;
     Obj2Fn setPair;
     ObjFn zero3;
-    Obj1Fn playerIndex;
+    decltype(&Lobby_CPlayerIndex_Construct) playerIndex;
     ObjFn memoryBlock;
     ObjFn zero6;
     ObjFn credits;
@@ -431,7 +431,8 @@ std::uint32_t Run(const FrameworkFunctions& f, int op, std::uint8_t* object, con
         case 0: return f.deletePointee(object, nullptr);
         case 1: return f.setPair(object, nullptr, args[0], args[1]);
         case 2: return f.zero3(object, nullptr);
-        case 3: return f.playerIndex(object, nullptr, args[0]);
+        case 3: return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+            f.playerIndex(reinterpret_cast<lobby_protocol::PlayerIndex*>(object), nullptr, args[0])));
         case 4: return f.memoryBlock(object, nullptr);
         case 5: return f.zero6(object, nullptr);
         case 6: return f.credits(object, nullptr);

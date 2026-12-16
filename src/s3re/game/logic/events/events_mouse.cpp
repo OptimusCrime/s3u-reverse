@@ -9,6 +9,8 @@
 // ignored. Edge scrolling (scroll mode 1) moves it by the time since the
 // last step * g_scrollSpeed / 20 when the mouse is on a screen edge.
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"
@@ -35,19 +37,19 @@ void StoreBigEndian(std::uint8_t* out, std::int32_t value) {
 void MoveCamera(CGameData* world, std::int32_t dx, std::int32_t dy) {
     world->camera_x += dx;
     world->camera_y += dy;
-    Call<callee::kClampCamera>(world);
+    world->ClampCamera();
     world->redraw = 0;
 }
 
 // The moved edges of EdgeScroll: one axis, then ClampCamera.
 void MoveCameraX(CGameData* world, std::int32_t dx) {
     world->camera_x += dx;
-    Call<callee::kClampCamera>(world);
+    world->ClampCamera();
     world->redraw = 0;
 }
 void MoveCameraY(CGameData* world, std::int32_t dy) {
     world->camera_y += dy;
-    Call<callee::kClampCamera>(world);
+    world->ClampCamera();
     world->redraw = 0;
 }
 
@@ -57,10 +59,10 @@ void MoveCameraY(CGameData* world, std::int32_t dy) {
 // group_selection_changed): the mouse moved.
 void MouseMove(Run& run) {
     CLogicThread* thread = run.thread;
-    CallThread<callee::kClearPendingUiRefresh>(thread);
+    thread->ClearPendingUiRefresh();
     thread->mouse_x = run.event().x;
     thread->mouse_y = run.event().y;
-    Call<callee::kPickHitArea>(run.world(), thread->mouse_x, thread->mouse_y);
+    run.world()->PickHitArea(thread->mouse_x, thread->mouse_y);
     g_lastMouseX = thread->mouse_x;
     g_lastMouseY = thread->mouse_y;
 }
@@ -69,7 +71,7 @@ void MouseMove(Run& run) {
 // caller checked `paused` (normal mode).
 void RightDrag(Run& run, bool restricted) {
     CLogicThread* thread = run.thread;
-    CallThread<callee::kClearPendingUiRefresh>(thread);
+    thread->ClearPendingUiRefresh();
     if (g_scrollMode != kScrollByDrag) {
         return;
     }
@@ -145,11 +147,11 @@ void RestrictedEvent(Run& run) {
         }
     } else {
         if (type == UiEventType::MouseMove) {
-            CallThread<callee::kClearPendingUiRefresh>(thread);
+            thread->ClearPendingUiRefresh();
             thread->group_selection_changed = 0;
             thread->mouse_x = run.event().x;
             thread->mouse_y = run.event().y;
-            Call<callee::kPickHitArea>(world, thread->mouse_x, thread->mouse_y);
+            world->PickHitArea(thread->mouse_x, thread->mouse_y);
             g_lastMouseX = thread->mouse_x;
             g_lastMouseY = thread->mouse_y;
         }
@@ -172,12 +174,12 @@ void RestrictedEvent(Run& run) {
     };
     world = run.world();
     if (world->objectives_enabled != 0 && world->counters_disabled != 0 && onFinishButton()) {
-        CallThread<callee::kFinishGame>(thread);
+        thread->FinishGame();
     }
     // 0x52530d: the same button after the won missions 68 / 69.
     constexpr std::int32_t kGameWon = 1;
     if ((g_campaignMission == 68 || g_campaignMission == 69) && g_gameOutcome == kGameWon && onFinishButton()) {
-        CallThread<callee::kFinishGame>(thread);
+        thread->FinishGame();
     }
     // 0x52536e: a click on the minimap.
     if (g_optionPlay != 0 || thread->mouse_y >= g_minimapBottom) {

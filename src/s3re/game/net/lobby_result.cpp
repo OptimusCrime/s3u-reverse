@@ -64,6 +64,7 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "watcom/vector_base.h"
+#include "game/net/lobby_group_access.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,17 +75,8 @@
 namespace s3re::game {
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self,
-                                                                   void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void*,
-                                                             std::uint32_t index);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self,
-                                                            void*);      // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);           // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self,
-                                                             void*);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall StatusList_Append(void* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
@@ -103,10 +95,6 @@ using namespace lobby_handlers;
 S3RE_CODE_CONSTANT std::uintptr_t kGetResult = S3RE_CODE(0x005e1e30, Lobby_CLMResult_GetDword4);      // Lobby::CLMResult::GetDword4
 S3RE_CODE_CONSTANT std::uintptr_t kGetResultValue = S3RE_CODE(0x005e2080, Lobby_CLMResult_GetDword8);  // Lobby::CLMResult::GetDword8
 constexpr std::uintptr_t kChatIndexCheck = 0x0044db00;  // WCValOrderedVector<CPrivateChat>::base_index_check
-constexpr std::uintptr_t kChatAddress = 0x005dc770;     // CPrivateChat::GetUnk178Address
-constexpr std::uintptr_t kChatAccepted = 0x005dc750;    // CPrivateChat::IsFlag174 (AL)
-constexpr std::uintptr_t kChatPartner = 0x005dc760;     // CPrivateChat::GetPartner (+0x120, a CPlayer)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (a player's id)
 constexpr std::uintptr_t kChatFromId = 0x005dc5f0;      // CPrivateChat(id)
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);     // ~CPrivateChat
 constexpr std::uintptr_t kChatsIndex = 0x005dfca0;      // WCValSortedVector<CPrivateChat>::index
@@ -179,7 +167,7 @@ std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::u
     std::uint32_t status[3] = {};
     const std::uint32_t made =
         Call(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct), status, category, code, value);
-    return Call(S3RE_CALL(kStatusAppend, watcom::StatusList_Append), &session->statusList, made);
+    return S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(&session->statusList, nullptr, made);
 }
 
 VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
@@ -187,13 +175,13 @@ VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
 std::uint32_t ChatAt(LobbySession* session, std::uint32_t index) {
     VectorBase* const chats = ChatsOf(session);
     const std::uint32_t at =
-        Call(S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex), chats, index);
+        S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, index);
     return chats->data + at * kPrivateChatBytes;
 }
 
 std::uint32_t ChatAddress(LobbySession* session, std::uint32_t index) {
     return *static_cast<const std::uint32_t*>(
-        Pointer(Call(S3RE_CALL(kChatAddress, LobbyClient_CPrivateChat_GetUnk178Address), ChatAt(session, index))));
+        Pointer(reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->GetUnk178Address()));
 }
 
 // Whether the sender is one of our private chat partners.
@@ -212,19 +200,19 @@ std::uint32_t WithLowByte(std::uint32_t eax, std::uint8_t byte) { return (eax & 
 // The protocol's players updated (all but the sender when `keepSender`).
 std::uint32_t UpdatePlayers(LobbySession* session, std::uint32_t sender, bool keepSender) {
     const std::uint32_t protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection));
-    std::uint32_t count = Call(S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount), protocol);
+    std::uint32_t count = reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->GetPlayerCount();
     if (static_cast<std::int32_t>(count) <= 0) {
         return count;
     }
     std::int32_t i = 0;
     do {
-        if (!keepSender ||
-            Call(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt), protocol, i) != sender) {
+        if (!keepSender || reinterpret_cast<lobby_protocol::LobbyProtocol*>(static_cast<std::uintptr_t>(protocol))
+                                   ->GetPlayerKeyAt(i) != sender) {
             reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->Update_608ea0(
-                Call(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt), protocol, i));
+                reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->GetPlayerKeyAt(i));
         }
         ++i;
-        count = Call(S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount), protocol);
+        count = reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->GetPlayerCount();
     } while (i < static_cast<std::int32_t>(count));
     return count;
 }
@@ -251,7 +239,7 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
     reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(Call(kGetResultValue, message));
     c.Push(kChatDestroy, key);
     const std::uint32_t index =
-        Call(S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0), ChatsOf(session), Address(key));
+        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, Address(key));
     c.Pop();
     reinterpret_cast<lobby::PrivateChat*>(key)->Destroy();
     if (index == kNotFound) {
@@ -260,14 +248,13 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
     if (ChatAddress(session, index) != sender) {
         Assert(kFromChars, texts::kChatIndexAddressIsSender, kFromChars, kThrowDataError, firstLine + 1);
     }
-    if ((Call(S3RE_CALL(kChatAccepted, LobbyClient_CPrivateChat_IsFlag174), ChatAt(session, index)) & 0xff) != 0) {
+    if ((reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->IsFlag174() & 0xff) != 0) {
         Assert(kFromChars, texts::kChatIndexNotAccepted, kFromChars, kThrowDataError, firstLine + 2);
     }
     if (accept) {
         reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->SetFlag174();
     }
-    return Call(S3RE_CALL(kGetMember4, Folded_GetMember4),
-                Call(S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner), ChatAt(session, index)));
+    return reinterpret_cast<lobby::Player*>(reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->GetPartner())->GetId();
 }
 
 std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,

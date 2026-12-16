@@ -118,8 +118,7 @@ void AssignThroughCopies(String* target, const char* text) {
 
 // A text into an empty string (allocator byte as given), null text: empty.
 void FromTextId(String* target, const MainMenuSerial* menu, std::uint32_t id, std::uint8_t allocator) {
-    const char* text = reinterpret_cast<const char*>(
-        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace));
+    const char* text = (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace);
     target->allocator = allocator;
     target->Tidy(0);
     if (text != nullptr) {

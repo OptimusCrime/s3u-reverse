@@ -86,6 +86,7 @@
 // ours starts as null and then skips the text. Both only happen on the
 // way to a fatal error report.
 
+#include "game/framework/thread_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -106,7 +107,7 @@ char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix); 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);  // framework/win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp, win32_errors.cpp
 void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
@@ -120,7 +121,6 @@ using framework::CException;
 using framework::CHResult;
 using msvc6::String;
 
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;  // Win32::CObject::~CObject
 S3RE_CODE_CONSTANT std::uintptr_t kCHResultDescribe = S3RE_CODE(0x006134d0, Win32_CHResult_Describe);
 S3RE_CODE_CONSTANT std::uintptr_t kCMMExceptionDescribe = S3RE_CODE(0x00613cd0, Win32_CMMException_Describe);
 S3RE_CODE_CONSTANT std::uintptr_t kCMCIExceptionDescribe = S3RE_CODE(0x00614250, Win32_CMCIException_Describe);
@@ -149,7 +149,6 @@ constexpr std::uint32_t kLineEndLength = 2;            // the CR LF FormatMessag
 constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's sprintf buffer
 constexpr std::uint32_t kMciTextBytes = 0x400;           // CMCIException::Describe's text buffer
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 using NumberFn = char*(__cdecl*)(std::uint32_t value, char* buffer, std::int32_t radix);
@@ -170,7 +169,7 @@ void DescribeAndDiscard(void* self, std::uintptr_t describe) {
 // The message destructors: the inlined ~string of the member, then ~CObject.
 std::uint32_t DestroyMessage(void* self) {
     framework::EraseAndFree(&AsException(self)->message);
-    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
+    static_cast<framework::CObject*>(self)->Destroy();
     return 0;  // callers ignore EAX
 }
 
@@ -180,12 +179,8 @@ char* Number(std::uintptr_t function, std::uint32_t value, char* digits) {
 
 }  // namespace
 
-using HResultCtorFn = s3re::game::framework::CHResult*(__fastcall*)(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
-                                         const String* location, std::uint32_t mostDerived);
 using CodeCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t code,
                                       std::uint32_t mostDerived);
-using MessageCtorFn = void*(__fastcall*)(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
-using ExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using ExceptionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ThrowLocationFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line, std::uint32_t code,
                                           const String* location);
@@ -344,7 +339,7 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
     framework::ThrowWithMessage(
         &message, kHResultBytes,
         [&](void* block) {
-            return S3RE_CALL_AS(0x00613220, Win32_CHResult_Construct, HResultCtorFn)(reinterpret_cast<s3re::game::framework::CHResult*>(block), nullptr, &message, hr,
+            return S3RE_CALL(0x00613220, Win32_CHResult_Construct)(reinterpret_cast<s3re::game::framework::CHResult*>(block), nullptr, &message, hr,
                                                                                      location, 1);
         },
         throw_info::kCHResultPointer);
@@ -398,7 +393,7 @@ void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int3
     framework::ThrowWithMessage(
         &message, kTimeoutBytes,
         [&](void* block) {
-            return S3RE_CALL_AS(0x00615120, Win32_CTimeout_Construct, MessageCtorFn)(static_cast<s3re::game::framework::CException*>(block), nullptr, &message, 1);
+            return S3RE_CALL(0x00615120, Win32_CTimeout_Construct)(static_cast<s3re::game::framework::CException*>(block), nullptr, &message, 1);
         },
         throw_info::kCTimeoutPointer);
 }
@@ -470,7 +465,7 @@ void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int3
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return S3RE_CALL_AS(0x00613a40, Win32_CMMException_Construct, CodeCtorFn)(block, nullptr, &message, code,
+            return S3RE_CALL(0x00613a40, Win32_CMMException_Construct)(block, nullptr, &message, code,
                                                                                       1);
         },
         throw_info::kCMMExceptionPointer);
@@ -560,7 +555,7 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return S3RE_CALL_AS(0x00613fc0, Win32_CMCIException_Construct, CodeCtorFn)(block, nullptr, &message, code,
+            return S3RE_CALL(0x00613fc0, Win32_CMCIException_Construct)(block, nullptr, &message, code,
                                                                                        1);
         },
         throw_info::kCMCIExceptionPointer);

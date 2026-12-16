@@ -47,7 +47,7 @@ S3RE_HOOK(0x00572fa0, AI_IsForceProduction, ForceProductionFn, Original_AI_IsFor
 // Purpose: Finds a computer player's data for one economy area (its build
 // priorities, building counts and flags).
 AiPlayerData** __fastcall AI_FindNode(AiPlayerData** out, std::uint32_t player, std::uint32_t area) {
-    const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
+    const auto* land = g_aiLandEvaluation.get();
     const AiListNode* head = land->lists[player & 0xffff].head;  // (not range-checked)
     for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != reinterpret_cast<const void*>(head);
          node = reinterpret_cast<AiPlayerData*>(node->next)) {
@@ -89,11 +89,11 @@ struct NodeLookups {
 
 void CompareNodeLookups(test::Context& ctx, const NodeLookups& candidate, int cases) {
     const NodeLookups original{Original_AI_FindNode, Original_AI_IsForceProduction};
-    const std::uint32_t savedLand = g_aiLandEvaluation;
+    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
     AiLandEvaluation land{};
     std::vector<AiPlayerData> nodes(kTestPlayers * kMaxNodes);
     AiListNode heads[kTestPlayers] = {};
-    g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land);
+    g_aiLandEvaluation = &land;
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         std::uint16_t areas[kTestPlayers][kMaxNodes] = {};
@@ -140,7 +140,7 @@ void CompareNodeLookups(test::Context& ctx, const NodeLookups& candidate, int ca
 
 AiPlayerData** __fastcall WrongFindNode(AiPlayerData** out, std::uint32_t player, std::uint32_t area) {
     // Wrong: the last matching node.
-    const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
+    const auto* land = g_aiLandEvaluation.get();
     const AiListNode* head = land->lists[player & 0xffff].head;
     *out = nullptr;
     for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != reinterpret_cast<const void*>(head);

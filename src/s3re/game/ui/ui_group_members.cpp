@@ -63,6 +63,7 @@
 //   (probably the dialog's default control). EAX = SetFocus's.
 
 #include "watcom/vector_base.h"
+#include "watcom/isv_slist.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
@@ -74,6 +75,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -84,7 +86,6 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct IsvSList;
 // watcom/isv_slist.cpp
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
 // watcom/ptr_vector.cpp
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
@@ -97,7 +98,7 @@ std::uint32_t __fastcall CControl_OnMouseEnter(std::uintptr_t self, void* edx, u
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void*);
@@ -106,10 +107,6 @@ using namespace ui;
 
 namespace {
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -181,11 +178,11 @@ void DestroyWatcomList(watcom::IsvSList& member, std::uint32_t derivedVtable, st
     auto* const list = &member;
     list->vtable = derivedVtable;
     if (list->last != nullptr) {
-        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(reinterpret_cast<std::uintptr_t>(list), nullptr);
-        S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(list, nullptr);
+        watcom::ErrorHook(list);
+        list->ClearAndDestroy();
     }
     list->vtable = baseVtable;
-    S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy)(list, nullptr);
+    static_cast<watcom::IsvSList*>(list)->Destroy();
 }
 
 }  // namespace
@@ -216,7 +213,7 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
     std::uint32_t eax = 0;
     if (children.data != nullptr) {
-        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(reinterpret_cast<std::uintptr_t>(&children), nullptr);
+        watcom::ErrorHook(&children);
         eax = msvc6::GameOperatorDelete(children.data);
     }
     children.vtable = vtables::kWCExcept;

@@ -776,7 +776,7 @@ bool SoldierShoot(Walk& w) {
     }
     // Shoot only at targets out of reach on foot.
     const std::uint32_t minimumRange = amazon ? 3 : 10;
-    if (S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, s.x, s.y, tx, ty) <
+    if (S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, tx, ty) <
         minimumRange) {
         return false;
     }
@@ -978,8 +978,7 @@ std::uint32_t ArriveWaiting(Walk& w) {
         SetJobNow(s, Job::ThiefChoosePile);
         handled = true;
     } else if (state == kWalkStateShoot && s.arrows != 0 && s.path_cache[4] == kNearMark &&
-               S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, s.x, s.y, s.path_cache[2],
-                                                                             s.path_cache[3]) < s.path_cache[5]) {
+               S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
         handled = SoldierShoot(w);
     } else if (state == kWalkStateBoardShip && CanBoardShip(TypeOf(s))) {
         handled = BoardShip(w);
@@ -1154,8 +1153,7 @@ std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uin
     s.frame = static_cast<std::uint8_t>((static_cast<std::uint32_t>(s.frame) + s.step_time) % frames);
     if (s.x != s.target_x || s.y != s.target_y) {
         if (s.path_cache[4] != kNearMark ||
-            S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, s.x, s.y, s.path_cache[2],
-                                                                          s.path_cache[3]) >= s.path_cache[5]) {
+            S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) >= s.path_cache[5]) {
             return WalkStep(w);
         }
     }

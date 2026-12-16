@@ -68,6 +68,7 @@
 //              percentage * 16 / 100 (logged per mine). Integer division
 //              as the original's idiv; a sum of 0 ends it. EAX: left over.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -83,6 +84,7 @@
 #include "test/difftest.h"
 #include "test/world_buffer.h"
 #include "game/ai/ai_area_test_world.h"
+#include "msvc6/format.h"
 
 #include <array>
 #include <cstddef>
@@ -100,7 +102,6 @@ struct AiPlayerData;
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
@@ -116,14 +117,12 @@ ai::AiAreaNode** __fastcall AI_AreaList_insert(ai::AiList* self, void*, ai::AiAr
 std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
 void __fastcall AI_CEvaLand_Area_Destruct(ai::AiArea* self, void*);  // ai/ai_area_records.cpp
-void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
+s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
 std::uint32_t __fastcall AI_AreaPopulation(const std::uint16_t* area);  // ai/ai_economy_snapshot.cpp
-std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 void __fastcall AI_OnBuildingFinished(std::uint32_t id);  // ai/ai_building_finished.cpp
 std::uint32_t __fastcall AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
 std::uint32_t __fastcall AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
@@ -141,7 +140,6 @@ constexpr std::uintptr_t kCountSitesInArea = 0x0059dbb0;    // AI::CountSitesInA
 constexpr std::uintptr_t kFoodForMines = 0x00572a30;        // COMP_FoodForMinesOptimum (fastcall)
 constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;     // AI::AreaGoodsAmount (fastcall)
 constexpr std::uintptr_t kSetAreaCondition = 0x0058ea30;    // AI::SendSetAreaCondition (fastcall)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;             // the CRT's sprintf
 
 constexpr std::uint8_t kResidenceTypes[] = {Value(B::SmallResidence), Value(B::MediumResidence),
                                             Value(B::LargeResidence)};
@@ -159,7 +157,7 @@ template <typename... Args>
 void LogDebugString(const GameText& format, Args... args) {
     char text[kTextBytes];
     using Fn = int(__cdecl*)(char* buffer, const char* format, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, Fn)(text, format.c_str(), args...);
+    msvc6::Sprintf(text, format.c_str(), args...);
     g_importOutputDebugStringA.get()(text);
 }
 
@@ -215,7 +213,7 @@ S3RE_HOOK(0x00555260, AI_CEvaLand_AddArea, AddAreaFn, Original_AI_CEvaLand_AddAr
 // mines"), food in stock lets them go off.
 void __fastcall COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* area) {
     LogDebugString(texts::kFoodForMinesHeader, static_cast<std::uint32_t>(*player), static_cast<std::uint32_t>(*area));
-    const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
+    const auto* land = g_aiLandEvaluation.get();
     const AiAreaNode* node = FindAreaNode(land, *player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kFoodForMinesNotOwned);
@@ -302,7 +300,7 @@ bool Within(std::int32_t a, std::int32_t b) {
 // is scarcest gets most food); when the shares are about even it falls
 // back to the plain food settings (COMP_FoodForMinesOptimum).
 void __fastcall COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area) {
-    const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
+    const auto* land = g_aiLandEvaluation.get();
     const AiAreaNode* node = FindAreaNode(land, *player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kMineFoodNotOwned);
@@ -404,9 +402,9 @@ void InitRecordFields(AiArea& record, std::uint32_t area) {
 void SetUpNewNode(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
     const auto playerByte = static_cast<std::uint8_t>(*player);
     using CountSitesFn = std::uint32_t(__fastcall*)(const std::uint8_t* player, const void* area);
-    value.sites = static_cast<std::uint16_t>(S3RE_CALL_AS(kCountSitesInArea, AI_CountSitesInArea, CountSitesFn)(&playerByte, area));
+    value.sites = static_cast<std::uint16_t>(S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerByte, ai::LowWord(area)));
     using FoodFn = void(__fastcall*)(const void* player, const void* area);
-    S3RE_CALL_AS(kFoodForMines, COMP_FoodForMinesOptimum, FoodFn)(player, area);
+    S3RE_CALL(kFoodForMines, COMP_FoodForMinesOptimum)(ai::LowWord(player), ai::LowWord(area));
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         if (kSiteTreeOfType[type] >= 0) {
             value.site_tree_of_type[type] = &value.site_trees[kSiteTreeOfType[type]];
@@ -438,12 +436,11 @@ void __fastcall AI_CEvaLand_AddArea(AiLandEvaluation* self, void* /*edx*/, std::
     S3RE_CALL(kAreaListInsert, AI_AreaList_insert)(&list, nullptr, &inserted, reinterpret_cast<AiAreaNode*>(list.head),
                                                 record);
     using CountFn = std::uint32_t(__fastcall*)(const void* player, const void* area);
-    S3RE_CALL_AS(kCountNodeBuildings, AI_CountNodeBuildingsByType, CountFn)(&player, &area);
+    S3RE_CALL(kCountNodeBuildings, AI_CountNodeBuildingsByType)(ai::LowWord(&player), ai::LowWord(&area));
 
     // The new node is the list's last (re-read from the list).
     AiAreaNode* node = reinterpret_cast<AiAreaNode*>(self->lists[player & 0xffff].head)->prev;
-    using BasicEconomyFn = std::uint32_t(__fastcall*)(const void* player, void* edx, AiAreaNode* node);
-    if (S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicEconomyFn)(&player, nullptr, node) == 0) {
+    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), nullptr, reinterpret_cast<AiPlayerData*>(node)) == 0) {
         node->value.candidate_values[Value(B::IronSmelter)] = kIronCountdown;
         node->value.candidate_values[Value(B::CoalMine)] = kCoalMineCountdown;
         node->value.candidate_values[Value(B::IronMine)] = kIronCountdown;
@@ -458,8 +455,6 @@ namespace {
 
 constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;        // AI::BuildingIfUsed_58e1c0 (fastcall)
 constexpr std::uintptr_t kBuildingArea = 0x00599610;          // AI::BuildingArea (fastcall)
-constexpr std::uintptr_t kGridCellOfTile = 0x00554770;        // CEvaLand::GridCellOfTile (thiscall)
-constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;          // AI::AreaAlongRow (fastcall)
 constexpr std::uintptr_t kAreaPopulation = 0x0059dcc0;        // AI::AreaPopulation (fastcall)
 constexpr std::uintptr_t kOnBuildingFinished = 0x00573890;    // AI::OnBuildingFinished (fastcall)
 constexpr std::uintptr_t kBitsetXran = 0x00559550;            // std::bitset::_Xran (thiscall, throws)
@@ -489,7 +484,7 @@ enum class AiEvent : std::int32_t {
 
 const layout::Building* BuildingIfUsed(std::uint32_t id) {
     using Fn = const layout::Building*(__fastcall*)(std::uint32_t id);
-    return S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, Fn)(id);
+    return S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
 }
 
 bool IsComputerPlayer(std::uint32_t player) {
@@ -498,12 +493,12 @@ bool IsComputerPlayer(std::uint32_t player) {
 }
 
 AiLandEvaluation* CurrentLand() {
-    return reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get());
+    return g_aiLandEvaluation.get();
 }
 
 AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_t y) {
     using Fn = AiGridCell*(__fastcall*)(AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-    return S3RE_CALL_AS(kGridCellOfTile, AI_CEvaLand_GridCellOfTile, Fn)(land, nullptr, x, y);
+    return land->GridCellOfTile(x, y);
 }
 
 // The cell's std::bitset<57> of the player's building types; a type above
@@ -518,7 +513,7 @@ std::uint32_t& BuildingTypeWord(AiGridCell* cell, std::uint32_t player, std::uin
 
 std::uint32_t BuildingAreaOf(const std::uint32_t* building) {
     using Fn = std::uint32_t(__fastcall*)(const void* building);
-    return S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, Fn)(building);
+    return S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(building));
 }
 
 AiAreaNode* FindAreaNode(AiList& list, std::uint16_t area) {
@@ -552,12 +547,12 @@ void DestroyBuilding(std::uint32_t id, std::uint8_t owner) {
 void EnsureGoodsSupply(Good goods, std::uint8_t owner, const std::uint32_t* area) {
     const auto kind = static_cast<std::uint8_t>(Value(goods));
     using Fn = std::uint32_t(__fastcall*)(const void* goods, const void* player, const void* area);
-    S3RE_CALL_AS(kEnsureGoodsSupply, AI_EnsureGoodsSupply, Fn)(&kind, &owner, area);
+    S3RE_CALL(kEnsureGoodsSupply, AI_EnsureGoodsSupply)(&kind, &owner, ai::LowWord(area));
 }
 
 std::uint32_t AreaPopulation(const std::uint32_t* area) {
     using Fn = std::uint32_t(__fastcall*)(const void* area);
-    return S3RE_CALL_AS(kAreaPopulation, AI_AreaPopulation, Fn)(area);
+    return S3RE_CALL(kAreaPopulation, AI_AreaPopulation)(ai::LowWord(area));
 }
 
 void RemoveArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) {
@@ -654,7 +649,7 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
         if (AreaPopulation(&area) != 0) {
             self->FillAreaSiteLists(&node->value, owner);
             using CountFn = std::uint32_t(__fastcall*)(const void* player, const void* area);
-            S3RE_CALL_AS(kCountNodeBuildings, AI_CountNodeBuildingsByType, CountFn)(&owner, &area);
+            S3RE_CALL(kCountNodeBuildings, AI_CountNodeBuildingsByType)(ai::LowWord(&owner), ai::LowWord(&area));
         } else {
             RemoveArea(self, area, owner);
         }
@@ -715,7 +710,7 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
         BuildingTypeWord(cell, player, type) &= ~(1u << (type % 32));
     }
     // The area at the block's last tile (the loops' last position).
-    const auto area = static_cast<std::uint16_t>(S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(tx, ty));
+    const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(tx, ty));
     AiAreaNode* node = FindAreaNode(self->lists[player], area);
     if (node == nullptr) {
         return;
@@ -962,7 +957,7 @@ void CompareFoodForMines(test::Context& ctx, FoodForMinesFn ours, int cases) {
             DestroyRecord(record);
         }
         msvc6::GameOperatorDelete(record);
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land.land);
+        g_aiLandEvaluation = &land.land;
         const std::uint16_t area = static_cast<std::uint16_t>(rng.Below(rng.Chance(1, 10) ? 5 : 4));
         const Captured a = harness.Capture([&] { Original_COMP_FoodForMinesOptimum(&player, &area); });
         const Captured b = harness.Capture([&] { ours(&player, &area); });
@@ -1021,7 +1016,7 @@ void CompareMineFood(test::Context& ctx, MineFoodFn ours, int cases) {
                 }
             }
         }
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land.land);
+        g_aiLandEvaluation = &land.land;
         const Captured a = harness.Capture([&] { Original_COMP_FoodForMines(&player, &area); });
         const Captured b = harness.Capture([&] { ours(&player, &area); });
         const auto logged = [&](const GameText& text) {
@@ -1111,11 +1106,11 @@ void CompareAddArea(test::Context& ctx, AddAreaFn ours, int cases) {
         msvc6::GameOperatorDelete(record);
         const std::uint32_t area = rng.Below(5) | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
         const Captured ca = harness.Capture([&] {
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&a.land);
+            g_aiLandEvaluation = &a.land;
             Original_AI_CEvaLand_AddArea(&a.land, nullptr, area, player);
         });
         const Captured cb = harness.Capture([&] {
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&b.land);
+            g_aiLandEvaluation = &b.land;
             ours(&b.land, nullptr, area, player);
         });
         bool same = S3RE_EXPECT(ca == cb);
@@ -1139,7 +1134,7 @@ void CompareAddArea(test::Context& ctx, AddAreaFn ours, int cases) {
 void __fastcall WrongFoodForMines(const std::uint16_t* player, const std::uint16_t* area) {
     // Wrong: gem mines also ask for rice (like sulfur mines).
     COMP_FoodForMinesOptimum(player, area);
-    const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
+    const auto* land = g_aiLandEvaluation.get();
     const AiAreaNode* node = FindAreaNode(land, *player, *area);
     if (node != nullptr && node->value.building_counts[Value(B::GemMine)] != 0) {
         SetAreaCondition(static_cast<std::uint8_t>(*player), area, 34, kConditionOn);
@@ -1150,7 +1145,7 @@ void __fastcall WrongMineFood(const std::uint16_t* player, const std::uint16_t* 
     // Wrong: forced production without coal or iron ore also turns the coal
     // mines' food off.
     COMP_FoodForMines(player, area);
-    const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
+    const auto* land = g_aiLandEvaluation.get();
     const AiAreaNode* node = FindAreaNode(land, *player, *area);
     if (node != nullptr && node->value.force_production != 0 && node->value.building_counts[Value(B::CoalMine)] != 0 &&
         ((GoodsInArea(Good::Coal, area) >> 1) == 0 || GoodsInArea(Good::IronOre, area) == 0)) {
@@ -1194,7 +1189,6 @@ S3RE_TEST(AiAreaEvents_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
-
 
 // ProcessPendingEvents (OnBuildingFinished runs as hooked, ai-agents' replacement): the test map and buildings
 // (above) with tiles marking the buildings, players 0..2 (computer players
@@ -1334,14 +1328,14 @@ void CompareEvents(test::Context& ctx, const EventFns& ours, int cases) {
         const layout::Ring1000Indices ring = world->pending_event_index;
         std::uint32_t ra = 0, rb = 0;
         const Captured ca = harness.Capture([&] {
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&a.land);
+            g_aiLandEvaluation = &a.land;
             ra = original.process(&a.land, nullptr);
         });
         const std::vector<DebugLogCall> logsA = logs.Take();
         const layout::Ring1000Indices ringA = world->pending_event_index;
         world->pending_event_index = ring;
         const Captured cb = harness.Capture([&] {
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&b.land);
+            g_aiLandEvaluation = &b.land;
             rb = ours.process(&b.land, nullptr);
         });
         const std::vector<DebugLogCall> logsB = logs.Take();

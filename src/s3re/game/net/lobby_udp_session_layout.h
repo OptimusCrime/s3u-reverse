@@ -17,9 +17,25 @@ struct CUDPSession {
     SocketAddress local;           // +0x04
     std::uint32_t socket;          // +0x28
     watcom::VectorBase senders;    // +0x2c
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AddSender(std::uint32_t address);
+    std::int32_t Close();
+    void* Construct();
+    std::uint32_t Destroy();
+    std::uint32_t IsReadable();
+    std::uint32_t Open(std::uint32_t port);
+    std::uint32_t Receive(char* buffer, std::uint32_t length, std::uint32_t* lplpFrom);
+    std::uint32_t RemoveSender(void* address);
+    void* ScalarDeletingDestructor(std::uint32_t flags);
+    std::int32_t SendTo(s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
+    std::uint32_t Wait(std::uint32_t milliseconds, std::uint32_t throwOnTimeout);
+    // </generated methods>
 };
 static_assert(sizeof(CUDPSession) == 0x48);
 
 #pragma pack(pop)
 
 }  // namespace s3re::game::lobby
+
+#include "game/net/lobby_udp_session_methods.h"

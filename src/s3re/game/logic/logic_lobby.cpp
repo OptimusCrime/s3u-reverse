@@ -137,6 +137,9 @@
 #include "test/scene.h"
 #include "test/world_buffer.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
+#include "msvc6/format.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -166,8 +169,6 @@ struct WString;
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -194,14 +195,12 @@ void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
-msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);  // ui/game_settings.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
@@ -210,17 +209,11 @@ namespace {
 
 using msvc6::String;
 
-// std::wstring of MSVC 6 (allocator byte, pointer, length, capacity), passed by value.
-struct WideString {
-    std::uint32_t words[4];
-};
-static_assert(sizeof(WideString) == 16);
+using msvc6::WString;
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;   // CGraphicsData: text by id (thiscall (id, variant))
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kWiden = 0x0060b840;         // NarrowToWideString, fastcall (wide out, narrow)
 constexpr std::uintptr_t kShowMessage = 0x0051e440;   // CLogicThread::ShowMessage (wide by value, colour)
-constexpr std::uintptr_t kLadderGame = 0x00435aa0;    // GameSettings::Option2A (AL)
 
 constexpr std::uint32_t kTextLadderConnectionsLost = 0x90147;  // raw-ok: text id, not an offset
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
@@ -229,12 +222,11 @@ constexpr std::uint8_t kConnectedToLobby = 1;
 constexpr std::uint32_t kMessageBytes = 0x400;
 
 const char* GfxText(std::uint32_t id) {
-    using Fn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
-    return S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, Fn)(g_gfxData.get(), nullptr, id, kCurrentLanguage);
+    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
 }
 
 bool IsLadderGame() {
-    return static_cast<std::uint8_t>(S3RE_CALL_AS(kLadderGame, GameSettings_Option2A, std::uint32_t(__fastcall*)(void* settings, void* edx))(&g_gameSettings, nullptr)) != 0;
+    return static_cast<std::uint8_t>(g_gameSettings->Option2A()) != 0;
 }
 
 // `s = text` as the original builds it (states 0..2 of its EH map: each
@@ -273,11 +265,9 @@ void BuildMessageString(String* s, const char* text) {
 // Widens `s` and shows it in `colour` (state 3: s destroyed on a throw).
 void ShowMessageString(CLogicThread* thread, String* s, std::uint32_t colour) {
     __try {
-        WideString wide;
-        using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
-        S3RE_CALL_AS(kWiden, NarrowToWideString, WidenFn)(&wide, s);
-        using ShowFn = void(__fastcall*)(CLogicThread*, void*, WideString, std::uint32_t);
-        S3RE_CALL_AS(kShowMessage, CLogicThread_ShowMessage, ShowFn)(thread, nullptr, wide, colour);
+        WString wide;
+        S3RE_CALL(kWiden, NarrowToWideString)(&wide, s);
+        S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(thread, nullptr, wide, colour);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::String_Destroy(s, nullptr);
@@ -327,8 +317,8 @@ constexpr std::uint32_t kDestroyOnly = 0;  // the element destructor's flag: don
 
 // The inlined _Tidy(true) of a wide string: a shared buffer's count
 // decremented, an own or frozen one freed (at ptr - 2), then emptied.
-void FreeWide(WideString* wide) {
-    auto* const chars = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(wide->words[1]));
+void FreeWide(WString* wide) {
+    auto* const chars = reinterpret_cast<std::uint8_t*>(wide->ptr);
     if (chars != nullptr) {
         const std::uint8_t count = chars[-1];
         if (count == 0 || count == 0xff) {
@@ -337,9 +327,9 @@ void FreeWide(WideString* wide) {
             chars[-1] = static_cast<std::uint8_t>(count - 1);
         }
     }
-    wide->words[1] = 0;
-    wide->words[2] = 0;
-    wide->words[3] = 0;
+    wide->ptr = nullptr;
+    wide->len = 0;
+    wide->res = 0;
 }
 
 // The server message at `index` of `messages`, shown in `colour`.
@@ -347,20 +337,17 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
                        std::uint32_t colour) {
     String text{};
     reinterpret_cast<lobby::Player*>(
-        Call(CallAddress(S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)), messages, index))
+        S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)(messages, nullptr, index))
         ->GetName(Address(&text));
     c.Push(lobby_frames::kStringDestroy, &text);
-    WideString wide;
-    using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
-    S3RE_CALL_AS(kWiden, NarrowToWideString, WidenFn)(&wide, &text);
+    WString wide;
+    S3RE_CALL(kWiden, NarrowToWideString)(&wide, &text);
     c.Push(kWideDestroy, &wide);
-    WideString line;
-    using ConcatFn = WideString*(__cdecl*)(WideString*, const wchar_t*, const WideString*);
-    S3RE_CALL_AS(kConcatLeft, msvc6::WString_ConcatWcsLeft, ConcatFn)(&line,
-                                            reinterpret_cast<const wchar_t*>(texts::kWideServerPrefix.address()),
+    WString line;
+    S3RE_CALL(kConcatLeft, msvc6::WString_ConcatWcsLeft)(&line,
+                                            texts::kWideServerPrefix.chars(),
                                             &wide);
-    using ShowFn = void(__fastcall*)(CLogicThread*, void*, WideString, std::uint32_t);
-    S3RE_CALL_AS(kShowMessage, CLogicThread_ShowMessage, ShowFn)(self, nullptr, line, colour);
+    S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, line, colour);
     c.Pop();
     FreeWide(&wide);
     c.Retarget(lobby_frames::kStringTidyFree);
@@ -374,7 +361,7 @@ void DestroyMessages(VectorBase* messages) {
     if (messages->data == 0) {
         return;
     }
-    Call(CallAddress(S3RE_CALL(kErrorHook, NoOp)), messages);
+    watcom::ErrorHook(messages);
     for (std::int32_t i = 0; i < messages->filled; ++i) {
         const std::uint32_t element = messages->data + static_cast<std::uint32_t>(i) * kChatMessageBytes;
         const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(element));
@@ -385,7 +372,7 @@ void DestroyMessages(VectorBase* messages) {
 
 void PollChat(Cleanups& c, CLogicThread* self) {
     VectorBase messages{};
-    Call(CallAddress(S3RE_CALL(kChatVectorBase, watcom::VectorConstructor_44ce90)), &messages, kChatCapacity, kChatGrow);
+    S3RE_CALL(kChatVectorBase, watcom::VectorConstructor_44ce90)(&messages, nullptr, kChatCapacity, kChatGrow);
     messages.vtable = vtables::kWCValOrderedVector_CChatMessage;
     c.Push(kChatVectorDestroy, &messages);
     {
@@ -395,15 +382,15 @@ void PollChat(Cleanups& c, CLogicThread* self) {
                         ->TakeChatMessages(reinterpret_cast<lobby::ChatMessageVector*>(&taken)));
         c.Push(kChatVectorDestroy, &taken);
         if (result != Address(&messages)) {
-            Call(CallAddress(S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)), &messages, 0);
+            S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)(&messages, nullptr, 0);
             Call(CallAddress(S3RE_CALL(kChatVectorAssign, watcom::LobbyChatMessageVector_Assign)), &messages, result);
         }
         c.Pop();
         taken.vtable = vtables::kWCVectorBase_CChatMessage;
-        Call(CallAddress(S3RE_CALL(kChatBareDestroy, watcom::ElementVectorDestructor_44dd10)), &taken);
+        S3RE_CALL(kChatBareDestroy, watcom::ElementVectorDestructor_44dd10)(&taken, nullptr);
     }
     for (std::uint32_t i = 0; i < messages.length; ++i) {
-        const std::uint32_t at = Call(CallAddress(S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)), &messages, i);
+        const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(&messages, nullptr, i);
         const std::uint32_t element = messages.data + at * kChatMessageBytes;
         if (Call(CallAddress(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)), element) != kServerSender) {
             continue;
@@ -423,11 +410,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kStatusVectorDestroy = S3RE_CODE(0x00541690, V
 constexpr std::uintptr_t kStatusInsertAt = 0x005419f0;       // WCValSortedVector<CGamePlayerStatus>::insertAt
 constexpr std::uintptr_t kClearPlayerStatus = 0x005ec1e0;    // Lobby::ZeroSixDwords (the record)
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;          // GameSettings::PlayerSetup (player)
-constexpr std::uintptr_t kSetupMember64 = 0x0049f510;        // GetMemberDword64
-constexpr std::uintptr_t kSetupMember5c = 0x0049f350;        // GetMemberDword5C
 constexpr std::uintptr_t kMapName = 0x00436a60;              // GameSettings::MapName (hidden result)
 constexpr std::uintptr_t kLobbySendGameStatus = 0x00454d80;  // CLobbyManager::SendGameStatus
-constexpr std::uintptr_t kWideFromText = 0x0053ba60;         // std::wstring::wstring_from_wcs (text, allocator*)
 constexpr std::uint32_t kStatusCapacity = 10;
 constexpr std::uint32_t kStatusGrow = 5;
 constexpr std::uint32_t kPlayerStatusBytes = 0x18;
@@ -476,8 +460,10 @@ void ConstructStatusVector(Cleanups& c, VectorBase* v) {
     c.Retarget(kStatusVectorDestroy);
 }
 
-std::uint32_t SetupMember(std::uintptr_t getter, std::uint32_t player) {
-    return Call(getter, g_gameSettings->PlayerSetup(player));
+// A player's record of the game setup (looked up again for every question,
+// as the original does).
+const DirkPlayer* SetupOf(std::uint32_t player) {
+    return g_gameSettings->PlayerSetup(static_cast<std::int32_t>(player));
 }
 
 // Adds every playing player's record; true when a ladder game has a player
@@ -497,13 +483,13 @@ bool CollectPlayers(CLogicThread* self, VectorBase* v, PlayerStatus* record) {
         record->race = self->world->players[p].race;
         record->unk10 = 0;
         record->flags = 0;
-        if (SetupMember(CallAddress(S3RE_CALL(kSetupMember64, GetMemberDword64)), p) == kSetupNone) {
+        if (SetupOf(p)->Race() == kSetupNone) {
             record->flags |= kStatusFlagNoSetup;
         }
-        if (SetupMember(CallAddress(S3RE_CALL(kSetupMember5c, GetMemberDword5C)), p) == 2) {
+        if (SetupOf(p)->Type() == 2) {
             record->flags |= kStatusFlagKind2;
         }
-        if (SetupMember(CallAddress(S3RE_CALL(kSetupMember5c, GetMemberDword5C)), p) == 3) {
+        if (SetupOf(p)->Type() == 3) {
             record->flags |= kStatusFlagKind3;
         }
         std::uint32_t index = 0;
@@ -511,7 +497,7 @@ bool CollectPlayers(CLogicThread* self, VectorBase* v, PlayerStatus* record) {
             const auto* const vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v->vtable));
             Call(vtable[kFindSlot], v, Address(record), kFindMode, Address(&index));
         }
-        Call(CallAddress(S3RE_CALL(kStatusInsertAt, watcom::GamePlayerStatusInsertAt)), v, index, Address(record));
+        S3RE_CALL(kStatusInsertAt, watcom::GamePlayerStatusInsertAt)(v, nullptr, index, Address(record));
     }
     return invalid;
 }
@@ -544,18 +530,16 @@ std::int32_t FindWinner(CGameData* world) {
 void ShowInvalidLadderGame(CLogicThread* self) {
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     const std::uint8_t allocator = 0;
-    WideString text;
-    using WideFn = WideString*(__fastcall*)(WideString*, void*, const wchar_t*, const std::uint8_t*);
-    S3RE_CALL_AS(kWideFromText, msvc6::WString_FromWcs, WideFn)(
-        &text, nullptr, reinterpret_cast<const wchar_t*>(texts::kWideInvalidLadderId.address()), &allocator);
-    using ShowFn = void(__fastcall*)(CLogicThread*, void*, WideString, std::uint32_t);
-    S3RE_CALL_AS(kShowMessage, CLogicThread_ShowMessage, ShowFn)(self, nullptr, text, colour);
+    WString text;
+    text.FromWcs(texts::kWideInvalidLadderId.chars(), &allocator);
+    S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, text, colour);
 }
 
 void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t flags, std::int32_t winner) {
     GameDebugLog(texts::kLogicSendGameStatus, winner);
     String name{};
-    const std::uint32_t result = Call(CallAddress(S3RE_CALL(kMapName, GameSettings_MapName)), &g_gameSettings, Address(&name));
+    const std::uint32_t result = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(g_gameSettings->MapName(&name)));
     c.Push(lobby_frames::kStringDestroy, &name);
     static_cast<CLobbyManager*>(self->lobby_client)
         ->SendGameStatus(result, Address(v), flags, static_cast<std::uint32_t>(winner),
@@ -570,7 +554,7 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     VectorBase v{};
     ConstructStatusVector(c, &v);
     PlayerStatus record;
-    Call(CallAddress(S3RE_CALL(kClearPlayerStatus, Lobby_ZeroSixDwords_5ec1e0)), &record);
+    S3RE_CALL(kClearPlayerStatus, Lobby_ZeroSixDwords_5ec1e0)(&record, nullptr);
     if (self->lobby != nullptr &&
         static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) != 0) {
         const bool invalid = CollectPlayers(self, &v, &record);
@@ -597,7 +581,7 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     v.vtable = vtables::kWCBareVectorBase_CGamePlayerStatus;
     c.Retarget(kChatSkipDestroy);
     if (v.data != 0) {
-        Call(CallAddress(S3RE_CALL(kErrorHook, NoOp)), &v);
+        watcom::ErrorHook(&v);
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
     }
     c.Pop();
@@ -651,16 +635,14 @@ void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how)
 void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusText how) {
     char buffer[kMessageBytes];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, GfxText(id));
+    msvc6::Sprintf(buffer, GfxText(id));
     String s{};
     BuildStatusString(c, &s, buffer, how);
     c.Retarget(lobby_frames::kStringDestroy);
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
-    WideString wide;
-    using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
-    S3RE_CALL_AS(kWiden, NarrowToWideString, WidenFn)(&wide, &s);
-    using ShowFn = void(__fastcall*)(CLogicThread*, void*, WideString, std::uint32_t);
-    S3RE_CALL_AS(kShowMessage, CLogicThread_ShowMessage, ShowFn)(self, nullptr, wide, colour);
+    WString wide;
+    S3RE_CALL(kWiden, NarrowToWideString)(&wide, &s);
+    S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, wide, colour);
     c.Retarget(lobby_frames::kStringTidyFree);
     if (how == StatusText::ConnectionLost) {
         msvc6::detail::Erase(&s, 0, msvc6::detail::Npos());
@@ -686,7 +668,7 @@ void PushClearPlayerFlag(CLogicThread* self) {
 
 void PollStatus(Cleanups& c, CLogicThread* self) {
     lobby::StatusMessage status;
-    Call(CallAddress(S3RE_CALL(kClearStatus, Lobby_ZeroThreeDwords_5dc810)), &status);
+    S3RE_CALL(kClearStatus, Lobby_ZeroThreeDwords_5dc810)(&status, nullptr);
     if (self->lobby == nullptr ||
         static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) == 0) {
         return;
@@ -745,7 +727,7 @@ void __fastcall CLogicThread_CheckLobbyConnections(CLogicThread* self, void*) {
     }
     char buffer[kMessageBytes];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, GfxText(kTextLadderConnectionsLost));
+    msvc6::Sprintf(buffer, GfxText(kTextLadderConnectionsLost));
     String message;
     BuildMessageString(&message, buffer);
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
@@ -821,16 +803,16 @@ const char* __fastcall FakeGfxText(void*, void*, std::uint32_t id, std::uint32_t
     return "Ladder lost 100%% (%%s)";
 }
 
-void __fastcall FakeShowMessage(CLogicThread*, void*, WideString text, std::uint32_t colour) {
+void __fastcall FakeShowMessage(CLogicThread*, void*, WString text, std::uint32_t colour) {
     std::string line = "show ";
-    const auto* chars = reinterpret_cast<const wchar_t*>(static_cast<std::uintptr_t>(text.words[1]));
-    for (std::uint32_t i = 0; chars != nullptr && i < text.words[2] && i < 200; ++i) {
+    const auto* chars = text.ptr;
+    for (std::uint32_t i = 0; chars != nullptr && i < text.len && i < 200; ++i) {
         line += static_cast<char>(chars[i]);
     }
-    line += " len " + std::to_string(text.words[2]) + " colour " + std::to_string(colour);
+    line += " len " + std::to_string(text.len) + " colour " + std::to_string(colour);
     g_log->push_back(line);
     if (chars != nullptr) {
-        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(text.words[1]) - 2);
+        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(text.ptr) - 2);
     }
 }
 
@@ -906,7 +888,6 @@ constexpr std::size_t kElementsAt = 0x1000;
 constexpr std::size_t kLocalPlayerAt = 0x3f00;
 constexpr std::uint32_t kElements = 5;
 constexpr std::uintptr_t kStringFromChars = 0x00401a10;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 struct ChatTest {
     std::uint32_t calls = 0;
@@ -925,17 +906,17 @@ void MaybeThrow() {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
 }
 
 std::uint32_t ElementAt(std::uint32_t index) {
     return test::scene::SceneAt(kElementsAt + (index < kElements ? index : kElements - 1) * kChatMessageBytes);
 }
 
-void __fastcall SceneShowMessage(CLogicThread* thread, void*, WideString text, std::uint32_t colour) {
-    test::scene::Log({0x5e0e0000u, test::scene::Norm(Address(thread)), text.words[2], colour});
-    const auto* chars = reinterpret_cast<const std::uint16_t*>(static_cast<std::uintptr_t>(text.words[1]));
-    for (std::uint32_t i = 0; chars != nullptr && i < text.words[2] && i < 64; ++i) {
+void __fastcall SceneShowMessage(CLogicThread* thread, void*, WString text, std::uint32_t colour) {
+    test::scene::Log({0x5e0e0000u, test::scene::Norm(Address(thread)), text.len, colour});
+    const auto* chars = text.ptr;
+    for (std::uint32_t i = 0; chars != nullptr && i < text.len && i < 64; ++i) {
         test::scene::Log({chars[i]});
     }
     Call(CallAddress(S3RE_CALL(kWideDestroy, msvc6::WString_Destroy)), &text);

@@ -80,7 +80,7 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*) {
 // the game's configuration that the mines and soldiers check together with the campaign mission.
 // The original only loads AL; every caller uses only AL (test al, al, or a byte argument), so the
 // upper bytes are zero here.
-std::uint32_t __fastcall GetMemberByte189(void* self, void*) {
+std::uint8_t __fastcall GetMemberByte189(void* self, void*) {
     return static_cast<const Byte189Owner*>(self)->value;
 }
 
@@ -123,7 +123,7 @@ std::uint32_t __fastcall GetMemberDword70(void* self, void*) {
 
 // Purpose: Reads a byte field of an object (several classes), e.g. a player setup's race byte.
 // The original only loads AL; every caller uses only AL, so the upper bytes are zero here.
-std::uint32_t __fastcall GetMemberByte68(void* self, void*) {
+std::uint8_t __fastcall GetMemberByte68(void* self, void*) {
     return static_cast<const std::uint8_t*>(self)[0x68];  // raw-ok: folded getter
 }
 
@@ -146,11 +146,11 @@ S3RE_HOOK(0x0049f4d0, GetMemberDword10, GetterFn, Original_GetMemberDword10, Get
 S3RE_HOOK(0x0049f590, GetMemberDword14, GetterFn, Original_GetMemberDword14, GetMemberDword14);
 S3RE_HOOK(0x0049f350, GetMemberDword5C, GetterFn, Original_GetMemberDword5C, GetMemberDword5C);
 S3RE_HOOK(0x0049dec0, GetMemberDword70, GetterFn, Original_GetMemberDword70, GetMemberDword70);
-S3RE_HOOK(0x0049f580, GetMemberByte68, GetterFn, Original_GetMemberByte68, GetMemberByte68);
+S3RE_HOOK(0x0049f580, GetMemberByte68, decltype(&GetMemberByte68), Original_GetMemberByte68, GetMemberByte68);
 S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, decltype(&DirkPlayer_SavedValues), Original_DirkPlayer_SavedValues,
           DirkPlayer_SavedValues);
 S3RE_HOOK(0x0049f510, GetMemberDword64, GetterFn, Original_GetMemberDword64, GetMemberDword64);
-S3RE_HOOK(0x00414030, GetMemberByte189, GetterFn, Original_GetMemberByte189, GetMemberByte189);
+S3RE_HOOK(0x00414030, GetMemberByte189, decltype(&GetMemberByte189), Original_GetMemberByte189, GetMemberByte189);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -169,8 +169,8 @@ S3RE_TEST(GetMemberByte189_MatchesOriginal) {
     std::vector<std::uint8_t> object(0x200);
     for (int i = 0; i < 1000; ++i) {
         ctx.rng().Fill(object.data(), object.size());
-        S3RE_EXPECT_EQ(Original_GetMemberByte189(object.data(), nullptr) & 0xff,
-                       GetMemberByte189(object.data(), nullptr) & 0xff);
+        S3RE_EXPECT_EQ(Original_GetMemberByte189(object.data(), nullptr),
+                       GetMemberByte189(object.data(), nullptr));
     }
 }
 
@@ -233,7 +233,7 @@ S3RE_TEST(GetMemberDword70_MatchesOriginal) {
     CompareFolded(ctx, Original_GetMemberDword70, &GetMemberDword70, 0xffffffff);
 }
 S3RE_TEST(GetMemberByte68_MatchesOriginal) {
-    CompareFolded(ctx, Original_GetMemberByte68, &GetMemberByte68, 0xff);
+    CompareFolded(ctx, test::AnyFunction(Original_GetMemberByte68), test::AnyFunction(&GetMemberByte68), 0xff);
 }
 S3RE_TEST(FoldedGetters_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

@@ -76,6 +76,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -145,10 +146,7 @@ constexpr std::uint32_t kNodeElement = 8;   // the block starts 8 bytes before t
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 using FastFn = std::uint32_t(__fastcall*)(std::uint32_t ecx, std::uint32_t edx);
-using DeleteFn = std::uint32_t(__cdecl*)(std::uint32_t block);
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -269,9 +267,9 @@ void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     desc->flags |= kSessionFlagsClosed;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
     self->SendPlayerSetups(1);
-    S3RE_CALL_AS(kErrorHook, NoOp, Member0)(GameSettingsAddress(), nullptr);
+    watcom::ErrorHook(GameSettingsAddress());
     self->closed = 1;
-    S3RE_CALL_AS(kErrorHook, NoOp, Member0)(reinterpret_cast<std::uintptr_t>(self), nullptr);
+    watcom::ErrorHook(self);
 }
 
 // Purpose: Passes a remote player's changed data on to the game settings.
@@ -320,8 +318,7 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, v
 // line per entry).
 std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
     std::uint32_t flags = 0;
-    const std::uint32_t first =
-        *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->sync_list.header));
+    const std::uint32_t first = self->sync_list.header[0];
     for (const net::SyncInfoNode* node = net::SyncInfoNode::FromLink(first); node != nullptr; node = node->Next()) {
         GameDebugLog(texts::kNetSyncEntry, node->key, node->info.flags);
         flags |= node->info.flags;
@@ -342,7 +339,7 @@ std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, st
     if (deallocator != 0) {
         return reinterpret_cast<FastFn>(deallocator)(block, level * 4 + 12);
     }
-    return S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
+    return msvc6::GameOperatorDelete(block);
 }
 
 using SetMaxFn = void(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t count);

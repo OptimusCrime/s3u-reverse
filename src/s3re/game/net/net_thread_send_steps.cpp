@@ -40,6 +40,8 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -62,11 +64,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;           // NoOp (the vector's empty hook)
 constexpr std::uintptr_t kCheckOverdue = 0x0046bd40;        // CNetThread::CheckPlayersOverdue
 constexpr std::uintptr_t kFillPingInfo = 0x0046bfe0;        // CNetThread::FillPingInfo(buffer)
 constexpr std::uintptr_t kPostStatus = 0x0046db40;          // CNetThread::PostStatus(buffer)
@@ -86,8 +84,6 @@ struct StepMessage {
 };
 #pragma pack(pop)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -119,8 +115,8 @@ S3RE_HOOK(0x0046b270, CNetThread_SendStepMessages, decltype(&CNetThread_SendStep
 // other player up to which step the game may run (with ping information
 // when players are overdue); a client reports to the host.
 std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
-    watcom::VectorBase ids{};
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
+    watcom::IntVector ids{};
+    ids.Construct(kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     StepMessage message{{0x11, 0, 8, 1}, 0, 0};
     alignas(4) std::uint8_t status[0x58];
@@ -160,17 +156,15 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*
             self->PostStatus(Word(status));
         }
         // 0x46b393: the players.
-        watcom::VectorBase found;
+        watcom::IntVector found;
         const std::uint32_t result =
             Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
         if (result != Word(&ids)) {
             reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
-            S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-                reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
-                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(result)));
+            ids.Assign(result);
         }
         found.vtable = vtables::kWCVectorBase_int;
-        S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&found, nullptr);
+        found.Destroy();
         const std::uint32_t flag = message.flag;
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t id = At(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i));
@@ -192,7 +186,7 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*
     if (ids.data == 0) {
         return 0;
     }
-    S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&ids), nullptr);
+    watcom::ErrorHook(Word(&ids));
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
 }
 

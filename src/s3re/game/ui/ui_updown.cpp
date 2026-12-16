@@ -35,6 +35,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -44,7 +45,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -60,14 +60,12 @@ namespace {
 constexpr std::uintptr_t kSetValue = 0x00422b90;          // CUpDown::SetValue (ours)
 constexpr std::uintptr_t kUpdateText = 0x00422c20;        // CUpDown::UpdateText (ours)
 constexpr std::uintptr_t kSetText = 0x0041c810;           // CStaticText::SetText (ours)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;           // the CRT's sprintf
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
 constexpr std::int32_t kInvalidSenderLine = 3075;         // dialog.cpp line of the assert
 
 constexpr std::size_t kTextBufferSize = 1024;
 
 using Thiscall1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 // The element reached through a vbptr stored at `vbptrField` (vbptr +
 // vbtable[1]).
@@ -133,7 +131,7 @@ std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int
 // Purpose: Shows a spinner's value as its text.
 std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     char buffer[kTextBufferSize];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat, self->value);
+    msvc6::Sprintf(buffer, texts::kIntFormat, self->value);
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
     msvc6::String argument{};
@@ -384,7 +382,7 @@ void CompareUpdateText(test::Context& ctx, UpdateTextFn candidate, int cases) {
 // Wrong: the value formatted as unsigned (differs for negative values).
 std::uint32_t __fastcall WrongUpdateText(CUpDown* self, void*) {
     char buffer[kTextBufferSize];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, "%u", self->value);
+    msvc6::Sprintf(buffer, "%u", self->value);
     msvc6::String argument{};
     msvc6::String_AssignChars(&argument, nullptr, buffer, msvc6::detail::Length(buffer));
     return S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);

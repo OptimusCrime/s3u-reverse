@@ -52,8 +52,8 @@ struct PtrVector {
 };
 static_assert(sizeof(PtrVector) == 0x18, "must match the game's layout");
 
-using ResizeFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::uint32_t n);
-using IndexFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::int32_t index);
+using PtrVectorResizeFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::uint32_t n);
+using PtrVectorIndexFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::int32_t index);
 
 std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void* edx, std::uint32_t n);

@@ -46,6 +46,7 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -80,7 +81,6 @@ void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -109,7 +109,6 @@ constexpr std::uintptr_t kServerFromStrings = 0x005c46e0;  // CLobbyServer::CLob
 S3RE_CODE_CONSTANT std::uintptr_t kServerUnwind = S3RE_CODE(0x005c5a70, LobbyClient_CLobbyServer_Destroy);      // ~CLobbyServer (the EH map's)
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
 const std::uintptr_t kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
-constexpr std::uintptr_t kCxxThrow = 0x0061f027;
 
 const std::uint32_t kSortedVtable = vtables::kWCValSortedVector_CLobbyServer;
 const std::uint32_t kBaseVtableLost = vtables::kWCSortedVectorBase_CLobbyServer;
@@ -149,7 +148,7 @@ using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint
 
 void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) {
     VectorBase* const servers = &session->serverData;
-    Call(S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize), servers, 0);
+    S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 0);
     servers->length = 0;
     session->protocolPending = 1;
     session->answerReceived = 0;
@@ -182,7 +181,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
     std::uint32_t thrown = error;
-    S3RE_CALL(kCxxThrow, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(kErrorThrowInfo));
+    msvc6::ThrowObject(&thrown, kErrorThrowInfo);
 }
 
 void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, volatile std::uint32_t& flags,
@@ -197,10 +196,10 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
     for (std::uint32_t i = 0; i < servers->length; ++i) {
         const std::uint32_t a =
             servers->data +
-            Call(S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0), servers, i) * kServerBytes;
+            S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i) * kServerBytes;
         const std::uint32_t b =
             servers->data +
-            Call(S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0), servers, i) * kServerBytes;
+            S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i) * kServerBytes;
         const std::uint32_t made = Call(S3RE_CALL(kServerFromStrings, LobbyClient_CLobbyServer_ConstructFrom),
                                         server, b, a + kServerSecond);
         c.Push(kServerUnwind, server);
@@ -209,7 +208,7 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
             const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(list->vtable));
             reinterpret_cast<FindFn>(vtable[kFindSlot])(list, nullptr, made, kFindPlace, &place);
         }
-        Call(S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2), list, place, made);
+        S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(list, nullptr, place, made);
         c.Pop();
         c.Push(kStringDestroy, server);
         c.Push(kStringTidyFree, second);
@@ -258,7 +257,7 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
     Guarded(c, [&] {
         c.PushIf(kListDestroy, result, &flags, kResultBuilt);
         const int resultDepth = c.Depth();
-        Call(S3RE_CALL(kListConstruct, watcom::VectorConstructor_5de090), list, kCapacity, kGrow);
+        S3RE_CALL(kListConstruct, watcom::VectorConstructor_5de090)(list, nullptr, kCapacity, kGrow);
         list->vtable = kSortedVtable;
         c.Push(kListDestroy, list);
         if (static_cast<std::uint8_t>(

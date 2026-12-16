@@ -98,7 +98,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void
         reinterpret_cast<void*>(sender), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCButton), 0));
-    const std::uint32_t checked = S3RE_CALL_AS(kButtonIsChecked, CButton_IsChecked, Member0)(button, nullptr);
+    const std::uint32_t checked = reinterpret_cast<CButton*>(button)->IsChecked();
     if (static_cast<std::uint8_t>(checked) == 0) {
         return checked;
     }
@@ -191,7 +191,8 @@ void CompareTab(test::Context& ctx, Member1 ours, int cases) {
             return Original_CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(base + kit::kThis), nullptr, TabSender(base, args));
         },
         [&](std::uintptr_t base, test::Rng& args) { return ours(base + kit::kThis, nullptr, TabSender(base, args)); },
-        0xffffffffu, [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {
+        // (EAX: a button's callback, nobody reads its result; the original leaves IsChecked's upper bytes in it)
+        0, [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {
             if (call.callee == kButtonIsChecked) {
                 return IsCheckedEffect(call, raw);
             }

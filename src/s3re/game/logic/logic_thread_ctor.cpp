@@ -47,6 +47,7 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -75,7 +76,6 @@ namespace s3re::msvc6 {
 void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*), void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
 void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
 void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -88,7 +88,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
@@ -188,7 +188,7 @@ void ConstructRest(CLogicThread* self) {
 void ConstructMembers(CLogicThread* self) {
     framework::CWaitableBag* const bag = &self->wait_set;
     bool bagBuilt = false;
-    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(bag, nullptr);
+    reinterpret_cast<framework::CObject*>(bag)->Construct();
     __try {
         framework::ConstructWaitableList(bag);
         bagBuilt = true;
@@ -296,9 +296,8 @@ void MaybeThrow() {
     if (g_constructorCalls++ != g_throwAt) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
     g_thrownValue = 0x7e57u + static_cast<std::uint32_t>(g_throwAt);
-    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&g_thrownValue, throw_info::kInt);
+    msvc6::ThrowObject(&g_thrownValue, throw_info::kInt);
 }
 
 std::uint32_t Rel(const void* p) {

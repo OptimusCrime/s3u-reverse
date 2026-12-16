@@ -21,6 +21,7 @@ struct SocketAddress {
     msvc6::String host;     // +0x14 the host name until resolved
 
     // <generated methods: python tools/class_methods.py gen>
+    s3re::game::lobby::SocketAddress* Assign(const s3re::game::lobby::SocketAddress* x);
     void* Construct(std::uint32_t address, std::uint32_t port);
     void* ConstructFromSockAddr(const void* sockaddr);
     void* ConstructFromText(const s3re::msvc6::String* text);

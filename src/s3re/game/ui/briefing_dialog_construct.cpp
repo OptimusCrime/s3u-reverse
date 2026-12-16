@@ -343,8 +343,8 @@ std::uintptr_t __fastcall WrongConstruct(CBriefingDialog* self, void* edx, gfx::
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result =
         reinterpret_cast<std::uintptr_t>(CBriefingDialog_Construct(self, edx, graphicsData, drawThread, text, title, mostDerived));
-    reinterpret_cast<CBriefingDialog*>(self)->back_button.command_id = kOkResult;
-    reinterpret_cast<CBriefingDialog*>(self)->ok_button.command_id = kBackResult;
+    self->back_button.command_id = kOkResult;
+    self->ok_button.command_id = kBackResult;
     return result;
 }
 

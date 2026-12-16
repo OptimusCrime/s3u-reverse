@@ -99,6 +99,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -110,8 +111,6 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct SkipNonTempBase;
 // watcom/skiplist_base.cpp
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels, std::uint32_t allocatorArg);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -387,9 +386,7 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->lines_grow = kGrowStep;
         control->lines.vtable = vtables::kListViewLines;
         state = kListLines;
-        S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct)(
-            reinterpret_cast<watcom::SkipNonTempBase*>(Address(&control->cells)), nullptr, kSkipListLevels,
-            kSkipListSize, 0);
+        control->cells.Construct(kSkipListLevels, kSkipListSize, 0);
         control->cells.vtable = vtables::kListViewCells;
         control->header_height = 0;
         control->default_line_height = lineHeight;
@@ -397,9 +394,8 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->selection = kNoLine;
         const RECT bar{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         state = kListCells;
-        S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(
-            reinterpret_cast<s3re::game::CVScrollBar*>(Address(&control->scroll_bar)), nullptr,
-            reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
+        reinterpret_cast<s3re::game::CVScrollBar*>(Address(&control->scroll_bar))
+            ->Construct(reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
         state = kListScrollBar;
         control->scroll_callback.Bind(vtables::kListViewScrollFunctor, control,
                                       static_cast<std::uint32_t>(kListViewOnScroll));

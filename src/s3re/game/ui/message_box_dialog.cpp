@@ -46,6 +46,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -138,7 +139,7 @@ using ui::CTextButton;
 
 void Unwind(CMessageBox* dialog, int state, bool builtBase, void* pending) {
     if (state >= 2) {  // 2, 3, 4, 6, 7: the block being constructed
-        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(pending);
+        msvc6::GameOperatorDelete(pending);
     }
     if (state >= 1) {
         dialog->ui::CDialog::Destroy();

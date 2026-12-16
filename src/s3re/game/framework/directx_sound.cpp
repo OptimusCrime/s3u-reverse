@@ -90,12 +90,12 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
+#include "msvc6/throw.h"
 
 #include <cstdint>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -114,7 +114,6 @@ using framework::CDirectSoundBuffer;
 using framework::CSoundEffectBuffer;
 
 constexpr std::uintptr_t kDirectSoundExceptionCtor = 0x005c15d0;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kExceptionBytes = 0x20;  // sizeof(DirectX::CDirectSoundException)
 
 constexpr std::int32_t kNotImplemented = static_cast<std::int32_t>(0x80004001);  // E_NOTIMPL
@@ -194,9 +193,7 @@ std::uint32_t __fastcall DirectX_CheckDSResult(void* /*self*/, void* /*edx*/, st
             exception = S3RE_CALL_AS(kDirectSoundExceptionCtor, DirectX_CDirectSoundException_Construct, CtorFn)(
                 exception, nullptr, hr, where, 1);
         }
-        using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&exception,
-                                                                                throw_info::kDirectSoundException);
+        msvc6::ThrowObject(&exception, throw_info::kDirectSoundException);
     }
     return 0;
 }
@@ -305,16 +302,16 @@ std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(framework::CDirectSo
     return references;
 }
 
-S3RE_HOOK(0x005c1fe0, DirectX_CDirectSoundBuffer_Destroy, DSValueFn, Original_DirectX_CDirectSoundBuffer_Destroy,
+S3RE_HOOK(0x005c1fe0, DirectX_CDirectSoundBuffer_Destroy, decltype(&DirectX_CDirectSoundBuffer_Destroy), Original_DirectX_CDirectSoundBuffer_Destroy,
           DirectX_CDirectSoundBuffer_Destroy);
 
 // Purpose: destructor of a sound buffer wrapper: releases the buffer.
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* /*edx*/) {
-    AsBuffer(self)->vtable = vtables::kCDirectSoundBuffer;
-    if (AsBuffer(self)->buffer == nullptr) {
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/) {
+    self->vtable = vtables::kCDirectSoundBuffer;
+    if (self->buffer == nullptr) {
         return 0;
     }
-    return DirectX_CDirectSoundBuffer_Release(reinterpret_cast<framework::CDirectSoundBuffer*>(self), nullptr);
+    return DirectX_CDirectSoundBuffer_Release(self, nullptr);
 }
 
 S3RE_HOOK(0x005c1f90, DirectX_CDirectSoundBuffer_DeletingDestroy, decltype(&DirectX_CDirectSoundBuffer_DeletingDestroy),

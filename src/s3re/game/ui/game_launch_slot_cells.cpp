@@ -205,16 +205,15 @@ struct MessageStyle {
 // A message box with a text id (states first .. first + 4); its result.
 std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile int& state, std::uint32_t textId,
                               std::uint32_t buttons, int first, const MessageStyle& style) {
-    const std::uint32_t text =
+    const char* const text =
         self->graphics->TextAddress(textId, kAnyVariant);
     frame.text.allocator = 0;
     msvc6::String_Tidy(&frame.text, nullptr, 0);
     state = first;
-    if (text != 0) {
-        const char* chars = reinterpret_cast<const char*>(text);
+    if (text != nullptr) {
         frame.chars.allocator = 0;
         msvc6::String_Tidy(&frame.chars, nullptr, 0);
-        msvc6::String_AssignChars(&frame.chars, nullptr, chars, msvc6::detail::Length(chars));
+        msvc6::String_AssignChars(&frame.chars, nullptr, text, msvc6::detail::Length(text));
         if (style.copyByAssign) {
             frame.copy.allocator = 0;
             state = first + 1;
@@ -306,7 +305,7 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
         const std::uint32_t map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().MapName(name)));
         state = lockState + 1;
         // The whole register is passed on, as in the original; only its low byte is defined.
-        const std::uint32_t ladder = S3RE_CALL_AS(0x00435aa0, GameSettings_Option2A, RegisterGetterFn)(&g_gameSettings.get(), nullptr);
+        const std::uint32_t ladder = g_gameSettings->Option2A();
         const std::uint32_t teams = g_gameSettings.get().TeamCount();
         const std::uint32_t computers =
             g_gameSettings.get().ComputerPlayerCount();
@@ -533,6 +532,8 @@ void Compare(test::Context& ctx, CellFn original, CellFn ours, int cases, const 
         .This<kTextAddress, 2>()
         .This<kShowMessageBox, 2>();
     dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kShowMessageBox), 1u}};
+    // (UpdateGameGroup's last argument ends up masked: 0x450530)
+    dt::Ctl().byteArgs = {{static_cast<std::uint32_t>(kUpdateGameGroup), 1u << 4}};
     dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kGetStateGroup), 1u},
                             {static_cast<std::uint32_t>(kMapName), 1u}};
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
@@ -585,6 +586,7 @@ void Compare(test::Context& ctx, CellFn original, CellFn ours, int cases, const 
     }
     dt::Ctl().effect = nullptr;
     dt::Ctl().stringArgs.clear();
+    dt::Ctl().byteArgs.clear();
     dt::Ctl().outputArgs.clear();
 }
 

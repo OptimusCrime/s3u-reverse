@@ -93,6 +93,8 @@
 #include "test/difftest.h"
 #include "test/stack_fill.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -142,20 +144,17 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
 // ui/menu_drawer_video.cpp
-std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
 std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
 std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, std::uint32_t out);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void*, s3re::game::ui::CScreenElement* element);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 // ui/ui_screen_queue.cpp
-std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*);
 
 namespace {
 
@@ -166,17 +165,13 @@ using menus::CDrawThread;
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector_int::WCValVector_int(capacity, grow)
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // WCBareVectorBase_int::~WCBareVectorBase_int
 constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;         // Dirk::CMapFile::Open
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (fastcall)
 constexpr std::uintptr_t kStartMap = 0x00413c20;            // GameConfig::StartMap(out)
 S3RE_CODE_CONSTANT std::uintptr_t kNewGame = S3RE_CODE(0x00431ab0, Hooked_GameSettings_NewGame);             // GameSettings::NewGame
 constexpr std::uintptr_t kShutdown = 0x00416760;            // Dialog::Shutdown
-constexpr std::uintptr_t kConcatChars = 0x00401c70;         // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (cdecl)
 constexpr std::uintptr_t kPlayVideo = 0x004988d0;           // Menus::priv::CDrawer::PlayVideo
-constexpr std::uintptr_t kSprintf = 0x0061f27e;             // the CRT's sprintf
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;            // App::WaitTime (fastcall, ECX = kind)
 S3RE_CODE_CONSTANT std::uintptr_t kWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);             // Win32::CWin32WaitableBag::WaitFor(ms, throw)
 S3RE_CODE_CONSTANT std::uintptr_t kHasQueuedMessages = S3RE_CODE(0x00417f50, CScreen_HasQueuedMessages);   // CScreen::HasQueuedMessages
@@ -338,16 +333,16 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
 
 void DestroyIntVector(watcom::VectorBase& vector) {
     vector.vtable = vtables::kWCVectorBase_int;
-    CallThis(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), &vector);
+    watcom::IntVectorOf(&vector)->Destroy();
 }
 
 // Step 1: the `-map` startup map.
 void StartStartupMap(CDrawThread* self) {
-    watcom::VectorBase players{};
-    watcom::VectorBase computers{};
-    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &players, kVectorCapacity, kVectorGrow);
+    watcom::IntVector players{};
+    watcom::IntVector computers{};
+    players.Construct(kVectorCapacity, kVectorGrow);
     players.vtable = vtables::kWCValOrderedVector_int;
-    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &computers, kVectorCapacity, kVectorGrow);
+    computers.Construct(kVectorCapacity, kVectorGrow);
     computers.vtable = vtables::kWCValOrderedVector_int;
     __try {
         StartStartupMapWith(self, players, computers);
@@ -367,10 +362,10 @@ void PlayIntroVideo(CDrawThread* self) {
     const auto* folder = reinterpret_cast<const String*>(
         g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory));
     const String* path =
-        S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&file, folder, texts::kIntroVideoFile.c_str());
+        msvc6::Join(&file, folder, texts::kIntroVideoFile.c_str());
     const std::uint32_t drawer = CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
                                            type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = CallThis(S3RE_CALL(kPlayVideo, MenuDrawer_PlayVideo), drawer, path);
+    const std::uint32_t code = reinterpret_cast<menus::CDrawer*>(drawer)->PlayVideo(path);
     EraseAndFree(&file);  // (erase inlined)
     EraseAndFree(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {
@@ -378,9 +373,9 @@ void PlayIntroVideo(CDrawThread* self) {
     }
     self->OnVideoFinished();
     char text[0x800];
-    const std::uint32_t format =
+    const char* const format =
         self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
-    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), text, texts::kVideoErrorFormat.c_str(), format, code);
+    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), format, code);
     const std::uint8_t frameByte = 0;  // the original's unwritten frame byte
     String message{};
     message.allocator = frameByte;
@@ -422,7 +417,7 @@ std::int32_t QueuedEvents(CDrawThread* self) {
 }
 
 bool ScreenHasMessages(CDrawThread* self) {
-    return static_cast<std::uint8_t>(CallThis(kHasQueuedMessages, ScreenPart(self))) != 0;
+    return static_cast<std::uint8_t>(reinterpret_cast<const ui::CScreen*>(ScreenPart(self))->HasQueuedMessages()) != 0;
 }
 
 void SendToScreen(CDrawThread* self, const Event& event) {
@@ -436,7 +431,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
             return;
         }
         while (ScreenHasMessages(self)) {
-            CallThis(S3RE_CALL(kProcessQueuedMessage, CScreen_ProcessQueuedMessage), ScreenPart(self));
+            reinterpret_cast<ui::CScreen*>(ScreenPart(self))->ProcessQueuedMessage();
         }
         if (QueuedEvents(self) == 0) {
             continue;
@@ -519,8 +514,7 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     if (self->menuState == kStateVideo) {
         return result;
     }
-    return CallThis(S3RE_CALL(kDrawAndFlip, MenuDrawer_DrawAndFlip), self->drawer,
-                    ScreenElement(self));  // (the element looked up again)
+    return reinterpret_cast<menus::CDrawer*>(self->drawer)->DrawAndFlip(ScreenElement(self));  // (the element looked up again)
 }
 
 #if S3RE_WITH_TESTS

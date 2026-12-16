@@ -42,6 +42,7 @@
 //   (Dirk\Lobby.cpp), EAX = its AL zero-extended; probably a Watcom compare
 //   callback.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -240,7 +241,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::Lobby
         void* const status = reinterpret_cast<void*>(message);
         eax = (reinterpret_cast<DirkPlayer*>(status))->NetPlayer();
         if (eax == kLogoutStatusKind) {
-            eax = S3RE_CALL(kFoldedGetMember4, Folded_GetMember4)(status, nullptr);
+            eax = static_cast<lobby::StatusMessage*>(status)->GetValue();
             if (eax != 0) {
                 eax = self->Logout();
             }

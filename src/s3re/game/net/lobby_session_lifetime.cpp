@@ -26,6 +26,7 @@
 //   runs the out-of-line destructors of the members not destroyed yet when
 //   one of these calls throws; ours does the same (kUnwind, a __finally).
 
+#include "game/net/lobby_udp_session_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
@@ -38,6 +39,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -47,14 +49,12 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    void* self, void*, std::uint32_t message, std::uint32_t wParam,
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
-std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -127,7 +127,7 @@ int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
 
 // The quit message and the wait for the thread's end.
 void QuitAndWait(void* thread) {
-    S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(thread, nullptr, kWmQuit, 0, 0);
+    reinterpret_cast<framework::CMessagedThread*>(thread)->Post(kWmQuit, 0, 0);
     std::uint8_t* const base = ThreadBase(thread);
     reinterpret_cast<Session2Fn>(VirtualSlot(base, 0))(base, nullptr, kStopWaitMilliseconds, 1);
 }
@@ -231,7 +231,7 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
         msvc6::GameOperatorDelete(section);
     }
     session->lock = nullptr;
-    S3RE_CALL(kSession5ee520, Lobby_CUDPSession_Close)(reinterpret_cast<s3re::game::lobby::CUDPSession*>(object), nullptr);
+    reinterpret_cast<s3re::game::lobby::CUDPSession*>(object)->Close();
     for (const Member& member : kMembersBeforeStream) {
         DestroyMember(object, member, state);
     }
@@ -300,7 +300,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session
             Unwind(object, state);
         }
     }
-    return S3RE_CALL(kUdpSessionDestroy, Lobby_CUDPSession_Destroy)(reinterpret_cast<s3re::game::lobby::CUDPSession*>(object), nullptr);
+    return reinterpret_cast<s3re::game::lobby::CUDPSession*>(object)->Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -357,13 +357,12 @@ std::uint32_t Relative(std::uint32_t value) {
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void ThrowTestException(std::uintptr_t info) {
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
 }
 
 void Tick() {

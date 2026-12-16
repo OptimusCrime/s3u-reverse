@@ -78,7 +78,7 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Constru
                                                          std::uint32_t messageId);  // net/protocol_messages.cpp
 void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address,
                                                 std::uint32_t port);  // net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
                                                       std::uint32_t a);    // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);             // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // framework/framework_helpers.cpp

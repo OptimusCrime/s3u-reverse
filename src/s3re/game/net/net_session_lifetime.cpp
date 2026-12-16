@@ -51,6 +51,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,9 +60,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 struct SkipNonTempBase;  // watcom/skiplist_base.cpp
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void* edx, std::uint32_t probability,
-                                                        std::uint32_t levels,
-                                                        std::uint32_t allocatorArg);  // watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
@@ -141,9 +139,7 @@ s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* s
     ResetPlayerFields(self);
     MakeEmpty(&self->long_name);
     MakeEmpty(&self->short_name);
-    S3RE_CALL_AS(kSkipNonTempConstruct, watcom::WCSkipNonTempBase_Construct, Member3)(
-        reinterpret_cast<std::uintptr_t>(&self->sync_list), nullptr, kSkipListProbability, kSkipListLevels,
-        kSkipListDuplicates);
+    watcom::SkipListOf(&self->sync_list)->Construct(kSkipListProbability, kSkipListLevels, kSkipListDuplicates);
     self->sync_list.info.flags = 0;
     self->sync_list.info.unk04 = 0;
     self->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
@@ -170,7 +166,7 @@ std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     if (sync->count != 0) {
         Call0(kErrorHook, syncAddress);
     }
-    Call0(kSkipListClear, syncAddress);
+    reinterpret_cast<watcom::SkipNonTempBase*>(syncAddress)->Clear();
     sync->vtable = vtables::kWCExcept;
     EraseAll(&self->short_name);
     msvc6::String_Tidy(&self->short_name, nullptr, 1);
@@ -214,7 +210,7 @@ void CloseUnderLock(net::NetSession* self) {
     GameDebugLog(texts::kNetCloseSession);
     g_gameSettings.get().Reset();
     ResetPlayerFields(self);
-    Call0(kSkipListClear, reinterpret_cast<std::uintptr_t>(&self->sync_list));
+    static_cast<watcom::SkipNonTempBase*>(&self->sync_list)->Clear();
     CloseDirectPlay(self);
 }
 

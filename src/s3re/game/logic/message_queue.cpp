@@ -38,6 +38,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -47,7 +48,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -62,14 +62,12 @@ using msvc6::String;
 
 constexpr std::uintptr_t kOverflowConstruct = 0x00430410;  // CEventQueueOverflow::CEventQueueOverflow
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 constexpr std::uint32_t kOverflowBytes = 0x18;
 constexpr std::uint32_t kOverflowFlag = 1;         // the constructor's second argument
 constexpr std::uint32_t kLineSetEvent = 271;        // Win32\synchronize.ipp
 constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the temporaries
 
-using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
 
 void Enter(const MessageQueue* queue) {
     (reinterpret_cast<framework::CCriticalSection*>(queue->lock))->Enter();
@@ -104,7 +102,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         msvc6::String_Tidy(&fromText, nullptr, 1);
         S3RE_CALL(kOverflowConstruct, CEventQueueOverflow_Construct)(static_cast<s3re::game::framework::CException*>(object), nullptr, &text, kOverflowFlag);
     }
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCEventQueueOverflowPointer);
+    msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
     __assume(0);
 }
 

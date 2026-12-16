@@ -224,9 +224,9 @@ std::uint32_t __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::ui
                                                    std::uint32_t length) {
     CDrawer* drawer = DrawerOf(self);
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
-    const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->pitch) >> 1;
+    const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;
     const std::uint32_t first = cell * column + g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
-    std::uint16_t* pixel = drawer->pixels_a4 + first;
+    std::uint16_t* pixel = static_cast<std::uint16_t*>(drawer->surface_descriptor.surface) + first;
     const std::uint32_t colour = PackColour(0, 200, 200);
     // `length` times a block of g_uiCellSize columns (re-read like the
     // original; the columns of all blocks follow each other).
@@ -256,10 +256,10 @@ std::uint32_t __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_
             continue;
         }
         // (The pitch is re-read for every pixel, as in the original.)
-        const auto halfPitch = static_cast<std::uint32_t>(drawer->pitch / 2);
+        const auto halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch / 2);
         drawer->pixels_ec[halfPitch * row + column * kGlyphWidth + bit] = colour;
         if (!lastRow) {
-            const auto halfPitchBelow = static_cast<std::uint32_t>(drawer->pitch / 2);
+            const auto halfPitchBelow = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch / 2);
             drawer->pixels_ec[halfPitchBelow * (row + 1) + column * kGlyphWidth + bit + 1] = 0;
         }
     }
@@ -463,10 +463,10 @@ void ComparePixels(test::Context& ctx, DrawerPixelsFn original, DrawerPixelsFn c
             a2 = ctx.rng().Below(12);
             a3 = ctx.rng().Below(12);
         }
-        drawers.Both([&](CGameData* w) { DrawerOf(w)->pitch = pitch; });
-        DrawerOf(drawers.original())->pixels_a4 = reinterpret_cast<std::uint16_t*>(surfaceA);
+        drawers.Both([&](CGameData* w) { DrawerOf(w)->surface_descriptor.pitch = pitch; });
+        DrawerOf(drawers.original())->surface_descriptor.surface = reinterpret_cast<void*>(surfaceA);
         DrawerOf(drawers.original())->pixels_ec = reinterpret_cast<std::uint16_t*>(surfaceA);
-        DrawerOf(drawers.ours())->pixels_a4 = reinterpret_cast<std::uint16_t*>(surfaceB);
+        DrawerOf(drawers.ours())->surface_descriptor.surface = reinterpret_cast<void*>(surfaceB);
         DrawerOf(drawers.ours())->pixels_ec = reinterpret_cast<std::uint16_t*>(surfaceB);
         const std::uint32_t expected = original(DrawerOf(drawers.original()), nullptr, a1, a2, a3);
         const std::uint32_t actual = candidate(DrawerOf(drawers.ours()), nullptr, a1, a2, a3);

@@ -165,7 +165,7 @@ Streambuf* __fastcall Host_Streambuf_Ctor(Streambuf* self, void*) {
     self->gptr = nullptr;
     self->egptr = nullptr;
     self->vtable = game::vtables::kOldStreambuf;
-    CallCdecl<void>(addr::kMtLockInit, BytesOf(self->lock));
+    S3RE_CALL(addr::kMtLockInit, Host_MtLockInit)(BytesOf(self->lock));
     return self;
 }
 
@@ -173,7 +173,7 @@ Streambuf* __fastcall Host_Streambuf_Ctor(Streambuf* self, void*) {
 // if it allocated it).
 void __fastcall Host_Streambuf_Dtor(Streambuf* self, void*) {
     self->vtable = game::vtables::kOldStreambuf;
-    CallCdecl<void>(addr::kMtLockTerm, BytesOf(self->lock));
+    S3RE_CALL(addr::kMtLockTerm, Host_MtLockTerm)(BytesOf(self->lock));
     CallThis<std::int32_t>(addr::kStreambufSync, self);  // streambuf::sync, not the virtual one
     if (self->allocated != 0 && self->base != nullptr) {
         GameOperatorDelete(self->base);
@@ -182,7 +182,7 @@ void __fastcall Host_Streambuf_Dtor(Streambuf* self, void*) {
 
 // Purpose: Old iostream: streambuf's deleting destructor (vtable slot 0).
 Streambuf* __fastcall Host_Streambuf_DeletingDtor(Streambuf* self, void*, std::uint32_t flags) {
-    CallThis<void>(addr::kStreambufDtor, self);
+    S3RE_CALL(addr::kStreambufDtor, Host_Streambuf_Dtor)(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -406,7 +406,7 @@ S3RE_HOST_IOS(0x0061d00c, streambuf_in_avail, Host_Streambuf_InAvail);
 
 // Purpose: Old iostream: constructs a closed file buffer.
 Filebuf* __fastcall Host_Filebuf_Ctor(Filebuf* self, void*) {
-    CallThis<Streambuf*>(addr::kStreambufCtor, self);
+    S3RE_CALL(addr::kStreambufCtor, Host_Streambuf_Ctor)(self, nullptr);
     self->opened = 0;
     self->fd = -1;
     self->vtable = game::vtables::kOldFilebuf;
@@ -416,7 +416,7 @@ Filebuf* __fastcall Host_Filebuf_Ctor(Filebuf* self, void*) {
 // Purpose: Old iostream: constructs a file buffer on an open descriptor
 // (cout's 1, cerr's 2).
 Filebuf* __fastcall Host_Filebuf_CtorFd(Filebuf* self, void*, std::int32_t fd) {
-    CallThis<Streambuf*>(addr::kStreambufCtor, self);
+    S3RE_CALL(addr::kStreambufCtor, Host_Streambuf_Ctor)(self, nullptr);
     self->opened = 0;
     self->fd = fd;
     self->vtable = game::vtables::kOldFilebuf;
@@ -433,12 +433,12 @@ void __fastcall Host_Filebuf_Dtor(Filebuf* self, void*) {
     } else {
         CallThis<std::int32_t>(addr::kFilebufSync, self);  // filebuf::sync, not the virtual one
     }
-    CallThis<void>(addr::kStreambufDtor, self);
+    S3RE_CALL(addr::kStreambufDtor, Host_Streambuf_Dtor)(self, nullptr);
 }
 
 // Purpose: Old iostream: filebuf's deleting destructor (vtable slot 0).
 Filebuf* __fastcall Host_Filebuf_DeletingDtor(Filebuf* self, void*, std::uint32_t flags) {
-    CallThis<void>(addr::kFilebufDtor, self);
+    S3RE_CALL(addr::kFilebufDtor, Host_Filebuf_Dtor)(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -480,7 +480,7 @@ std::int32_t __fastcall Host_Filebuf_Overflow(Filebuf* self, void*, std::int32_t
     }
     if (c != kEof) {
         if (unbuffered == 0 && self->pptr < self->epptr) {
-            CallThis<std::int32_t>(addr::kStreambufSputc, self, c);
+            S3RE_CALL(addr::kStreambufSputc, Host_Streambuf_Sputc)(self, nullptr, c);
         } else {
             const char character = static_cast<char>(c);
             if (_write(self->fd, &character, 1) != 1) {
@@ -664,7 +664,7 @@ Filebuf* __fastcall Host_Filebuf_Open(Filebuf* self, void*, const char* name, st
         }
     }
     if ((mode & kModeAte) != 0 && Virtual<std::int32_t>(self, Slot::Seekoff, 0, kSeekEnd, mode) == kEof) {
-        CallThis<Filebuf*>(addr::kFilebufClose, self);
+        S3RE_CALL(addr::kFilebufClose, Host_Filebuf_Close)(self, nullptr);
         UnlockBuffer(self);
         return nullptr;
     }
@@ -705,7 +705,7 @@ void FreeStrstreamBuffer(Strstreambuf* self, void* block) {
 // (ostrstream passes the array itself).
 Strstreambuf* __fastcall Host_Strstreambuf_Ctor(Strstreambuf* self, void*, char* text, std::int32_t size,
                                                 char* putStart) {
-    CallThis<Streambuf*>(addr::kStreambufCtor, self);
+    S3RE_CALL(addr::kStreambufCtor, Host_Streambuf_Ctor)(self, nullptr);
     self->dynamic = 0;
     self->vtable = game::vtables::kOldStrstreambuf;
     self->isStatic = 1;
@@ -743,12 +743,12 @@ void __fastcall Host_Strstreambuf_Dtor(Strstreambuf* self, void*) {
     if (self->dynamic != 0 && self->base != nullptr) {
         FreeStrstreamBuffer(self, self->base);
     }
-    CallThis<void>(addr::kStreambufDtor, self);
+    S3RE_CALL(addr::kStreambufDtor, Host_Streambuf_Dtor)(self, nullptr);
 }
 
 // Purpose: Old iostream: strstreambuf's deleting destructor (vtable slot 0).
 Strstreambuf* __fastcall Host_Strstreambuf_DeletingDtor(Strstreambuf* self, void*, std::uint32_t flags) {
-    CallThis<void>(addr::kStrstreambufDtor, self);
+    S3RE_CALL(addr::kStrstreambufDtor, Host_Strstreambuf_Dtor)(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -874,7 +874,7 @@ std::int32_t __fastcall Host_Strstreambuf_Seekoff(Strstreambuf* self, void*, std
                                                   std::int32_t direction, std::int32_t mode) {
     std::int32_t result = kEof;
     if ((mode & kModeIn) != 0) {
-        CallThis<std::int32_t>(addr::kStrstreambufUnderflow, self);
+        S3RE_CALL(addr::kStrstreambufUnderflow, Host_Strstreambuf_Underflow)(self, nullptr);
         char* target;
         switch (direction) {
         case kSeekBeg: target = self->eback; break;

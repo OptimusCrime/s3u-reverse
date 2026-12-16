@@ -10,39 +10,39 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 void __fastcall CGraphicsData_Close(s3re::game::gfx::CGraphicsData* self, void* edx);
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
 void* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
 void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
 s3re::msvc6::String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
 std::uint32_t __fastcall CGraphicsData_GetPixelFormat(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out);
-std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id, std::uint32_t frame);
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id, std::uint32_t add);
-std::uint32_t __fastcall CGraphicsData_LandscapeTexturePointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::SequenceFrame* __fastcall CGraphicsData_GetSequenceFrame(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointerAt(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id, std::uint32_t add);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_LandscapeTexturePointer(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __fastcall CGraphicsData_LanguageCount(s3re::game::gfx::CGraphicsData* self, void* edx);
 void __fastcall CGraphicsData_Open(s3re::game::gfx::CGraphicsData* self, void* edx, const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
 std::uint32_t __fastcall CGraphicsData_PalettePointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t brightness);
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CGraphicsData_SetLanguage(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t language);
 void __fastcall CGraphicsData_SetShadowMethod(void* self, void* edx, std::uint32_t method);
-std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_TextAddress(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t variant);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+const char* __fastcall CGraphicsData_TextAddress(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t variant);
 
 }  // namespace s3re::game
 
 namespace s3re::game::gfx {
 
-__forceinline std::uint32_t CGraphicsData::AnimationPointer(std::uint32_t out, std::uint32_t id) {
+__forceinline s3re::game::gfx::GfxDword* CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     return S3RE_CALL(0x005faaf0, s3re::game::CGraphicsData_AnimationPointer)(this, nullptr, out, id);
 }
 __forceinline void CGraphicsData::Close() {
     return S3RE_CALL(0x005fa690, s3re::game::CGraphicsData_Close)(this, nullptr);
 }
-__forceinline std::uint32_t CGraphicsData::ColorIndexedAnimationPointer(std::uint32_t out, std::uint32_t id) {
+__forceinline s3re::game::gfx::GfxDword* CGraphicsData::ColorIndexedAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     return S3RE_CALL(0x005fab50, s3re::game::CGraphicsData_ColorIndexedAnimationPointer)(this, nullptr, out, id);
 }
 __forceinline s3re::game::gfx::CGraphicsData* CGraphicsData::Construct() {
@@ -63,16 +63,16 @@ __forceinline s3re::msvc6::String* CGraphicsData::FindDirectoryContainingFile(s3
 __forceinline std::uint32_t CGraphicsData::GetPixelFormat(std::uint32_t out) {
     return S3RE_CALL(0x005fa730, s3re::game::CGraphicsData_GetPixelFormat)(this, nullptr, out);
 }
-__forceinline std::uint32_t CGraphicsData::GetSequenceFrame(std::uint32_t out, std::uint32_t id, std::uint32_t frame) {
+__forceinline s3re::game::gfx::SequenceFrame* CGraphicsData::GetSequenceFrame(s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame) {
     return S3RE_CALL(0x005fad50, s3re::game::CGraphicsData_GetSequenceFrame)(this, nullptr, out, id, frame);
 }
-__forceinline std::uint32_t CGraphicsData::GuiImagePointer(std::uint32_t out, std::uint32_t id) {
+__forceinline s3re::game::gfx::GfxDword* CGraphicsData::GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     return S3RE_CALL(0x005fac70, s3re::game::CGraphicsData_GuiImagePointer)(this, nullptr, out, id);
 }
-__forceinline std::uint32_t CGraphicsData::GuiImagePointerAt(std::uint32_t out, std::uint32_t id, std::uint32_t add) {
+__forceinline s3re::game::gfx::GfxDword* CGraphicsData::GuiImagePointerAt(s3re::game::gfx::GfxDword* out, std::uint32_t id, std::uint32_t add) {
     return S3RE_CALL(0x005faca0, s3re::game::CGraphicsData_GuiImagePointerAt)(this, nullptr, out, id, add);
 }
-__forceinline std::uint32_t CGraphicsData::LandscapeTexturePointer(std::uint32_t out, std::uint32_t id) {
+__forceinline s3re::game::gfx::GfxDword* CGraphicsData::LandscapeTexturePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     return S3RE_CALL(0x005face0, s3re::game::CGraphicsData_LandscapeTexturePointer)(this, nullptr, out, id);
 }
 __forceinline std::uint32_t CGraphicsData::LanguageCount() {
@@ -93,10 +93,10 @@ __forceinline std::uint32_t CGraphicsData::SetLanguage(std::uint32_t language) {
 __forceinline void CGraphicsData::SetShadowMethod(std::uint32_t method) {
     return S3RE_CALL(0x005faa70, s3re::game::CGraphicsData_SetShadowMethod)(this, nullptr, method);
 }
-__forceinline std::uint32_t CGraphicsData::ShadowAnimationPointer(std::uint32_t out, std::uint32_t id) {
+__forceinline s3re::game::gfx::GfxDword* CGraphicsData::ShadowAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     return S3RE_CALL(0x005fabb0, s3re::game::CGraphicsData_ShadowAnimationPointer)(this, nullptr, out, id);
 }
-__forceinline std::uint32_t CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t variant) {
+__forceinline const char* CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t variant) {
     return S3RE_CALL(0x005faaa0, s3re::game::CGraphicsData_TextAddress)(this, nullptr, id, variant);
 }
 

@@ -35,6 +35,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -298,7 +299,7 @@ const char* __stdcall FakeInetNtoa(std::uint32_t) {
 }
 char* __cdecl ThrowingLtoa(std::int32_t, char*, std::int32_t) {
     static std::uint32_t value = 0x7e57;
-    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&value, reinterpret_cast<const void*>(throw_info::kInt));
+    msvc6::ThrowObject(&value, throw_info::kInt);
     return nullptr;
 }
 bool CallGuarded(AddressTextFn fn, void* object, String* result) {

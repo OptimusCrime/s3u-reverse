@@ -591,7 +591,7 @@ SPECS += [
 MEMBER_THIS = SCRATCH + 4 * SCRATCH_SLOT_BYTES + 0x800
 MEMBER_VBTABLE = SCRATCH + 6 * SCRATCH_SLOT_BYTES
 MEMBER_CALLEES = {
-    0x415af0: (3, "thiscall", "probe"), 0x4168c0: (0, "thiscall", "probe"), 0x5faaa0: (2, "thiscall", "probe"),
+    0x415af0: (3, "thiscall", "probe"), 0x4168c0: (0, "stdcall", "probe"), 0x5faaa0: (2, "thiscall", "probe"),
     0x413d70: (1, "thiscall", "probe"), 0x415c80: (5, "thiscall", "probe"), 0x418380: (5, "thiscall", "probe"),
     0x417ab0: (2, "thiscall", "probe"), 0x417be0: (1, "thiscall", "probe"),
     0x4156e0: (1, "thiscall", "probe", None, lambda m, ecx, args: (bytes(m.guest_read(args[0], 16)),)),
@@ -678,7 +678,7 @@ SPECS += [
     # The text's buffer in MEMBER_B (count byte 0, 0xff or shared) or none.
     member_spec("CEditControl_Destroy", 0x00421f50, [],
                 presets=member_state(fields=((MEMBER_THIS - 0x20, lambda rng: rng.choice([0, WORLD_BASE + MEMBER_B + 2]), 4),
-                                             (MEMBER_B + 1, lambda rng: rng.choice([0, 0xff, 1, 2, 0xfe]), 1)))),
+                                             (MEMBER_B + 1, lambda rng: rng.choice([0, 0xff, 1, 2, 0xfe]), 1))), eax_mask=0),
     Spec("UI_MoveWords", 0x00418cf0, "fastcall",
          [lambda rng, pool: WORLD_BASE + MEMBER_A + 2 * rng.randrange(-20, 84), words_move,
           lambda rng, pool: rng.randrange(40)]),
@@ -876,7 +876,7 @@ UICTL_CALLEES = {0x415610: (0, "thiscall", "probe"), 0x415660: UICTL_RECT_PROBE,
                  0x415840: (0, "thiscall", "probe"), 0x418550: (0, "thiscall", "probe"),
                  0x417fe0: (5, "thiscall", "probe"), 0x4180a0: (0, "thiscall", "probe"),
                  0x4183c0: (0, "thiscall", "probe"), 0x41a830: (6, "thiscall", "probe"),
-                 0x4168c0: (0, "thiscall", "probe"), 0x5faaa0: (2, "thiscall", lambda h: uictl_text(h)),
+                 0x4168c0: (0, "stdcall", "probe"), 0x5faaa0: (2, "thiscall", lambda h: uictl_text(h)),
                  0x5fad20: (1, "thiscall", "probe"), 0x41c3c0: (1, "thiscall", "probe"),
                  0x41abe0: (7, "thiscall", "probe"), 0x41a900: (0, "thiscall", "probe"),
                  0x41b080: (0, "thiscall", "probe"), 0x428bd0: (0, "thiscall", "probe"),
@@ -964,7 +964,7 @@ SPECS += [
     Spec("CButton_Destroy", 0x0041a900, "fastcall", [one_of(UICTL_OBJ + 0x50), anything],
          presets=uictl_objects(0x50, ((0x49, lambda rng: rng.choice([0, 1, 0x80]), 1),
                                       (0x40, lambda rng: rng.choice([0, uictl_fake(2)]), 4))),
-         virtuals={0: 1}, callees=uictl_callees(0x0041a900)),
+         virtuals={0: 1}, callees=uictl_callees(0x0041a900), eax_mask=0),
     Spec("CImageButton_Construct", 0x0041abe0, "fastcall",
          [one_of(UICTL_OBJ), anything, one_of(WORLD_BASE + SCRATCH + 0x100)] + [anything] * 5 + [uictl_most_derived],
          presets=uictl_objects(0x60), callees=uictl_callees(0x0041abe0)),
@@ -6412,7 +6412,8 @@ SPECS += [
          presets=ltab_presets, exempt_blocks=(0x0047a805,),
          callees={0x0061f9f0: (5, "cdecl", "probe"), 0x0041a9a0: (0, "thiscall", "probe"),
                   0x0041aa20: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0] & 0xFF,)),
-                  0x0047a7b0: (0, "thiscall", "probe")}),
+                  0x0047a7b0: (0, "thiscall", "probe")},
+         eax_mask=0),  # a callback's unused result: IsChecked's upper bytes
     Spec("StringDictIter_Value", 0x00499e40, "fastcall", [one_of(WORLD_BASE), anything, one_of(STRING_RESULT_PTR)],
          presets=dict_value_presets, globals=null_string_count, exempt_blocks=(0x00499f16, 0x00499f3f)),
 ]

@@ -2,16 +2,52 @@
 
 // The small value objects of the graphics data.
 
+#include "game/class_types.h"
+
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::gfx {
+
+// A clip rectangle (left/top inclusive, right/bottom exclusive).
+struct ClipRect {
+    std::int32_t left;
+    std::int32_t top;
+    std::int32_t right;
+    std::int32_t bottom;
+};
 
 #pragma pack(push, 1)
 
 // One reference to an image or image list (the GfxDword object).
 struct GfxDword {
     std::uint32_t image;  // +0x00 address in a mapped GFX file
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::gfx::GfxDword* Construct(std::uint32_t value);
+    s3re::game::gfx::GfxDword* Construct_609900(std::uint32_t value);
+    void DrawColorIndexed(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t palette);
+    void DrawGuiImage(const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness);
+    void DrawShadow(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
+    void DrawSprite(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
+    std::uint32_t GuiExtraBytes();
+    std::uint32_t GuiExtraCount();
+    std::uint32_t GuiRleData();
+    std::uint32_t IsValid();
+    s3re::game::gfx::GfxDword* ListImage(s3re::game::gfx::GfxDword* out, std::uint32_t index);
+    s3re::game::gfx::GfxDword* ListImageChecked(s3re::game::gfx::GfxDword* out, std::uint32_t index);
+    s3re::game::gfx::GfxDword* ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* out, std::uint32_t index);
+    s3re::game::gfx::Point16* PointAt0(s3re::game::gfx::Point16* out);
+    s3re::game::gfx::Point16* PointAt4(s3re::game::gfx::Point16* out);
+    std::uint32_t SpriteExtraBytes();
+    std::uint32_t SpriteExtraCount();
+    std::uint32_t SpriteRleData();
+    std::uint32_t SpriteRleData16();
+    std::uint32_t TextureExtraByte(std::uint32_t index);
+    std::uint32_t TextureExtraBytes();
+    std::uint32_t TextureExtraCount();
+    std::uint32_t TextureRleData();
+    // </generated methods>
 };
 
 // A resolved sequence frame.
@@ -22,6 +58,18 @@ struct SequenceFrame {
     std::uint32_t colorIndexed;     // +0x08
     std::uint32_t shadow;           // +0x0c
     std::uint32_t sound;            // +0x10
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::gfx::GfxDword* BodyImage(s3re::game::gfx::GfxDword* out);
+    s3re::game::gfx::GfxDword* ColorIndexedImage(s3re::game::gfx::GfxDword* out);
+    s3re::game::gfx::SequenceFrame* Construct(s3re::game::gfx::CGraphicsData* gfx, std::uint32_t recordAddress);
+    s3re::game::gfx::SequenceFrame* ConstructEmpty();
+    std::uint32_t OffsetX();
+    std::uint32_t OffsetY();
+    s3re::game::gfx::GfxDword* ShadowImage(s3re::game::gfx::GfxDword* out);
+    std::uint32_t SoundHighByte();
+    std::uint32_t SoundId();
+    // </generated methods>
 };
 static_assert(sizeof(SequenceFrame) == 0x14);
 
@@ -29,8 +77,18 @@ static_assert(sizeof(SequenceFrame) == 0x14);
 struct Point16 {
     std::uint16_t x;  // +0x00
     std::uint16_t y;  // +0x02
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::gfx::Point16* Add(s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* other);
+    s3re::game::gfx::Point16* Construct(std::uint32_t x, std::uint32_t y);
+    s3re::game::gfx::Point16* Negate(s3re::game::gfx::Point16* out);
+    // </generated methods>
 };
 
 #pragma pack(pop)
 
 }  // namespace s3re::game::gfx
+
+#include "game/graphics/gfx_dword_methods.h"
+#include "game/graphics/sequence_frame_methods.h"
+#include "game/graphics/point16_methods.h"

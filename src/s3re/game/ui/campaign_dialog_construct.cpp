@@ -84,7 +84,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config.cpp
@@ -265,16 +265,15 @@ struct Builder {
 // 0x4078a0 with the allocator in graphicsData's slot (all other branches).
 // `inlineErase`: the destructor's erase inlined (the upper view's 24..47
 // branch), else erase 0x407b10 and an inlined _Tidy(true).
-void FillView(Builder& b, ui::CTextView& view, std::uint32_t text, int firstState, bool assignVariant) {
+void FillView(Builder& b, ui::CTextView& view, const char* text, int firstState, bool assignVariant) {
     Frame& frame = b.frame;
     frame.text.allocator = b.missionByte;
     msvc6::String_Tidy(&frame.text, nullptr, 0);
     b.state = firstState;
-    if (text != 0) {
-        const char* chars = reinterpret_cast<const char*>(text);
+    if (text != nullptr) {
         frame.chars.allocator = b.missionByte;
         msvc6::String_Tidy(&frame.chars, nullptr, 0);
-        msvc6::String_AssignChars(&frame.chars, nullptr, chars, msvc6::detail::Length(chars));
+        msvc6::String_AssignChars(&frame.chars, nullptr, text, msvc6::detail::Length(text));
         if (assignVariant) {
             frame.copy.allocator = b.missionByte;
             b.state = firstState + 1;
@@ -314,7 +313,7 @@ void FillView(Builder& b, ui::CTextView& view, std::uint32_t text, int firstStat
 
 // The mission's text id for a view: the 24..47 group with the configured
 // variant, the others with any variant.
-std::uint32_t MissionText(const CCampaignDialog* dialog, std::uint32_t textId, bool middle) {
+const char* MissionText(const CCampaignDialog* dialog, std::uint32_t textId, bool middle) {
     const std::uint32_t variant =
         middle ? g_config.get().Dword28() : kAnyVariant;
     return dialog->graphics->TextAddress(textId, variant);
@@ -383,9 +382,9 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
         // 0x478da1: the upper text view.
         {
             const bool middle = IsMiddleGroup(dialog->mission);
-            const std::uint32_t text = MissionText(dialog, (&g_missionBriefingTexts.get()[0])[mission], middle);
+            const char* const text = MissionText(dialog, (&g_missionBriefingTexts.get()[0])[mission], middle);
             if (middle) {
-                graphicsSlot = text;  // the original keeps the text in that slot
+                graphicsSlot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text));  // the original keeps the text in that slot
             }
             FillView(builder, dialog->briefing_view, text, middle ? 7 : 12, middle);
         }
@@ -394,7 +393,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
         // 0x47904a: the lower text view.
         {
             const bool middle = IsMiddleGroup(dialog->mission);
-            const std::uint32_t text = MissionText(dialog, (&g_missionSecondTexts.get()[0])[mission], middle);
+            const char* const text = MissionText(dialog, (&g_missionSecondTexts.get()[0])[mission], middle);
             FillView(builder, dialog->goals_view, text, middle ? 17 : 22, false);
         }
         dialog->goals_view.ScrollTo(0);
@@ -446,7 +445,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
                         &frame.text, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));
                     state = 30;
-                    CallStd(S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio), file);
+                    S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio)(file);
                     state = 31;
                     msvc6::String_Erase(&frame.text, nullptr, 0, msvc6::detail::Npos());
                     TidyInline(&frame.text);
@@ -482,7 +481,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
                         &frame.chars, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));
                     state = 36;
-                    CallStd(S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio), file);
+                    S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio)(file);
                     state = 37;
                     msvc6::String_Erase(&frame.chars, nullptr, 0, msvc6::detail::Npos());
                     state = 35;
@@ -661,7 +660,7 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived));
-    reinterpret_cast<CCampaignDialog*>(self)->back_button.command_id = 2;
+    self->back_button.command_id = 2;
     return result;
 }
 

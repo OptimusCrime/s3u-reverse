@@ -8,7 +8,7 @@
 //   Locals: strings fileName, keyName, folder, convertValue; CRegistryKey
 //   patches and patch (0x616430); lastIndex = -1 (unsigned compare),
 //   converting = false, convertNumber = 0.
-//   patches.Create(HKLM, g_patchesKeyPath, 0, 0, KEY_ALL_ACCESS, 0, 0)
+//   patches.Create(HKLM, g_patchesKeyPath, nullptr, 0, KEY_ALL_ACCESS, nullptr, nullptr)
 //   (0x6164a0);
 //   try {                                            (EH states 6..8)
 //     inPatch = 0; if ValueExists("InPatch") (0x618030): inPatch =
@@ -60,6 +60,7 @@
 // "KeyName" argument's allocator byte differs (the argument is destroyed by
 // SetString; nothing reads it).
 
+#include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -74,6 +75,8 @@
 #include "game/call.h"
 #include "game/fileformats/map_file_test_support.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/throw.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -89,7 +92,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
 std::int32_t __cdecl Crt_atoi(const char* text);                                               // ../msvc6/crt_misc.cpp
-void __cdecl Crt_sprintf();                                                    // ../msvc6/crt_format.cpp
 std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
@@ -103,8 +105,6 @@ namespace s3re::game {
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);        // framework/folded_getters.cpp
-void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*,
-                                                   const void* key);  // framework/console_patch_keys.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
                                                       msvc6::String value,
                                                       std::uint32_t expand);  // framework/win32_registry.cpp
@@ -120,7 +120,6 @@ constexpr std::uintptr_t kKeyDestruct = 0x00616490;    // Win32::CRegistryKey::~
 constexpr std::uintptr_t kKeyCreate = 0x006164a0;      // Win32::CRegistryKey::Create
 constexpr std::uintptr_t kKeyOpen = 0x00616900;        // Win32::CRegistryKey::Open
 constexpr std::uintptr_t kKeyClose = 0x00616b20;       // Win32::CRegistryKey::Close
-constexpr std::uintptr_t kKeyHandle = 0x00618250;      // Folded_GetMember4 (the HKEY)
 constexpr std::uintptr_t kKeyAssign = 0x00618260;      // Win32::CRegistryKey::operator=
 constexpr std::uintptr_t kValueExists = 0x00618030;    // Win32::CRegistryKey::ValueExists
 constexpr std::uintptr_t kQueryDword = 0x00617c40;     // Win32::CRegistryKey::QueryDword
@@ -131,9 +130,6 @@ constexpr std::uintptr_t kSubKeyCount = 0x006171f0;    // Win32::CRegistryKey::G
 constexpr std::uintptr_t kEnumKey = 0x00616f90;        // Win32::CRegistryKey::EnumKey
 constexpr std::uintptr_t kGetSubKey = 0x00617220;      // Win32::CRegistryKey::GetSubKey (by value)
 constexpr std::uintptr_t kDeleteDonePatchKeys = 0x00408f10;  // CConsoleThread::DeleteDonePatchKeys
-constexpr std::uintptr_t kConcatChars = 0x00401c70;    // std::string::string_concat_cstr (fastcall)
-constexpr std::uintptr_t kConcatString = 0x004077f0;   // std::string::string_concat_string (fastcall)
-constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // std::string::string_concat_cstr_left (fastcall)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kAtoi = 0x0061f39d;           // atoi (CRT)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;        // sprintf (CRT)
@@ -272,7 +268,7 @@ void ReadPatchSettings(Runner* r) {
 void OpenCurrentPatch(Runner* r) {
     ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
     const char* const name = CStr(&r->keyName);
-    r->patch.Open(CallThis(S3RE_CALL(kKeyHandle, Folded_GetMember4), &r->patches), Word(name), kKeyAllAccess);
+    r->patch.Open(reinterpret_cast<framework::CRegistryKey*>(&r->patches)->GetHandle(), name, kKeyAllAccess);
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
 }
 
@@ -283,7 +279,7 @@ void CheckCurrentPatch(Runner* r) {
         r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
         SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
         String path{};
-        CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &path, &g_gameFolder.get(), &r->fileName);
+        msvc6::Join(&path, &g_gameFolder.get(), &r->fileName);
         g_importDeleteFileA.get()(CStr(&path));
         __try {
             EraseAndFree(&path);
@@ -302,7 +298,7 @@ void CheckCurrentPatch(Runner* r) {
     r->inPatch = 0;
     r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
     SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
-    CallThis(S3RE_CALL(kDeleteDonePatchKeys, CConsoleThread_DeleteDonePatchKeys), r->self, Word(&r->patches));
+    reinterpret_cast<ConsoleThreadFields*>(r->self)->DeleteDonePatchKeys(&r->patches);
 }
 
 // 0x408079..0x408192: sub key `name` (number n) as the pending patch.
@@ -345,9 +341,9 @@ bool TryCHResult(Body body) {
 // 0x408042..0x408074: patch = patches.GetSubKey(index), through a temporary.
 void OpenSubKey(Runner* r, std::uint32_t index) {
     framework::CRegistryKey temp{};
-    r->patches.GetSubKey(Word(&temp), index);
+    r->patches.GetSubKey(&temp, index);
     __try {
-        r->patch.Assign(Word(&temp));
+        r->patch.Assign(&temp);
     } __finally {
         temp.Destroy();
     }
@@ -360,7 +356,7 @@ void FindPendingPatch(Runner* r) {
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
-        if (!AlOf(r->patches.EnumKey(i, name, Word(&size), 0, 0, 0))) {
+        if (!AlOf(r->patches.EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(name));
@@ -378,7 +374,7 @@ void FindPendingPatch(Runner* r) {
     __try {
         const std::uint32_t error = g_importGetLastError.get()();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
-        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowFn)(texts::kVerifyDuplicateHandle,
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyDuplicateHandle,
                                                                        texts::kConsoleFile, line, error, &location);
     } __finally {
         Destroy(&location);
@@ -397,7 +393,7 @@ void InheritableProcessHandle(char* number, std::uint32_t line) {
         0) {
         ThrowVerifyFailed(line);
     }
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, void*))(number, texts::kFormatUnsigned,
+    msvc6::Sprintf(number, texts::kFormatUnsigned,
                                                                                          handle);
 }
 
@@ -409,11 +405,9 @@ struct QuotedPath {
 };
 
 const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String* name) {
-    CallConcat(S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft), &path->quote, texts::kDoubleQuote.c_str(),
-               folder);
-    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &path->named, &path->quote, name);
-    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &path->full, &path->named,
-               texts::kDoubleQuote.c_str());
+    msvc6::Join(&path->quote, texts::kDoubleQuote.c_str(), folder);
+    msvc6::Join(&path->named, &path->quote, name);
+    msvc6::Join(&path->full, &path->named, texts::kDoubleQuote.c_str());
     return CStr(&path->full);
 }
 
@@ -422,7 +416,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
 // 0x40828c..0x4086c1: FileConvert.exe through Update.exe; the game ends.
 [[noreturn]] void RunFileConvert(Runner* r) {
     char text[kNumberBytes];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, int))(text, texts::kIntFormat,
+    msvc6::Sprintf(text, texts::kIntFormat,
                                                                                        r->convertNumber);
     SetText(&r->patches, g_patchConvertValueName, text);
     r->patches.Close();
@@ -438,7 +432,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     const char* const gameText = BuildQuotedPath(&game, &r->folder, &g_s3ExeName.get());
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
     String program{};
-    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &program, &r->folder, &g_updateExeName.get());
+    msvc6::Join(&program, &r->folder, &g_updateExeName.get());
     S3RE_CALL_AS(kExecl, msvc6::HostCrt_Execl, ExeclFn)(CStr(&program), updateText, gameText, fileConvertText, mode,
                                                         texts::kConvertMode565to555.c_str(), number, nullptr);
     EraseAndFree(&program);
@@ -466,12 +460,11 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     r->patches.Close();
     Assign(&r->folder, &g_gameFolder.get());
     String target{};
-    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &target, &r->folder, &r->fileName);
+    msvc6::Join(&target, &r->folder, &r->fileName);
     String patchesFolder{};
-    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &patchesFolder, &r->folder,
-               texts::kPatchesFolder.c_str());
+    msvc6::Join(&patchesFolder, &r->folder, texts::kPatchesFolder.c_str());
     String source{};
-    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &source, &patchesFolder, &r->fileName);
+    msvc6::Join(&source, &patchesFolder, &r->fileName);
     g_importCopyFileA.get()(CStr(&source), CStr(&target), FALSE);
     EraseAndFree(&source);
     EraseAndFree(&patchesFolder);
@@ -479,8 +472,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLinePatchHandle);
     String logText{};  // "PATCH: Starte Patch " + file, built and dropped (the log call is not in the build)
-    CallConcat(S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft), &logText, texts::kPatchStartPatch.c_str(),
-               &r->fileName);
+    msvc6::Join(&logText, texts::kPatchStartPatch.c_str(), &r->fileName);
     EraseAndFree(&logText);
     QuotedPath file{};
     QuotedPath game{};
@@ -489,7 +481,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     const char* const gameText = BuildQuotedPath(&game, &r->folder, &g_s3ExeName.get());
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
     String program{};
-    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &program, &r->folder, &g_updateExeName.get());
+    msvc6::Join(&program, &r->folder, &g_updateExeName.get());
     S3RE_CALL_AS(kExecl, msvc6::HostCrt_Execl, ExeclFn)(CStr(&program), updateText, gameText, fileText, number,
                                                         nullptr);
     EraseAndFree(&program);
@@ -512,7 +504,7 @@ void RunWithLocals(Runner* r) {
         return;
     }
     r->patches
-        .Create(kHkeyLocalMachine, Word(CStr(&g_patchesKeyPath.get())), 0, 0, kKeyAllAccess, 0, 0);
+        .Create(kHkeyLocalMachine, CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;
@@ -659,7 +651,7 @@ std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
     scene::Put32(kExceptionOffset, scene::ThisVtableAddress());
     scene::Put32(kExceptionOffset + 0x18, code);
     void* thrown = scene::ScenePtr(kExceptionOffset);
-    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
     __assume(0);
 }
 

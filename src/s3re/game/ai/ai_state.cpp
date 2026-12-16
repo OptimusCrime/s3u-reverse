@@ -80,7 +80,6 @@ constexpr std::uintptr_t kLoadState = 0x00596380;
 constexpr std::uintptr_t kSaveState = 0x00596330;
 constexpr std::uint32_t kChunkHeaderBytes = 8;  // the data follows the chunk header
 
-using GlobalFn = std::uint32_t(__cdecl*)();
 using WriteChunkFn = void(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                        std::uint32_t size, const void* data);
 
@@ -114,10 +113,10 @@ std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self,
     g_aiMapSizeX = size;
     g_aiPlayer = nullptr;
     g_aiMapSizeY = size;
-    g_aiLandEvaluation = 0;
-    S3RE_CALL_AS(kResetEvaLandGlobals, AI_CEvaLand_ResetGlobals, GlobalFn)();
+    g_aiLandEvaluation = nullptr;
+    S3RE_CALL(kResetEvaLandGlobals, AI_CEvaLand_ResetGlobals)();
     g_aiMarkBuildingTypesPending = 1;
-    const std::uint32_t players = S3RE_CALL_AS(kCountPlayersTakingPart, AI_CountPlayersTakingPart, GlobalFn)();
+    const std::uint32_t players = S3RE_CALL(kCountPlayersTakingPart, AI_CountPlayersTakingPart)();
     g_aiPlayersTakingPart = players;
     g_aiUnk7e340c = 0;
     return players;
@@ -228,7 +227,8 @@ namespace {
 struct InitGlobals {
     CGameData* world;
     ComputerPlayer* player;
-    std::uint32_t land, refCount, pending, players, unk;
+    AiLandEvaluation* land;
+    std::uint32_t refCount, pending, players, unk;
     AiLandEvaluation* evaLand;
     std::uint16_t sizeX, sizeY;
 };

@@ -82,6 +82,7 @@
 //              out_of_range). EAX = the end flag (1). Called once by the
 //              computer player set-up 0x550a30.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -114,7 +115,6 @@ using layout::kMapRowTiles;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
@@ -123,7 +123,6 @@ std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::
 namespace {
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kCellCentreOwner = 0x00554850;   // AI::CellCentreOwner (thiscall)
 constexpr std::uintptr_t kStoneAmountAt = 0x00599910;     // AI::StoneAmountAt (fastcall, pointers)
 constexpr std::uintptr_t kIsTreeAt = 0x00599950;          // AI::IsTreeAt (fastcall, pointers)
 constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountAt (fastcall, pointers)
@@ -319,8 +318,7 @@ std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self,
                 evaluation->cursor_y = 0;
             }
         }
-        const auto owner = static_cast<std::uint16_t>(
-            S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, CellCallFn)(self, nullptr, evaluation->cursor_x, evaluation->cursor_y));
+        const auto owner = ai::CellCentreOwner(self, evaluation->cursor_x, evaluation->cursor_y);
         if (owner == kNoOwner16 || owner == kNoOwner8) {
             continue;
         }
@@ -373,9 +371,6 @@ std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* 
 
 namespace {
 
-constexpr std::uintptr_t kGetBuilding = 0x0058e170;           // AI::GetBuilding (fastcall)
-using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
-
 constexpr std::uint32_t kExploitedShift = 3;  // the building's own cell: / 8
 constexpr std::uint16_t kDiscountRings = 4;   // rings 1..4 around it: / 4, / 2, / 1, cleared
 
@@ -426,7 +421,7 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
 
 AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
     return *reinterpret_cast<AiGridCell*>(
-        (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))
+        g_aiLandEvaluation
             ->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY)));
 }
 
@@ -444,9 +439,8 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
         --y;
         for (int side = 0; side < 4; ++side) {
             for (std::int32_t step = 0; step < side_length; ++step) {
-                const auto owner = static_cast<std::uint16_t>(S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, CellCallFn)(
-                    reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, static_cast<std::uint32_t>(x),
-                    static_cast<std::uint32_t>(y)));
+                const auto owner = ai::CellCentreOwner(g_aiLandEvaluation.get(), static_cast<std::uint32_t>(x),
+                    static_cast<std::uint32_t>(y));
                 if (owner == player) {
                     // the type is read again from the record for every cell
                     ShiftResourceSum(CellAt(x, y), TypeOf(building), kExploitedShift - ring);
@@ -475,7 +469,7 @@ std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
     const auto owner = static_cast<std::uint16_t>(player);
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
-        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &end);
+        const layout::Building* building = ai::BuildingOf(id, &end);
         if (building == nullptr || building->owner != owner || building->buildup != 0) {
             continue;
         }
@@ -486,7 +480,7 @@ std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
         const bool atOwnPosition = WorksAtOwnPosition(type);
         const std::uint16_t workX = atOwnPosition ? building->x : building->work_x;
         const std::uint16_t workY = atOwnPosition ? building->y : building->work_y;
-        (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))->ReevaluateAroundTile(workX, workY);
+        g_aiLandEvaluation->ReevaluateAroundTile(workX, workY);
         // only when the work point is on the building's column or row
         if (workX != building->x && workY != building->y) {
             continue;
@@ -525,7 +519,7 @@ S3RE_HOOK(0x005723a0, AI_MarkBuildingTypesInLandGrid, MarkTypesFn, Original_AI_M
 // isn't the computer player's (probably a sign that the place is at the
 // border, where the AI wants to expand).
 std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y) {
-    void* land = reinterpret_cast<void*>(g_aiLandEvaluation.get());
+    void* land = g_aiLandEvaluation.get();
     const auto* evaluation = static_cast<const AiLandEvaluation*>(land);
     const std::uint32_t width = evaluation->width, height = evaluation->height;
     const auto firstX = static_cast<std::uint16_t>((*x >> kCellShift) - 1);
@@ -542,13 +536,12 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
             }
             const auto cx = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellX));
             const auto cy = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellY));
-            const auto owner = static_cast<std::uint16_t>(S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, CellCallFn)(
-                reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, cx, cy));
+            const auto owner = ai::CellCentreOwner(g_aiLandEvaluation.get(), cx, cy);
             if (owner == g_aiPlayerNumber) {
                 continue;
             }
             const auto* cell = reinterpret_cast<const AiGridCell*>(
-                (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))->GridCell(cx, cy));
+                g_aiLandEvaluation->GridCell(cx, cy));
             if ((cell->flags & kGridCellNoLand) == 0) {
                 return 1;
             }
@@ -584,12 +577,12 @@ std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const st
 std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
-        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &end);
+        const layout::Building* building = ai::BuildingOf(id, &end);
         if (building == nullptr) {
             continue;
         }
         const std::uint32_t type = building->art;
-        auto* cell = reinterpret_cast<AiGridCell*>((reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))
+        auto* cell = reinterpret_cast<AiGridCell*>(g_aiLandEvaluation
                                                        ->GridCellOfTile(building->x, building->y));
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = &cell->building_types[0][0] + building->owner * 2;
@@ -840,7 +833,7 @@ void SetUpBuildings(test::Rng& rng, CGameData* world) {
 
 void CompareDiscount(test::Context& ctx, DiscountFn candidate, int cases) {
     SavedGlobals saved;
-    const std::uint32_t savedLand = g_aiLandEvaluation;
+    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
     g_aiWorld = world;
@@ -864,10 +857,10 @@ void CompareDiscount(test::Context& ctx, DiscountFn candidate, int cases) {
         a.object.cells = a.cells.data();
         b.object.cells = b.cells.data();
         const std::uint32_t player = rng.Below(4) | (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&a.object);
+        g_aiLandEvaluation = &a.object;
         const std::vector<AiGridCell> before = a.cells;
         const std::uint32_t ra = Original_AI_DiscountExploitedResources(player);
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&b.object);
+        g_aiLandEvaluation = &b.object;
         const std::uint32_t rb = candidate(player);
         for (std::size_t k = 0; k < a.cells.size(); ++k) {
             discounted += a.cells[k].stones_around < before[k].stones_around ? 1 : 0;
@@ -886,7 +879,7 @@ void CompareDiscount(test::Context& ctx, DiscountFn candidate, int cases) {
 
 // Wrong: the 4th ring keeps its sums (a shift by 3 - 4 taken as 0).
 std::uint32_t __fastcall WrongDiscount(std::uint32_t player) {
-    auto* evaluation = reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get());
+    auto* evaluation = g_aiLandEvaluation.get();
     std::vector<AiGridCell> before(evaluation->cells, evaluation->cells + kTestGrid * kTestGrid);
     const std::uint32_t result = AI_DiscountExploitedResources(player);
     for (std::size_t k = 0; k < before.size(); ++k) {
@@ -910,7 +903,6 @@ S3RE_TEST(AiDiscountExploited_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(quiet.failures() > 0);
 }
 
-
 // HasForeignCellAround, FewUnownedTilesNear, MarkBuildingTypesInLandGrid:
 // the test map and buildings above (types below 57: _Xran would throw), a
 // grid with random flags. Compared: EAX and the grids.
@@ -927,7 +919,7 @@ void CompareCellQueryFunctions(test::Context& ctx, const CellQueryFunctions& can
     const CellQueryFunctions original = {Original_AI_HasForeignCellAround, Original_AI_FewUnownedTilesNear,
                                          Original_AI_MarkBuildingTypesInLandGrid};
     SavedGlobals saved;
-    const std::uint32_t savedLand = g_aiLandEvaluation;
+    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
     const std::uint8_t savedPlayer = g_aiPlayerNumber;
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
@@ -961,18 +953,18 @@ void CompareCellQueryFunctions(test::Context& ctx, const CellQueryFunctions& can
             }
             a.object.width = b.object.width = kTestGrid;
             a.object.height = b.object.height = kTestGrid;
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&a.object);
+            g_aiLandEvaluation = &a.object;
             ra = original.markTypes();
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&b.object);
+            g_aiLandEvaluation = &b.object;
             rb = candidate.markTypes();
         } else {
             const auto x = static_cast<std::uint16_t>(rng.Chance(1, 20) ? rng.Next32() & 0x3ff : rng.Below(kTestMap));
             const auto y = static_cast<std::uint16_t>(rng.Chance(1, 20) ? rng.Next32() & 0x3ff : rng.Below(kTestMap));
             const CellPointerFn fa = op == 0 ? original.foreign : original.fewUnowned;
             const CellPointerFn fb = op == 0 ? candidate.foreign : candidate.fewUnowned;
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&a.object);
+            g_aiLandEvaluation = &a.object;
             ra = fa(&x, &y);
-            g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&b.object);
+            g_aiLandEvaluation = &b.object;
             rb = fb(&x, &y);
             foreign += op == 0 && ra != 0 ? 1 : 0;
         }
@@ -991,7 +983,7 @@ void CompareCellQueryFunctions(test::Context& ctx, const CellQueryFunctions& can
 
 // Wrong: the cell's flags are not checked.
 std::uint32_t __fastcall WrongForeign(const std::uint16_t* x, const std::uint16_t* y) {
-    auto* evaluation = reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get());
+    auto* evaluation = g_aiLandEvaluation.get();
     std::vector<AiGridCell> before(evaluation->cells, evaluation->cells + kTestGrid * kTestGrid);
     for (std::size_t k = 0; k < before.size(); ++k) {
         evaluation->cells[k].flags = static_cast<std::uint16_t>(evaluation->cells[k].flags & ~kGridCellNoLand);
@@ -1035,6 +1027,5 @@ S3RE_TEST(AiCellQueries_ComparisonDetectsWrongImplementation) {
     }
 }
 #endif  // S3RE_WITH_TESTS
-
 
 }  // namespace s3re::game

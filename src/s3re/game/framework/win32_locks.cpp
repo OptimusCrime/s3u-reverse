@@ -28,7 +28,6 @@ namespace {
 
 constexpr std::uintptr_t kLeave = 0x0060d680;
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 }  // namespace
 
@@ -159,7 +158,7 @@ void CompareLocks(test::Context& ctx, const LockFunctions& candidate, int cases)
 // Wrong: the scoped lock leaves instead of entering.
 void* __fastcall WrongLockConstruct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
     self->section = section;
-    S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(section, nullptr);
+    S3RE_CALL(kLeave, Win32_CCriticalSection_Leave)(section, nullptr);
     return self;
 }
 

@@ -203,7 +203,6 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(s3re::game::ai::Request
 namespace {
 
 // Callees of HOUSE_GROUND_REQUEST_NOTE's Init, called through their S3.EXE addresses.
-constexpr std::uintptr_t kNoteInit = 0x005823e0;         // BLACK_BOARD_NOTE::Init (thiscall)
 S3RE_CODE_CONSTANT std::uintptr_t kSiteKindOf = S3RE_CODE(0x0058ed70, AI_SiteKindOf);       // AI_SiteKindOf (fastcall)
 constexpr std::uint8_t kMilitarySite = 3;                // AI_SiteKindOf's kind for military buildings
 constexpr std::uint16_t kNoValue = 0xffff;
@@ -223,7 +222,7 @@ S3RE_HOOK(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init, GroundInitFn, Original_HOU
 // may go, and whether the building needs a military site.
 void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(HouseGroundRequestNote* note, void* /*edx*/, std::uint32_t buildingType,
                                                std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
-    S3RE_CALL(kNoteInit, BLACK_BOARD_NOTE_Init)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, Value(NoteType::HouseGroundRequest));
+    reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->Init(Value(NoteType::HouseGroundRequest));
     note->request.building_type = static_cast<std::uint16_t>(buildingType);
     note->request.x = static_cast<std::uint16_t>(x);
     note->request.y = static_cast<std::uint16_t>(y);

@@ -26,6 +26,9 @@
 //   F12        single player: fast-forward 882 steps
 //   O I U J K  the cheat sequence; any other key resets it
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/ui/game_settings_layout.h"
+#include "game/world.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
@@ -36,6 +39,7 @@
 #include "game/texts.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -52,7 +56,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 wchar_t* __cdecl Crt_wcscpy(wchar_t* to, const wchar_t* from);  // msvc6/crt_misc.cpp
 std::uint32_t __cdecl Crt_wcslen(const wchar_t* text);  // msvc6/crt_misc.cpp
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::events {
@@ -98,27 +101,10 @@ constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
-S3RE_CODE_CONSTANT std::uintptr_t kSettlerStartHealth = S3RE_CODE(0x00510470, CGameData_SettlerStartHealth);  // CGameData (settler) ret 4
 S3RE_CODE_CONSTANT std::uintptr_t kSetDisplayMode = S3RE_CODE(0x0049ded0, CEventFile_SetHeaderValue);       // Net_sub_49ded0 on g_config (mode - 1) ret 4
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerSetupById = S3RE_CODE(0x00435390, GameSettings_PlayerSetupById);      // GameSettings::PlayerSetupById(id) ret 4 -> Dirk::CPlayer*
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerGetText = S3RE_CODE(0x005db260, LobbyClient_CGroup_GetText);        // (string* result) ret 4 on that player: its name
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;         // (ECX = out wstring, EDX = text)
 constexpr std::uintptr_t kConcatWcs = 0x00534e50;            // cdecl (out, wstring, wchar text)
-S3RE_CODE_CONSTANT std::uintptr_t kWStringAssignSubstr = S3RE_CODE(0x00428400, WString_AssignSubstr);  // (src, pos, n)
-S3RE_CODE_CONSTANT std::uintptr_t kWStringTidy = S3RE_CODE(0x004286d0, WString_Tidy);          // (built)
-S3RE_CODE_CONSTANT std::uintptr_t kWStringCopy = S3RE_CODE(0x00534d30, WString_CopyConstruct);          // (src)
-S3RE_CODE_CONSTANT std::uintptr_t kWStringAssignChars = S3RE_CODE(0x004a0f50, WString_AssignChars);   // (text, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);          // (pos, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);           // (built)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDefault = S3RE_CODE(0x00407880, String_Default);        // (allocator)
-S3RE_CODE_CONSTANT std::uintptr_t kStringFromCstr = S3RE_CODE(0x00401a10, String_FromChars);       // (text, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringCstr = S3RE_CODE(0x00407a50, String_FromText);           // (text, allocator)
-S3RE_CODE_CONSTANT std::uintptr_t kStringSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);         // (src, pos, n, allocator)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);   // (src, pos, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAt = S3RE_CODE(0x004142d0, String_At);             // operator[](pos) -> char*
-S3RE_CODE_CONSTANT std::uintptr_t kMapName = S3RE_CODE(0x00436a60, GameSettings_MapName);              // GameSettings::MapName(out)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kWcscpy = 0x00621582;
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
@@ -140,8 +126,7 @@ std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
 
 void ShowWideMessage(Run& run, const msvc6::WString& text) {
     const std::uint32_t colour = g_playerColourIndex[run.world()->local_player];
-    using Fn = void(__fastcall*)(CLogicThread*, void*, WString, std::uint32_t);
-    S3RE_CALL_AS(callee::kShowMessage, CLogicThread_ShowMessage, Fn)(run.thread, nullptr, text, colour);
+    S3RE_CALL(callee::kShowMessage, CLogicThread_ShowMessage)(run.thread, nullptr, text, colour);
 }
 
 namespace {
@@ -154,7 +139,7 @@ void DropHealthySettlers(Run& run) {
     }
     for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         const std::uint16_t settler = GroupEntry(g_currentSettlerGroup, i);
-        const auto health = static_cast<std::uint16_t>(Call<kSettlerStartHealth>(run.world(), settler));
+        const auto health = static_cast<std::uint16_t>(run.world()->SettlerStartHealth(settler));
         const std::int32_t group = g_currentSettlerGroup;
         if (run.world()->settlers[settler].health != health) {
             continue;
@@ -183,19 +168,16 @@ void ChatEnter(Run& run) {
         // 0x5254dd: the original pushes &name first, as the argument of
         // the second call (its result string); PlayerSetupById takes only
         // the slot (ret 4).
-        const std::uint32_t player = CallOn<kPlayerSetupById>(&g_gameSettings, thread->setup_3b8);
-        const std::uint32_t lobbyName = CallOn<kPlayerGetText>(reinterpret_cast<void*>(player), U(&name));
+        const String* const lobbyName = g_gameSettings->PlayerSetupById(thread->setup_3b8)->Name(&name);
         WString wide{};
-        using WidenFn = WString*(__fastcall*)(WString* out, std::uint32_t text);
-        WString* widened = S3RE_CALL_AS(kNarrowToWide, game::NarrowToWideString, WidenFn)(&wide, lobbyName);
+        WString* widened = S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, lobbyName);
         WString prompt{};
-        using ConcatFn = WString*(__cdecl*)(WString*, WString*, const void*);
-        WString* joined = S3RE_CALL_AS(kConcatWcs, msvc6::WString_ConcatWcs, ConcatFn)(&prompt, widened, texts::kChatPromptSuffix.c_str());
-        CallOn<kWStringAssignSubstr>(chat, U(joined), 0, g_wstringNpos.get());
-        CallOn<kWStringTidy>(&prompt, 1);
-        CallOn<kWStringTidy>(&wide, 1);
-        CallOn<kStringErase>(&name, 0, g_stringNpos.get());
-        CallOn<kStringTidy>(&name, 1);
+        WString* joined = S3RE_CALL(kConcatWcs, msvc6::WString_ConcatWcs)(&prompt, widened, texts::kChatPromptSuffix.chars());
+        chat->AssignSubstr(joined, 0, g_wstringNpos.get());
+        prompt.Tidy(1);
+        wide.Tidy(1);
+        name.Erase(0, g_stringNpos.get());
+        name.Tidy(1);
         thread->chat_prompt_length = chat->len;
         thread->chat_dirty = 1;
         return;
@@ -219,20 +201,19 @@ void ChatEnter(Run& run) {
         }
         std::memcpy(message + 8, &recipients, 4);
         message[5] = static_cast<std::uint8_t>(chat->len);
-        const void* text = chat->ptr != nullptr ? static_cast<const void*>(chat->ptr) : &g_wstringNullBuffer.get();
-        using CopyFn = void*(__cdecl*)(void*, const void*);
-        S3RE_CALL_AS(kWcscpy, msvc6::Crt_wcscpy, CopyFn)(message + 12, text);
+        const std::uint16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
+        S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(reinterpret_cast<wchar_t*>(message + 12),
+                                              reinterpret_cast<const wchar_t*>(text));
         CallOn<callee::kPushMessage>(thread->toNet, U(message), static_cast<std::uint32_t>(message[2] >> 2), 1);
         // 0x5256bd: show it here too.
         WString copy;
-        CallOn<kWStringCopy>(&copy, U(chat));
+        copy.CopyConstruct(chat);
         ShowWideMessage(run, copy);
     }
     // 0x5256ea: close and empty the input.
     thread->chat_open = 0;
-    using LengthFn = std::uint32_t(__cdecl*)(const void*);
-    const std::uint32_t length = S3RE_CALL_AS(kWcslen, msvc6::Crt_wcslen, LengthFn)(&g_setupWideText.get());
-    CallOn<kWStringAssignChars>(chat, U(&g_setupWideText.get()), length);
+    const std::uint32_t length = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(g_setupWideText.get()));
+    chat->AssignChars(g_setupWideText.get(), length);
     thread->chat_dirty = 1;
 }
 
@@ -248,7 +229,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     std::memcpy(&handle, semaphore + 8, sizeof(handle));
     if (ReleaseSemaphore(handle, 1, nullptr) == 0) {
         String message;
-        CallOn<kStringFromCstr>(&message, U(texts::kEmpty.c_str()), kWholeString);
+        message.FromChars(texts::kEmpty.c_str(), kWholeString);
         const std::uint32_t error = g_importGetLastError.get()();
         S3RE_CALL(kThrowWin32Error, game::Win32_ThrowWin32Error)(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp,
                                                      kLineReleaseSemaphore, error, &message);
@@ -260,7 +241,7 @@ void ScrollBy(Run& run, std::int32_t dx, std::int32_t dy) {
     CGameData* world = run.world();
     world->camera_x += dx;
     world->camera_y += dy;
-    Call<callee::kClampCamera>(world);
+    world->ClampCamera();
     run.world()->redraw = 0;
 }
 
@@ -278,9 +259,9 @@ void JumpToNotification(Run& run) {
         }
         Feedback(run);
         run.world()->ui_selection_mode = kMenuMessages;
-        Call<callee::kGoToNotification>(run.world(), list + 1);
+        run.world()->GoToNotification(list + 1);
         RefreshUi(run);
-        CallThread<callee::kClearSelection>(run.thread);
+        run.thread->ClearSelection();
         return;
     }
 }
@@ -308,23 +289,22 @@ void ChatToTeam(Run& run) {
 // announcement on the screen and in the debug log.
 void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::int32_t first) {
     char* buffer = run.frame->text;
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, format, g_campaignMission - first, g_campaignMission.get());
+    msvc6::Sprintf(buffer, format, g_campaignMission - first, g_campaignMission.get());
     std::uint8_t allocators[3] = {};  // allocator bytes of the temporaries (stack leftovers in the original)
     String text;
-    CallOn<kStringDefault>(&text, U(&allocators[0]));
+    text.Default(&allocators[0]);
     String fromBuffer;
-    const std::uint32_t built = CallOn<kStringCstr>(&fromBuffer, U(buffer), U(&allocators[1]));
+    const String* const built = fromBuffer.FromText(buffer, &allocators[1]);
     String copy;
-    const std::uint32_t substr = CallOn<kStringSubstr>(&copy, built, 0, kWholeString, U(&allocators[2]));
-    CallOn<kStringAssignSubstr>(&text, substr, 0, g_stringNpos.get());
-    CallOn<kStringTidy>(&copy, 1);
-    CallOn<kStringTidy>(&fromBuffer, 1);
+    const String* const substr = copy.FromSubstr(built, 0, kWholeString, &allocators[2]);
+    text.AssignSubstr(substr, 0, g_stringNpos.get());
+    copy.Tidy(1);
+    fromBuffer.Tidy(1);
     WString wide;
     S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
     ShowWideMessage(run, wide);
-    CallOn<kStringErase>(&text, 0, g_stringNpos.get());
-    CallOn<kStringTidy>(&text, 1);
+    text.Erase(0, g_stringNpos.get());
+    text.Tidy(1);
     S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
 }
 
@@ -332,13 +312,13 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::
 void CheatCampaignFromMapName(Run& run) {
     std::uint8_t allocators[2] = {};
     String name;
-    CallOn<kStringDefault>(&name, U(&allocators[0]));
+    name.Default(&allocators[0]);
     String map;
-    const std::uint32_t mapName = CallOn<kMapName>(&g_gameSettings, U(&map));
-    CallOn<kStringAssignSubstr>(&name, mapName, 0, g_stringNpos.get());
-    CallOn<kStringErase>(&map, 0, g_stringNpos.get());
-    CallOn<kStringTidy>(&map, 1);
-    auto at = [&](std::uint32_t i) { return *reinterpret_cast<const char*>(CallOn<kStringAt>(&name, i)); };
+    const String* const mapName = g_gameSettings->MapName(&map);
+    name.AssignSubstr(mapName, 0, g_stringNpos.get());
+    map.Erase(0, g_stringNpos.get());
+    map.Tidy(1);
+    auto at = [&](std::uint32_t i) { return *name.At(i); };
     // 0x526378: "Single" with digits at 8 and 9 (each digit is read twice, as
     // the original does).
     constexpr char kSingle[] = "Single";
@@ -381,8 +361,8 @@ void CheatCampaignFromMapName(Run& run) {
             AnnounceCampaign(run, texts::kCampaignOthersVsAmazons, texts::kCampaignOthersVsAmazonsLog, 0x3c);
         }
     }
-    CallOn<kStringErase>(&name, 0, g_stringNpos.get());
-    CallOn<kStringTidy>(&name, 1);
+    name.Erase(0, g_stringNpos.get());
+    name.Tidy(1);
 }
 
 // 0x5262a7: the cheat input.
@@ -442,7 +422,7 @@ void KeyDown(Run& run) {
     case kKeyDown: ScrollBy(run, 0, step); break;
     case kKeyLeft: ScrollBy(run, -step, 0); break;
     case kKeyRight: ScrollBy(run, step, 0); break;
-    case kKeyHome: Call<callee::kCenterCameraOnLocalPlayer>(world); break;
+    case kKeyHome: world->CenterCameraOnLocalPlayer(); break;
     case kKeyAdd: {
         const std::int32_t volume = thread->volume + kVolumeStep;
         thread->volume = volume >= 0 ? 0 : volume;
@@ -463,9 +443,9 @@ void KeyDown(Run& run) {
         break;
     case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': case '9':
         if ((run.event().modifiers & kModCtrl) != 0) {
-            CallThread<callee::kStoreSettlerGroup>(thread, key - '0');
+            thread->StoreSettlerGroup(key - '0');
         } else {
-            CallThread<callee::kSelectSettlerGroup>(thread, key - '0');
+            thread->SelectSettlerGroup(key - '0');
         }
         break;
     case 'Q': OpenPage(run, kMenuBuild, &world->ui_selection_param1, 1); break;
@@ -488,7 +468,7 @@ void KeyDown(Run& run) {
             Feedback(run);
             run.world()->ui_selection_mode = kMenuObjectives;
             RefreshUi(run);
-            CallThread<callee::kClearSelection>(thread);
+            thread->ClearSelection();
         }
         break;
     case 'B':

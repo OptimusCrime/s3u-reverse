@@ -112,6 +112,7 @@
 //   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
 //   with bit 0 of flags. Was App_sub_40a820.
 
+#include "game/framework/main_window_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
@@ -141,6 +142,7 @@
 #include "game/ui/menus_layout.h"
 #include "msvc6/host_crt_iostream.h"
 #include "game/net/net_bounce_thread_layout.h"
+#include "msvc6/throw.h"
 
 #include <cstdint>
 #include <cstring>
@@ -154,8 +156,6 @@ struct CSiedlerMainWindowFields;
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
-std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFields* self, void*, std::uint32_t mode,
-                                                          std::uint32_t active);  // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -171,9 +171,6 @@ Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void*);  // ../msvc6/host_
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* /*edx*/, std::uint32_t message,
-                                                       std::uint32_t wParam,
-                                                       std::uint32_t lParam);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*edx*/, std::uint32_t message,
                                                             std::uint32_t wParam,
                                                             std::uint32_t lParam);  // framework/win32_app_start.cpp
@@ -205,10 +202,9 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/);  // logic/logic_thread_ctor.cpp
 std::uint32_t __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
-void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void*);                 // framework/console_patch_runner.cpp
 void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception);  // framework/win32_unhandled.cpp
-std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);      // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);      // framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Destructor(void* self,
                                                          void* /*edx*/);  // framework/win32_app_destructors.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);        // framework/win32_thread_destructors.cpp
@@ -237,7 +233,7 @@ std::uint32_t __fastcall CConsoleThread_vf07(const ConsoleThreadFields* self, vo
         return self->value8c;
     default: {
         using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, ThrowFn)(
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         return 0;  // (not reached: the assert throws)
     }
@@ -325,7 +321,7 @@ std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* se
         return 1;
     }
     self->ready_b0 = 1;
-    return S3RE_CALL_AS(kWindowSetState, ui::CSiedlerMainWindow_SetActiveMode, MemberFn2)(self->main_window, nullptr, 1,
+    return reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(1,
                                                                                           1);
 }
 
@@ -334,13 +330,12 @@ std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* se
 std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, void*, std::uint32_t state,
                                                      std::uint32_t flag) {
     if (state == kStateClosing) {
-        return S3RE_CALL_AS(kPostMessage, Win32_CWindowBase_PostMessage, MemberFn3)(self->main_window, nullptr,
-                                                                                    kWmClose, 0, 0);
+        return reinterpret_cast<framework::CWindowBase*>(self->main_window)->PostMessage(kWmClose, 0, 0);
     }
     if (self->game_state == kStateOne) {
         self->value_bc = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
     }
-    S3RE_CALL_AS(kWindowSetState, ui::CSiedlerMainWindow_SetActiveMode, MemberFn2)(self->main_window, nullptr, state,
+    reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(state,
                                                                                    0);
     VirtualCall0(AddressOf(self), kSlotLeaveState);
     self->game_state = state;
@@ -351,20 +346,17 @@ std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, 
 // steps and state changes; the rest goes to the application base class).
 std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t target, void*, std::uint32_t message,
                                                         std::uint32_t wParam, std::uint32_t lParam) {
-    using CountStepFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t value);
-    using SetStateFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t state,
-                                                  std::uint32_t flag);
     [[maybe_unused]] constexpr std::uintptr_t kCountStartupStep = 0x00405d90;  // ours, through its hook
     [[maybe_unused]] constexpr std::uintptr_t kSetGameState = 0x00405de0;      // ours, through its hook
     auto* thread = reinterpret_cast<ConsoleThreadFields*>(target - kThreadToMessageTarget);
     if (message == kMessageStartupStep) {
-        return S3RE_CALL_AS(kCountStartupStep, CConsoleThread_CountStartupStep, CountStepFn)(thread, nullptr, wParam);
+        return thread->CountStartupStep(wParam);
     }
     if (message == kMessageSetGameState) {
         // 0x405c49: `setne dl` on the loaded lParam, then the whole EDX is
         // pushed (the callee reads only the low byte).
         const std::uint32_t flag = (lParam & 0xffffff00u) | (lParam != 0 ? 1u : 0u);
-        return S3RE_CALL_AS(kSetGameState, CConsoleThread_SetGameState, SetStateFn)(thread, nullptr, wParam, flag);
+        return thread->SetGameState(wParam, flag);
     }
     return S3RE_CALL_AS(kAppOnThreadMessage, Win32_CWindowedApp_OnThreadMessage, MemberFn3)(
         AddressOf(thread) + kThreadToWindowedApp, nullptr, message, wParam, lParam);
@@ -375,8 +367,7 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t target, v
 // setup of a single-player game).
 void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     self->ready_b0 = 0;
-    S3RE_CALL_AS(kWindowSetState, ui::CSiedlerMainWindow_SetActiveMode, MemberFn2)(self->main_window, nullptr,
-                                                                                   self->game_state, 0);
+    reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(self->game_state, 0);
     S3RE_CALL_AS(kAppShutdown, DirectX_CGameAppDraw_Shutdown, MemberFn0)(AddressOf(self), nullptr);
     void*& graphicsLock = g_graphicsDataLock.get();
     if (graphicsLock != nullptr) {
@@ -438,7 +429,7 @@ using MemberFn6 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 
 void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
     using ThrowFn = void(__fastcall*)(const char* name, const char* file, std::int32_t line);
-    S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(name.c_str(), texts::kConsoleFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
 std::uintptr_t NewBlock(std::uint32_t bytes) {
@@ -498,8 +489,7 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         S3RE_CALL_AS(kAppAddThread, DirectX_CGameApp_AddThread, MemberFn1)(AddressOf(self), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_net)));
     }
     S3RE_CALL_AS(kAppMenusStarted, DirectX_CGameAppDraw_Initialize, MemberFn0)(AddressOf(self), nullptr);
-    S3RE_CALL_AS(kWindowSetState, ui::CSiedlerMainWindow_SetActiveMode, MemberFn2)(self->main_window, nullptr,
-                                                                                   self->game_state, 1);
+    reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(self->game_state, 1);
 }
 
 namespace {
@@ -686,7 +676,7 @@ void __fastcall CConsoleThread_OnExit(std::uintptr_t part, void*) {
         DeleteThroughSubobject4(reinterpret_cast<std::uintptr_t>(mouseEvent));
     }
     mouseEvent = nullptr;
-    S3RE_CALL_AS(kConsoleOnExitTail, CConsoleThread_RunPatches, MemberFn0)(AddressOf(self), nullptr);
+    self->RunPatches();
 }
 
 // Purpose: Passes an exception nobody caught on to the application's
@@ -712,10 +702,9 @@ void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t part, void*) {
 // Purpose: Destroys the console thread and frees it when asked.
 ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(std::uintptr_t part, void*,
                                                                         std::uint32_t flags) {
-    using DestroyMembersFn = void(__fastcall*)(std::uintptr_t part, void* edx);
     [[maybe_unused]] constexpr std::uintptr_t kDestroyMembers = 0x0040a860;  // ours, through its hook
     ConsoleThreadFields* self = ThreadFrom(part, kMembersPart);
-    S3RE_CALL_AS(kDestroyMembers, CConsoleThread_DestroyMembers, DestroyMembersFn)(part, nullptr);
+    reinterpret_cast<ConsoleThreadFields*>(part)->DestroyMembers();
     S3RE_CALL_AS(kMessageTargetDestroy, msvc6::JmpThunk_5befd0, MemberFn0)(AddressOf(self) + kMessageTargetPart,
                                                                            nullptr);
     S3RE_CALL_AS(kThreadDestroy, Win32_CThread_Destroy, MemberFn0)(part, nullptr);
@@ -942,7 +931,7 @@ constexpr std::uintptr_t kOperatorDeleteAddress = 0x0061e4ef;
 void ThrowTestException() {
     static std::uint32_t value = 0x7e57;
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
+    msvc6::ThrowObject(&value, throw_info::kInt);
 }
 
 // EnterMenus with a game C++ exception caught (EAX 0x7e57 then, else 0);

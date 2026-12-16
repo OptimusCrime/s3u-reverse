@@ -58,6 +58,7 @@
 // title string and its temporaries (freed before the function returns;
 // ours 0).
 
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -85,6 +86,8 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "watcom/ptr_vector.h"
+#include "msvc6/throw.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -120,7 +123,6 @@ void __cdecl HostExit(int code);  // ../host/host_mode.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CConsoleThread_CheckWinsock(s3re::game::ConsoleThreadFields* self, void*);             // framework/console_winsock_check.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(
@@ -131,17 +133,8 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
                                              void* notifyWindow);            // framework/win32_cdaudio_init.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);          // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);          // framework/game_config_fields.cpp
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* /*edx*/);           // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* /*edx*/);          // framework/directx_input.cpp
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(
-    s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t window, std::uint32_t flags);  // framework/directx_input.cpp
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t property,
-                                                                 std::uint32_t header);  // framework/directx_input.cpp
 std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
-std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self,
-                                                                 void*);  // framework/directx_netsession.cpp
 void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*,
                                           std::uint32_t flag);               // framework/console_thread_small.cpp
 void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*);  // framework/console_thread_small.cpp
@@ -190,7 +183,6 @@ constexpr std::uintptr_t kEnterMenus = 0x00405450;         // CConsoleThread::En
 constexpr std::uintptr_t kEnterGame = 0x00405630;          // CConsoleThread::EnterGame
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall)
-constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;     // NoOp (the Watcom library's error hook)
 constexpr std::uintptr_t kDecrementIndex = 0x00409e50;     // App_DecrementIndex (n - 1)
 constexpr std::uintptr_t kGrow = 0x00401f80;               // std::string::_Grow
 constexpr std::uintptr_t kMemmove = 0x0061e860;
@@ -281,7 +273,7 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
     using Fn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-    S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, Fn)(name.c_str(), texts::kConsoleFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
 // What a constructor returned (the object or its address), as a number.
@@ -327,7 +319,7 @@ void CheckDevices(ConsoleThreadFields* self) {
     if (self->network_b2 == 0) {
         GameDebugLog(texts::kNoDirectPlay6);
     }
-    CallThis(S3RE_CALL(kCheckWinsock, CConsoleThread_CheckWinsock), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
+    reinterpret_cast<ConsoleThreadFields*>(ConfigAddress())->CheckWinsock();
     self->winsock_b3 =
         static_cast<std::uint8_t>(ConfigAddress()->Byte39());
 }
@@ -380,13 +372,13 @@ void CreateMainWindow(ConsoleThreadFields* self) {
     }
     CreateWindowWithTitle(self);
     const std::uint32_t cdArgument = self->value08;
-    const std::uint32_t window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
+    const std::uint32_t window = reinterpret_cast<framework::CWindowBase*>(self->main_window)->GetHandle();
     CallThis(S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init), Word(&g_cdAudio.get()), cdArgument, window);
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t, const char*);
-    S3RE_CALL_AS(kThrowIfDDFailed, DirectX_ThrowIfDDFailed, Fn)(hr, where.c_str());
+    S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where.c_str());
 }
 
 // 0x404dd7..0x404f04.
@@ -401,7 +393,7 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
     CallVirtual(self->direct_draw, kSlotCreate, 0);
-    const std::uint32_t window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
+    const std::uint32_t window = reinterpret_cast<framework::CWindowBase*>(self->main_window)->GetHandle();
     const auto directDraw = [self] {
         return static_cast<const framework::CDirectDraw*>(Ptr(self->direct_draw))->directDraw;
     };
@@ -409,8 +401,8 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
                     texts::kDDSetCooperativeLevel);
     const std::uint32_t bits =
         ConfigAddress()->Dword94();  // called in this order
-    const std::uint32_t height = CallThis(S3RE_CALL(kDisplayHeight, GetMemberDword90), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
-    const std::uint32_t width = CallThis(S3RE_CALL(kDisplayWidth, GetMemberDword8C), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
+    const std::uint32_t height = g_config.get().GetDisplayHeight();
+    const std::uint32_t width = g_config.get().GetDisplayWidth();
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
@@ -427,7 +419,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, void** caught) {
 void TryAcquire(ConsoleThreadFields* self) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kDIAcquire, DirectX_CDirectInputDevice_DIAcquire), self->mouse);
+        reinterpret_cast<framework::CDirectInputDevice*>(self->mouse)->DIAcquire();
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -440,16 +432,16 @@ void CreateMouse(ConsoleThreadFields* self) {
     }
     DIPropDword bufferSize{sizeof(DIPropDword), 0x10, 0, 0, kMouseBufferEvents};  // header 0x10, DIPH_DEVICE
     self->mouse = NewObject(kMouseBytes, [](std::uint32_t block) {
-        return CallThis(S3RE_CALL(kMouse, DirectX_CDIMouse_Construct), block);
+        return reinterpret_cast<framework::CDIMouse*>(block)->Construct();
     });
     if (self->mouse == 0) {
         ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
     }
-    CallThis(S3RE_CALL(kMouseInitialize, DirectX_CDIMouse_Initialize), self->mouse);
-    const std::uint32_t window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
-    CallThis(S3RE_CALL(kSetCooperativeLevel, DirectX_CDirectInputDevice_DISetCooperativeLevel), self->mouse, window,
+    reinterpret_cast<framework::CDIMouse*>(self->mouse)->Initialize();
+    const std::uint32_t window = reinterpret_cast<framework::CWindowBase*>(self->main_window)->GetHandle();
+    reinterpret_cast<framework::CDirectInputDevice*>(self->mouse)->DISetCooperativeLevel(window,
              kDISCLExclusiveForeground);
-    CallThis(S3RE_CALL(kSetProperty, DirectX_CDirectInputDevice_DISetProperty), self->mouse, kDIPropBufferSize,
+    reinterpret_cast<framework::CDirectInputDevice*>(self->mouse)->DISetProperty(kDIPropBufferSize,
              Word(&bufferSize));
     TryAcquire(self);
     reinterpret_cast<ListColumn*>(self->main_window)->SetTooltipTextId(self->mouse);
@@ -469,7 +461,7 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
     if (CallThis(S3RE_CALL(kVectorResize, watcom::StringVector_Resize), Word(list), 0) != 0 && list->length > 0) {
         list->length = 0;
     }
-    CallThis(S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy), Word(list), Word(source));
+    S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(list, nullptr, source);
     list->grow = source->grow;
     list->length = list->data != 0 ? source->length : 0;
 }
@@ -504,7 +496,7 @@ void DestroyListString(String* s) {
 void DestroyServerList(VectorBase* list) {
     list->vtable = vtables::kWCBareVectorBase_String;
     if (list->data != 0) {
-        CallThis(S3RE_CALL(kEmptyErrorHook, NoOp), Word(list));
+        watcom::ErrorHook(Word(list));
         for (std::int32_t i = 0; i < list->filled; ++i) {
             DestroyListString(static_cast<String*>(Ptr(list->data)) + i);
         }
@@ -545,8 +537,7 @@ void CreateLobby(ConsoleThreadFields* self) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kVectorDestroy, watcom::StringVectorDestructor_409d50),
-                     Word(&list));  // the unwind action
+            S3RE_CALL(kVectorDestroy, watcom::StringVectorDestructor_409d50)(&list, nullptr);  // the unwind action
         }
     }
     DestroyServerList(&list);
@@ -562,7 +553,7 @@ std::uint8_t CreateNetSession(ConsoleThreadFields* self) {
     }
     reinterpret_cast<framework::CGameNetSession*>(self->net_session)->Startup();
     const auto connected = static_cast<std::uint8_t>(
-        CallThis(S3RE_CALL(kIsLobbyConnected, DirectX_CGameNetSession_IsLobbyConnected), self->net_session));
+        reinterpret_cast<framework::CGameNetSession*>(self->net_session)->IsLobbyConnected());
     g_gameSettings.get().SetValue80(self->net_session);
     return connected;
 }
@@ -652,11 +643,10 @@ std::uint32_t StateHash(std::uint32_t k) {
 }
 
 [[noreturn]] void ThrowSceneObject(std::uintptr_t info, std::uint32_t code) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     scene::Put32(kExceptionOffset, scene::ThisVtableAddress());
     scene::Put32(kExceptionOffset + 0x18, code);
     void* thrown = scene::ScenePtr(kExceptionOffset);
-    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
     __assume(0);
 }
 

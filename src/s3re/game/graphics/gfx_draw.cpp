@@ -65,16 +65,15 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall Point16_Add(s3re::game::gfx::Point16* self, void*, std::uint32_t out, std::uint32_t otherAddress);  // graphics/gfx_images.cpp
+s3re::game::gfx::Point16* __fastcall Point16_Add(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* otherAddress);  // graphics/gfx_images.cpp
 void __fastcall SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
 void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
 void __fastcall ColorIndexedSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rows, std::uint32_t* rle, std::uint32_t* dst);  // graphics/gfx_rle.cpp
 void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
 void __fastcall ShadowSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle, std::uint32_t* dst);  // graphics/gfx_rle.cpp
-std::uint32_t __fastcall GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+s3re::game::gfx::Point16* __fastcall GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+s3re::game::gfx::Point16* __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
 
@@ -84,13 +83,6 @@ using gfx::GfxDword;
 using gfx::ClipRect;
 using gfx::SurfaceDesc;
 
-constexpr std::uintptr_t kPoint16Construct = 0x005fdab0;
-constexpr std::uintptr_t kPoint16Add = 0x005fdb00;
-constexpr std::uintptr_t kPointAt4 = 0x005f6430;
-constexpr std::uintptr_t kPointAt0 = 0x005f6470;
-constexpr std::uintptr_t kSpriteRleData16 = 0x005f6440;
-constexpr std::uintptr_t kSpriteRleData = 0x005fcda0;
-constexpr std::uintptr_t kGuiRleData = 0x005f64a0;
 constexpr std::uintptr_t kSelectBrightnessSpans = 0x005fb4c0;
 S3RE_CODE_CONSTANT std::uintptr_t kBlitRle16ClipLeft = S3RE_CODE(0x005fb4f0, BlitRle16_ClipLeft);
 S3RE_CODE_CONSTANT std::uintptr_t kBlitRle16ClipBoth = S3RE_CODE(0x005fb850, BlitRle16_ClipBoth);
@@ -144,26 +136,37 @@ std::uint8_t ByteAt(std::uint32_t address) {
     return *reinterpret_cast<const std::uint8_t*>(address);
 }
 
+std::uint32_t Packed(gfx::Point16 point) {
+    return point.x | static_cast<std::uint32_t>(point.y) << 16;
+}
+gfx::Point16 Unpacked(std::uint32_t point) {
+    return {static_cast<std::uint16_t>(point), static_cast<std::uint16_t>(point >> 16)};
+}
+
 // Point16::Point16 (0x5fdab0) into a local.
-std::uint32_t MakePoint(std::uint32_t x, std::uint32_t y) {
-    std::uint32_t point;
-    S3RE_CALL(kPoint16Construct, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, x, y);
+gfx::Point16 MakePoint(std::uint32_t x, std::uint32_t y) {
+    gfx::Point16 point;
+    point.Construct(x, y);
     return point;
 }
 
-// Point16::Add (0x5fdb00): *out = *self + *other.
-void AddPoints(const std::uint32_t* self, std::uint32_t* out, const std::uint32_t* other) {
-    S3RE_CALL_AS(kPoint16Add, Point16_Add, Getter2Fn)(self, nullptr, reinterpret_cast<std::uint32_t>(out),
-                                              reinterpret_cast<std::uint32_t>(other));
+// Point16::Add (0x5fdb00), the sum as a packed point.
+std::uint32_t AddPoints(gfx::Point16 a, gfx::Point16 b) {
+    gfx::Point16 sum;
+    a.Add(&sum, &b);
+    return Packed(sum);
 }
 
-std::uint32_t CallGetter1(std::uintptr_t function, const void* self, std::uint32_t* out) {
-    reinterpret_cast<Getter1Fn>(function)(self, nullptr, reinterpret_cast<std::uint32_t>(out));
-    return *out;
+// The image's size (PointAt4; PointAt0 for a GUI image) as a packed point.
+std::uint32_t SpriteSize(GfxDword* image) {
+    gfx::Point16 size;
+    image->PointAt4(&size);
+    return Packed(size);
 }
-
-std::uint32_t CallGetter0(std::uintptr_t function, const void* self) {
-    return reinterpret_cast<Getter0Fn>(function)(self, nullptr);
+std::uint32_t GuiSize(GfxDword* image) {
+    gfx::Point16 size;
+    image->PointAt0(&size);
+    return Packed(size);
 }
 
 // The sprite's top-left pixel (as gfx_rle.cpp's blitters).
@@ -200,22 +203,22 @@ bool OverlapsClip(std::int32_t x, std::int32_t y, std::int32_t width, std::int32
 // Draw methods
 // ---------------------------------------------------------------------------
 
-void __fastcall GfxDword_DrawSprite(const void* self, void* edx, const SurfaceDesc* desc, const std::uint32_t* pos,
+void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                     const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-void __fastcall GfxDword_DrawGuiImage(const void* self, void* edx, const SurfaceDesc* desc, std::uint32_t pos,
+void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                       ClipRect clip, std::uint32_t brightness);
-void __fastcall GfxDword_DrawColorIndexed(const void* self, void* edx, const SurfaceDesc* desc,
-                                          const std::uint32_t* pos, const ClipRect* clip, std::uint32_t palette);
-void __fastcall GfxDword_DrawShadow(const void* self, void* edx, const SurfaceDesc* desc, const std::uint32_t* pos,
+void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc,
+                                          const s3re::game::gfx::Point16* pos, const ClipRect* clip, std::uint32_t palette);
+void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                     const ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
 
-using DrawSpriteFn = void(__fastcall*)(const void* self, void* edx, const SurfaceDesc* desc, const std::uint32_t* pos,
+using DrawSpriteFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                        const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-using DrawGuiFn = void(__fastcall*)(const void* self, void* edx, const SurfaceDesc* desc, std::uint32_t pos,
+using DrawGuiFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                     ClipRect clip, std::uint32_t brightness);
-using DrawColorFn = void(__fastcall*)(const void* self, void* edx, const SurfaceDesc* desc, const std::uint32_t* pos,
+using DrawColorFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                       const ClipRect* clip, std::uint32_t palette);
-using DrawShadowFn = void(__fastcall*)(const void* self, void* edx, const SurfaceDesc* desc, const std::uint32_t* pos,
+using DrawShadowFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                        const ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
 
 S3RE_HOOK(0x005fadb0, GfxDword_DrawSprite, DrawSpriteFn, Original_GfxDword_DrawSprite, GfxDword_DrawSprite);
@@ -223,15 +226,12 @@ S3RE_HOOK(0x005fadb0, GfxDword_DrawSprite, DrawSpriteFn, Original_GfxDword_DrawS
 // Purpose: draws a 16-bit sprite (buildings, settlers, objects) at a
 // position and brightness, clipped, optionally only partly (a building
 // under construction rising from the ground).
-void __fastcall GfxDword_DrawSprite(const void* self, void* /*edx*/, const SurfaceDesc* desc, const std::uint32_t* pos,
+void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                     const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
     S3RE_CALL(kSelectBrightnessSpans, SelectBrightnessSpans)(brightness);
-    const std::uint32_t image = static_cast<const GfxDword*>(self)->image;
-    std::uint32_t offset = *reinterpret_cast<const std::uint32_t*>(image + 8);
-    std::uint32_t position;
-    AddPoints(pos, &position, &offset);
-    std::uint32_t sizeCell;
-    std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &sizeCell);
+    const auto offset = *reinterpret_cast<const gfx::Point16*>(self->image + 8);
+    std::uint32_t position = AddPoints(*pos, offset);
+    std::uint32_t size = SpriteSize(self);
     const std::int32_t height = PointY(size);
     std::int32_t visible;
     std::int32_t hidden;
@@ -262,7 +262,7 @@ void __fastcall GfxDword_DrawSprite(const void* self, void* /*edx*/, const Surfa
         blitter = (brightness & ~7u) == kFullBrightness ? kBlitRle16FullBright : kBlitRle16Shaded;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kSpriteRleData16, GfxDword_SpriteRleData16)), self);
+    const std::uint32_t rle = self->SpriteRleData16();
     reinterpret_cast<Blit16Fn>(blitter)(visible, hidden, *desc, position, size, rle, clipCopy);
 }
 
@@ -270,23 +270,21 @@ S3RE_HOOK(0x005f64c0, GfxDword_DrawGuiImage, DrawGuiFn, Original_GfxDword_DrawGu
 
 // Purpose: draws a GUI image (menus, buttons, panels) at a position and
 // brightness, clipped.
-void __fastcall GfxDword_DrawGuiImage(const void* self, void* /*edx*/, const SurfaceDesc* desc, std::uint32_t pos,
+void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                       ClipRect clip, std::uint32_t brightness) {
     MakePoint(0, 0);
-    std::uint32_t offset;
-    CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &offset);
-    AddPoints(&pos, &offset, &offset);
-    const std::uint32_t position = offset;
+    gfx::Point16 offset;
+    self->PointAt4(&offset);  // (a GUI image has its offset there)
+    const std::uint32_t position = AddPoints(pos, offset);
     S3RE_CALL(kSelectBrightnessSpans, SelectBrightnessSpans)(brightness);
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);
-    std::uint32_t cell;
-    if (x >= clip.right || x + PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell)) < clip.left || y >= clip.bottom ||
-        y + PointY(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell)) < clip.top) {
+    if (x >= clip.right || x + PointX(GuiSize(self)) < clip.left || y >= clip.bottom ||
+        y + PointY(GuiSize(self)) < clip.top) {
         return;
     }
     std::uintptr_t blitter;
-    const std::int32_t width = PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell));
+    const std::int32_t width = PointX(GuiSize(self));
     if (x < clip.left) {
         blitter = x + width < clip.right ? kBlitRle16ClipLeft : kBlitRle16ClipBoth;
     } else if (x + width >= clip.right) {
@@ -295,9 +293,9 @@ void __fastcall GfxDword_DrawGuiImage(const void* self, void* /*edx*/, const Sur
         blitter = (brightness & ~7u) == kFullBrightness ? kBlitRle16FullBright : kBlitRle16Shaded;
     }
     const ClipRect clipCopy = clip;
-    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kGuiRleData, GfxDword_GuiRleData)), self);
-    const std::int32_t visible = PointY(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell)) + kDissolveRows;
-    const std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell);
+    const std::uint32_t rle = self->GuiRleData();
+    const std::int32_t visible = PointY(GuiSize(self)) + kDissolveRows;
+    const std::uint32_t size = GuiSize(self);
     reinterpret_cast<Blit16Fn>(blitter)(visible, 0, *desc, position, size, rle, clipCopy);
 }
 
@@ -306,31 +304,28 @@ S3RE_HOOK(0x005fc5f0, GfxDword_DrawColorIndexed, DrawColorFn, Original_GfxDword_
 
 // Purpose: draws the player-colour layer of a sprite (8-bit indexes into a
 // palette of the player's colours).
-void __fastcall GfxDword_DrawColorIndexed(const void* self, void* /*edx*/, const SurfaceDesc* desc,
-                                          const std::uint32_t* pos, const ClipRect* clip, std::uint32_t palette) {
+void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc,
+                                          const s3re::game::gfx::Point16* pos, const ClipRect* clip, std::uint32_t palette) {
     MakePoint(0, 0);
-    const std::uint32_t image = static_cast<const GfxDword*>(self)->image;
-    std::uint32_t offset = *reinterpret_cast<const std::uint32_t*>(image + 8);
-    std::uint32_t position;
-    AddPoints(pos, &position, &offset);
+    const auto offset = *reinterpret_cast<const gfx::Point16*>(self->image + 8);
+    std::uint32_t position = AddPoints(*pos, offset);
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);
-    std::uint32_t cell;
-    if (x >= clip->right || PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell)) + x < clip->left || y >= clip->bottom ||
-        PointY(CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell)) + y < clip->top) {
+    if (x >= clip->right || PointX(SpriteSize(self)) + x < clip->left || y >= clip->bottom ||
+        PointY(SpriteSize(self)) + y < clip->top) {
         return;
     }
     std::uintptr_t blitter;
     if (x < clip->left) {
         blitter = kBlitColorClipLeft;
-    } else if (PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell)) + x >= clip->right) {
+    } else if (PointX(SpriteSize(self)) + x >= clip->right) {
         blitter = kBlitColorClipRight;
     } else {
         blitter = kBlitColorUnclipped;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kSpriteRleData, GfxDword_SpriteRleData)), self);
-    const std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell);
+    const std::uint32_t rle = self->SpriteRleData();
+    const std::uint32_t size = SpriteSize(self);
     reinterpret_cast<ColorBlitFn>(blitter)(rle, palette, *desc, position, size, clipCopy);
 }
 
@@ -338,17 +333,14 @@ S3RE_HOOK(0x005fcdc0, GfxDword_DrawShadow, DrawShadowFn, Original_GfxDword_DrawS
 
 // Purpose: draws a sprite's shadow (darkens what is below it), clipped,
 // optionally only its bottom part (construction).
-void __fastcall GfxDword_DrawShadow(const void* self, void* /*edx*/, const SurfaceDesc* desc, const std::uint32_t* pos,
+void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                     const ClipRect* clip, std::int32_t shift, std::uint32_t fraction) {
     MakePoint(0, 0);
     MakePoint(0, 0);
     MakePoint(0, 0);
-    const std::uint32_t image = static_cast<const GfxDword*>(self)->image;
-    std::uint32_t offset = *reinterpret_cast<const std::uint32_t*>(image + 8);
-    std::uint32_t position;
-    AddPoints(pos, &position, &offset);
-    std::uint32_t sizeCell;
-    std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &sizeCell);
+    const auto offset = *reinterpret_cast<const gfx::Point16*>(self->image + 8);
+    std::uint32_t position = AddPoints(*pos, offset);
+    std::uint32_t size = SpriteSize(self);
     std::int32_t hidden = 0;
     if (fraction != kWholeSprite && fraction != 0) {
         const std::uint32_t kept = (static_cast<std::uint32_t>(static_cast<std::int32_t>(PointY(size))) * fraction) >> 16;
@@ -357,9 +349,7 @@ void __fastcall GfxDword_DrawShadow(const void* self, void* /*edx*/, const Surfa
         size = WithY(size, kept);
         hidden = static_cast<std::int16_t>(hiddenRows & 0xffff);
     }
-    std::uint32_t shiftPoint = MakePoint(static_cast<std::uint32_t>(shift), 0);
-    std::uint32_t origin;
-    AddPoints(&position, &origin, &shiftPoint);
+    const std::uint32_t origin = AddPoints(Unpacked(position), MakePoint(static_cast<std::uint32_t>(shift), 0));
     const std::int32_t x = PointX(position);
     const std::int32_t width = PointX(size);
     if (!OverlapsClip(x, PointY(position), width, PointY(size), *clip) || fraction == 0) {
@@ -374,7 +364,7 @@ void __fastcall GfxDword_DrawShadow(const void* self, void* /*edx*/, const Surfa
         blitter = kBlitShadowUnclipped;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kSpriteRleData, GfxDword_SpriteRleData)), self);
+    const std::uint32_t rle = self->SpriteRleData();
     reinterpret_cast<ShadowBlitFn>(blitter)(hidden, rle, *desc, position, size, clipCopy, origin);
 }
 
@@ -842,8 +832,8 @@ bool CompareDraw(test::Context& ctx, int kind, std::uint32_t image, const DrawFu
     // The drawn position is pos + the image's offset.
     const std::int16_t offsetX = *reinterpret_cast<const std::int16_t*>(image + offsetOffset);
     const std::int16_t offsetY = *reinterpret_cast<const std::int16_t*>(image + offsetOffset + 2);
-    const std::uint32_t pos = MakePos(x - offsetX, y - offsetY);
-    const GfxDword ref{image};
+    const gfx::Point16 pos = Unpacked(MakePos(x - offsetX, y - offsetY));
+    GfxDword ref{image};
     SurfaceDesc descA = RandomDesc(rng);
     SurfaceDesc descB = descA;
     descA.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(SurfaceA()));
@@ -896,7 +886,7 @@ void CompareDraws(test::Context& ctx, const DrawFunctions& ours, std::size_t str
 }
 
 // Wrong: DrawSprite without the 8 dissolving rows.
-void __fastcall WrongDrawSprite(const void* self, void* edx, const SurfaceDesc* desc, const std::uint32_t* pos,
+void __fastcall WrongDrawSprite(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                 const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
     GfxDword_DrawSprite(self, edx, desc, pos, clip, brightness, fraction == 0 || fraction == 0x10000 ? 0xffff : fraction);  // noqa-style: 16.16 fixed point
 }

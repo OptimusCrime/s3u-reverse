@@ -23,6 +23,8 @@
 // such an error the temporaries leak. That only differs on paths where the
 // game is about to report a fatal error.
 
+#include "game/call.h"
+
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -259,6 +261,19 @@ extern StringConcatCharsLeftFn Original_String_ConcatCharsLeft2;
 using StringConcatCharFn = String*(__fastcall*)(String* self, const String* left, std::uint32_t c);
 String* __fastcall String_ConcatChar(String* self, const String* left, std::uint32_t c);
 extern StringConcatCharFn Original_String_ConcatChar;
+
+// result = left + right, the result constructed in place. (The twins
+// compiled into other units, String_ConcatChars2 and _ConcatCharsLeft2, are
+// called where the original calls them.)
+__forceinline String* Join(String* result, const String* left, const char* right) {
+    return S3RE_CALL(0x00401c70, String_ConcatChars)(result, left, right);
+}
+__forceinline String* Join(String* result, const String* left, const String* right) {
+    return S3RE_CALL(0x004077f0, String_ConcatString)(result, left, right);
+}
+__forceinline String* Join(String* result, const char* left, const String* right) {
+    return S3RE_CALL(0x00408e50, String_ConcatCharsLeft)(result, left, right);
+}
 
 // Helpers for other files that work on embedded strings (not hooks).
 namespace detail {

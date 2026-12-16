@@ -276,7 +276,7 @@ void CompareAll(test::Context& ctx, CampaignEndConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a, menus::CDrawThread* b,
                                          std::int32_t picture, std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CCampaignEndDialog_Construct(self, edx, a, b, picture, mostDerived));
-    reinterpret_cast<CCampaignEndDialog*>(self)->close_button.command_id = 3;
+    self->close_button.command_id = 3;
     return result;
 }
 

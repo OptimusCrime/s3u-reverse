@@ -47,6 +47,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -68,7 +69,6 @@ namespace s3re::game {
 // framework/game_config.cpp
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
-std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/menu_thread_members.cpp
 // ui/prompt_for_cd.cpp
 // ui/ui_group_children.cpp
@@ -83,7 +83,6 @@ constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;             // GameConfig::
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kCdCampaign = 3;     // PromptForCD's CD argument per button
 constexpr std::uint32_t kCdMissionCd = 4;
@@ -121,8 +120,6 @@ static_assert(offsetof(MainMenuCampaign, campaignVbptr) == 0x160);
 static_assert(offsetof(MainMenuCampaign, missionCdVbptr) == 0x1f4);
 static_assert(offsetof(MainMenuCampaign, amazonsVbptr) == 0x288);
 
-using ByteFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
-using DeleteFn = std::uint32_t(__cdecl*)(void* block);
 
 // The CScreenElement virtual base of a member (0 for a null member).
 std::uintptr_t ElementOf(const std::uint8_t* member, const std::int32_t* const* vbptr) {
@@ -137,7 +134,7 @@ void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
     String temporary;
     const String* got = nullptr;
     __try {
-        got = reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+        got = reinterpret_cast<menus::CDrawThread*>(menu->drawThread)
                   ->PromptForCD(&temporary, which, kCdPromptFlag);
         cd->AssignSubstr(got, 0, g_stringNpos.get());
     } __finally {
@@ -156,7 +153,7 @@ void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
 }
 
 bool SerialOk(CMainMenu* self) {
-    return S3RE_CALL_AS(kCheckSerialNumber, CMainMenu_CheckSerialNumber, ByteFn)(reinterpret_cast<std::uintptr_t>(self), nullptr) != 0;
+    return static_cast<std::uint8_t>(self->CheckSerialNumber()) != 0;
 }
 
 void Post(const MainMenuCampaign* menu, std::uint32_t command) {
@@ -178,8 +175,7 @@ void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t
 
 // "The mission CD is needed" (probably), in a message box.
 void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte, const std::uint32_t* senderSlot) {
-    const char* text = reinterpret_cast<const char*>(
-        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(kTextNeedsMissionCd, kAnyRace));
+    const char* text = (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(kTextNeedsMissionCd, kAnyRace);
     String message;
     message.allocator = allocatorByte;
     message.Tidy(0);
@@ -254,7 +250,7 @@ std::uint32_t ReleaseCd(String* cd) {
     }
     auto* count = reinterpret_cast<std::uint8_t*>(cd->ptr) - 1;
     if (*count == kSharedCount || *count == kFrozenCount) {
-        return S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(count);
+        return msvc6::GameOperatorDelete(count);
     }
     *count = static_cast<std::uint8_t>(*count - 1);
     return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(erased)) & 0xFFFFFF00u) | *count;

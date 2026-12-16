@@ -23,6 +23,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -88,14 +89,12 @@ void* __fastcall DummyDelete(void* self, void*, std::uint32_t) {
 }
 
 void ThrowTestException(std::uintptr_t info) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
 }
 
 std::string TextOf(std::uint32_t text) {

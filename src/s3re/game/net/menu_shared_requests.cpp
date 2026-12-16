@@ -66,6 +66,7 @@
 //   write the description first) or by RequestJoinLobbyGame, both of which
 //   overwrite it. The tests mask these bytes.
 
+#include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
@@ -108,7 +109,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kUnlock = S3RE_CODE(0x004672b0, CMenuSharedDat
 S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);          // WCValOrderedVector<CConnectionShortcut>::IndexCheck
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutResize = S3RE_CODE(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);      // WCValOrderedVector<CConnectionShortcut>::resize
 S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);           // the containers' error hook (`ret`)
-S3RE_CODE_CONSTANT std::uintptr_t kGetServiceProvider = S3RE_CODE(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider);  // CConnectionShortcut::GetServiceProvider
 constexpr std::uintptr_t kTcpShortcutConstruct = 0x005bacb0;  // CTCPConnectionShortcut(string)
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutAssign = S3RE_CODE(0x005ba9c0, DirectX_CConnectionShortcut_Assign);      // CConnectionShortcut::operator=
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // ~CConnectionShortcut
@@ -118,8 +118,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClien
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAddressText = S3RE_CODE(0x005db390, LobbyClient_CGroup_GetAddressText);    // LobbyClient::CGroup::GetAddressText
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);         // LobbyClient::CGroup::operator=
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;     // Win32::ThrowWin32Error
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy_free (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string (ours)
 
 constexpr std::uint32_t kLinePulseEvent = 289;   // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined string copies
@@ -148,7 +146,7 @@ void MakeEmpty(String* s) {
 
 bool IsTcpIp(std::uintptr_t shortcut) {
     const auto* provider = reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(Call0(kGetServiceProvider, shortcut)));
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->GetServiceProvider()))));
     return std::memcmp(provider, g_dpspGuidTcpip.get(), 16) == 0;
 }
 
@@ -243,10 +241,10 @@ struct UnwindEntry {
 void UndoString(Undo action, String* s, const PulseFrame& f) {
     switch (action) {
     case Undo::kTidyFree:
-        Call0(kStringTidyFree, Addr(s));
+        s->TidyFree();
         break;
     case Undo::kDestroy:
-        Call0(kStringDestroy, Addr(s));
+        s->Destroy();
         break;
     case Undo::kIfBuilt:
         if ((f.flags & 1) != 0) {

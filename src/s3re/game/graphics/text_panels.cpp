@@ -95,6 +95,8 @@
 // nothing) and compute the byte columns with unsigned shifts, as the
 // original.
 
+#include "game/graphics/gfx_lookup.h"
+#include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -113,7 +115,6 @@
 
 namespace s3re::game::gfx {
 // Types of the declarations below.
-struct ClipRect;
 using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 
@@ -128,33 +129,21 @@ namespace s3re::game {
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);  // framework/game_config_fields.cpp
 void __fastcall CDrawer_ClearTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // below
 void __fastcall CDrawer_BlitTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // below
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
-void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
-void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
+void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGetPitch = 0x00412350;         // GetMemberDword8C: the surface's +0x8c
 constexpr std::uintptr_t kDrawText = 0x004a8090;         // Dirk::CTextSurface::DrawText
 S3RE_CODE_CONSTANT std::uintptr_t kDrawTextF = S3RE_CODE(0x004a87d0, CTextSurface_DrawTextF);        // Dirk::CTextSurface::DrawTextF
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress(id, -1)
 S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);          // the CRT's sprintf
 constexpr std::uintptr_t kDrawWideText = 0x004a8a20;     // Dirk::CTextSurface::DrawWideText
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;           // the CRT's wcslen
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0; // CGraphicsData::AnimationPointer(out, id)
-constexpr std::uintptr_t kColourAnimationPointer = 0x005fab50;  // ColorIndexedAnimationPointer(out, id)
-constexpr std::uintptr_t kGfxDwordConstruct = 0x005fc540;
-constexpr std::uintptr_t kListImage = 0x005fc5a0;        // GfxDword::ListImage(out, index)
-constexpr std::uintptr_t kDrawSprite = 0x005fadb0;       // GfxDword::DrawSprite(desc, pos, clip, brightness, fraction)
-constexpr std::uintptr_t kDrawColorIndexed = 0x005fc5f0; // GfxDword::DrawColorIndexed(desc, pos, clip, palette)
-constexpr std::uintptr_t kPoint16Construct = 0x005fdab0;
 constexpr std::uint32_t kHeaderIconSet = 0x40009;        // raw-ok: animation ids (group 4)
 constexpr std::uint32_t kHeaderIconUnset = 0x4000a;      // raw-ok
 constexpr std::uint32_t kLineColourIcons = 0x40000;      // raw-ok
@@ -170,7 +159,6 @@ constexpr std::uint32_t kFullBrightness = 0xff;
 constexpr std::uint32_t kAnyPalette = 0xff;
 constexpr std::uint32_t kWholeSprite = 0x10000;          // 16.16 fraction: all of it
 constexpr std::uint32_t kFirstImageOffset = 8;           // an image list's dword +8: image 0's offset
-constexpr std::uint32_t kDescriptorOffset = 0x80;        // the drawer's surface descriptor
 constexpr std::uint32_t kOneLine = 0x40;                 // DrawText flags: single line
 constexpr std::int32_t kMessageLineCells = 6;            // a message line is 6 cells high
 
@@ -209,7 +197,7 @@ struct LockedSurface {
 
 LockedSurface LockTextSurface(CDrawer* drawer) {
     LockedSurface locked;
-    locked.pitch = S3RE_CALL(kGetPitch, GetMemberDword8C)(drawer->text_surface, nullptr);
+    locked.pitch = reinterpret_cast<CTextSurface*>(drawer->text_surface)->GetPitch();
     locked.bits = (reinterpret_cast<CTextSurface*>(drawer->text_surface))->Lock();
     return locked;
 }
@@ -252,7 +240,7 @@ void BlitPanelRect(CDrawer* drawer) {
 }
 
 const char* GameText(CDrawer* drawer, std::uint32_t id) {
-    return S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextAddressFn)(drawer->graphics, nullptr, id, kAnyLanguage);
+    return drawer->graphics->TextAddress(id, kAnyLanguage);
 }
 
 DrawTextFFn DrawTextF() {
@@ -469,19 +457,7 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
 
 namespace {
 
-using PointerFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t* out, std::uint32_t id);
-using ListImageFn = std::uint32_t*(__fastcall*)(std::uint32_t* self, void* edx, std::uint32_t* out,
-                                                std::uint32_t index);
-using DrawSpriteFn = std::uint32_t(__fastcall*)(std::uint32_t* self, void* edx, void* desc, const std::uint32_t* pos,
-                                                const TextRect* clip, std::uint32_t brightness,
-                                                std::uint32_t fraction);
-using DrawColourFn = std::uint32_t(__fastcall*)(std::uint32_t* self, void* edx, void* desc, const std::uint32_t* pos,
-                                                const TextRect* clip, std::uint32_t palette);
 using WcslenFn = std::uint32_t(__cdecl*)(const std::uint16_t* text);
-
-void* Descriptor(CDrawer* drawer) {
-    return reinterpret_cast<std::uint8_t*>(drawer) + kDescriptorOffset;
-}
 
 // basic_string<unsigned short>::compare(const E*) != 0, as inlined.
 bool DiffersFrom(const msvc6::WString& text, const std::uint16_t* other) {
@@ -500,15 +476,11 @@ bool DiffersFrom(const msvc6::WString& text, const std::uint16_t* other) {
 // A sprite icon: image 0 of the animation (inlined: list + its dword +8)
 // by DrawSprite.
 void DrawIconSprite(CDrawer* drawer, std::uint32_t animation, std::uint32_t x, std::uint32_t y, const TextRect* clip) {
-    std::uint32_t out = 0;
-    const std::uint32_t list =
-        *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, PointerFn)(drawer->graphics, nullptr, &out, animation);
-    std::uint32_t image = list + *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(list) +
-                                                                          kFirstImageOffset);
-    std::uint32_t position = 0;
-    S3RE_CALL(kPoint16Construct, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&position), nullptr, x, y);
-    S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(&image, nullptr, Descriptor(drawer), &position, clip,
-                                                kFullBrightness, kWholeSprite);
+    const std::uint32_t list = gfx::Animation(drawer->graphics, animation).image;
+    gfx::GfxDword image{list + *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(list) +
+                                                                          kFirstImageOffset)};
+    const gfx::Point16 position = gfx::MakePoint(x, y);
+    image.DrawSprite(&drawer->surface_descriptor, &position, clip, kFullBrightness, kWholeSprite);
 }
 
 }  // namespace
@@ -534,8 +506,8 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
     const TextRect clip{0, 0, static_cast<std::int32_t>(width), static_cast<std::int32_t>(bottomEdge())};
     std::uint32_t colourList = 0;
     std::uint32_t colourImage = 0;
-    S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&colourList), nullptr, 0);
-    S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&colourImage), nullptr, 0);
+    reinterpret_cast<s3re::game::gfx::GfxDword*>(&colourList)->Construct(0);
+    reinterpret_cast<s3re::game::gfx::GfxDword*>(&colourImage)->Construct(0);
 
     const DrawMessageHeader& head = data->message_header;
     if (head.shown != 0 || DiffersFrom(head.text, g_setupWideText.get())) {
@@ -554,34 +526,25 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
             const auto iconX = [&] { return (line(0) - 2) * CellSize(); };
             const auto iconY = [&] { return (line(1) - up + 3) * CellSize() + bottomEdge(); };
             if (kind < kColourIconKinds) {
-                std::uint32_t out = 0;
-                colourList = *S3RE_CALL_AS(kColourAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer, PointerFn)(self->graphics, nullptr, &out,
-                                                                                    kLineColourIcons);
-                std::uint32_t imageOut = 0;
-                colourImage = *S3RE_CALL_AS(kListImage, GfxDword_ListImage, ListImageFn)(&colourList, nullptr, &imageOut, 0);
+                colourList = gfx::ColourAnimation(self->graphics, kLineColourIcons).image;
+                colourImage = gfx::ListImage({colourList}, 0).image;
                 const std::uint32_t palette =
                     self->graphics->PalettePointer(message.unk14 + kIconPalettes, kAnyPalette);
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX();
-                std::uint32_t position = 0;
-                S3RE_CALL(kPoint16Construct, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&position), nullptr, x, y);
-                S3RE_CALL_AS(kDrawColorIndexed, GfxDword_DrawColorIndexed, DrawColourFn)(&colourImage, nullptr, Descriptor(self), &position,
-                                                                  &clip, palette);
+                const gfx::Point16 position = gfx::MakePoint(x, y);
+                gfx::GfxDword{colourImage}.DrawColorIndexed(&self->surface_descriptor, &position, &clip, palette);
             } else if (message.unk14 == kKindFd || message.unk14 == kKindFe || message.unk14 == kKindFc) {
                 const std::uint32_t animation = message.unk14 == kKindFd   ? kIconSpriteFd
                                                 : message.unk14 == kKindFe ? kIconSpriteFe
                                                                            : kIconSpriteFc;
-                std::uint32_t out = 0;
-                const std::uint32_t list =
-                    *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, PointerFn)(self->graphics, nullptr, &out, animation);
-                std::uint32_t image = list + *reinterpret_cast<const std::uint32_t*>(
-                                                 static_cast<std::uintptr_t>(list) + kFirstImageOffset);
+                const std::uint32_t list = gfx::Animation(self->graphics, animation).image;
+                gfx::GfxDword image{list + *reinterpret_cast<const std::uint32_t*>(
+                                                 static_cast<std::uintptr_t>(list) + kFirstImageOffset)};
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX() + (message.unk14 == kKindFc ? 8u : 0u);
-                std::uint32_t position = 0;
-                S3RE_CALL(kPoint16Construct, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&position), nullptr, x, y);
-                S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(&image, nullptr, Descriptor(self), &position, &clip,
-                                                            kFullBrightness, kWholeSprite);
+                const gfx::Point16 position = gfx::MakePoint(x, y);
+                image.DrawSprite(&self->surface_descriptor, &position, &clip, kFullBrightness, kWholeSprite);
             }
         }
         const std::uint32_t c = CellSize();

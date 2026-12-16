@@ -79,8 +79,8 @@ void Empty(String* s) {
 std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
     const char* text =
-        reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
-                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants)));
+        (reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
+                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     Empty(&message);
     if (text != nullptr) {
@@ -181,8 +181,8 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
 std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
     const char* text =
-        reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
-                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants)));
+        (reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
+                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     Empty(&message);
     if (text != nullptr) {

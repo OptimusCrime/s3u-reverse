@@ -143,8 +143,6 @@ constexpr std::uintptr_t kRequestedRace = 0x0049f540;   // Dirk::CPlayer::Reques
 constexpr std::uintptr_t kSetRace = 0x0049f520;         // Dirk::CPlayer::SetRace
 constexpr std::uintptr_t kResolveRequests = 0x004360e0;  // GameSettings::ResolveTeamRequests
 constexpr std::uintptr_t kIndexCheck = 0x00437950;     // WCValOrderedVector<CPlayer>::IndexCheck
-constexpr std::uintptr_t kGetMember4 = 0x00618250;     // Folded_GetMember4 (the setup's id04)
-constexpr std::uintptr_t kGetNetId = 0x0049f4d0;       // GetMemberDword10 (the setup's network id)
 constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;  // Dirk::CPlayer::AttachNetPlayer
 S3RE_CODE_CONSTANT std::uintptr_t kSetupCopy = S3RE_CODE(0x0049eaf0, DirkPlayer_CopyConstruct);       // DirkPlayer(const&)
 constexpr std::uintptr_t kSetType = 0x0049f360;         // Dirk::CPlayer::SetType
@@ -323,9 +321,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
                     reinterpret_cast<watcom::VectorBase*>(&self->teams), nullptr, static_cast<std::int32_t>(party));
                 auto* teamAddress =
                     reinterpret_cast<game::CTeam*>(self->teams.data + static_cast<std::uint32_t>(checked) * kTeamBytes);
-                S3RE_CALL(kCheckClans, CTeam_CheckClans)(
-                    teamAddress, nullptr,
-                    S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr));
+                teamAddress->CheckClans(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr));
             }
         } else {
             for (; i < self->player_setups.length; ++i) {
@@ -379,8 +375,7 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
         auto typeAt = [self](std::int32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
                 reinterpret_cast<watcom::VectorBase*>(Setups(self)), nullptr, i);
-            return S3RE_CALL(kSetupType, GetMemberDword5C)(reinterpret_cast<void*>(SetupAddress(self, checked)),
-                                                           nullptr);
+            return reinterpret_cast<DirkPlayer*>(SetupAddress(self, checked))->Type();
         };
         auto netPlayerAt = [self](std::int32_t i) {
             return S3RE_CALL_AS(kNetPlayer, DirkPlayer_NetPlayer, Member0)(
@@ -398,8 +393,7 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
             if (*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player) + 8) != id) {
                 continue;
             }
-            result = S3RE_CALL(kGetNetId, GetMemberDword10)(
-                reinterpret_cast<void*>(SetupAtDeleting(Setups(self), index)), nullptr);
+            result = reinterpret_cast<DirkPlayer*>(SetupAtDeleting(Setups(self), index))->PlayerId();
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
@@ -453,7 +447,7 @@ std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, 
     for (; i < self->player_setups.length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
             reinterpret_cast<watcom::VectorBase*>(Setups(self)), nullptr, static_cast<std::int32_t>(i));
-        if (S3RE_CALL(kGetMember4, Folded_GetMember4)(reinterpret_cast<void*>(SetupAddress(self, checked)), nullptr) ==
+        if (reinterpret_cast<DirkPlayer*>(SetupAddress(self, checked))->NetPlayerId() ==
             playerId) {
             break;
         }
@@ -464,7 +458,7 @@ std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, 
     const std::int32_t first = SetupIndex(self, static_cast<std::int32_t>(i));
     const std::int32_t second = SetupIndex(self, static_cast<std::int32_t>(i));
     const std::uint32_t netId =
-        S3RE_CALL(kGetNetId, GetMemberDword10)(reinterpret_cast<void*>(SetupAddress(self, first)), nullptr);
+        reinterpret_cast<DirkPlayer*>(SetupAddress(self, first))->PlayerId();
     return reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, second))
         ->AttachNetPlayer(netId, playerId, reinterpret_cast<s3re::game::framework::CPlayer*>(player), 0);
 }

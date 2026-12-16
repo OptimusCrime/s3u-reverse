@@ -65,6 +65,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/error_hook.h"
+#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -73,7 +75,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);  // game/net/net_small.cpp
+std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);  // game/net/net_small.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 
@@ -143,11 +145,6 @@ constexpr std::size_t kSetupFlags = 0x139;   // bit 0 savegame, 1 amazons, 2 goo
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -258,8 +255,7 @@ void HandlePing(const net::NetSession* session, std::uint32_t from, const std::u
             ->AddPing(value);
         return;
     }
-    if (!Flag((reinterpret_cast<sound::CSoundData*>(reinterpret_cast<void*>(g_gameSettings->PlayerSetupById(player))))
-                  ->IsEnabled())) {
+    if (g_gameSettings->PlayerSetupById(player)->IsLocal() == 0) {
         Send(session, from, 0, message, message[2]);
     }
 }
@@ -288,7 +284,7 @@ void UpdateWhileOpen(net::NetSession* self) {
     if (self->closed != 0) {
         return;
     }
-    if (Flag(g_gameSettings->IsHost()) && Flag(S3RE_CALL(kFtpFlag, Menu_FtpByte8C)(Settings(), nullptr))) {
+    if (Flag(g_gameSettings->IsHost()) && Flag(g_gameSettings->AreSlotInfosRequested())) {
         GameDebugLog(texts::kNetSendSlotinfos);
         self->SendPlayerSetups(0);
     }
@@ -338,7 +334,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             if ((self->CombinedSyncFlags() & 1) != 0) {
                 self->complete = 1;
             } else {
-                S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Settings(), nullptr);
+                watcom::ErrorHook(Settings());
                 self->closed = 1;
                 S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), nullptr);
             }
@@ -473,8 +469,7 @@ std::uint32_t __fastcall RecordRemoteSetup(std::uint32_t self, void*, std::uint3
                       a17 & 0xff, a18 & 0xff, a19});
     if (g_remoteSetupThrows) {
         static std::uint32_t value = 0x7e57;
-        using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-        S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
+        msvc6::ThrowObject(&value, throw_info::kInt);
     }
     return SetupAnswer();
 }

@@ -22,6 +22,7 @@
 //      (AI::SendDestroyBuilding 0x58e5c0; all buildings through
 //      AI::GetBuilding 0x58e170 until its error flag).
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -47,9 +48,8 @@ using namespace ai;
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
-void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building);  // ai/ai_building_orders.cpp
 std::uint32_t __fastcall AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);  // ai/ai_commands.cpp
@@ -72,7 +72,6 @@ constexpr std::uintptr_t kSendSetWorkArea = 0x0058e220;        // fastcall (buil
 constexpr std::uintptr_t kClearToolGoodsSettings = 0x0058e930;  // fastcall (const u16* building)
 constexpr std::uintptr_t kEnsureGoodsSupply = 0x00573760;      // fastcall (goods*, player*; area*)
 constexpr std::uintptr_t kSendChangeGarrison = 0x0058e630;     // fastcall (player, building; op)
-constexpr std::uintptr_t kGetBuilding = 0x0058e170;            // fastcall (id, u32* error)
 constexpr std::uintptr_t kSendDestroyBuilding = 0x0058e5c0;    // fastcall (building*, player*)
 
 constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer player
@@ -85,7 +84,7 @@ void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
     // (the list head is read from g_aiLandEvaluation again for each step)
     const auto head = [owner] {
         return reinterpret_cast<std::uint32_t>(
-            reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get())->lists[owner].head);
+            g_aiLandEvaluation->lists[owner].head);
     };
     for (std::uint32_t at = reinterpret_cast<const AiListNode*>(head())->next; at != head();
          at = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const AiPlayerData*>(at)->next))) {
@@ -111,7 +110,7 @@ void SendWorkArea(std::uintptr_t finder, const layout::Building* building, std::
 
 void EnsureSupply(std::uint8_t goods, std::uint8_t owner, const std::uint32_t* area) {
     using Fn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint8_t*, const void*);
-    S3RE_CALL_AS(kEnsureGoodsSupply, AI_EnsureGoodsSupply, Fn)(&goods, &owner, area);
+    S3RE_CALL(kEnsureGoodsSupply, AI_EnsureGoodsSupply)(&goods, &owner, ai::LowWord(area));
 }
 
 // 0x573b38..0x573b83: the gem mine replaces the owner's gold industry.
@@ -121,7 +120,7 @@ void DestroyGoldIndustry(std::uint8_t owner) {
     do {
         ++id;
         using GetFn = const layout::Building*(__fastcall*)(std::uint32_t, std::uint32_t*);
-        const layout::Building* other = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetFn)(id, &error);
+        const layout::Building* other = ai::BuildingOf(id, &error);
         if (other != nullptr && other->owner == owner &&
             (other->art == Value(BuildingType::GoldMine) || other->art == Value(BuildingType::GoldSmelter))) {
             const std::uint32_t building = id;
@@ -142,7 +141,7 @@ S3RE_HOOK(0x00573890, AI_OnBuildingFinished, FinishedFn, Original_AI_OnBuildingF
 // for a gem mine).
 void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     using LookupFn = const layout::Building*(__fastcall*)(std::uint32_t);
-    const layout::Building* building = S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, LookupFn)(id);
+    const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
     if (building == nullptr) {
         GameDebugLog(texts::kAiFinishedHouseGone);
         return;
@@ -157,7 +156,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     const std::uint32_t area = [&] {
         const std::uint32_t building32 = id;
         using AreaFn = std::uint32_t(__fastcall*)(const void*);
-        return S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, AreaFn)(&building32);
+        return S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&building32));
     }();
     UnblockType(owner, static_cast<std::uint16_t>(area), type);
     using B = BuildingType;
@@ -169,7 +168,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     case Value(B::Vineyard): SendWorkArea(CallAddress(S3RE_CALL(kFindVineyardWorkArea, AI_FindVineyardWorkArea)), building, id, owner, x, y); break;
     case Value(B::Toolsmith): {
         const std::uint32_t building32 = id;
-        S3RE_CALL_AS(kClearToolGoodsSettings, AI_ClearToolGoodsSettings, std::uint32_t(__fastcall*)(const void*))(&building32);
+        S3RE_CALL(kClearToolGoodsSettings, AI_ClearToolGoodsSettings)(ai::LowWord(&building32));
         break;
     }
     case Value(B::MediumResidence): EnsureSupply(kGoods13, owner, &area); break;
@@ -214,7 +213,7 @@ struct FinishedCall {
 
 void CompareFinished(test::Context& ctx, FinishedFn candidate, int cases) {
     CGameData* const savedWorld = g_aiWorld;
-    const std::uint32_t savedLand = g_aiLandEvaluation;
+    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
     const std::uint16_t savedX = g_aiMapSizeX, savedY = g_aiMapSizeY;
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
@@ -222,7 +221,7 @@ void CompareFinished(test::Context& ctx, FinishedFn candidate, int cases) {
     g_aiMapSizeX = 64;
     g_aiMapSizeY = 64;
     AiLandEvaluation land{};
-    g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land);
+    g_aiLandEvaluation = &land;
     std::vector<AiAreaNode> nodes(kTestNodes), before(kTestNodes), after(kTestNodes);
     AiListNode head{};
     std::vector<FinishedCall>* log = nullptr;

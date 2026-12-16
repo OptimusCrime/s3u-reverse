@@ -39,6 +39,7 @@
 // is copied (2, 0x472b10) and, while the local is destroyed, the built
 // result (0, 0x4627b0); ours: framework::UndoOnUnwind per state (c5).
 
+#include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/exception_strings.h"
@@ -52,6 +53,8 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
+#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,19 +66,11 @@
 namespace s3re::game {
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(
     watcom::VectorBase* self, void*, std::int32_t index);  // game/net/menu_shared_data.cpp
-::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
-    framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
 void NoOp();             // game/ai/ai_constant_slots.cpp
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(
-    framework::CConnectionShortcut* self, void*,
-    const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(
     watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t other);  // game/net/net_small.cpp
-std::uint32_t __fastcall DirectX_CGameNetSession_Connect(
-    framework::CGameNetSession* self, void*,
-    const ::s3re::game::framework::CConnectionShortcut* shortcut);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
@@ -102,7 +97,6 @@ constexpr std::uintptr_t kGetConnections = 0x005bbb00;    // DirectX::CGameNetSe
 constexpr std::uintptr_t kVectorResize = 0x004685b0;      // WCValOrderedVector<CConnectionShortcut>::resize
 constexpr std::uintptr_t kVectorAssign = 0x00472ad0;      // ConnectionShortcutVector_Assign
 constexpr std::uintptr_t kIndexCheck = 0x004684c0;        // the checked operator[]: the index
-constexpr std::uintptr_t kServiceProvider = 0x005bac80;   // CConnectionShortcut::GetServiceProvider
 constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;    // CConnectionShortcut::operator=
 constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;    // the library's (empty) error hook
 constexpr std::uintptr_t kDPConnect = 0x005c07f0;         // DirectX::CDirectPlay::DPConnect
@@ -137,9 +131,7 @@ struct DpCaps {  // DPCAPS
 #pragma pack(pop)
 static_assert(sizeof(DpCaps) == kCapsBytes);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -157,7 +149,7 @@ std::uint32_t ElementAt(VectorBase* list, std::uint32_t i) {
 
 bool IsProvider(std::uint32_t element, std::uintptr_t guid) {
     const std::uint32_t provider =
-        Word(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider)(reinterpret_cast<framework::CConnectionShortcut*>(element), nullptr));
+        Word(reinterpret_cast<framework::CConnectionShortcut*>(element)->GetServiceProvider());
     return std::memcmp(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(provider)),
                        reinterpret_cast<const void*>(guid), 16) == 0;
 }
@@ -165,7 +157,7 @@ bool IsProvider(std::uint32_t element, std::uintptr_t guid) {
 // The inlined WCValOrderedVector::removeAt (0x46fd74..0x46fde4).
 void RemoveAt(VectorBase* list, std::uint32_t i) {
     if (list->length == 0) {
-        S3RE_CALL_AS(kEmptyErrorHook, NoOp, Member0)(Word(list), nullptr);
+        watcom::ErrorHook(Word(list));
         return;
     }
     for (std::int32_t j =
@@ -173,9 +165,8 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
                  reinterpret_cast<watcom::VectorBase*>(list), nullptr, i));
          j < static_cast<std::int32_t>(list->length - 1); ++j) {
         const std::uint32_t at = list->data + (static_cast<std::uint32_t>(j) << 6);
-        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(reinterpret_cast<framework::CConnectionShortcut*>(at), nullptr,
-            reinterpret_cast<const framework::CConnectionShortcut*>(
-                static_cast<std::uintptr_t>(at + kShortcutBytes)));
+        reinterpret_cast<framework::CConnectionShortcut*>(at)->Assign(
+            reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(at + kShortcutBytes)));
     }
     const std::uint32_t last = list->data + (list->length << 6) - kShortcutBytes;
     const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(last));
@@ -226,7 +217,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
                     (reinterpret_cast<framework::CDirectPlay*>(self))->DPConnect();
                 }
                 for (std::uint32_t i = 0; i < list.length;) {
-                    S3RE_CALL(kSessionConnect, DirectX_CGameNetSession_Connect)(reinterpret_cast<framework::CGameNetSession*>(self), nullptr,
+                    reinterpret_cast<framework::CGameNetSession*>(self)->Connect(
                         reinterpret_cast<const framework::CConnectionShortcut*>(
                             static_cast<std::uintptr_t>(ElementAt(&list, i))));
                     DpCaps caps{};
@@ -358,8 +349,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<2, kGetCaps>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
         if (g_capsCalls++ == g_capsThrowAt) {
             static std::uint32_t value = 0x7e57;
-            using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
+            msvc6::ThrowObject(&value, throw_info::kInt);
         }
         auto* const caps = reinterpret_cast<DpCaps*>(static_cast<std::uintptr_t>(args[0]));
         caps->flags |= (g_capsFlags & 1) != 0 ? kCapsGuaranteedSupported : 0x80;

@@ -142,7 +142,7 @@ void InlineFree(String* s, bool clear) {
     if (s->ptr != nullptr) {
         auto* count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
         if (*count == 0 || *count == 0xff) {
-            S3RE_CALL_AS(lobby::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(count);
+            msvc6::GameOperatorDelete(count);
         } else {
             --*count;
         }
@@ -445,7 +445,7 @@ void AddGameColumns(CListView* list) {
 }
 
 const char* TextOf(gfx::CGraphicsData* graphics, std::uint32_t id) {
-    return build::As<const char>(graphics->TextAddress(id, kAll));
+    return graphics->TextAddress(id, kAll);
 }
 
 // Step 6, the status list's texts (0x4404de..0x4408c6).

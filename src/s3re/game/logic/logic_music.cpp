@@ -44,8 +44,6 @@ struct GameConfig;
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void*, std::uint32_t from, std::uint32_t to);  // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void*);  // framework/win32_cdaudio.cpp
 void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*);  // below
 
 namespace {
@@ -97,11 +95,11 @@ bool MusicEnabled() {
 }
 
 void CdPlay(std::int32_t from, std::int32_t to) {
-    S3RE_CALL(kCdPlay, Win32_CCDAudio_Play)(&g_cdAudio.get(), nullptr, from, to);
+    reinterpret_cast<framework::CCDAudio*>(&g_cdAudio.get())->Play(from, to);
 }
 
 void CdStop() {
-    S3RE_CALL(kCdStop, Win32_CCDAudio_Stop)(&g_cdAudio.get(), nullptr);
+    reinterpret_cast<framework::CCDAudio*>(&g_cdAudio.get())->Stop();
 }
 
 void CallPlayNextMusicTrack(CLogicThread* thread) {

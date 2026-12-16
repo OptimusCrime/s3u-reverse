@@ -61,7 +61,6 @@ constexpr std::uint32_t kSlices = 8;
 constexpr std::uint32_t kLastStep = 8;
 constexpr std::uint32_t kSmallMap = 50;             // fewer settler slots (high-water mark + 1): counted at once
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 // The census soldier kind of a settler type (soldiers[owner][kind]), or -1.
 int SoldierKind(std::uint8_t type) {
@@ -131,7 +130,7 @@ void AppendCatapult(AiVector& vector, std::uint32_t settler) {
         *out = settler;
     }
     using DeleteFn = void(__cdecl*)(void* block);
-    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(reinterpret_cast<void*>(begin));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(begin));
     vector.capacity_end = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * 4;
     const std::uint32_t oldSize = size();
     vector.begin = reinterpret_cast<std::uint32_t>(block);
@@ -279,7 +278,7 @@ void* GameNew(std::uint32_t bytes) {
 
 void GameDelete(void* block) {
     using DeleteFn = void(__cdecl*)(void* block);
-    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
+    msvc6::GameOperatorDelete(block);
 }
 
 void BuildVectors(const std::vector<VectorStart>& starts) {

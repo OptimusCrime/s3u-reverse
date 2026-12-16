@@ -318,7 +318,7 @@ S3RE_TEST(TextSurface_ComparisonDetectsWrongImplementation) {
 namespace s3re::game {
 
 std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
-std::uint32_t __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
+void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 extern decltype(&CTextSurface_Destroy) Original_CTextSurface_Destroy;
 std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);

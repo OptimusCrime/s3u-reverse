@@ -56,6 +56,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,7 +70,6 @@ namespace s3re::game::ui {
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -152,7 +152,7 @@ std::uint32_t CallThis(F address, const void* self, Args... args) {
 
 void ThrowOutOfMemory(const char* name, std::uint32_t line) {
     using Fn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-    S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, Fn)(name, texts::kLobbyDialogsFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kLobbyDialogsFile.c_str(), line);
 }
 
 template <typename... Args>
@@ -229,7 +229,7 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
     } else {
         arg &= ~0xFFu;
     }
-    CallThis(S3RE_CALL(kSetString14, SetStringMember14_412130), &g_config.get(), Word(&d->name));
+    g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
     void* dialog = NewDialog(kLogonStatusDialogBytes, kLogonStatusDialog, d->graphics_c4, d->thread_c8,
                              d->value_c0, Word(&d->name), Word(&d->password), arg, remember, 1);
@@ -350,13 +350,12 @@ void MaybeThrow() {
     if (!scene::Current().rng.Chance(1, 12)) {
         return;
     }
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&ThrownDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
 }
 
 void* SetUpDialog(void* memory) {

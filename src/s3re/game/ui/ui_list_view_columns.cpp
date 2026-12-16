@@ -160,9 +160,8 @@ void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t ty
 void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, std::uint32_t listener) {
     String caption = EmptyString(textId);
-    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr));
-    const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        (graphics)->TextAddress(textId, kAnyLanguage)));
+    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);
     if (text != nullptr) {
         String temporary = EmptyString(textId);
         AssignText(&temporary, text);
@@ -266,7 +265,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         .This<kCreateCell, 2>()
         .This<kLayoutColumns, 0>()
         .This<kLayoutCells, 0>()
-        .This<kGraphicsData, 0>()
+        .Std<kGraphicsData, 0>()
         .This<kTextAddress, 2>();
     test::ScopedJump construct(kColumnConstruct, reinterpret_cast<const void*>(&ConstructStub));
     kit::Compare(

@@ -186,7 +186,6 @@ S3RE_CODE_CONSTANT std::uint32_t kMessagesAssign = S3RE_CODE(0x0044e480, LobbyCh
 S3RE_CODE_CONSTANT std::uint32_t kMessagesDestroy = S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40);
 S3RE_CODE_CONSTANT std::uint32_t kCompareChars = S3RE_CODE(0x0040a140, String_CompareChars);     // std::string::compare(pos, n, s, count)
 constexpr std::uint32_t kSprintf = 0x0061f27e;
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
 S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
 constexpr std::uint32_t kSetStaticText = 0x0041c810;    // CStaticText::SetText (string by value)
@@ -384,8 +383,8 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
     Lock lock;
     TakeLock(self, lock);
     __try {
-        l.error = CallThis(fn::kGetMember8, Addr(Manager(self)));
-        l.state = CallThis(oi::kManagerState, Addr(Manager(self)));
+        l.error = S3RE_CALL(fn::kGetMember8, Folded_GetMember8)(Manager(self), nullptr);
+        l.state = reinterpret_cast<framework::CMemoryBlock*>(Manager(self))->Size();
         switch (l.state) {
         case oi::kStateServer: TakeServerState(self, l); break;
         case oi::kStateZones: TakeZonesState(self, l); break;
@@ -515,7 +514,7 @@ void SetCaption(CLobbyDialog* self, const char* text) {
 }
 
 const char* Text(CLobbyDialog* self, Dword id) {
-    return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(self->graphics->TextAddress(id, kAllChars)));
+    return self->graphics->TextAddress(id, kAllChars);
 }
 
 // The selection's line "<text> <index + 1> <text> <count> <text>" and the
@@ -561,7 +560,7 @@ void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
         DescribeSelection(self, l);
     }
     for (Dword i = 0; i < l.strings.length; ++i) {
-        const Dword index = CallThis(oi::kStringsIndex, Addr(&l.strings), i);
+        const Dword index = S3RE_CALL(oi::kStringsIndex, WCValOrderedVector_String_IndexCheck)(&l.strings, nullptr, i);
         view.AppendLine(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(l.strings.data)) + index, 1);
     }
     view.ScrollTo(0);
@@ -592,7 +591,7 @@ void DestroyStringsInline(StringVector& strings) {
             CallThis(oi::kStringDelete, strings.data + static_cast<Dword>(i) * sizeof(String), 0);
         }
         using DeleteFn = void(__cdecl*)(Dword);
-        S3RE_CALL_AS(oi::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(strings.data);
+        msvc6::GameOperatorDelete(strings.data);
     }
     strings.vtable = vtables::kWCExcept;
 }

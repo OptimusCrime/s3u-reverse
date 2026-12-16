@@ -109,6 +109,21 @@ struct BlackBoardNote {
     std::uint16_t first_child;    // 0x14
     std::uint16_t requester;      // 0x16 kind of the agent that made the note (0x551270), or kNoAgent; 0x582480 reports to its slot 9
     std::uint16_t handler;        // 0x18 kind of the agent that took the note (its slot 3); 0x582510 calls its slot 10
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t ClearFlags(std::uint32_t bits);
+    s3re::game::ai::BlackBoardNote* Construct();
+    void* DeletingDestroy(std::uint32_t flags);
+    void Destroy();
+    std::uint32_t ExecuteAtHandler();
+    s3re::game::ai::BlackBoardNote* FindChildOfType(std::uint32_t type);
+    std::uint32_t HasFlags(std::uint32_t bits);
+    std::uint32_t Init(std::uint32_t type);
+    std::uint32_t MarkDispatched();
+    std::uint32_t ReportToRequester(std::uint32_t result, std::uint32_t value);
+    std::uint32_t ResetLinks();
+    std::uint32_t SetFlags(std::uint32_t bits);
+    // </generated methods>
 };
 static_assert(offsetof(BlackBoardNote, flags) == 0x04);
 static_assert(offsetof(BlackBoardNote, id) == 0x08);
@@ -486,6 +501,17 @@ struct EconomyAgent {
     std::uint16_t apiaries;             // 0x9a Amazon
     std::uint16_t meaderies;            // 0x9c Amazon
     std::uint16_t laboratories;         // 0x9e Amazon
+
+    // <generated methods: python tools/class_methods.py gen>
+    void AdjustSoldierShares();
+    void ConsiderBuildings();
+    std::uint32_t Construct();
+    void DemolishSurplusResidence();
+    void PromoteSoldiers();
+    void Run();
+    void UpdateMaterialShortages();
+    std::uint32_t vf11(std::uint32_t arg);
+    // </generated methods>
 };
 static_assert(offsetof(EconomyAgent, race) == 0x08);
 static_assert(offsetof(EconomyAgent, area) == 0x0c);
@@ -748,9 +774,9 @@ struct AiLandEvaluation {
     std::uint32_t EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
     void FillAreaSiteLists(s3re::game::ai::AiArea* record, std::uint32_t player);
     void FreeGrid();
-    void* GridCell(std::uint32_t x, std::uint32_t y);
-    void* GridCellOfTile(std::uint32_t x, std::uint32_t y);
-    void* GridCellWrapped(std::uint32_t x, std::uint32_t y);
+    s3re::game::ai::AiGridCell* GridCell(std::uint32_t x, std::uint32_t y);
+    s3re::game::ai::AiGridCell* GridCellOfTile(std::uint32_t x, std::uint32_t y);
+    s3re::game::ai::AiGridCell* GridCellWrapped(std::uint32_t x, std::uint32_t y);
     std::uint32_t GridSumAround(std::uint32_t x, std::uint32_t y);
     std::uint32_t HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
     void Init();
@@ -844,6 +870,14 @@ struct HouseGroundRequestNote {
     std::uint16_t max_radius;     // 0x42 Init's fourth argument
     std::uint32_t skip_check;     // 0x44 0 after Init; non-zero: WorkOnNote 0x576530 clears it and moves on without checking the position
     std::uint32_t military;       // 0x48 1 if the building needs a military site (AI_SiteKindOf == 3)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t CheckAndImproveSite();
+    std::uint32_t CheckSite(const void* xArg, const void* yArg);
+    void Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+    std::uint32_t NextSpiralPosition();
+    std::uint32_t PlaceBuilding();
+    // </generated methods>
 };
 static_assert(offsetof(HouseGroundRequestNote, spiral) == 0x2c);
 static_assert(offsetof(HouseGroundRequestNote, spiral_ring) == 0x3c);
@@ -1014,3 +1048,6 @@ static_assert(sizeof(AiAreaNode) == 0x744);
 #include "game/ai/ai_group_orders_methods.h"
 #include "game/ai/ai_command_sender_methods.h"
 #include "game/ai/computer_player_methods.h"
+#include "game/ai/black_board_note_methods.h"
+#include "game/ai/house_ground_request_note_methods.h"
+#include "game/ai/economy_agent_methods.h"

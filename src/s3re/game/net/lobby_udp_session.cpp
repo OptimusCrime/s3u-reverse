@@ -85,7 +85,7 @@ namespace s3re::game {
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();  // game/net/lobby_winsock.cpp
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);                     // game/net/lobby_socket_error.cpp
-void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
+s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 void __fastcall DestroyStringMember14_411980(void* self, void*);               // game/framework/string_members.cpp
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version,
                                                   std::uint32_t data);  // game/net/lobby_winsock.cpp
@@ -125,9 +125,7 @@ using lobby::CUDPSession;
 using msvc6::String;
 
 constexpr std::uintptr_t kWinsockLoaderConstruct = 0x005ec550;  // Lobby::CWinsockLoader::CWinsockLoader
-constexpr std::uintptr_t kSessionDestroy = 0x005ee0e0;          // Lobby::CUDPSession::~CUDPSession (hooked: ours)
 constexpr std::uintptr_t kAddressConstruct = 0x005ec9f0;        // CSocketAddress(address, port)
-constexpr std::uintptr_t kAddressAssign = 0x005ed590;           // CSocketAddress::operator=
 constexpr std::uintptr_t kSocket = 0x005ec7b0;                  // the WinSock loader's wrappers
 constexpr std::uintptr_t kBind = 0x005ec7d0;
 constexpr std::uintptr_t kGetSockName = 0x005ec7f0;
@@ -210,7 +208,7 @@ std::uint32_t SockAddrOf(SocketAddress* address) {
 // The local address = temporary (operator=), then the temporary's host
 // name destroyed (inlined).
 void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
-    S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(&session->local, nullptr, temporary);
+    static_cast<lobby::SocketAddress*>(&session->local)->Assign(temporary);
     framework::EraseAndFree(&temporary->host);
 }
 
@@ -347,7 +345,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSessio
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* /*edx*/, std::uint32_t flags) {
     // Through the original's address, as the original calls it (the hook
     // runs ours; the emulator spec probes it there).
-    S3RE_CALL(kSessionDestroy, Lobby_CUDPSession_Destroy)(self, nullptr);
+    static_cast<lobby::CUDPSession*>(self)->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

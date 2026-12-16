@@ -62,8 +62,6 @@ constexpr std::uint8_t kFreeArea = 0xff;         // Area::player of an unused ar
 constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no group shown
 
 // Callees, through their S3.EXE addresses (ECX = the thread).
-S3RE_CODE_CONSTANT std::uintptr_t kRemoveSettlerFromGroups = S3RE_CODE(0x005428e0, CLogicThread_RemoveSettlerFromGroups);
-S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupMenu = S3RE_CODE(0x00542990, CLogicThread_UpdateGroupMenu);
 
 template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallThread(CLogicThread* thread, Args... args) {
@@ -135,7 +133,7 @@ std::uint32_t __fastcall CLogicThread_ClearSelection(CLogicThread* self, void*) 
         g_selectedBuilding = 0;
         LogicThreadOf(self)->group_selection_changed = 0;
     }
-    return CallThread<kUpdateGroupMenu>(self, static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    return self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
 // Purpose: Stores the settlers of the current selection as settler group
@@ -157,10 +155,10 @@ std::uint32_t __fastcall CLogicThread_StoreSettlerGroup(CLogicThread* self, void
     // The count is re-read after every call (RemoveSettlerFromGroups skips
     // `slot`, so it doesn't change).
     for (std::uint32_t i = 0; i < groups.counts[slot]; ++i) {
-        CallThread<kRemoveSettlerFromGroups>(self, groups.lists[slot][i], slot);
+        self->RemoveSettlerFromGroups(groups.lists[slot][i], slot);
     }
     g_currentSettlerGroup = static_cast<std::int32_t>(slot);
-    return CallThread<kUpdateGroupMenu>(self, slot);
+    return self->UpdateGroupMenu(slot);
 }
 
 // Purpose: Where a good stands in an area's transport order (probably shown
@@ -567,7 +565,7 @@ std::uint32_t __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, voi
     if (static_cast<std::uint32_t>(g_currentSettlerGroup.get()) != group) {
         g_currentSettlerGroup = static_cast<std::int32_t>(group);
         ShowGroup(thread);
-        return CallThread<kUpdateGroupMenu>(self, static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+        return self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
     }
     CGameData* world = thread->world;
     std::uint32_t sumX = 0, sumY = 0, own = 0;
@@ -631,7 +629,7 @@ std::uint32_t __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, v
             continue;
         }
         list[found] = static_cast<std::uint16_t>(number);
-        CallThread<kRemoveSettlerFromGroups>(self, number, 0u);
+        self->RemoveSettlerFromGroups(number, 0u);
         ++found;
     }
     if (found == 0) {
@@ -641,7 +639,7 @@ std::uint32_t __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, v
     g_currentSettlerGroup = 0;
     g_settlerGroupChanged[0] = 1;
     ShowGroup(thread);
-    return CallThread<kUpdateGroupMenu>(self, static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    return self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
 S3RE_HOOK(0x00542660, CLogicThread_SelectSettlerGroup, ThreadValueFn, Original_CLogicThread_SelectSettlerGroup,

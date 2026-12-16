@@ -57,7 +57,6 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_start_game.cpp
-std::uint32_t __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, std::uint32_t mask);
 }  // namespace s3re::game::ui
 
 namespace s3re::game::credits {
@@ -71,7 +70,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
 // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void*, std::uint32_t from, std::uint32_t to);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // ui/game_settings_access.cpp
@@ -186,7 +184,7 @@ std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
             ? kCreditsTrack
             : kCreditsTrackGroup61;
-    const std::uint32_t played = Call2(S3RE_CALL(kCDAudioPlay, Win32_CCDAudio_Play), g_cdAudio.address(), track, track);
+    const std::uint32_t played = reinterpret_cast<framework::CCDAudio*>(g_cdAudio.address())->Play(track, track);
     return (played & 0xffffff00u) | 1;
 }
 
@@ -228,8 +226,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*
     __try {
         const std::uint32_t kind =
             g_gameSettings.get().TeamLayoutKind();
-        Call1(S3RE_CALL(kLobbySetGameType, game::ui::CLobbyManager_StartGame),
-              As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
+        reinterpret_cast<CLobbyManager*>(As<MenuSharedDataFields>(sharedData)->lobby_manager)->StartGame(kind);
     } __finally {
         result = lock.Unlock();
     }

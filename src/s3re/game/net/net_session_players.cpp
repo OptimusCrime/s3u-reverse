@@ -33,6 +33,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -43,10 +44,6 @@
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
-                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -74,7 +71,6 @@ struct DirectPlayPlayerView {
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using DebugLog1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t a);
-using DebugLog0Fn = std::uint32_t(__cdecl*)(const char* format);
 
 std::uint32_t Log(const GameText& format, std::uint32_t value) {
     return S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLog1Fn)(format.c_str(), value);
@@ -87,7 +83,7 @@ std::uint32_t GetPlayerGuarded(std::uintptr_t self, std::uint32_t id) {
         [&] {
             player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
         },
-        [] { S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLog0Fn)(texts::kLobGetPlayerFromId5.c_str()); });
+        [] { GameDebugLog(texts::kLobGetPlayerFromId5); });
     return player;
 }
 
@@ -123,17 +119,12 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
     (reinterpret_cast<framework::CGameNetSession*>(self))
         ->OnDestroyPlayer(
             reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(player))));
-    const std::uintptr_t sync = reinterpret_cast<std::uintptr_t>(&self->sync_list);
-    const std::uint32_t key = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->sync_list.key));
     self->sync_list.key = leaving->id;
-    const std::uint32_t found = S3RE_CALL(kSkipListFind, watcom::WCSkipNonTempBase_BaseFind)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(sync)), nullptr, key);
-    if (found == 0) {
-        return found;
+    if (watcom::SkipListOf(&self->sync_list)->BaseFind(&self->sync_list.key) == nullptr) {
+        return 0;
     }
     self->sync_list.key = leaving->id;
-    S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(sync)), nullptr, key);
+    watcom::SkipListOf(&self->sync_list)->BaseRemove(&self->sync_list.key);
     Log(texts::kNetDeletingDelSyncEntry, leaving->id);
     return leaving->id;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
 }

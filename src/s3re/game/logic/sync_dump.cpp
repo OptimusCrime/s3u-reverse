@@ -26,6 +26,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/format.h"
 
 #include <cstdint>
 #include <cstring>
@@ -34,7 +35,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 // msvc6/host_crt_stdio.cpp
 struct Msvc6File;
 Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);
@@ -46,11 +46,8 @@ namespace s3re::game {
 
 namespace {
 
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using FopenFn = void*(__cdecl*)(const char* path, const char* mode);
 using FprintfFn = int(__cdecl*)(void* file, const char* format, ...);
 using FcloseFn = int(__cdecl*)(void* file);
-constexpr std::uintptr_t kSprintf = 0x0061f27e;  // the CRT's sprintf
 constexpr std::uintptr_t kFopen = 0x00621543;    // fopen
 constexpr std::uintptr_t kFprintf = 0x006214d6;  // fprintf
 constexpr std::uintptr_t kFclose = 0x00621459;   // fclose
@@ -62,7 +59,7 @@ constexpr std::uint32_t kPlayersDumped = 20;
 
 template <typename... Args>
 void Format(char* buffer, const char* format, Args... args) {
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, format, args...);
+    msvc6::Sprintf(buffer, format, args...);
 }
 
 // The file name, the header line and the record size of a kind; false for
@@ -149,7 +146,7 @@ void __fastcall CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const
     std::uint32_t recordSize = 0;
     const std::uint32_t table = kind & 0xffff;
     PrepareHeader(world, table, path, text, &recordSize);
-    void* file = S3RE_CALL_AS(kFopen, msvc6::HostCrt_Fopen, FopenFn)(path, texts::kWriteMode.c_str());
+    void* file = S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(path, texts::kWriteMode.c_str());
     if (file == nullptr) {
         return;
     }

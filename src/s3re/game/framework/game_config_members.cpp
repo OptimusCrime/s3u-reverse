@@ -44,6 +44,7 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -73,7 +74,6 @@ constexpr std::uintptr_t kIntVectorConstruct = 0x00414410;     // WCSortedVector
 constexpr std::uintptr_t kIntVectorDestruct = 0x004145f0;      // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kStringVectorDestruct = 0x00414770;   // ~WCBareVectorBase<String>
 using InsertAtFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t index, const std::int32_t* value);
-constexpr std::uintptr_t kInsertAt = 0x00428d10;  // watcom::PtrVector::insertAt (verified)
 
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
@@ -212,7 +212,7 @@ void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t i
         if (ids->length != 0) {
             Find(ids, &id, kFindInsertPosition, &index);
         }
-        S3RE_CALL_AS(kInsertAt, watcom::WordVectorInsertAt, InsertAtFn)(ids, nullptr, index, &id);
+        watcom::IntVectorOf(ids)->InsertAt(index, &id);
         self->campaign_ids_changed = 1;
         return;
     }
@@ -372,8 +372,7 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
 void __fastcall WrongSetCampaignId(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add) {
     watcom::VectorBase* ids = CampaignIds(self);
     if ((add & 0xff) != 0 && GameConfig_HasCampaignId(self, edx, id) == 0) {
-        S3RE_CALL_AS(kInsertAt, watcom::WordVectorInsertAt, InsertAtFn)(ids, nullptr, static_cast<std::int32_t>(ids->length),
-                                                                        &id);
+        watcom::IntVectorOf(ids)->InsertAt(ids->length, &id);
         self->campaign_ids_changed = 1;
         return;
     }

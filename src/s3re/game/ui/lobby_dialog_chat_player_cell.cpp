@@ -61,7 +61,7 @@ String* __fastcall String_ConcatChars(String* self, const String* left, const ch
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 // msvc6/string_search.cpp
-std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
+std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -80,8 +80,6 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kConcatChars = 0x00401c70;     // string_concat_cstr (fastcall: self, string; text)
-constexpr std::uintptr_t kConcatString = 0x004077f0;    // string_concat_string (fastcall: self, string; string)
 constexpr std::uintptr_t kToUpperCopy = 0x00444580;     // Lobby_ToUpperCopy (this: source; result)
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;    // string::compare_cstr
 constexpr std::uintptr_t kEqualChars = 0x00444710;      // string::equal_cstr (fastcall: string, text)
@@ -139,8 +137,7 @@ void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
     self->chat_edit.GetText(&text);
     auto body = [&] {
         String line;
-        S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&line, &text,
-                                                           texts::kColonSpace.c_str());
+        msvc6::Join(&line, &text, texts::kColonSpace.c_str());
         auto set = [&] { self->chat_edit.SetText(&line); };
         if (inlineDestroy) {
             LiveThenInline(&line, set);
@@ -165,11 +162,10 @@ void AppendName(CLobbyDialog* self, std::uint32_t index) {
         self->chat_edit.GetText(&text);
         LiveThenInline(&text, [&] {
             String spaced;
-            S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &text,
-                                                               texts::kSpace.c_str());
+            msvc6::Join(&spaced, &text, texts::kSpace.c_str());
             LiveThenInline(&spaced, [&] {
                 String line;
-                S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&line, &spaced, &name);
+                msvc6::Join(&line, &spaced, &name);
                 LiveThenInline(&line, [&] { self->chat_edit.SetText(&line); });
             });
         });

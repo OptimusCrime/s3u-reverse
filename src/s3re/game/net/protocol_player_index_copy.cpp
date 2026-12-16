@@ -44,6 +44,8 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -73,8 +75,6 @@ std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* sel
 SkipNonTempBase* __fastcall SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b,
                                                        std::uint32_t c);  // watcom/skiplist_base.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(void* self, void*,
-                                                      std::uint32_t otherAddress);  // watcom/skiplist_ops.cpp
 SkipNonTempBase* __fastcall SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b,
                                                        std::uint32_t c);  // watcom/skiplist_base.cpp
@@ -231,40 +231,32 @@ void CopyProtocol(PlayerProtocol* block, const PlayerProtocol* p) {
         state = 2;
         S3RE_CALL(kBlocksConstruct, watcom::SkipListConstructor_609ed0)(
             &block->sentBlocks, nullptr,
-            p->sentBlocks.probability, p->sentBlocks.levels, 0);
+            p->sentBlocks.probability, p->sentBlocks.maxLevels, 0);
         state = 3;
         S3RE_CALL(kBlocksInnerConstruct, Lobby_MessageBlockNode_Construct)(
             &block->sentBlocks.key, nullptr);
         state = 4;
         block->sentBlocks.vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-        S3RE_CALL(kDictCopy, watcom::WCSkipNonTempBase_BaseAssign)(
-            &block->sentBlocks, nullptr,
-            Address(&p->sentBlocks));
+        watcom::SkipListOf(&block->sentBlocks)->BaseAssign(&p->sentBlocks);
         state = 5;
         S3RE_CALL(kRefsConstruct, watcom::SkipListConstructor_609f20)(
             &block->sends, nullptr,
-            p->sends.probability, p->sends.levels, 0);
+            p->sends.probability, p->sends.maxLevels, 0);
         state = 7;
         block->sends.vtable = vtables::kReferenceDict;
-        S3RE_CALL(kDictCopy, watcom::WCSkipNonTempBase_BaseAssign)(
-            &block->sends, nullptr,
-            Address(&p->sends));
+        watcom::SkipListOf(&block->sends)->BaseAssign(&p->sends);
         state = 8;
         S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(
             &block->acknowledgedAhead, nullptr, 0, 0);
         state = 9;
         block->acknowledgedAhead.vtable = vtables::kWCValSortedVector_uint;
-        S3RE_CALL(kSortedAssign, watcom::DwordVector_Assign)(
-            &block->acknowledgedAhead, nullptr,
-            &p->acknowledgedAhead);
+        block->acknowledgedAhead.Assign(&p->acknowledgedAhead);
         state = 10;
         S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(
             &block->receivedAhead, nullptr, 0, 0);
         state = 11;
         block->receivedAhead.vtable = vtables::kWCValSortedVector_uint;
-        S3RE_CALL(kSortedAssign, watcom::DwordVector_Assign)(
-            &block->receivedAhead, nullptr,
-            &p->receivedAhead);
+        block->receivedAhead.Assign(&p->receivedAhead);
         state = 12;
         S3RE_CALL(kDwordsCopy, watcom::VectorCopy_5f3cc0)(
             &block->pending, nullptr,

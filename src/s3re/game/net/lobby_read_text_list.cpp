@@ -32,6 +32,7 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <intrin.h>
 #include <windows.h>
@@ -73,14 +74,12 @@ constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;      // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt
 constexpr std::uintptr_t kListUnwind = 0x00409d50;            // the local vector's destructor (unwinding)
 constexpr std::uintptr_t kResultUnwind = 0x0040a280;          // the result's (unwinding)
-constexpr std::uintptr_t kNoOp = 0x0059f200;                  // the inlined destructor's empty call
 constexpr std::uintptr_t kStringDeletingDestructor = 0x0044e300;  // String's (flags)
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -101,7 +100,7 @@ void DestroyListInline(VectorBase* v) {
     if (v->data == 0) {
         return;
     }
-    S3RE_CALL_AS(kNoOp, NoOp, Fn0)(v, nullptr);
+    watcom::ErrorHook(v);
     for (std::int32_t i = 0; i < v->filled; ++i) {
         S3RE_CALL(kStringDeletingDestructor, msvc6::ScalarDeletingDestructor_44e300)(
             static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<void*>(

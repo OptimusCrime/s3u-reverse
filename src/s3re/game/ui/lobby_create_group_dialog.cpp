@@ -84,7 +84,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 // byte `allocator`), the caption built from it, the local destroyed.
 void ConstructCaption(CCreateGroupDialog* dialog, ui::CStaticText* control, int k, std::uint8_t allocator,
                       RECT* local) {
-    const char* const text = build::As<const char>(dialog->graphics->TextAddress(cgd::kCaptionIds[k], cgd::kAllChars));
+    const char* const text = dialog->graphics->TextAddress(cgd::kCaptionIds[k], cgd::kAllChars);
     String caption;
     caption.allocator = allocator;
     msvc6::String_Tidy(&caption, nullptr, 0);

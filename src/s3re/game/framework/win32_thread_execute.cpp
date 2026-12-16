@@ -169,7 +169,6 @@ constexpr std::uint32_t kByReference = 8;
 
 using Slot0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using HandleUnhandledFn = void(__fastcall*)(void* self, void* edx, std::uint32_t kind, const void* exception);
-using AtExitFn = int(__cdecl*)(std::uintptr_t function);
 
 void* const* VtableOf(const void* object) { return *static_cast<void* const* const*>(object); }
 
@@ -221,7 +220,7 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     std::memcpy(&copy.context, &source.context, sizeof(copy.context));
     frame->ehState = kEhStateInCatch;
     copy.base.vtable = vtables::kCStructuredException;
-    S3RE_CALL_AS(kAtExit, msvc6::Crt_atexit, AtExitFn)(kDestroyCaughtStatic);
+    S3RE_CALL(kAtExit, msvc6::Crt_atexit)(kDestroyCaughtStatic);
 }
 
 // The catch blocks' work.

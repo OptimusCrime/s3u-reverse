@@ -123,6 +123,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -134,7 +135,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -173,7 +173,6 @@ constexpr std::uintptr_t kArmyStateReset = 0x00593f50;       // AI::ArmyState_Re
 constexpr std::uintptr_t kBitsetXran = 0x00596570;           // std::bitset::_Xran (throws)
 constexpr std::uintptr_t kCountEnemyBowmen = 0x0058a610;     // AI::CountEnemyBowmenOnTerritoryNear
 constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;        // AI::SendMoveGroup
-constexpr std::uintptr_t kSprintf = 0x0061f27e;              // the CRT's sprintf
 constexpr std::uintptr_t kFirstMilitaryBuilding = 0x0058b380;  // AI::FirstMilitaryBuildingInArea (stdcall)
 constexpr std::uintptr_t kFirstBuilding = 0x0058b410;        // AI::FirstBuildingInArea (stdcall)
 constexpr std::uintptr_t kTileDistance = 0x004ff320;         // TileDistance (stdcall)
@@ -594,8 +593,7 @@ std::uint32_t __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*ed
         return static_cast<std::uint32_t>(bowmen);
     }
     char text[kCenterTextBytes];
-    using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kAiCenterGroup.c_str(), player, group);
+    msvc6::Sprintf(text, texts::kAiCenterGroup.c_str(), player, group);
     g_importOutputDebugStringA.get()(text);
     const AiGroupPosition& gather = (&self->gather_positions[0][0])[index];
     return g_aiCommandSender->SendMoveGroup(player, group, gather.x, gather.y);

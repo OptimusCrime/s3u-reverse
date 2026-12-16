@@ -18,6 +18,8 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "msvc6/throw.h"
+#include "msvc6/format.h"
 
 #include <windows.h>
 
@@ -28,8 +30,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
-void __cdecl Crt_sprintf();                                                 // msvc6/crt_format.cpp, a naked function
 struct Msvc6File;
 Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);            // msvc6/host_crt_stdio.cpp
 std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...);  // msvc6/host_crt_stdio.cpp
@@ -47,7 +47,6 @@ using game::g_paintlibTraceFile;
 using game::g_paintlibTraceLevel;
 
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using FopenFn = void*(__cdecl*)(const char* name, const char* mode);
 using FprintfFn = int(__cdecl*)(void* file, const char* format, ...);
 using FcloseFn = int(__cdecl*)(void* file);
 using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
@@ -70,7 +69,7 @@ void TraceMessage(const char* message) {
         return;
     }
     void* file =
-        S3RE_CALL_AS(0x00621543, msvc6::HostCrt_Fopen, FopenFn)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+        S3RE_CALL(0x00621543, msvc6::HostCrt_Fopen)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
@@ -87,12 +86,11 @@ using RaiseErrorFn = void(__cdecl*)(std::int32_t code, const char* text);
 // CTextException.
 void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
     char message[256];
-    S3RE_CALL_AS(0x0061f27e, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPaintlibDecoderError, text);
+    msvc6::Sprintf(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
     CTextExceptionObject exception;
     S3RE_CALL(0x005a4230, CTextException_Construct)(reinterpret_cast<CTextException*>(&exception), nullptr, code, message);
-    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(
-        &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
+    msvc6::ThrowObject(&exception, game::throw_info::kCTextException);
 }
 
 S3RE_HOOK(0x005a4c40, CPicDecoder_raiseError, RaiseErrorFn, Original_CPicDecoder_raiseError, CPicDecoder_raiseError);

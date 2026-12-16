@@ -86,6 +86,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
@@ -121,7 +122,6 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
 // ui/game_settings_vectors.cpp
 CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from);
 CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from);
-std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
 std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
 std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
 // ui/game_teams.cpp
@@ -161,15 +161,12 @@ constexpr std::uint32_t kStartPositionValue10 = 0x10;
 constexpr std::uint32_t kSetupSlots = 0x29;
 constexpr std::uint32_t kSetupSlotBytes = 2;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (verified)
-constexpr std::uintptr_t kIntInsertAt = 0x00428d10;         // watcom::PtrVector::insertAt (verified)
 constexpr std::uintptr_t kCrtRand = 0x0061f802;             // the C runtime's rand()
 constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;     // Dirk::CTeam(id) (verified)
 constexpr std::uintptr_t kTeamCopyConstruct = 0x004a03a0;   // Dirk::CTeam(const&) (verified)
 constexpr std::uintptr_t kTeamAssign = 0x004a05c0;          // Dirk::CTeam::operator= (verified)
 constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;         // ~Dirk::CTeam (verified)
 constexpr std::uintptr_t kTeamResize = 0x00437d00;          // WCValSortedVector<CTeam>::resize (verified)
-constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;         // Dirk::CTeam::AddPlayerId (verified)
 constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Set (ours, through its hook)
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
 
@@ -270,8 +267,7 @@ std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     if (s.taken.length != 0) {
         VirtualFind(&s.taken, &position, kFindInsertPosition, &index);
     }
-    CallThis(S3RE_CALL(kIntInsertAt, watcom::WordVectorInsertAt), &s.taken, static_cast<std::uint32_t>(index),
-             AddressOf(&position));
+    watcom::IntVectorOf(&s.taken)->InsertAt(index, &position);
     return static_cast<std::uint32_t>(position);
 }
 
@@ -309,11 +305,10 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
         const std::uint32_t position = TakeRandomStartPosition(s);
         values = FromStartPosition(s.positions, position, position);
     }
-    CallThis(S3RE_CALL(kSetupSet, DirkPlayer_SetHook), &setup, type, 0, static_cast<std::uint32_t>(party), values.race,
-             values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
+    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(&setup, nullptr, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
     CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups, self->player_setups.length,
              AddressOf(&setup));
-    CallThis(S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId), team, self->player_setups.length - 1);
+    team->AddPlayerId(self->player_setups.length - 1);
     setup.Destruct();
 }
 
@@ -338,7 +333,7 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
             return;
         }
         const std::uint32_t capacity = teams->capacity + teams->grow;
-        if (CallThis(S3RE_CALL(kTeamResize, TeamVector_Resize), teams, capacity) == 0) {
+        if (S3RE_CALL(kTeamResize, TeamVector_Resize)(teams, nullptr, capacity) == 0) {
             return;
         }
         if (teams->length > capacity) {
@@ -401,7 +396,7 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
     GameLock lock(&self->lock);
     NewGameState s{self, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr,
                    {}};
-    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &s.taken, kTakenInitialCapacity, kTakenGrow);
+    watcom::IntVectorOf(&s.taken)->Construct(kTakenInitialCapacity, kTakenGrow);
     s.taken.vtable = vtables::kWCValSortedVector_int;
     GameDebugLog(texts::kGameParamGameSetup);
     StoreOptions(self, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
@@ -425,13 +420,13 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
         const auto party = static_cast<std::int32_t>(p);
         CTeam team;
-        CallThis(S3RE_CALL(kTeamConstructId, CTeam_ConstructId), &team, p);
+        S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&team, nullptr, p);
         std::int32_t search = 0;
         for (std::int32_t i = 0; i < CheckedEntry(playersPerParty, party); ++i) {
             AddPlayer(s, &team, party, i, search);
         }
         InsertTeam(self, &team);
-        CallThis(S3RE_CALL(kTeamDestroy, CTeam_Destroy), &team);
+        S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
     }
 
     self->map_file->ReleaseChunk(kChunkStartPositions, 0);

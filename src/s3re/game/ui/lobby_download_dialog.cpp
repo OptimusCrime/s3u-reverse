@@ -67,6 +67,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -78,7 +79,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -87,7 +87,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 void NoOp();  // ai/ai_constant_slots.cpp
 // framework/win32_thread_members.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
+std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);  // ui/ui_control_destructors.cpp
 }  // namespace s3re::game
 
@@ -250,14 +250,13 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
     }
     dialog->thread = NewObject<menus::CFTPThread>(dld::kFtpThreadBytes, [shared](menus::CFTPThread* block) {
         const String* const server = StringAt(&shared->patch_servers, 0, Resize::Inline);
-        return S3RE_CALL(dld::kFtpThreadConstruct, CFTPThread_ConstructFiles)(
-block, nullptr, server, &shared->patch_files, &shared->patch_versions, 0, 1);
+        return block->ConstructFiles(server, &shared->patch_files, &shared->patch_versions, 0, 1);
     });
     if (dialog->thread == nullptr) {
         S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
                                                                   dld::kOutOfMemoryLine);
     }
-    S3RE_CALL(dld::kThreadStart, Win32_CMessagedThread_Start)(dialog->thread, nullptr, framework::AppThread());
+    reinterpret_cast<framework::CMessagedThread*>(dialog->thread)->Start(framework::AppThread());
 }
 
 void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,
@@ -407,13 +406,12 @@ void MaybeThrow() {
     if (!scene::Current().rng.Chance(1, 10)) {
         return;
     }
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&ThrownDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
 }
 
 std::uint32_t __fastcall FtpStub(void* self, void*, const String* server, std::uint32_t files, std::uint32_t unk,

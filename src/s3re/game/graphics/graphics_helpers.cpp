@@ -91,14 +91,14 @@ static_assert(offsetof(DrawTarget, table204) == 0x204);
 
 using PackColourFn = std::uint32_t(__stdcall*)(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 using SequenceFrameCountFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-using SetDwordFn = void*(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
-using Point16Fn = void*(__fastcall*)(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
+using SetDwordFn = s3re::game::gfx::GfxDword*(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
+using Point16Fn = s3re::game::gfx::Point16*(__fastcall*)(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
 using Record24Fn = void*(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
-void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
+s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall LogicRecord24_Construct(void* self, void* edx);
 
 S3RE_HOOK(0x004c7b00, Render_PackColour, PackColourFn, Original_Render_PackColour, Render_PackColour);
@@ -131,7 +131,7 @@ S3RE_HOOK(0x005fc540, GfxDword_Construct, SetDwordFn, Original_GfxDword_Construc
 
 // Purpose: Constructor of a one-field graphics record (probably a handle or
 // pointer wrapper).
-void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* /*edx*/, std::uint32_t value) {
+s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* /*edx*/, std::uint32_t value) {
     self->image = value;
     return self;
 }
@@ -140,7 +140,7 @@ S3RE_HOOK(0x005fdab0, Point16_Construct, Point16Fn, Original_Point16_Construct, 
 
 // Purpose: Constructor of a pair of 16-bit values (probably a point or size
 // on the screen).
-void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     self->x = static_cast<std::uint16_t>(x);
     self->y = static_cast<std::uint16_t>(y);
     return self;
@@ -181,13 +181,13 @@ void* __fastcall LogicRecord24_Construct(void* self, void* /*edx*/) {
 // Render_Entry204 (0x004c7ab0): (i) thiscall, ret 4: dword i of the table
 //   at [this+0x204].
 
-using TextAddressFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
+using TextAddressFn = const char*(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                  std::uint32_t variant);
 using PutPixelFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y,
                                               std::uint32_t colour);
 using Entry204Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t i);
 
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                   std::uint32_t variant);
 std::uint32_t __fastcall Render_PutPixel16(void* self, void* edx, std::uint32_t x, std::uint32_t y,
                                            std::uint32_t colour);
@@ -204,7 +204,7 @@ S3RE_HOOK(0x005faaa0, CGraphicsData_TextAddress, decltype(&CGraphicsData_TextAdd
 
 // Purpose: The address of a game text (a C string in the loaded text
 // groups of the GFX files), in one language or the current one.
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id,
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id,
                                                   std::uint32_t variant) {
     const std::uint32_t group = id >> 16;
     const CGraphicsData* const gfx = self;
@@ -213,7 +213,7 @@ std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, voi
     }
     const gfx::TextTable* const table = gfx->textTables[group];
     const std::uint32_t index = table->textsPerLanguage * variant + (id & 0xffff);
-    return table->offsets[index] + gfx->views[group];
+    return reinterpret_cast<const char*>(table->offsets[index] + gfx->views[group]);
 }
 
 S3RE_HOOK(0x004c7ac0, Render_PutPixel16, PutPixelFn, Original_Render_PutPixel16, Render_PutPixel16);
@@ -371,8 +371,8 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
                 As<CGraphicsData>(side)->textTables[group] = table;
                 table->textsPerLanguage = static_cast<std::uint16_t>(frames);
             }
-            ra = original.textAddress(test::AnyPointer(a), nullptr, group << 16 | frame, variant);
-            rb = candidate.textAddress(test::AnyPointer(b), nullptr, group << 16 | frame, variant);
+            ra = reinterpret_cast<std::uint32_t>(original.textAddress(test::AnyPointer(a), nullptr, group << 16 | frame, variant));
+            rb = reinterpret_cast<std::uint32_t>(candidate.textAddress(test::AnyPointer(b), nullptr, group << 16 | frame, variant));
         } else if (op == 1) {
             g_drawOriginX = ctx.rng().Below(32);
             g_drawOriginY = ctx.rng().Below(32);
@@ -413,7 +413,7 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
 }
 
 // Wrong: ignores the "current variant" default.
-std::uint32_t __fastcall WrongFrameOffset(gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t variant) {
+const char* __fastcall WrongFrameOffset(gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t variant) {
     return CGraphicsData_TextAddress(self, edx, id, variant == 0xffffffffu ? 0 : variant);
 }
 

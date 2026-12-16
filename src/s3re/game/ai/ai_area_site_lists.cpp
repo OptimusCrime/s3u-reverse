@@ -34,6 +34,7 @@
 // centre tile; the value's padding byte (+1) is an uninitialized stack
 // byte in the original (ours 0).
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -64,20 +65,16 @@ void* __fastcall AI_SiteTree_begin(ai::SiteTree* self, void*, std::uint32_t* out
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
 using B = BuildingType;
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kGridCell = 0x00554700;                    // CEvaLand::GridCell (thiscall)
 constexpr std::uintptr_t kCellCentreOwner = 0x00554850;             // AI::CellCentreOwner (stdcall)
 constexpr std::uintptr_t kTileCentre = 0x00554880;                  // AI::TileCentre_554880 (stdcall)
-constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;                // AI::AreaAlongRow (fastcall)
 constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;   // (fastcall)
 constexpr std::uintptr_t kCountPlayersResourcesAround = 0x00599f50;  // (fastcall, pointers)
 constexpr std::uintptr_t kSiteTreeBegin = 0x00559260;
@@ -138,7 +135,7 @@ std::uint32_t CountAround(const CellScan& scan, Good goods) {
     const auto x = static_cast<std::uint32_t>(scan.cellX);
     const auto y = static_cast<std::uint32_t>(scan.cellY);
     const auto kind = static_cast<std::uint32_t>(Value(goods));
-    return S3RE_CALL_AS(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround, CountAroundFn)(&x, &y, &scan.player, &kind);
+    return S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(&x), ai::LowWord(&y), ai::LowWord(&scan.player), ai::LowWord(&kind));
 }
 
 // A count (the callees' low word) that isn't 0 goes in with its low byte.
@@ -176,7 +173,7 @@ NearbyBuildings CountNearbyBuildings(const CellScan& scan) {
             if (x < 0 || x >= width || y < 0 || y >= height) {
                 continue;
             }
-            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, GridCellFn)(scan.land, nullptr, x, y);
+            const AiGridCell* cell = scan.land->GridCell(x, y);
             // The player's bitset<57> (not range-checked: player & 0xffff).
             const std::uint32_t* bits = &cell->building_types[0][0] + 2 * (scan.player & 0xffff);
             for (std::uint32_t type = 0; type < 64; ++type) {
@@ -373,10 +370,10 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
             std::uint16_t y;
             S3RE_CALL(kTileCentre, AI_TileCentre_554880)(static_cast<std::uint32_t>(cellX),
                                                         static_cast<std::uint32_t>(cellY), &x, &y);
-            if (static_cast<std::uint16_t>(S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y)) != area) {
+            if (static_cast<std::uint16_t>(ai::AreaAlongRow(x, y)) != area) {
                 continue;
             }
-            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, GridCellFn)(land, nullptr, cellX, cellY);
+            const AiGridCell* cell = land->GridCell(cellX, cellY);
             visit(CellScan{land, player, cellX, cellY, x, y, cell});
         }
     }
@@ -687,14 +684,14 @@ void CompareSiteLists(test::Context& ctx, const SiteListFns& ours, int cases, in
             }
             return &node->value;
         };
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&a.land);
+        g_aiLandEvaluation = &a.land;
         if (refill) {
             original.refill(&a.land, nullptr, player, area, type);
         } else {
             original.fill(&a.land, nullptr, nth(a), player);
         }
         const std::vector<DebugLogCall> logsA = logs.Take();
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&b.land);
+        g_aiLandEvaluation = &b.land;
         if (refill) {
             ours.refill(&b.land, nullptr, player, area, type);
         } else {

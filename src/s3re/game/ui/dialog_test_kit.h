@@ -55,6 +55,7 @@ struct Control {
                        std::uint32_t* eax)>
         effect;
     std::map<std::uint32_t, std::uint32_t> stringArgs;  // id -> bit mask of string arguments
+    std::map<std::uint32_t, std::uint32_t> byteArgs;    // id -> bit mask of arguments read as one byte
     std::map<std::uint32_t, std::uint32_t> outputArgs;  // id -> bit mask of output pointers (contents not logged)
 };
 
@@ -91,7 +92,12 @@ inline std::uint32_t LogCall(std::uint32_t id, std::uint32_t self, const std::ui
     // whose allocation failed), and a debug iterator left registered in the
     // map would crash its next clear().
     const std::uint32_t strings = Ctl().stringArgs.count(id) != 0 ? Ctl().stringArgs.at(id) : 0;
+    const std::uint32_t bytes = Ctl().byteArgs.count(id) != 0 ? Ctl().byteArgs.at(id) : 0;
     for (int i = 0; i < count; ++i) {
+        if ((bytes >> i) & 1) {
+            words.push_back(args[i] & 0xff);
+            continue;
+        }
         if ((strings >> i) & 1) {
             words.push_back(0x57400000u);
             words.push_back(StringContents(args[i]));

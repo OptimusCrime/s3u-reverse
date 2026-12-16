@@ -6,6 +6,7 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
+#include "watcom/isv_slist.h"
 #include "game/class_types.h"
 
 #include <cstddef>
@@ -18,6 +19,13 @@ namespace s3re::game::framework {
 // Win32::CObject: the root class (vtable only).
 struct CObject {
     std::uint32_t vtable;  // +0x00
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CObject* Construct();
+    void* CopyConstruct(const void* other);
+    void* DeletingDestroy(std::uint32_t flags);
+    void Destroy();
+    // </generated methods>
 };
 static_assert(sizeof(CObject) == 4);
 
@@ -30,8 +38,9 @@ struct CWin32Handle {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
     s3re::game::framework::CWin32Handle* Construct(std::uint32_t handle, std::uint32_t b);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Set(std::uint32_t handle, std::uint32_t owned);
+    std::uint32_t GetHandle() const;
     // </generated methods>
 };
 static_assert(sizeof(CWin32Handle) == 0xc);
@@ -81,13 +90,8 @@ static_assert(offsetof(CWaitable, unk10) == 0x10);
 // (WCPtrSList<T>: links of next + pointer; +8 the last link, its next the
 // first; vtable slot 1 destroys a link, slot 2 compares two elements;
 // watcom/isv_slist.cpp).
-struct PtrSList {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t unk04;   // +0x04
-    void* last;            // +0x08 the last link (0: empty)
-    std::int32_t count;    // +0x0c
-    void* allocator;       // +0x10 link allocator or 0
-    void* deallocator;     // +0x14 (probably)
+struct PtrSList : watcom::IsvSList {
+    void* deallocator;  // +0x14 (probably)
 };
 static_assert(sizeof(PtrSList) == 0x18);
 
@@ -95,6 +99,13 @@ static_assert(sizeof(PtrSList) == 0x18);
 struct CWaitableBag {
     std::uint32_t vtable;  // +0x00
     PtrSList waitables;    // +0x04 of CWaitable*
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t CGameThread_Destructor();
+    std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);
+    std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);
+    std::uint32_t Waitable_Destructor();
+    // </generated methods>
 };
 static_assert(sizeof(CWaitableBag) == 0x1c);
 
@@ -134,6 +145,20 @@ struct CThread {
 static_assert(offsetof(CThread, threadId) == 0x14);
 static_assert(offsetof(CThread, unk1c) == 0x1c);
 static_assert(offsetof(CThread, unk24) == 0x24);
+
+// Win32::CMessagedThread: the part of a thread object that has its own
+// message queue. Its CThread is a virtual base, found through the vbtable.
+struct CMessagedThread {
+    const std::int32_t* vbtable;  // +0x00
+    CEvent* startedEvent;         // +0x04
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Construct(std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
+    std::uint32_t Post(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+    std::uint32_t Start(void* parent);
+    // </generated methods>
+};
+static_assert(sizeof(CMessagedThread) == 8);
 
 // DirectX::CGameThread (0x44 bytes): a thread whose Main calls Step until it
 // is told to quit; stepping stops while the game's window is inactive.
@@ -203,3 +228,6 @@ static_assert(sizeof(CGameDrawThread) == 0x54);
 #include "game/framework/thread_methods.h"
 #include "game/framework/game_thread_methods.h"
 #include "game/framework/game_draw_thread_methods.h"
+#include "game/framework/object_methods.h"
+#include "game/framework/messaged_thread_methods.h"
+#include "game/framework/waitable_bag_methods.h"

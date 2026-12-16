@@ -80,6 +80,7 @@
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
@@ -157,7 +158,6 @@ constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;
 constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;
 constexpr std::uintptr_t kTeamInsertAt = 0x00438090;
 constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;
-constexpr std::uintptr_t kIntInsertAt = 0x00428d10;
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;
 constexpr std::uintptr_t kSetupSet = 0x0049f120;
 
@@ -282,18 +282,18 @@ void TakePlayerRecord(GameSettings* self, const std::uint8_t* stored) {
     VectorBase* teams = &self->teams;
     while (party >= teams->length) {
         CTeam team;
-        CallThis(S3RE_CALL(kTeamConstructId, CTeam_ConstructId), &team, teams->length);
+        S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&team, nullptr, teams->length);
         std::int32_t position = 0;
         if (teams->length != 0) {
             using FindFn = void(__fastcall*)(VectorBase*, void*, const CTeam*, std::uint32_t, std::int32_t*);
             reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(teams->vtable))[3](teams, nullptr, &team,
                                                                                             kFindInsertPosition, &position);
         }
-        CallThis(S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt), teams, position, AddressOf(&team));
-        CallThis(S3RE_CALL(kTeamDestroy, CTeam_Destroy), &team);
+        S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, position, &team);
+        S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
     }
     std::uint32_t id = netId;
-    CallThis(S3RE_CALL(kIntInsertAt, watcom::WordVectorInsertAt), &self->net_ids, self->net_ids.length, AddressOf(&id));
+    self->net_ids.InsertAt(self->net_ids.length, &id);
     const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
     const auto* team = reinterpret_cast<const CTeam*>(
         static_cast<std::uintptr_t>(teams->data + static_cast<std::uint32_t>(teamIndex) * sizeof(CTeam)));
@@ -306,9 +306,7 @@ void TakePlayerRecord(GameSettings* self, const std::uint8_t* stored) {
     }
     VectorBase* players = reinterpret_cast<VectorBase*>(&self->player_setups);
     DirkPlayer* setup = SetupAt(players, slot);
-    CallThis(S3RE_CALL(kSetupSet, DirkPlayer_SetHook), setup, type, type == kComputer ? 1 : 0, party, record[8], 1,
-             Read<std::uint32_t>(record, 0xc), Read<std::uint32_t>(record, 0x10), Read<std::uint32_t>(record, 0x14),
-             record[10]);
+    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(setup, nullptr, type, type == kComputer ? 1 : 0, party, record[8], 1, Read<std::uint32_t>(record, 0xc), Read<std::uint32_t>(record, 0x10), Read<std::uint32_t>(record, 0x14), record[10]);
     reinterpret_cast<const DirkPlayer*>(SetupAt(players, slot))->LogSlot();
 }
 
@@ -336,7 +334,7 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->is_host = 1;
     self->option2a = 0;
     self->by_clan = 0;
-    CallThis(S3RE_CALL(kTeamResize, TeamVector_Resize), &self->teams, 0);
+    S3RE_CALL(kTeamResize, TeamVector_Resize)(&self->teams, nullptr, 0);
     self->teams.length = 0;
     CallThis(S3RE_CALL(kPlayerResize, PlayerVector_Resize), &self->player_setups, 0);
     self->player_setups.length = 0;
@@ -410,7 +408,7 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, co
     self->map_file = file;
     if (file == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
     }
     self->map_file->Open(path, fileformats::kOpenRead);

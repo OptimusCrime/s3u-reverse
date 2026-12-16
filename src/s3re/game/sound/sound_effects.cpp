@@ -56,6 +56,9 @@
 #include "game/framework/directx_sound_layout.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -65,10 +68,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 struct SkipListIterBase;
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* /*edx*/,
-                                                    std::uint32_t key);  // ../watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* /*edx*/,
-                                                      std::uint32_t key);          // ../watcom/skiplist_ops.cpp
 std::uint32_t __fastcall SoundEffectDictIter_KeyValue(std::uint32_t self, void*);  // ../watcom/skiplist_dicts.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*,
                                                             std::uint32_t dictionary);  // ../watcom/list_iterators.cpp
@@ -77,8 +76,6 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
                                             std::uint32_t value);  // ../watcom/vector_insert.cpp
 VectorBase* __fastcall VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity,
                                                 std::uint32_t grow);  // ../watcom/bare_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void* /*edx*/,
-                                                      std::uint32_t key);  // ../watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -103,17 +100,12 @@ using sound::SndSound;
 using sound::SndTable;
 
 constexpr std::uintptr_t kCrtRand = 0x0061f802;
-constexpr std::uintptr_t kDictFind = 0x0060bab0;
-constexpr std::uintptr_t kDictInsert = 0x0060bbe0;
-constexpr std::uintptr_t kDictRemove = 0x0060be20;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kIterConstruct = 0x005ffc60;   // WCSkipListIterBase<...>(dict)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;   // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterKeyValue = 0x005ffc80;    // the current node's key/value pair
 constexpr std::uintptr_t kKeyVectorConstruct = 0x00466110;  // WCBareVectorBase<uint>(capacity, grow)
-constexpr std::uintptr_t kKeyVectorInsertAt = 0x00428d10;
 constexpr std::uintptr_t kKeyVectorDestroy = 0x00458590;
-constexpr std::uintptr_t kNoOp = 0x0059f200;
 
 constexpr std::uint32_t kEffectSize = 0xc0;      // sizeof(DirectX::CSoundEffect)
 constexpr std::uint32_t kSoundFileSize = 0x38;   // sizeof(DirectX::CMemorySoundFile)
@@ -125,17 +117,9 @@ constexpr std::uint32_t kKeyVectorCapacity = 10;
 constexpr std::uint32_t kKeyVectorGrowth = 5;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using NodeFn = std::uint32_t(__fastcall*)(void* dict, void* edx, const std::uint32_t* key);
 using ThrowAtFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-using FileConstructFn = void*(__fastcall*)(void* self, void* edx, const void* format, const void* data,
-                                           std::uint32_t bytes, std::uint32_t kind);
-using LoadFn = void(__fastcall*)(void* self, void* edx, void* file, std::uint32_t own);
-using PurgeFn = void(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
 using IterConstructFn = void*(__fastcall*)(void* self, void* edx, void* dict);
 using VectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
-using InsertAtFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t index, const std::uint32_t* value);
-using IndexFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t index);
-using BoolFn = std::uint8_t(__fastcall*)(void* self, void* edx);
 
 template <typename Fn>
 Fn CallAt(std::uintptr_t address) {
@@ -150,15 +134,8 @@ CSoundData* AsSound(void* self) {
 // inserted if missing; 0 (the original's null slot) if the insert failed.
 std::uint32_t* ValueSlot(SkipListDict* dict, std::uint32_t key) {
     dict->key_slot = key;
-    std::uint32_t node =
-        S3RE_CALL_AS(kDictFind, watcom::WCSkipNonTempBase_BaseFind, NodeFn)(dict, nullptr, &dict->key_slot);
-    if (node == 0) {
-        node = S3RE_CALL_AS(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert, NodeFn)(dict, nullptr, &dict->key_slot);
-        if (node == 0) {
-            return nullptr;
-        }
-    }
-    return reinterpret_cast<std::uint32_t*>(node - 4);
+    std::uint32_t* const node = watcom::SkipListOf(dict)->FindOrInsert(&dict->key_slot);
+    return node != nullptr ? node - 1 : nullptr;
 }
 
 const SndSound* SoundOf(const CSoundData* sound, std::uint32_t file, std::uint32_t index) {
@@ -194,7 +171,7 @@ static_assert(sizeof(KeyVector) == 0x1c);
 // The current node's key/value pair (null and the error hook past the end).
 const std::uint32_t* CurrentPair(DictIter* iter) {
     if (iter->node == 0) {
-        S3RE_CALL_AS(kNoOp, NoOp, MemberFn)(iter, nullptr);
+        watcom::ErrorHook(iter);
         return nullptr;
     }
     return reinterpret_cast<const std::uint32_t*>(
@@ -218,8 +195,7 @@ void CollectStoppedEffects(CSoundData* sound, KeyVector* keys, std::uint32_t now
         const std::uint32_t* const lastUse = ValueSlot(&sound->lastUse, key);
         if (now - *lastUse != kKeepPlayedAgo) {
             std::uint32_t value = key;  // the original passes its own stack slot
-            S3RE_CALL_AS(kKeyVectorInsertAt, watcom::WordVectorInsertAt, InsertAtFn)(keys, nullptr, keys->length,
-                                                                                     &value);
+            watcom::IntVectorOf(keys)->InsertAt(keys->length, &value);
         }
     }
 }
@@ -236,8 +212,7 @@ void CollectStoppedVariants(CSoundData* sound, KeyVector* keys, std::uint32_t id
         void* const effect = reinterpret_cast<void*>(*ValueSlot(&sound->effects, key));
         if (PurgeStoppedDuplicates(effect)) {
             std::uint32_t value = key;
-            S3RE_CALL_AS(kKeyVectorInsertAt, watcom::WordVectorInsertAt, InsertAtFn)(keys, nullptr, keys->length,
-                                                                                     &value);
+            watcom::IntVectorOf(keys)->InsertAt(keys->length, &value);
         }
     }
 }
@@ -288,14 +263,12 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
             msvc6::GameOperatorDelete(effect);
         }
         sound->effects.key_slot = KeyAt(&keys, i);
-        S3RE_CALL_AS(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove, NodeFn)(&sound->effects, nullptr,
-                                                                                &sound->effects.key_slot);
+        watcom::SkipListOf(&sound->effects)->BaseRemove(&sound->effects.key_slot);
         sound->lastUse.key_slot = KeyAt(&keys, i);
-        S3RE_CALL_AS(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove, NodeFn)(&sound->lastUse, nullptr,
-                                                                                &sound->lastUse.key_slot);
+        watcom::SkipListOf(&sound->lastUse)->BaseRemove(&sound->lastUse.key_slot);
     }
     keys.vtable = vtables::kUIntVectorBase;
-    S3RE_CALL_AS(kKeyVectorDestroy, WCUIntVector_Destroy, MemberFn)(&keys, nullptr);
+    S3RE_CALL(kKeyVectorDestroy, WCUIntVector_Destroy)(&keys, nullptr);
 }
 
 namespace {
@@ -315,8 +288,7 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
     const std::uint32_t key = (id << 24) | variant;
     *logged = key;
     sound->effects.key_slot = key;
-    if (S3RE_CALL_AS(kDictFind, watcom::WCSkipNonTempBase_BaseFind, NodeFn)(&sound->effects, nullptr,
-                                                                            &sound->effects.key_slot) == 0) {
+    if (watcom::SkipListOf(&sound->effects)->BaseFind(&sound->effects.key_slot) == nullptr) {
         const auto* const sample =
             reinterpret_cast<const SndSample*>(entry->variants[variant] + sound->views[file]);
         void* const block = msvc6::GameOperatorNew(kEffectSize);
@@ -325,7 +297,7 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
             effect = reinterpret_cast<framework::CSoundEffect*>(block)->Construct();
         }
         if (effect == nullptr) {
-            S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowAtFn)(texts::kLpEffectBuffer,
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEffectBuffer,
                                                                                texts::kSoundDataFile, kLineNewEffect);
         }
         void* const fileBlock = msvc6::GameOperatorNew(kSoundFileSize);
@@ -343,7 +315,6 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
     sound->PurgeEffects(kAnyVariant, kAnyVariant, key);
     return effect;
 }
-
 
 }  // namespace
 

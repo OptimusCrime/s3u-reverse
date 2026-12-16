@@ -75,6 +75,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -93,7 +94,6 @@ void Crt_OperatorDelete();
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -112,10 +112,8 @@ void NoOp();
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void*);
 // ui/controls.cpp
 // ui/menu_dialog_destructors_large.cpp
-std::uint32_t __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 // ui/ui_control_destructors.cpp
 // ui/ui_group_members.cpp
@@ -156,8 +154,7 @@ std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint3
 }
 
 void GameDelete(std::uint32_t block) {
-    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete,
-                 DeleteFn)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
 }
 
 // The view's destructor (0x492590) as the dialogs inline it.
@@ -183,7 +180,7 @@ void DestroyStringInlined(msvc6::String* s) {
     if (m > 0) {
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + m, s->len - m);
         const std::uint32_t n = s->len - m;
-        if (static_cast<std::uint8_t>(Call2(S3RE_CALL(kStringGrow, msvc6::String_Grow), reinterpret_cast<std::uintptr_t>(s), n, 0)) != 0) {
+        if (static_cast<std::uint8_t>(s->Grow(n, 0)) != 0) {
             s->Eos(n);
         }
     }
@@ -208,7 +205,7 @@ std::uint32_t __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
     StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group, vtables::kCCreditsDialog_element);
     const auto view = reinterpret_cast<std::uintptr_t>(&dialog->view);
-    Call0(S3RE_CALL(kCDAudioStop, Win32_CCDAudio_Stop), g_cdAudio.address());
+    reinterpret_cast<framework::CCDAudio*>(g_cdAudio.address())->Stop();
     Call0(S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface), view);
     DestroyButton(dialog->close_button);
     DestroyCreditsView(reinterpret_cast<credits::CreditsView*>(view));
@@ -260,7 +257,7 @@ std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*) {
     EraseTextButton(dialog->load_button);
     DestroyControl(dialog->list);
     dialog->indices.vtable = vtables::kWCVectorBase_int;
-    Call0(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), reinterpret_cast<std::uintptr_t>(&dialog->indices));
+    dialog->indices.Destroy();
     dialog->chunks.vtable = vtables::kWCVectorBase_GameChunkDescription;
     S3RE_CALL(kChunkVectorDestroy, watcom::VectorDestructor_49b7f0)(&dialog->chunks, nullptr);
     dialog->names.vtable = vtables::kWCVectorBase_String;
@@ -271,8 +268,9 @@ std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*) {
 // Purpose: Destroys (and with flag bit 0 frees) a network connection dialog.
 std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*,
                                                                    std::uint32_t flags) {
-    const auto object = reinterpret_cast<std::uintptr_t>(ObjectFromElement<CConnectionDialog>(element));
-    Call0(S3RE_CALL(kConnectionDialogDestroy, CConnectionDialog_Destroy), element);
+    auto* const dialog = ObjectFromElement<CConnectionDialog>(element);
+    const auto object = reinterpret_cast<std::uintptr_t>(dialog);
+    dialog->Destroy();
     reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
     if ((flags & 1) != 0) {
         GameDelete(static_cast<std::uint32_t>(object));

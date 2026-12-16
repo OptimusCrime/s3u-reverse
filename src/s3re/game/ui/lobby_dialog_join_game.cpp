@@ -83,10 +83,10 @@ constexpr Dword kCdAmazons = 0x10;
 constexpr Dword kCommandJoined = 9;        // PostCommand(9, 0)
 
 void ShowTextMessage(CLobbyDialog* self, Dword id) {
-    const Dword text =
+    const char* const text =
         self->graphics->TextAddress(id, kAnyLanguage);
     String message;
-    BuildText(&message, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), EmptyStart::kTidy,
+    BuildText(&message, text, EmptyStart::kTidy,
               TextTemp::kConstruct);
     self->menu_thread->ShowMessageBox(&message, 1);
     EraseAndTidy(&message);
@@ -95,7 +95,7 @@ void ShowTextMessage(CLobbyDialog* self, Dword id) {
 bool OwnPlayerHasNoId(CLobbyDialog* self) {
     Player player;
     const Player* const own = self->shared->lobby_client->GetOwnPlayer(&player);
-    const bool none = CallThis(fn::kGetMember8, Addr(own)) == 0;
+    const bool none = S3RE_CALL(fn::kGetMember8, Folded_GetMember8)(own, nullptr) == 0;
     player.Destroy();
     return none;
 }

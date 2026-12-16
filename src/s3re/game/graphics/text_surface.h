@@ -3,6 +3,7 @@
 // Dirk::CTextSurface (Dirk\Text.cpp, text_surface.cpp): the 1-bit GDI
 // surface the panel texts are drawn into, and its functions.
 
+#include "game/graphics/gfx_records.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 
@@ -13,9 +14,7 @@ namespace s3re::game {
 
 #pragma pack(push, 1)
 
-struct TextRect {
-    std::int32_t left, top, right, bottom;
-};
+using TextRect = gfx::ClipRect;
 static_assert(sizeof(TextRect) == 16);
 
 struct CTextSurface {
@@ -32,10 +31,11 @@ struct CTextSurface {
     std::uint32_t AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
     std::uint32_t Construct();
     std::uint32_t Create(std::int32_t width, std::int32_t height);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t DestroyBitmapAndFonts();
     std::uint32_t Lock();
     void Unlock();
+    std::uint32_t GetPitch() const;
     // </generated methods>
 };
 #pragma pack(pop)

@@ -11,6 +11,7 @@
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
 #include "watcom/isv_slist.h"
+#include "watcom/error_hook.h"
 
 #include <cstdint>
 
@@ -25,25 +26,13 @@ IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);    
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __cdecl NoOp();                                                                 // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);                   // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
-void* __fastcall Win32_CObject_Construct(void* self, void* edx);                     // framework/win32_classes.cpp
-void __fastcall Win32_CObject_Destroy(void* self, void* edx);                        // framework/win32_classes.cpp
+std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);                   // framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);                     // framework/win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);                        // framework/win32_classes.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
-
-// A link of the bag's list.
-struct WaitableLink {
-    WaitableLink* next;
-    CWaitable* waitable;
-};
-static_assert(sizeof(WaitableLink) == 8);
-
-// The list as the Watcom base classes' functions take it.
-inline watcom::IsvSList* AsIsvList(PtrSList* list) {
-    return reinterpret_cast<watcom::IsvSList*>(list);
-}
 
 // The bag's own part, after its CObject base (0x610320) was constructed.
 inline void ConstructWaitableList(CWaitableBag* bag) {
@@ -58,24 +47,34 @@ inline void ConstructWaitableList(CWaitableBag* bag) {
     list->unk04 = kListGrowth;
 }
 
-// WCPtrSList::append. Without memory for the link: the containers' empty
-// error hook.
-inline void AppendWaitable(PtrSList* list, CWaitable* waitable) {
-    WaitableLink* link;
+// Memory for a link, from the list's own allocator if it has one.
+inline watcom::SLink* AllocateLink(PtrSList* list) {
     if (list->allocator != nullptr) {
-        using AllocatorFn = WaitableLink*(__fastcall*)(std::uint32_t size);
-        link = reinterpret_cast<AllocatorFn>(list->allocator)(sizeof(WaitableLink));
-    } else {
-        link = static_cast<WaitableLink*>(msvc6::GameOperatorNew(sizeof(WaitableLink)));
+        using AllocatorFn = watcom::SLink*(__fastcall*)(std::uint32_t size);
+        return reinterpret_cast<AllocatorFn>(list->allocator)(sizeof(watcom::SLink));
     }
+    return static_cast<watcom::SLink*>(msvc6::GameOperatorNew(sizeof(watcom::SLink)));
+}
+
+// The end of WCPtrSList::append. Without memory for the link: the
+// containers' empty error hook.
+inline void AppendLink(PtrSList* list, watcom::SLink* link) {
     if (link == nullptr) {
-        S3RE_CALL_AS(0x0059f200, NoOp, std::uint32_t(__fastcall*)(void*, void*))(list, nullptr);
+        watcom::ErrorHook(list);
         return;
     }
-    link->next = nullptr;
-    link->waitable = waitable;
-    S3RE_CALL(0x0060b430, WCIsvList_Insert)(list, nullptr, reinterpret_cast<std::uint32_t>(link));
-    list->last = link;
+    list->Insert(reinterpret_cast<std::uint32_t>(link));
+    list->last = link;  // (insert puts it first; as the new last link it is an append)
+}
+
+// WCPtrSList::append.
+inline void AppendWaitable(PtrSList* list, CWaitable* waitable) {
+    watcom::SLink* const link = AllocateLink(list);
+    if (link != nullptr) {
+        link->next = nullptr;
+        link->element = waitable;
+    }
+    AppendLink(list, link);
 }
 
 // A Watcom list base's destructor as the compiler inlines it: the value
@@ -85,12 +84,11 @@ template <typename List>
 void DestroyListBases(List* list, std::uint32_t valueVtable, std::uint32_t isvVtable) {
     list->vtable = valueVtable;
     if (list->last != nullptr) {
-        S3RE_CALL_AS(0x0059f200, NoOp, std::uint32_t(__fastcall*)(void*, void*))(list, nullptr);
-        S3RE_CALL(0x0060b560, watcom::WCIsvSListBase_ClearAndDestroy)(reinterpret_cast<watcom::IsvSList*>(list),
-                                                                     nullptr);
+        watcom::ErrorHook(list);
+        reinterpret_cast<watcom::IsvSList*>(list)->ClearAndDestroy();
     }
     list->vtable = isvVtable;
-    S3RE_CALL(0x0060b5a0, WCIsvListBase_Destroy)(list, nullptr);
+    reinterpret_cast<watcom::IsvSList*>(list)->Destroy();
 }
 
 // ~CWin32WaitableBag: deletes the objects the thread waited for.
@@ -101,12 +99,11 @@ inline void DestroyWaitableBag(CWaitableBag* bag) {
     bag->vtable = vtables::kCWin32WaitableBag;
     list->vtable = vtables::kWaitablePtrSList;
     while (list->last != nullptr) {
-        const auto* const link = reinterpret_cast<const WaitableLink*>(
-            S3RE_CALL(0x0060b500, watcom::WCIsvSListBase_Get)(AsIsvList(list), nullptr, 0));
+        const watcom::SLink* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
-        CWaitable* const waitable = link->waitable;
+        auto* const waitable = static_cast<CWaitable*>(link->element);
         const auto* const listVtable = reinterpret_cast<const Member1*>(static_cast<std::uintptr_t>(list->vtable));
         listVtable[kSlotDestroyLink](list, nullptr, reinterpret_cast<std::uint32_t>(link));
         if (waitable != nullptr) {
@@ -116,9 +113,9 @@ inline void DestroyWaitableBag(CWaitableBag* bag) {
             vtable[0](&waitable->handle, nullptr, 1);
         }
     }
-    S3RE_CALL(0x0060b560, watcom::WCIsvSListBase_ClearAndDestroy)(AsIsvList(list), nullptr);
+    list->ClearAndDestroy();
     DestroyListBases(list, vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase);
-    S3RE_CALL(0x00610330, Win32_CObject_Destroy)(bag, nullptr);
+    reinterpret_cast<CObject*>(bag)->Destroy();
 }
 
 }  // namespace s3re::game::framework

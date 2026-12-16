@@ -42,6 +42,8 @@
 // Known differences: the original's EH state around the timer link's
 // constructor (0x473270, which cannot throw) is not reproduced.
 
+#include "watcom/isv_slist.h"
+#include "game/framework/waitable_bag.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/sound/sound_layout.h"
@@ -102,7 +104,7 @@ namespace s3re::game {
 void NoOp();
 // framework/directx_draw_thread.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, std::uint32_t node);
 // framework/game_config.cpp
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
@@ -121,10 +123,7 @@ s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::
 s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_cursor.cpp
-std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
-                                             gfx::CGraphicsData* graphicsData);
 
 namespace {
 
@@ -155,7 +154,6 @@ constexpr std::uintptr_t kSetCursor = 0x004986b0;           // Menus::priv::CDra
 
 constexpr std::uint32_t kGraphicsDataBytes = 0xc44;
 constexpr std::uint32_t kSoundDataBytes = 0x14c;
-constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kLineGraphicsData = 5072;   // netdialogs.cpp
 constexpr std::uint32_t kLineSoundData = 5075;
 constexpr std::uint32_t kLineActualScreen = 5130;
@@ -175,15 +173,6 @@ enum MenuState : std::uint32_t {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using AllocatorFn = void*(__fastcall*)(std::uint32_t size);
-
-#pragma pack(push, 1)
-struct ValueLink {  // a WCIsvSList link of the waitable list
-    std::uint32_t next;
-    std::uint32_t value;
-};
-#pragma pack(pop)
-static_assert(sizeof(ValueLink) == kLinkBytes);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -266,55 +255,36 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
     CMainMenu* const screen = NewScreen<CMainMenu>(graphics, thread);
     thread->current_screen = screen;  // (stored before the check below, as the original)
     if (thread->menuState == kStateStartupCheck &&
-        static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(g_config.address())->Byte60()) == 0) {
+        static_cast<std::uint8_t>(g_config.get().GetByte60()) == 0) {
         thread->menuState = kStateMainMenu;
     }
     return screen;
 }
 
-// The inlined link allocation of the waitable list.
-ValueLink* NewLink(framework::PtrSList* list) {
-    if (list->allocator != nullptr) {
-        return static_cast<ValueLink*>(reinterpret_cast<AllocatorFn>(list->allocator)(kLinkBytes));
-    }
-    return static_cast<ValueLink*>(msvc6::GameOperatorNew(kLinkBytes));
-}
-
-void Append(framework::PtrSList* list, ValueLink* link) {
-    if (link != nullptr) {
-        S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(list),
-                                                 nullptr, Address(link));
-        list->last = link;  // (insert puts it first; the new last link makes it an append)
-    } else {
-        Call0(S3RE_CALL(kListErrorHook, NoOp), reinterpret_cast<std::uintptr_t>(list));
-    }
-}
-
 // 0x493622..0x49370d: the timer, the event queue and the net event go into the
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
-    auto* const list =
-        &thread->waits.waitables;
+    framework::PtrSList* const list = &thread->waits.waitables;
     const std::uint32_t timer = thread->timer;
-    ValueLink* link = NewLink(list);
+    watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
         S3RE_CALL(kLinkInit, Net_LinkInit)(reinterpret_cast<std::uintptr_t>(link), nullptr, Address(&timer));
     }
-    Append(list, link);
+    framework::AppendLink(list, link);
     const std::uint32_t queue = thread->event_queue;
-    link = NewLink(list);
+    link = framework::AllocateLink(list);
     if (link != nullptr) {
-        link->next = 0;
-        link->value = queue;
+        link->next = nullptr;
+        link->data = queue;
     }
-    Append(list, link);
+    framework::AppendLink(list, link);
     const std::uint32_t netEvent = Address(thread->shared->net_from_event);
-    link = NewLink(list);
+    link = framework::AllocateLink(list);
     if (link != nullptr) {
-        link->next = 0;
-        link->value = netEvent;
+        link->next = nullptr;
+        link->data = netEvent;
     }
-    Append(list, link);
+    framework::AppendLink(list, link);
 }
 
 }  // namespace
@@ -338,9 +308,10 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
                   kLineSoundData);
     thread->OnStart();
     const std::uint32_t graphics = Address(self->graphics);
-    const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), Address(self->drawer));
-    S3RE_CALL(kInitDialogs, CScreen_InitDialogs)(reinterpret_cast<s3re::game::ui::CScreen*>(Address(&self->screen)),
-                                                 nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics));
+    const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
+    reinterpret_cast<s3re::game::ui::CScreen*>(Address(&self->screen))
+        ->InitDialogs(reinterpret_cast<s3re::game::framework::CSurface*>(surface),
+                      reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics));
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
@@ -357,8 +328,7 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
         reinterpret_cast<void*>(self->drawer), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
-    const std::uint32_t result = S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(
-        drawer, nullptr, static_cast<std::uint32_t>(kDefaultCursor));
+    const std::uint32_t result = static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
     GameDebugLog(texts::kMenuDrawInitDone);
     return result;
 }

@@ -52,6 +52,7 @@
 // lines), so ToggleChatLog reads those two (+0x15, +0x12) from its mirrored
 // frame (S3RE_FRAME_THUNK); everywhere else ours use 0.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
@@ -68,6 +69,8 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "watcom/vector_base.h"
+#include "game/net/lobby_group_access.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -108,7 +111,6 @@ std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::Vecto
                                                            std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-void __cdecl Crt_sprintf();                                            // msvc6/crt_format.cpp
 std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);                // msvc6/host_crt_time.cpp
 struct Msvc6Tm;                                                        // msvc6/host_crt_time.cpp
 Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);         // msvc6/host_crt_time.cpp
@@ -130,7 +132,6 @@ constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;   // WCValOrderedVector<C
 constexpr std::uintptr_t kChatRemoveAt = 0x005e0ab0;     // WCValOrderedVector<CChatMessage>::removeAt (as LobbyRecord20)
 constexpr std::uintptr_t kChatBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
 constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom error hook (ret)
-constexpr std::uintptr_t kGetId = 0x00618250;            // Folded_GetMember4 (the message's group id)
 constexpr std::uintptr_t kGetSender = 0x00451100;        // Folded_GetMember8 (the message's sender id)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupGetName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);     // CGroup::GetName (hidden result)
 S3RE_CODE_CONSTANT std::uintptr_t kTextGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);      // CPlayer::GetName (hidden result; also the message's text)
@@ -139,7 +140,6 @@ constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer::CPlayer_id
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;    // CChatMessage::CChatMessage
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);      // CChatMessage::~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;
-constexpr std::uintptr_t kSprintf = 0x0061f27e;          // the CRT's sprintf
 constexpr std::uintptr_t kMemmove = 0x0061e860;          // the CRT's memmove
 // The CRT's clock (platform library).
 constexpr std::uintptr_t kTime = 0x0061f6a7;
@@ -163,7 +163,6 @@ constexpr std::uint32_t kBacklogLines = 100;
 constexpr std::uint32_t kNewline = '\n';
 constexpr std::uint32_t kFindPlayerMode = 1;
 
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -219,9 +218,9 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
-    const std::uint32_t entryAddress = Call(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct), entry);
+    const std::uint32_t entryAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr)));
     c.Push(kEntryDestroy, entry);
-    const std::uint32_t id = Call(S3RE_CALL(kGetId, Folded_GetMember4), readId());
+    const std::uint32_t id = reinterpret_cast<framework::LobbyIdObject*>(readId())->GetId();
     reinterpret_cast<lobby::Group*>(group)->ConstructFull(id, 0, Address(&second), Address(&first), 0, entryAddress, 0,
                                                           0);
     c.Push(kGroupDestroy, group);
@@ -298,11 +297,11 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     if (static_cast<std::int32_t>(at) >= 0) {
         auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =
-            Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), list, at);
+            S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(list, nullptr, at);
         AssignFromTemporary(c, sender, kTextGetName, list->data + checked * kPlayerBytes);
     } else if (pidFallback) {
         char buffer[0x800];
-        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(
+        msvc6::Sprintf(
             buffer, texts::kPidName.c_str(), Call(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8), message()));
         AssignFromText(c, sender, buffer);
     }
@@ -410,8 +409,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* 
                 if (backlog->length == 0) {
                     Call(kErrorHook, backlog);  // removeAt(0) inlined: never with more than 100 lines
                 } else {
-                    Call(S3RE_CALL(kChatRemoveAt, watcom::LobbyRecordVector_RemoveAt), backlog,
-                         Call(S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex), backlog, 0));
+                    S3RE_CALL(kChatRemoveAt, watcom::LobbyRecordVector_RemoveAt)(backlog, nullptr, S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(backlog, nullptr, 0));
                 }
             }
         }
@@ -439,9 +437,9 @@ constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
 void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, const String* text) {
     std::uint8_t chat[kChatBytes] = {};
-    const std::uint32_t own = Call(S3RE_CALL(kGetId, Folded_GetMember4), session->ownPlayer);
+    const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
     const std::uint32_t made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
-        Call(S3RE_CALL(kGetId, Folded_GetMember4), group), own, text, 0);
+        reinterpret_cast<lobby::Group*>(group)->GetId(), own, text, 0);
     c.Push(kChatDestroy, chat);
     session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
     c.Pop();
@@ -450,7 +448,7 @@ void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, cons
 
 std::uint32_t BacklogAt(LobbySession* session, std::uint32_t i) {
     VectorBase* const backlog = BacklogOf(session);
-    const std::uint32_t at = Call(S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex), backlog, i);
+    const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(backlog, nullptr, i);
     return backlog->data + at * kChatBytes;
 }
 
@@ -470,7 +468,7 @@ void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String*
         const bool whispered = (reinterpret_cast<lobby::ChatMessage*>(line())->GetUnk1c() & 1) != 0;
         WriteLine(c, stream, line, &now, StampStart::Tidy, groupName, sender, whispered);
     }
-    Call(S3RE_CALL(kChatBareResize, watcom::LobbyChatMessageVector_BareResize), backlog, 0);
+    S3RE_CALL(kChatBareResize, watcom::LobbyChatMessageVector_BareResize)(backlog, nullptr, 0);
     backlog->length = 0;
     EndLine(Put(stream, texts::kBacklogEnd.c_str()));
 }

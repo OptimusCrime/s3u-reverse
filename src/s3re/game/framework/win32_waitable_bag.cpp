@@ -66,6 +66,9 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "watcom/isv_slist.h"
+#include "game/framework/thread_layout.h"
+#include "watcom/error_hook.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -98,8 +101,6 @@ std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(framework::PtrSList* sel
                                                         std::uint32_t index);  // framework/win32_waitable_bag.cpp
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
-std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* /*edx*/,
-                                             std::uint32_t index);  // net/protocol_players.cpp
 
 using framework::CWaitableBag;
 using framework::PtrSList;
@@ -109,17 +110,12 @@ using msvc6::String;
 namespace {
 
 constexpr std::uintptr_t kIterConstruct = 0x00463be0;   // WCPtrSListIter<CWin32Waitable>::WCPtrSListIter (verified)
-constexpr std::uintptr_t kIterAdvance = 0x0060b5f0;     // WCIsvSListIter::operator+= (verified)
 constexpr std::uintptr_t kIterDestroy = 0x00499620;     // WCIterExcept::~WCIterExcept (verified)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;       // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (verified)
-constexpr std::uintptr_t kListFindLink = 0x0060b4e0;    // WCIsvSListBase::find
 constexpr std::uintptr_t kListFind = 0x00463db0;        // WCPtrSList<CWin32Waitable>::find (ours)
 constexpr std::uintptr_t kProcessMessage = 0x0060d740;  // Win32::CMessageQueue::ProcessMessage (verified)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (verified)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;   // Win32::ThrowWin32Error (verified)
 constexpr std::uintptr_t kTimeoutConstruct = 0x00615120;  // Win32::CTimeout::CTimeout (verified)
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 constexpr std::uint32_t kTimeoutBytes = 0x18;
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
@@ -127,10 +123,7 @@ constexpr std::uint32_t kLineHandles = 229;    // Win32\synchronize.ipp
 constexpr std::uint32_t kLineErrorCheck = 260;
 constexpr std::uint32_t kProcessMessageQuit = 1;  // ProcessMessage: WM_QUIT came
 
-struct Link {
-    Link* next;
-    void* element;
-};
+using Link = watcom::SLink;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -150,7 +143,7 @@ std::uintptr_t CurrentWaitable(PtrSListIter* iterator) {
     if (iterator->list != nullptr && iterator->current != nullptr) {
         return reinterpret_cast<std::uintptr_t>(static_cast<Link*>(iterator->current)->element);
     }
-    S3RE_CALL_AS(kErrorHook, NoOp, ThisFn)(iterator, nullptr);
+    watcom::ErrorHook(iterator);
     return 0;
 }
 
@@ -168,14 +161,14 @@ std::uint32_t* CollectHandles(CWaitableBag* bag, const char* file) {
             msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->waitables.count) * 4));
         if (handles == nullptr) {
             using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-            S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpHandles.c_str(), file,
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpHandles.c_str(), file,
                                                                              kLineHandles);
         }
         std::uint32_t* out = handles;
-        while (S3RE_CALL_AS(kIterAdvance, watcom::WCIsvSListIter_Advance, Arg1Fn)(&iterator, nullptr, 1) != 0) {
+        while (iterator.Advance(1) != nullptr) {
             const std::uintptr_t waitable = CurrentWaitable(&iterator);
             *out++ =
-                S3RE_CALL_AS(kGetMember4, Folded_GetMember4, ThisFn)(reinterpret_cast<void*>(waitable + 4), nullptr);
+                reinterpret_cast<framework::CWin32Handle*>(waitable + 4)->GetHandle();
         }
     } __finally {
         S3RE_CALL_AS(kIterDestroy, watcom::WCIterExcept_Destroy, ThisFn)(&iterator, nullptr);
@@ -205,9 +198,7 @@ std::uint32_t* CollectHandles(CWaitableBag* bag, const char* file) {
             using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* message, std::uint32_t most);
             thrown = S3RE_CALL_AS(kTimeoutConstruct, Win32_CTimeout_Construct, CtorFn)(block, nullptr, &message, 1);
         }
-        using CxxThrowFn = void(__stdcall*)(void* object, const void* info);
-        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, CxxThrowFn)(
-            &thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
+        msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
     } __finally {
         if (messageLive) {
             msvc6::String_Destroy(&message, nullptr);
@@ -227,7 +218,7 @@ void CheckLastError(const char* file) {
     __try {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
                                           const String* location);
-        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowFn)(
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             texts::kErrorCheck.c_str(), file, kLineErrorCheck, g_importGetLastError.get()(), &location);
     } __finally {
         msvc6::String_Destroy(&location, nullptr);
@@ -244,7 +235,7 @@ std::uint32_t WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t messag
     if (r >= static_cast<std::uint32_t>(bag->waitables.count)) {
         CheckLastError(file);
     }
-    return S3RE_CALL_AS(kListFind, WCPtrSList_CWin32Waitable_Find, Arg1Fn)(&bag->waitables, nullptr, r);
+    return S3RE_CALL(kListFind, WCPtrSList_CWin32Waitable_Find)(&bag->waitables, nullptr, r);
 }
 
 std::uint32_t WaitForAny(CWaitableBag* bag, const std::uint32_t* handles, std::uint32_t timeout,
@@ -350,7 +341,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::
 // none).
 std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(PtrSList* self, void*, std::uint32_t index) {
     const auto* link = reinterpret_cast<const Link*>(
-        static_cast<std::uintptr_t>(S3RE_CALL_AS(kListFindLink, WCIsvSListBase_Find, Arg1Fn)(self, nullptr, index)));
+        static_cast<std::uintptr_t>(reinterpret_cast<watcom::IsvSList*>(self)->Find(index)));
     return link != nullptr ? Word(link->element) : 0;
 }
 

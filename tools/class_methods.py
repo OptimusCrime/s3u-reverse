@@ -251,6 +251,74 @@ CLASSES = [
           "game/ui/credits_dialog_methods.h"),
     Class("CMessageBox", "CMessageBox", "s3re::game", "game/ui/screen_dialogs_layout.h",
           "game/ui/message_box_methods.h"),
+    Class("GfxDword", "GfxDword", "s3re::game::gfx", "game/graphics/gfx_records.h",
+          "game/graphics/gfx_dword_methods.h"),
+    Class("SequenceFrame", "SequenceFrame", "s3re::game::gfx", "game/graphics/gfx_records.h",
+          "game/graphics/sequence_frame_methods.h"),
+    Class("Point16", "Point16", "s3re::game::gfx", "game/graphics/gfx_records.h",
+          "game/graphics/point16_methods.h"),
+    Class("CSiedlerMainWindowFields", "CSiedlerMainWindow", "s3re::game", "game/framework/main_window_layout.h",
+          "game/framework/main_window_methods.h"),
+    Class("ConsoleThreadFields", "CConsoleThread", "s3re::game", "game/framework/console_thread_layout.h",
+          "game/framework/console_thread_methods.h"),
+    Class("BlackBoardNote", "BLACK_BOARD_NOTE", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/black_board_note_methods.h"),
+    Class("HouseGroundRequestNote", "HOUSE_GROUND_REQUEST_NOTE", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/house_ground_request_note_methods.h"),
+    Class("EconomyAgent", "T_ECONOMY_AGENT", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/economy_agent_methods.h"),
+    Class("CTeam", "CTeam", "s3re::game", "game/ui/game_settings_layout.h",
+          "game/ui/team_methods.h"),
+    Class("CDirectInputDevice", "DirectX_CDirectInputDevice", "s3re::game::framework", "game/framework/directx_input_layout.h",
+          "game/framework/direct_input_device_methods.h"),
+    Class("CDIMouse", "DirectX_CDIMouse", "s3re::game::framework", "game/framework/directx_input_layout.h",
+          "game/framework/direct_input_mouse_methods.h"),
+    Class("CInternetHandle", "Win32_CInternetHandle", "s3re::game::framework", "game/framework/win32_internet_layout.h",
+          "game/framework/internet_handle_methods.h"),
+    Class("CFTPSession", "Win32_CFTPSession", "s3re::game::framework", "game/framework/win32_internet_layout.h",
+          "game/framework/ftp_session_methods.h"),
+    Class("CCDAudio", "Win32_CCDAudio", "s3re::game::framework", "game/framework/win32_cdaudio_layout.h",
+          "game/framework/cd_audio_methods.h"),
+    Class("DirectDrawDevice", "DirectX_CDirectDrawDevice", "s3re::game::framework", "game/framework/directdraw_device_layout.h",
+          "game/framework/directdraw_device_methods.h"),
+    Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/exception_methods.h"),
+    Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/message_queue_methods.h"),
+    Class("CWindowBase", "Win32_CWindowBase", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/window_base_methods.h"),
+    Class("SessionPlayerIndex", "DirectX_CPlayerIndex", "s3re::game::framework", "game/framework/netsession_layout.h",
+          "game/framework/session_player_index_methods.h"),
+    Class("CUDPSession", "Lobby_CUDPSession", "s3re::game::lobby", "game/net/lobby_udp_session_layout.h",
+          "game/net/lobby_udp_session_methods.h"),
+    Class("CEventFile", "CEventFile", "s3re::game::net", "game/net/event_file_layout.h",
+          "game/net/event_file_methods.h"),
+    Class("NetPendingPacket", "NetPendingPacket", "s3re::game::net", "game/net/net_help_layout.h",
+          "game/net/net_pending_packet_methods.h"),
+    Class("CRequestType", "CRequestType", "s3re::game::net", "game/net/net_help_layout.h",
+          "game/net/request_type_methods.h"),
+    Class("CExecuteType", "CExecuteType", "s3re::game::net", "game/net/net_help_layout.h",
+          "game/net/execute_type_methods.h"),
+    Class("IsvSList", "WCIsvSListBase", "s3re::watcom", "watcom/isv_slist.h",
+          "watcom/isv_slist_methods.h"),
+    Class("SkipNonTempBase", "WCSkipNonTempBase", "s3re::watcom", "watcom/skip_list.h",
+          "watcom/skip_list_methods.h"),
+    Class("CObject", "Win32_CObject", "s3re::game::framework", "game/framework/thread_layout.h",
+          "game/framework/object_methods.h"),
+    Class("CMessagedThread", "Win32_CMessagedThread", "s3re::game::framework", "game/framework/thread_layout.h",
+          "game/framework/messaged_thread_methods.h"),
+    Class("PlayerIndex", "Lobby_CPlayerIndex", "s3re::game::lobby_protocol", "game/net/protocol_layout.h",
+          "game/net/player_index_methods.h"),
+    Class("CDrawer", "MenuDrawer", "s3re::game::menus", "game/ui/menus_layout.h",
+          "game/ui/menu_drawer_methods.h"),
+    Class("CFTPThread", "CFTPThread", "s3re::game::menus", "game/net/ftp_thread_layout.h",
+          "game/net/ftp_thread_methods.h"),
+    Class("LobbyIdObject", "LobbyIdObject", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/lobby_id_object_methods.h"),
+    Class("CWaitableBag", "Win32_CWin32WaitableBag", "s3re::game::framework", "game/framework/thread_layout.h",
+          "game/framework/waitable_bag_methods.h"),
+    Class("IsvSListIter", "WCIsvSListIter", "s3re::watcom", "watcom/isv_slist.h",
+          "watcom/isv_slist_iter_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
@@ -358,7 +426,7 @@ TYPES = {"CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread"
          "PlayerProtocol": "s3re::game::lobby_protocol::PlayerProtocol",
          "BounceThread": "s3re::game::net::BounceThread",
          "NetThread": "s3re::game::net::NetThread",
-         "CSoundData": "s3re::game::sound::CSoundData",
+         "CSoundData": "s3re::game::sound::CSoundData", "GameConfig": "s3re::game::GameConfig",
          "CAnimatedButton": "s3re::game::ui::CAnimatedButton",
          "CControl": "s3re::game::ui::CControl",
          "CGroupControl": "s3re::game::ui::CGroupControl",
@@ -411,11 +479,21 @@ TYPES = {"CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread"
          "TextStyle": "s3re::game::credits::TextStyle",
          "CDirectInputException": "s3re::game::framework::CDirectInputException",
          "CFlipSurface": "s3re::game::framework::CFlipSurface",
-         "CPlayerIndex": "s3re::game::framework::CPlayerIndex",
+         "SessionPlayerIndex": "s3re::game::framework::SessionPlayerIndex",
          "CreatePlayerMessage": "s3re::game::framework::CreatePlayerMessage",
-         "DirectPlayName": "s3re::game::framework::DirectPlayName"}
+         "DirectPlayName": "s3re::game::framework::DirectPlayName",
+         "ClipRect": "s3re::game::gfx::ClipRect",
+         "SkipNonTempBase": "s3re::watcom::SkipNonTempBase",
+         "CMessagedThread": "s3re::game::framework::CMessagedThread",
+         "IsvSList": "s3re::watcom::IsvSList",
+         "IsvSListIter": "s3re::watcom::IsvSListIter",
+         "SLink": "s3re::watcom::SLink",
+         "CWaitableBag": "s3re::game::framework::CWaitableBag",
+         "CFTPThread": "s3re::game::menus::CFTPThread",
+         "AiGridCell": "s3re::game::ai::AiGridCell",
+         "Building": "s3re::game::layout::Building"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ui::Message", "Message"}
+BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -423,9 +501,13 @@ DEFINITION = re.compile(r"^([\w:]+[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)
 HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
 RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
-# player number, these destructors the address of their second base.
+# player number, these destructors the address of their second base, the thread
+# functions that of the CThread part.
 NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",
                "Win32_CWin32Waitable_Destroy", "Win32_CThread_Destroy",
+               "CFTPThread_Destroy", "CFTPThread_Main", "CFTPThread_ScalarDeletingDestructor",
+               "Win32_CMessagedThread_OnStart", "Win32_CMessagedThread_Main", "Win32_CMessagedThread_Destructor",
+               "Win32_CMessagedThread_DeletingDestructor",
                "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy"}
 # The controls' and dialogs' functions whose `self` is the place of their
 # CScreenElement, not the object (ui::ElementPlace, screen_element_layout.h).
@@ -470,10 +552,50 @@ for _control, _names in {
     "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
 }.items():
     AT_ELEMENT.update(f"{_control}_{_name}" for _name in _names.split())
-# Methods with another name than their function's (windows.h has a macro CompareString).
-RENAMED = {"CompareString": "Compare"}
+# Methods with another name than their function's (windows.h has macros CompareString, PostThreadMessage).
+RENAMED = {"CompareString": "Compare", "PostThreadMessage": "Post"}
 # The same for one function, constructors and destructors included.
 RENAMED_FUNCTIONS = {"Win32_CLock_Construct": "Lock", "Win32_CLock_Destroy": "Unlock"}
+
+
+# Functions the linker folded: one body, which the original calls for the member
+# at that offset of many classes. {class: {method: (function, address)}}
+SHARED_GETTERS = {
+    "DirkPlayer": {"IsLocal": ("CSoundData_IsEnabled", 0x005ff4d0)},
+    "CSiedlerMainWindowFields": {"IsRightButtonHeld": ("GameConfig_HasDirectDraw", 0x004120d0)},
+    "LobbyIdObject": {"GetId": ("Folded_GetMember4", 0x00618250)},
+    "CInternetHandle": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
+    "CMemoryBlock": {"GetData": ("Folded_GetMember4", 0x00618250)},
+    "CTextSurface": {"GetPitch": ("GetMemberDword8C", 0x00412350)},
+    "menus::CDrawer": {"GetBackSurface": ("GetMemberDword90", 0x00412360)},
+    "CFTPThread": {"GetError": ("GetMemberDword90", 0x00412360), "IsDone": ("Menu_FtpByte8C", 0x004653c0)},
+    "CWindowBase": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
+    "CWin32Handle": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
+    "CRegistryKey": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
+    # (of the derived classes: the HRESULT, the Windows or socket error)
+    "CException": {"GetCode": ("GetMemberDword18", 0x00613900)},
+    "GameConfig": {"GetDetachFlags": ("GetMemberDword2C", 0x0049d8f0),
+                   "GetScreenLayout": ("GetMemberDword70", 0x0049dec0),
+                   "SetPlayerName": ("SetStringMember14_412130", 0x00412130),
+                   "GetByte189": ("GetMemberByte189", 0x00414030), "GetByte60": ("DirkPlayer_Byte60", 0x0049f4c0), "GetDword84": ("GetMemberDword84", 0x00412340),
+                   "GetDisplayWidth": ("GetMemberDword8C", 0x00412350),
+                   "GetDisplayHeight": ("GetMemberDword90", 0x00412360)},
+    "GameSettings": {"GetMapFile": ("GetMemberDword84", 0x00412340),
+                     "AreSlotInfosRequested": ("Menu_FtpByte8C", 0x004653c0)},
+    "CEventFile": {"GetLastStep": ("GetMemberDword70", 0x0049dec0)},
+    "NetPendingPacket": {"GetSentTime": ("GetMemberDword2C", 0x0049d8f0)},
+}
+
+
+# Methods whose function has another class's or no class's name. {class: {function: method}}
+OTHER_NAMES = {
+    "CFTPThread": {"Menu_FtpPosition": "Position", "Menu_FtpCloseHandle": "CloseConnection",
+                   "Menu_FtpResponseText": "ResponseText"},
+    "IsvSList": {"WCIsvList_Insert": "Insert", "WCIsvListBase_Destroy": "Destroy"},
+    "SocketAddress": {"LobbyRecord_Assign_5ed590": "Assign"},
+    "CLMGeneric": {"Lobby_ReadMessageDword": "FirstDword", "Lobby_ReadMessageDword4": "DwordAt4",
+                   "Lobby_ReadMessageDword8": "DwordAt8", "Lobby_ReadMessageDword12": "DwordAt12"},
+}
 
 
 def parameter(text, index):
@@ -548,7 +670,8 @@ def methods(cls, sources):
     rows, skipped = [], []
     for function, (returns, parameters, namespace, uses_edx) in sorted(definitions.items()):
         prefix = next((p for p in cls.prefixes if function.startswith(p + "_")), None)
-        if prefix is None or len(parameters) < 2:
+        other = OTHER_NAMES.get(cls.name, {}).get(function)
+        if (prefix is None and other is None) or len(parameters) < 2:
             continue
         kinds = [parameter(p, k) for k, p in enumerate(parameters)]
         # Some replacements take `this` as a void* or an address.
@@ -563,7 +686,7 @@ def methods(cls, sources):
             continue
         if function in AT_ELEMENT and own != "std::uintptr_t":
             sys.exit(f"{function} is entered at the element: its self is a std::uintptr_t")
-        name = RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])
+        name = other or RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])
         types = [full_type(t) for t, _ in kinds[2:]]
         if name in RESERVED or len(addresses.get(function, ())) != 1 or None in types or full_type(returns) is None:
             skipped.append(function)
@@ -572,7 +695,22 @@ def methods(cls, sources):
         rows.append((RENAMED.get(name, name), function, namespace, next(iter(addresses[function])),
                      full_type(returns), list(zip(types, names)),
                      own if untyped else f"{'const ' if own.startswith('const ') else ''}{cls.namespace}::{cls.name}*"))
+    for name, (function, address) in SHARED_GETTERS.get(
+            "menus::CDrawer" if cls.namespace.endswith("::menus") and cls.name == "CDrawer" else cls.name, {}).items():
+        returns, parameters, namespace, _ = definitions[function]
+        kinds = [parameter(p, k) for k, p in enumerate(parameters)][2:]
+        rows.append((name, function, namespace, address, full_type(returns), [(full_type(t), n) for t, n in kinds],
+                     "getter " + definitions[function][1][0].strip()))
     return rows, skipped
+
+
+def own_type(own):
+    """The type of `self` in a declaration ("getter TYPE name": a shared getter's)."""
+    return full_type(parameter(own[7:], 0)[0]) if own.startswith("getter ") else own
+
+
+def is_const(own):
+    return own.startswith(("const ", "getter "))
 
 
 def generated():
@@ -590,7 +728,7 @@ def generated():
         struct = re.search(rf"^struct {cls.name}\b[^;]*?\{{", text, re.M).end()
         begin = text.index(BEGIN, struct) + len(BEGIN)
         end = text.index(END, begin)
-        members = "".join(f"    {r} {n}({named(ps)}){' const' if c.startswith('const ') else ''};\n"
+        members = "".join(f"    {r} {n}({named(ps)}){' const' if is_const(c) else ''};\n"
                           for n, _, _, _, r, ps, c in rows)
         files[path] = text[:begin] + members + text[end:]
         out = ["#pragma once", "",
@@ -603,18 +741,25 @@ def generated():
             for _, function, where, _, returns, ps, own in rows:
                 if where == namespace:
                     arguments = "".join(f", {t} {n}" for t, n in ps)
-                    out.append(f"{returns} __fastcall {function}({own} self, void* edx"
+                    out.append(f"{returns} __fastcall {function}({own_type(own)} self, void* edx"
                                f"{arguments});")
             out += ["", f"}}  // namespace {namespace}", ""]
         out += [f"namespace {cls.namespace} {{", ""]
         for name, function, namespace, address, returns, ps, own in rows:
             arguments = "".join(f", {n}" for _, n in ps)
-            if function in AT_ELEMENT:
+            if own.startswith("getter"):
+                this = "this" if own_type(own).startswith("const ") else f"const_cast<{cls.name}*>(this)"
+                kind = own_type(own)
+                if kind == "std::uintptr_t":
+                    this = "reinterpret_cast<std::uintptr_t>(this)"
+                elif kind.endswith(f"::{cls.name}*") is False and "void" not in kind:
+                    this = f"reinterpret_cast<{kind}>({this})"
+            elif function in AT_ELEMENT:
                 this = "s3re::game::ui::ElementPlace(this)"
             else:
                 this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
-            out += [f"__forceinline {returns} {cls.name}::{name}({named(ps)}){' const' if own.startswith('const ') else ''} {{",
+            out += [f"__forceinline {returns} {cls.name}::{name}({named(ps)}){' const' if is_const(own) else ''} {{",
                     f"    return S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments});", "}"]
         files[os.path.join(SOURCES, cls.methods)] = "\n".join(out + ["", f"}}  // namespace {cls.namespace}", ""])
     return files

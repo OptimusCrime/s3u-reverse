@@ -57,7 +57,7 @@ const std::int32_t* EntryChecked(watcom::PtrVector& vector, std::int32_t index) 
 }
 
 // The entry after an inlined check that grows with `resize`.
-std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom::ResizeFn resize) {
+std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom::PtrVectorResizeFn resize) {
     const std::uint32_t i = watcom::CheckedIndex(reinterpret_cast<watcom::VectorBase*>(&vector), index,
                                                  [&] { return resize(&vector, nullptr, 1); });
     return reinterpret_cast<const std::int32_t*>(vector.data)[i];

@@ -632,7 +632,7 @@ SPECS += [
          exempt_blocks=CLEANUP_WIN32_CFILE_GETSIZE),
     Spec("Win32_CFileMapping_Construct", 0x0061a3a0, "thiscall", [], new_fails=0.2),
     Spec("Win32_CFileMapping_Destroy", 0x0061a460, "thiscall", [], presets=mapping_world,
-         virtuals={0x00: 1}, exempt_blocks=(0x0061a4de,)),  # data was just set to 0: base destructor's delete
+         virtuals={0x00: 1}, exempt_blocks=(0x0061a4de,), eax_mask=0),  # data was just set to 0: base destructor's delete
     Spec("Win32_CFileMapping_DeletingDestroy", 0x0061a440, "thiscall", [anything], presets=mapping_world,
          virtuals={0x00: 1}),
     Spec("Win32_CFileMapping_Close", 0x0061a7a0, "thiscall", [], presets=mapping_world, virtuals={0x00: 1}),
@@ -1901,9 +1901,9 @@ def thread_self(rng, pool):
 
 SPECS += [
     Spec("Win32_CWin32Handle_Destroy", 0x0060beb0, "fastcall", [thread_self, anything], presets=thread_parts,
-         callees={0x0060bf20: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe")}),
+         callees={0x0060bf20: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("Win32_CWin32Waitable_Destroy", 0x0060bfe0, "fastcall", [thread_self, anything], presets=thread_parts,
-         callees={0x0060b560: (0, "thiscall", "probe"), 0x0060beb0: (0, "thiscall", "probe")}, virtuals={0: 1}),
+         callees={0x0060b560: (0, "thiscall", "probe"), 0x0060beb0: (0, "thiscall", "probe")}, virtuals={0: 1}, eax_mask=0),
     # EAX: ~CWin32Waitable's in the original, 0 in ours (callers ignore it).
     Spec("Win32_CThread_Destroy", 0x0060dff0, "fastcall", [thread_self, anything], presets=thread_parts,
          eax_mask=0, callees={0x0060bfe0: (0, "thiscall", "probe"), 0x006119b0: (1, "thiscall", "throw")}),
@@ -2586,7 +2586,7 @@ SPECS += [
     Spec("DirectX_CGameDrawer_Destroy_5b6d70", 0x005b6d70, "thiscall", [], presets=gdd_presets,
          callees={0x005b6f00: (0, "thiscall", "probe"), 0x005b8540: (1, "thiscall", "probe"),
                   0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
-                  0x005b7fe0: (0, "thiscall", "probe"), 0x005beb30: (0, "thiscall", "probe")}),
+                  0x005b7fe0: (0, "thiscall", "probe"), 0x005beb30: (0, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -2927,7 +2927,7 @@ SPECS += [
          exempt_blocks=(0x005b9cdd, 0x005b9d1f, 0x005b9d23)),
     di_spec("DirectX_CDirectInputDevice_Construct", 0x005b9d80, [], presets=di_world),
     di_spec("DirectX_CDirectInputDevice_Destroy", 0x005b9e40, [], presets=di_world,
-            callees={0x0060bfe0: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe")}),
+            callees={0x0060bfe0: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe")}, eax_mask=0),
     di_spec("DirectX_CDirectInputDevice_Create", 0x005b9ec0, [one_of(WORLD_BASE + DI_BUF)], presets=di_world,
             virtuals={**di_com((0x0C, 4, {1: 16, 2: ()})),
                       DS_PROC_SLOT: (4, {2: ()}, {"com": True, "returns": di_hresult})},
@@ -2951,7 +2951,7 @@ SPECS += [
     di_spec("DirectX_CDIMouse_Construct", 0x005ba0d0, [], presets=di_world, new_fails_size=0x14,
             callees={0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "thiscall", "throw")}),
     di_spec("DirectX_CDIMouse_Destroy", 0x005ba1c0, [], presets=di_world,
-            callees={0x005b9e40: (0, "thiscall", "probe")}),
+            callees={0x005b9e40: (0, "thiscall", "probe")}, eax_mask=0),
     di_spec("DirectX_CDIMouse_Initialize", 0x005ba230, [],
             callees={0x005b9ec0: (1, "thiscall", "probe"), 0x005ba040: (1, "thiscall", "probe"),
                      0x005ba070: (1, "thiscall", "probe")}),
@@ -3414,7 +3414,7 @@ SPECS += [
          exempt_blocks=(0x60cda4, 0x60cdfa, 0x60ce0d, 0x60ce14, 0x60ce19, 0x60ce4b, 0x60ce53, 0x60ce55, 0x60ce59,
                         0x60ce7e, 0x60ce89, 0x60ce91, 0x60ce99, 0x60cea1, 0x60cea6, 0x60ceac)),
     Spec("Win32_CTimer_Destroy", 0x0060cfa0, "fastcall", [lambda rng, pool: WORLD_BASE + 4], presets=ct_object,
-         globals=empty_text, virtuals=CT_VIRTUALS),
+         globals=empty_text, virtuals=CT_VIRTUALS, eax_mask=0),
     Spec("Win32_CTimer_Start", 0x0060d0a0, "thiscall",
          [lambda rng, pool: WORLD_BASE + CT_DUE, ct_period, lambda rng, pool: rng.choice([0, 1])],
          presets=ct_object, globals=empty_text, virtuals=CT_VIRTUALS,

@@ -46,7 +46,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
@@ -68,8 +68,6 @@ using lobby_protocol::LobbyProtocol;
 #pragma pack(pop)
 
 constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
-constexpr std::uintptr_t kPlayerIndexConstruct = 0x006065f0;   // CPlayerIndex(key)
-constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;     // ~CPlayerIndex
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;      // bare_resize
 constexpr std::uintptr_t kPlayerSend = 0x006051a0;             // CPlayerProtocol::Send(message)
 constexpr std::uint32_t kSlotFind = 3;                         // the vector's +0xc: (const T*, mode, int* index)
@@ -114,7 +112,7 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
 std::int32_t FindPlayer(LobbyProtocol* self, std::uint32_t key) {
     PlayerIndex probe;
     std::int32_t found = -1;
-    S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
+    probe.Construct(key);
     __try {
         std::uint32_t index = 0;
         if (self->players.length != 0) {
@@ -124,7 +122,7 @@ std::int32_t FindPlayer(LobbyProtocol* self, std::uint32_t key) {
             }
         }
     } __finally {
-        S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&probe, nullptr);
+        probe.Destroy();
     }
     return found;
 }

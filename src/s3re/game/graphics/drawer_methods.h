@@ -19,7 +19,7 @@ std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(s3re::game::CDrawer* self
 void __fastcall CDrawer_ClearTextRect(s3re::game::CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
 void* __fastcall CDrawer_Construct(s3re::game::CDrawer* self, void* edx, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
 std::uint32_t __fastcall CDrawer_CreateSurfaces(s3re::game::CDrawer* self, void* edx, std::uint32_t flag);
-std::uint32_t __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void* edx);
+void __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void* edx);
 std::uint32_t __fastcall CDrawer_DoFlip(s3re::game::CDrawer* self, void* edx);
 std::uint32_t __fastcall CDrawer_DrawFrame(s3re::game::CDrawer* self, void* edx, s3re::game::DrawDataView* data, std::uint32_t fullRedraw);
 std::uint32_t __fastcall CDrawer_DrawGlyphRow(s3re::game::CDrawer* self, void* edx, std::uint32_t column, std::uint32_t row, std::uint32_t bits);
@@ -89,7 +89,7 @@ __forceinline void* CDrawer::Construct(void* thread, const s3re::game::framework
 __forceinline std::uint32_t CDrawer::CreateSurfaces(std::uint32_t flag) {
     return S3RE_CALL(0x0042ca90, CDrawer_CreateSurfaces)(this, nullptr, flag);
 }
-__forceinline std::uint32_t CDrawer::Destroy() {
+__forceinline void CDrawer::Destroy() {
     return S3RE_CALL(0x0042ca00, CDrawer_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CDrawer::DoFlip() {

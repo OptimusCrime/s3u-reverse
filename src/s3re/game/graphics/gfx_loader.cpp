@@ -132,8 +132,8 @@ std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* sel
 void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
 // win32_classes.cpp
-void* __fastcall Win32_CObject_Construct(void* self, void* edx);
-void __fastcall Win32_CObject_Destroy(void* self, void* edx);
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 
 namespace {
 
@@ -405,7 +405,7 @@ S3RE_HOOK(0x005f67c0, CGraphicsData_Construct, decltype(&CGraphicsData_Construct
 // Purpose: constructor of the graphics data (one mapping object per
 // graphics file group, nothing loaded yet).
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(CGraphicsData* gfx, void* /*edx*/) {
-    Win32_CObject_Construct(gfx, nullptr);
+    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(gfx), nullptr);
     gfx->name.allocator = 0;  // the original's is an uninitialized local (known difference)
     msvc6::detail::Clear(&gfx->name);
     gfx->languageCount = 0;
@@ -444,7 +444,7 @@ void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void
         }
     }
     msvc6::String_Destroy(&gfx->name, nullptr);
-    Win32_CObject_Destroy(self, nullptr);
+    Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
 }
 
 S3RE_HOOK(0x005f6890, CGraphicsData_DeletingDestroy, GfxDeletingFn, Original_CGraphicsData_DeletingDestroy,

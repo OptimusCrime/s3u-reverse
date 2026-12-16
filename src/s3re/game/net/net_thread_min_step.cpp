@@ -28,6 +28,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -51,7 +52,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (verified)
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
 constexpr std::uintptr_t kIntVectorResize = 0x00429a00;     // resize (verified)
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;     // DwordVector_Assign (verified)
@@ -61,14 +61,13 @@ constexpr std::uint32_t kIdsCapacity = 10;
 constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
 void DestroyIds(VectorBase* ids) {
     ids->vtable = vtables::kWCVectorBase_int;
-    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(ids, nullptr);
+    watcom::IntVectorOf(ids)->Destroy();
 }
 
 }  // namespace
@@ -82,8 +81,8 @@ S3RE_HOOK(0x0046dc60, CNetThread_MinActivePlayerStep, MinStepFn, Original_CNetTh
 // Purpose: The lowest step any active network player has reached (the
 // lockstep's limit for how far the game may run).
 std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) {
-    VectorBase ids;
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
+    watcom::IntVector ids;
+    ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase fetched;  // filled by the callee
     const std::uint32_t from =
@@ -92,9 +91,7 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }
-        S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
-            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
-            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
+        ids.Assign(from);
     }
     DestroyIds(&fetched);
     std::uint32_t lowest = kNoStep;

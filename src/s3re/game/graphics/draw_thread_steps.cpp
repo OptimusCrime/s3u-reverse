@@ -60,6 +60,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -76,7 +77,6 @@ struct DrawDataView;
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -292,7 +292,6 @@ std::uint32_t __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void*
 
 namespace {
 
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kBlockTag = 0xb10c0000u;
 
 struct Script {
@@ -317,8 +316,7 @@ void MaybeThrow() {
         return;
     }
     void* object = g_script->thrownObject;
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, g_script->throwInfo);
+    msvc6::ThrowObject(&object, g_script->throwInfo);
 }
 
 std::uint32_t __fastcall FakeOnStart(void* self, void*) {

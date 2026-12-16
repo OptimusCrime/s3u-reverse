@@ -68,7 +68,7 @@ namespace s3re::msvc6 {
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
 // msvc6/string_search.cpp
-std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
+std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);
 std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);
 }  // namespace s3re::msvc6
 
@@ -87,7 +87,6 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 // logic/draw_data.cpp
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 
 namespace {
 
@@ -99,12 +98,10 @@ constexpr std::uintptr_t kStringEmpty = 0x00523540;      // std::string::string_
 constexpr std::uintptr_t kFindCDDrive = 0x004137e0;      // GameConfig::FindCDDrive (fastcall)
 constexpr std::uintptr_t kEqualText = 0x00444710;        // std::string::equal_cstr (fastcall)
 constexpr std::uintptr_t kNotEqualText = 0x00413ad0;     // std::string::not_equal_cstr (fastcall)
-constexpr std::uintptr_t kStringFromText = 0x00407a50;   // std::string::string_cstr
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kProtectCD = 0x005b2f70;        // ProtectCD_RunEmbeddedCheck (stdcall)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);   // std::string::_Tidy(true)
-
 
 constexpr std::uint32_t kAssertLine = 6254;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
@@ -227,24 +224,24 @@ const String* FindCDDrive(String* result, const String* file) {
 // first .. first + 4. True when it returned anything but OK (cancelled).
 bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message, String& text, String& copy,
                  volatile int& state, int first) {
-    const std::uint32_t chars =
+    const char* const chars =
         self->graphics->TextAddress(textId, kAnyVariant);
     const std::uint8_t frameByte = 0;
     message.Default(&frameByte);
     state = first;
-    if (chars != 0) {
+    if (chars != nullptr) {
         const auto* built = reinterpret_cast<const String*>(
-            CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &text, chars, &frameByte));
+            text.FromText(chars, &frameByte));
         state = first + 1;
         const auto* copied = reinterpret_cast<const String*>(
-            reinterpret_cast<msvc6::String*>(&copy)->FromSubstr(built, 0, kAll, &frameByte));
+            copy.FromSubstr(built, 0, kAll, &frameByte));
         state = first + 2;
         msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
     }
     state = first + 3;
-    const bool cancelled = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self, &message,
+    const bool cancelled = self->ShowMessageBox(&message,
                                     kMessageButtons) != kMessageOk;
     state = first + 4;
     message.Erase(0, msvc6::detail::Npos());
@@ -257,11 +254,11 @@ bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message
 // CD found where it stood for a set).
 bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
     // 0x497176: the three strings.
-    CallThis(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &frame.marker);
+    S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&frame.marker, nullptr);
     state = 3;
-    CallThis(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &frame.marker2);
+    S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&frame.marker2, nullptr);
     state = 4;
-    CallThis(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &frame.drive);
+    S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&frame.drive, nullptr);
     state = 5;
     bool found = false;
     bool tryAmazons = false;

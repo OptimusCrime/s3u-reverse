@@ -61,6 +61,7 @@
 // original; both are never read. The other temporaries' allocator bytes
 // (uninitialized in the original, freed before returning) are 0 in ours.
 
+#include "game/framework/thread_layout.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/directx_sound_layout.h"
 
@@ -79,7 +80,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::String* __fastcall DirectX_CDirectSoundException_Describe(
     s3re::game::framework::CDirectSoundException* self, void* /*edx*/, msvc6::String* result);             // framework/directx_sound_files.cpp
-void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);  // framework/win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
 void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
@@ -94,7 +95,6 @@ using framework::CSoundFile;
 using framework::WaveFormat;
 using msvc6::String;
 
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;     // Win32::CObject::~CObject
 constexpr std::uintptr_t kSoundFileConstruct = 0x005c2270;
 constexpr std::uintptr_t kExceptionDescribe = 0x005c1930;  // CDirectSoundException::Describe
 constexpr std::uintptr_t kDSErrorText = 0x005c1c10;
@@ -108,7 +108,6 @@ constexpr std::uint16_t kBits16 = 16;
 constexpr std::uint16_t kBits8 = 8;
 constexpr std::uint8_t kSignFlip = 0x80;  // signed to unsigned 8-bit samples
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 // `target` = string(string(text)) as the original inlines it into an empty
 // string: a temporary from the text, a copy of it, assign, free both.
@@ -252,7 +251,7 @@ void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemo
     name.allocator = allocator;
     msvc6::String_Tidy(&name, nullptr, 0);
     AssignThroughTemporaries(&name, texts::kMemoryMappedFile.c_str(), allocator);
-    S3RE_CALL_AS(kSoundFileConstruct, DirectX_CSoundFile_Construct, SoundFileConstructFn)(reinterpret_cast<s3re::game::framework::CSoundFile*>(self), nullptr, &name);
+    S3RE_CALL(kSoundFileConstruct, DirectX_CSoundFile_Construct)(reinterpret_cast<s3re::game::framework::CSoundFile*>(self), nullptr, &name);
     EraseAndFree(&name);
 
     CMemorySoundFile* const file = self;
@@ -342,7 +341,7 @@ s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundExc
     exception->base.vtable = vtables::kCDirectSoundException;
     // The description is made and thrown away (a removed log call).
     String description;
-    S3RE_CALL_AS(kExceptionDescribe, DirectX_CDirectSoundException_Describe, DSExceptionDescribeFn)(exception, nullptr,
+    S3RE_CALL(kExceptionDescribe, DirectX_CDirectSoundException_Describe)(exception, nullptr,
                                                                                                     &description);
     EraseAndFree(&description);
     return exception;
@@ -384,7 +383,7 @@ namespace {
 // message at +8 destroyed, then ~CObject.
 std::uint32_t DestroyMessageException(void* self) {
     EraseAndFree(&static_cast<CException*>(self)->message);
-    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
+    static_cast<framework::CObject*>(self)->Destroy();
     return 0;  // callers ignore EAX
 }
 

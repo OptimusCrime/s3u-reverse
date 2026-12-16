@@ -114,6 +114,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -416,7 +417,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
             (*reinterpret_cast<DestructorFn*>(elements[i].vtable))(&elements[i], nullptr, 0);
         }
         using DeleteFn = void(__cdecl*)(void*);
-        S3RE_CALL_AS(callee::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(elements);
+        msvc6::GameOperatorDelete(elements);
     }
     return result;
 }
@@ -544,7 +545,8 @@ std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(CLobbyManager* self, vo
         return 1;  // AL only
     }
     self->texts.lookup_key = self->entries.data[CheckIndex(self->entries, index, callee::kPtrVectorResize)];
-    const std::uint32_t eax = watcom::FindNode(&self->texts, &self->texts.lookup_key);
+    const std::uint32_t eax = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key)));
     return (eax & 0xffffff00u) | (eax != 0 ? 1u : 0u);
 }
 
@@ -584,9 +586,9 @@ std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* se
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
 // still open and posts the cancel command to the dialog.
 std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uint32_t) {
-    if (static_cast<std::uint8_t>(CallThis(callee::kFtpIsClosed, reinterpret_cast<std::uintptr_t>(self->thread))) ==
+    if (static_cast<std::uint8_t>(S3RE_CALL(callee::kFtpIsClosed, Menu_FtpByte8C)(reinterpret_cast<std::uintptr_t>(self->thread), nullptr)) ==
         0) {
-        CallThis(callee::kFtpClose, reinterpret_cast<std::uintptr_t>(self->thread));
+        self->thread->CloseConnection();
     }
     return self->Element()->PostCommand(kCommandCancel, 0u);
 }
@@ -630,7 +632,7 @@ std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, vo
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = CallThis(callee::kDownloadResult, reinterpret_cast<std::uintptr_t>(self->download));
+    eax = reinterpret_cast<menus::CFTPThread*>(self->download)->GetError();
     if (eax != 0) {
         return eax;
     }
@@ -693,10 +695,10 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, voi
         auto findSelected = [&] {
             const std::uint32_t index = self->entries.Index(self->selected_index);
             self->texts.lookup_key = self->entries.data[index];
-            return watcom::FindNode(&self->texts, &self->texts.lookup_key);
+            return watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key);
         };
-        if (findSelected() != 0) {
-            const std::uint32_t found = findSelected();
+        if (findSelected() != nullptr) {
+            const auto found = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(findSelected()));
             std::uint32_t source = 0;
             if (found != 0) {
                 source = found - kTextBeforeFound;
@@ -1629,7 +1631,7 @@ std::uint32_t __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*,
     // 0x45748c..0x45750f: is the selected entry in the skip list?
     const std::int32_t selected = ClampedIndex(entries, self->selected_index, kEntriesBareResize);
     self->texts.lookup_key = entries.data[selected];
-    if (watcom::FindNode(&self->texts, &self->texts.lookup_key) == 0) {
+    if (watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key) == nullptr) {
         self->selected_key = key;
         return key;
     }
@@ -1780,7 +1782,8 @@ constexpr std::uint32_t kLocalGrow = 5;
 std::uint32_t FindSelectedStrings(CLobbyManager* self) {
     const std::uint32_t index = self->entries.Index(self->selected_index);
     self->text_lists.lookup_key = self->entries.data[index];
-    return watcom::FindNode(&self->text_lists, &self->text_lists.lookup_key);
+    return static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->text_lists)->BaseFind(&self->text_lists.lookup_key)));
 }
 
 }  // namespace

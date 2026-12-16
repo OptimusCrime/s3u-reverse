@@ -41,6 +41,8 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/value_vectors.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,8 +76,6 @@ using namespace ui::dialog;
 using watcom::PtrVector;
 
 constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;  // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kInsertAt = 0x00428d10;        // watcom::PtrVector::insertAt
-
 
 constexpr std::uint32_t kSetupFree = 0;
 constexpr std::uint32_t kSetupTeams = 1;
@@ -96,7 +96,7 @@ void Reset(PtrVector* v) {
 
 void Insert(PtrVector* v, std::uint32_t index, std::uint32_t value) {
     std::uint32_t local = value;
-    CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), v, index, &local);
+    watcom::IntVectorOf(v)->InsertAt(index, &local);
 }
 
 void Append(PtrVector* v, std::uint32_t value) { Insert(v, v->length, value); }
@@ -121,7 +121,7 @@ void Rebuild(CGameSetupDialog* self, std::uint32_t kind, std::uint32_t count) {
 // 0x48a6b9: B emptied inline (no resize call).
 void EmptyInline(PtrVector* v) {
     const std::int32_t filled = v->filled >= 0 ? 0 : v->filled;
-    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), v->data);
+    msvc6::GameOperatorDelete(v->data);
     v->filled = filled;
     v->data = nullptr;
     v->capacity = 0;

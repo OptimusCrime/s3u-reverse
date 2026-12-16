@@ -25,6 +25,7 @@
 // exception of another type passes on, and the objects' destructors run on
 // the way (C++ unwinding of DirectXProbes), as in the original.
 
+#include "game/framework/directx_input_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/vtables.h"
@@ -36,6 +37,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -45,7 +47,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -53,10 +54,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
                                                            const void* guid);            // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self,
-                                                              void* /*edx*/);            // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
 
 namespace {
 
@@ -113,7 +110,7 @@ void TryInput(GameConfig* self, void* input) {
     __try {
         CallThis(S3RE_CALL(kInputCreate, DirectX_CDirectInputDevice_Create), input,
                  static_cast<std::uint32_t>(g_guidSysMouse.address()));
-        CallThis(S3RE_CALL(kInputRelease, DirectX_CDirectInputDevice_Release), input);
+        static_cast<framework::CDirectInputDevice*>(input)->Release();
         self->has_direct_input = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kInputCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
@@ -165,10 +162,10 @@ public:
         reinterpret_cast<framework::CDirectDraw*>(draw)->Construct(0);
         reinterpret_cast<framework::CDirectPlay*>(play)->Construct();
         reinterpret_cast<framework::CDirectSound*>(sound)->Construct();
-        CallThis(S3RE_CALL(kInputConstruct, DirectX_CDirectInputDevice_Construct), input);
+        reinterpret_cast<framework::CDirectInputDevice*>(input)->Construct();
     }
     ~DirectXProbes() {
-        CallThis(S3RE_CALL(kInputDestroy, DirectX_CDirectInputDevice_Destroy), input);
+        reinterpret_cast<framework::CDirectInputDevice*>(input)->Destroy();
         reinterpret_cast<framework::CDirectSound*>(sound)->Destroy();
         reinterpret_cast<framework::CDirectPlay*>(play)->Destroy();
         reinterpret_cast<framework::CDirectDraw*>(draw)->Destroy();
@@ -230,8 +227,6 @@ void* __fastcall DummyDelete(void* self, void*, std::uint32_t) {
 
 void ThrowGameException(std::uintptr_t info) {
     // A pointer to a dummy object with a vtable whose slot 0 deletes nothing.
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
@@ -240,8 +235,7 @@ void ThrowGameException(std::uintptr_t info) {
         object[0] = reinterpret_cast<std::uintptr_t>(vtable);
         thrown = object;
     }
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown,
-                                                                            reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
 }
 
 std::uint32_t ObjectIndex(std::uintptr_t self) {

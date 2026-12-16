@@ -12,6 +12,7 @@
 // functions are computed in 32-bit unsigned arithmetic as the original
 // does.
 
+#include "game/graphics/gfx_records.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
@@ -45,9 +46,7 @@ constexpr std::uint32_t kHalfDimmed = 128;  // 0x80: nothing of this kind
 constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's fraction: all of it (16.16)
 constexpr std::uint32_t kNoImage = 0xffffffff;   // an empty slot of an image table
 
-struct Rect {
-    std::int32_t left, top, right, bottom;
-};
+using Rect = gfx::ClipRect;
 static_assert(sizeof(Rect) == 16);
 
 // A pointer as the dword the original passes.

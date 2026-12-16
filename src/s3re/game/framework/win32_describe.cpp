@@ -52,6 +52,7 @@
 //   the message (+8) split, erased and freed (both inlined), then ~CObject
 //   (0x610330). Callers ignore EAX.
 
+#include "game/framework/thread_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
@@ -71,7 +72,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // framework/win32_exceptions.cpp
-void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);           // framework/win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
 
 namespace {
 
@@ -93,7 +94,6 @@ constexpr std::uintptr_t kRunTimeErrorConstruct = 0x00614c60;  // Win32::CRunTim
 constexpr std::uintptr_t kFileNotFoundDescribe = 0x006121f0;
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // the length -1 the original pushes (not the npos member)
 
-using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using RunTimeErrorCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
@@ -269,7 +269,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
     }
     AsException(self)->vtable = vtables::kCFileNotFound;
     String description;  // the leftover of a removed log call
-    S3RE_CALL_AS(kFileNotFoundDescribe, Win32_CFileNotFound_Describe, DescribeFn)(self, nullptr, &description);
+    S3RE_CALL(kFileNotFoundDescribe, Win32_CFileNotFound_Describe)(self, nullptr, &description);
     msvc6::String_Split(&description, nullptr);
     framework::EraseAndFree(&description);
     return self;
@@ -280,7 +280,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
 std::uint32_t __fastcall Win32_CFileNotFound_Destroy(void* self, void* /*edx*/) {
     framework::EraseAndFree(&AsFileNotFound(self)->name);
     framework::EraseAndFree(&AsException(self)->message);
-    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
+    static_cast<framework::CObject*>(self)->Destroy();
     return 0;  // callers ignore EAX
 }
 

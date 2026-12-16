@@ -54,6 +54,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -107,7 +110,6 @@ constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos
 constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
 constexpr std::uintptr_t kTidyUnwind = 0x00401d20;          // string::_Tidy(true) (unwinding)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kPathIndex = 0x00414050;           // GameConfig::PathIndexForFileKind
@@ -122,7 +124,6 @@ constexpr std::uintptr_t kHasAmazons = 0x00413bd0;          // GameConfig::HasAm
 constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
 constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-constexpr std::uintptr_t kListCtor = 0x004376b0;            // WCValVector<int>(length, grow)
 constexpr std::uintptr_t kListDtor = 0x00437570;            // ~WCValOrderedVector<int> (unwinding)
 constexpr std::uintptr_t kListBDtor = 0x004145f0;           // ~WCBareVectorBase<int> (listB)
 constexpr std::uintptr_t kListADtor = 0x00499630;           // ~WCBareVectorBase<int> (listA)
@@ -151,17 +152,14 @@ struct CampaignDialogStart {
 static_assert(offsetof(CampaignDialogStart, drawThread) == 0xc0);
 static_assert(offsetof(CampaignDialogStart, mission) == 0xc8);
 
-using BoolFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
 using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DeleteFn = void(__cdecl*)(void* block);
 
-void Destroy(String* s) { reinterpret_cast<msvc6::String*>(s)->Destroy(); }
+void Destroy(String* s) { s->Destroy(); }
 void TidyUnwind(String* s) { S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1); }
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
 void ConstructList(std::uint8_t* list) {
-    S3RE_CALL(kListCtor, WCIntVector_Construct)(list, nullptr, kListLength, kListGrow);
+    watcom::IntVectorOf(list)->Construct(kListLength, kListGrow);
     const std::uint32_t vtable = vtables::kWCValOrderedVector_int;
     std::memcpy(list, &vtable, 4);
 }
@@ -195,7 +193,7 @@ bool CdPresent(const CampaignDialogStart* dialog) {
     String cd;
     bool present = false;
     const std::uint32_t which = MissionCd(dialog->mission);
-    const String* got = reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+    const String* got = reinterpret_cast<menus::CDrawThread*>(dialog->drawThread)
                             ->PromptForCD(&cd, which, kCdPromptFlag);
     __try {  // state 2 from here
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
@@ -215,11 +213,11 @@ void* NewMapFile() {
     }
     void* map = nullptr;
     __try {
-        map = reinterpret_cast<fileformats::CMapFile*>(reinterpret_cast<game::fileformats::CMapFile*>(block))
+        map = reinterpret_cast<game::fileformats::CMapFile*>(block)
                   ->Construct(0);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
+            msvc6::GameOperatorDelete(block);
         }
     }
     return map;
@@ -329,7 +327,7 @@ void StartMission(CCampaignDialog* self, std::uint8_t* listA, std::uint8_t* list
         ->ReadPartySetup(0, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB),
                          &flag);
     StartGame(settings, map, dialog->mission, listA, listB, flag);
-    S3RE_CALL_AS(kSettingsNoOp, NoOp, ThisFn)(settings, nullptr);
+    watcom::ErrorHook(settings);
     PostToElement(dialog, kCommandStartMission);
 }
 

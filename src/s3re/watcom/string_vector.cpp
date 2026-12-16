@@ -94,7 +94,7 @@ String* Entries(PtrVector* self) {
 
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
 
-S3RE_HOOK(0x0040a580, StringVector_Resize, ResizeFn, Original_StringVector_Resize, StringVector_Resize);
+S3RE_HOOK(0x0040a580, StringVector_Resize, PtrVectorResizeFn, Original_StringVector_Resize, StringVector_Resize);
 
 // Purpose: Changes the number of strings a string vector has room for,
 // keeping the ones that fit (used by the console/menu code for lists of
@@ -422,7 +422,7 @@ bool SameVectors(test::Context& ctx, PtrVector& a, PtrVector& b) {
     return same;
 }
 
-void CompareResize(test::Context& ctx, ResizeFn candidate, int cases) {
+void CompareResize(test::Context& ctx, PtrVectorResizeFn candidate, int cases) {
     char text[48];
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t count = ctx.rng().Below(7);

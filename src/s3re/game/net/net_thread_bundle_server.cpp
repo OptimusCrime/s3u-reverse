@@ -21,6 +21,7 @@
 //   +0x1d4[+0x9c], count * 4, byte +0x30c). (Inlined bounds checks with
 //   unreachable fallbacks, as in CheckPlayersOverdue.) EAX: unused.
 
+#include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
@@ -40,12 +41,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void*,
-                                                         std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_CountResend(s3re::game::net::NetPendingPacket* self, void*,
-                                                      std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_Resends(s3re::game::net::NetPendingPacket* self, void*,
-                                                  std::uint32_t player);  // game/net/net_help_types.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
 }  // namespace s3re::game
 
@@ -54,9 +49,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kDebugLog = 0x00428720;        // DebugLog (cdecl)
-constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;  // NetPendingPacket::IsAcknowledged(id)
-constexpr std::uintptr_t kCountResend = 0x0049d8d0;     // NetPendingPacket::CountResend(id)
-constexpr std::uintptr_t kResends = 0x0049d8e0;         // NetPendingPacket::Resends(id)
 constexpr std::uint32_t kPacketDwords = 0x9c40 / 4;
 constexpr std::uint32_t kFirstPacketsAlways = 3;        // the first three pending packets always go
 constexpr std::uint32_t kBundleDwords = 125;            // then only while the bundle is below this
@@ -68,7 +60,6 @@ constexpr int kSendTimes = 2;
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
-using LogFn = void(__cdecl*)(std::uint32_t, ...);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -129,21 +120,21 @@ std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, vo
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))), nullptr, id) &
+            if ((reinterpret_cast<net::NetPendingPacket*>(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))))->IsAcknowledged(id) &
                  0xff) != 0) {
                 continue;
             }
-            S3RE_CALL(kCountResend, NetPendingPacket_CountResend)(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))), nullptr, id);
+            reinterpret_cast<net::NetPendingPacket*>(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))))->CountResend(id);
             const std::uint32_t first = Pending(self, index);
             Pending(self, index);  // (the second access's IndexCheck)
-            const std::uint32_t resends = S3RE_CALL(kResends, NetPendingPacket_Resends)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(first), nullptr, id);
+            const std::uint32_t resends = reinterpret_cast<s3re::game::net::NetPendingPacket*>(first)->Resends(id);
             Bytes(Record(PendingDirect(self, index)))[3] = static_cast<std::uint8_t>(resends);
             const std::uint8_t* const record = Bytes(Record(PendingDirect(self, index)));
             std::memcpy(bytes + 4 * count, record, record[2]);
             count += Bytes(Record(PendingDirect(self, index)))[2] >> 2;
         }
         if (self->debug_log != 0 && index < self->pending.length) {
-            S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetUnsentAnnounces.address(),
+            GameDebugLog(texts::kNetUnsentAnnounces,
                                                             self->pending.length - index);
         }
     }
@@ -156,7 +147,7 @@ std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, vo
         self->local_player->Send(player, 0, packet, size);
     }
     if (self->debug_log != 0) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetBundleServerLog.address(),
+        GameDebugLog(texts::kNetBundleServerLog,
                                                         self->player_steps[self->local_index], size,
                                                         static_cast<std::uint32_t>(self->ttp_refused));
     }

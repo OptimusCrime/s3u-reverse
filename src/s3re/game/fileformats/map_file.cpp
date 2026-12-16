@@ -42,6 +42,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -53,9 +54,6 @@ std::uint32_t __fastcall SkipInsertPair_4a6aa0(std::uint32_t self, void*, const 
                                                const std::uint32_t* value);  // watcom/skiplist_base.cpp
 std::uint32_t __fastcall SkipInsertPair_4a6ba0(std::uint32_t self, void*, const std::uint32_t* key,
                                                const std::uint32_t* value);                 // watcom/skiplist_base.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*, std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -108,40 +106,27 @@ using DictFindFn = std::uint8_t*(__fastcall*)(SkipListDict* self, void* edx, con
 using DictRemoveFn = std::uint32_t(__fastcall*)(SkipListDict* self, void* edx, const std::uint32_t* key);
 using DictInsertPairFn = std::uint32_t(__fastcall*)(SkipListDict* self, void* edx, const std::uint32_t* key,
                                                     const std::uint32_t* value);
-constexpr std::uintptr_t kDictFind = 0x0060bab0;
-constexpr std::uintptr_t kDictInsert = 0x0060bbe0;  // insert(&key/value pair) -> node or 0
-constexpr std::uintptr_t kDictRemove = 0x0060be20;
 constexpr std::uintptr_t kReferenceDictInsert = 0x004a6aa0;  // WCValSkipListDict<uint,int>::insert(&key, &value)
 constexpr std::uintptr_t kChunkDictInsert = 0x004a6ba0;      // WCValSkipListDict<uint,void*>::insert(&key, &value)
 
-// The node's value sits right before its forward pointers.
-constexpr std::uint32_t kNodeValueOffset = 4;
-
 // Puts the key into the dictionary's key slot and finds its node.
-std::uint8_t* FindNode(SkipListDict& dict, std::uint32_t key) {
+std::uint32_t* FindNode(SkipListDict& dict, std::uint32_t key) {
     dict.key_slot = key;
-    return S3RE_CALL_AS(kDictFind, watcom::WCSkipNonTempBase_BaseFind, DictFindFn)(&dict, nullptr, &dict.key_slot);
+    return watcom::SkipListOf(&dict)->BaseFind(&dict.key_slot);
 }
 
 // The original's inlined `dict[key]`: find, else insert the key slot's
 // pair; returns the address of the node's value. Insert fails only when
 // operator new does (the original then uses a null pointer).
 std::uint32_t* ValueOf(SkipListDict& dict, std::uint32_t key) {
-    std::uint8_t* node = FindNode(dict, key);
-    if (node == nullptr) {
-        node =
-            S3RE_CALL_AS(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert, DictFindFn)(&dict, nullptr, &dict.key_slot);
-        if (node == nullptr) {
-            return nullptr;
-        }
-    }
-    return reinterpret_cast<std::uint32_t*>(node - kNodeValueOffset);
+    dict.key_slot = key;
+    std::uint32_t* const node = watcom::SkipListOf(&dict)->FindOrInsert(&dict.key_slot);
+    return node != nullptr ? node - 1 : nullptr;  // the value lies right before the node's links
 }
 
 std::uint32_t RemoveKey(SkipListDict& dict, std::uint32_t key) {
     dict.key_slot = key;
-    return S3RE_CALL_AS(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove, DictRemoveFn)(&dict, nullptr,
-                                                                                         &dict.key_slot);
+    return watcom::SkipListOf(&dict)->BaseRemove(&dict.key_slot);
 }
 
 std::uint32_t BufferValue(const void* buffer) {

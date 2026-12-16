@@ -49,7 +49,7 @@ std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* s
                                           std::uint32_t method);
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t* high);
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
-std::uint32_t __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
+void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
@@ -81,7 +81,7 @@ extern FileWriteFn Original_Win32_CFile_Write;
 extern FileSeekFn Original_Win32_CFile_Seek;
 extern FileGetSizeFn Original_Win32_CFile_GetSize;
 extern MappingConstructFn Original_Win32_CFileMapping_Construct;
-extern MappingDestroyFn Original_Win32_CFileMapping_Destroy;
+extern decltype(&Win32_CFileMapping_Destroy) Original_Win32_CFileMapping_Destroy;
 extern MappingDeletingFn Original_Win32_CFileMapping_DeletingDestroy;
 extern decltype(&Win32_CFileMapping_Close) Original_Win32_CFileMapping_Close;
 extern decltype(&Win32_CFileMapping_Create) Original_Win32_CFileMapping_Create;
@@ -122,7 +122,7 @@ Functions Originals() {
             Original_Win32_CFile_Seek,
             Original_Win32_CFile_GetSize,
             Original_Win32_CFileMapping_Construct,
-            Original_Win32_CFileMapping_Destroy,
+            test::AnyFunction(Original_Win32_CFileMapping_Destroy),
             Original_Win32_CFileMapping_DeletingDestroy,
             Original_Win32_CFileMapping_Close,
             Original_Win32_CFileMapping_Create,
@@ -138,7 +138,7 @@ Functions Ours() {
             &Win32_CFile_Seek,
             &Win32_CFile_GetSize,
             &Win32_CFileMapping_Construct,
-            &Win32_CFileMapping_Destroy,
+            test::AnyFunction(&Win32_CFileMapping_Destroy),
             &Win32_CFileMapping_DeletingDestroy,
             &Win32_CFileMapping_Close,
             &Win32_CFileMapping_Create,

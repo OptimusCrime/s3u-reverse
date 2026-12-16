@@ -86,8 +86,6 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGener
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  std::uint32_t text);  // game/net/net_help_types.cpp
-::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    framework::CLMGeneric* self, void*);                                         // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
@@ -110,7 +108,6 @@ constexpr std::uintptr_t kDirectPlayVersion = 0x005c0f70;    // DirectX::CPlayer
 constexpr std::uintptr_t kPlayerdataConstruct = 0x0049ca80;  // Dirk::priv::CLMPlayerdata(8 values)
 constexpr std::uintptr_t kGenericGetSize = 0x006021b0;       // Lobby::CLMGeneric::GetSize
 constexpr std::uintptr_t kGenericGetData = 0x00602580;       // Lobby::CLMGeneric::GetData
-constexpr std::uintptr_t kGetMember4 = 0x00618250;           // Folded_GetMember4
 constexpr std::uintptr_t kSetPlayerData = 0x005c0f50;        // DirectX::CPlayer::SetPlayerData
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;       // Lobby::CLMGeneric::~CLMGeneric
 
@@ -251,7 +248,7 @@ std::uint32_t __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::ui
         const std::uint32_t length = static_cast<std::uint32_t>(
             S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
         (reinterpret_cast<msvc6::WString*>(&line))->AssignChars(reinterpret_cast<const std::uint16_t*>(text), length);
-        if ((reinterpret_cast<sound::CSoundData*>(setup))->IsEnabled() & 0xff) {
+        if (setup->IsLocal() != 0) {
             S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(reinterpret_cast<watcom::VectorBase*>(keys),
                                                                        nullptr, 0);
             keys->length = 0;
@@ -268,7 +265,7 @@ std::uint32_t __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::ui
             AssignWhole(&line, &shorter);
             Release(&shorter);
         }
-        if ((reinterpret_cast<sound::CSoundData*>(setup))->IsEnabled() & 0xff) {
+        if (setup->IsLocal() != 0) {
             S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
                                                                    nullptr, keys->length, keyAddress);
         }
@@ -277,7 +274,7 @@ std::uint32_t __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::ui
         S3RE_CALL(kPlusChar, WString_PlusChar)(&longer, &line, ch);
         AssignWhole(&line, &longer);
         Release(&longer);
-        if ((reinterpret_cast<sound::CSoundData*>(setup))->IsEnabled() & 0xff) {
+        if (setup->IsLocal() != 0) {
             S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
                                                                    nullptr, keys->length, keyAddress);
         }
@@ -321,7 +318,7 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     if (setup->net_player == nullptr) {
         return entryChain;
     }
-    if (setup->attach_flag == 0) {
+    if (setup->is_local == 0) {
         return entryChain & 0xffffff00u;
     }
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
@@ -331,9 +328,8 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
         reinterpret_cast<framework::CLMGeneric*>(message), nullptr, flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, Word(&setup->textBC));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
-    const std::uint32_t block = Word(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
-    const std::uint32_t data = S3RE_CALL(kGetMember4, Folded_GetMember4)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
+    const std::uint32_t block = Word(reinterpret_cast<framework::CLMGeneric*>(message)->GetData());
+    const std::uint32_t data = reinterpret_cast<framework::CMemoryBlock*>(block)->GetData();
     setup->net_player->SetPlayerData(reinterpret_cast<const void*>(data), size, 0);
     return reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }

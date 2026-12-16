@@ -27,6 +27,8 @@
 //   EH map 0x675e18: the new block deleted when the constructor throws.
 
 #include "watcom/ptr_vector.h"
+#include "game/net/event_file_layout.h"
+#include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -38,6 +40,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -48,7 +51,6 @@
 
 // Our replacement called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -97,7 +99,7 @@ std::uint32_t NewPendingPacket(net::NetThread* thread, std::uint32_t packet) {
     }
     std::uint32_t element = 0;
     __try {
-        element = Call(kPendingPacket, Address(block), packet, thread->now, Address(thread->player_active));
+        element = static_cast<net::NetPendingPacket*>(block)->Construct(packet, thread->now, Address(thread->player_active));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -177,7 +179,7 @@ void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
         }
     }
     for (;;) {
-        const std::uint32_t packet = Call(kReadEvent, self->event_file);
+        const std::uint32_t packet = reinterpret_cast<net::CEventFile*>(self->event_file)->ReadEvent();
         if (packet == 0) {
             return;
         }
@@ -239,9 +241,7 @@ void MaybeThrow() {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
-        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
 }
 
 std::uint32_t __fastcall FakeFind(std::uint32_t self, void*, std::uint32_t element, std::uint32_t mode,

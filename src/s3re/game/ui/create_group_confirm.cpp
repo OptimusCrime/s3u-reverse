@@ -144,8 +144,8 @@ std::uint32_t __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, 
         return (reinterpret_cast<ui::CScreenElement*>(Element(dialog)))->PostCommand(kConfirmCommand, 0);
     }
     const char* text =
-        reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
-                                          ->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants)));
+        (reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
+                                          ->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     Empty(&message);
     if (text != nullptr) {
@@ -219,8 +219,8 @@ void CopyTextInto(String* message, const char* text) {
 }
 
 const char* PlayerText(CreatePlayerDialog* dialog, std::uint32_t id) {
-    return reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
-                                             ->TextAddress(id, static_cast<std::uint32_t>(kAllVariants)));
+    return (reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
+                                             ->TextAddress(id, static_cast<std::uint32_t>(kAllVariants));
 }
 
 // The empty-name and empty-password messages: the local emptied by

@@ -26,6 +26,7 @@
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -61,13 +62,9 @@ using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* e
 using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, const std::uint32_t* value,
                                           std::int32_t occurrence, std::int32_t* index);
 using NotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (verified)
 constexpr std::uintptr_t kBareIntConstruct = 0x00437730;    // WCBareVectorBase<int>(capacity) (verified)
 constexpr std::uintptr_t kIndexCheck = 0x00437950;          // WCValOrderedVector<CPlayer>::IndexCheck (verified)
 constexpr std::uintptr_t kResizeClamp = 0x00438070;         // WCValOrderedVector<CPlayer>::resize_clamp_length
-constexpr std::uintptr_t kSetupType = 0x0049f350;           // DirkPlayer's type getter (verified)
-constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;          // DirkPlayer's +0x10 getter (verified)
-constexpr std::uintptr_t kInsertAt = 0x00428d10;            // watcom::PtrVector::insertAt (verified)
 constexpr std::uintptr_t kBaseCopy = 0x004732f0;            // WCBareVectorBase<void>::base_copy (verified)
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -108,26 +105,24 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
 watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*,
                                                                    watcom::VectorBase* result) {
     GameLock lock(&self->lock);
-    watcom::VectorBase local;
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&local, nullptr, kLocalCapacity, kLocalGrow);
+    watcom::IntVector local;
+    local.Construct(kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValSortedVector_int;
     PlayerSetupVector* setups = &self->player_setups;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
             reinterpret_cast<watcom::VectorBase*>(setups), nullptr, static_cast<std::int32_t>(i));
-        if (S3RE_CALL_AS(kSetupType, GetMemberDword5C, SetupGetterFn)(SetupAt(setups, checked), nullptr) !=
+        if (reinterpret_cast<DirkPlayer*>(SetupAt(setups, checked))->Type() !=
             kTypeLocal) {
             continue;
         }
-        const std::uint32_t id = S3RE_CALL_AS(kSetupNetId, GetMemberDword10, SetupGetterFn)(
-            InlinedAt(setups, static_cast<std::int32_t>(i)), nullptr);
+        const std::uint32_t id = reinterpret_cast<DirkPlayer*>(InlinedAt(setups, static_cast<std::int32_t>(i)))->PlayerId();
         std::int32_t position = 0;
         if (local.length != 0) {
             const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(local.vtable));
             reinterpret_cast<FindFn>(vtable[kFindSlot])(&local, nullptr, &id, kInsertPosition, &position);
         }
-        S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(&local, nullptr, position,
-                                                         reinterpret_cast<std::uint32_t>(&id));
+        local.InsertAt(position, &id);
     }
     S3RE_CALL(kBareIntConstruct, WCIntVector_ConstructBare)(result, nullptr, 0);
     result->length = 0;

@@ -10,7 +10,7 @@
 #include "game/class_types.h"
 #include "game/framework/running_session.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -70,7 +70,7 @@ struct MenuSharedData {
     std::uint8_t lobby_group[0x11c];   // +0x168 LobbyClient::CGroup
     watcom::VectorBase patch_servers;     // +0x284 WCValOrderedVector<String> the FTP servers of the patch
     watcom::VectorBase patch_files;     // +0x2a0 WCValOrderedVector<String>
-    watcom::VectorBase patch_versions;       // +0x2bc WCValOrderedVector<unsigned int> one per file
+    watcom::IntVector patch_versions;       // +0x2bc WCValOrderedVector<unsigned int> one per file
     std::uint32_t patch_offered;              // +0x2d8 CLobbyClient::GetPatchInfos' last result
 
     // <generated methods: python tools/class_methods.py gen>

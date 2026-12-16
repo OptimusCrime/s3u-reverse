@@ -36,6 +36,7 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "game/net/protocol_layout.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -49,10 +50,6 @@ std::uint32_t __fastcall LobbyMessageVector_CopyPart(
     const ::s3re::watcom::VectorBase* from);  // watcom/protocol_vectors.cpp
 std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                        std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
-                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
@@ -170,16 +167,8 @@ S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, This1Fn, Original_Lobby_Dic
 std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* /*edx*/, std::uint32_t key) {
     ProtocolDict* const dict = static_cast<ProtocolDict*>(self);
     dict->lookupKey = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
-    std::uint32_t node =
-        S3RE_CALL(kBaseFind, watcom::WCSkipNonTempBase_BaseFind)(self, nullptr, Address(&dict->lookupKey));
-    if (node == 0) {
-        node =
-            S3RE_CALL(kBaseInsert, watcom::WCSkipNonTempBase_BaseInsert)(self, nullptr, Address(&dict->lookupKey));
-        if (node == 0) {
-            return 0;
-        }
-    }
-    return node - kValueOffset;
+    const std::uint32_t* const node = watcom::SkipListOf(self)->FindOrInsert(&dict->lookupKey);
+    return node != nullptr ? Address(node) - kValueOffset : 0;
 }
 
 S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, This1Fn, Original_Lobby_DwordVector_RemoveAt_60b1e0,
@@ -206,7 +195,8 @@ std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, voi
     RemovalVector* const vector = Vector(self);
     for (auto i = static_cast<std::int32_t>(index); i < vector->count - 1; ++i) {
         std::uint8_t* const element = vector->data + static_cast<std::uint32_t>(i) * kPlayerIndexBytes;
-        S3RE_CALL(kPlayerIndexAssign, Lobby_CPlayerIndex_Assign)(reinterpret_cast<s3re::game::lobby_protocol::PlayerIndex*>(element), nullptr, reinterpret_cast<const s3re::game::lobby_protocol::PlayerIndex*>(element + kPlayerIndexBytes));
+        reinterpret_cast<s3re::game::lobby_protocol::PlayerIndex*>(element)->Assign(
+            reinterpret_cast<const s3re::game::lobby_protocol::PlayerIndex*>(element + kPlayerIndexBytes));
     }
     void* last = vector->data + static_cast<std::uint32_t>(vector->count - 1) * kPlayerIndexBytes;
     const std::uint32_t destroy = **static_cast<std::uint32_t**>(last);

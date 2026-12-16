@@ -5,7 +5,7 @@
 
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,7 +38,7 @@ struct CFTPThread {
     msvc6::String host;              // +0x30
     msvc6::String path;              // +0x40
     watcom::VectorBase files;        // +0x50 WCValOrderedVector<String>
-    watcom::VectorBase versions;     // +0x6c the files' versions (registered with patches)
+    watcom::IntVector versions;     // +0x6c the files' versions (registered with patches)
     std::uint32_t progress;          // +0x88
     std::uint8_t done;               // +0x8c
     std::uint8_t unk08d[3];
@@ -50,6 +50,16 @@ struct CFTPThread {
         reinterpret_cast<ThreadVirtuals*>(ThreadPart())->Stop(timeout, kill);
     }
     void Delete() { reinterpret_cast<ThreadHandleVirtuals*>(ThreadPart() + 4)->DeletingDestructor(1); }
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::menus::CFTPThread* ConstructFile(const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
+    s3re::game::menus::CFTPThread* ConstructFiles(const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
+    std::uint32_t CloseConnection();
+    std::uint32_t Position();
+    s3re::msvc6::String* ResponseText(s3re::msvc6::String* result);
+    std::uint32_t GetError() const;
+    std::uint8_t IsDone() const;
+    // </generated methods>
 
 private:
     std::uintptr_t ThreadPart() {
@@ -92,3 +102,4 @@ menus::CFTPThread* __fastcall CFTPThread_ConstructFile(menus::CFTPThread* self, 
                                                        std::uint32_t mostDerived);
 
 }  // namespace s3re::game
+#include "game/net/ftp_thread_methods.h"

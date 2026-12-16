@@ -67,8 +67,6 @@ constexpr std::uint32_t kLineApplicationStart = 274;    // Win32\Classes.cpp
 constexpr std::uint32_t kLineWindowedAppStart = 432;
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
-using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using AssertFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
 
 std::uint32_t& Dword(void* self, std::ptrdiff_t offset) {  // raw-ok: vtable slots of the derived objects
     return *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(self) + offset);
@@ -88,7 +86,7 @@ std::uint32_t Timeout(std::uintptr_t table, std::uint32_t kind) {
 }
 
 void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
-    S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, AssertFn)(expression, file,
+    S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(expression, file,
                                                                                 static_cast<std::int32_t>(line));
 }
 
@@ -160,7 +158,7 @@ void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/) {
 
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(framework::CWaitable* waitable, void* /*edx*/) {
-    S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Ctor2Fn)(waitable, nullptr, 0, 0);
+    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
     waitable->vtable = vtables::kCSemaphore;
     waitable->handle.vtable = vtables::kCSemaphore_sub4;
     return waitable;
@@ -168,7 +166,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(framewor
 
 // Purpose: Constructor of a mutex wrapper (no Windows object yet).
 s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(framework::CWaitable* waitable, void* /*edx*/) {
-    S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Ctor2Fn)(waitable, nullptr, 0, 0);
+    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
     waitable->vtable = vtables::kCMutex;
     waitable->handle.vtable = vtables::kCMutex_sub4;
     return waitable;

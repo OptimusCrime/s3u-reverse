@@ -31,6 +31,7 @@
 //              (AI::OwnersLandHasResource, goods 26): its centre
 //              (TileCentre 0x554880) goes to *x, *y, EAX = 1. Else 0.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -53,25 +54,16 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
-void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
 
 namespace {
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;           // AI::AreaAlongRow (fastcall)
-constexpr std::uintptr_t kGetBuilding = 0x0058e170;            // AI_GetBuilding (fastcall)
 constexpr std::uintptr_t kBuildingArea = 0x00599610;           // AI_BuildingArea (fastcall)
 constexpr std::uintptr_t kTileDistance = 0x004ff320;           // TileDistance (stdcall)
-constexpr std::uintptr_t kCellCentreOwner = 0x00554850;        // AI::CellCentreOwner (stdcall)
-constexpr std::uintptr_t kGridCell = 0x00554700;               // AI::CEvaLand::GridCell (thiscall)
 constexpr std::uintptr_t kOwnersLandHasResource = 0x00599df0;  // AI::OwnersLandHasResource (fastcall)
-constexpr std::uintptr_t kTileCentre = 0x00554880;             // AI::TileCentre_554880 (thiscall)
 
 constexpr std::uint16_t kNoArea = 0xffff;
 constexpr std::uint32_t kCutterRadius = 6;
@@ -109,7 +101,7 @@ S3RE_HOOK(0x0059ba90, AI_FindWaterworksWorkArea, WaterworksFn, Original_AI_FindW
 std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
                                                     const std::uint8_t* player, const std::uint16_t* x,
                                                     const std::uint16_t* y) {
-    const auto area = static_cast<std::uint16_t>(S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(*x, *y));
+    const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(*x, *y));
     if (area == kNoArea) {
         return 0;
     }
@@ -120,15 +112,14 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
     std::uint32_t id = 0;
     do {
         ++id;
-        using GetBuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
-        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &error);
+        const layout::Building* building = ai::BuildingOf(id, &error);
         if (building == nullptr || (skip & 0xffff) == id || *player != building->owner || *type != building->art ||
             building->buildup != 0) {
             continue;
         }
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, BuildingAreaFn)(&number)) != area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number))) != area) {
             continue;
         }
         switch (building->art) {  // jump tables 0x58e4e8 / 0x58e4d4
@@ -155,7 +146,7 @@ std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* build
     const std::uint16_t owner = building->owner;
     auto cellX = static_cast<std::uint16_t>(building->x >> kCellShift);
     auto cellY = static_cast<std::uint16_t>(building->y >> kCellShift);
-    const std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* const land = g_aiLandEvaluation;
     for (int ring = 1; ring <= kWaterworksRings; ++ring) {
         ++cellX;
         --cellY;
@@ -165,21 +156,14 @@ std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* build
             for (std::int32_t step = 0; step < 2 * ring; ++step) {
                 const auto cx = static_cast<std::int32_t>(static_cast<std::int16_t>(cellX));
                 const auto cy = static_cast<std::int32_t>(static_cast<std::int16_t>(cellY));
-                using OwnerFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::int32_t x,
-                                                           std::int32_t y);
-                if (static_cast<std::uint16_t>(S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, OwnerFn)(land, nullptr, cx, cy)) ==
+                if (ai::CellCentreOwner(land, cx, cy) ==
                     owner) {
-                    using CellFn = const AiGridCell*(__fastcall*)(std::uint32_t self, void* edx, std::int32_t x,
-                                                                  std::int32_t y);
-                    const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, CellFn)(g_aiLandEvaluation, nullptr, cx, cy);
+                    const AiGridCell* cell = g_aiLandEvaluation->GridCell(cx, cy);
                     if (cell->stream_tiles != 0 &&
                         S3RE_CALL(kOwnersLandHasResource, AI_OwnersLandHasResource)(cellX, cellY, owner,
                                                                         Value(Good::Water)) != 0) {
                         std::uint16_t centreX = 0, centreY = 0;
-                        using CentreFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::int32_t x,
-                                                                    std::int32_t y, std::uint16_t* outX,
-                                                                    std::uint16_t* outY);
-                        S3RE_CALL_AS(kTileCentre, AI_TileCentre_554880, CentreFn)(g_aiLandEvaluation, nullptr, cx, cy, &centreX,
+                        ai::CellCentre(g_aiLandEvaluation, cx, cy, &centreX,
                                                                 &centreY);
                         *x = centreX;
                         *y = centreY;
@@ -211,7 +195,7 @@ constexpr std::uint32_t kGridSide = 10;
 
 struct SavedGlobals {
     CGameData* world = g_aiWorld;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ~SavedGlobals() {
         g_aiWorld = world;
@@ -268,7 +252,7 @@ void CompareWorkAreas(test::Context& ctx, SameTypeFn sameType, WaterworksFn wate
     land.width = kGridSide;
     land.height = kGridSide;
     g_aiWorld = world;
-    g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land);
+    g_aiLandEvaluation = &land;
     g_aiMapSizeX = static_cast<std::uint16_t>(kTestMap);
     g_aiMapSizeY = static_cast<std::uint16_t>(kTestMap);
     int hits = 0;

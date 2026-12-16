@@ -39,6 +39,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
@@ -65,7 +66,6 @@ namespace {
 
 constexpr std::uintptr_t kGetChunk = 0x004a60f0;      // Dirk::CMapFile::GetChunk (ours)
 constexpr std::uintptr_t kReleaseChunk = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk (ours)
-constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;  // WCValOrderedVector<int>::insertAt (ours)
 
 constexpr std::uint32_t kHeaderChunk = 1;       // the map header: +0xc the number of player slots
 constexpr std::uint32_t kPartySetupChunk = 3;   // the team setups (one per subIndex)
@@ -148,11 +148,9 @@ std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, 
     parties->length = 0;
     reinterpret_cast<watcom::PtrVector*>(computers)->Resize(0);
     computers->length = 0;
-    const auto insertAt = S3RE_CALL_AS(kVectorInsertAt, watcom::WordVectorInsertAt, VectorInsertAtFn);
     for (std::int32_t k = 0; k < slotCount; ++k) {
-        const std::int32_t zero = 0;
-        insertAt(parties, nullptr, parties->length, &zero);
-        insertAt(computers, nullptr, computers->length, &zero);
+        watcom::IntVectorOf(parties)->Append(0);
+        watcom::IntVectorOf(computers)->Append(0);
     }
 
     // Step 4: count the slots of each party.

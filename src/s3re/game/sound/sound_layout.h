@@ -85,7 +85,7 @@ struct CSoundData {
     void* GetEffect(std::uint32_t id, std::uint32_t variant);
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();
-    std::uint32_t IsEnabled();
+    std::uint8_t IsEnabled();
     void Open(std::uint32_t window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void ReleaseBuffers();

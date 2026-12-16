@@ -50,6 +50,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -83,8 +84,6 @@ std::uint32_t __fastcall ElementVectorDestructor_60a130(::s3re::watcom::VectorBa
                                                         void*);  // watcom/element_vectors.cpp
 std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void* edx,
                                                        std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* edx,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
@@ -423,7 +422,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
         pair.id = FirstMessageId(&out);
         (reinterpret_cast<framework::CLMMessageBlock*>(&pair.block))->Copy(&out);
         stage = 4;
-        S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert)(&fields->blocks, nullptr, Word(&pair));
+        watcom::SkipListOf(&fields->blocks)->BaseInsert(&pair);
         stage = 2;
         pair.block.Destroy();
         fields->pendingBlocks = FirstMessageId(&out);

@@ -25,6 +25,8 @@
 // the frame and the simple world commands, the spell, and the ship
 // commands.
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
@@ -173,10 +175,10 @@ void PlaceBuilding(Run& run) {
         }
     }
     constexpr std::uint32_t kPlaceSite = 1;  // CheckBuildingSite mode: place the site
-    Call<callee::kCheckBuildingSite>(world, x, y, type, player, kPlaceSite);
+    world->CheckBuildingSite(x, y, type, player, kPlaceSite);
     if (static_cast<std::uint32_t>(world->local_player) == player && world->ui_selection_mode == kMenuSelection &&
         world->ui_selection_param1 != 0 && world->ui_selection_param2 != 0) {
-        Call<callee::kNextSearchGeneration>(world);
+        world->NextSearchGeneration();
     }
 }
 
@@ -188,7 +190,7 @@ void ScrollCamera(Run& run) {
     const std::uint32_t dy = run.Word(4) << 16 | run.Word(6);
     world->camera_x = static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_x) + dx);
     world->camera_y = static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_y) + dy);
-    Call<callee::kClampCamera>(world);
+    world->ClampCamera();
     world->redraw = 0;
 }
 
@@ -226,13 +228,13 @@ void SetBuildingWorking(Run& run) {
         building.request_flags = static_cast<std::uint8_t>((building.request_flags & 0xfe) + working);
         if (working == 0) {
             if (BuildingAt(world, number).buildup != 0) {
-                Call<callee::kClearBuildingFlag02>(world, number);
-                Call<callee::kClearBuildingFlag04>(run.world(), number);
-                Call<callee::kClearBuildingFlag10>(run.world(), number);
-                Call<callee::kClearBuildingFlag08>(run.world(), number);
-                Call<callee::kRecallSiteCarriers>(run.world(), number);
+                world->ClearBuildingFlag02(number);
+                run.world()->ClearBuildingFlag04(number);
+                run.world()->ClearBuildingFlag10(number);
+                run.world()->ClearBuildingFlag08(number);
+                run.world()->RecallSiteCarriers(number);
             } else {
-                Call<callee::kRecallBuildingCarriers>(world, number);
+                world->RecallBuildingCarriers(number);
             }
         }
     }
@@ -290,7 +292,7 @@ void SetWorkArea(Run& run) {
         SettlerAt(world, worker).next = 0;  // 0x53724e
     }
     if (static_cast<std::uint32_t>(g_selectedBuilding) == number && world->ui_selection_mode == kMenuBuilding) {
-        CallThread<callee::kDrawWorkAreaOverlay>(run.thread, number);
+        run.thread->DrawWorkAreaOverlay(number);
         run.world()->refresh_ui = 1;
     }
 }
@@ -334,7 +336,7 @@ void SetGoodsSetting(Run& run) {
         return;
     }
     *(area.settings2 + good) = value;
-    Call<callee::kClearAreaGoodsSettings1D2>(run.world(), number);
+    run.world()->ClearAreaGoodsSettings1D2(number);
     RefreshIfMenuShows(run, player, kMenuAreas, run.world()->ui_2d290[0], kPageGoodsSettings);
 }
 
@@ -349,7 +351,7 @@ void SetAreaCondition(Run& run) {
         return;
     }
     *(area.condition_enabled + kind) = value;
-    Call<callee::kResetAreaConditionCounters>(run.world(), number, kind);
+    run.world()->ResetAreaConditionCounters(number, kind);
     RefreshIfMenuShows(run, player, kMenuAreas, run.world()->ui_2d290[0], kPageConditions);
 }
 
@@ -366,8 +368,8 @@ void SetDock(Run& run, BuildingType type) {
         building.owner != player) {
         return;
     }
-    Call<callee::kBlockBuildingLine>(run.world(), number);
-    Call<callee::kPlaceDockLine>(run.world(), number, x, y);
+    run.world()->BlockBuildingLine(number);
+    run.world()->PlaceDockLine(number, x, y);
 }
 
 void SetShipyardDock(Run& run) {
@@ -407,10 +409,9 @@ void CastSpell(Run& run) {
     if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
-    Call<callee::kAddTimer>(run.world(), kEffectSpellCast, 1, player, x, y, priest, spell, 0, 0, 0);
-    Call<callee::kAddTimer>(run.world(), kEffectSpellFollowUp,
-                                         static_cast<std::uint32_t>(g_table658ee4[spell]) + 1, player, x, y, priest,
-                                         spell, 0, 0, 0);
+    run.world()->AddTimer(kEffectSpellCast, 1, player, x, y, priest, spell, 0, 0, 0);
+    run.world()->AddTimer(kEffectSpellFollowUp, static_cast<std::uint32_t>(g_table658ee4[spell]) + 1, player, x, y,
+                          priest, spell, 0, 0, 0);
     const Settler& after = SettlerAt(run.world(), priest);
     GameDebugLog(texts::kGodlyEventHappened, spell, x, y, static_cast<std::uint32_t>(after.x),
                  static_cast<std::uint32_t>(after.y), g_spellCastRange[spell]);
@@ -474,7 +475,7 @@ void UnloadShip(Run& run) {
     SettlerAt(run.world(), number).passengers = 0;
     for (std::uint32_t i = 0; i < count; ++i) {
         const std::uint32_t following = SettlerAt(run.world(), passenger).next;
-        if (Call<callee::kPlaceSettlerNear>(run.world(), passenger, shoreX, shoreY) == 0) {
+        if (run.world()->PlaceSettlerNear(passenger, shoreX, shoreY) == 0) {
             world = run.world();
             SettlerAt(world, passenger).next = SettlerAt(world, number).next;
             SettlerAt(run.world(), number).next = static_cast<std::uint16_t>(passenger);
@@ -510,7 +511,7 @@ void PromoteSoldiers(Run& run) {
         if (affordable && allowed) {
             ++level;
             p.mana_total -= p.promotion_cost;
-            Call<callee::kSetPromotionCost>(run.world(), player);
+            run.world()->SetPromotionCost(player);
         }
     }
     RefreshIfMenuShows(run, player, kMenuPlayer, run.world()->ui_2d2a0, kPageSoldiers);
@@ -541,7 +542,7 @@ void LoadShip(Run& run) {
         }
         const std::uint32_t x = shipX + static_cast<std::uint32_t>((world->offsets + i)->dx);
         const std::uint32_t y = shipY + static_cast<std::uint32_t>((world->offsets + i)->dy);
-        if (Call<callee::kIsOnMap>(world, x, y) == 0) {
+        if (world->IsOnMap(x, y) == 0) {
             continue;
         }
         world = run.world();
@@ -615,7 +616,7 @@ void SetStorehouseGoods(Run& run) {
         const Building& b = BuildingAt(world, number);
         const std::uint32_t at = TileOffset(b.x, b.y) + static_cast<std::uint32_t>(offset[0]) * kTileRowBytes +
                                  static_cast<std::uint32_t>(offset[1]) * kTileBytes;
-        Call<callee::kChangePileGood>(world, TileAtOffset(world, at).object_number, good);
+        world->ChangePileGood(TileAtOffset(world, at).object_number, good);
     }
 }
 
@@ -632,11 +633,11 @@ void PrioritizeSite(Run& run) {
     if (BuildingAt(run.world(), number).owner != player) {
         return;
     }
-    Call<callee::kSetBuildingFlag02>(run.world(), number);
-    Call<callee::kSetBuildingFlag04>(run.world(), number);
-    Call<callee::kSetBuildingFlag10>(run.world(), number);
-    Call<callee::kSetBuildingFlag08>(run.world(), number);
-    Call<callee::kRecallCarriersOfOtherSites>(run.world(), number);
+    run.world()->SetBuildingFlag02(number);
+    run.world()->SetBuildingFlag04(number);
+    run.world()->SetBuildingFlag10(number);
+    run.world()->SetBuildingFlag08(number);
+    run.world()->RecallCarriersOfOtherSites(number);
     RefreshIfBuildingShown(run, number);
 }
 
@@ -646,14 +647,14 @@ void UnprioritizeSite(Run& run) {
     if (BuildingAt(run.world(), number).owner != player) {
         return;
     }
-    Call<callee::kClearBuildingFlag02>(run.world(), number);
-    Call<callee::kClearBuildingFlag04>(run.world(), number);
-    Call<callee::kClearBuildingFlag10>(run.world(), number);
-    Call<callee::kClearBuildingFlag08>(run.world(), number);
+    run.world()->ClearBuildingFlag02(number);
+    run.world()->ClearBuildingFlag04(number);
+    run.world()->ClearBuildingFlag10(number);
+    run.world()->ClearBuildingFlag08(number);
     CGameData* world = run.world();
     // The owner's open building requests (Player +0x24, settler_lists[2]).
     if (PlayerAt(world, BuildingAt(world, number).owner).settler_lists[2] != 0) {
-        Call<callee::kRecallSiteCarriers>(world, number);
+        world->RecallSiteCarriers(number);
     }
     RefreshIfBuildingShown(run, number);
 }
@@ -664,9 +665,8 @@ namespace {
 
 // 0x535a00..0x535a57: waits for the next message and pops it into the frame.
 void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
-    using WaitTimeFn = std::uint32_t(__fastcall*)(std::uint32_t kind, void* edx);
     constexpr std::uint32_t kWaitKind = 5;
-    const std::uint32_t timeout = S3RE_CALL_AS(callee::kWaitTime, App_WaitTime, WaitTimeFn)(kWaitKind, nullptr);
+    const std::uint32_t timeout = S3RE_CALL(callee::kWaitTime, App_WaitTime)(kWaitKind);
     MessageQueue* queue = thread->fromNet;
     using WaitFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, std::uint32_t timeout, std::uint32_t flag);
     constexpr std::size_t kWaitSlot = 3;

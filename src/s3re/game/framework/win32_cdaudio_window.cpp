@@ -67,7 +67,7 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
     });
 }

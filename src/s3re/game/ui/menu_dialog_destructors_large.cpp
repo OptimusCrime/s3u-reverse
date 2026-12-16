@@ -91,6 +91,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -137,9 +138,6 @@ using namespace ui;
 namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using DeleteFn = void(__cdecl*)(void* block);
 
 S3RE_CODE_CONSTANT std::uintptr_t kScreenGroupDestroy = S3RE_CODE(0x00416da0, CScreenGroup_Destroy);   // CScreenGroup::~CScreenGroup (ours)
 constexpr std::uintptr_t kControlDestroy = 0x004180a0;       // CControl::~CControl (ours)
@@ -465,7 +463,7 @@ void DestroySessionList(watcom::VectorBase* list) {
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(list->filled); ++i) {
             sessions[i].name.Destroy();
         }
-        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(
+        msvc6::GameOperatorDelete(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(list->data)));
     }
     list->vtable = vtables::kWCExcept;

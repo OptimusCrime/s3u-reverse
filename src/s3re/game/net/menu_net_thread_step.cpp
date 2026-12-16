@@ -86,8 +86,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void* edx,
-                                              std::uint32_t unused);  // game/ui/lobby_manager_update.cpp
 }  // namespace s3re::game::ui
 namespace s3re::game {
 std::uint32_t __fastcall MenuCNetThread_OpenConnection(
@@ -99,12 +97,6 @@ std::uint32_t __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, voi
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(
-    framework::CConnectionShortcut* self, void*,
-    const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
-void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
-    s3re::game::framework::CConnectionShortcut* self, void*,
-    const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
                                              std::uint32_t other);  // game/net/menu_net_thread.cpp
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
@@ -256,7 +248,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
         MenuSharedData& shared = (*thread.shared);
         s.state = shared.net_state;
         s.requested = shared.requested_state;
-        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&l.shortcut, nullptr, &shared.shortcut);
+        static_cast<framework::CConnectionShortcut*>(&l.shortcut)->Assign(&shared.shortcut);
         l.session.desc = shared.session.desc;
         msvc6::String_AssignSubstr(&l.session.name, nullptr, &shared.session.name, 0, msvc6::detail::Npos());
         s.error_flag = shared.error_flag;
@@ -278,8 +270,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
 
 void OpenConnection(menus::CNetThread& thread, const Shortcut& from) {
     Shortcut copy;
-    S3RE_CALL(kShortcutCopy, DirectX_CConnectionShortcut_CopyConstruct)(
-        &copy, nullptr, &from);
+    static_cast<framework::CConnectionShortcut*>(&copy)->CopyConstruct(&from);
     S3RE_CALL(kOpenConnection, MenuCNetThread_OpenConnection)(&thread, nullptr, copy);
 }
 
@@ -405,7 +396,7 @@ void UpdateSession(menus::CNetThread& thread) {
         if (shared.online != 0 &&
             static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) !=
                 0) {
-            S3RE_CALL(kLobbyManagerUpdate, ui::CLobbyManager_Update)(reinterpret_cast<CLobbyManager*>(thread.shared->lobby_manager), nullptr, 1);
+            reinterpret_cast<CLobbyManager*>(thread.shared->lobby_manager)->Update(1);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 17

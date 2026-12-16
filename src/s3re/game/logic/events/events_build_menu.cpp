@@ -18,6 +18,8 @@
 // table kButtons, checked in the original's order (the buttons don't
 // overlap, so at most one acts).
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/buildings.h"
@@ -174,9 +176,9 @@ void Act(Run& run, const Button& button) {
         world->ui_selection_param2 = button.value;
         world->refresh_ui = 1;
         world->ui_cursor_mode = static_cast<std::int32_t>(button.building);
-        Call<callee::kNextSearchGeneration>(world);
+        world->NextSearchGeneration();
     }
-    CallThread<callee::kClearSelection>(run.thread);
+    run.thread->ClearSelection();
 }
 
 }  // namespace

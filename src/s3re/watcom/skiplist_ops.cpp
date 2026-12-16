@@ -65,6 +65,8 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -90,30 +92,12 @@ namespace {
 using game::g_skipListRandomBits;
 using game::g_skipListRandomBitsLeft;
 
-#pragma pack(push, 1)
-struct SkipList {
-    std::uint32_t vtable;         // +0x00
-    std::uint32_t unk04;          // +0x04 copied by base_assign
-    std::uint32_t headerNext[20];  // +0x08 the header's next pointers
-    std::uint32_t allowDuplicates;  // +0x58
-    std::uint32_t allocate;       // +0x5c
-    std::uint32_t deallocate;     // +0x60
-    std::uint32_t maxLevels;      // +0x64
-    std::uint32_t probability;    // +0x68 the level probability mask
-    std::int32_t level;           // +0x6c the top level
-    std::uint32_t* header;        // +0x70 (points to headerNext)
-    std::int32_t count;           // +0x74
-};
-#pragma pack(pop)
-static_assert(offsetof(SkipList, allowDuplicates) == 0x58);
-static_assert(offsetof(SkipList, header) == 0x70);
-static_assert(sizeof(SkipList) == 0x78);
+using SkipList = SkipNonTempBase;
 
 constexpr std::uint32_t kMaxLevels = 20;
 constexpr std::uint32_t kProbabilityQuarter = 3;  // a level up with probability 1/4
 constexpr std::uint32_t kProbabilityHalf = 1;
 constexpr std::int32_t kRandomBitPairs = 7;       // pairs of bits used from one rand() value
-constexpr std::uintptr_t kNoOp = 0x0059f200;
 constexpr std::uintptr_t kCrtRand = 0x0061f802;
 
 // The vtable slots.
@@ -149,53 +133,48 @@ Node AsNode(std::uint32_t value) {
 }
 
 void CallNoOp(SkipList* list) {
-    S3RE_CALL_AS(kNoOp, game::NoOp, void(__fastcall*)(void*, void*))(list, nullptr);
+    watcom::ErrorHook(list);
 }
 
 }  // namespace
 
-using SkipFindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key);
-using SkipFindUpdateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t* update);
-using SkipRemoveUpdateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::int32_t* level);
-using SkipInitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t probability, std::uint32_t levels);
-using SkipNoArgFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFindWithUpdate(void* self, void* edx, std::uint32_t key,
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseFind(SkipNonTempBase* self, void* edx, const void* key);
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseFindWithUpdate(SkipNonTempBase* self, void* edx, const void* key,
                                                               std::uint32_t* update);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(void* self, void* edx, std::uint32_t probability,
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(SkipNonTempBase* self, void* edx, std::uint32_t probability,
                                                     std::uint32_t levels);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(void* self, void* edx);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemoveWithUpdate(void* self, void* edx, std::uint32_t key,
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseInsert(SkipNonTempBase* self, void* edx, const void* key);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(SkipNonTempBase* self, void* edx);
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseRemoveWithUpdate(SkipNonTempBase* self, void* edx, const void* key,
                                                                 std::int32_t* level);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void* edx);
-std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(SkipNonTempBase* self, void* edx, const void* key);
+std::uint32_t __fastcall WCSkipNonTempBase_Clear(SkipNonTempBase* self, void* edx);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(SkipNonTempBase* self, void* edx, const SkipNonTempBase* other);
 
-S3RE_HOOK(0x0060bab0, WCSkipNonTempBase_BaseFind, SkipFindFn, Original_WCSkipNonTempBase_BaseFind,
+S3RE_HOOK(0x0060bab0, WCSkipNonTempBase_BaseFind, decltype(&WCSkipNonTempBase_BaseFind), Original_WCSkipNonTempBase_BaseFind,
           WCSkipNonTempBase_BaseFind);
-S3RE_HOOK(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate, SkipFindUpdateFn,
+S3RE_HOOK(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate, decltype(&WCSkipNonTempBase_BaseFindWithUpdate),
           Original_WCSkipNonTempBase_BaseFindWithUpdate, WCSkipNonTempBase_BaseFindWithUpdate);
-S3RE_HOOK(0x0060bb80, WCSkipNonTempBase_BaseInit, SkipInitFn, Original_WCSkipNonTempBase_BaseInit,
+S3RE_HOOK(0x0060bb80, WCSkipNonTempBase_BaseInit, decltype(&WCSkipNonTempBase_BaseInit), Original_WCSkipNonTempBase_BaseInit,
           WCSkipNonTempBase_BaseInit);
-S3RE_HOOK(0x0060bbe0, WCSkipNonTempBase_BaseInsert, SkipFindFn, Original_WCSkipNonTempBase_BaseInsert,
+S3RE_HOOK(0x0060bbe0, WCSkipNonTempBase_BaseInsert, decltype(&WCSkipNonTempBase_BaseInsert), Original_WCSkipNonTempBase_BaseInsert,
           WCSkipNonTempBase_BaseInsert);
-S3RE_HOOK(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel, SkipNoArgFn, Original_WCSkipNonTempBase_BaseRandomLevel,
+S3RE_HOOK(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel, decltype(&WCSkipNonTempBase_BaseRandomLevel), Original_WCSkipNonTempBase_BaseRandomLevel,
           WCSkipNonTempBase_BaseRandomLevel);
-S3RE_HOOK(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate, SkipRemoveUpdateFn,
+S3RE_HOOK(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate, decltype(&WCSkipNonTempBase_BaseRemoveWithUpdate),
           Original_WCSkipNonTempBase_BaseRemoveWithUpdate, WCSkipNonTempBase_BaseRemoveWithUpdate);
-S3RE_HOOK(0x0060be20, WCSkipNonTempBase_BaseRemove, SkipFindFn, Original_WCSkipNonTempBase_BaseRemove,
+S3RE_HOOK(0x0060be20, WCSkipNonTempBase_BaseRemove, decltype(&WCSkipNonTempBase_BaseRemove), Original_WCSkipNonTempBase_BaseRemove,
           WCSkipNonTempBase_BaseRemove);
-S3RE_HOOK(0x0060bd80, WCSkipNonTempBase_Clear, SkipNoArgFn, Original_WCSkipNonTempBase_Clear,
+S3RE_HOOK(0x0060bd80, WCSkipNonTempBase_Clear, decltype(&WCSkipNonTempBase_Clear), Original_WCSkipNonTempBase_Clear,
           WCSkipNonTempBase_Clear);
-S3RE_HOOK(0x0060ba60, WCSkipNonTempBase_BaseAssign, SkipFindFn, Original_WCSkipNonTempBase_BaseAssign,
+S3RE_HOOK(0x0060ba60, WCSkipNonTempBase_BaseAssign, decltype(&WCSkipNonTempBase_BaseAssign), Original_WCSkipNonTempBase_BaseAssign,
           WCSkipNonTempBase_BaseAssign);
 
 namespace {
 
 // The descent of base_find and base_find_with_update; `update` may be null.
-std::uint32_t Descend(SkipList* list, std::uint32_t key, std::uint32_t* update) {
+Node Descend(SkipList* list, const void* keyPlace, std::uint32_t* update) {
+    const std::uint32_t key = Address(keyPlace);
     std::int32_t level = list->level;
     Node previous = list->header;
     std::uint32_t candidate = key;  // the original's register when no level is walked
@@ -211,30 +190,30 @@ std::uint32_t Descend(SkipList* list, std::uint32_t key, std::uint32_t* update) 
         --level;
     }
     if (candidate != 0 && CallSlot(list, kSlotEquivalent, candidate, key) != 0) {
-        return candidate;
+        return AsNode(candidate);
     }
-    return 0;
+    return nullptr;
 }
 
 }  // namespace
 
 // Purpose: Looks a key up in a skip list (the node, or 0).
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* /*edx*/, std::uint32_t key) {
-    return Descend(static_cast<SkipList*>(self), key, nullptr);
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseFind(SkipNonTempBase* self, void* /*edx*/, const void* key) {
+    return Descend(self, key, nullptr);
 }
 
 // Purpose: Looks a key up in a skip list and records the predecessor on
 // every level (for an insertion or removal).
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFindWithUpdate(void* self, void* /*edx*/, std::uint32_t key,
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseFindWithUpdate(SkipNonTempBase* self, void* /*edx*/, const void* key,
                                                               std::uint32_t* update) {
-    return Descend(static_cast<SkipList*>(self), key, update);
+    return Descend(self, key, update);
 }
 
 // Purpose: Sets a new skip list's level limit and probability and empties
 // its header.
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(void* self, void* /*edx*/, std::uint32_t probability,
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(SkipNonTempBase* self, void* /*edx*/, std::uint32_t probability,
                                                     std::uint32_t levels) {
-    SkipList* const list = static_cast<SkipList*>(self);
+    SkipList* const list = self;
     if (levels > kMaxLevels) {
         levels = kMaxLevels;
     } else if (levels < 1) {
@@ -256,24 +235,24 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(void* self, void* /*edx*/, s
 
 // Purpose: Adds an element to a skip list (the new node, or 0 for a
 // refused duplicate or a failed allocation).
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* /*edx*/, std::uint32_t key) {
-    SkipList* const list = static_cast<SkipList*>(self);
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseInsert(SkipNonTempBase* self, void* /*edx*/, const void* key) {
+    SkipList* const list = self;
     std::uint32_t update[kMaxLevels];
-    const std::uint32_t found = S3RE_CALL(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate)(list, nullptr, key, update);
-    if (list->allowDuplicates == 0 && found != 0) {
+    const Node found = list->BaseFindWithUpdate(key, update);
+    if (list->allowDuplicates == 0 && found != nullptr) {
         CallNoOp(list);
-        return 0;
+        return nullptr;
     }
-    auto nodeLevel = static_cast<std::int32_t>(S3RE_CALL(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel)(list, nullptr));
+    auto nodeLevel = static_cast<std::int32_t>(list->BaseRandomLevel());
     if (nodeLevel > list->level) {
         nodeLevel = list->level + 1;
         list->level = nodeLevel;
         update[nodeLevel] = Address(list->header);
     }
-    const std::uint32_t created = CallSlot(list, kSlotNewNode, key, static_cast<std::uint32_t>(nodeLevel));
+    const std::uint32_t created = CallSlot(list, kSlotNewNode, Address(key), static_cast<std::uint32_t>(nodeLevel));
     if (created == 0) {
         CallNoOp(list);
-        return 0;
+        return nullptr;
     }
     const Node node = AsNode(created);
     for (std::int32_t level = nodeLevel; level >= 0; --level) {
@@ -282,13 +261,13 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* /*edx*/,
         previous[level] = created;
     }
     list->count += 1;
-    return created;
+    return node;
 }
 
 // Purpose: Draws the level of a new skip-list node from the cached CRT
 // random bits (not the simulation's RNG).
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(void* self, void* /*edx*/) {
-    const SkipList* const list = static_cast<const SkipList*>(self);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(SkipNonTempBase* self, void* /*edx*/) {
+    const SkipList* const list = self;
     // The original keeps the bits in a register and stores both globals
     // every step; nothing else reads them meanwhile (rand() doesn't), so
     // they are stored once at the end here.
@@ -328,21 +307,20 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(void* self, void* /*e
 
 // Purpose: Unlinks the node of a key from a skip list (returns it, or 0
 // when the key is not there; the node is not destroyed).
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemoveWithUpdate(void* self, void* /*edx*/, std::uint32_t key,
+std::uint32_t* __fastcall WCSkipNonTempBase_BaseRemoveWithUpdate(SkipNonTempBase* self, void* /*edx*/, const void* key,
                                                                 std::int32_t* levelOut) {
-    SkipList* const list = static_cast<SkipList*>(self);
+    SkipList* const list = self;
     std::uint32_t update[kMaxLevels];
-    const std::uint32_t found = S3RE_CALL(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate)(list, nullptr, key, update);
-    if (found == 0) {
-        return 0;
+    const Node node = list->BaseFindWithUpdate(key, update);
+    if (node == nullptr) {
+        return nullptr;
     }
-    const Node node = AsNode(found);
     std::int32_t top = list->level;
     std::int32_t level = 0;
     if (top >= 0) {
         while (true) {
             const Node previous = AsNode(update[level]);
-            if (previous[level] != found) {
+            if (previous[level] != Address(node)) {
                 break;
             }
             previous[level] = node[level];
@@ -358,27 +336,26 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemoveWithUpdate(void* self, void
     }
     list->level = top;
     list->count -= 1;
-    return found;
+    return node;
 }
 
 // Purpose: Removes a key's node from a skip list and destroys it (1 if it
 // was there).
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void* /*edx*/, std::uint32_t key) {
-    SkipList* const list = static_cast<SkipList*>(self);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(SkipNonTempBase* self, void* /*edx*/, const void* key) {
+    SkipList* const list = self;
     // The original stores the level in its own argument's stack slot.
-    std::int32_t level = static_cast<std::int32_t>(key);
-    const std::uint32_t node =
-        S3RE_CALL(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate)(list, nullptr, key, &level);
-    if (node == 0) {
+    std::int32_t level = static_cast<std::int32_t>(Address(key));
+    const Node node = list->BaseRemoveWithUpdate(key, &level);
+    if (node == nullptr) {
         return 0;
     }
-    CallSlot(list, kSlotDeleteNode, node, static_cast<std::uint32_t>(level));
+    CallSlot(list, kSlotDeleteNode, Address(node), static_cast<std::uint32_t>(level));
     return 1;
 }
 
 // Purpose: Destroys every node of a skip list and empties it.
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void* /*edx*/) {
-    SkipList* const list = static_cast<SkipList*>(self);
+std::uint32_t __fastcall WCSkipNonTempBase_Clear(SkipNonTempBase* self, void* /*edx*/) {
+    SkipList* const list = self;
     std::int32_t level = 0;
     if (list->deallocate != 0 && list->level > 0) {
         // Destroy, level by level below the top, the nodes that the last
@@ -420,15 +397,14 @@ std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void* /*edx*/) {
 
 // Purpose: Copies another skip list's settings and inserts its elements
 // (assignment).
-std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(void* self, void* /*edx*/, std::uint32_t otherAddress) {
-    SkipList* const list = static_cast<SkipList*>(self);
-    const SkipList* const other = reinterpret_cast<const SkipList*>(static_cast<std::uintptr_t>(otherAddress));
+std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(SkipNonTempBase* self, void* /*edx*/, const SkipNonTempBase* other) {
+    SkipList* const list = self;
     list->allocate = other->allocate;
     list->deallocate = other->deallocate;
     list->maxLevels = other->maxLevels;
     list->probability = other->probability;
     list->unk04 = other->unk04;
-    std::uint32_t result = otherAddress;
+    std::uint32_t result = Address(other);
     for (std::uint32_t node = other->header[0]; node != 0; node = AsNode(node)[0]) {
         result = CallSlot(list, kSlotInsert, node);
         if (result == 0) {
@@ -456,15 +432,15 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(void* self, void* /*edx*/,
 namespace {
 
 struct Ops {
-    SkipFindFn find;
-    SkipFindUpdateFn findWithUpdate;
-    SkipInitFn init;
-    SkipFindFn insert;
-    SkipNoArgFn randomLevel;
-    SkipRemoveUpdateFn removeWithUpdate;
-    SkipFindFn remove;
-    SkipNoArgFn clear;
-    SkipFindFn assign;
+    decltype(&WCSkipNonTempBase_BaseFind) find;
+    decltype(&WCSkipNonTempBase_BaseFindWithUpdate) findWithUpdate;
+    decltype(&WCSkipNonTempBase_BaseInit) init;
+    decltype(&WCSkipNonTempBase_BaseInsert) insert;
+    decltype(&WCSkipNonTempBase_BaseRandomLevel) randomLevel;
+    decltype(&WCSkipNonTempBase_BaseRemoveWithUpdate) removeWithUpdate;
+    decltype(&WCSkipNonTempBase_BaseRemove) remove;
+    decltype(&WCSkipNonTempBase_Clear) clear;
+    decltype(&WCSkipNonTempBase_BaseAssign) assign;
 };
 
 Ops OriginalOps() {
@@ -705,23 +681,25 @@ void CompareSkipList(test::Context& ctx, const Ops& candidate, int cases) {
                     jumps.push_back(std::make_unique<test::ScopedJump>(kMemberAddresses[m], originalTargets[m]));
                 }
             }
-            void* const list = buffer + kList;
-            const std::uint32_t keyAddress = Address(buffer + kKey);
+            auto* const list = reinterpret_cast<SkipList*>(buffer + kList);
+            const void* const keyAddress = buffer + kKey;
             std::uint32_t r = 0;
             switch (op) {
-                case 0: r = ops.find(list, nullptr, keyAddress); break;
+                case 0: r = Address(ops.find(list, nullptr, keyAddress)); break;
                 case 1:
-                    r = ops.findWithUpdate(list, nullptr, keyAddress, reinterpret_cast<std::uint32_t*>(buffer + kUpdate));
+                    r = Address(
+                        ops.findWithUpdate(list, nullptr, keyAddress, reinterpret_cast<std::uint32_t*>(buffer + kUpdate)));
                     break;
                 case 2: r = ops.init(list, nullptr, initProbability, initLevels); break;
-                case 3: r = ops.insert(list, nullptr, keyAddress); break;
+                case 3: r = Address(ops.insert(list, nullptr, keyAddress)); break;
                 case 4: r = ops.randomLevel(list, nullptr); break;
                 case 5:
-                    r = ops.removeWithUpdate(list, nullptr, keyAddress, reinterpret_cast<std::int32_t*>(buffer + kLevelOut));
+                    r = Address(ops.removeWithUpdate(list, nullptr, keyAddress,
+                                                     reinterpret_cast<std::int32_t*>(buffer + kLevelOut)));
                     break;
                 case 6: r = ops.remove(list, nullptr, keyAddress); break;
                 case 7: r = ops.clear(list, nullptr); break;
-                default: r = ops.assign(list, nullptr, Address(buffer + kOtherList)); break;
+                default: r = ops.assign(list, nullptr, reinterpret_cast<const SkipList*>(buffer + kOtherList)); break;
             }
             jumps.clear();
             results[side] = Relative(r);
@@ -746,14 +724,14 @@ void CompareSkipList(test::Context& ctx, const Ops& candidate, int cases) {
     g_skipListRandomBitsLeft = savedLeft;
 }
 
-std::uint32_t __fastcall WrongRemoveWithUpdate(void* self, void* edx, std::uint32_t key, std::int32_t* level) {
-    const std::int32_t count = static_cast<SkipList*>(self)->count;
-    const std::uint32_t result = WCSkipNonTempBase_BaseRemoveWithUpdate(self, edx, key, level);
-    static_cast<SkipList*>(self)->count = count - (result != 0 ? 1 : 0) - (count % 2 == 0 ? 1 : 0);  // wrong: even counts
+std::uint32_t* __fastcall WrongRemoveWithUpdate(SkipList* self, void* edx, const void* key, std::int32_t* level) {
+    const std::int32_t count = self->count;
+    std::uint32_t* const result = WCSkipNonTempBase_BaseRemoveWithUpdate(self, edx, key, level);
+    self->count = count - (result != nullptr ? 1 : 0) - (count % 2 == 0 ? 1 : 0);  // wrong: even counts
     return result;
 }
 
-std::uint32_t __fastcall WrongRandomLevel(void* self, void* edx) {
+std::uint32_t __fastcall WrongRandomLevel(SkipList* self, void* edx) {
     const std::uint32_t level = WCSkipNonTempBase_BaseRandomLevel(self, edx);
     return level == 1 ? 0 : level;  // wrong: never level 1
 }

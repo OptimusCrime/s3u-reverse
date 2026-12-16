@@ -35,6 +35,8 @@
 //              as dwords whose upper halves are uninitialized stack in the
 //              original (ours 0); the callees use only the low words.
 
+#include "game/world.h"
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -60,8 +62,7 @@ using layout::kPlayers;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
@@ -80,20 +81,14 @@ constexpr std::uint16_t kEnoughProtection = 3;  // this many towers / castles ne
 constexpr std::uint32_t kSafetyPriority = 30000;
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kRandom = 0x004feb70;             // CGameData::Random (thiscall)
-constexpr std::uintptr_t kGridCell = 0x00554700;           // AI::CEvaLand::GridCell (thiscall)
-constexpr std::uintptr_t kCellCentreOwner = 0x00554850;    // AI::CellCentreOwner (thiscall)
-constexpr std::uintptr_t kTileCentre = 0x00554880;         // AI::TileCentre_554880 (thiscall)
 constexpr std::uintptr_t kCountBuildingsNear = 0x00571e30;  // AI::CountBuildingsNear (fastcall)
 constexpr std::uintptr_t kHasSiteNoteNear = 0x00571c40;    // AI::HasSiteNoteNear (fastcall)
 constexpr std::uintptr_t kRecordBestCandidate = 0x0058ec50;  // AI::RecordBestCandidate (fastcall)
 constexpr std::uintptr_t kCheckNextGridCell = 0x005868a0;  // T_SAFETY_AGENT::CheckNextGridCell
 
 std::uint32_t Random() {
-    return S3RE_CALL_AS(kRandom, CGameData_Random, std::uint32_t(__fastcall*)(CGameData* world, void* edx))(g_aiWorld, nullptr);
+    return g_aiWorld->Random();
 }
-
-void* LandEvaluation() { return reinterpret_cast<void*>(g_aiLandEvaluation.get()); }
 
 bool Has(std::uint32_t bits, int bit) { return ((bits >> bit) & 1) != 0; }
 
@@ -164,7 +159,7 @@ S3RE_HOOK(0x00586850, T_SAFETY_AGENT_Run, SafetyFn, Original_T_SAFETY_AGENT_Run,
 // the computer player that lack military protection, and asks for a large
 // tower or castle there.
 std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*/) {
-    const AiLandEvaluation& land = *reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
+    const AiLandEvaluation& land = *g_aiLandEvaluation.get();
     const std::uint32_t width = land.width;
     const std::uint32_t height = land.height;
     if (++self->cell_x == width) {
@@ -174,18 +169,15 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
             self->cell_y = 0;
         }
     }
-    using OwnerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
-    const auto owner = static_cast<std::uint16_t>(
-        S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, OwnerFn)(LandEvaluation(), nullptr, self->cell_x, self->cell_y));
+    const std::uint16_t owner = ai::CellCentreOwner(g_aiLandEvaluation, self->cell_x, self->cell_y);
     const std::uint8_t player = g_aiPlayerNumber;
     if (owner != player) {
         return 0;
     }
     std::uint32_t centreX = 0;  // (the original's dwords get only their low words written)
     std::uint32_t centreY = 0;
-    using CentreFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                std::uint32_t* outX, std::uint32_t* outY);
-    S3RE_CALL_AS(kTileCentre, AI_TileCentre_554880, CentreFn)(LandEvaluation(), nullptr, self->cell_x, self->cell_y, &centreX, &centreY);
+    ai::CellCentre(g_aiLandEvaluation.get(), self->cell_x, self->cell_y, reinterpret_cast<std::uint16_t*>(&centreX),
+                   reinterpret_cast<std::uint16_t*>(&centreY));
     const std::uint16_t race = static_cast<std::uint16_t>(g_aiWorld.get()->players[g_aiPlayerNumber].race);
     const auto left = static_cast<std::int16_t>(self->cell_x - kAround);
     const auto top = static_cast<std::int16_t>(self->cell_y - kAround);
@@ -197,8 +189,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
             if (x < 0 || x >= static_cast<std::int32_t>(width) || y < 0 || y >= static_cast<std::int32_t>(height)) {
                 continue;
             }
-            using CellFn = const AiGridCell*(__fastcall*)(void* self, void* edx, std::int32_t x, std::int32_t y);
-            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, CellFn)(LandEvaluation(), nullptr, x, y);
+            const AiGridCell* cell = g_aiLandEvaluation->GridCell(x, y);
             const std::uint8_t p = g_aiPlayerNumber;
             AddCellDanger(cell->building_types[p][0], cell->building_types[p][1], race, sum);
         }
@@ -321,7 +312,7 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
     SafetyBuffers b;
     CGameData* savedWorld = g_aiWorld;
     CGameData* savedMapWorld = g_aiMapWorld;
-    const std::uint32_t savedLand = g_aiLandEvaluation;
+    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
     AiPlayerSetup* savedSetup = g_aiPlayerSetup;
     ComputerPlayer* savedPlayer = g_aiPlayer;
     AiPlayerData* savedData = g_aiPlayerData;
@@ -330,7 +321,7 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
     const std::uint16_t savedSizeY = g_aiMapSizeY;
     g_aiWorld = world;
     g_aiMapWorld = world;
-    g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&b.land);
+    g_aiLandEvaluation = &b.land;
     g_aiPlayerSetup = &b.setup;
     g_aiPlayer = reinterpret_cast<ComputerPlayer*>(b.player.data());
     g_aiPlayerData = reinterpret_cast<AiPlayerData*>(b.data.data());
@@ -383,7 +374,7 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
 
 std::uint32_t __fastcall WrongCheck(SafetyAgent* self, void* edx) {
     // Wrong: castles don't protect.
-    AiLandEvaluation& land = *reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get());
+    AiLandEvaluation& land = *g_aiLandEvaluation.get();
     std::vector<std::uint32_t> saved;
     for (std::uint32_t k = 0; k < land.width * land.height; ++k) {
         for (auto& bits : land.cells[k].building_types) {

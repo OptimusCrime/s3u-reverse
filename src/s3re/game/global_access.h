@@ -364,6 +364,8 @@ public:
     constexpr std::uintptr_t address() const { return address_; }
 #endif
     operator const Char*() const { return c_str(); }
+    // A wide text as the characters the game's std::wstring holds.
+    const std::uint16_t* chars() const { return reinterpret_cast<const std::uint16_t*>(c_str()); }
     // Its address in S3.EXE.
     constexpr std::uintptr_t original() const { return address_; }
 

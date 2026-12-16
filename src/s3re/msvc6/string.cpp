@@ -19,6 +19,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/game_heap.h"
 
 #include <cstring>
 #include <string>
@@ -44,7 +45,7 @@ void* GameNew(std::int32_t size) {
 }
 
 void GameDelete(void* block) {
-    S3RE_CALL_AS(0x0061e4ef, Crt_OperatorDelete, void(__cdecl*)(void*))(block);
+    msvc6::GameOperatorDelete(block);
 }
 
 void GameMemmove(void* to, const void* from, std::uint32_t count) {
@@ -149,7 +150,7 @@ std::uint32_t TidyFreeReturningEax(String* s) {
     if (char* ptr = s->ptr; ptr != nullptr) {
         const std::uint8_t count = RefCount(ptr);
         if (count == 0 || count == kFrozen) {
-            eax = S3RE_CALL_AS(0x0061e4ef, Crt_OperatorDelete, std::uint32_t(__cdecl*)(void*))(ptr - 1);
+            eax = msvc6::GameOperatorDelete(ptr - 1);
         } else {
             RefCount(ptr) = static_cast<std::uint8_t>(count - 1);
             eax = (reinterpret_cast<std::uintptr_t>(ptr) & 0xFFFFFF00u) | RefCount(ptr);

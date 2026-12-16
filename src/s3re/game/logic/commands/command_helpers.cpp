@@ -140,10 +140,10 @@ std::uint32_t RecallCarriers(CGameData* world, std::uint32_t building) {
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const Settler& settler = world->settlers[n];
         if (settler.owner != kFree && settler.building == building && IsCarrierJob(settler.job)) {
-            Call<kResetSettlerToIdle>(world, n);
+            world->ResetSettlerToIdle(n);
         }
     }
-    return Call<kRemoveBuildingFromAreaRequests>(world, building);
+    return world->RemoveBuildingFromAreaRequests(building);
 }
 
 }  // namespace
@@ -152,7 +152,7 @@ std::uint32_t RecallCarriers(CGameData* world, std::uint32_t building) {
 // (the player stopped the site, or another site got priority).
 std::uint32_t __fastcall CGameData_RecallSiteCarriers(CGameData* world, void*, std::uint32_t building) {
     if (world->buildings[building].buildup == 0) {
-        return Call<kRemoveBuildingFromAreaRequests>(world, building);
+        return world->RemoveBuildingFromAreaRequests(building);
     }
     return RecallCarriers(world, building);
 }
@@ -173,7 +173,7 @@ void __fastcall CGameData_RecallCarriersOfOtherSites(CGameData* world, void*, st
         if (other.owner == chosen.owner && world->tiles[other.door_x][other.door_y].area == area &&
             other.buildup != 0 && (other.request_flags & kRequestsEnabled) != 0 &&
             (other.request_flags & kRequestBits) == 0) {
-            Call<kRecallSiteCarriers>(world, n);
+            world->RecallSiteCarriers(n);
         }
     }
 }
@@ -187,10 +187,10 @@ void __fastcall CGameData_ChangePileGood(CGameData* world, void*, std::uint32_t 
     }
     const auto newGood = static_cast<std::uint8_t>(good);
     if (record.good != kNoGood) {
-        Call<kMakePileEmpty>(world, pile);
+        world->MakePileEmpty(pile);
     }
     if (newGood != kNoGood) {
-        Call<kSetPileGood>(world, pile, good);
+        world->SetPileGood(pile, good);
     }
 }
 
@@ -214,10 +214,10 @@ void __fastcall CGameData_OpenDockLineTile(CGameData* world, void*, std::uint32_
                                            std::uint32_t player) {
     Tile& tile = TileAt(world, x, y);
     if (tile.owner != kFree) {
-        Call<kClearTileOwner>(world, x, y);
+        world->ClearTileOwner(x, y);
     }
-    Call<kSetOwnerOfFreeTile>(world, x, y, player);
-    Call<kUnblockTile>(world, x, y);
+    world->SetOwnerOfFreeTile(x, y, player);
+    world->UnblockTile(x, y);
     tile.object = kObjectDockLine;
 }
 
@@ -331,7 +331,7 @@ void __fastcall CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t n
     while (wx != building.work_x || wy != building.work_y) {
         wx = StepX(world, wx, back);
         wy = StepY(world, wy, back);
-        Call<kOpenDockLineTile>(world, wx, wy, building.owner);
+        world->OpenDockLineTile(wx, wy, building.owner);
     }
 }
 

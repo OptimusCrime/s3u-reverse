@@ -37,6 +37,7 @@
 // Unwinding (EH map 0x6832e0): the members newest first, a new block freed
 // while its constructor runs.
 
+#include "game/net/lobby_udp_session_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -54,6 +55,8 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "game/framework/framework_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -63,15 +66,11 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void*,
-                                                std::uint32_t port);  // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);         // game/framework/win32_exception_copies.cpp
-void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void*);      // game/net/lobby_udp_session.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void*,
+std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void*,
                                                      void* parent);  // game/framework/win32_thread_members.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
@@ -97,12 +96,10 @@ constexpr std::uintptr_t kIfstreamConstruct = 0x0061ccc8;  // IOS_sub_61ccc8 (an
 S3RE_CODE_CONSTANT std::uintptr_t kIfstreamDestroy = S3RE_CODE(0x00411520, IfstreamCompleteDestructor);    // ifstream::vbase_destructor
 S3RE_CODE_CONSTANT std::uintptr_t kGuardConstruct = S3RE_CODE(0x0060d650, Win32_CCriticalSection_Construct);     // Win32::CCriticalSection::CCriticalSection
 constexpr std::uintptr_t kSocketOpen = 0x005ee280;         // Lobby::CUDPSession::Open (port)
-constexpr std::uintptr_t kErrorCode = 0x00613900;          // GetMemberDword18 (CSocketError's code)
 S3RE_CODE_CONSTANT std::uintptr_t kProtocolConstruct = S3RE_CODE(0x00606e00, Lobby_CLobbyProtocol_Construct);  // Lobby::CLobbyProtocol::CLobbyProtocol
 S3RE_CODE_CONSTANT std::uintptr_t kHelperConstruct = S3RE_CODE(0x005c43c0, LobbyClient_CHelperThread_Construct);    // LobbyClient::priv::CHelperThread::CHelperThread
 constexpr std::uintptr_t kThreadStart = 0x0060f390;        // Win32::CMessagedThread::Start
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall, line)
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 const std::uint32_t kHandlerVtableConstructing = vtables::kCLMMessageHandler;
 const std::uint32_t kSessionVtable = vtables::kCLobbySession;
@@ -205,7 +202,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 // The inner try: true when the socket is open; else *caught is the error.
 bool TryOpen(LobbySession* self, std::uint32_t port, void** caught) {
     __try {
-        Call(S3RE_CALL(kSocketOpen, Lobby_CUDPSession_Open), self, port);
+        reinterpret_cast<lobby::CUDPSession*>(self)->Open(port);
         return true;
     } __except (SocketErrorFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
         return false;
@@ -220,7 +217,7 @@ void* OpenLoop(LobbySession* self) {
         if (TryOpen(self, port, &error)) {
             return nullptr;
         }
-        if (Call(S3RE_CALL(kErrorCode, GetMemberDword18), error) != kAddressInUse) {
+        if (reinterpret_cast<framework::CException*>(error)->GetCode() != kAddressInUse) {
             return error;  // throw;
         }
         msvc6::DeleteCaughtException(error);
@@ -229,9 +226,8 @@ void* OpenLoop(LobbySession* self) {
 }
 
 void OnSocketInitFailed(LobbySession* self, void* error) {
-    using DebugLogFn = void(__cdecl*)(const char* format, ...);
-    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogSocketInitFailed.c_str(),
-                                                         Call(S3RE_CALL(kErrorCode, GetMemberDword18), error));
+    GameDebugLog(texts::kLogSocketInitFailed,
+                                                         reinterpret_cast<framework::CException*>(error)->GetCode());
     self->connectionLost = 1;
     msvc6::DeleteCaughtException(error);
 }
@@ -278,7 +274,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     Cleanups c;
     Guarded(c, [&] {
-        Call(S3RE_CALL(kUdpConstruct, Lobby_CUDPSession_Construct), self);
+        reinterpret_cast<lobby::CUDPSession*>(self)->Construct();
         c.Push(kUdpDestroy, self);
         session->vtable48 = kHandlerVtableConstructing;
         session->lock = nullptr;
@@ -378,8 +374,7 @@ void ThrowSocketError() {
     Field<std::uint32_t>(test::scene::SceneAt(kErrorVtableAt), 0) = Address(reinterpret_cast<void*>(&LoggingDelete));
     Field<std::uint32_t>(error, 0x18) = rng.Chance(2, 3) ? kAddressInUse : rng.Next32();
     void* thrown = Pointer(error);
-    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&thrown,
-        reinterpret_cast<const void*>(throw_info::kCSocketErrorPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCSocketErrorPointer);
 }
 
 template <std::uintptr_t Address_>

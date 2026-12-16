@@ -431,7 +431,8 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
    new/delete/memmove (0x61efb9/0x61e4ef/0x61e860) where the original
    does.
 5. Build, then run `s3re_launcher --test [filter]` (substrings, several
-   separated by `|`, e.g. `"Fog|Sight"`). This runs the tests inside
+   separated by `|`, e.g. `"Fog|Sight"`; for a batch, the filter printed by
+   `python tools/changed_tests.py`). This runs the tests inside
    the real `S3.EXE` without opening the game window. The exit code is 0 only
    if every test passed. A crashing test is logged with the faulting
    instruction as module+offset (look the s3re.dll offset up in

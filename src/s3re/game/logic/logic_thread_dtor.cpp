@@ -62,8 +62,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);  // framework/framework_small.cpp
-void __fastcall Win32_CObject_Destroy(void* self, void*);  // framework/win32_classes.cpp
+std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);  // framework/framework_small.cpp
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
@@ -105,7 +105,7 @@ void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uin
 
 void GameDelete(std::uint32_t address) {
     using Fn = void(__cdecl*)(std::uint32_t);
-    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, Fn)(address);
+    msvc6::GameOperatorDelete(address);
 }
 
 // The chat input's std::wstring, destroyed as the original inlines it.
@@ -145,13 +145,13 @@ std::uint32_t __fastcall CLogicThread_Destroy(void* self, void*) {
     DestroyChatText(thread->chat_text);
     framework::DestroyWaitableBag(&thread->wait_set);
     DestroyArray(thread->save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
-    return CallThis(CallAddress(S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)), AddressOf(self));
+    return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(self, nullptr);
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the
 // vtable).
 std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void*, std::uint32_t flags) {
-    CallThis(CallAddress(S3RE_CALL(kLogicThreadDestroy, CLogicThread_Destroy)), AddressOf(self));
+    S3RE_CALL(kLogicThreadDestroy, CLogicThread_Destroy)(self, nullptr);
     const std::uint32_t object = AddressOf(self) - kHandlePart;
     if ((flags & 1) != 0) {
         GameDelete(object);

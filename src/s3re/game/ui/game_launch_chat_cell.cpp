@@ -42,6 +42,7 @@
 #include "hooks.h"
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -94,14 +95,14 @@ void UnwindFrame(Frame& frame, int state) {
     // Map (funcinfo of 0x48d620): 0 typed, 1 line, 2..4 the temporary, each
     // ~wstring 0x409a50; 2..4 -> 1 -> 0 -> -1.
     if (state >= 2) {
-        CallThis(S3RE_CALL(kWDestroy, msvc6::WString_Destroy), &frame.temp);
+        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.temp, nullptr);
         state = 1;
     }
     if (state >= 1) {
-        CallThis(S3RE_CALL(kWDestroy, msvc6::WString_Destroy), &frame.line);
+        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.line, nullptr);
     }
     if (state >= 0) {
-        CallThis(S3RE_CALL(kWDestroy, msvc6::WString_Destroy), &frame.typed);
+        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.typed, nullptr);
     }
 }
 
@@ -114,7 +115,7 @@ void ReleaseInline(const WString& s) {
     if (count != 0 && count != kFrozen) {
         --count;
     } else {
-        CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), reinterpret_cast<std::uint8_t*>(s.ptr) - 2);
+        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s.ptr) - 2);
     }
 }
 

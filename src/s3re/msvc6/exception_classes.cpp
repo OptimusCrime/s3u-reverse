@@ -36,6 +36,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -48,7 +49,6 @@ namespace s3re::msvc6 {
 std::size_t __cdecl Crt_strlen(const char* s);                              // msvc6/crt_strings.cpp
 char* __cdecl Crt_strcpy(char* to, const char* from);                       // msvc6/crt_misc.cpp
 void* __fastcall LogicError_Copy(void* self, void* edx, const void* x);     // msvc6/exceptions.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 
 namespace {
 
@@ -76,7 +76,6 @@ constexpr std::uintptr_t kExceptionDestroy = 0x0062164a;
 constexpr std::uintptr_t kLogicErrorCopy = 0x00559640;
 constexpr std::uintptr_t kLengthErrorCopy = 0x0061e62e;
 constexpr std::uintptr_t kLengthErrorDestroy = 0x0061e5b8;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 // The text's heap copy, stored before the copy is made: the source text is
 // read again afterwards (as in the original; for an exception copied onto
@@ -195,8 +194,7 @@ void* __fastcall LengthError_DeletingDestructor(void* self, void* /*edx*/, std::
 void __fastcall LengthError_Doraise(void* self, void* /*edx*/) {
     alignas(4) std::uint8_t copy[sizeof(StdError)];
     S3RE_CALL(kLengthErrorCopy, LengthError_Copy)(copy, nullptr, self);
-    S3RE_CALL(kCxxThrowException, Crt_CxxThrowException)(
-        copy, reinterpret_cast<const void*>(game::throw_info::kStdLengthError));
+    msvc6::ThrowObject(copy, game::throw_info::kStdLengthError);
     __assume(0);
 }
 

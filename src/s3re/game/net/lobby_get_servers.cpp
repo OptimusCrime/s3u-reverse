@@ -138,9 +138,9 @@ std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* messa
         c.PushIf(kServersUnwind, Address(result), &resultConstructed);
         pair.name.Default(frame + kNameAllocatorAt);
         c.Push(kStringDestroy, &pair.name);
-        Call(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &pair.address);
+        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&pair.address, nullptr);
         c.Retarget(kServerDataDestroy);
-        Call(S3RE_CALL(kServersConstruct, watcom::VectorConstructor_5f3f40), &list, kListCapacity, kListGrow);
+        S3RE_CALL(kServersConstruct, watcom::VectorConstructor_5f3f40)(&list, nullptr, kListCapacity, kListGrow);
         c.Push(kServersUnwind, &list);
         list.vtable = vtables::kWCValOrderedVector_CServerData;
         list.unk04 = kListField04;
@@ -156,19 +156,18 @@ std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* messa
                 }
                 ReadText(c, &pair.address, MessageAt(message, offset), frame + kAddressTempAllocatorAt);
                 offset += pair.address.len + 1;
-                Call(S3RE_CALL(kServersInsertAt, watcom::ServerDataVector_InsertAt), &list, list.length,
-                     Address(&pair));
+                S3RE_CALL(kServersInsertAt, watcom::ServerDataVector_InsertAt)(&list, nullptr, list.length, Address(&pair));
             } while (static_cast<std::int32_t>(offset) < size);
         }
-        Call(S3RE_CALL(kServersConstruct, watcom::VectorConstructor_5f3f40), result, 0, 0);
+        S3RE_CALL(kServersConstruct, watcom::VectorConstructor_5f3f40)(result, nullptr, 0, 0);
         c.Push(kServersBareDestroy, result);
         result->vtable = vtables::kWCValOrderedVector_CServerData;
-        Call(S3RE_CALL(kServersAssign, watcom::ServerDataVector_Assign), result, Address(&list));
+        S3RE_CALL(kServersAssign, watcom::ServerDataVector_Assign)(result, nullptr, &list);
         c.Pop();
         resultConstructed = 1;
         c.Pop();
         list.vtable = vtables::kWCValOrderedVector_CServerData;
-        Call(S3RE_CALL(kServersBareDestroy, watcom::ElementVectorDestructor_5df7a0), &list);
+        S3RE_CALL(kServersBareDestroy, watcom::ElementVectorDestructor_5df7a0)(&list, nullptr);
         c.Retarget(kStringDestroy);  // the name is left
         pair.address.Destroy();
         c.Pop();

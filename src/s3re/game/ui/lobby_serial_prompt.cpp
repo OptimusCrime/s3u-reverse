@@ -78,7 +78,6 @@ void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t 
 // framework/game_config_serial.cpp
 std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
@@ -159,8 +158,7 @@ void CopyTextInto(String* out, const char* text) {
 
 // The text `id` in a local emptied first (no text: empty).
 void LoadText(const SerialPromptOwner* owner, std::uint32_t id, String* out) {
-    const char* text = CallThis<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress),
-                                             reinterpret_cast<const void*>(owner->graphics), id, kAllVariants);
+    const char* text = reinterpret_cast<gfx::CGraphicsData*>(owner->graphics)->TextAddress(id, kAllVariants);
     Empty(out);
     if (text != nullptr) {
         CopyTextInto(out, text);

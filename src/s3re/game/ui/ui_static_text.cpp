@@ -53,7 +53,7 @@ namespace s3re::game {
 std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 
 // screen_element.cpp
-void* __fastcall CStaticControl_Construct(void* self, void* edx, const RECT* rect);
+void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 
 namespace {
 

@@ -42,6 +42,7 @@
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "game/ui/game_settings_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -87,7 +88,7 @@ std::uint32_t SetupOf(std::uint32_t id) {
 }
 
 std::uint32_t TypeOf(std::uint32_t id) {
-    return S3RE_CALL(kSetupType, GetMemberDword5C)(reinterpret_cast<void*>(SetupOf(id)), nullptr);
+    return reinterpret_cast<DirkPlayer*>(SetupOf(id))->Type();
 }
 
 }  // namespace

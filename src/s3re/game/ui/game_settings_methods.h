@@ -59,6 +59,8 @@ std::uint32_t __fastcall GameSettings_TeamCount(s3re::game::GameSettings* self, 
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(s3re::game::GameSettings* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall GameSettings_ValueC8(s3re::game::GameSettings* self, void* edx);
+std::uint32_t __fastcall GetMemberDword84(const void* self, void* edx);
+std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void* edx);
 
 }  // namespace s3re::game
 
@@ -210,6 +212,12 @@ __forceinline std::uint32_t GameSettings::UpdatePlayerFromNet(std::uint32_t id) 
 }
 __forceinline std::uint32_t GameSettings::ValueC8() {
     return S3RE_CALL(0x00436f70, GameSettings_ValueC8)(this, nullptr);
+}
+__forceinline std::uint32_t GameSettings::GetMapFile() const {
+    return S3RE_CALL(0x00412340, GetMemberDword84)(this, nullptr);
+}
+__forceinline std::uint8_t GameSettings::AreSlotInfosRequested() const {
+    return S3RE_CALL(0x004653c0, Menu_FtpByte8C)(reinterpret_cast<std::uintptr_t>(this), nullptr);
 }
 
 }  // namespace s3re::game

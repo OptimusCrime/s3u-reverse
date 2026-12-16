@@ -80,7 +80,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    void* self, void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
+    s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // framework/win32_synchronize.cpp
 void* __fastcall ostream_ApplyManipulator(
     void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
@@ -89,9 +89,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kConcatTextLeft = 0x00408e50;     // String = text + String (fastcall)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;        // __RTDynamicCast (CRT, cdecl)
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;  // Win32::CMessagedThread::PostThreadMessage
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT, cdecl)
 constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;      // ostream::operator<<(const char*) (MSVCIRT)
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;          // ostream::put(char) (MSVCIRT)
@@ -151,8 +149,7 @@ const char* TextOf(const String* s) {
 }
 
 [[noreturn]] void ExitProcessNow() {
-    using ExitFn = void(__cdecl*)(int code);
-    S3RE_CALL_AS(kExit, host::HostExit, ExitFn)(kExitCode);
+    S3RE_CALL(kExit, host::HostExit)(kExitCode);
     // (exit never returns; tests replace it by a stub that raises)
     __assume(0);
 }
@@ -167,9 +164,7 @@ void BuildUnusedLogLine(void* exception) {
     String described;
     const String* const description = Describe(exception, &described);
     String line;
-    using ConcatFn = String*(__fastcall*)(String* self, const char* left, const String* right);
-    S3RE_CALL_AS(kConcatTextLeft, msvc6::String_ConcatCharsLeft, ConcatFn)(&line, texts::kThreadUnhandledPrefix.c_str(),
-                                                                           description);
+    msvc6::Join(&line, texts::kThreadUnhandledPrefix.c_str(), description);
     framework::CallEraseAndFree(&line);
     framework::CallEraseAndFree(&described);
 }
@@ -263,8 +258,8 @@ void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self,
 
     if (void* const target = FindMessagedThread(thread); target != nullptr) {
         if (kind != kKindStructured) {
-            CallThis(S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage), target,
-                     kMessageUnhandledException, kind, exception);
+            static_cast<framework::CMessagedThread*>(target)->Post(
+                kMessageUnhandledException, kind, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(exception)));
             framework::EraseAndFree(&message);
             return;
         }

@@ -150,16 +150,9 @@ constexpr std::uintptr_t kOpen = 0x00618430;               // CWininetLoader::In
 constexpr std::uintptr_t kConnect = 0x00618460;            // CWininetLoader::InternetConnectA
 constexpr std::uintptr_t kLastResponseInfo = 0x006184a0;   // CWininetLoader::InternetGetLastResponseInfoA
 constexpr std::uintptr_t kFtpGetFile = 0x006184d0;         // CWininetLoader::FtpGetFileA
-constexpr std::uintptr_t kHandleConstruct = 0x00618510;    // CInternetHandle::CInternetHandle
-constexpr std::uintptr_t kHandleDestroy = 0x00618560;      // ~CInternetHandle
 constexpr std::uintptr_t kHandleDestroyThunk = 0x00464de0;  // jmp ~CInternetHandle
-constexpr std::uintptr_t kClose = 0x00618580;              // CInternetHandle::Close
-constexpr std::uintptr_t kAttach = 0x006187e0;             // CInternetHandle::Attach
-constexpr std::uintptr_t kFtpSessionConstruct = 0x00619110;  // CFTPSession::CFTPSession
 S3RE_CODE_CONSTANT std::uintptr_t kStatusCallbackThunk = S3RE_CODE(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk);  // the INTERNET_STATUS_CALLBACK (stdcall, 5 arguments)
-constexpr std::uintptr_t kHandleOnStatusCallback = 0x00618a20;  // CInternetHandle::OnStatusCallback (slot 1)
 constexpr std::uint32_t kStatusResponseReceived = 0x29;  // INTERNET_STATUS_RESPONSE_RECEIVED (41)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kErrorModNotFound = 126;              // ERROR_MOD_NOT_FOUND
 constexpr std::uint32_t kErrorInternetExtendedError = 12003;  // ERROR_INTERNET_EXTENDED_ERROR
@@ -181,11 +174,6 @@ constexpr std::uint32_t kLineGetFile = 324;
 using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                             std::uint32_t error, const String* location);
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using CtorFn = void*(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx);
-using HandleCtorFn = void*(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, void* handle, std::uint32_t owns);
-using AttachFn = std::uint32_t(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, void* handle, std::uint32_t owns);
-using FtpSessionCtorFn = void*(__fastcall*)(s3re::game::framework::CFTPSession* self, void* edx, void* handle);
-using CloseHandleFn = std::uint32_t(__fastcall*)(void* handle);
 using SetStatusCallbackFn = std::uint32_t(__fastcall*)(void* handle, std::uintptr_t callback);
 using OpenFn = void*(__fastcall*)(const char* agent, std::uint32_t accessType, const char* proxy,
                                   const char* proxyBypass, std::uint32_t flags);
@@ -214,7 +202,7 @@ std::uint32_t NotLoaded() {
 // the original, b2-part4).
 void Throw(const char* expression, std::uint32_t line, std::uint32_t error, const String* location) {
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             expression, texts::kInternetFile.c_str(), line, error, location);
     });
 }
@@ -353,7 +341,7 @@ S3RE_HOOK(0x006184d0, Win32_CWininetLoader_FtpGetFileA, LoaderFtpGetFileFn, Orig
 // Purpose: makes the owner of a WinINet handle (loads wininet.dll first).
 void* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInternetHandle* self, void*, void* handle, std::uint32_t owns) {
     CInternetHandle* const object = self;
-    S3RE_CALL_AS(kLoaderConstruct, Win32_CWininetLoader_Construct, CtorFn)(
+    S3RE_CALL(kLoaderConstruct, Win32_CWininetLoader_Construct)(
         reinterpret_cast<s3re::game::framework::CInternetHandle*>(&object->handle), nullptr);
     object->handle = handle;
     object->owns = static_cast<std::uint8_t>(owns);
@@ -363,9 +351,9 @@ void* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInterne
 
 // Purpose: destroys an Internet handle object and frees it when asked.
 void* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags) {
-    S3RE_CALL_AS(kHandleDestroy, Win32_CInternetHandle_Destroy, MemberFn)(self, nullptr);
+    static_cast<framework::CInternetHandle*>(self)->Destroy();
     if ((flags & 1) != 0) {
-        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(self);
+        msvc6::GameOperatorDelete(self);
     }
     return self;
 }
@@ -377,7 +365,7 @@ std::uint32_t __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CI
     if (object->handle == nullptr) {
         return 0;
     }
-    return S3RE_CALL_AS(kClose, Win32_CInternetHandle_Close, MemberFn)(self, nullptr);
+    return static_cast<framework::CInternetHandle*>(self)->Close();
 }
 
 // Purpose: closes the WinINet handle if this object owns it, and forgets it.
@@ -385,7 +373,7 @@ std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInt
     CInternetHandle* const object = self;
     std::uint32_t result = 0;
     if (object->owns != 0) {
-        result = S3RE_CALL_AS(kCloseHandle, Win32_CWininetLoader_InternetCloseHandle, CloseHandleFn)(object->handle);
+        result = S3RE_CALL(kCloseHandle, Win32_CWininetLoader_InternetCloseHandle)(object->handle);
         if (result == 0) {
             ThrowLastError(texts::kVerifyResult.c_str(), kLineClose);
         }
@@ -413,8 +401,7 @@ std::uint32_t __fastcall Win32_CInternetHandle_Attach(s3re::game::framework::CIn
     CInternetHandle* const object = self;
     object->owns = static_cast<std::uint8_t>(owns);
     object->handle = handle;
-    const std::uint32_t old = S3RE_CALL_AS(kSetStatusCallback, Win32_CWininetLoader_InternetSetStatusCallback,
-                                           SetStatusCallbackFn)(handle, kStatusCallbackThunk);
+    const std::uint32_t old = S3RE_CALL(kSetStatusCallback, Win32_CWininetLoader_InternetSetStatusCallback)(handle, kStatusCallbackThunk);
     if (old == kInvalidStatusCallback) {
         ThrowLastError(texts::kOldCallbackValid.c_str(), kLineAttach);
     }
@@ -428,8 +415,6 @@ std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::fram
     return status;
 }
 
-using HandleScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using HandleAssignFn = void*(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, void* other);
 using StatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t status, std::uint32_t info,
                                                     std::uint32_t length);
 
@@ -470,7 +455,7 @@ S3RE_HOOK(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk, StatusThunkFn,
 
 // Purpose: makes an (unopened) WinINet session object.
 void* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInternetHandle* self, void*) {
-    S3RE_CALL_AS(kHandleConstruct, Win32_CInternetHandle_Construct, HandleCtorFn)(self, nullptr, nullptr, 1);
+    static_cast<framework::CInternetHandle*>(self)->Construct(nullptr, 1);
     self->vtable = vtables::kCInternetConnection;
     return self;
 }
@@ -480,7 +465,7 @@ void* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInt
 void* __fastcall Win32_CInternetConnection_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags) {
     S3RE_CALL_AS(kHandleDestroyThunk, msvc6::JmpThunk_464de0, MemberFn)(self, nullptr);
     if ((flags & 1) != 0) {
-        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(self);
+        msvc6::GameOperatorDelete(self);
     }
     return self;
 }
@@ -494,7 +479,7 @@ std::uint32_t __fastcall Win32_CInternetConnection_Open(s3re::game::framework::C
     if (handle == nullptr) {
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineOpen);
     }
-    return S3RE_CALL_AS(kAttach, Win32_CInternetHandle_Attach, AttachFn)(self, nullptr, handle, 1);
+    return self->Attach(handle, 1);
 }
 
 // Purpose: connects the session to an FTP server and returns the
@@ -512,13 +497,13 @@ void* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CIn
         }
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineConnect);
     }
-    S3RE_CALL_AS(kFtpSessionConstruct, Win32_CFTPSession_Construct, FtpSessionCtorFn)(result, nullptr, connection);
+    static_cast<framework::CFTPSession*>(result)->Construct(connection);
     return result;
 }
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).
 void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle) {
-    S3RE_CALL_AS(kHandleConstruct, Win32_CInternetHandle_Construct, HandleCtorFn)(reinterpret_cast<s3re::game::framework::CInternetHandle*>(self), nullptr, handle, 0);
+    reinterpret_cast<s3re::game::framework::CInternetHandle*>(self)->Construct(handle, 0);
     CFTPSession* const session = self;
     session->bytesReceived = 0;
     session->base.vtable = vtables::kCFTPSession;
@@ -545,13 +530,6 @@ std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSe
     return result;
 }
 
-using ConnectionOpenFn = std::uint32_t(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, const char* agent, std::uint32_t accessType,
-                                                    const char* proxy, const char* proxyBypass, std::uint32_t flags);
-using FTPConnectFn = void*(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, void* result, const char* server, std::uint32_t port,
-                                        const char* user, const char* password, std::uint32_t flags);
-using GetFileFn = std::uint32_t(__fastcall*)(s3re::game::framework::CFTPSession* self, void* edx, const char* remote, const char* local,
-                                             std::uint32_t failIfExists, std::uint32_t attributes,
-                                             std::uint32_t flags);
 
 S3RE_HOOK(0x00618a50, Win32_CInternetConnection_Construct, decltype(&Win32_CInternetConnection_Construct), Original_Win32_CInternetConnection_Construct,
           Win32_CInternetConnection_Construct);
@@ -575,8 +553,7 @@ using FtpStatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CF
 // lobby's FTP thread shows, probably).
 std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status,
                                                             std::uint32_t info, std::uint32_t length) {
-    std::uint32_t result = S3RE_CALL_AS(kHandleOnStatusCallback, Win32_CInternetHandle_OnStatusCallback,
-                                        FtpStatusCallbackFn)(self, nullptr, status, info, length);
+    std::uint32_t result = reinterpret_cast<framework::CInternetHandle*>(self)->OnStatusCallback(status, info, length);
     if (status == kStatusResponseReceived) {
         CFTPSession* const session = self;
         const std::uint32_t received = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(info));

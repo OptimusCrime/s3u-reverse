@@ -43,6 +43,7 @@
 //   msvc6::MatchPointerCatch), which runs them after the unwinding as
 //   MSVC's do.
 
+#include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -57,6 +58,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -66,25 +68,17 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 void __cdecl JmpThunk_5befd0();                                             // msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void*,
-                                               std::uint32_t window);  // game/framework/win32_classes.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    void* self, void*, std::uint32_t message, std::uint32_t wParam,
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void*, char* buffer, std::uint32_t length,
-                                                   std::uint32_t* lplpFrom);  // game/net/lobby_udp_receive.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void*,
-                                                        void* address);  // game/net/lobby_udp_session.cpp
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void*, std::uint32_t a,
                                                  std::uint32_t b);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self,
@@ -172,7 +166,7 @@ void DestroyBuiltBases(std::uint8_t* object, std::uint32_t built) {
 
 void BuildQueueBase(std::uint8_t* object) {
     __try {
-        S3RE_CALL(kQueueConstruct, Win32_CMessageQueue_Construct)(reinterpret_cast<s3re::game::framework::CMessageQueue*>(object + kQueueBaseOffset), nullptr, 0);
+        reinterpret_cast<s3re::game::framework::CMessageQueue*>(object + kQueueBaseOffset)->Construct(0);
     } __finally {
         if (AbnormalTermination()) {
             DestroyBuiltBases(object, kThreadBuilt);
@@ -182,7 +176,7 @@ void BuildQueueBase(std::uint8_t* object) {
 
 void BuildMessagedThread(std::uint8_t* object, std::uint32_t built) {
     __try {
-        S3RE_CALL(kMessagedConstruct, Win32_CMessagedThread_Construct)(object, nullptr, 0, 0, 0);
+        reinterpret_cast<framework::CMessagedThread*>(object)->Construct(0, 0, 0);
     } __finally {
         if (AbnormalTermination()) {
             DestroyBuiltBases(object, built);
@@ -208,7 +202,7 @@ void ReportSocketError(HelperThread* thread, void* error) {
     if (error != nullptr) {
         msvc6::DeleteCaughtException(error);
     }
-    S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(thread, nullptr, kWmQuit, 0, 0);
+    reinterpret_cast<framework::CMessagedThread*>(thread)->Post(kWmQuit, 0, 0);
 }
 
 // The first catch block: the report under the session's lock.
@@ -241,15 +235,14 @@ void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
     void* const session = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)));
     void* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
-    while (static_cast<std::uint8_t>(S3RE_CALL(kSessionHasData, Lobby_CUDPSession_IsReadable)(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)) !=
-           0) {
+    while (static_cast<std::uint8_t>(static_cast<s3re::game::lobby::CUDPSession*>(session)->IsReadable()) != 0) {
         std::uint32_t id;  // written by the receive
-        const std::uint32_t length = S3RE_CALL(kSessionReceive, Lobby_CUDPSession_Receive)(
-            static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, reinterpret_cast<char*>(buffer), capacity, reinterpret_cast<std::uint32_t*>(&id));
+        const std::uint32_t length = static_cast<s3re::game::lobby::CUDPSession*>(session)->Receive(
+            reinterpret_cast<char*>(buffer), capacity, reinterpret_cast<std::uint32_t*>(&id));
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->ReceiveData(id, Word(buffer), length);
         if (static_cast<std::uint8_t>(
                 reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->HasPlayer(id)) == 0) {
-            S3RE_CALL(kSessionRelease, Lobby_CUDPSession_RemoveSender)(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, Pointer(id));
+            static_cast<s3re::game::lobby::CUDPSession*>(session)->RemoveSender(Pointer(id));
         }
     }
 }
@@ -304,7 +297,7 @@ S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, Thread0Fn, Original_Lob
 std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - kDestroyEntry;
     SetBaseVtables(object);
-    return S3RE_CALL(kMessagedDestroy, Win32_CMessagedThread_Destructor)(object + kMessagedDestroyAt, nullptr);
+    return S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(object + kMessagedDestroyAt), nullptr);
 }
 
 S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, Thread0Fn, Original_LobbyClient_CHelperThread_OnIdle,
@@ -377,13 +370,12 @@ std::uint32_t Relative(std::uint32_t value) {
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void ThrowTestException(std::uintptr_t info) {
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    msvc6::ThrowObject(&thrown, info);
 }
 
 // Every stub and fake: counts the call, maybe throws.

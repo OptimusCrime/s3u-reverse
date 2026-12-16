@@ -41,6 +41,7 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "watcom/vector_base.h"
+#include "game/net/lobby_group_access.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -84,11 +85,9 @@ S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLo
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
 constexpr std::uintptr_t kGroupDefault = 0x005da750;      // LobbyClient::CGroup::CGroup
 constexpr std::uintptr_t kToUpperCopy = 0x00444580;       // Lobby_ToUpperCopy (hidden result)
-constexpr std::uintptr_t kConcat = 0x004077f0;            // operator+ (ECX result, EDX left, right)
 constexpr std::uintptr_t kGroupsFind = 0x00458810;        // WCValSortedVector<CGroup>::find (value, &out)
 constexpr std::uintptr_t kPlayersIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
 constexpr std::uintptr_t kSamePlayer = 0x00606ac0;        // Lobby::EqualField4 (AL)
-constexpr std::uintptr_t kGetId = 0x00618250;             // Folded_GetMember4
 constexpr std::uintptr_t kChatMessageConstruct = 0x005e2ad0;  // Lobby::CLMChatMessage2
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
@@ -116,7 +115,6 @@ constexpr std::size_t kEmptyAt = 0x44;
 constexpr std::size_t kObjectAt = 0x54;  // the joined text / the messages
 constexpr std::size_t kGroupAt = 0x74;
 
-
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
     s->Erase(0, Npos());
@@ -129,7 +127,7 @@ bool IsCommand(Cleanups& c, std::uint8_t* frame, String* copy) {
     String* const upper = FrameAt<String>(frame, kHighAt);
     first->FromSubstr(copy, 0, 1, frame + kPartAllocatorAt);
     c.Push(kStringDestroy, first);
-    const std::uint32_t made = Call(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), first, Address(upper));
+    const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(first, nullptr, upper)));
     c.Push(kStringDestroy, upper);
     const bool command =
         reinterpret_cast<const msvc6::String*>(made)->CompareText(texts::kSlash.c_str()) == 0;
@@ -150,7 +148,7 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
         c.Push(kStringDestroy, tail);
         head->FromSubstr(copy, 0, at, frame + kHeadAllocatorAt);
         c.Push(kStringDestroy, head);
-        S3RE_CALL(kConcat, msvc6::String_ConcatString)(joined, head, tail);
+        msvc6::Join(joined, head, tail);
         c.Push(kStringDestroy, joined);
         copy->AssignSubstr(joined, 0, Npos());
         EraseAndFree(c, joined);
@@ -170,28 +168,28 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         players = reinterpret_cast<lobby::Group*>(local)->GetPlayers();
         const std::uint32_t player =
             players->data +
-            Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, i) * kPlayerBytes;
+            S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes;
         if (static_cast<std::uint8_t>(
                 Call(S3RE_CALL(kSamePlayer, Lobby_EqualField4), player, session->ownPlayer)) != 0) {
             continue;
         }
-        const std::uint32_t from = Call(S3RE_CALL(kGetId, Folded_GetMember4), session->ownPlayer);
+        const std::uint32_t from = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
         const std::uint32_t made = Call(S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct), message,
-                                        Call(S3RE_CALL(kGetId, Folded_GetMember4), local), from, Address(copy), 0);
+                                        reinterpret_cast<lobby::Group*>(local)->GetId(), from, Address(copy), 0);
         c.Push(kMessageUnwind, message);
         players = reinterpret_cast<lobby::Group*>(local)->GetPlayers();
         auto* to = reinterpret_cast<lobby::Player*>(
             players->data +
-            Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, i) * kPlayerBytes);
+            S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes);
         const std::uint32_t address = to->GetAddress();
         Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), address, made,
              kSendDirect);
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     }
-    const std::uint32_t own = Call(S3RE_CALL(kGetId, Folded_GetMember4), session->ownPlayer);
+    const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
     const std::uint32_t chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
-        Call(S3RE_CALL(kGetId, Folded_GetMember4), group), own, copy, 0);
+        reinterpret_cast<lobby::Group*>(group)->GetId(), own, copy, 0);
     c.Push(kChatDestroy, message);
     session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(chat));
     c.Pop();

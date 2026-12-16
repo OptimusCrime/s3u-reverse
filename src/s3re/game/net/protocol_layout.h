@@ -5,7 +5,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "watcom/skip_list.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,9 +38,9 @@ struct PlayerProtocol {
     watcom::VectorBase sendQueue;        // +0x004 WCValOrderedVector<CLMGeneric> (length at +0x18)
     BlockDict sentBlocks;                // +0x020 sent, not acknowledged
     CountDict sends;                     // +0x0c0 how often each block was sent
-    watcom::VectorBase acknowledgedAhead;  // +0x140 ids acknowledged ahead of +0x198, sorted
-    watcom::VectorBase receivedAhead;      // +0x15c ids received ahead of sequence, sorted
-    watcom::VectorBase pending;          // +0x178 the ids waiting for an acknowledgement (length +0x18c)
+    watcom::IntVector acknowledgedAhead;  // +0x140 ids acknowledged ahead of +0x198, sorted
+    watcom::IntVector receivedAhead;      // +0x15c ids received ahead of sequence, sorted
+    watcom::IntVector pending;          // +0x178 the ids waiting for an acknowledgement (length +0x18c)
     std::uint32_t nextReceived;          // +0x194 the last id received in sequence
     std::uint32_t acknowledgedInOrder;   // +0x198 the last id of ours acknowledged in sequence
     std::uint32_t acknowledged;          // +0x19c
@@ -124,6 +124,14 @@ struct PlayerIndex {
     std::uint32_t vtable;    // +0 0x65d5ec
     std::uint32_t key;       // +4
     std::uint32_t protocol;  // +8 the player's CPlayerProtocol (owned)
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::lobby_protocol::PlayerIndex* Assign(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
+    s3re::game::lobby_protocol::PlayerIndex* Construct(std::uint32_t a);
+    void* Copy(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
+    std::uint32_t Destroy();
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    // </generated methods>
 };
 static_assert(sizeof(PlayerIndex) == 12);
 
@@ -188,3 +196,4 @@ struct BlockIterator {
 
 #include "game/net/player_protocol_methods.h"
 #include "game/net/lobby_protocol_methods.h"
+#include "game/net/player_index_methods.h"

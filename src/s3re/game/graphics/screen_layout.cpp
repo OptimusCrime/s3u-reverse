@@ -38,6 +38,7 @@
 //   dB: the source count (at most `high`), (count - low) * 1500 / (high -
 //   low) + offset - 1500, clamped to -10000..0 (signed).
 
+#include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/globals.h"
@@ -260,7 +261,7 @@ using ApplyLayoutFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx);
 // the display mode chosen in the configuration.
 std::uint32_t __fastcall CDrawer_ApplyScreenLayout(CDrawer* self, void*) {
     self->unk0f0 = -1;
-    const std::uint32_t mode = S3RE_CALL(0x0049dec0, GetMemberDword70)(&g_config.get(), nullptr);  // GetMemberDword70
+    const std::uint32_t mode = g_config->GetScreenLayout();
     return S3RE_CALL(0x004c6d70, Render_SetScreenLayout)(mode);  // Render::SetScreenLayout
 }
 

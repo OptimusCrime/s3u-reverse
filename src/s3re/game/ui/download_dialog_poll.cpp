@@ -33,6 +33,7 @@
 // stack bytes in the original (0 in ours), never read; the argument's
 // padding bytes are the original's leftover sprintf arguments (never read).
 
+#include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/call.h"
@@ -48,6 +49,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -56,7 +58,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
 // msvc6/string.cpp
 String* __fastcall String_ConcatCharsLeft2(String* self, const char* left, const String* right);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
@@ -69,13 +70,13 @@ namespace s3re::game {
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_net_thread_lists.cpp
-msvc6::String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, msvc6::String* result);
 // net/menu_shared_data.cpp
 // net/net_small.cpp
-std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);
-std::uint32_t __fastcall Menu_FtpPosition(std::uintptr_t self, void*);
+std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);
+std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/ui_group_children.cpp
@@ -94,7 +95,6 @@ constexpr std::uintptr_t kFtpPosition = 0x004653a0;     // Menu_FtpPosition (our
 constexpr std::uintptr_t kFtpEnded = 0x004653c0;        // Menu_FtpByte8C (ours, AL)
 constexpr std::uintptr_t kFtpError = 0x00412360;        // GetMemberDword90 (ours)
 constexpr std::uintptr_t kFtpResponse = 0x004653f0;     // Menu_FtpResponseText(result) (ours)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;         // sprintf (ours)
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText(string by value) (ours)
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
 constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
@@ -136,22 +136,21 @@ void Empty(String* s) {
     Tidy(s, 0);
 }
 const char* Text(CDownloadDialog* dialog, std::uint32_t id) {
-    return ui::build::As<const char>(dialog->graphics->TextAddress(id, kAllVariants));
+    return dialog->graphics->TextAddress(id, kAllVariants);
 }
 std::uintptr_t Thread(const CDownloadDialog* dialog) { return reinterpret_cast<std::uintptr_t>(dialog->thread); }
 std::uint32_t Error(CDownloadDialog* dialog) {
-    return S3RE_CALL(kFtpError, GetMemberDword90)(dialog->thread, nullptr);
+    return reinterpret_cast<menus::CFTPThread*>(dialog->thread)->GetError();
 }
 
 void SetProgressLine(CDownloadDialog* dialog) {
     const char* unit = Text(dialog, kTextUnit);
     const std::uint32_t total = dialog->shared->patch_offered;  // probably the download's size
     const char* of = Text(dialog, kTextOf);
-    const std::uint32_t position = S3RE_CALL(kFtpPosition, Menu_FtpPosition)(Thread(dialog), nullptr);
+    const std::uint32_t position = dialog->thread->Position();
     const char* progress = Text(dialog, kTextProgress);
     char line[kLineBytes];
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(line, texts::kDownloadProgressFormat.c_str(), progress,
+    msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress,
                                                           position, of, total, unit);
     String argument;
     Empty(&argument);
@@ -219,7 +218,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
         constructed = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {
         String response;
-        String* text = S3RE_CALL(kFtpResponse, Menu_FtpResponseText)(Thread(dialog), nullptr, &response);
+        String* text = dialog->thread->ResponseText(&response);
         const char* prefix = Text(dialog, kTextResponse);
         String joined;
         S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft2)(&joined, prefix, text);
@@ -233,7 +232,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
         constructed = kTextModuleNotFound;
     } else {
         String response;
-        String* text = S3RE_CALL(kFtpResponse, Menu_FtpResponseText)(Thread(dialog), nullptr, &response);
+        String* text = dialog->thread->ResponseText(&response);
         message->AssignSubstr(static_cast<const String*>(text), 0u, msvc6::detail::Npos());
         EraseAndTidy(&response);
         return;
@@ -257,7 +256,7 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, 
     framework::CLock lock{};
     lock.Lock(dialog->shared->GetLock());
     SetProgressLine(dialog);
-    if (static_cast<std::uint8_t>(S3RE_CALL(kFtpEnded, Menu_FtpByte8C)(Thread(dialog), nullptr)) != 0) {
+    if (static_cast<std::uint8_t>(reinterpret_cast<menus::CFTPThread*>(dialog->thread)->IsDone()) != 0) {
         if (Error(dialog) == 0) {
             dialog->Element()->PostCommand(kDoneCommand, 0u);
         } else {

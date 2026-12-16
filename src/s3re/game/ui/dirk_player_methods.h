@@ -41,6 +41,7 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(s3re::game::DirkPlayer* self, voi
 s3re::watcom::VectorBase* __fastcall DirkPlayer_TakeTypedKeys(s3re::game::DirkPlayer* self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t __fastcall DirkPlayer_TypeChatKey(s3re::game::DirkPlayer* self, void* edx, std::uint32_t ch);
 std::uint32_t __fastcall DirkPlayer_Value58(s3re::game::DirkPlayer* self, void* edx);
+std::uint8_t __fastcall CSoundData_IsEnabled(s3re::game::sound::CSoundData* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -138,6 +139,9 @@ __forceinline std::uint32_t DirkPlayer::TypeChatKey(std::uint32_t ch) {
 }
 __forceinline std::uint32_t DirkPlayer::Value58() {
     return S3RE_CALL(0x0049f4e0, DirkPlayer_Value58)(this, nullptr);
+}
+__forceinline std::uint8_t DirkPlayer::IsLocal() const {
+    return S3RE_CALL(0x005ff4d0, CSoundData_IsEnabled)(reinterpret_cast<s3re::game::sound::CSoundData*>(const_cast<DirkPlayer*>(this)), nullptr);
 }
 
 }  // namespace s3re::game

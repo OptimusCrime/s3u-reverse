@@ -152,7 +152,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
-    return (reinterpret_cast<framework::CRegistryKey*>(key)->ValueExists(CStr(name)) & 0xFF) != 0;
+    return (key->ValueExists(CStr(name)) & 0xFF) != 0;
 }
 
 // How a block starts its name string.
@@ -179,7 +179,7 @@ bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart 
         StartName(&name, start);
         nameLive = true;
         framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
-        *value = reinterpret_cast<framework::CRegistryKey*>(key)->QueryDword(&name);
+        *value = key->QueryDword(&name);
     } __finally {
         if (AbnormalTermination() && nameLive) {
             msvc6::String_Destroy(&name, nullptr);
@@ -203,7 +203,7 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
         framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
         String value;
         const auto* read = 
-            reinterpret_cast<framework::CRegistryKey*>(key)->QueryString(&value, &name);
+            key->QueryString(&value, &name);
         target->AssignSubstr(read, 0u, msvc6::detail::Npos());
         framework::CallEraseAndFree(&value);
     } __finally {
@@ -254,8 +254,7 @@ void ReadUserName(GameConfig* self) {
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
 void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
     using N = NameStart;
-    reinterpret_cast<framework::CRegistryKey*>(key)->Open(kHkeyLocalMachine, Word(CStr(g_settingsKeyPath.get())),
-                                                          kKeyAllAccess);
+    key->Open(kHkeyLocalMachine, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
     self->ReadSerial();
     ReadString(key, g_playerNameValueName.get(), N::Tidy, &self->player_name);
     ReadFlag(key, g_clanFlagValueName.get(), N::Tidy, &self->clan_flag);
@@ -363,25 +362,24 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
 void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* servers) {
-    reinterpret_cast<framework::CRegistryKey*>(key)->Open(kHkeyLocalMachine, Word(CStr(g_indexServerKeyPath.get())),
-                                                          kKeyAllAccess);
+    key->Open(kHkeyLocalMachine, CStr(g_indexServerKeyPath.get()), kKeyAllAccess);
     const auto count =
-        static_cast<std::int32_t>(reinterpret_cast<framework::CRegistryKey*>(key)->GetValueCount());
+        static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {
         framework::CRegistryValueInfo info;
         bool infoLive = false;
         __try {
             const auto* got =
-                reinterpret_cast<framework::CRegistryKey*>(key)->GetValueInfo(&info, static_cast<std::uint32_t>(i));
+                key->GetValueInfo(&info, static_cast<std::uint32_t>(i));
             infoLive = true;
             CallThis(S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt), servers, servers->length,
                      Word(&got->name));
         } __finally {
             if (AbnormalTermination() && infoLive) {
-                CallThis(S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy), &info);
+                S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(&info, nullptr);
             }
         }
-        CallThis(S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy), &info);
+        S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(&info, nullptr);
     }
 }
 
@@ -409,7 +407,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
-    reinterpret_cast<framework::CRegistryKey*>(key)->Close();
+    key->Close();
 
     // 3. (0x40f311..0x40f38d)
     if ((self->IsValidSerial(reinterpret_cast<const msvc6::String*>(&self->serial)) & 0xFF) == 0) {
@@ -422,7 +420,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 
     ReadIndexServers(self, key);
     // 5. (0x40f42b..0x40f455)
-    reinterpret_cast<framework::CRegistryKey*>(key)->Close();
+    key->Close();
     watcom::VectorBase* servers = IndexServers(self);
     if (servers->length == 0) {
         CallThis(S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt), servers, servers->length,

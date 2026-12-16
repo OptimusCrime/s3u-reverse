@@ -44,6 +44,8 @@
 #include "test/fake_gdi.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -106,7 +108,6 @@ constexpr std::uint32_t kColour10 = 0x410c01;       // raw-ok: a colour
 constexpr std::size_t kColourSlots = 14;
 constexpr int kPenWidth = 2;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 game::GameConfig* Config() { return &g_config.get(); }
 
@@ -116,7 +117,7 @@ std::uint32_t* FontData(const VectorBase* fonts) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(fonts->data));
 }
 
-void ErrorHook(VectorBase* fonts) { S3RE_CALL_AS(kVectorErrorHook, NoOp, Thiscall0)(fonts, nullptr); }
+void ErrorHook(VectorBase* fonts) { watcom::ErrorHook(fonts); }
 
 // The inlined WCValOrderedVector::insertAt(length, font) of the fourth font
 // (0x4165f3..0x4166d4): the index check (a negative length: error hook,
@@ -191,8 +192,7 @@ std::uint32_t CreateFont(const LOGFONTA* font, std::uint32_t defaultFont, Append
 
 void AppendCalled(std::uint32_t font) {
     VectorBase* fonts = Fonts();
-    S3RE_CALL(kVectorInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(fonts), nullptr,
-                                                           fonts->length, reinterpret_cast<std::uintptr_t>(&font));
+    watcom::IntVectorOf(fonts)->InsertAt(fonts->length, &font);
 }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
@@ -238,13 +238,13 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, s3re::game::framework::CSurfa
     __try {
         const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
         std::memcpy(font.lfFaceName, text, msvc6::detail::Length(text) + 1);
-        reinterpret_cast<msvc6::String*>(&name)->Erase(0, msvc6::detail::Npos());
+        name.Erase(0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<msvc6::String*>(&name)->TidyFree();
+            name.TidyFree();
         }
     }
-    reinterpret_cast<msvc6::String*>(&name)->Tidy(1);
+    name.Tidy(1);
 
     font.lfHeight = static_cast<LONG>(
         (reinterpret_cast<const game::GameConfig*>(Config()))->FontSize());

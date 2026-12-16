@@ -47,6 +47,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -86,7 +87,6 @@ using ui::setup::Grow;
 using ui::setup::InlineAt;
 using watcom::PtrVector;
 
-constexpr std::uintptr_t kSprintf = 0x0061f27e;          // sprintf
 constexpr std::uintptr_t kAtoi = 0x0061f39d;             // atoi
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
@@ -152,8 +152,7 @@ void StartEmpty(String* s) {
 // A game text in a message box (the question with the value, or a plain
 // message): built, shown, erased and freed with the original's states.
 void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
-    const char* text = reinterpret_cast<const char*>(
-        self->graphics->TextAddress(textId, kAnyRace));
+    const char* text = self->graphics->TextAddress(textId, kAnyRace);
     String message;
     StartEmpty(&message);
     __try {
@@ -229,7 +228,7 @@ void AskNgoMinutes(CGameSetupDialog* self, String* value) {
 
 void OnGoodsObjective(CGameSetupDialog* self) {
     char number[kFormatBytes];
-    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), number, texts::kIntFormat.c_str(), self->ngo_minutes);
+    msvc6::Sprintf(number, texts::kIntFormat.c_str(), self->ngo_minutes);
     String value;
     StartEmpty(&value);
     __try {

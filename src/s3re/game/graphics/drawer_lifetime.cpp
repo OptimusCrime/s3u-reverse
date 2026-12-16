@@ -24,6 +24,7 @@
 // The unwind actions are __finally blocks (they run during the unwinding,
 // innermost first, as the original's).
 
+#include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/drawer_layout.h"
@@ -36,6 +37,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "msvc6/throw.h"
 
 #include <windows.h>
 
@@ -46,7 +48,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::sound {
@@ -56,7 +57,6 @@ struct CSoundData;
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
@@ -65,7 +65,6 @@ namespace {
 
 constexpr std::uintptr_t kGameDrawerConstruct = 0x005b6c80;    // DirectX::CGameDrawer::CGameDrawer(dd) ret 4
 constexpr std::uintptr_t kGameDrawerDestroy = 0x005b6d70;      // DirectX::CGameDrawer::~CGameDrawer() ret
-constexpr std::uintptr_t kImageConstruct = 0x005fc540;         // GfxDword::Construct(image) ret 4
 constexpr std::uintptr_t kGraphicsConstruct = 0x005f67c0;      // CGraphicsData::CGraphicsData() ret
 constexpr std::uintptr_t kSoundConstruct = 0x005fdb60;         // CSoundData::CSoundData() ret
 constexpr std::uintptr_t kApplyScreenLayout = 0x004c6d40;      // CDrawer::ApplyScreenLayout() ret
@@ -105,13 +104,13 @@ void* NewConstructed(std::uint32_t size, std::uintptr_t constructor) {
 // 0x42c84a..0x42c995: everything after the base constructor.
 void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
     for (ShadowRecord& record : self->shadows.records) {
-        S3RE_CALL(kImageConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite), nullptr, 0);
+        reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite)->Construct(0);
     }
     for (SpriteRecord& record : self->sprites.records) {
         record.sprite = 0;  // (GfxDword's constructor inlined)
     }
     for (ColourRecord& record : self->colour_layers.records) {
-        S3RE_CALL(kImageConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite), nullptr, 0);
+        reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite)->Construct(0);
     }
     self->unk05f6b4 = -1;
     self->graphics = nullptr;
@@ -177,13 +176,13 @@ void DeleteDataGuarded(CDrawer* self) {
 }  // namespace
 
 void* __fastcall CDrawer_Construct(CDrawer* self, void* edx, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
-std::uint32_t __fastcall CDrawer_Destroy(CDrawer* self, void* edx);
+void __fastcall CDrawer_Destroy(CDrawer* self, void* edx);
 
 using ConstructFn = decltype(&CDrawer_Construct);
 using DestroyFn = decltype(&CDrawer_Destroy);
 
 S3RE_HOOK(0x0042c820, CDrawer_Construct, ConstructFn, Original_CDrawer_Construct, CDrawer_Construct);
-S3RE_HOOK(0x0042ca00, CDrawer_Destroy, DestroyFn, Original_CDrawer_Destroy, CDrawer_Destroy);
+S3RE_HOOK(0x0042ca00, CDrawer_Destroy, decltype(&CDrawer_Destroy), Original_CDrawer_Destroy, CDrawer_Destroy);
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
@@ -196,10 +195,10 @@ void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, c
 
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
-std::uint32_t __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
+void __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
     self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
     DeleteDataGuarded(self);
-    return (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
+    reinterpret_cast<framework::CGameDrawer*>(self)->Destroy_5b6d70();
 }
 
 #if S3RE_WITH_TESTS
@@ -217,7 +216,6 @@ std::uint32_t __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
 
 namespace {
 
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kBlockTag = 0xb10c0000u;
 
 struct Script {
@@ -234,8 +232,7 @@ void MaybeThrow(std::uint32_t point) {
         return;
     }
     void* object = g_script->thrownObject;
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCHResultPointer);
+    msvc6::ThrowObject(&object, throw_info::kCHResultPointer);
 }
 
 std::uint32_t Tag(std::uint32_t address) {
@@ -292,7 +289,8 @@ std::uint32_t CallTarget(const Guarded* g) {
                                             reinterpret_cast<const framework::CDirectDraw*>(a[1]), a[2]);
         return result == g->drawer ? 1 : 0;
     }
-    return g->destroyFn(g->drawer, nullptr);
+    g->destroyFn(g->drawer, nullptr);
+    return 0;
 }
 
 void GuardedCall(const Guarded* g, std::uint32_t* eax, test::CaughtException* caught) {
@@ -403,7 +401,7 @@ void Compare(test::Context& ctx, bool construct, ConstructFn constructFn, Destro
 }
 
 // Wrong: the destructor's unwinding skips ~CGameDrawer.
-std::uint32_t __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
+void __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
     self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
     if (self->sound != nullptr) {
         void* const object = self->sound;
@@ -413,13 +411,13 @@ std::uint32_t __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
         void* const object = self->graphics;
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
     }
-    return (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
+    reinterpret_cast<framework::CGameDrawer*>(self)->Destroy_5b6d70();
 }
 
 }  // namespace
 
 S3RE_TEST(CDrawer_Construct_MatchesOriginal) { Compare(ctx, true, CDrawer_Construct, nullptr, 60); }
-S3RE_TEST(CDrawer_Destroy_MatchesOriginal) { Compare(ctx, false, nullptr, CDrawer_Destroy, 100); }
+S3RE_TEST(CDrawer_Destroy_MatchesOriginal) { Compare(ctx, false, nullptr, test::AnyFunction(CDrawer_Destroy), 100); }
 S3RE_TEST(CDrawer_Destroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, false, nullptr, &WrongDestroy, 100);

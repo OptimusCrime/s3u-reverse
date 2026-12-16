@@ -83,6 +83,7 @@
 #include "msvc6/wstring.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstdint>
 
@@ -139,12 +140,7 @@ constexpr std::uint32_t kFindInsertPosition = 3;  // the sorted vector's find mo
 
 // The original functions these call (ours in the game, through their
 // S3.EXE addresses as the original does).
-constexpr std::uintptr_t kCheckClans = 0x004a0e10;
-constexpr std::uintptr_t kFirstClan = 0x004a0cd0;
 constexpr std::uintptr_t kResizeClampLength = 0x00438070;  // WCValOrderedVector<CPlayer>::resize
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;
-constexpr std::uintptr_t kIntVectorInsertAt = 0x00428d10;
-constexpr std::uintptr_t kWStringGrow = 0x004288a0;
 constexpr std::uintptr_t kNetPlayerName = 0x005c0f20;       // the net player's name (netPlayer + 0xc)
 
 template <typename R = std::uint32_t, typename F, typename... Args>
@@ -191,7 +187,7 @@ std::uint32_t GrowWithOwnCopy(VectorBase* players) {
 
 // FindTeamForClan's first index check grows through 0x438070.
 std::uint32_t GrowWithResizeClamp(VectorBase* players) {
-    return CallThis(S3RE_CALL(kResizeClampLength, PlayerVector_ResizeClampLength), players, 1);
+    return S3RE_CALL(kResizeClampLength, PlayerVector_ResizeClampLength)(players, nullptr, 1);
 }
 
 // The loop of FirstClan and CheckClans: the first non-zero clan of the
@@ -304,8 +300,7 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
             }
         }
         const std::uint32_t party = SetupAt(players, slot)->party;
-        CallThis(S3RE_CALL(kCheckClans, CTeam_CheckClans), TeamAt(&self->teams, static_cast<std::int32_t>(party)),
-                 clan);
+        reinterpret_cast<CTeam*>(TeamAt(&self->teams, static_cast<std::int32_t>(party)))->CheckClans(clan);
     }
 
     const std::uint32_t id = self->LowestFreeNetId();
@@ -328,8 +323,8 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
 // local player).
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*) {
     GameLock lock(&self->lock);
-    VectorBase ids;
-    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &ids, kIdCapacity, kIdGrow);
+    watcom::IntVector ids;
+    ids.Construct(kIdCapacity, kIdGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase* players = PlayersOf(self);
     for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < self->player_setups.length; ++i) {
@@ -343,7 +338,7 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*)
             reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(ids.vtable))[3](&ids, nullptr, &id,
                                                                                           kFindInsertPosition, &position);
         }
-        CallThis(S3RE_CALL(kIntVectorInsertAt, watcom::WordVectorInsertAt), &ids, position, AddressOf(&id));
+        ids.InsertAt(position, &id);
     }
     std::uint32_t free = 0;
     for (; free < ids.length; ++free) {
@@ -380,7 +375,7 @@ std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*,
         return team;
     }
     for (std::int32_t t = 0; static_cast<std::uint32_t>(t) < self->teams.length;) {
-        if (CallThis(S3RE_CALL(kFirstClan, CTeam_FirstClan), TeamAt(&self->teams, t)) == 0) {
+        if (reinterpret_cast<CTeam*>(TeamAt(&self->teams, t))->FirstClan() == 0) {
             return static_cast<std::uint32_t>(t);
         }
         ++t;
@@ -415,7 +410,7 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
         self->id04 = 0;
         self->net_player = nullptr;
         self->value58 = 0;
-        self->attach_flag = 0;
+        self->is_local = 0;
         AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
             return msvc6::WString_Grow(text, nullptr, n, 1);  // (inlined in the original)
         });
@@ -447,14 +442,14 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id,
                                                          std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag) {
     const framework::CPlayer* const previous = self->net_player;
-    self->attach_flag = static_cast<std::uint8_t>(flag);
+    self->is_local = static_cast<std::uint8_t>(flag);
     self->id04 = b;
     self->value10 = id;
     self->net_player = netPlayer;
     if (netPlayer == nullptr || netPlayer != previous) {
         self->flag54 = netPlayer == nullptr ? 1 : 0;
         AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
-            return (CallThis(S3RE_CALL(kWStringGrow, msvc6::WString_Grow), text, n, 1) & 0xff) != 0;
+            return (text->Grow(n, 1) & 0xff) != 0;
         });
         CopyRaceAndParty(self);
         self->ping_count = 0;
@@ -475,7 +470,7 @@ std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std
     const char* text = self->text18.ptr != nullptr ? self->text18.ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kReadingName, id, text);
     const std::uint32_t read = self->ReadNetPlayerData();
-    if (self->attach_flag == 0) {
+    if (self->is_local == 0) {
         return read & 0xffffff00;  // (AL = the flag)
     }
     self->version = self->net_player->GetDirectPlayVersion();

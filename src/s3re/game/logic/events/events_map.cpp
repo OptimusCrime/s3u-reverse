@@ -31,6 +31,8 @@
 //   attack; with a unit of type 0x17 on an allied player's tile only a
 //   message) / Mode3 (Alt).
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
@@ -44,18 +46,18 @@
 #include "game/typed_fields.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
+#include "msvc6/format.h"
 
 #include <utility>
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -111,10 +113,7 @@ constexpr std::uint32_t kTextAlliedTile = Tooltip(0x174);  // text 0x80174 (grou
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
 // Callees by address.
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-S3RE_CODE_CONSTANT std::uintptr_t kStringFromCstr = S3RE_CODE(0x00401a10, String_FromChars);
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;  // (ECX = out wstring, EDX = string)
 
 Building& BuildingAt(CGameData* world, std::int32_t n) {
@@ -153,10 +152,10 @@ std::uint16_t TileArea(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // 0x533008: the build menu's building on the clicked tile.
 void PlaceBuilding(Run& run) {
     CGameData* world = run.world();
-    Call<callee::kPickHitArea>(world, run.thread->mouse_x, run.thread->mouse_y);
+    world->PickHitArea(run.thread->mouse_x, run.thread->mouse_y);
     world = run.world();
-    if (Call<callee::kCheckBuildingSite>(world, world->last_search_x, world->last_search_y, world->ui_cursor_mode,
-                                         world->local_player, 0) == 0) {
+    if (world->CheckBuildingSite(world->last_search_x, world->last_search_y, world->ui_cursor_mode, world->local_player,
+                                 0) == 0) {
         return;
     }
     Feedback(run, kFeedbackBuildingPlaced);
@@ -187,7 +186,7 @@ std::uint32_t DistanceToSelectedBuilding(Run& run) {
 // 0x53314d: the work area of the selected building.
 void SetWorkArea(Run& run) {
     CLogicThread* thread = run.thread;
-    Call<callee::kTileAtScreenPoint>(run.world(), thread->mouse_x, thread->mouse_y);
+    run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     if (!OwnSelectedBuilding(run)) {
         return;
     }
@@ -253,7 +252,7 @@ void SetWorkArea(Run& run) {
 // 0x5333e6: a route point of a marketplace (34) or harbour (33).
 void SetTradeRoutePoint(Run& run) {
     CLogicThread* thread = run.thread;
-    Call<callee::kTileAtScreenPoint>(run.world(), thread->mouse_x, thread->mouse_y);
+    run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
     if (building.owner != static_cast<std::uint32_t>(world->local_player) || (TypeOf(building) != BuildingType::Marketplace && TypeOf(building) != BuildingType::Harbour)) {
@@ -276,7 +275,7 @@ void SetTradeRoutePoint(Run& run) {
 // 0x533523 / 0x533683: the dock of a shipyard (0x20) or harbour (0x21).
 void SetDock(Run& run, std::uint8_t type, std::uint32_t page, CommandId id) {
     CLogicThread* thread = run.thread;
-    Call<callee::kTileAtScreenPoint>(run.world(), thread->mouse_x, thread->mouse_y);
+    run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     if (!OwnSelectedBuilding(run) || DistanceToSelectedBuilding(run) >= kDockRange ||
         BuildingAt(run.world(), g_selectedBuilding).art != type) {
         return;
@@ -295,7 +294,7 @@ void SetDock(Run& run, std::uint8_t type, std::uint32_t page, CommandId id) {
 // 0x5337f4: the priest of a one-settler group casts the chosen spell.
 void CastSpell(Run& run) {
     CLogicThread* thread = run.thread;
-    Call<callee::kTileAtScreenPoint>(run.world(), thread->mouse_x, thread->mouse_y);
+    run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     if (GroupCount(g_currentSettlerGroup) != 1) {
         return;
     }
@@ -433,7 +432,7 @@ struct Selection {
     }
     void Add(Run& run, std::uint16_t settler) {
         GroupEntry(group, static_cast<std::int32_t>(count)) = settler;
-        CallThread<callee::kRemoveSettlerFromGroups>(run.thread, settler, group);
+        run.thread->RemoveSettlerFromGroups(settler, group);
         group = g_currentSettlerGroup;
         ++count;
     }
@@ -542,7 +541,7 @@ void SelectSameClass(Run& run, Selection& selection, bool alt) {
 void SelectBuildingOrNothing(Run& run) {
     CLogicThread* thread = run.thread;
     if (g_selectedBuilding == 0) {
-        CallThread<callee::kClearSelection>(thread);
+        thread->ClearSelection();
         thread->group_selection_changed = 0;
         run.world()->ui_selection_mode = 0;
         RefreshUi(run);
@@ -559,10 +558,10 @@ void SelectBuildingOrNothing(Run& run) {
     const BuildingType type = TypeOf(building);
     if (type == B::Marketplace && own) {
         world->ui_special_menu = static_cast<std::int32_t>(kPageMarketplace);
-        CallThread<callee::kDrawBuildingRouteOverlay>(thread, g_selectedBuilding.get());
+        thread->DrawBuildingRouteOverlay(g_selectedBuilding.get());
     } else if (type == B::Harbour && own) {
         world->ui_special_menu = static_cast<std::int32_t>(kPageHarbour);
-        CallThread<callee::kDrawBuildingRouteOverlay>(thread, g_selectedBuilding.get());
+        thread->DrawBuildingRouteOverlay(g_selectedBuilding.get());
     } else if ((type == B::CatapultWorkshop || type == B::BallistaWorkshop || type == B::CannonWorkshop ||
                 type == B::LargeGong) &&
                own) {
@@ -581,7 +580,7 @@ void SelectBuildingOrNothing(Run& run) {
 
 void LeftUp(Run& run) {
     CLogicThread* thread = run.thread;
-    CallThread<callee::kClearPendingUiRefresh>(thread);
+    thread->ClearPendingUiRefresh();
     if (g_dragSelecting == 0) {
         return;
     }
@@ -639,7 +638,7 @@ void LeftUp(Run& run) {
     run.world()->ui_selection_mode = kMenuGroups;
     run.world()->ui_special_menu = 0;
     RefreshUi(run);
-    CallThread<callee::kUpdateGroupMenu>(thread, g_currentSettlerGroup.get());
+    thread->UpdateGroupMenu(g_currentSettlerGroup.get());
 }
 
 namespace {
@@ -700,18 +699,15 @@ void SendMove(Run& run, CommandId id, std::int32_t group, std::int32_t outcome) 
 
 // 0x5346f4: a unit of type 0x17 can't attack an allied player: the message.
 void ShowAlliedMessage(Run& run) {
-    using TextFn = const char*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
-    const char* text = S3RE_CALL_AS(callee::kTextAddress, CGraphicsData_TextAddress, TextFn)(
-        g_gfxData.get(), nullptr, kTextAlliedTile, kCurrentLanguage);
+    const char* text = g_gfxData.get()->TextAddress(kTextAlliedTile, kCurrentLanguage);
     char* buffer = run.frame->text;
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, text);
+    msvc6::Sprintf(buffer, text);
     String message;
-    CallOn<kStringFromCstr>(&message, U(buffer), 0xffffffff);
+    message.FromChars(buffer, 0xffffffff);
     WString wide;
     S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &message);
     ShowWideMessage(run, wide);
-    CallOn<kStringDestroy>(&message);
+    message.Destroy();
 }
 
 // 0x534613: Ctrl: the attack, unless the target tile belongs to an ally
@@ -741,7 +737,7 @@ void SendAttack(Run& run, std::int32_t group) {
 
 void RightUp(Run& run) {
     CLogicThread* thread = run.thread;
-    CallThread<callee::kClearPendingUiRefresh>(thread);
+    thread->ClearPendingUiRefresh();
     thread->group_selection_changed =
         g_currentSettlerGroup != -1 && GroupCount(g_currentSettlerGroup) != 0 ? 1 : 0;
     // 0x534369: only a short click counts.
@@ -774,7 +770,7 @@ void RightUp(Run& run) {
     } else {
         thread->mouse_x = run.event().x;
         thread->mouse_y = run.event().y;
-        Call<callee::kTileAtScreenPoint>(run.world(), thread->mouse_x, thread->mouse_y);
+        run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     }
     world = run.world();
     if (world->last_search_x == 0 || world->last_search_y == 0) {

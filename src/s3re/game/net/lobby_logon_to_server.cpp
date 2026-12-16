@@ -111,7 +111,7 @@ std::uint32_t ServerAt(VectorBase* servers, std::uint32_t i) {
             Call(kVectorErrorHook, servers);
             Call(kVectorErrorHook, servers);
             if (servers->capacity == 0) {
-                if (Call(S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize), servers, 1) == 0) {
+                if (S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 1) == 0) {
                     return servers->data;
                 }
                 if (servers->length > 1) {
@@ -136,8 +136,7 @@ void AppendAddress(VectorBase* addresses, std::uint32_t server, SocketAddress* l
         const std::uint32_t made = Call(S3RE_CALL(kAddressFromText, Lobby_CSocketAddress_ConstructFromText), local,
                                         Call(S3RE_CALL(kReturnThis, ReturnThis), server));
         c.Push(kAddressDestroy, local);
-        Call(S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt), addresses, addresses->length,
-             made);
+        S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt)(addresses, nullptr, addresses->length, made);
         c.Pop();
         c.Push(kStringTidyFree, &local->host);
         local->host.Erase(0, Npos());
@@ -178,12 +177,12 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
     if (client->unkB1 == 0) {
         client->unkB1 = 1;
         client->serverName.AssignSubstr(server, 0, Npos());
-        Call(S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize), addresses, 0);
+        S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(addresses, nullptr, 0);
         addresses->length = 0;
         auto* const servers = reinterpret_cast<VectorBase*>(client->servers);
         for (std::uint32_t i = 0; i < servers->length; ++i) {
             const std::uint32_t at =
-                Call(S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0), servers, i);
+                S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0)(servers, nullptr, i);
             const auto* const name = static_cast<const String*>(
                 Pointer(reinterpret_cast<framework::CLobbyServer*>(servers->data + at * kServerBytes)->GetSecond()));
             if (SameText(*name, *server)) {

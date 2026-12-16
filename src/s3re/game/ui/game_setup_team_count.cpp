@@ -35,6 +35,9 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/value_vectors.h"
+#include "msvc6/game_heap.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -71,7 +74,6 @@ using watcom::PtrVector;
 constexpr std::uintptr_t kReadControls = 0x00488ac0;          // CGameSetupDialog::ReadControls
 constexpr std::uintptr_t kUpdateGameTypeOptions = 0x004887d0;  // CGameSetupDialog::UpdateGameTypeOptions
 constexpr std::uintptr_t kUpdateControls = 0x00488dc0;         // CGameSetupDialog::UpdateControls
-constexpr std::uintptr_t kInsertAt = 0x00428d10;               // watcom::PtrVector::insertAt
 constexpr std::uintptr_t kVectorError = 0x0059f200;            // NoOp (the library's error hook)
 
 #pragma pack(push, 1)
@@ -94,9 +96,9 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
     const std::int32_t keep = v->filled < static_cast<std::int32_t>(n) ? v->filled : static_cast<std::int32_t>(n);
     std::uintptr_t block = 0;
     if (n != 0) {
-        block = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), n * 4);
+        block = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(n * 4)));
         if (block == 0) {
-            CallThis(S3RE_CALL(kVectorError, NoOp), v);
+            watcom::ErrorHook(v);
             return;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
@@ -106,7 +108,7 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
             }
         }
     }
-    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), v->data);
+    msvc6::GameOperatorDelete(v->data);
     v->filled = keep;
     v->data = reinterpret_cast<std::uint32_t*>(block);
     v->capacity = n;
@@ -119,11 +121,11 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
 void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
     std::int32_t at = static_cast<std::int32_t>(v->length);
     if (at < 0) {
-        CallThis(S3RE_CALL(kVectorError, NoOp), v);
+        watcom::ErrorHook(v);
         at = 0;
     }
     if (v->length == v->capacity) {
-        CallThis(S3RE_CALL(kVectorError, NoOp), v);
+        watcom::ErrorHook(v);
         if (step == 0) {
             return;
         }
@@ -175,8 +177,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* s
     ResizeA(&dialog->humans_per_team, static_cast<std::uint32_t>(dialog->team_count));
     ResizeInline(&dialog->computers_per_team, static_cast<std::uint32_t>(dialog->team_count));
     for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
-        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->humans_per_team, dialog->humans_per_team.length,
-                 &dialog->humans_default);
+        watcom::IntVectorOf(&dialog->humans_per_team)->InsertAt(dialog->humans_per_team.length, &dialog->humans_default);
         AppendInline(&dialog->computers_per_team, dialog->computers_grow, dialog->computers_default);
     }
     self->UpdateGameTypeOptions();

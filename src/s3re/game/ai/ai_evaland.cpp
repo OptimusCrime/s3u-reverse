@@ -55,7 +55,7 @@ S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, ThisFn, Original_AI_CEvaLand_Destroy,
 // object (frees its grid and its 20 lists).
 std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
     AI_CEvaLand_FreeGrid(self, nullptr);
-    g_aiLandEvaluation = 0;
+    g_aiLandEvaluation = nullptr;
     using EhVectorDestructorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count,
                                                   std::uintptr_t destructor);
     auto* evaluation = self;
@@ -120,19 +120,19 @@ std::uint32_t PointerBits(const void* p) {
 void CompareEvaLand(test::Context& ctx, ThisFn destroy, GlobalFn release, int cases) {
     const std::uint32_t savedCount = g_aiEvaLandRefCount;
     AiLandEvaluation* const savedInstance = g_aiEvaLand;
-    const std::uint32_t savedGlobal = g_aiLandEvaluation;
+    ai::AiLandEvaluation* const savedGlobal = g_aiLandEvaluation;
     for (int i = 0; i < cases; ++i) {
         bool same = true;
         if (ctx.rng().Chance(1, 2)) {
             AiLandEvaluation* a = MakeEvaLand(ctx);
             AiLandEvaluation* b = MakeEvaLand(ctx);
             b->lists[0].unk0 = a->lists[0].unk0;  // same first dword (garbage there is overwritten anyway)
-            g_aiLandEvaluation = 0x1234;
+            g_aiLandEvaluation = reinterpret_cast<ai::AiLandEvaluation*>(0x1234);
             Original_AI_CEvaLand_Destroy(a, nullptr);
-            same &= S3RE_EXPECT_EQ(g_aiLandEvaluation.get(), 0u);
-            g_aiLandEvaluation = 0x1234;
+            same &= S3RE_EXPECT_EQ(g_aiLandEvaluation.get() == nullptr, true);
+            g_aiLandEvaluation = reinterpret_cast<ai::AiLandEvaluation*>(0x1234);
             destroy(b, nullptr);
-            same &= S3RE_EXPECT_EQ(g_aiLandEvaluation.get(), 0u);
+            same &= S3RE_EXPECT_EQ(g_aiLandEvaluation.get() == nullptr, true);
             for (int k = 0; k < 20; ++k) {
                 same &= S3RE_EXPECT_MEM_EQ(&a->lists[k].head, &b->lists[k].head, 8);  // head and count
             }

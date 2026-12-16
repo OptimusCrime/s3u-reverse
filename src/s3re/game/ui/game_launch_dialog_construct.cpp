@@ -92,7 +92,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
@@ -582,7 +582,7 @@ std::uintptr_t __fastcall WrongConstruct(CGameLaunchDialog* self, void* edx, gfx
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result =
         CGameLaunchDialog_Construct(self, edx, graphicsData, drawThread, sharedData, inLobby, mostDerived);
-    reinterpret_cast<CGameLaunchDialog*>(self)->start_button.state_functor = nullptr;
+    self->start_button.state_functor = nullptr;
     return result;
 }
 

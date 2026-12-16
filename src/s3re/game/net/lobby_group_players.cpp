@@ -52,7 +52,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);    // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
@@ -168,7 +167,7 @@ std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, s3re::game::
         }
         AddPlayer(c, session, message, index, h);
         c.Pop();
-        eax = Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &unused);
+        eax = unused.Destroy();
     });
     return eax;
 }

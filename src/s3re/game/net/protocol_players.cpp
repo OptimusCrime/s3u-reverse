@@ -51,6 +51,7 @@
 // WCIsvSListBase::find (0x0060b4e0): (index) EAX = the first dword of
 //   base_bfind(index) (0x60b4b0), or 0 when that is null.
 
+#include "watcom/isv_slist.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -62,6 +63,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -81,9 +83,6 @@ struct IsvSList;
 struct SLink;
 std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                                      std::uint32_t value);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
-                                                      std::uint32_t key);                // watcom/skiplist_ops.cpp
-SLink* __fastcall WCIsvSListBase_BeforeFind(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -91,7 +90,7 @@ namespace s3re::game {
 namespace {
 
 using framework::CLMGeneric;
-using framework::CPlayerIndex;
+using lobby_protocol::PlayerIndex;
 
 #pragma pack(push, 1)
 using lobby_protocol::PlayerProtocol;
@@ -129,7 +128,6 @@ constexpr std::uint32_t kDeleteFlag = 1;
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;
 constexpr std::uintptr_t kAdjustTimeoutConstruct = 0x00603bc0;
 constexpr std::uintptr_t kSendQueueSend = 0x0060a420;
-constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;
 constexpr std::uintptr_t kGetPlayer = 0x00609010;
 constexpr std::uintptr_t kPlayerUpdate_604790 = 0x00604790;
 constexpr std::uintptr_t kPlayerUpdate_606310 = 0x00606310;
@@ -342,12 +340,12 @@ S3RE_HOOK(0x00606950, Lobby_CPlayerIndex_Destroy, ThisFn, Original_Lobby_CPlayer
 
 // Purpose: Destructor of a player index entry (deletes the object it owns).
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void* /*edx*/) {
-    CPlayerIndex* const entry = static_cast<CPlayerIndex*>(self);
+    PlayerIndex* const entry = static_cast<PlayerIndex*>(self);
     entry->vtable = vtables::kCPlayerIndex;
-    if (entry->unk08 == 0) {
+    if (entry->protocol == 0) {
         return 0;  // EAX: the caller's leftover in the original (see the file header)
     }
-    void* owned = Pointer(entry->unk08);
+    void* owned = Pointer(entry->protocol);
     const std::uint32_t deleter = **static_cast<std::uint32_t**>(owned);
     return reinterpret_cast<This1Fn>(static_cast<std::uintptr_t>(deleter))(owned, nullptr, kDeleteFlag);
 }
@@ -358,7 +356,7 @@ S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, decltype(&Lob
 // Purpose: Destroys a player index entry and frees it when asked.
 std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/,
                                                                      std::uint32_t flags) {
-    S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(self, nullptr);
+    static_cast<lobby_protocol::PlayerIndex*>(self)->Destroy();
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -434,8 +432,7 @@ S3RE_HOOK(0x00609c10, Lobby_RemoveKey_609c10, This1Fn, Original_Lobby_RemoveKey_
 std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void* /*edx*/, std::uint32_t key) {
     KeyedList* const list = static_cast<KeyedList*>(self);
     list->removeKey = *static_cast<const std::uint32_t*>(Pointer(key));
-    return S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(self, nullptr,
-                                                                            Address(&list->removeKey));
+    return watcom::SkipListOf(self)->BaseRemove(&list->removeKey);
 }
 
 S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, ThisFn, Original_Lobby_MessageBlockNode_Construct,
@@ -483,8 +480,7 @@ S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, decltype(&WCIsvSListBase_Find), Origi
 
 // Purpose: The element at an index of a Watcom intrusive list (0 if none).
 std::uint32_t __fastcall WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {
-    const std::uint32_t node = Address(S3RE_CALL(kIsvListBaseBfind, watcom::WCIsvSListBase_BeforeFind)(
-        self, nullptr, index));
+    const std::uint32_t node = Address(self->BeforeFind(index));
     if (node == 0) {
         return 0;
     }
@@ -687,11 +683,11 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
 
 void SetUpOperation(test::Context& ctx, int op, std::uint8_t* buffer) {
     if (op == 12 || op == 13) {
-        CPlayerIndex* entry = reinterpret_cast<CPlayerIndex*>(buffer);
+        PlayerIndex* entry = reinterpret_cast<PlayerIndex*>(buffer);
         if (ctx.rng().Chance(1, 3)) {
-            entry->unk08 = 0;
+            entry->protocol = 0;
         } else {
-            entry->unk08 = Address(buffer + 0x200);
+            entry->protocol = Address(buffer + 0x200);
             *reinterpret_cast<std::uint32_t*>(buffer + 0x200) = Address(buffer + 0x210);  // its vtable
             *reinterpret_cast<std::uint32_t*>(buffer + 0x210) = Address(reinterpret_cast<const void*>(&OwnedDeleter));
         }
@@ -769,10 +765,10 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
         bufferB = bufferA;
         // Re-aim B's self-pointers at B.
         if (op == 12 || op == 13) {
-            CPlayerIndex* entryA = reinterpret_cast<CPlayerIndex*>(bufferA.data());
-            if (entryA->unk08 != 0) {
-                CPlayerIndex* entryB = reinterpret_cast<CPlayerIndex*>(bufferB.data());
-                entryB->unk08 = Address(bufferB.data() + 0x200);
+            PlayerIndex* entryA = reinterpret_cast<PlayerIndex*>(bufferA.data());
+            if (entryA->protocol != 0) {
+                PlayerIndex* entryB = reinterpret_cast<PlayerIndex*>(bufferB.data());
+                entryB->protocol = Address(bufferB.data() + 0x200);
                 *reinterpret_cast<std::uint32_t*>(bufferB.data() + 0x200) = Address(bufferB.data() + 0x210);
             }
         }

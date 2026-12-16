@@ -49,7 +49,6 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, ms
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string_search.cpp
-std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -59,7 +58,6 @@ namespace {
 namespace callee {
 constexpr std::uint32_t kToUpperCopy = 0x00444580;   // Lobby_ToUpperCopy
 S3RE_CODE_CONSTANT std::uint32_t kCompare = S3RE_CODE(0x00441690, String_CompareString);       // std::string::compare(const string&)
-constexpr std::uint32_t kFindChars = 0x00409b40;     // std::string::find(s, pos, n)
 }  // namespace callee
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
@@ -76,7 +74,7 @@ std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
     using Fn = std::uint32_t(__fastcall*)(const msvc6::String*, void*, const char*, std::uint32_t, std::uint32_t);
-    return S3RE_CALL_AS(callee::kFindChars, msvc6::String_Find, Fn)(self, nullptr, s, pos, n);
+    return self->Find(s, pos, n);
 }
 
 // Releases a local the way the original's inlined destructor does

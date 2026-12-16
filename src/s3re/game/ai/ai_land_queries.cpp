@@ -35,6 +35,7 @@
 //              after each write (the pointers may alias). EAX = the new
 //              index. Caller AI::RandomPointNearSettler... 0x595050.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/races.h"
@@ -59,7 +60,6 @@ using layout::kPlayers;
 std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-void* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -67,7 +67,6 @@ namespace {
 constexpr std::uintptr_t kResourceAmountAt = 0x00599990;       // AI_ResourceAmountAt
 constexpr std::uintptr_t kResourceKindAt = 0x005999e0;         // AI_ResourceKindAt
 constexpr std::uintptr_t kResourceAmountOfKindAt = 0x00571f60;  // AI::ResourceAmountOfKindAt
-constexpr std::uintptr_t kGridCellOfTile = 0x00554770;         // AI_CEvaLand_GridCellOfTile
 
 constexpr std::uint16_t kRings = 2;
 constexpr std::uint16_t kSides = 6;
@@ -79,7 +78,6 @@ constexpr std::uint8_t kRiceLandFrom = 10;
 
 constexpr std::int32_t kSparseOffsets = 20000;
 constexpr std::int32_t kSparseGrowth = 32;
-
 
 std::uint32_t AmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
     return S3RE_CALL(kResourceAmountOfKindAt, AI_ResourceAmountOfKindAt)(x, y, kind);
@@ -147,8 +145,7 @@ std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y,
 // player's race (grain; wine for the Romans, rice for the Asians), so that
 // the computer player keeps it free of a woodcutter (probably).
 std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y) {
-    using CellFn = const AiGridCell*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t x, std::uint32_t y);
-    const AiGridCell* cell = S3RE_CALL_AS(kGridCellOfTile, AI_CEvaLand_GridCellOfTile, CellFn)(g_aiLandEvaluation, nullptr, *x, *y);
+    const AiGridCell* cell = g_aiLandEvaluation->GridCellOfTile(*x, *y);
     if (cell->grain_land_around > kGrainLandAbove) {
         return 1;
     }
@@ -203,7 +200,7 @@ LandQueries OurQueries() {
 struct SavedGlobals {
     CGameData* world = g_aiWorld;
     CGameData* mapWorld = g_aiMapWorld;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ~SavedGlobals() {
         g_aiWorld = world;
@@ -239,7 +236,7 @@ void CompareLandQueries(test::Context& ctx, const LandQueries& candidate, int ca
     land.cells = cells.data();
     g_aiWorld = world;
     g_aiMapWorld = world;
-    g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land);
+    g_aiLandEvaluation = &land;
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         const auto sizeX = static_cast<std::uint16_t>(1 + rng.Below(60));
@@ -339,7 +336,7 @@ std::uint32_t __fastcall WrongAmountNear(std::uint32_t x, std::uint32_t y, std::
 std::uint32_t __fastcall WrongFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y) {
     // Wrong: the Asians' rice land by rice_land_around.
     const auto* cell = static_cast<const AiGridCell*>(
-        (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))->GridCellOfTile(*x, *y));
+        g_aiLandEvaluation->GridCellOfTile(*x, *y));
     if (static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race) == Value(Race::Asian) &&
         cell->grain_land_around <= kGrainLandAbove) {
         return cell->rice_land_around >= kRiceLandFrom ? 1 : 0;

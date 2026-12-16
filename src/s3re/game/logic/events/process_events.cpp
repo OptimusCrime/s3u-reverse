@@ -22,6 +22,8 @@
 //   mouse moves and right drags. After the loop: edge scrolling.
 // Analysis and the list of events: re/process_events.md.
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/globals.h"
@@ -64,14 +66,14 @@ void MusicAndChatCharacter(Run& run) {
     const UiEvent& event = run.event();
     if (run.type() == UiEventType::Music) {
         if (event.arg2 == kMusicTrackEnded) {
-            CallThread<callee::kPlayNextMusicTrack>(run.thread);
+            run.thread->PlayNextMusicTrack();
         }
         return;
     }
     if (run.type() == UiEventType::Char && run.thread->chat_open != 0) {
         std::uint32_t character;
         std::memcpy(&character, reinterpret_cast<const std::uint8_t*>(&event) + 6, 4);
-        CallThread<callee::kChatInputChar>(run.thread, character);
+        run.thread->ChatInputChar(character);
     }
 }
 
@@ -85,9 +87,9 @@ Next NormalEvent(Run& run) {
     if (type == UiEventType::KeyDown) {
         // 0x52545a: an open chat input takes the key first; Enter (AL 0) is
         // passed on (it sends the line).
-        const bool consumed = thread->chat_open != 0 &&
-                              static_cast<std::uint8_t>(CallThread<callee::kChatInputKey>(
-                                  thread, static_cast<std::int32_t>(run.event().key))) != 0;
+        const bool consumed =
+            thread->chat_open != 0 &&
+            static_cast<std::uint8_t>(thread->ChatInputKey(static_cast<std::int32_t>(run.event().key))) != 0;
         if (!consumed) {
             KeyDown(run);
         }
@@ -108,7 +110,7 @@ Next NormalEvent(Run& run) {
             return Next::Continue;
         }
         // 0x534aa5: remember when; the call ends here (the other events stay queued).
-        CallThread<callee::kClearPendingUiRefresh>(thread);
+        thread->ClearPendingUiRefresh();
         g_rightDownTime = run.world()->command_attempts;
         return Next::Stop;
     }
@@ -130,7 +132,7 @@ Next NormalEvent(Run& run) {
 }  // namespace
 
 void Feedback(Run& run, std::uint32_t value) {
-    CallThread<callee::kPushUiFeedback>(run.thread, value);
+    static_cast<CLogicThread*>(run.thread)->PushUiFeedback(value);
 }
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
@@ -142,7 +144,7 @@ void RefreshUi(Run& run) {
 }
 
 bool IsMultiplayer() {
-    return static_cast<std::uint8_t>(CallOn<callee::kIsMultiplayer>(&g_gameSettings)) != 0;
+    return static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(&g_gameSettings)->IsMultiplayer()) != 0;
 }
 
 void Run_(CLogicThread* thread, FrameLocals& frame) {

@@ -161,7 +161,7 @@ std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, cons
     reinterpret_cast<Slot1Fn>(reinterpret_cast<const std::uintptr_t*>(
         static_cast<std::uintptr_t>(self->vtable))[kSlotReleaseSurfaces])(self, nullptr, kKeepGraphics);
     g_importSendMessageA.get()(WindowOf(self), kMessageVideoStarts, 0, 0);
-    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(reinterpret_cast<game::menus::CDrawer*>(self), nullptr, kHiddenCursor);
+    self->SetCursor(kHiddenCursor);
 
     char openCommand[kCommandBytes];
     char windowCommand[kCommandBytes];

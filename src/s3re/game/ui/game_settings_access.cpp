@@ -191,7 +191,7 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
         reinterpret_cast<std::uintptr_t>(self->player_setups.data) +
         static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
     // DirkPlayer's party getter (0x0049f590).
-    return S3RE_CALL_AS(0x0049f590, GetMemberDword14, PartyFn)(setup, nullptr) != kNoParty ? 1 : 0;
+    return setup->Party() != kNoParty ? 1 : 0;
 }
 
 using SeedGetterFn = std::uint16_t(__fastcall*)(const GameSettings* self, void* edx);

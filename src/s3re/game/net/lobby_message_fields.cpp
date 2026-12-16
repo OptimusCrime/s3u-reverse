@@ -95,10 +95,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);           // game/net/lobby_socket_address.cpp
-void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);           // game/net/lobby_socket_address.cpp
+s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -111,7 +109,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;          // the -1 the copies pass as length
 constexpr std::uint32_t kAddressLocalBelowReturn = 0x1c;  // the original's sockaddr copy, below its return address
 
@@ -129,7 +126,7 @@ std::uint32_t MessageSize(void* message) {
 }
 
 const std::uint8_t* FieldAt(void* message, std::uint32_t offset) {
-    void* data = reinterpret_cast<void*>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
+    void* data = reinterpret_cast<void*>(reinterpret_cast<framework::CLMGeneric*>(message)->GetData());
     return (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset);
 }
 
@@ -414,8 +411,6 @@ S3RE_HOOK(0x005eb490, Lobby_CLMMessage33_GetText3, TextGetterFn, Original_Lobby_
 
 namespace {
 
-constexpr std::uintptr_t kReadFlags = 0x005eb180;          // ReadMessageDword8: the record's flags
-constexpr std::uintptr_t kAddressAssign = 0x005ed590;      // CSocketAddress::operator=
 S3RE_CODE_CONSTANT std::uintptr_t kGroupInfoConstruct = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);   // CGroupInfo()
 S3RE_CODE_CONSTANT std::uintptr_t kGroupEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);  // CGroupEntry()
 constexpr std::uint32_t kHasAddress = 0x400;    // flags: the record holds an address
@@ -449,7 +444,7 @@ void ReadBytes(void* self, void* out, std::uint32_t n, std::int32_t* cursor) {
 }
 
 std::uint32_t Flags(void* self) {
-    return S3RE_CALL(kReadFlags, Lobby_ReadMessageDword8)(self, nullptr);
+    return reinterpret_cast<framework::CLMGeneric*>(self)->DwordAt8();
 }
 
 // The sum of the texts' lengths (getters at S3.EXE addresses, called in
@@ -510,7 +505,7 @@ void* GroupRecordField(void* self, void* result, const std::uintptr_t (&getters)
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
         SocketAddress address;
         address.ConstructFromSockAddr(sockaddr);
-        S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(&local.address, nullptr, &address);
+        static_cast<lobby::SocketAddress*>(&local.address)->Assign(&address);
         msvc6::String_Erase(&address.host, nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&address.host, nullptr, 1);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
@@ -763,7 +758,6 @@ std::vector<Getter> AllGetters() {
     };
 }
 
-
 void BuildMessage(test::Context& ctx, MessageObject* message) {
     Lobby_CLMGeneric_Construct(test::AnyPointer(message), nullptr, ctx.rng().Below(256));
     static const std::uint32_t kSizes[] = {4, 8, 12, 16, 0x1c};
@@ -845,7 +839,7 @@ int CompareGetters(test::Context& ctx, const std::vector<Getter>& getters, int r
                     const Kind kind = getters[g].kind;
                     const bool checked = kind == Kind::kGroupInfoChecked || kind == Kind::kGroupEntryChecked;
                     const bool read =
-                        !checked || (S3RE_CALL(kReadFlags, Lobby_ReadMessageDword8)(&message, nullptr) & kHasAddress);
+                        !checked || (reinterpret_cast<framework::CLMGeneric*>(&message)->DwordAt8() & kHasAddress);
                     same &= S3RE_EXPECT_MEM_EQ(&results[0], &results[1], read ? 0x14 : 0xc);
                     // The host name's allocator byte: below the caller's
                     // return address in both (Run's frame is the same).

@@ -256,18 +256,18 @@ constexpr std::uint32_t kThirdField = 12;
 }  // namespace
 
 // Purpose (the four readers): a dword field of a received lobby message.
-std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*) {
+std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*) {
     return ReadDwordAt(self, nullptr);
 }
-std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*) {
+std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*) {
     std::uint32_t cursor = kFirstField;
     return ReadDwordAt(self, &cursor);
 }
-std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*) {
+std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*) {
     std::uint32_t cursor = kSecondField;
     return ReadDwordAt(self, &cursor);
 }
-std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*) {
+std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*) {
     std::uint32_t cursor = kThirdField;
     return ReadDwordAt(self, &cursor);
 }
@@ -325,7 +325,7 @@ using AddressFn = void*(__fastcall*)(s3re::game::lobby::SocketAddress*, void*, s
 using PointerFn = void*(__fastcall*)(void*, void*, const void*);
 using SetPortFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t);
 using ThisFn = void*(__fastcall*)(void*, void*);
-using ReadFn = std::uint32_t(__fastcall*)(void*, void*);
+using ReadFn = std::uint32_t(__fastcall*)(framework::CLMGeneric*, void*);
 using BlockFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
 using ResultFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, void*);
 using EqualFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
@@ -352,7 +352,7 @@ S3RE_HOOK(0x005e3af0, Lobby_CGroupEntry_Copy, PointerFn, Original_Lobby_CGroupEn
 S3RE_HOOK(0x005e9b60, Lobby_ReadMessageDword, ReadFn, Original_Lobby_ReadMessageDword, Lobby_ReadMessageDword);
 S3RE_HOOK(0x005eb160, Lobby_ReadMessageDword4, ReadFn, Original_Lobby_ReadMessageDword4, Lobby_ReadMessageDword4);
 S3RE_HOOK(0x005eb180, Lobby_ReadMessageDword8, ReadFn, Original_Lobby_ReadMessageDword8, Lobby_ReadMessageDword8);
-S3RE_HOOK(0x005eb1a0, Lobby_ReadMessageDword12, ReadFn, Original_Lobby_ReadMessageDword12,
+S3RE_HOOK(0x005eb1a0, Lobby_ReadMessageDword12, decltype(&Lobby_ReadMessageDword12), Original_Lobby_ReadMessageDword12,
           Lobby_ReadMessageDword12);
 S3RE_HOOK(0x005e3c90, Lobby_AppendSizedBlock, BlockFn, Original_Lobby_AppendSizedBlock, Lobby_AppendSizedBlock);
 S3RE_HOOK(0x005ebf10, Lobby_ReadGamePlayerStatus, ResultFn, Original_Lobby_ReadGamePlayerStatus,
@@ -571,16 +571,16 @@ std::uint32_t CallGroupEntryCopy(bool o, void* obj, const void* other, std::uint
     return U(Pick<PointerFn>(o, Original_Lobby_CGroupEntry_Copy, &Lobby_CGroupEntry_Copy)(obj, nullptr, other));
 }
 std::uint32_t CallRead(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
-    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword, &Lobby_ReadMessageDword)(obj, nullptr);
+    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword, &Lobby_ReadMessageDword)(static_cast<framework::CLMGeneric*>(obj), nullptr);
 }
 std::uint32_t CallRead4(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
-    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword4, &Lobby_ReadMessageDword4)(obj, nullptr);
+    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword4, &Lobby_ReadMessageDword4)(static_cast<framework::CLMGeneric*>(obj), nullptr);
 }
 std::uint32_t CallRead8(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
-    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword8, &Lobby_ReadMessageDword8)(obj, nullptr);
+    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword8, &Lobby_ReadMessageDword8)(static_cast<framework::CLMGeneric*>(obj), nullptr);
 }
 std::uint32_t CallRead12(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
-    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword12, &Lobby_ReadMessageDword12)(obj, nullptr);
+    return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword12, &Lobby_ReadMessageDword12)(static_cast<framework::CLMGeneric*>(obj), nullptr);
 }
 std::uint32_t CallAppendBlock(bool o, void* obj, const void* other, std::uint32_t a, std::uint32_t) {
     return Pick<BlockFn>(o, Original_Lobby_AppendSizedBlock, &Lobby_AppendSizedBlock)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(obj), nullptr, other, a);

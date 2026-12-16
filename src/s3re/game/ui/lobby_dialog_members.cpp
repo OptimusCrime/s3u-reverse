@@ -69,7 +69,6 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config_lobby.cpp
-std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
@@ -111,7 +110,7 @@ constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMe
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 int FreeAndPass(std::uint32_t block) {
-    S3RE_CALL_AS(callee::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(std::uint32_t))(block);
+    msvc6::GameOperatorDelete(block);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -145,8 +144,8 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
     GameDebugLog(texts::kSurvived);
     self->Element()->PostCommand(command, 0u);
     const auto text =
-        reinterpret_cast<const char*>(self->graphics
-                                          ->TextAddress(logon_status::kClosedTextId, 0xffffffffu));
+        self->graphics
+                                          ->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
     String argument;
     argument.allocator = 0;  // uninitialized stack in the original; never read
     msvc6::detail::Clear(&argument);
@@ -194,8 +193,7 @@ std::uint32_t __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
     using SetSerialFn = void(__fastcall*)(void*, void*, const String*);
-    S3RE_CALL(callee::kSetSerial, GameConfig_SetSerial)(reinterpret_cast<game::GameConfig*>(&g_config), nullptr,
-                                                        &serial);
+    reinterpret_cast<game::GameConfig*>(&g_config)->SetSerial(&serial);
     msvc6::String_Destroy(&serial, nullptr);
     return 0;  // EAX unused
 }

@@ -113,7 +113,7 @@ void InlineTidy(msvc6::String& s) {
         auto* const count = reinterpret_cast<std::uint8_t*>(s.ptr) - 1;
         if (*count == 0 || *count == kFrozen) {
             using DeleteFn = void(__cdecl*)(void*);
-            S3RE_CALL_AS(callee::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(count);
+            msvc6::GameOperatorDelete(count);
         } else {
             --*count;
         }

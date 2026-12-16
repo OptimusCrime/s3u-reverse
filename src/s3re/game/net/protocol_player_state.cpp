@@ -73,6 +73,7 @@
 //   message's id (0x6021a0, read twice through the checked index
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
+#include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -90,6 +91,8 @@
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "watcom/skip_list.h"
+#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -101,17 +104,10 @@
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                        std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);      // watcom/skiplist_ops.cpp
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                        std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void*,
-                                                   std::uint32_t value);  // game/graphics/gfx_images.cpp
 std::uint32_t __fastcall Lobby_CTimeStamp_Now(void* self, void*);         // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void*,
                                                 std::uint32_t t);  // game/net/protocol_players.cpp
@@ -138,7 +134,6 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Va
 namespace s3re::msvc6 {
 std::uint32_t __cdecl Crt_rand();                                           // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);                                 // msvc6/crt_random.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -152,7 +147,6 @@ using lobby_protocol::SkipListHead;
 constexpr std::uintptr_t kMessageVectorResize = 0x0060a1d0;
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;
-constexpr std::uintptr_t kStampConstruct = 0x00609900;  // GfxDword::Construct (a dword copy)
 constexpr std::uintptr_t kStampNow = 0x00604410;
 constexpr std::uintptr_t kStampSince = 0x00609910;
 constexpr std::uintptr_t kStampSet = 0x00609c30;
@@ -189,7 +183,6 @@ constexpr std::int32_t kStateClosed = 6;
 constexpr std::int32_t kInvalidStateLine = 1010;   // protocol.cpp
 constexpr std::uintptr_t kAnswer = 0x006045c0;                 // CPlayerProtocol::Answer (ours)
 constexpr std::uintptr_t kReparseErrorConstruct = 0x00600a90;  // Lobby::priv::CReparseError(const string&, bool)
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kReparseErrorSize = 0x18;
 constexpr std::uint32_t kConnectionNotifySlot = 5;    // the connection's slot 5 (key, 1, 2)
 constexpr std::uint32_t kConnectionNotifyArg2 = 1;
@@ -282,9 +275,9 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProto
     S3RE_CALL(kMessageVectorResize, watcom::LobbyMessageVector_BareResize)(
         &p->sendQueue, nullptr, 0);
     p->sendQueue.length = 0;
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sentBlocks, nullptr);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sends, nullptr);
-    for (watcom::VectorBase* ids : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
+    watcom::SkipListOf(&p->sentBlocks)->Clear();
+    watcom::SkipListOf(&p->sends)->Clear();
+    for (watcom::IntVector* ids : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
         reinterpret_cast<watcom::PtrVector*>(ids)->Resize(0);
         ids->length = 0;
     }
@@ -292,11 +285,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProto
     p->acknowledgedInOrder = 0;
     p->acknowledged = 0;
     p->closeRequested = 0;
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->blocks, nullptr);
+    watcom::SkipListOf(&p->blocks)->Clear();
     p->pendingBlocks = 0;
     std::uint32_t then;
-    S3RE_CALL(kStampConstruct, GfxDword_Construct_609900)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&then), nullptr,
-                                                          p->stamp250);
+    reinterpret_cast<s3re::game::gfx::GfxDword*>(&then)->Construct_609900(p->stamp250);
     std::uint32_t now;
     S3RE_CALL(kStampNow, Lobby_CTimeStamp_Now)(&now, nullptr);
     const std::uint32_t since = S3RE_CALL(kStampSince, Lobby_CTimeStamp_Since)(&now, nullptr, then);
@@ -475,8 +467,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_prot
         msvc6::String_Destroy(&message, nullptr);  // ~string 0x401b60, as the original's unwinding
     }
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
-        &error, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(throw_info::kCReparseErrorPointer)));
+    msvc6::ThrowObject(&error, static_cast<std::uintptr_t>(throw_info::kCReparseErrorPointer));
     return 0;  // not reached
 }
 
@@ -599,10 +590,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol
     } sent;
     sent.key = p->unk274;
     sent.block.Copy(&block);
-    S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(&p->sentBlocks, nullptr, Address(&sent));
+    watcom::SkipListOf(&p->sentBlocks)->BaseInsert(&sent);
     sent.block.Destroy();
     const std::uint32_t pending[2] = {p->unk274, 0};
-    S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(&p->sends, nullptr, Address(pending));
+    watcom::SkipListOf(&p->sends)->BaseInsert(pending);
     p->sentBytes += S3RE_CALL(kBlockSize601550, Lobby_CLMMessageBlock_GetSize)(&block, nullptr);
     return block.Destroy();
 }
@@ -651,9 +642,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::Pla
         return taken;
     }
     // ++it from the start (the dictionary is never null here).
-    it.node = reinterpret_cast<const SkipListHead*>(
-                  static_cast<std::uintptr_t>(p->blocks.header))
-                  ->first;
+    it.node = p->blocks.header[0];
     std::uint32_t key = 0;
     if (it.node == 0) {
         it.atEnd = 1;
@@ -667,7 +656,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::Pla
         taken = 1;
         std::uint32_t* const removeKey = &p->blocks.key;
         *removeKey = out->FirstMessageId();
-        S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(&p->blocks, nullptr, Address(removeKey));
+        watcom::SkipListOf(&p->blocks)->BaseRemove(removeKey);
     }
     if (p->nextReceived >= p->pendingBlocks && p->blocks.count == 0) {
         p->pendingBlocks = 0;
@@ -787,7 +776,7 @@ void Setup(test::Rng& rng, const Op& op) {
     if (rng.Chance(1, 2)) {
         p->blocks.count = 0;
     }
-    p->blocks.header = SceneAt(kHead);
+    p->blocks.header = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(SceneAt(kHead)));
     Put32(kHead, rng.Chance(1, 4) ? 0 : SceneAt(kNode + kNodeKeyOffset));
     Put32(kNode, rng.Chance(1, 8) ? rng.Next32() : rng.Below(10));  // the first node's key
     g_args[0] = op.args == 2 ? SceneAt(0x900) : SceneAt(0x980);

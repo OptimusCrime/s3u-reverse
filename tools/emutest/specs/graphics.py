@@ -487,8 +487,8 @@ SPECS += [
     Spec("CGraphicsData_LandscapeTexturePointer", 0x005face0, "thiscall", [OUT_SLOT, gfx_id4], presets=gfx_world(0)),
     Spec("CGraphicsData_GetSequenceFrame", 0x005fad50, "thiscall", [OUT_SLOT, gfx_id4, below(20)],
          presets=gfx_world(0), max_cases=500),
-    Spec("SequenceFrame_SequenceFrame_default", 0x005fd7d0, "thiscall", []),
-    Spec("SequenceFrame_SequenceFrame", 0x005fd800, "thiscall",
+    Spec("SequenceFrame_ConstructEmpty", 0x005fd7d0, "thiscall", []),
+    Spec("SequenceFrame_Construct", 0x005fd800, "thiscall",
          [one_of(WORLD_BASE + GFX_OTHER), lambda rng, pool: WORLD_BASE + GFX_RECORDS + 4 + 24 * rng.randrange(99)],
          presets=gfx_world(GFX_OTHER), cover_until=0x005fd980, exempt_blocks=SEQUENCE_FRAME_CATCHES, max_cases=500),
     # AX only: the upper half of EAX is the caller's (every caller sign-extends AX).
@@ -1274,7 +1274,7 @@ QLO_CALLEES = {
     0x004d7e10: (5, "thiscall", "probe"),  # CDrawer::QueueSprite
     0x004d8170: (5, "thiscall", "probe"),  # CDrawer::QueueColourLayer
     0x004d8050: (6, "thiscall", "probe"),  # CDrawer::QueueSpriteWithColour
-    0x004c7b50: (2, "thiscall", "probe"),  # Render::IsNearView
+    0x004c7b50: (2, "stdcall", "probe"),  # Render::IsNearView
     0x004c7a50: (4, "thiscall", "probe"),  # CDrawer::AmbientSoundVolume
     0x004c79f0: (1, "thiscall", "probe"),  # CDrawer::AmbientSoundPan
     0x005ff4d0: (0, "thiscall", "probe"),  # CSoundData::IsEnabled
@@ -1489,7 +1489,7 @@ QS_CALLEES = {
     0x004d7f30: (6, "thiscall", "probe"),  # CDrawer::QueueSpritePart
     0x004d8170: (5, "thiscall", "probe"),  # CDrawer::QueueColourLayer
     0x004d8050: (6, "thiscall", "probe"),  # CDrawer::QueueSpriteWithColour
-    0x004c7b50: (2, "thiscall", "probe"),  # Render::IsNearView (stdcall, ret 8)
+    0x004c7b50: (2, "stdcall", "probe"),  # Render::IsNearView (stdcall, ret 8)
     0x005ff4d0: (0, "thiscall", "probe"),  # CSoundData::IsEnabled
     0x005ff4f0: (2, "thiscall", "probe"),  # CSoundData::GetEffect (ret 8)
     0x005c2fc0: (3, "thiscall", "probe"),  # DirectX::CSoundEffect::Play (ret 0xc)
@@ -2388,7 +2388,7 @@ SPECS += [
                   0x005fdb60: (0, "thiscall", "this"), 0x004c6d40: (0, "thiscall", "probe"),
                   0x00610960: (1, "thiscall", "throw")}),
     Spec("CDrawer_Destroy", 0x0042ca00, "thiscall", [], presets=drawer_data_objects, virtuals={0x0: 1},
-         callees={0x005b6d70: (0, "thiscall", "probe")}),
+         callees={0x005b6d70: (0, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -3082,7 +3082,7 @@ SPECS += [
     msl_spec("CMouseSurface_IsOverlaySupported", 0x00469470, []),
     Spec("CTextSurface_Construct", 0x004a77c0, "thiscall", [], presets=tsl_world, callees=TSL_CALLEES),
     Spec("CTextSurface_Destroy", 0x004a7860, "thiscall", [], presets=tsl_world,
-         callees={**TSL_CALLEES, 0x004a7d30: (0, "thiscall", "probe")}),
+         callees={**TSL_CALLEES, 0x004a7d30: (0, "thiscall", "probe")}, eax_mask=0),
     # Dead: 0x4a7dbd is the inlined iterator's "no dictionary or past the
     # end" exit at the top of the loop (the dictionary is +4, and the walk
     # leaves through the end-of-chain exit).

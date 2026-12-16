@@ -150,7 +150,7 @@ constexpr std::uint8_t kExcludedObjectives[] = {21, 25, 27, 28, 29, 30, 31, 33, 
 
 // CGameData::Random through its address.
 std::uint32_t Random(CGameData* world) {
-    return S3RE_CALL_AS(0x004feb70, CGameData_Random, std::uint16_t(__fastcall*)(CGameData*, void*))(world, nullptr);
+    return world->Random();
 }
 
 bool IsExcludedObjective(std::uint8_t id) {

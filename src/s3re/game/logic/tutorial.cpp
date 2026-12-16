@@ -61,7 +61,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 std::uint32_t __fastcall CGameData_CountBuildings(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
 std::uint32_t __fastcall CGameData_CountBuildingsWithFlag21Clear(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
@@ -201,8 +200,7 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
             const std::uint32_t y = Ask(world, CallAddress(S3RE_CALL(kScreenCenterTileY, CGameData_ScreenCenterTileY)));
             const std::uint32_t x = Ask(self->world, CallAddress(S3RE_CALL(kScreenCenterTileX, CGameData_ScreenCenterTileX)));
             const auto& player = world->players[kTutorialPlayer];
-            return S3RE_CALL_AS(kTileDistance, TileDistance, World4Fn)(world, nullptr, static_cast<std::uint32_t>(player.start_x),
-                                                             static_cast<std::uint32_t>(player.start_y), x, y) >=
+            return S3RE_CALL(kTileDistance, TileDistance)(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x, y) >=
                    kCameraMovedTiles;
         }
         case 40:
@@ -332,8 +330,7 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
     world->tutorial_step = entry.next;
     reinterpret_cast<CGameData*>(reinterpret_cast<CLogicThread*>(self->world))->StartTutorialWait();
     using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
-    const char* textChars = S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextFn)(g_gfxData.get(), nullptr, entry.text,
-                                                                   kCurrentLanguage);
+    const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
     String narrow;
     framework::MakeEmpty(&narrow, 0);
     if (textChars != nullptr) {
@@ -572,6 +569,11 @@ UpdateRun RunUpdate(std::uint8_t* buffer, const std::vector<std::uint8_t>& image
     update(thread, nullptr);
     UpdateRun run;
     run.calls = stubs.Take();
+    for (test::StubCall& call : run.calls) {
+        if (call.callee == kTileDistance) {
+            call.self = 0;  // (it ignores ECX)
+        }
+    }
     run.thread.assign(reinterpret_cast<std::uint8_t*>(thread), reinterpret_cast<std::uint8_t*>(thread) + image.size());
     reinterpret_cast<CLogicThread*>(run.thread.data())->world = nullptr;  // (the side's buffer)
     return run;

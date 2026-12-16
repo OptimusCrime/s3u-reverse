@@ -30,6 +30,7 @@
 //              callee's or ProcessPendingEvents' result; CLogicThread::Step
 //              doesn't use it (void here).
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -172,7 +173,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         S3RE_CALL(kDiscountExploited, AI_DiscountExploitedResources)(ecx);
         const std::uint32_t area = WordSlot(self->area);
         const std::uint32_t player = WordSlot(self->player);
-        S3RE_CALL_AS(kSetForestersWorking, AI_SetForestersWorking, WordsFn)(&area, &player);
+        S3RE_CALL(kSetForestersWorking, AI_SetForestersWorking)(ai::LowWord(&area), ai::LowWord(&player));
         return;
     }
     self->UpdateBlackboard();
@@ -183,10 +184,9 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         self->timer27c = static_cast<std::uint16_t>(self->player + kEconomyStart);
         const std::uint32_t player = WordSlot(self->player);
         const std::uint32_t area = WordSlot(self->area);
-        S3RE_CALL_AS(kOrderMissingTools, AI_OrderMissingTools, WordsFn)(&player, &area);
-        S3RE_CALL_AS(kFoodForMines, COMP_FoodForMines, WordsFn)(&player, &area);
-        using BasicEconomyFn = std::uint32_t(__fastcall*)(const std::uint32_t* player, void* edx, std::uint32_t data);
-        S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicEconomyFn)(&player, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->data)));
+        S3RE_CALL(kOrderMissingTools, AI_OrderMissingTools)(ai::LowWord(&player), ai::LowWord(&area));
+        S3RE_CALL(kFoodForMines, COMP_FoodForMines)(ai::LowWord(&player), ai::LowWord(&area));
+        S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), nullptr, self->data);
     }
     self->RaiseBuildPriorities();
     ++self->data->steps_since_expansion;

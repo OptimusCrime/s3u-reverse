@@ -55,6 +55,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/skip_list.h"
 
 #include <windows.h>
 
@@ -83,10 +84,6 @@ std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // game/fra
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
-                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
-                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -306,9 +303,9 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
             ->OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
         net::SyncInfoDictionary* const sync = &self->sync_list;
         sync->key = id;
-        if (S3RE_CALL(kSkipListFind, watcom::WCSkipNonTempBase_BaseFind)(sync, nullptr, Word(&sync->key)) != 0) {
+        if (watcom::SkipListOf(sync)->BaseFind(&sync->key) != nullptr) {
             sync->key = id;
-            S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(sync, nullptr, Word(&sync->key));
+            watcom::SkipListOf(sync)->BaseRemove(&sync->key);
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
         if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) == 0) {

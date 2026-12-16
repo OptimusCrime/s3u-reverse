@@ -38,7 +38,7 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
         static_cast<volatile std::int32_t*>(self->draw_slot),
         static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data)));
     self->draw_data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(previous)));
-    return reinterpret_cast<framework::CEvent*>(reinterpret_cast<framework::CEvent*>(self->draw_event))->Set();
+    return reinterpret_cast<framework::CEvent*>(self->draw_event)->Set();
 }
 
 S3RE_HOOK(0x0051f0e0, CLogicThread_PublishDrawData, PublishFn, Original_CLogicThread_PublishDrawData,

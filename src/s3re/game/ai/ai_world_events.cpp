@@ -65,6 +65,7 @@
 //              tie) if any; else the nearest large tower, else the nearest
 //              small tower; 0 if none.
 
+#include "game/world.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -78,6 +79,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -87,7 +89,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
 void __fastcall Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
@@ -130,7 +131,6 @@ enum EventType : std::int32_t {
 };
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kRandom = 0x004feb70;
 constexpr std::uintptr_t kTileDistance = 0x004ff320;
 constexpr std::uintptr_t kResetUnitGroup = 0x005930f0;
 constexpr std::uintptr_t kQueueChangeGarrison = 0x00590bb0;
@@ -139,11 +139,10 @@ constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;
 constexpr std::uintptr_t kNearestStartCastle = 0x0058b1a0;
 constexpr std::uintptr_t kOrderXran = 0x00596570;
 constexpr std::uintptr_t kGarrisonXran = 0x0058b520;
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 std::uint32_t Random() {
-    return S3RE_CALL_AS(kRandom, CGameData_Random, std::uint32_t(__fastcall*)(CGameData* world, void* edx))(g_aiMapWorld, nullptr);
+    return g_aiMapWorld->Random();
 }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
@@ -153,7 +152,7 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
 using ArmyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    S3RE_CALL_AS(kResetUnitGroup, AI_ResetUnitGroup, ArmyFn)(&g_aiGroupOrders.get(), nullptr, player, group);
+    S3RE_CALL(kResetUnitGroup, AI_ResetUnitGroup)(player, group);
 }
 
 void QueueChangeGarrison(std::uint32_t player, std::uint32_t building) {
@@ -167,8 +166,7 @@ void SendToBuilding(std::uint32_t player, std::uint32_t group, std::uint32_t bui
 
 template <typename... Args>
 void Format(char* text, const GameText& format, Args... args) {
-    using Fn = int(__cdecl*)(char* buffer, const char* format, ...);
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, Fn)(text, format.c_str(), args...);
+    msvc6::Sprintf(text, format.c_str(), args...);
 }
 
 template <typename... Args>

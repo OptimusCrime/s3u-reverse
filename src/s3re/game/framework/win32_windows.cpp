@@ -64,6 +64,8 @@
 //   (0x005b5d30) vtable 0x65c9c8, the game's main window pointer 0x7e8be8 =
 //   0, then ~CWindow.
 
+#include "game/framework/thread_layout.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -84,7 +86,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CWindow_CreateEx(void* self, void* /*edx*/,
                                                 const void* createStruct);  // framework/win32_windows.cpp
 std::uint8_t* __cdecl DirectX_GetApplication();                             // framework/directx_gamebase.cpp
-void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);           // framework/win32_classes.cpp
 
 namespace {
 
@@ -132,8 +133,6 @@ static_assert(sizeof(CreateStruct) == 0x30);
 static_assert(sizeof(WindowClass) == 0x28);
 static_assert(offsetof(ApplicationView, instance) == 8);
 
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;     // Win32::CObject::~CObject
-constexpr std::uintptr_t kWindowBaseDestroy = 0x0060f9a0;
 constexpr std::uintptr_t kWindowDestroy = 0x0060fe90;
 constexpr std::uintptr_t kCreateEx = 0x0060ff00;
 constexpr std::uintptr_t kWindowWindowProc = 0x00610020;     // CWindow::WindowProc
@@ -230,8 +229,8 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_Create(void* self, void* edx, c
 std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* edx, void* window,
                                                             std::uint32_t message, std::uint32_t wParam,
                                                             std::uint32_t lParam);
-std::uint32_t __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __fastcall Win32_CWindow_Destructor(void* self, void* edx);
+void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
+void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* edx);
 
 S3RE_HOOK(0x0060fea0, Win32_CWindow_Create, WindowCreateFn, Original_Win32_CWindow_Create, Win32_CWindow_Create);
@@ -257,7 +256,7 @@ S3RE_HOOK(0x005b5ea0, DirectX_CGameMainWindow_WindowProc, WindowProcFn, Original
           DirectX_CGameMainWindow_WindowProc);
 S3RE_HOOK(0x0060f9a0, Win32_CWindowBase_Destructor, decltype(&Win32_CWindowBase_Destructor), Original_Win32_CWindowBase_Destructor,
           Win32_CWindowBase_Destructor);
-S3RE_HOOK(0x0060fe90, Win32_CWindow_Destructor, WindowDestroyFn, Original_Win32_CWindow_Destructor, Win32_CWindow_Destructor);
+S3RE_HOOK(0x0060fe90, Win32_CWindow_Destructor, decltype(&Win32_CWindow_Destructor), Original_Win32_CWindow_Destructor, Win32_CWindow_Destructor);
 S3RE_HOOK(0x005b5d30, DirectX_CGameMainWindow_Destructor, WindowDestroyFn, Original_DirectX_CGameMainWindow_Destructor,
           DirectX_CGameMainWindow_Destructor);
 
@@ -340,7 +339,7 @@ std::uint32_t __fastcall Win32_CMainWindow_WindowProc(void* self, void* /*edx*/,
         Slot<Arg1Fn>(self, kSlotOnDestroy)(self, nullptr, Pointer(window));
         return 0;
     }
-    return S3RE_CALL_AS(kWindowWindowProc, Win32_CWindow_WindowProc, WindowProcFn)(self, nullptr, window, message,
+    return S3RE_CALL(kWindowWindowProc, Win32_CWindow_WindowProc)(self, nullptr, window, message,
                                                                                    wParam, lParam);
 }
 
@@ -348,8 +347,7 @@ std::uint32_t __fastcall Win32_CMainWindow_WindowProc(void* self, void* /*edx*/,
 // the foreground.
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(void* /*self*/, void* /*edx*/, void* /*window*/,
                                                                   std::uint32_t active, std::uint32_t /*threadId*/) {
-    using GetApplicationFn = void*(__cdecl*)();
-    void* const app = S3RE_CALL_AS(kGetApplication, DirectX_GetApplication, GetApplicationFn)();
+    void* const app = S3RE_CALL(kGetApplication, DirectX_GetApplication)();
     // (the pushed dword: `active`'s upper bytes, the bool in the low byte)
     const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
     return Slot<Arg1Fn>(app, kAppSlotSetActive)(app, nullptr, flag);
@@ -364,7 +362,7 @@ std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(void* self, void*
         Slot<Arg3Fn>(self, kSlotOnActivateApp)(self, nullptr, Pointer(window), wParam, lParam);
         return 0;
     }
-    return S3RE_CALL_AS(kMainWindowWindowProc, Win32_CMainWindow_WindowProc, WindowProcFn)(self, nullptr, window,
+    return S3RE_CALL(kMainWindowWindowProc, Win32_CMainWindow_WindowProc)(self, nullptr, window,
                                                                                            message, wParam, lParam);
 }
 
@@ -405,21 +403,21 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* /*
             return 0;
         }
         default:
-            return S3RE_CALL_AS(kDirectXWindowProc, DirectX_CDirectXMainWindow_WindowProc, WindowProcFn)(
+            return S3RE_CALL(kDirectXWindowProc, DirectX_CDirectXMainWindow_WindowProc)(
                 self, nullptr, window, message, wParam, lParam);
     }
 }
 
 // Purpose: destructor of the window base class.
-std::uint32_t __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCWindowBase;
-    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
+void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
+    self->vtable = vtables::kCWindowBase;
+    reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
 // Purpose: destructor of a framework window.
-std::uint32_t __fastcall Win32_CWindow_Destructor(void* self, void* /*edx*/) {
-    *static_cast<std::uint32_t*>(self) = vtables::kCWindow;
-    return S3RE_CALL_AS(kWindowBaseDestroy, Win32_CWindowBase_Destructor, ThisFn)(self, nullptr);
+void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
+    self->vtable = vtables::kCWindow;
+    return self->Destructor();
 }
 
 // Purpose: destructor of the game's window (forgets the main window).
@@ -633,7 +631,7 @@ Functions Originals() {
             Original_DirectX_CGameMainWindow_Create,
             Original_DirectX_CGameMainWindow_WindowProc,
             test::AnyFunction(Original_Win32_CWindowBase_Destructor),
-            Original_Win32_CWindow_Destructor,
+            test::AnyFunction(Original_Win32_CWindow_Destructor),
             Original_DirectX_CGameMainWindow_Destructor};
 }
 
@@ -650,7 +648,7 @@ Functions Ours() {
             &DirectX_CGameMainWindow_Create,
             &DirectX_CGameMainWindow_WindowProc,
             test::AnyFunction(&Win32_CWindowBase_Destructor),
-            &Win32_CWindow_Destructor,
+            test::AnyFunction(&Win32_CWindow_Destructor),
             &DirectX_CGameMainWindow_Destructor};
 }
 

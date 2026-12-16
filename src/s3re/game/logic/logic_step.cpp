@@ -93,6 +93,7 @@
 #include "test/difftest.h"
 #include "test/world_buffer.h"
 #include "tooling/fast.h"
+#include "msvc6/format.h"
 
 #include <cstdint>
 #include <cstring>
@@ -107,7 +108,6 @@ void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, co
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -116,7 +116,6 @@ namespace s3re::game {
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGameData_BuildMinimap(CGameData* world, void*);  // map/minimap.cpp
 std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(CGameData* world, void*);  // map/map_terrain.cpp
 void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*);  // environment/environment.cpp
@@ -192,7 +191,6 @@ constexpr std::uintptr_t kUpdateLobby = 0x00541170;         // CLogicThread::Upd
 constexpr std::uintptr_t kExecuteCommands = 0x00535990;     // CLogicThread::ExecuteCommands
 constexpr std::uintptr_t kPush = 0x004309c0;                // MessageQueue::Push
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kWiden = 0x0060b840;               // NarrowToWideString (fastcall wide out, narrow)
 constexpr std::uintptr_t kShowMessage = 0x0051e440;         // CLogicThread::ShowMessage
 constexpr std::uintptr_t kUpdateMinimapSlice = 0x004fb520;  // CGameData::UpdateMinimapSlice
@@ -211,7 +209,6 @@ using ThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout);
 using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                                  std::uint32_t signal);
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 using StepFn = void(__fastcall*)(CLogicThread* self, void* edx);
 
 // The "signalled" local of the original step, which its fast-forward
@@ -363,10 +360,9 @@ void RemindToSave(CLogicThread* self) {
     g_global7deb50 = g_global7deb50 + 1;
     const std::int32_t minutes = g_global7deb50 * kSaveReminderMinutes;
     using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
-    const char* format = S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextFn)(g_gfxData.get(), nullptr, kTextSaveReminder,
-                                                                kCurrentLanguage);
+    const char* format = g_gfxData.get()->TextAddress(kTextSaveReminder, kCurrentLanguage);
     char text[kTextBytes];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, format, minutes);
+    msvc6::Sprintf(text, format, minutes);
     ShowText(self, text);
 }
 
@@ -397,7 +393,7 @@ void CheckObjectiveTime(CLogicThread* self) {
         return;
     }
     char text[kTextBytes];
-    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kGameEndsInMinutes.c_str(), world->end_warning_minutes);
+    msvc6::Sprintf(text, texts::kGameEndsInMinutes.c_str(), world->end_warning_minutes);
     ShowText(self, text);
 }
 

@@ -78,7 +78,6 @@ constexpr std::uint32_t kSectionAddress = 0x0c;
 
 using ThrowLocationFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                           std::uint32_t code, const String* location);
-using SectionFlagFn = std::uint32_t(__fastcall*)(const void* section, const void* ntHeaders);
 
 template <typename T>
 T Read(const std::uint8_t* p, std::uint32_t offset) {
@@ -147,7 +146,7 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
-        S3RE_CALL_AS(kThrowHResult, Win32_ThrowHResult, ThrowLocationFn)(
+        S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(
             texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowHResult throws
         return checksum;
@@ -156,7 +155,7 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
     const std::uint8_t* nt = base + Read<std::int32_t>(base, kLfanew);
     for (std::uint32_t i = 0; i < Read<std::uint16_t>(nt, kSectionCount); ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
-        if ((S3RE_CALL_AS(kGetSectionDetachFlag, Win32_GetSectionDetachFlag, SectionFlagFn)(section, nt) &
+        if ((S3RE_CALL(kGetSectionDetachFlag, Win32_GetSectionDetachFlag)(section, nt) &
              kDetachExecutable) == 0) {
             continue;
         }
@@ -300,7 +299,7 @@ std::uint64_t __fastcall WrongChecksumModule(const void* module) {
     for (std::uint32_t i = 0; i < Read<std::uint16_t>(nt, kSectionCount); ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
         const std::uint32_t size = Read<std::uint32_t>(section, kSectionVirtualSize);
-        if ((S3RE_CALL_AS(kGetSectionDetachFlag, Win32_GetSectionDetachFlag, SectionFlagFn)(section, nt) &
+        if ((S3RE_CALL(kGetSectionDetachFlag, Win32_GetSectionDetachFlag)(section, nt) &
              kDetachExecutable) != 0 &&
             size >= kMinimumCodeSize) {
             const auto* code =

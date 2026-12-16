@@ -57,6 +57,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
 
 #include <cstdint>
 #include <cstddef>
@@ -74,11 +75,6 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Constru
 namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void* edx, std::uint32_t probability,
-                                                        std::uint32_t levels,
-                                                        std::uint32_t allocatorArg);  // skiplist_base.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(void* self, void* edx,
-                                                      std::uint32_t otherAddress);  // skiplist_ops.cpp
 VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void* edx, std::uint32_t capacity,
                                                 std::uint32_t grow);  // bare_vectors.cpp
 VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void* edx, std::uint32_t capacity,
@@ -239,7 +235,7 @@ std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void*, std::uint
 // empty list as the default value).
 std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b) {
     auto* const dict = PointerTo<StringVectorDict>(self);
-    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(dict, nullptr, a, b, 0);
+    SkipListOf(dict)->Construct(a, b, 0);
     dict->vtable = vt::kWCSkipListBase_UIntStringVector;
     ConstructVector(&dict->last.value, kDictVectorCapacity, kDictVectorGrow, sizeof(msvc6::String),
                     vt::kWCBareVectorBase_String, vt::kWCValOrderedVector_String);
@@ -277,11 +273,11 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uint32_t from) {
     auto* const dict = PointerTo<MessageBlockDict>(self);
     const auto* const source = PointerTo<const MessageBlockDict>(from);
-    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(dict, nullptr, source->probability, source->levels, 0);
+    SkipListOf(dict)->Construct(source->probability, source->maxLevels, 0);
     dict->vtable = vt::kWCSkipListBase_UIntMessageBlock;
     S3RE_CALL(kMessageBlockConstruct, game::Lobby_CLMMessageBlock_Construct)(&dict->last.value, nullptr, 0, 0);
     dict->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
-    S3RE_CALL(kSkipBaseAssign, WCSkipNonTempBase_BaseAssign)(dict, nullptr, from);
+    SkipListOf(dict)->BaseAssign(source);
     return self;
 }
 

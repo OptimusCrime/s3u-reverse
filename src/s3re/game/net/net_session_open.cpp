@@ -20,6 +20,7 @@
 //   (CRunningSession::GetInstance 0x5bb200) and Open(desc, DPOPEN_JOIN).
 //   EAX: Open's.
 
+#include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -38,8 +39,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self,
-                                                           void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -143,8 +142,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
         return (reinterpret_cast<framework::CGameNetSession*>(self))
             ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenCreate);
     }
-    const auto* const instance = reinterpret_cast<const std::uint32_t*>(S3RE_CALL(kGetInstance, DirectX_CRunningSession_GetInstance)(
-            session, nullptr));
+    const auto* const instance = reinterpret_cast<const std::uint32_t*>(session->GetInstance());
     std::memcpy(desc.instance, instance, sizeof(desc.instance));
     return (reinterpret_cast<framework::CGameNetSession*>(self))
         ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenJoin);

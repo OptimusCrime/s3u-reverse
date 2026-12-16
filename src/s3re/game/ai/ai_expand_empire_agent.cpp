@@ -60,6 +60,7 @@
 // register leftovers; every callee reads only the low words (checked), so
 // ours pass the values.
 
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -87,16 +88,15 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);  // ai/ai_map_queries.cpp
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
-void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
@@ -109,15 +109,12 @@ constexpr std::uintptr_t kNextGarrisonedMilitaryBuilding = 0x00571ee0;  // fastc
 constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;                  // fastcall (id)
 constexpr std::uintptr_t kTerritoryRadius = 0x0058ed30;                 // fastcall (const u16* type)
 constexpr std::uintptr_t kMakeBuildOrders = 0x0056cd90;
-constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;         // fastcall (x, y)
 constexpr std::uintptr_t kWalkRegionAlongRow = 0x00599870;   // fastcall (x, y)
 constexpr std::uintptr_t kAreaInDirection = 0x00599760;      // fastcall (const u16* x, const u16* y, const u16* direction)
 constexpr std::uintptr_t kTileOwner = 0x00599570;            // fastcall (const u16* x, const u16* y)
 constexpr std::uintptr_t kFewUnownedTilesNear = 0x0059c2c0;  // fastcall (const u16* x, const u16* y)
 constexpr std::uintptr_t kHasForeignCellAround = 0x0059c200;  // fastcall (const u16* x, const u16* y)
-constexpr std::uintptr_t kRandom = 0x004feb70;               // CGameData::Random (thiscall)
 constexpr std::uintptr_t kCellCentreOwner = 0x00554850;      // stdcall (cell x, cell y)
-constexpr std::uintptr_t kGridCell = 0x00554700;             // CEvaLand::GridCell (thiscall x, y)
 constexpr std::uintptr_t kHasSiteNoteNear = 0x00571c40;      // fastcall (type, x; y, distance)
 constexpr std::uintptr_t kDoBuildHouseNoteInit = 0x00565470;  // T_DO_BUILD_HOUSE_NOTE::Init (thiscall)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (never returns)
@@ -167,10 +164,6 @@ std::uint32_t SiteCount(const AiPlayerData* data, SiteKind kind) {
     return reinterpret_cast<const AiAreaNode*>(data)->value.site_trees[kind].size;
 }
 
-std::uint32_t AreaAlongRow(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y);
-}
-
 std::uint32_t WalkRegionAlongRow(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(kWalkRegionAlongRow, AI_WalkRegionAlongRow)(x, y);
 }
@@ -192,7 +185,7 @@ std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
 }
 
 std::uint32_t Random() {
-    return S3RE_CALL_AS(kRandom, CGameData_Random, std::uint32_t(__fastcall*)(CGameData*, void*))(g_aiWorld, nullptr);
+    return g_aiWorld->Random();
 }
 
 // The tile owner is another player's (not free, not ours) and
@@ -330,7 +323,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
     // words, signed, with it (0x56d1f1..0x56d44f).
     const auto radius = static_cast<std::int16_t>(g_aiPlayerSetup.get()->expand_search_radius);
     const std::int32_t start = -static_cast<std::int32_t>(static_cast<std::uint16_t>(radius));
-    auto* land = reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get());
+    auto* land = g_aiLandEvaluation.get();
     for (std::int32_t j = start; static_cast<std::int16_t>(j) <= radius; ++j) {
         for (std::int32_t i = start; static_cast<std::int16_t>(i) <= radius; ++i) {
             const std::int32_t cellX = cellX0 + i;
@@ -343,7 +336,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
             }
             const std::uint32_t tileX = static_cast<std::uint32_t>(cellX) * 8 + kCellCentre;
             const std::uint32_t tileY = static_cast<std::uint32_t>(cellY) * 8 + kCellCentre;
-            if (static_cast<std::uint16_t>(AreaAlongRow(tileX, tileY)) == area) {
+            if (static_cast<std::uint16_t>(ai::AreaAlongRow(tileX, tileY)) == area) {
                 continue;
             }
             if (static_cast<std::uint16_t>(WalkRegionAlongRow(tileX, tileY)) != region) {
@@ -354,8 +347,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
             if (BlockedByOtherOwner(owner, static_cast<std::uint16_t>(tileX), static_cast<std::uint16_t>(tileY))) {
                 continue;
             }
-            using CellFn = const AiGridCell*(__fastcall*)(AiLandEvaluation*, void*, std::uint32_t, std::uint32_t);
-            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, CellFn)(land, nullptr, static_cast<std::uint32_t>(cx),
+            const AiGridCell* cell = land->GridCell(static_cast<std::uint32_t>(cx),
                                                                          static_cast<std::uint32_t>(cy));
             if (const GameText* found = ResourceFound(*cell, wanted, race)) {
                 GameDebugLog(*found);
@@ -421,7 +413,7 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self,
         return id;
     }
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
-    const layout::Building* building = S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, BuildingFn)(id);
+    const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
     const std::uint16_t type = building->art;
     const std::uint32_t radius = S3RE_CALL(kTerritoryRadius, AI_TerritoryRadius)(&type);
     return S3RE_CALL(kMakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders)(self, nullptr, building->x, building->y, radius);
@@ -435,7 +427,7 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self,
 std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, void* /*edx*/,
                                                                     std::uint32_t x, std::uint32_t y,
                                                                     std::uint32_t radius) {
-    const auto area = static_cast<std::uint16_t>(AreaAlongRow(x, y));
+    const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(x, y));
     if (area == kNone) {
         return 0;
     }
@@ -505,7 +497,7 @@ struct SavedExpandGlobals {
     AiPlayerData* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    std::uint32_t land = g_aiLandEvaluation;
+    ai::AiLandEvaluation* land = g_aiLandEvaluation;
     ~SavedExpandGlobals() {
         g_aiWorld = world;
         g_aiPlayer = player;
@@ -537,7 +529,7 @@ struct ExpandScene {
         g_aiWorld = world();
         g_aiMapSizeX = kTestMap;
         g_aiMapSizeY = kTestMap;
-        g_aiLandEvaluation = reinterpret_cast<std::uint32_t>(&land);
+        g_aiLandEvaluation = &land;
         g_aiPlayerSetup = setup();
         g_aiPlayer = player();
         g_aiPlayerData = data();

@@ -28,6 +28,7 @@
 #include "test/difftest.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
+#include "msvc6/format.h"
 
 #include <cstdint>
 #include <memory>
@@ -35,7 +36,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp, a naked function
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
@@ -56,9 +56,7 @@ S3RE_HOOK(0x005a6c30, png_do_read_transformations, PngRowFn, Original_png_do_rea
 namespace {
 
 using UserTransformFn = void(__cdecl*)(PngStruct* png, PngRowInfo* info, std::uint8_t* row);
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
 S3RE_CODE_CONSTANT std::uintptr_t kDoExpandPalette = S3RE_CODE(0x005a8cf0, png_do_expand_palette);
 S3RE_CODE_CONSTANT std::uintptr_t kDoExpand = S3RE_CODE(0x005a8f20, png_do_expand);
 S3RE_CODE_CONSTANT std::uintptr_t kDoStripFiller = S3RE_CODE(0x005a5f10, png_do_strip_filler);
@@ -212,7 +210,7 @@ void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gam
 void __cdecl png_do_read_transformations(PngStruct* png) {
     if (png->row_buf == nullptr) {
         char message[52];
-        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPngNullRowBuffer, png->row_number,
+        msvc6::Sprintf(message, game::texts::kPngNullRowBuffer, png->row_number,
                                                               static_cast<std::int32_t>(png->pass));
         S3RE_CALL(calls::kPngError, png_error)(png, message);
     }

@@ -71,7 +71,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
@@ -414,7 +414,7 @@ void CompareAll(test::Context& ctx, LoadGameConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(CLoadGameDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CLoadGameDialog_Construct(self, edx, graphicsData, drawThread, mostDerived));
-    reinterpret_cast<CLoadGameDialog*>(self)->load_button.command_id = 2;
+    self->load_button.command_id = 2;
     return result;
 }
 

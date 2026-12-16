@@ -104,7 +104,7 @@ constexpr std::uintptr_t kTileDistance = 0x004ff320;         // stdcall (x1, y1,
 std::uint32_t Distance(CGameData* world, std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
     using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                           std::uint32_t);
-    return S3RE_CALL_AS(kTileDistance, TileDistance, Fn)(world, nullptr, x1, y1, x2, y2);
+    return S3RE_CALL(kTileDistance, TileDistance)(x1, y1, x2, y2);
 }
 
 // The start building: a small tower (the castle would be 18).

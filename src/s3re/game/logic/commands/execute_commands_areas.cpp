@@ -24,6 +24,8 @@
 //   pioneers (3) or carriers again (4); the local player gets the new units
 //   as settler group 0 (or loses the pioneers from the groups).
 
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
 #include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
@@ -408,7 +410,7 @@ void ConvertCarriers(Run& run) {
             continue;
         }
         // 0x53a0dc
-        Call<kResetSettlerToIdle>(world, n);
+        world->ResetSettlerToIdle(n);
         SettlerAt(run.world(), n).art = Value(to);
         SettlerAt(run.world(), n).flags &= kClearMark;
         --left;
@@ -423,10 +425,10 @@ void ConvertCarriers(Run& run) {
                 g_currentSettlerGroup = 0;
                 run.thread->group_selection_changed = 1;
                 g_selectedBuilding = 0;
-                CallThread<kUpdateGroupMenu>(run.thread, static_cast<std::uint32_t>(g_currentSettlerGroup));
+                run.thread->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup));
             }
         } else if (to == SettlerType::Carrier) {
-            CallThread<kRemoveSettlerFromGroups>(run.thread, n, static_cast<std::uint32_t>(g_currentSettlerGroup));
+            run.thread->RemoveSettlerFromGroups(n, static_cast<std::uint32_t>(g_currentSettlerGroup));
         }
     }
 }

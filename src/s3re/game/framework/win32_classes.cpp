@@ -78,8 +78,8 @@ using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::
 using Ctor4Fn = s3re::game::framework::CSimpleSurface*(__fastcall*)(s3re::game::framework::CSimpleSurface* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                    std::uint32_t d);
 
-void* __fastcall Win32_CObject_Construct(void* self, void* edx);
-void __fastcall Win32_CObject_Destroy(void* self, void* edx);
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
@@ -91,22 +91,22 @@ s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Constru
 s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 
-S3RE_HOOK(0x00610320, Win32_CObject_Construct, CtorFn, Original_Win32_CObject_Construct,
+S3RE_HOOK(0x00610320, Win32_CObject_Construct, decltype(&Win32_CObject_Construct), Original_Win32_CObject_Construct,
           Win32_CObject_Construct);
 
 // Purpose: Constructor of the root class of the game's Win32 framework
 // (threads, handles, windows, exceptions and the world object derive from it).
-void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/) {
-    As<CObject>(self)->vtable = vtables::kCObject;
+s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/) {
+    self->vtable = vtables::kCObject;
     return self;
 }
 
-S3RE_HOOK(0x00610330, Win32_CObject_Destroy, DtorFn, Original_Win32_CObject_Destroy, Win32_CObject_Destroy);
+S3RE_HOOK(0x00610330, Win32_CObject_Destroy, decltype(&Win32_CObject_Destroy), Original_Win32_CObject_Destroy, Win32_CObject_Destroy);
 
 // Purpose: Destructor of the framework root class; the last step of every
 // framework object's destruction.
-void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/) {
-    As<CObject>(self)->vtable = vtables::kCObject;
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/) {
+    self->vtable = vtables::kCObject;
 }
 
 S3RE_HOOK(0x0060bfc0, Win32_CObject_DeletingDestroy, DeletingDtorFn, Original_Win32_CObject_DeletingDestroy,
@@ -115,7 +115,7 @@ S3RE_HOOK(0x0060bfc0, Win32_CObject_DeletingDestroy, DeletingDtorFn, Original_Wi
 // Purpose: The compiler-generated "delete this object" entry of the root
 // class's vtable: destroys the object and frees it if asked to.
 void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* /*edx*/, std::uint32_t flags) {
-    Win32_CObject_Destroy(self, nullptr);
+    Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -128,7 +128,7 @@ S3RE_HOOK(0x0060be60, Win32_CWin32Handle_Construct, decltype(&Win32_CWin32Handle
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, std::uint32_t handle, std::uint32_t b) {
-    Win32_CObject_Construct(object, nullptr);
+    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
     object->handle = handle;
     object->owned = b;
     object->vtable = vtables::kCWin32Handle;
@@ -155,7 +155,7 @@ S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_C
 // Purpose: Constructor of the base class of the game's windows (no window
 // handle yet).
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(CWindowBase* self, void* /*edx*/) {
-    Win32_CObject_Construct(self, nullptr);
+    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
     self->window = 0;
     self->vtable = vtables::kCWindowBase;
     return self;
@@ -166,7 +166,7 @@ S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMe
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, std::uint32_t window) {
-    Win32_CObject_Construct(self, nullptr);
+    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
     self->vtable = vtables::kCMessageQueue;
     self->window = window;
     return self;
@@ -178,7 +178,7 @@ S3RE_HOOK(0x005befb0, DirectX_CSimpleSurface_Construct, decltype(&DirectX_CSimpl
 // Purpose: Default constructor of a DirectDraw surface wrapper (no surface
 // yet).
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(CSimpleSurface* object, void* /*edx*/) {
-    Win32_CObject_Construct(object, nullptr);
+    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
     object->vtable = vtables::kCSimpleSurface;
     object->createdInterface = nullptr;
     object->surface = nullptr;
@@ -193,7 +193,7 @@ S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_Direc
 // (owner, created interface, drawing interface, interface version).
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t d) {
-    Win32_CObject_Construct(object, nullptr);
+    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
     object->createdInterface = static_cast<ddraw::Surface*>(AsPointer(b));
     object->surface = static_cast<ddraw::Surface*>(AsPointer(c));
     object->version = d;
@@ -249,7 +249,7 @@ struct Win32Functions {
 };
 
 Win32Functions OriginalWin32() {
-    return {Original_Win32_CObject_Construct,      Original_Win32_CObject_Destroy,
+    return {test::AnyFunction(Original_Win32_CObject_Construct),      test::AnyFunction(Original_Win32_CObject_Destroy),
             Original_Win32_CObject_DeletingDestroy, test::AnyFunction(Original_Win32_CWin32Handle_Construct),
             test::AnyFunction(Original_Win32_CWaitable_Construct),     test::AnyFunction(Original_Win32_CWindowBase_Construct),
             test::AnyFunction(Original_Win32_CMessageQueue_Construct), test::AnyFunction(Original_DirectX_CSimpleSurface_Construct),
@@ -258,7 +258,7 @@ Win32Functions OriginalWin32() {
 }
 
 Win32Functions OurWin32() {
-    return {&Win32_CObject_Construct,      &Win32_CObject_Destroy,
+    return {test::AnyFunction(&Win32_CObject_Construct),      test::AnyFunction(&Win32_CObject_Destroy),
             &Win32_CObject_DeletingDestroy, test::AnyFunction(&Win32_CWin32Handle_Construct),
             test::AnyFunction(&Win32_CWaitable_Construct),     test::AnyFunction(&Win32_CWindowBase_Construct),
             test::AnyFunction(&Win32_CMessageQueue_Construct), test::AnyFunction(&DirectX_CSimpleSurface_Construct),

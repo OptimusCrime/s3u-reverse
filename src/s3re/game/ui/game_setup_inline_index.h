@@ -11,6 +11,7 @@
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/error_hook.h"
 
 #include <cstdint>
 
@@ -44,18 +45,18 @@ inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow 
         return static_cast<std::uint32_t>(index);
     }
     if (v->length != 0) {
-        CallThis(S3RE_CALL(kVectorError, NoOp), v);
+        watcom::ErrorHook(v);
         return index < 0 ? 0 : static_cast<std::uint32_t>(last);
     }
-    CallThis(S3RE_CALL(kVectorError, NoOp), v);
-    CallThis(S3RE_CALL(kVectorError, NoOp), v);
+    watcom::ErrorHook(v);
+    watcom::ErrorHook(v);
     if (v->capacity == 0) {
         if (grow == Grow::kResizeClamp) {
-            if (CallThis(S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength), v, 1u) == 0) {
+            if (S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength)(v, nullptr, 1u) == 0) {
                 return 0;
             }
         } else {
-            if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, 1u) == 0) {
+            if (S3RE_CALL(kResize, watcom::PtrVector_Resize)(v, nullptr, 1u) == 0) {
                 return 0;
             }
             if (v->length > 1) {

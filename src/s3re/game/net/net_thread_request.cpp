@@ -22,6 +22,7 @@
 //   a non-empty list; insertAt 0x428d10), the announce handled locally
 //   (CNetThread::OnNetAnnounce 0x46cbd0) and step_changed (+0x23c) = 1.
 
+#include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -32,6 +33,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,9 +45,6 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
                                                   const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall NetPendingPacket_Construct(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t data,
-                                                    std::uint32_t time,
-                                                    std::uint32_t present);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
@@ -87,8 +86,7 @@ std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint3
 std::uint8_t* Bytes(std::uint32_t address) { return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address)); }
 
 std::uint32_t AheadStep(NetThread* self) {
-    return reinterpret_cast<net::NetThread*>(self)->MinActivePlayerStep() +
-           static_cast<std::uint32_t>(self->ping_steps22c);
+    return self->MinActivePlayerStep() + static_cast<std::uint32_t>(self->ping_steps22c);
 }
 
 // 0x46ca47..0x46cb8b: the request turned into a pending announce.
@@ -118,16 +116,15 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kPendingBytes));
     std::uint32_t pending = 0;
     if (block != 0) {
-        pending = S3RE_CALL(kPendingConstruct, NetPendingPacket_Construct)(
-            reinterpret_cast<s3re::game::net::NetPendingPacket*>(block), nullptr, packet, self->now,
-            Word(self->player_active));
+        pending = reinterpret_cast<s3re::game::net::NetPendingPacket*>(block)->Construct(packet, self->now,
+                                                                                         Word(self->player_active));
     }
     std::uint32_t pos = 0;
     if (view->pending.length != 0) {
         reinterpret_cast<Member3>(Words(view->pending.vtable)[kFindSlot])(Word(&view->pending), nullptr, Word(&pending),
                                                                           kModeInsert, Word(&pos));
     }
-    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(&view->pending, nullptr, pos, Word(&pending));
+    view->pending.InsertAt(pos, &pending);
     S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
         reinterpret_cast<net::NetThread*>(self), nullptr,
         reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(packet)));

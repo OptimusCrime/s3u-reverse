@@ -50,6 +50,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,7 +70,6 @@ namespace s3re::watcom {
 std::uint32_t __fastcall ElementVectorDestructor_4290f0(VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*);
 // watcom/skiplist_ops.cpp
-std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
 }  // namespace s3re::watcom
@@ -166,7 +166,7 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     edit.text.ptr = nullptr;
     edit.text.len = 0;
     edit.text.res = 0;
-    S3RE_CALL(kControlDestroy, CControl_Destroy)(ElementPlace<CControl>(&edit), nullptr);
+    edit.CControl::Destroy();
     edit.own_element.Destroy();
     return DestroyGroupAndControl(dropdown);
 }
@@ -191,7 +191,7 @@ std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     if (view->cells.count != 0) {
         Call0(S3RE_CALL(kNoOp, NoOp), cells);
     }
-    Call0(S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear), cells);
+    watcom::SkipListOf(&view->cells)->Clear();
     view->cells.vtable = vtables::kWCExcept;
     view->lines.vtable = vtables::kWCVectorBase_CLine;
     Call0(S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480), At(view->lines));
