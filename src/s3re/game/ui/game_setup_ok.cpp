@@ -347,7 +347,7 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
     if (dialog->single_player == 0) {
         CreateSession(dialog, frame, state);
     }
-    reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + 4))->PostCommand(kCommandClose, 0u);
+    self->Element()->PostCommand(kCommandClose, 0u);
 }
 
 }  // namespace

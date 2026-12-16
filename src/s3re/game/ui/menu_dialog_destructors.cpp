@@ -62,6 +62,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/credits_text.h"
 #include "game/call.h"
 #include "game/ui/dialog_destruction.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -128,35 +129,17 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using DeleteFn = void(__cdecl*)(void* block);
 
-constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;  // CScreenGroup::~CScreenGroup (ours)
-constexpr std::uintptr_t kControlDestroy = 0x004180a0;      // CControl::~CControl (ours)
-constexpr std::uintptr_t kButtonDestroy = 0x0041a900;       // CButton::~CButton (ours)
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;      // CScreenElement::~CScreenElement (ours)
-constexpr std::uintptr_t kListViewDestroy = 0x00423870;     // CListView::~CListView (ours)
-constexpr std::uintptr_t kScrollBarDestroy = 0x0041f010;    // CVScrollBar::~CVScrollBar (ours)
-constexpr std::uintptr_t kGroupControlDestroy = 0x0041e210;  // CGroupControl::~CGroupControl (ours)
 constexpr std::uintptr_t kCDAudioStop = 0x00615f70;         // Win32::CCDAudio::Stop (ours)
 constexpr std::uintptr_t kViewClearSurface = 0x005a4220;    // Credits::CreditsView::ClearSurface (ours)
 constexpr std::uintptr_t kTextPieceDestroy = 0x005a19a0;    // Credits::TextStueck::~TextStueck (ours)
 constexpr std::uintptr_t kContainerHook = 0x0059f200;       // the containers' exception hook (`ret`)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;      // operator delete
 constexpr std::uintptr_t kMemmove = 0x0061e860;             // memmove
-constexpr std::uintptr_t kStringSplit = 0x004020a0;         // std::string::_Split (ours)
 constexpr std::uintptr_t kStringGrow = 0x00401f80;          // std::string::_Grow (ours)
-constexpr std::uintptr_t kStringEos = 0x00401f60;           // std::string::_Eos (ours)
-constexpr std::uintptr_t kStringTidy = 0x00402170;          // std::string::_Tidy (ours)
-constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase (ours)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (ours)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // WCBareVectorBase<int>::~WCBareVectorBase (ours)
 constexpr std::uintptr_t kChunkVectorDestroy = 0x0049b7f0;  // WCBareVectorBase<GameChunkDescription>::~ (ours)
 constexpr std::uintptr_t kStringVectorDestroy = 0x00414770;  // WCBareVectorBase<String>::~WCBareVectorBase (ours)
 constexpr std::uintptr_t kConnectionDialogDestroy = 0x0047d7a0;  // CConnectionDialog::~CConnectionDialog
-
-
-// Credits::CreditsView's members (the view at `view`).
-constexpr std::uintptr_t kViewTextPiece = 0x8;
-constexpr std::uintptr_t kViewTextBlock = 0x68;
-constexpr std::uintptr_t kTextBlockList = 0x18;
 
 template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
@@ -171,26 +154,21 @@ std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint3
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
 
-std::uint32_t& Dword(std::uintptr_t address) {
-    return *reinterpret_cast<std::uint32_t*>(address);
-}
-
 void GameDelete(std::uint32_t block) {
     S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete,
                  DeleteFn)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
 }
 
 // The view's destructor (0x492590) as the dialogs inline it.
-void DestroyCreditsView(std::uintptr_t view) {
-    const std::uint32_t block = Dword(view + kViewTextBlock);
-    if (block != 0) {
-        Call0(S3RE_CALL(kContainerHook, NoOp), block + kTextBlockList);
-        GameDelete(block);
+void DestroyCreditsView(credits::CreditsView* view) {
+    if (credits::Scroller* const scroller = view->text.scroller; scroller != nullptr) {
+        Call0(S3RE_CALL(kContainerHook, NoOp), reinterpret_cast<std::uintptr_t>(&scroller->timer));
+        GameDelete(reinterpret_cast<std::uintptr_t>(scroller));
     }
-    const std::uint32_t piece = Dword(view + kViewTextPiece);
-    if (piece != 0) {
-        Call0(S3RE_CALL(kTextPieceDestroy, game::credits::Credits_TextStueck_Destroy), piece);
-        GameDelete(piece);
+    if (credits::TextPiece* const piece = view->text.layout.head; piece != nullptr) {
+        Call0(S3RE_CALL(kTextPieceDestroy, game::credits::Credits_TextStueck_Destroy),
+              reinterpret_cast<std::uintptr_t>(piece));
+        GameDelete(reinterpret_cast<std::uintptr_t>(piece));
     }
 }
 
@@ -232,14 +210,14 @@ std::uint32_t __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void*) {
     Call0(S3RE_CALL(kCDAudioStop, Win32_CCDAudio_Stop), g_cdAudio.address());
     Call0(S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface), view);
     DestroyButton(dialog->close_button);
-    DestroyCreditsView(view);
+    DestroyCreditsView(reinterpret_cast<credits::CreditsView*>(view));
     return DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destroys the credits' scrolling text view (its text block and
 // text piece).
 std::uint32_t __fastcall CreditsView_Destroy(std::uintptr_t self, void*) {
-    DestroyCreditsView(self);
+    DestroyCreditsView(reinterpret_cast<credits::CreditsView*>(self));
     return 0;  // EAX: left over in the original (no caller reads it)
 }
 
@@ -321,6 +299,34 @@ S3RE_HOOK(0x0049b980, CConnectionDialog_ScalarDeletingDestructor, Member1,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kViewTextBlock = 0x68;
+
+constexpr std::uintptr_t kViewTextPiece = 0x8;
+
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (ours)
+
+constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase (ours)
+
+constexpr std::uintptr_t kStringTidy = 0x00402170;          // std::string::_Tidy (ours)
+
+constexpr std::uintptr_t kStringEos = 0x00401f60;           // std::string::_Eos (ours)
+
+constexpr std::uintptr_t kStringSplit = 0x004020a0;         // std::string::_Split (ours)
+
+constexpr std::uintptr_t kGroupControlDestroy = 0x0041e210;  // CGroupControl::~CGroupControl (ours)
+
+constexpr std::uintptr_t kScrollBarDestroy = 0x0041f010;    // CVScrollBar::~CVScrollBar (ours)
+
+constexpr std::uintptr_t kListViewDestroy = 0x00423870;     // CListView::~CListView (ours)
+
+constexpr std::uintptr_t kElementDestroy = 0x004156b0;      // CScreenElement::~CScreenElement (ours)
+
+constexpr std::uintptr_t kButtonDestroy = 0x0041a900;       // CButton::~CButton (ours)
+
+constexpr std::uintptr_t kControlDestroy = 0x004180a0;      // CControl::~CControl (ours)
+
+constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;  // CScreenGroup::~CScreenGroup (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;

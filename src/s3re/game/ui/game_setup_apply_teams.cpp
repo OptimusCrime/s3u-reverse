@@ -76,15 +76,6 @@ using watcom::PtrVector;
 constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;  // Dirk::CMapFile::ReadPartySetup
 constexpr std::uintptr_t kInsertAt = 0x00428d10;        // watcom::PtrVector::insertAt
 
-constexpr std::size_t kMapTeamsLocked = 0x31b4;
-constexpr std::size_t kFlagB6 = 0x31b6;
-constexpr std::size_t kTeamFlag = 0x31b7;
-constexpr std::size_t kTeamSetup = 0x31b8;
-constexpr std::size_t kTeamVariant = 0x31bc;
-constexpr std::size_t kTeamCount = 0x31c8;
-constexpr std::size_t kVectorA = 0x31e8;
-constexpr std::size_t kVectorB = 0x3204;
-constexpr std::size_t kMapFile = 0x32c8;
 
 constexpr std::uint32_t kSetupFree = 0;
 constexpr std::uint32_t kSetupTeams = 1;
@@ -117,8 +108,8 @@ void Rebuild(CGameSetupDialog* self, std::uint32_t kind, std::uint32_t count) {
     self->humans_default = kind;
     self->computers_default = 0;
     self->team_count = count;
-    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
-    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
+    PtrVector* a = &self->humans_per_team;
+    PtrVector* b = &self->computers_per_team;
     Reset(a);
     Insert(a, 0, kind);
     Append(a, kind);
@@ -142,8 +133,8 @@ void EmptyInline(PtrVector* v) {
 bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
     const std::uint32_t setup = self->team_setup;
     const std::uint32_t variant = self->team_variant;
-    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
-    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
+    PtrVector* a = &self->humans_per_team;
+    PtrVector* b = &self->computers_per_team;
     if (setup == kSetupFree && self->team_setups.count != 0) {
         // 0x48a175: the map's party setup.
         if (self->teams_locked == 0) {
@@ -157,7 +148,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         self->by_clan = 0;
         self->goods_objective = 0;
         CallThis(S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->map_file)), variant, a, b,
-                 reinterpret_cast<std::uintptr_t>(self) + kFlagB6);
+                 &self->computers_locked);
         self->team_count = a->length;
         self->humans_default = At(a, 0);
         self->computers_default = At(b, 0);
@@ -256,8 +247,8 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self,
     if (self->single_player == 0) {
         return 0;
     }
-    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
-    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
+    PtrVector* a = &self->humans_per_team;
+    PtrVector* b = &self->computers_per_team;
     std::uint32_t first = 0;
     if (static_cast<std::int32_t>(watcom::PtrVector_At(a, 0) - 1) >= 0) {
         first = watcom::PtrVector_At(a, 0) - 1;
@@ -283,6 +274,22 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kMapFile = 0x32c8;
+
+constexpr std::size_t kVectorB = 0x3204;
+
+constexpr std::size_t kVectorA = 0x31e8;
+
+constexpr std::size_t kTeamCount = 0x31c8;
+
+constexpr std::size_t kTeamVariant = 0x31bc;
+
+constexpr std::size_t kTeamSetup = 0x31b8;
+
+constexpr std::size_t kTeamFlag = 0x31b7;
+
+constexpr std::size_t kMapTeamsLocked = 0x31b4;
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

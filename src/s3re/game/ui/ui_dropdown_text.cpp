@@ -25,6 +25,7 @@
 
 #include "watcom/vector_base.h"
 #include "game/ui/controls_layout.h"
+#include "watcom/value_vectors.h"
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -65,27 +66,15 @@ std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, co
 namespace {
 
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;     // NarrowToWideString (fastcall)
-constexpr std::uintptr_t kEditSetTextW = 0x00418d40;     // CEditControl::SetTextW
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;   // the game's operator delete
-constexpr std::uintptr_t kListBoxGetItems = 0x0041f240;  // CListBox::GetItems (ours)
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize (ours)
-constexpr std::uintptr_t kEditSetText = 0x00418b40;      // CEditControl::SetText (ours)
 
 constexpr std::uint8_t kUnshared = 0;     // count byte: the buffer has one owner
 constexpr std::uint8_t kFrozen = 0xff;    // count byte: never shared
 constexpr std::uint32_t kStringBytes = 16;  // an MSVC 6 std::string
 
 namespace off {  // CDropdown, from its group part
-constexpr std::int32_t kGroup = 0x38;
-constexpr std::int32_t kListener = 0xb4;
-constexpr std::int32_t kListBox = 0x1c8;
-constexpr std::int32_t kListBoxVbPtr = 0x1cc;
 }  // namespace off
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a virtual base, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
     return self + vbptr + (*reinterpret_cast<const std::int32_t* const*>(self + vbptr))[1];
@@ -111,26 +100,25 @@ static_assert(sizeof(WideLocal) == kStringBytes);
 
 // The string vector's inlined operator[] check (see the header of
 // ui_list_view_cells.cpp; here resize is WCValVector<String>::resize).
-std::uint32_t StringIndex(std::uintptr_t vector, std::int32_t index) {
-    auto& length = Field<std::uint32_t>(vector, 0x14);
-    const auto last = static_cast<std::int32_t>(length - 1);
+std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
+    const auto last = static_cast<std::int32_t>(items.length - 1);
     if (index >= 0 && index <= last) {
         return static_cast<std::uint32_t>(index);
     }
-    if (length != 0) {
+    if (items.length != 0) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
-    if (Field<std::uint32_t>(vector, 0x0c) == 0) {
-        if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(vector),
+    if (items.capacity == 0) {
+        if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&items),
                                                                         nullptr, 1) == 0) {
             return 0;
         }
-        if (length > 1) {
-            length = 1;
+        if (items.length > 1) {
+            items.length = 1;
         }
     }
-    watcom::VectorAt(vector).LengthChanged(0);
-    length = 1;
+    items.Virtual().LengthChanged(0);
+    items.length = 1;
     return 0;
 }
 
@@ -165,23 +153,16 @@ std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std
 // shows the picked text and tells the dropdown's listener.
 std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uint32_t /*list*/,
                                                 std::uint32_t index) {
-    const std::uintptr_t listBox = reinterpret_cast<std::uintptr_t>(self) + off::kListBox;  // a member: never null
-    const std::uintptr_t listElement = listBox == 0 ? 0 : reinterpret_cast<std::uintptr_t>(self->list.Element());
-    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + off::kGroup;
-    reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
-        reinterpret_cast<ui::CScreenElement*>(listElement));
+    self->GroupVirtual().RemoveChild(self->list.Element());
     self->open = 0;
-    const std::uintptr_t items = reinterpret_cast<ui::CListBox*>(listBox)->GetItems();
-    const std::uint32_t i = StringIndex(items, static_cast<std::int32_t>(index));
-    const std::uint32_t item = Field<std::uint32_t>(items, 8) + i * kStringBytes;
-    const std::uint32_t result =
-        self->edit.SetText(item);
+    auto& items = *reinterpret_cast<watcom::StringVector*>(self->list.GetItems());
+    const msvc6::String* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));
+    const std::uint32_t result = self->edit.SetText(reinterpret_cast<std::uintptr_t>(item));
     ui::CFunctor* listener = self->listener;
     if (listener == nullptr) {
         return result;
     }
-    // (a null `this` is dead)
-    return listener->Invoke(self == nullptr ? nullptr : self->Element(), index);
+    return listener->Invoke(self->Element(), index);
 }
 
 S3RE_HOOK(0x00418b40, CEditControl_SetText, decltype(&CEditControl_SetText), Original_CEditControl_SetText, CEditControl_SetText);
@@ -193,6 +174,18 @@ S3RE_HOOK(0x00422670, CDropdown_OnListSelect, decltype(&CDropdown_OnListSelect),
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::int32_t kListBoxVbPtr = 0x1cc;
+
+constexpr std::int32_t kListener = 0xb4;
+
+constexpr std::int32_t kGroup = 0x38;
+
+constexpr std::uintptr_t kEditSetText = 0x00418b40;      // CEditControl::SetText (ours)
+
+constexpr std::uintptr_t kListBoxGetItems = 0x0041f240;  // CListBox::GetItems (ours)
+
+constexpr std::uintptr_t kEditSetTextW = 0x00418d40;     // CEditControl::SetTextW
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -260,17 +253,17 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "DropdownOnListSelect", cases,
         [](test::Rng& r, std::uint8_t* b) {
-            kit::FakeObject(b, kThis + off::kGroup);
-            kit::VbPtr(b, kThis + off::kListBoxVbPtr, 0x400, 0);
+            kit::FakeObject(b, kThis + kGroup);
+            kit::VbPtr(b, kThis + kListBoxVbPtr, 0x400, 0);
             kit::VbPtr(b, kThis + 4, 0x700, 1);
             kit::FakeObject(b, kItems);
             kit::Link(b, kItems + 8, kItemData);
             kit::Put(b, kItems + 0x0c, r.Chance(1, 2) ? 0 : r.Below(6));
             kit::Put(b, kItems + 0x14, r.Chance(1, 3) ? 0 : r.Below(6));
             if (r.Chance(1, 3)) {
-                kit::Put(b, kThis + off::kListener, 0);
+                kit::Put(b, kThis + kListener, 0);
             } else {
-                kit::Link(b, kThis + off::kListener, 0x2400);
+                kit::Link(b, kThis + kListener, 0x2400);
             }
             std::uint32_t twoArgs = 0;
             std::memcpy(&twoArgs, b + kit::kVtable + 4 * 11, 4);

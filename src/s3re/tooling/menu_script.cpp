@@ -557,7 +557,7 @@ std::uintptr_t ModalMapSelect(const game::menus::CDrawThread* thread) {
     if (thread->current_screen == 0 || thread->modal_depth == 0) {
         return 0;
     }
-    const std::uint32_t captured = At(thread->current_screen + kScreenModalGroup + kGroupCaptured);
+    const std::uint32_t captured = At(reinterpret_cast<std::uintptr_t>(thread->current_screen) + kScreenModalGroup + kGroupCaptured);
     if (captured == 0 || At(captured) != kCMapSelectDialog_element) {
         return 0;
     }
@@ -700,7 +700,7 @@ void ChooseMission(game::menus::CDrawThread* thread) {
 }
 
 void Act(game::menus::CDrawThread* thread, const Step& step) {
-    const std::uintptr_t screen = step.wait == Wait::Modal ? ModalMapSelect(thread) : thread->current_screen;
+    const std::uintptr_t screen = step.wait == Wait::Modal ? ModalMapSelect(thread) : reinterpret_cast<std::uintptr_t>(thread->current_screen);
     switch (step.op) {
     case Op::Screen:
         LogMenuScreen(thread, step.label);
@@ -710,7 +710,7 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         S3RE_LOG("menu-script: the click returned (menu state %u)", thread->menuState);
         break;
     case Op::BoxOk: {
-        const std::uint32_t ok = At(thread->message_box + kBoxOkButton);
+        const std::uint32_t ok = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kBoxOkButton);
         if (ok != 0) {
             Click(ok);
         } else {
@@ -782,12 +782,12 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         return;
     }
     const bool box = thread->unk134 != 0 && thread->message_box != 0;
-    const std::uint32_t screenVtable = thread->current_screen != 0 ? At(thread->current_screen) : 0;
+    const std::uint32_t screenVtable = thread->current_screen != 0 ? At(reinterpret_cast<std::uintptr_t>(thread->current_screen)) : 0;
     if (thread->menuState != s.lastState || screenVtable != s.lastScreen || box != s.lastBox) {
         S3RE_LOG("menu-script: menu state %u, screen vtable 0x%x%s", thread->menuState, screenVtable,
                  box ? ", a message box" : "");
         if (box && !s.lastBox) {
-            const std::uint32_t text = At(thread->message_box + kBoxText);
+            const std::uint32_t text = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kBoxText);
             S3RE_LOG("menu-script: message box text '%s'",
                      text != 0 ? StringText(reinterpret_cast<const msvc6::String*>(
                                      static_cast<std::uintptr_t>(text + kStaticTextString)))

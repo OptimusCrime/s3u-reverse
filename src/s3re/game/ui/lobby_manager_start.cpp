@@ -57,11 +57,6 @@ S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClie
 S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);     // CLobbyManager::ChangeState
 }  // namespace start
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby manager fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
 template <typename... Args>
 std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);

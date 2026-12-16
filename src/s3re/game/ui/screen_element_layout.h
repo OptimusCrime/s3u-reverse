@@ -282,6 +282,12 @@ struct WithElement : Control {
 };
 static_assert(sizeof(WithElement<CGroupControl>) == 0xd8);
 
+// The element of a dialog or control that may be null.
+template <typename Control>
+CScreenElement* ElementOrNull(const Control* control) {
+    return control == nullptr ? nullptr : control->Element();
+}
+
 #pragma pack(pop)
 
 // CScreenElement's virtual functions, as byte offsets into its vtable (slot

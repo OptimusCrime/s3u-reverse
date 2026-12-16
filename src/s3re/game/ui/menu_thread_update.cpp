@@ -70,6 +70,7 @@
 // or zeros. On an exception the original's unwinding frees the temporary
 // strings; ours frees the two vectors and the map file block only.
 
+#include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
@@ -403,7 +404,7 @@ void PlayIntroVideo(CDrawThread* self) {
     self->OnVideoFinished();
     char text[0x800];
     const std::uint32_t format =
-        reinterpret_cast<gfx::CGraphicsData*>(self->resources)->TextAddress(kVideoErrorText, kAnyVariant);
+        self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
     CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), text, texts::kVideoErrorFormat.c_str(), format, code);
     const std::uint8_t frameByte = 0;  // the original's unwritten frame byte
     String message{};
@@ -441,7 +442,9 @@ void StartupVideo(CDrawThread* self) {
     }
 }
 
-std::uint32_t QueuedEvents(CDrawThread* self) { return Field(self->event_queue, kQueueCount); }
+std::int32_t QueuedEvents(CDrawThread* self) {
+    return reinterpret_cast<const MessageQueue*>(static_cast<std::uintptr_t>(self->event_queue))->count;
+}
 
 bool ScreenHasMessages(CDrawThread* self) {
     return static_cast<std::uint8_t>(CallThis(kHasQueuedMessages, ScreenPart(self))) != 0;
@@ -476,18 +479,18 @@ void DispatchEvents(CDrawThread* self, Event& event) {
 
 // Step 6: a lobby game that starts.
 void FollowLobbyGame(CDrawThread* self) {
-    const std::uintptr_t shared = self->unk0f0;
+    MenuSharedData* const shared = self->shared;
     framework::CLock lock{};  // Win32::CLock
-    lock.Lock(reinterpret_cast<MenuSharedData*>(shared)->GetLock());
+    lock.Lock(shared->GetLock());
     __try {
-        if (Field(shared, kSharedNetState) == kNetStateGameStarts) {
+        if (shared->net_state == kNetStateGameStarts) {
             const std::uint32_t cd = static_cast<std::uint32_t>(g_cdUnk1c.get() | g_cdTriedFirst.get());
             if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) !=
                 0) {
                 if (self->menuState != kStateLobbyGame) {
                     ExitMenus(self, kExitStart);
-                    if (Byte(shared, kSharedOnline) != 0) {
-                        reinterpret_cast<MenuSharedData*>(shared)->UnlinkFromLobbyGame();
+                    if (shared->online != 0) {
+                        shared->UnlinkFromLobbyGame();
                     }
                     self->menuState = kStateLobbyGame;
                 }
@@ -524,7 +527,7 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     Event event{};
     DispatchEvents(self, event);
 
-    if (signalled == self->timer || signalled == Field(self->unk0f0, kSharedEvent)) {
+    if (signalled == self->timer || signalled == reinterpret_cast<std::uintptr_t>(self->shared->net_from_event)) {
         reinterpret_cast<std::uint8_t*>(event.d)[0] = kEventCodeTick;
         SendToScreen(self, event);
     }
@@ -723,7 +726,7 @@ void Compare(test::Context& ctx, MenuDrawThreadUpdateFn ours, int cases) {
         thread->unk134 = fill.Chance(1, 5) ? 1 : 0;
         thread->event_queue = scene::SceneAt(kQueue);
         scene::Put32(kQueue + kQueueCount, fill.Below(3));
-        thread->unk0f0 = scene::SceneAt(kShared);
+        thread->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(scene::SceneAt(kShared)));
         scene::Put32(kShared + kSharedEvent, scene::SceneAt(kSharedEventAt));
         scene::Put32(kShared + kSharedNetState, fill.Chance(2, 3) ? kNetStateGameStarts : fill.Below(8));
         s[kShared + kSharedOnline] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(fill.Next32());

@@ -55,11 +55,6 @@ S3RE_CODE_CONSTANT std::uint32_t kSetButtonPressed = S3RE_CODE(0x00447ec0, Lobby
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace sz
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
 // Whether `element` is among the dialog's children.
 bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
     std::uint32_t found = 0;
@@ -127,6 +122,11 @@ S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone, decltype(&CLobbyDialog_SetZone), Ori
 // ---- tests
 
 namespace {
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the fixture's fields
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 namespace sz {
 constexpr std::int32_t kElements = 0x44;      // the dialog's element container (virtual slot 3: find)

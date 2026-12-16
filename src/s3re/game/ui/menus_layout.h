@@ -5,11 +5,18 @@
 // unkXXX = unknown.
 
 #include "game/class_types.h"
+#include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 
 #include <cstddef>
 #include <cstdint>
+
+namespace s3re::game {
+struct MenuSharedData;
+struct CMessageBox;
+}  // namespace s3re::game
 
 namespace s3re::game::menus {
 
@@ -20,22 +27,21 @@ namespace s3re::game::menus {
 // CScreen's virtual base CScreenElement at +0x150, where the vtable
 // 0x6583d8 is stored). Update 0x493880 runs the menu state machine.
 struct CDrawThread : framework::CGameDrawThread {
-    std::uint8_t screen[0x94];   // +0x054 the CScreen part (vtable 0x65845c, vbptr +0x58; its virtual base
-                                 //        CScreenElement at +0x150)
+    ui::CScreen screen;          // +0x054 the CScreen part (its virtual base CScreenElement: `element`)
     std::uint32_t event_queue;   // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
     std::uint32_t unk0ec;        // +0x0ec constructor argument 2 (passed to the CDrawer)
-    std::uint32_t unk0f0;        // +0x0f0 constructor argument 3 (passed to most dialogs)
-    std::uint32_t resources;     // +0x0f4 0 at first; passed to every dialog and the CDrawer (deleted by OnExit)
+    s3re::game::MenuSharedData* shared;  // +0x0f0 constructor argument 3 (passed to most dialogs)
+    s3re::game::gfx::CGraphicsData* graphics;  // +0x0f4 0 at first; passed to every dialog and the CDrawer (deleted by OnExit)
     std::uint32_t unk0f8;        // +0x0f8 deleted by OnExit and the destructor
     std::uint32_t timer;         // +0x0fc a Win32::CTimer (made by the constructor)
-    std::uint32_t current_screen;  // +0x100 the screen being shown (its +0x38: the group modal dialogs go to)
+    ui::CDialog* current_screen;  // +0x100 the screen being shown (modal dialogs become its children)
     std::uint32_t menuState;     // +0x104 0x14: start the startup map, 4: start the game
     std::uint32_t unk108;        // +0x108 the state the video started from (0x11: the nation selection)
     std::uint32_t lobby_origin;  // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
     std::uint8_t unk110;         // +0x110 constructor argument 4 (set: start in state 3)
     std::uint8_t unk111[3];
-    std::uint8_t lists[0x130 - 0x114];  // +0x114 a Win32::CObject with a WCIsvSList at +0x118
-    std::uint32_t message_box;   // +0x130 the CMessageBox being shown (ShowMessageBox)
+    framework::CWaitableBag waits;  // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
+    s3re::game::CMessageBox* message_box;  // +0x130 the one being shown (ShowMessageBox)
     std::uint8_t unk134;         // +0x134 1 while a message box is shown; 0 when vf13 is about to start the
                                  //        startup map (checked by our hook)
     std::uint8_t unk135[0x13c - 0x135];
@@ -44,7 +50,8 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint8_t unk141[3];
     std::int32_t unk144;         // +0x144 set to -1 when a loaded game starts; the campaign mission chosen
     std::uint8_t unk148;         // +0x148
-    std::uint8_t unk149[0x150 - 0x149];
+    std::uint8_t unk149[3];
+    std::int32_t vtordisp;       // +0x14c the compiler's displacement correction
     ui::CScreenElement element;  // +0x150 the CScreen's virtual base
 
     // <generated methods: python tools/class_methods.py gen>
@@ -76,7 +83,7 @@ struct CDrawThread : framework::CGameDrawThread {
     s3re::msvc6::String* PromptForCD(s3re::msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(std::uint32_t dialog);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SetActualScreen(std::uint32_t state, std::uint32_t screen);
+    std::uint32_t SetActualScreen(std::uint32_t state, s3re::game::ui::CDialog* screen);
     std::uint32_t SetCursor(std::uint32_t cursor);
     std::uint32_t ShowMessageBox(std::uint32_t a, std::uint32_t c);
     std::uint32_t ShowMessageBox3(std::uint32_t a, std::uint32_t b, std::uint32_t c);
@@ -85,11 +92,11 @@ struct CDrawThread : framework::CGameDrawThread {
 static_assert(offsetof(CDrawThread, drawer) == 0x44);
 static_assert(offsetof(CDrawThread, screen) == 0x54);
 static_assert(offsetof(CDrawThread, event_queue) == 0xe8);
-static_assert(offsetof(CDrawThread, resources) == 0xf4);
+static_assert(offsetof(CDrawThread, graphics) == 0xf4);
 static_assert(offsetof(CDrawThread, current_screen) == 0x100);
 static_assert(offsetof(CDrawThread, menuState) == 0x104);
 static_assert(offsetof(CDrawThread, lobby_origin) == 0x10c);
-static_assert(offsetof(CDrawThread, lists) == 0x114);
+static_assert(offsetof(CDrawThread, waits) == 0x114);
 static_assert(offsetof(CDrawThread, message_box) == 0x130);
 static_assert(offsetof(CDrawThread, unk134) == 0x134);
 static_assert(offsetof(CDrawThread, modal_depth) == 0x13c);

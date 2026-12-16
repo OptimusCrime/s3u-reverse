@@ -94,24 +94,17 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kPathIndex = 0x00414050;        // GameConfig::PathIndexForFileKind
 constexpr std::uintptr_t kAssertFailed = 0x006119b0;     // Win32::ThrowAssertmentFailed
 constexpr std::uintptr_t kStringEmpty = 0x00523540;      // std::string::string_empty
-constexpr std::uintptr_t kFindCD = 0x004131b0;           // GameConfig::FindCDByValue
 constexpr std::uintptr_t kFindCDDrive = 0x004137e0;      // GameConfig::FindCDDrive (fastcall)
 constexpr std::uintptr_t kEqualText = 0x00444710;        // std::string::equal_cstr (fastcall)
 constexpr std::uintptr_t kNotEqualText = 0x00413ad0;     // std::string::not_equal_cstr (fastcall)
-constexpr std::uintptr_t kSetCDDrive = 0x00412830;       // GameConfig::SetCDDrive
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 constexpr std::uintptr_t kStringFromText = 0x00407a50;   // std::string::string_cstr
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kProtectCD = 0x005b2f70;        // ProtectCD_RunEmbeddedCheck (stdcall)
-constexpr std::uintptr_t kPathString = 0x00412b00;       // GameConfig::PathString
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);   // std::string::_Tidy(true)
 
-constexpr std::size_t kGraphicsData = 0xf4;     // CDrawThread: CGraphicsData*
-constexpr std::size_t kEmbeddedChecked = 0x148;  // CDrawThread: the embedded check passed (byte)
 
 constexpr std::uint32_t kAssertLine = 6254;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
@@ -232,10 +225,10 @@ const String* FindCDDrive(String* result, const String* file) {
 // One message box with a text id: the text as a string (built from the
 // text through two temporaries), the box, the string destroyed. States
 // first .. first + 4. True when it returned anything but OK (cancelled).
-bool AskWithText(std::uintptr_t self, std::uint32_t textId, String& message, String& text, String& copy,
+bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message, String& text, String& copy,
                  volatile int& state, int first) {
     const std::uint32_t chars =
-        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(textId, kAnyVariant);
+        self->graphics->TextAddress(textId, kAnyVariant);
     const std::uint8_t frameByte = 0;
     message.Default(&frameByte);
     state = first;
@@ -378,7 +371,7 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
         while (!cancelled) {
             found = LookForCD(frame, which, state);
             if (!found) {
-                if (AskWithText(reinterpret_cast<std::uintptr_t>(self), insertText, frame.message, frame.text, frame.copy, state, 8)) {
+                if (AskWithText(self, insertText, frame.message, frame.text, frame.copy, state, 8)) {
                     cancelled = true;
                 }
                 continue;
@@ -396,7 +389,7 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
                              foundFlag);
                 if (found) {
                     self->unk148 = 1;
-                } else if (AskWithText(reinterpret_cast<std::uintptr_t>(self), kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
+                } else if (AskWithText(self, kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
                                        state, 13)) {
                     cancelled = true;
                 }
@@ -453,6 +446,18 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kEmbeddedChecked = 0x148;  // CDrawThread: the embedded check passed (byte)
+
+constexpr std::uintptr_t kPathString = 0x00412b00;       // GameConfig::PathString
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kSetCDDrive = 0x00412830;       // GameConfig::SetCDDrive
+
+constexpr std::uintptr_t kFindCD = 0x004131b0;           // GameConfig::FindCDByValue
+
+constexpr std::uintptr_t kPathIndex = 0x00414050;        // GameConfig::PathIndexForFileKind
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

@@ -94,8 +94,6 @@ using menus::CDrawThread;
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
-constexpr std::uintptr_t kElementConstruct = 0x00415610;     // CScreenElement::CScreenElement (ours)
-constexpr std::uintptr_t kGameDrawThreadConstruct = 0x005b6530;  // DirectX::CGameDrawThread::CGameDrawThread (ours)
 constexpr std::uintptr_t kScreenConstruct = 0x00417d10;      // CScreen::CScreen (ours)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;      // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
@@ -110,13 +108,8 @@ constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;   // CScreenGroup::~C
 constexpr std::uintptr_t kGameDrawThreadDestroy = 0x005b65a0;  // DirectX::CGameDrawThread::~ (ours)
 
 constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
-constexpr std::uint32_t kScreenPart = 0x54;  // the CScreen part
 constexpr std::uint32_t kScreenVbPtr = 0x58;
 constexpr std::uint32_t kElementPart = 0x150;
-constexpr std::uint32_t kBag = 0x114;        // Win32::CWin32WaitableBag (its list at +4)
-constexpr std::uint32_t kBagList = kBag + 4;
-constexpr std::uint32_t kScreenMessages = 0x7c;  // the CScreen part's message list
-constexpr std::uint32_t kScreenGroup = 0x80;     // the CScreen part's CScreenGroup
 constexpr std::uint32_t kListGrowth = 127;
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
@@ -133,61 +126,60 @@ std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
 
-std::uint32_t& Dword(std::uintptr_t address) {
-    return *reinterpret_cast<std::uint32_t*>(address);
-}
-
 std::uint32_t CallVirtual1(std::uintptr_t object, int slot, std::uint32_t a) {
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(Dword(object)));
+    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(object)));
     return reinterpret_cast<Member1>(vtable[slot])(object, nullptr, a);
 }
 
 // The class's vtables (also the virtual base's through the vbptr at +0x58,
 // with its vtordisp).
-void StoreVtables(std::uintptr_t object) {
-    Dword(object) = vtables::kMenusCDrawThread;
-    Dword(object + kHandlePart) = vtables::kMenusCDrawThread_handle;
-    Dword(object + kScreenPart) = vtables::kMenusCDrawThread_screen;
-    const auto displacement = [&] {
-        return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Dword(object + kScreenVbPtr)))[1];
-    };
-    Dword(object + kScreenVbPtr + displacement()) = vtables::kMenusCDrawThread_element;
-    Dword(object + kScreenPart + displacement()) =
-        static_cast<std::uint32_t>(displacement() - static_cast<std::int32_t>(kElementPart - kScreenVbPtr));
+void StoreVtables(CDrawThread* self) {
+    self->waitable.vtable = vtables::kMenusCDrawThread;
+    self->waitable.handle.vtable = vtables::kMenusCDrawThread_handle;
+    self->screen.vtable = vtables::kMenusCDrawThread_screen;
+    ui::CScreenElement* const element = self->screen.Element();
+    element->vtable = vtables::kMenusCDrawThread_element;
+    reinterpret_cast<std::int32_t*>(element)[-1] =
+        self->screen.vbptr[1] - static_cast<std::int32_t>(kElementPart - kScreenVbPtr);
 }
 
 // A Watcom list base's destructor as the compiler inlines it: the value
 // list's vtable (entries left: the hook and clearAndDestroy), then the
 // intrusive list's vtable and ~WCIsvListBase.
-void DestroyListBases(std::uintptr_t list, std::uint32_t valueVtable, std::uint32_t isvVtable) {
-    Dword(list) = valueVtable;
-    if (Dword(list + 8) != 0) {
-        Call0(S3RE_CALL(kContainerHook, NoOp), list);
-        Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), list);
+template <typename List>
+void DestroyListBases(List* list, std::uint32_t valueVtable, std::uint32_t isvVtable) {
+    const auto address = reinterpret_cast<std::uintptr_t>(list);
+    list->vtable = valueVtable;
+    if (list->last != nullptr) {
+        Call0(S3RE_CALL(kContainerHook, NoOp), address);
+        Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), address);
     }
-    Dword(list) = isvVtable;
-    Call0(S3RE_CALL(kIsvListBaseDestroy, WCIsvListBase_Destroy), list);
+    list->vtable = isvVtable;
+    Call0(S3RE_CALL(kIsvListBaseDestroy, WCIsvListBase_Destroy), address);
 }
 
-// The waitable bag at `bag` (its list at +4).
-void DestroyWaitableBag(std::uintptr_t bag) {
-    const std::uintptr_t list = bag + 4;
-    Dword(bag) = vtables::kCWin32WaitableBag;
-    Dword(list) = vtables::kWaitablePtrSList;
-    while (Dword(list + 8) != 0) {
-        const std::uint32_t link = Call1(S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get), list, 0);
-        if (link == 0) {
+// ~CWin32WaitableBag: deletes the objects the thread waited for.
+void DestroyWaitableBag(framework::CWaitableBag* bag) {
+    framework::PtrSList* const list = &bag->waitables;
+    const auto listAddress = reinterpret_cast<std::uintptr_t>(list);
+    bag->vtable = vtables::kCWin32WaitableBag;
+    list->vtable = vtables::kWaitablePtrSList;
+    while (list->last != nullptr) {
+        const auto* const link = reinterpret_cast<const watcom::SLink*>(static_cast<std::uintptr_t>(
+            Call1(S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get), listAddress, 0)));
+        if (link == nullptr) {
             continue;
         }
-        const std::uint32_t waitable = Dword(link + 4);
-        CallVirtual1(list, kListSlotDestroyLink, link);
-        if (waitable != 0) {
-            CallVirtual1(waitable + 4, kDeletingSlot, 1);
+        auto* const waitable = reinterpret_cast<framework::CWaitable*>(static_cast<std::uintptr_t>(link->data));
+        CallVirtual1(listAddress, kListSlotDestroyLink,
+                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
+        if (waitable != nullptr) {
+            CallVirtual1(reinterpret_cast<std::uintptr_t>(&waitable->handle), kDeletingSlot, 1);
         }
     }
-    Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), list);
-    DestroyListBases(bag != 0 ? list : 0, vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase);
-    Call0(S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy), bag);
+    Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), listAddress);
+    DestroyListBases(list, vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase);
+    Call0(S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy), reinterpret_cast<std::uintptr_t>(bag));
 }
 
 }  // namespace
@@ -197,37 +189,34 @@ void DestroyWaitableBag(std::uintptr_t bag) {
 std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std::uint32_t eventQueue,
                                                    std::uint32_t a2, std::uint32_t a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
-    const std::uintptr_t object = reinterpret_cast<std::uintptr_t>(self);
     if (mostDerived != 0) {
-        Dword(object + kScreenVbPtr) = vtables::kMenusCDrawThread_vbtable;
-        reinterpret_cast<ui::CScreenElement*>(object + kElementPart)->Construct();
+        self->screen.vbptr = reinterpret_cast<const std::int32_t*>(
+            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(vtables::kMenusCDrawThread_vbtable)));
+        self->element.Construct();
     }
-    reinterpret_cast<framework::CGameDrawThread*>(object)->Construct();
-    Call1(S3RE_CALL(kScreenConstruct, CScreen_Construct), object + kScreenPart, 0);
+    static_cast<framework::CGameDrawThread*>(self)->Construct();
+    Call1(S3RE_CALL(kScreenConstruct, CScreen_Construct), reinterpret_cast<std::uintptr_t>(&self->screen), 0);
     self->unk0ec = a2;
     self->event_queue = eventQueue;
     self->unk110 = static_cast<std::uint8_t>(startInSetup);
-    self->unk0f0 = a3;
-    self->resources = 0;
+    self->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(a3));
+    self->graphics = nullptr;
     self->timer = 0;
-    self->current_screen = 0;
+    self->current_screen = nullptr;
     self->menuState = menuState;
-    const std::uintptr_t bag = object + kBag;
-    Call0(S3RE_CALL(kObjectConstruct, Win32_CObject_Construct), bag);
-    for (std::uint32_t offset = 8; offset <= 0x18; offset += 4) {  // noqa-style: offsets
-        Dword(bag + offset) = 0;
-    }
-    Dword(bag + 4) = vtables::kWaitablePtrSListBase;
-    Dword(bag) = vtables::kCWin32WaitableBag;
-    Dword(bag + 4) = vtables::kWaitablePtrSList;
-    Dword(bag + 8) = kListGrowth;
-    self->message_box = 0;
+    framework::CWaitableBag& waits = self->waits;
+    Call0(S3RE_CALL(kObjectConstruct, Win32_CObject_Construct), reinterpret_cast<std::uintptr_t>(&waits));
+    waits.waitables = {};  // (the base's vtable first, then the list's own)
+    waits.vtable = vtables::kCWin32WaitableBag;
+    waits.waitables.vtable = vtables::kWaitablePtrSList;
+    waits.waitables.unk04 = kListGrowth;
+    self->message_box = nullptr;
     self->unk134 = 0;
     self->modal_depth = 0;
     self->exiting = 0;
     self->unk148 = 0;
     self->unk144 = g_campaignMission.get() - 1;
-    StoreVtables(object);
+    StoreVtables(self);
     self->wait_inactive = 1;
     std::uint32_t timer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kTimerBytes));
     if (timer != 0) {
@@ -241,22 +230,22 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
     if (self->unk110 != 0) {
         self->menuState = kStateSetup;
     }
-    return static_cast<std::uint32_t>(object);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Destroys the menu thread: its timer, the list of objects
 // it waits for and its screen's parts, then the game draw thread.
 std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
-    const std::uintptr_t object = handlePart - kHandlePart;
-    StoreVtables(object);
-    if (const std::uint32_t owned = reinterpret_cast<CDrawThread*>(object)->timer; owned != 0) {
-        CallVirtual1(owned + 4, kDeletingSlot, 1);
+    auto* const self = reinterpret_cast<CDrawThread*>(handlePart - kHandlePart);
+    StoreVtables(self);
+    if (const std::uint32_t timer = self->timer; timer != 0) {
+        CallVirtual1(timer + kHandlePart, kDeletingSlot, 1);
     }
-    DestroyWaitableBag(object + kBag);
-    const std::uintptr_t screen = object != 0 ? object + kScreenPart : 0;  // (the compiler's null check)
-    DestroyListBases(screen + kScreenMessages, vtables::kWCValListBase_MsgConsole,
-                     vtables::kWCIsvSListBase_MsgConsole);
-    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), screen + kScreenGroup);
+    DestroyWaitableBag(&self->waits);
+    DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole, vtables::kWCIsvSListBase_MsgConsole);
+    // (its `this` is where the element of a plain CScreenGroup would be)
+    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy),
+          reinterpret_cast<std::uintptr_t>(&self->screen) + offsetof(ui::WithElement<ui::CScreenGroup>, own_element));
     return Call0(S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy), handlePart);
 }
 
@@ -281,6 +270,24 @@ S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, Member0, Original_MenusDrawThread
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kBag = 0x114;        // Win32::CWin32WaitableBag (its list at +4)
+
+constexpr std::uint32_t kScreenGroup = 0x80;     // the CScreen part's CScreenGroup
+
+constexpr std::uint32_t kScreenMessages = 0x7c;  // the CScreen part's message list
+
+constexpr std::uint32_t kBagList = kBag + 4;
+
+constexpr std::uint32_t kScreenPart = 0x54;  // the CScreen part
+
+constexpr std::uintptr_t kGameDrawThreadConstruct = 0x005b6530;  // DirectX::CGameDrawThread::CGameDrawThread (ours)
+
+constexpr std::uintptr_t kElementConstruct = 0x00415610;     // CScreenElement::CScreenElement (ours)
+
+std::uint32_t& Dword(std::uintptr_t address) {
+    return *reinterpret_cast<std::uint32_t*>(address);
+}
 
 namespace kit = ui::kit;
 
@@ -388,15 +395,15 @@ std::uint32_t __fastcall WrongConstruct(CDrawThread* self, void* edx, std::uint3
 // Wrong: the waitables kept.
 std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
     const std::uintptr_t object = handlePart - kHandlePart;
-    StoreVtables(object);
+    auto* const self = reinterpret_cast<CDrawThread*>(object);
+    StoreVtables(self);
     if (const std::uint32_t owned = reinterpret_cast<CDrawThread*>(object)->timer; owned != 0) {
         CallVirtual1(owned + 4, kDeletingSlot, 1);
     }
     Dword(object + kBagList + 8) = 0;
-    DestroyWaitableBag(object + kBag);
+    DestroyWaitableBag(&self->waits);
     const std::uintptr_t screen = object + kScreenPart;
-    DestroyListBases(screen + kScreenMessages, vtables::kWCValListBase_MsgConsole,
-                     vtables::kWCIsvSListBase_MsgConsole);
+    DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole, vtables::kWCIsvSListBase_MsgConsole);
     Call0(kScreenGroupDestroy, screen + kScreenGroup);
     return Call0(kGameDrawThreadDestroy, handlePart);
 }

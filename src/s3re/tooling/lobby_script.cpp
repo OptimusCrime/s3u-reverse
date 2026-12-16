@@ -708,8 +708,8 @@ void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std:
     } else if (word == "box" || word == "box?") {
         // N 1 / 2: that button; none: the first the box has.
         const int n = std::atoi(rest.c_str());
-        const std::uint32_t first = At(thread->message_box + kMessageBoxButtons[0]);
-        const std::uint32_t second = At(thread->message_box + kMessageBoxButtons[1]);
+        const std::uint32_t first = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kMessageBoxButtons[0]);
+        const std::uint32_t second = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kMessageBoxButtons[1]);
         const std::uint32_t button = n == 1 ? first : n == 2 ? second : first != 0 ? first : second;
         if (button == 0) {
             S3RE_LOG("lobby-script: the message box has no button %d", n);
@@ -765,9 +765,9 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
                 return true;
             }
             s.frames = 0;
-            const std::uint32_t first = At(thread->message_box + kMessageBoxButtons[0]);
-            const std::uint32_t second = At(thread->message_box + kMessageBoxButtons[1]);
-            const std::uint32_t text = At(thread->message_box + kMessageBoxText);
+            const std::uint32_t first = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kMessageBoxButtons[0]);
+            const std::uint32_t second = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kMessageBoxButtons[1]);
+            const std::uint32_t text = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kMessageBoxText);
             S3RE_LOG("lobby-script: leaving: a message box in menu state %u: %s; clicking its first button",
                      thread->menuState,
                      text != 0 ? Quote(*reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text) + kStaticTextString)).c_str()
@@ -804,7 +804,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     s.frames = 0;
     // The dialog: the current screen, or with a message box the screen
     // under it (the lobby dialog stays the current screen).
-    const std::uintptr_t dialog = thread->current_screen;
+    const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     if (At(dialog) != game::vtables::kCLobbyDialog) {
         S3RE_LOG("lobby-script: the screen is not the lobby dialog (vtable 0x%x); stopped", At(dialog));
         s.done = true;

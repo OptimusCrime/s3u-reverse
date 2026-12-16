@@ -76,20 +76,7 @@ using namespace ui::dialog;
 
 constexpr std::uintptr_t kWDestroy = 0x00409a50;         // std::wstring::~wstring
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;           // wcslen (cdecl)
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
-constexpr std::uintptr_t kGetCellEdit = 0x00424eb0;      // CListView::GetCellEdit
-constexpr std::uintptr_t kGetTextW = 0x00418bc0;         // CEditControl::GetTextW
-constexpr std::uintptr_t kSetTextW = 0x00418d40;         // CEditControl::SetTextW
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;    // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;  // GameSettings::PlayerSetupById
-constexpr std::uintptr_t kChatLine = 0x0049f620;         // Dirk::CPlayer::ChatLine
-constexpr std::uintptr_t kTypeChatKey = 0x0049f750;      // Dirk::CPlayer::TypeChatKey
 
-constexpr std::size_t kSharedData = 0xc4;
-constexpr std::size_t kSharedNetState = 0x08;
 constexpr std::uint32_t kNetStateLaunch = 4;
 constexpr std::uint32_t kNetStateLaunchReady = 5;
 constexpr std::uint32_t kKeyClear = 0;
@@ -179,7 +166,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
             return 0;
         }
         frame.lock.Lock(self->shared->GetLock());
-        const std::uint32_t netState = Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState);
+        const std::uint32_t netState = static_cast<std::uint32_t>(self->shared->net_state);
         frame.lock.Unlock();
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.
@@ -256,6 +243,32 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kSharedNetState = 0x08;
+
+constexpr std::size_t kSharedData = 0xc4;
+
+constexpr std::uintptr_t kTypeChatKey = 0x0049f750;      // Dirk::CPlayer::TypeChatKey
+
+constexpr std::uintptr_t kChatLine = 0x0049f620;         // Dirk::CPlayer::ChatLine
+
+constexpr std::uintptr_t kPlayerSetupById = 0x00435390;  // GameSettings::PlayerSetupById
+
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;    // GameSettings::LocalPlayerId
+
+constexpr std::uintptr_t kSetTextW = 0x00418d40;         // CEditControl::SetTextW
+
+constexpr std::uintptr_t kGetTextW = 0x00418bc0;         // CEditControl::GetTextW
+
+constexpr std::uintptr_t kGetCellEdit = 0x00424eb0;      // CListView::GetCellEdit
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

@@ -45,45 +45,22 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup (original)
 
-constexpr std::size_t kSetupKind = 0x31b8;
-constexpr std::size_t kSetupIndex = 0x31bc;
-constexpr std::size_t kFlagLadder = 0x31c4;      // probably the ladder / team game flags
-constexpr std::size_t kFlagLadderTeams = 0x31c5;
-constexpr std::size_t kTeamCount = 0x31c8;
-constexpr std::size_t kFlagCoop = 0x31e2;
-constexpr std::size_t kPlayersPerTeam = 0x31e8;
-constexpr std::size_t kComputersPerTeam = 0x3204;
 constexpr std::uint32_t kProbeKind = 2;
 constexpr std::uint32_t kProbeIndex = 4;
 constexpr std::int32_t kTwoTeams = 2;
 
-std::uint8_t& Byte(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint8_t*>(self + offset);  // raw-ok: the dialog's flags
-}
-std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's fields
-}
-
-
-watcom::VectorBase* Vector(std::uintptr_t self, std::size_t offset) {
-    return reinterpret_cast<watcom::VectorBase*>(self + offset);
-}
-
 // The entry address after the real operator[] check (0x428ee0).
-const std::int32_t* EntryChecked(watcom::VectorBase* vector, std::int32_t index) {
-    const std::uint32_t i =
-        reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(vector))->Index(index);
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vector->data + i * 4));
+const std::int32_t* EntryChecked(watcom::PtrVector& vector, std::int32_t index) {
+    const std::uint32_t i = vector.Index(index);
+    return reinterpret_cast<const std::int32_t*>(vector.data) + i;
 }
 
 // The entry after an inlined check that grows with `resize`.
-std::int32_t EntryInlined(watcom::VectorBase* vector, std::int32_t index, watcom::ResizeFn resize) {
-    const std::uint32_t i = watcom::CheckedIndex(vector, index, [&] {
-        return resize(reinterpret_cast<watcom::PtrVector*>(vector), nullptr, 1);
-    });
-    return *reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vector->data + i * 4));
+std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom::ResizeFn resize) {
+    const std::uint32_t i = watcom::CheckedIndex(reinterpret_cast<watcom::VectorBase*>(&vector), index,
+                                                 [&] { return resize(&vector, nullptr, 1); });
+    return reinterpret_cast<const std::int32_t*>(vector.data)[i];
 }
 
 }  // namespace
@@ -113,13 +90,13 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog
     if (self->ladder != 0) {
         optionC = false;
     }
-    if (static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count)) != kTwoTeams) {
+    if (self->team_count != kTwoTeams) {
         optionA = false;
         optionB = false;
         optionC = false;
     } else {
-        watcom::VectorBase* players = Vector(reinterpret_cast<std::uintptr_t>(self), kPlayersPerTeam);
-        watcom::VectorBase* computers = Vector(reinterpret_cast<std::uintptr_t>(self), kComputersPerTeam);
+        watcom::PtrVector& players = self->humans_per_team;
+        watcom::PtrVector& computers = self->computers_per_team;
         const std::int32_t* first = EntryChecked(players, 0);
         const std::int32_t* second = EntryChecked(players, 1);
         if (*first != *second) {
@@ -168,6 +145,36 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kComputersPerTeam = 0x3204;
+
+constexpr std::size_t kPlayersPerTeam = 0x31e8;
+
+constexpr std::size_t kFlagCoop = 0x31e2;
+
+constexpr std::size_t kTeamCount = 0x31c8;
+
+constexpr std::size_t kFlagLadderTeams = 0x31c5;
+
+constexpr std::size_t kFlagLadder = 0x31c4;      // probably the ladder / team game flags
+
+constexpr std::size_t kSetupIndex = 0x31bc;
+
+constexpr std::size_t kSetupKind = 0x31b8;
+
+constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup (original)
+
+std::uint8_t& Byte(std::uintptr_t self, std::size_t offset) {
+    return *reinterpret_cast<std::uint8_t*>(self + offset);  // raw-ok: the dialog's flags
+}
+std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
+    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's fields
+}
+
+
+watcom::VectorBase* Vector(std::uintptr_t self, std::size_t offset) {
+    return reinterpret_cast<watcom::VectorBase*>(self + offset);
+}
 
 namespace scene = test::scene;
 

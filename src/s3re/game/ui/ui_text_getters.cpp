@@ -37,17 +37,7 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 
 namespace {
 
-constexpr std::ptrdiff_t kTextViewText = 0x410;
-constexpr std::ptrdiff_t kEditText = 0x4c;
 constexpr std::uint32_t kAll = 0xFFFFFFFFu;  // GetText's literal length limit
-
-msvc6::String* TextViewText(std::uintptr_t self) {
-    return reinterpret_cast<msvc6::String*>(self + kTextViewText);
-}
-
-msvc6::WString* EditText(std::uintptr_t self) {
-    return reinterpret_cast<msvc6::WString*>(self + kEditText);
-}
 
 }  // namespace
 
@@ -66,12 +56,12 @@ S3RE_HOOK(0x00418a10, CEditControl_GetText, decltype(&CEditControl_GetText), Ori
 msvc6::String* __fastcall CTextView_GetText(ui::CTextView* self, void* /*edx*/, msvc6::String* result) {
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::detail::Clear(result);
-    return msvc6::String_AssignSubstr(result, nullptr, TextViewText(reinterpret_cast<std::uintptr_t>(self)), 0, kAll);
+    return msvc6::String_AssignSubstr(result, nullptr, &self->text, 0, kAll);
 }
 
 // Purpose: Returns a copy of an edit field's (16-bit) text.
 msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void* /*edx*/, msvc6::WString* result) {
-    const msvc6::WString* text = EditText(reinterpret_cast<std::uintptr_t>(self));
+    const msvc6::WString* text = &self->text;
     result->allocator = text->allocator;
     result->ptr = nullptr;
     result->len = 0;
@@ -83,7 +73,7 @@ msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void* /
 // chat lines, savegame names).
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void* /*edx*/, msvc6::String* result) {
     msvc6::String text;
-    S3RE_CALL(0x0060b6a0, WideToNarrowString)(&text, EditText(reinterpret_cast<std::uintptr_t>(self)));  // WideToNarrowString (ours)
+    S3RE_CALL(0x0060b6a0, WideToNarrowString)(&text, &self->text);  // WideToNarrowString (ours)
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::detail::Clear(result);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);
@@ -104,6 +94,18 @@ msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void* /*e
 // texts.
 
 namespace {
+
+constexpr std::ptrdiff_t kEditText = 0x4c;
+
+constexpr std::ptrdiff_t kTextViewText = 0x410;
+
+msvc6::String* TextViewText(std::uintptr_t self) {
+    return reinterpret_cast<msvc6::String*>(self + kTextViewText);
+}
+
+msvc6::WString* EditText(std::uintptr_t self) {
+    return reinterpret_cast<msvc6::WString*>(self + kEditText);
+}
 
 template <typename Str, typename Char>
 struct Kit;

@@ -45,6 +45,8 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/sound/sound_layout.h"
+#include "game/ui/new_screen.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -151,9 +153,6 @@ constexpr std::uintptr_t kSetCursor = 0x004986b0;           // Menus::priv::CDra
 
 constexpr std::uint32_t kGraphicsDataBytes = 0xc44;
 constexpr std::uint32_t kSoundDataBytes = 0x14c;
-constexpr std::uint32_t kGameStatsBytes = 0x75c;
-constexpr std::uint32_t kLoadGameBytes = 0x934;
-constexpr std::uint32_t kMainMenuBytes = 0x98c;
 constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kLineGraphicsData = 5072;   // netdialogs.cpp
 constexpr std::uint32_t kLineSoundData = 5075;
@@ -210,8 +209,8 @@ std::uint32_t NewObject(std::uint32_t size, Construct construct) {
     return object;
 }
 
-void VerifyNotNull(std::uint32_t object, const GameText& name, std::uint32_t line) {
-    if (object == 0) {
+void VerifyNotNull(const void* object, const GameText& name, std::uint32_t line) {
+    if (object == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kNetdialogsFile.c_str(), line);
     }
 }
@@ -248,30 +247,21 @@ bool HasStartupMap() {
 }
 
 // 0x4933c3..0x4935bf: the first screen by the menu state.
-std::uint32_t FirstScreen(CDrawThread* thread) {
-    const std::uintptr_t self = reinterpret_cast<std::uintptr_t>(thread);
-    const std::uint32_t graphics = thread->resources;
+ui::CDialog* FirstScreen(CDrawThread* thread) {
+    const std::uint32_t graphics = Address(thread->graphics);
     switch (thread->menuState) {
     case kStateGameEnded:
     case kStateGameEndedAlt:
-        return NewObject(kGameStatsBytes, [&](std::uint32_t block) {
-            return S3RE_CALL(kGameStatsConstruct, CGameStatsDialog_Construct)(block, nullptr, graphics, 1);
-        });
+        return NewScreen<CGameStatsDialog>(graphics);
     case kStateLoadGame:
-        return NewObject(kLoadGameBytes, [&](std::uint32_t block) {
-            return reinterpret_cast<CLoadGameDialog*>(block)->Construct(graphics,
-                                                                            static_cast<std::uint32_t>(self), 1);
-        });
+        return NewScreen<CLoadGameDialog>(graphics, Address(thread));
     default:
         break;
     }
     if (thread->menuState == kStateStartupCheck && HasStartupMap()) {
         thread->menuState = kStateStartupMap;
     }
-    const std::uint32_t screen = NewObject(kMainMenuBytes, [&](std::uint32_t block) {
-        return S3RE_CALL(kMainMenuConstruct, CMainMenu_Construct)(block, nullptr, graphics,
-                                                                  static_cast<std::uint32_t>(self), 1);
-    });
+    CMainMenu* const screen = NewScreen<CMainMenu>(graphics, Address(thread));
     thread->current_screen = screen;  // (stored before the check below, as the original)
     if (thread->menuState == kStateStartupCheck &&
         static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(g_config.address())->Byte60()) == 0) {
@@ -298,11 +288,11 @@ void Append(framework::PtrSList* list, ValueLink* link) {
     }
 }
 
-// 0x493622..0x49370d: the timer, the event queue and +0xf0's +4 go into the
+// 0x493622..0x49370d: the timer, the event queue and the net event go into the
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
     auto* const list =
-        reinterpret_cast<framework::PtrSList*>(reinterpret_cast<std::uint8_t*>(thread) + kWaitListOffset);
+        &thread->waits.waitables;
     const std::uint32_t timer = thread->timer;
     ValueLink* link = NewLink(list);
     if (link != nullptr) {
@@ -316,12 +306,11 @@ void AddWaitables(CDrawThread* thread) {
         link->value = queue;
     }
     Append(list, link);
-    const std::uint32_t third =
-        *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->unk0f0) + 4);  // raw-ok: unknown object
+    const std::uint32_t netEvent = Address(thread->shared->net_from_event);
     link = NewLink(list);
     if (link != nullptr) {
         link->next = 0;
-        link->value = third;
+        link->value = netEvent;
     }
     Append(list, link);
 }
@@ -334,26 +323,27 @@ void AddWaitables(CDrawThread* thread) {
 std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     auto* thread = reinterpret_cast<framework::CGameDrawThread*>(self);
     S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(0)));
-    self->resources = NewObject(kGraphicsDataBytes, [](std::uint32_t block) {
-        return reinterpret_cast<std::uint32_t>(
-            reinterpret_cast<gfx::CGraphicsData*>(block)->Construct());
-    });
-    VerifyNotNull(self->resources, texts::kGraphicsDataNotNull, kLineGraphicsData);
+    self->graphics = reinterpret_cast<gfx::CGraphicsData*>(
+        static_cast<std::uintptr_t>(NewObject(kGraphicsDataBytes, [](std::uint32_t block) {
+            return reinterpret_cast<std::uint32_t>(reinterpret_cast<gfx::CGraphicsData*>(block)->Construct());
+        })));
+    VerifyNotNull(self->graphics, texts::kGraphicsDataNotNull, kLineGraphicsData);
     self->unk0f8 = NewObject(kSoundDataBytes, [](std::uint32_t block) {
         return reinterpret_cast<std::uint32_t>(
             reinterpret_cast<sound::CSoundData*>(block)->Construct());
     });
-    VerifyNotNull(self->unk0f8, texts::kSoundDataNotNull, kLineSoundData);
+    VerifyNotNull(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->unk0f8)), texts::kSoundDataNotNull,
+                  kLineSoundData);
     thread->OnStart();
-    const std::uint32_t graphics = self->resources;
+    const std::uint32_t graphics = Address(self->graphics);
     const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), Address(self->drawer));
-    S3RE_CALL(kInitDialogs, CScreen_InitDialogs)(Address(self->screen), nullptr, surface, graphics);
+    S3RE_CALL(kInitDialogs, CScreen_InitDialogs)(Address(&self->screen), nullptr, surface, graphics);
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
-    const std::uintptr_t screenPart = Address(self->screen);
+    const std::uintptr_t screenPart = Address(&self->screen);
     const auto* screenVtable = *reinterpret_cast<const std::uintptr_t* const*>(screenPart);
-    reinterpret_cast<Member1>(screenVtable[0])(screenPart, nullptr, ElementOf(self->current_screen));
+    reinterpret_cast<Member1>(screenVtable[0])(screenPart, nullptr, Address(ui::ElementOrNull(self->current_screen)));
 
     auto* const timer = reinterpret_cast<TimerFields*>(static_cast<std::uintptr_t>(self->timer));
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
@@ -488,7 +478,7 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
         fill.Fill(scene::Current().scene, scene::kSceneBytes);
         auto* const thread = reinterpret_cast<CDrawThread*>(scene::ScenePtr(kTestThis));
         scene::Put32(kTestThis + offsetof(CDrawThread, screen), scene::ThisVtableAddress());
-        thread->unk0f0 = scene::SceneAt(kTestThird);
+        thread->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(scene::SceneAt(kTestThird)));
         const std::uint32_t states[] = {kStateMainMenu,      kStateStartupCheck, kStateStartupCheck,
                                         kStateStartupCheck,  kStateGameEnded,    kStateGameEndedAlt,
                                         kStateLoadGame,      fill.Below(30)};

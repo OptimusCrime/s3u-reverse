@@ -357,7 +357,7 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         s.frames = 0;
         return;
     }
-    const std::uintptr_t dialog = thread->current_screen;
+    const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     if (At(dialog) != game::vtables::kCLobbyDialog) {
         S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (vtable 0x%x); stopped",
                  thread->menuState, At(dialog));
@@ -469,7 +469,7 @@ void DrivePatchDownload(LogonState& s, game::menus::CDrawThread* thread, bool me
         return;
     }
     s.frames = 0;
-    const std::uintptr_t box = thread->message_box;
+    const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
     const std::uint32_t first = At(box + kMessageBoxFirstButton);
     const std::uint32_t second = At(box + kMessageBoxSecondButton);
     ++s.boxes;
@@ -550,7 +550,7 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
             return;
         }
         s.planFrames = 0;
-        const std::uintptr_t box = thread->message_box;
+        const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
         const std::uint32_t first = At(box + kMessageBoxFirstButton);
         const std::uint32_t second = At(box + kMessageBoxSecondButton);
         // A question is answered with its second button, as the logon
@@ -561,7 +561,7 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
         Click(second != 0 ? second : first);
         return;
     }
-    const std::uintptr_t screen = thread->current_screen;
+    const std::uintptr_t screen = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     if (s.action == "status-cancel" && !s.statusCancelled) {
         const std::uintptr_t status = LogonStatusDialog(screen);
         if (status != 0 && GetTickCount() - s.actionStart >= kStatusCancelMillis) {
@@ -592,7 +592,7 @@ bool StartPlanStep(LogonState& s, game::menus::CDrawThread* thread) {
     if (s.planNext >= s.plan.size()) {
         return false;
     }
-    const std::uintptr_t dialog = thread->current_screen;
+    const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     const std::string step = s.plan[s.planNext++];
     s.action = step;
     s.actionStart = GetTickCount();
@@ -695,7 +695,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         if (messageBox && s.planNext > 0) {
             // A plan step's report, shown over the main menu: confirmed.
             if (++s.frames >= kSettleFrames) {
-                const std::uintptr_t box = thread->message_box;
+                const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
                 S3RE_LOG("lobby-plan: message box in the main menu: '%s'; clicking its first button",
                          MessageBoxText(box).c_str());
                 s.frames = 0;
@@ -715,7 +715,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         S3RE_LOG("lobby-logon: main menu: clicking Internet");
         s.step = Step::LogonDialog;
         s.frames = 0;
-        Click(thread->current_screen + kMainMenuInternetButton);
+        Click(reinterpret_cast<std::uintptr_t>(thread->current_screen) + kMainMenuInternetButton);
         return;
     }
 
@@ -739,7 +739,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     }
     if (messageBox) {
         const std::uint32_t second =
-            *reinterpret_cast<const std::uint32_t*>(thread->message_box + kMessageBoxSecondButton);
+            *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(thread->message_box) + kMessageBoxSecondButton);
         if (second != 0) {
             S3RE_LOG("lobby-logon: logon dialog: a question (first logon?): answering with its "
                      "second button");
@@ -747,7 +747,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
             Click(second);
         } else if (s.planNext > 0 && ++s.frames >= kSettleFrames) {
             // A box a plan step left (shown after its call returned).
-            const std::uintptr_t box = thread->message_box;
+            const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
             S3RE_LOG("lobby-plan: message box in menu state %u (one button): '%s'; clicking it", thread->menuState,
                      MessageBoxText(box).c_str());
             s.frames = 0;
@@ -771,7 +771,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
              : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
                                                                              : Step::LobbyZones;
     s.frames = 0;
-    const std::uintptr_t dialog = thread->current_screen;
+    const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     SetEditText(dialog + kLogonNameEdit, s.name);
     SetEditText(dialog + kLogonPasswordEdit, s.password);
     Click(dialog + kLogonButton);  // runs the logon status dialog modally

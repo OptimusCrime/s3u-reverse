@@ -309,6 +309,12 @@ struct PtrSList {
     void* deallocator;     // +0x14 (probably)
 };
 static_assert(sizeof(PtrSList) == 0x18);
+// Win32::CWin32WaitableBag: the objects a thread's loop waits for.
+struct CWaitableBag {
+    std::uint32_t vtable;  // +0x00
+    PtrSList waitables;    // +0x04 of CWaitable*
+};
+static_assert(sizeof(CWaitableBag) == 0x1c);
 struct PtrSListIter {
     std::uint32_t vtable;  // +0x00
     std::uint32_t unk04;   // +0x04

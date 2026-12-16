@@ -711,7 +711,7 @@ bool Busy(std::uintptr_t shared) {
 }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
-    const std::uintptr_t screen = thread->current_screen;
+    const std::uintptr_t screen = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     const std::uint32_t vtable = screen != 0 ? At(screen) : 0;
     if (vtable == game::vtables::kCConnectionDialog) {
         const std::uintptr_t shared = At(screen + kConnShared);
@@ -919,7 +919,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (s.role == Role::Off) {
         return;
     }
-    const std::uintptr_t screen = thread->current_screen;
+    const std::uintptr_t screen = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     if (thread->menuState != s.lastState || screen != s.lastScreen) {
         S3RE_LOG("lan: menu state %u, screen vtable 0x%x", thread->menuState, screen != 0 ? At(screen) : 0);
         s.lastState = thread->menuState;
@@ -940,7 +940,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         // would; the cell's code goes on (OnRemovePlayerCell then still
         // tells the lobby, UpdateGameGroup). A question (two buttons) is
         // left alone.
-        const std::uintptr_t box = thread->message_box;
+        const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
         if (At(box + kMessageBoxSecondButton) == 0 && At(box + kMessageBoxFirstButton) != 0 &&
             ++s.cellBoxFrames >= kSettleFrames) {
             s.cellBoxFrames = 0;
@@ -951,12 +951,12 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     }
     if (messageBox) {
         if (!s.loggedBox) {
-            const std::uintptr_t screen0 = thread->current_screen;
+            const std::uintptr_t screen0 = reinterpret_cast<std::uintptr_t>(thread->current_screen);
             const bool connection = screen0 != 0 && At(screen0) == game::vtables::kCConnectionDialog;
             S3RE_LOG("lan: a message box is shown (menu state %u, step %d%s%u): \"%s\"; left alone",
                      thread->menuState, static_cast<int>(s.step), connection ? ", connection dialog busy " : ", ",
                      connection ? static_cast<unsigned>(Busy(At(screen0 + kConnShared))) : 0u,
-                     MessageBoxText(thread->message_box).c_str());
+                     MessageBoxText(reinterpret_cast<std::uintptr_t>(thread->message_box)).c_str());
             s.loggedBox = true;
         }
         s.frames = 0;
