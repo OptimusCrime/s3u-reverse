@@ -92,7 +92,7 @@ std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, voi
 void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*);  // framework/console_mission_cd.cpp
 void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*);  // framework/console_map_renaming.cpp
 void __fastcall CConsoleThread_RunPatches(void* self, void*);                    // framework/console_patch_runner.cpp
-std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // net/net_help_types.cpp
+std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // net/net_help_types.cpp
 std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/);  // framework/directx_game_app.cpp

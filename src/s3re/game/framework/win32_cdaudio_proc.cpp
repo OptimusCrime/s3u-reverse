@@ -22,6 +22,7 @@
 //   No function start in Ghidra's list (re/extra_functions.tsv, manual,
 //   console-r12).
 
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -50,21 +51,12 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void* /*edx*/,
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCDAudio_DoPlay(void* self, void* /*edx*/, std::uint32_t from,
+std::uint32_t __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* /*edx*/, std::uint32_t from,
                                                std::uint32_t to);                  // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_DoStop(void* self, void* /*edx*/);         // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(void* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* /*edx*/);         // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
 
 namespace {
-
-#pragma pack(push, 1)
-struct CDAudioNotifyFields {
-    std::uint8_t unk00[0x10];
-    std::uint32_t notify_window;  // +0x10 MM_MCINOTIFY is forwarded there
-    std::uint32_t notified;       // +0x14 the last MM_MCINOTIFY wParam
-};
-#pragma pack(pop)
-static_assert(offsetof(CDAudioNotifyFields, notified) == 0x14);
 
 const std::uintptr_t kWindowDict = g_cdAudioWindows.address();  // WCValSkipListDict<HWND, CCDAudio*>
 constexpr std::uintptr_t kDictFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
@@ -98,8 +90,8 @@ std::uintptr_t* EntryOf(std::uint32_t hwnd) {
     return reinterpret_cast<std::uintptr_t*>(node - 4);
 }
 
-CDAudioNotifyFields* AudioOf(std::uint32_t hwnd) {
-    return reinterpret_cast<CDAudioNotifyFields*>(*EntryOf(hwnd));
+framework::CCDAudio* AudioOf(std::uint32_t hwnd) {
+    return reinterpret_cast<framework::CCDAudio*>(*EntryOf(hwnd));
 }
 
 }  // namespace
@@ -125,14 +117,12 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
         return 0;
     case kMciNotify:
         AudioOf(hwnd)->notified = wParam;
-        if (AudioOf(hwnd)->notify_window != 0) {
-            g_importPostMessageA.get()(reinterpret_cast<HWND>(static_cast<std::uintptr_t>(AudioOf(hwnd)->notify_window)),
-                                       kMciNotify, lParam, wParam);
+        if (AudioOf(hwnd)->notifyWindow != nullptr) {
+            g_importPostMessageA.get()(static_cast<HWND>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
         }
         return 0;
     case kPlayMessage: {
-        using PlayFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t from, std::uint32_t to);
-        S3RE_CALL_AS(kDoPlay, Win32_CCDAudio_DoPlay, PlayFn)(AudioOf(hwnd), nullptr, lParam & 0xFFFF, lParam >> 16);
+        S3RE_CALL(kDoPlay, Win32_CCDAudio_DoPlay)(AudioOf(hwnd), nullptr, lParam & 0xFFFF, lParam >> 16);
         return 0;
     }
     case kStopMessage:
@@ -167,7 +157,7 @@ std::vector<std::string>* g_cdLog = nullptr;
 std::uint32_t g_cdSeed = 0;
 std::uint32_t g_cdCalls = 0;
 std::uintptr_t g_cdNodes[2][2] = {};
-CDAudioNotifyFields g_cdAudio[2] = {};
+framework::CCDAudio g_cdAudio[2] = {};
 
 std::uint32_t CdHash() {
     std::uint32_t h = g_cdSeed ^ (++g_cdCalls * 0x9E3779B9u);
@@ -208,7 +198,7 @@ LRESULT WINAPI FakeDefWindowProc(HWND window, UINT message, WPARAM wParam, LPARA
 struct CdRun {
     std::vector<std::string> log;
     std::uint32_t eax = 0;
-    CDAudioNotifyFields audio[2] = {};
+    framework::CCDAudio audio[2] = {};
     std::uint32_t key = 0;
 };
 
@@ -221,7 +211,7 @@ std::string AudioName(std::uint32_t self) {
     return CdHex(self);
 }
 
-CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const CDAudioNotifyFields* audio, std::uint32_t hwnd,
+CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const framework::CCDAudio* audio, std::uint32_t hwnd,
                     std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
     CdRun run;
     g_cdLog = &run.log;
@@ -284,11 +274,11 @@ int CompareWindowProc(test::Context& ctx, WindowProcFn candidate, int cases) {
                                                   kTrackCountMessage, 0, 3, 0x5ff, 0x603, 0x3b8, 0x3ba};
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
-        CDAudioNotifyFields audio[2] = {};
+        framework::CCDAudio audio[2] = {};
         for (auto& a : audio) {
             ctx.rng().Fill(&a, sizeof(a));
             if (ctx.rng().Chance(1, 3)) {
-                a.notify_window = 0;
+                a.notifyWindow = nullptr;
             }
         }
         const std::uint32_t seed = ctx.rng().Next32();

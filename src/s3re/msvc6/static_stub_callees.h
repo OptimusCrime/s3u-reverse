@@ -39,6 +39,9 @@ struct AiGroupOrders;
 struct AiArmyState;
 struct WrappedPos;
 }  // namespace ai
+namespace framework {
+struct CCDAudio;
+}  // namespace framework
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -83,8 +86,8 @@ void __fastcall AI_InitBattleSpellSlots(ai::AiCommandSender* self, void*);  // a
 ai::AiGroupOrders* __fastcall AI_Army_Army(ai::AiGroupOrders* self, void*);  // ai/ai_army_groups.cpp 0x591c10
 ai::AiArmyState* __fastcall AI_ArmyState_ArmyState(ai::AiArmyState* self, void*);  // 0x593f40
 ai::WrappedPos* __fastcall AI_WrappedPos_Construct(ai::WrappedPos* self, void*);  // ai/ai_wrapped_pos.cpp 0x597070
-void* __fastcall Win32_CCDAudio_Construct(void* self, void*);            // framework/win32_cdaudio.cpp 0x6154c0
-std::uint32_t __fastcall Win32_CCDAudio_Destroy(void* self, void*);      // 0x615500
+void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void*);            // framework/win32_cdaudio.cpp 0x6154c0
+std::uint32_t __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void*);      // 0x615500
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);  // ui/game_settings_load.cpp 0x4318a0
 std::uint32_t __fastcall Win32_CStructuredException_Destroy(void* self, void*);  // framework/win32_throwers.cpp 0x60e490
 std::uint32_t __fastcall Win32_CThread_Execute(void* self, void*);       // framework/win32_thread_execute.cpp 0x60e2d0

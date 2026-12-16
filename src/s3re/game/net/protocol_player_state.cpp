@@ -110,7 +110,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
                                                       std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall GfxDword_Construct_609900(void* self, void*,
+std::uint32_t __fastcall GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void*,
                                                    std::uint32_t value);  // game/graphics/gfx_images.cpp
 std::uint32_t __fastcall Lobby_CTimeStamp_Now(void* self, void*);         // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void*,
@@ -295,7 +295,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProto
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->blocks, nullptr);
     p->pendingBlocks = 0;
     std::uint32_t then;
-    S3RE_CALL(kStampConstruct, GfxDword_Construct_609900)(&then, nullptr, p->stamp250);
+    S3RE_CALL(kStampConstruct, GfxDword_Construct_609900)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&then), nullptr,
+                                                          p->stamp250);
     std::uint32_t now;
     S3RE_CALL(kStampNow, Lobby_CTimeStamp_Now)(&now, nullptr);
     const std::uint32_t since = S3RE_CALL(kStampSince, Lobby_CTimeStamp_Since)(&now, nullptr, then);

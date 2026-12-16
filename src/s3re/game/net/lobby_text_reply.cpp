@@ -91,7 +91,7 @@ namespace s3re::game {
     void* self, void*, ::s3re::watcom::VectorBase* result);             // game/net/lobby_message_readers.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);     // game/net/lobby_socket_address.cpp
 void NoOp();                                                            // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall GetMemberDword2C(void* self, void*);  // game/net/net_help_types.cpp
 void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result);  // game/net/lobby_socket_address.cpp
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);               // game/framework/string_members.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);               // game/net/lobby_socket_address.cpp
@@ -553,7 +553,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* 
     }
     for (std::uint32_t i = 0; i < groups->length; ++i) {
         const std::uint32_t group = GroupAt(groups, static_cast<std::int32_t>(i));
-        if ((S3RE_CALL(kGroupFlags, GetMemberDword2C)(group, nullptr) & kGroupPublishedFlag) != 0) {
+        if ((S3RE_CALL(kGroupFlags, GetMemberDword2C)(reinterpret_cast<void*>(group), nullptr) & kGroupPublishedFlag) != 0) {
             const std::uint32_t target = GroupAt(groups, static_cast<std::int32_t>(i));
             std::uint8_t status[kStatusBytes];
             (reinterpret_cast<lobby::Group*>(AsPointer(target)))

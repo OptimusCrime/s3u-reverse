@@ -62,8 +62,8 @@ s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
-void* __fastcall Win32_CInternetConnection_Construct(void* self, void*);  // game/framework/win32_internet.cpp
-void* __fastcall Win32_CFTPSession_Construct(void* self, void*,
+void* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInternetHandle* self, void*);  // game/framework/win32_internet.cpp
+void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*,
                                              void* handle);  // game/framework/win32_internet.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // game/ui/ui_list_vectors.cpp
@@ -141,8 +141,10 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
             reinterpret_cast<s3re::game::framework::CMessageQueue*>(&object->message_queue), nullptr, 0);
     }
     S3RE_CALL(kMessagedThreadCtor, Win32_CMessagedThread_Construct)(ftp, nullptr, 0, 0, 0);
-    S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(&ftp->connection, nullptr);
-    S3RE_CALL(kFtpSessionCtor, Win32_CFTPSession_Construct)(&ftp->session, nullptr, 0);
+    S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(
+        reinterpret_cast<s3re::game::framework::CInternetHandle*>(&ftp->connection), nullptr);
+    S3RE_CALL(kFtpSessionCtor, Win32_CFTPSession_Construct)(
+        reinterpret_cast<s3re::game::framework::CFTPSession*>(&ftp->session), nullptr, 0);
     ftp->owner = owner;
     ftp->host.allocator = allocator;
     msvc6::String_Tidy(&ftp->host, nullptr, 0);

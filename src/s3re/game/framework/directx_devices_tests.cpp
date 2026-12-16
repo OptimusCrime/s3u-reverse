@@ -29,20 +29,20 @@ using EnumDevicesFn = std::uint32_t(__stdcall*)(const void* guid, const char* de
                                                 void* drawer);
 using EnumModesFn = std::uint32_t(__stdcall*)(const void* desc, void* drawer);
 
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(void* self, void* edx);
-void* __fastcall DirectX_CDirectDrawDevice_Assign(void* self, void* edx, const void* x);
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(void* self, void* edx);
-void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(void* self, void* edx, const void* x);
+std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx);
+void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* x);
+std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
+void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* x);
 std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                                 const char* name, void* drawer);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
 
-extern DeviceThisFn Original_DirectX_CDirectDrawDevice_DefaultConstruct;
-extern DeviceCopyFn Original_DirectX_CDirectDrawDevice_Assign;
-extern DeviceThisFn Original_DirectX_CDirectDrawDevice_Destroy;
-extern DeviceCopyFn Original_DirectX_CDirectDrawDevice_CopyConstruct;
+extern decltype(&DirectX_CDirectDrawDevice_DefaultConstruct) Original_DirectX_CDirectDrawDevice_DefaultConstruct;
+extern decltype(&DirectX_CDirectDrawDevice_Assign) Original_DirectX_CDirectDrawDevice_Assign;
+extern decltype(&DirectX_CDirectDrawDevice_Destroy) Original_DirectX_CDirectDrawDevice_Destroy;
+extern decltype(&DirectX_CDirectDrawDevice_CopyConstruct) Original_DirectX_CDirectDrawDevice_CopyConstruct;
 extern decltype(&WCValOrderedVector_CDirectDrawDevice_Resize) Original_WCValOrderedVector_CDirectDrawDevice_Resize;
 extern decltype(&WCValOrderedVector_CDisplayMode_Resize) Original_WCValOrderedVector_CDisplayMode_Resize;
 extern EnumDevicesFn Original_DirectX_CGameDrawer_EnumDevicesCallback;
@@ -66,15 +66,15 @@ struct Functions {
 };
 
 Functions Original() {
-    return {Original_DirectX_CDirectDrawDevice_DefaultConstruct, Original_DirectX_CDirectDrawDevice_Assign,
-            Original_DirectX_CDirectDrawDevice_Destroy, Original_DirectX_CDirectDrawDevice_CopyConstruct,
+    return {test::AnyFunction(Original_DirectX_CDirectDrawDevice_DefaultConstruct), test::AnyFunction(Original_DirectX_CDirectDrawDevice_Assign),
+            test::AnyFunction(Original_DirectX_CDirectDrawDevice_Destroy), test::AnyFunction(Original_DirectX_CDirectDrawDevice_CopyConstruct),
             test::AnyFunction(Original_WCValOrderedVector_CDirectDrawDevice_Resize), test::AnyFunction(Original_WCValOrderedVector_CDisplayMode_Resize),
             Original_DirectX_CGameDrawer_EnumDevicesCallback, Original_DirectX_CGameDrawer_EnumModesCallback};
 }
 
 Functions Ours() {
-    return {&DirectX_CDirectDrawDevice_DefaultConstruct, &DirectX_CDirectDrawDevice_Assign,
-            &DirectX_CDirectDrawDevice_Destroy, &DirectX_CDirectDrawDevice_CopyConstruct,
+    return {test::AnyFunction(&DirectX_CDirectDrawDevice_DefaultConstruct), test::AnyFunction(&DirectX_CDirectDrawDevice_Assign),
+            test::AnyFunction(&DirectX_CDirectDrawDevice_Destroy), test::AnyFunction(&DirectX_CDirectDrawDevice_CopyConstruct),
             test::AnyFunction(&WCValOrderedVector_CDirectDrawDevice_Resize), test::AnyFunction(&WCValOrderedVector_CDisplayMode_Resize),
             &DirectX_CGameDrawer_EnumDevicesCallback, &DirectX_CGameDrawer_EnumModesCallback};
 }

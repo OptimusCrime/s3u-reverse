@@ -585,45 +585,45 @@ void CompareDevices(test::Context& ctx, const DeviceFunctions& candidate, int ca
 }  // namespace
 
 // Declared here, defined in directx_input.cpp.
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(void* self, void* edx, const void* guid);
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* edx);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(void* self, void* edx);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(void* self, void* edx);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(void* self, void* edx, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* edx, const void* guid);
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* edx);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t size,
                                                                    void* data, std::uint32_t* count,
                                                                    std::uint32_t flags);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(void* self, void* edx, std::uint32_t window,
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t window,
                                                                          std::uint32_t flags);
-std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(void* self, void* edx, std::uint32_t format);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetEventNotification(void* self, void* edx,
+std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t format);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* edx,
                                                                           std::uint32_t event);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(void* self, void* edx, std::uint32_t property,
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t property,
                                                                  std::uint32_t header);
-std::uint32_t __fastcall DirectX_CDIMouse_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_Initialize(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* edx);
+std::uint32_t __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
+std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(void* self, void* edx, void* data, std::uint32_t count,
                                                            std::uint32_t flags);
 
 using DIStatusFn = std::int32_t(__fastcall*)(void* self, void* edx);
-extern std::uint32_t(__fastcall* Original_DirectX_CDirectInputDevice_Construct)(void*, void*);
-extern std::uint32_t(__fastcall* Original_DirectX_CDirectInputDevice_Destroy)(void*, void*);
-extern std::uint32_t(__fastcall* Original_DirectX_CDirectInputDevice_Create)(void*, void*, const void*);
-extern std::uint32_t(__fastcall* Original_DirectX_CDirectInputDevice_Release)(void*, void*);
-extern DIStatusFn Original_DirectX_CDirectInputDevice_DIAcquire;
-extern DIStatusFn Original_DirectX_CDirectInputDevice_DIUnacquire;
-extern GetDataFn Original_DirectX_CDirectInputDevice_DIGetDeviceData;
-extern Arg2Fn Original_DirectX_CDirectInputDevice_DISetCooperativeLevel;
-extern Arg1Fn Original_DirectX_CDirectInputFormat_DISetDataFormat;
-extern Arg1Fn Original_DirectX_CDirectInputDevice_DISetEventNotification;
-extern Arg2Fn Original_DirectX_CDirectInputDevice_DISetProperty;
-extern std::uint32_t(__fastcall* Original_DirectX_CDIMouse_Construct)(void*, void*);
-extern std::uint32_t(__fastcall* Original_DirectX_CDIMouse_Destroy)(void*, void*);
-extern std::uint32_t(__fastcall* Original_DirectX_CDIMouse_Initialize)(void*, void*);
-extern std::uint32_t(__fastcall* Original_DirectX_CDIMouse_HasBufferedData)(void*, void*);
+extern decltype(&DirectX_CDirectInputDevice_Construct) Original_DirectX_CDirectInputDevice_Construct;
+extern decltype(&DirectX_CDirectInputDevice_Destroy) Original_DirectX_CDirectInputDevice_Destroy;
+extern decltype(&DirectX_CDirectInputDevice_Create) Original_DirectX_CDirectInputDevice_Create;
+extern decltype(&DirectX_CDirectInputDevice_Release) Original_DirectX_CDirectInputDevice_Release;
+extern decltype(&DirectX_CDirectInputDevice_DIAcquire) Original_DirectX_CDirectInputDevice_DIAcquire;
+extern decltype(&DirectX_CDirectInputDevice_DIUnacquire) Original_DirectX_CDirectInputDevice_DIUnacquire;
+extern decltype(&DirectX_CDirectInputDevice_DIGetDeviceData) Original_DirectX_CDirectInputDevice_DIGetDeviceData;
+extern decltype(&DirectX_CDirectInputDevice_DISetCooperativeLevel) Original_DirectX_CDirectInputDevice_DISetCooperativeLevel;
+extern decltype(&DirectX_CDirectInputFormat_DISetDataFormat) Original_DirectX_CDirectInputFormat_DISetDataFormat;
+extern decltype(&DirectX_CDirectInputDevice_DISetEventNotification) Original_DirectX_CDirectInputDevice_DISetEventNotification;
+extern decltype(&DirectX_CDirectInputDevice_DISetProperty) Original_DirectX_CDirectInputDevice_DISetProperty;
+extern decltype(&DirectX_CDIMouse_Construct) Original_DirectX_CDIMouse_Construct;
+extern decltype(&DirectX_CDIMouse_Destroy) Original_DirectX_CDIMouse_Destroy;
+extern decltype(&DirectX_CDIMouse_Initialize) Original_DirectX_CDIMouse_Initialize;
+extern decltype(&DirectX_CDIMouse_HasBufferedData) Original_DirectX_CDIMouse_HasBufferedData;
 extern ReadFn Original_DirectX_CDIMouse_ReadBufferedData;
 
 namespace {
@@ -631,34 +631,34 @@ namespace {
 ThisFn AsThis(DIStatusFn fn) { return reinterpret_cast<ThisFn>(fn); }
 
 DeviceFunctions OriginalDevices() {
-    return {Original_DirectX_CDirectInputDevice_Construct, Original_DirectX_CDirectInputDevice_Destroy,
-            Original_DirectX_CDirectInputDevice_Create, Original_DirectX_CDirectInputDevice_Release,
-            AsThis(Original_DirectX_CDirectInputDevice_DIAcquire),
-            AsThis(Original_DirectX_CDirectInputDevice_DIUnacquire),
-            Original_DirectX_CDirectInputDevice_DIGetDeviceData,
-            Original_DirectX_CDirectInputDevice_DISetCooperativeLevel,
-            Original_DirectX_CDirectInputFormat_DISetDataFormat,
-            Original_DirectX_CDirectInputDevice_DISetEventNotification,
-            Original_DirectX_CDirectInputDevice_DISetProperty, Original_DirectX_CDIMouse_Construct,
-            Original_DirectX_CDIMouse_Destroy, Original_DirectX_CDIMouse_Initialize,
+    return {test::AnyFunction(Original_DirectX_CDirectInputDevice_Construct), test::AnyFunction(Original_DirectX_CDirectInputDevice_Destroy),
+            test::AnyFunction(Original_DirectX_CDirectInputDevice_Create), test::AnyFunction(Original_DirectX_CDirectInputDevice_Release),
+            AsThis(test::AnyFunction(Original_DirectX_CDirectInputDevice_DIAcquire)),
+            AsThis(test::AnyFunction(Original_DirectX_CDirectInputDevice_DIUnacquire)),
+            test::AnyFunction(Original_DirectX_CDirectInputDevice_DIGetDeviceData),
+            test::AnyFunction(Original_DirectX_CDirectInputDevice_DISetCooperativeLevel),
+            test::AnyFunction(Original_DirectX_CDirectInputFormat_DISetDataFormat),
+            test::AnyFunction(Original_DirectX_CDirectInputDevice_DISetEventNotification),
+            test::AnyFunction(Original_DirectX_CDirectInputDevice_DISetProperty), test::AnyFunction(Original_DirectX_CDIMouse_Construct),
+            test::AnyFunction(Original_DirectX_CDIMouse_Destroy), test::AnyFunction(Original_DirectX_CDIMouse_Initialize),
             Original_DirectX_CDIMouse_HasBufferedData, Original_DirectX_CDIMouse_ReadBufferedData};
 }
 
 DeviceFunctions OurDevices() {
-    return {&DirectX_CDirectInputDevice_Construct, &DirectX_CDirectInputDevice_Destroy,
-            &DirectX_CDirectInputDevice_Create, &DirectX_CDirectInputDevice_Release,
-            AsThis(&DirectX_CDirectInputDevice_DIAcquire), AsThis(&DirectX_CDirectInputDevice_DIUnacquire),
-            &DirectX_CDirectInputDevice_DIGetDeviceData, &DirectX_CDirectInputDevice_DISetCooperativeLevel,
-            &DirectX_CDirectInputFormat_DISetDataFormat, &DirectX_CDirectInputDevice_DISetEventNotification,
-            &DirectX_CDirectInputDevice_DISetProperty, &DirectX_CDIMouse_Construct, &DirectX_CDIMouse_Destroy,
-            &DirectX_CDIMouse_Initialize, &DirectX_CDIMouse_HasBufferedData, &DirectX_CDIMouse_ReadBufferedData};
+    return {test::AnyFunction(&DirectX_CDirectInputDevice_Construct), test::AnyFunction(&DirectX_CDirectInputDevice_Destroy),
+            test::AnyFunction(&DirectX_CDirectInputDevice_Create), test::AnyFunction(&DirectX_CDirectInputDevice_Release),
+            AsThis(test::AnyFunction(&DirectX_CDirectInputDevice_DIAcquire)), AsThis(test::AnyFunction(&DirectX_CDirectInputDevice_DIUnacquire)),
+            test::AnyFunction(&DirectX_CDirectInputDevice_DIGetDeviceData), test::AnyFunction(&DirectX_CDirectInputDevice_DISetCooperativeLevel),
+            test::AnyFunction(&DirectX_CDirectInputFormat_DISetDataFormat), test::AnyFunction(&DirectX_CDirectInputDevice_DISetEventNotification),
+            test::AnyFunction(&DirectX_CDirectInputDevice_DISetProperty), test::AnyFunction(&DirectX_CDIMouse_Construct), test::AnyFunction(&DirectX_CDIMouse_Destroy),
+            test::AnyFunction(&DirectX_CDIMouse_Initialize), &DirectX_CDIMouse_HasBufferedData, &DirectX_CDIMouse_ReadBufferedData};
 }
 
 // Wrong: Release keeps the IDirectInput pointer.
-std::uint32_t __fastcall WrongRelease(void* self, void* edx) {
-    const std::uint32_t saved = static_cast<std::uint32_t*>(self)[6];
+std::uint32_t __fastcall WrongRelease(s3re::game::framework::CDirectInputDevice* self, void* edx) {
+    const std::uint32_t saved = reinterpret_cast<std::uint32_t*>(self)[6];
     const std::uint32_t eax = DirectX_CDirectInputDevice_Release(self, edx);
-    static_cast<std::uint32_t*>(self)[6] = saved;
+    reinterpret_cast<std::uint32_t*>(self)[6] = saved;
     return eax;
 }
 
@@ -696,7 +696,7 @@ S3RE_TEST(DirectInputDevice_MatchOriginal) {
 
 S3RE_TEST(DirectInputDevice_ComparisonDetectsWrongImplementation) {
     DeviceFunctions wrong = OurDevices();
-    wrong.release = &WrongRelease;
+    wrong.release = test::AnyFunction(&WrongRelease);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareDevices(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);

@@ -177,7 +177,7 @@ std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* /*edx*/
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*edx*/, std::uint32_t message,
                                                             std::uint32_t wParam,
                                                             std::uint32_t lParam);  // framework/win32_app_start.cpp
-std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::GameAppView* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
 void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, std::uint32_t session,
                                               std::uint32_t toNetQueue, std::uint32_t fromNetQueue,
@@ -190,9 +190,9 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(menus::CDra
                                                    std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState,
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
-std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* /*edx*/,
+std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameAppView* self, void* /*edx*/,
                                                     std::uint32_t thread);            // framework/directx_game_app.cpp
-std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/);  // framework/directx_game_app.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp

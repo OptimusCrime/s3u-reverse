@@ -68,7 +68,7 @@ std::uint32_t __fastcall SkipListDestructor_472120(std::uint32_t self, void*);  
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
     void* self, void*);  // game/framework/win32_app_destructors.cpp
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
@@ -196,7 +196,7 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     Empty(&thread->outgoing);
     for (std::uint32_t i = 0; i < thread->pending.length; ++i) {
         if (const std::uint32_t announce = ElementAt(thread->pending, i); announce != 0) {
-            S3RE_CALL(kPacketFreeData, NetPendingPacket_FreeData)(announce, nullptr);
+            S3RE_CALL(kPacketFreeData, NetPendingPacket_FreeData)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(announce), nullptr);
             Delete(announce);
         }
     }

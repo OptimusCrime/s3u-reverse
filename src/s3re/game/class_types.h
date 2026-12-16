@@ -11,6 +11,7 @@ struct WString;
 namespace s3re::thirdparty {
 struct CBmp;
 struct CDataSource;
+struct CFileSource;
 struct CPicDecoder;
 struct CTextException;
 }  // namespace s3re::thirdparty
@@ -81,20 +82,25 @@ struct CMapFile;
 }  // namespace fileformats
 namespace framework {
 struct CAssertmentFailed;
+struct CCDAudio;
 struct CConnectionShortcut;
 struct CCriticalSection;
+struct CDIMouse;
 struct CDirectDraw;
+struct CDirectInputDevice;
 struct CDirectPlay;
 struct CDirectSound;
 struct CDirectSoundBuffer;
 struct CDirectSoundException;
 struct CEvent;
 struct CException;
+struct CFTPSession;
 struct CFileMapping;
 struct CGameDrawThread;
 struct CGameDrawer;
 struct CGameNetSession;
 struct CHResult;
+struct CInternetHandle;
 struct CLMGeneric;
 struct CLMMessageBlock;
 struct CLandscapeSurface;
@@ -122,6 +128,8 @@ struct CThread;
 struct CWaitable;
 struct CWin32Handle;
 struct CWindowBase;
+struct DirectDrawDevice;
+struct GameAppView;
 struct LobbyIdObject;
 struct PtrSList;
 struct PtrSListIter;
@@ -131,11 +139,17 @@ namespace gfx {
 struct CDrawThread;
 struct CGraphicsData;
 struct CMouseSurface;
+struct GfxDword;
+struct Point16;
+struct SequenceFrame;
 }  // namespace gfx
 namespace layout {
 struct MapEffect;
 }  // namespace layout
 namespace lobby {
+struct CLobbyClientError;
+struct CSocketError;
+struct CUDPSession;
 struct ChatMessage;
 struct ChatMessageVector;
 struct Group;
@@ -160,6 +174,10 @@ struct CDrawer;
 }  // namespace menus
 namespace net {
 struct BounceThread;
+struct CEventFile;
+struct CExecuteType;
+struct CRequestType;
+struct NetPendingPacket;
 struct NetSession;
 struct NetThread;
 }  // namespace net

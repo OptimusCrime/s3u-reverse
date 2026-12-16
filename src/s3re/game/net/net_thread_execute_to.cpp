@@ -41,7 +41,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CRequestType_ConstructKey(std::uintptr_t self, void*, std::uint32_t a,
+std::uint32_t __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void*, std::uint32_t a,
                                                    std::uint32_t b);  // game/net/net_help_types.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -95,7 +95,8 @@ void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kRequestBytes));
     const std::uint32_t key = block == 0 ? 0
                                          : S3RE_CALL(kRequestConstruct, CRequestType_ConstructKey)(
-                                               block, nullptr, Bytes(entry->data)[4], Bytes(entry->data)[5]);
+                                               reinterpret_cast<s3re::game::net::CRequestType*>(block), nullptr,
+                                               Bytes(entry->data)[4], Bytes(entry->data)[5]);
     if (key == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
                                                              kLineRequest);

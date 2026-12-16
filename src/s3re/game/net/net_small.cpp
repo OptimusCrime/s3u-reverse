@@ -159,9 +159,9 @@ namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
-std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*,
+std::uint32_t __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void*,
                                                    std::uint32_t value);  // game/net/net_player_setup.cpp
-std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*);    // game/net/net_player_setup.cpp
+std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void*);    // game/net/net_player_setup.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);   // game/framework/win32_synchronize.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
@@ -293,10 +293,10 @@ std::uintptr_t DeleteThreadAtPart(std::uintptr_t part, std::uint32_t flags, std:
 // The shared OnExit of the two in-game network threads.
 void FinishEventFile(std::uint8_t recording, std::uint8_t playing, std::uint32_t file, std::uint32_t headerValue) {
     if (recording != 0) {
-        S3RE_CALL(kEventFileSetHeader, CEventFile_SetHeaderValue)(file, nullptr, headerValue);
-        S3RE_CALL(kEventFileClose, CEventFile_Close)(file, nullptr);
+        S3RE_CALL(kEventFileSetHeader, CEventFile_SetHeaderValue)(reinterpret_cast<s3re::game::net::CEventFile*>(file), nullptr, headerValue);
+        S3RE_CALL(kEventFileClose, CEventFile_Close)(reinterpret_cast<s3re::game::net::CEventFile*>(file), nullptr);
     } else if (playing != 0) {
-        S3RE_CALL(kEventFileClose, CEventFile_Close)(file, nullptr);
+        S3RE_CALL(kEventFileClose, CEventFile_Close)(reinterpret_cast<s3re::game::net::CEventFile*>(file), nullptr);
     }
 }
 

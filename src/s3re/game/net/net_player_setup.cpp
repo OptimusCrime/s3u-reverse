@@ -3,7 +3,7 @@
 // members of DirkPlayer (layout in game/ui/game_settings_layout.h).
 // thiscall unless noted.
 //
-// CEventFile (vtable 0x658578; the fields in EventFile below):
+// CEventFile (vtable 0x658578; the fields in CEventFile below):
 // CEventFile::SetHeaderValue (0x0049ded0; was Net_sub_49ded0; folded, also
 //   used by CLogicThread::ProcessEvents): (value) ret 4: +0x70 = value. EAX
 //   = value.
@@ -57,6 +57,7 @@
 //   750, 600, 450, 300 ms: 7 minus the number of limits above it (0..7); 0
 //   without pings.
 
+#include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -92,6 +93,7 @@ namespace s3re::game {
 
 namespace {
 
+using net::CEventFile;
 constexpr std::uintptr_t kStreamSeekp = 0x0061d548;          // ostream::seekp (MSVCIRT, platform)
 constexpr std::uintptr_t kStreamWrite = 0x0061d34a;          // ostream::write (MSVCIRT, platform)
 constexpr std::uintptr_t kFileClose = 0x0061d2f2;            // filebuf/fstream close (MSVCIRT, platform)
@@ -112,23 +114,6 @@ constexpr std::uint32_t kLocalPlayerType = 1;    // Dirk::CPlayer::type
 constexpr std::uint32_t kNoRequest = 0xffffffffu;
 constexpr std::int32_t kPingSlots = 10;
 constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
-
-#pragma pack(push, 1)
-// CEventFile (Dirk\nethelp.cpp; the fields used here).
-struct EventFile {
-    std::uint32_t vtable;          // +0x00
-    std::uint8_t file[0x10 - 4];   // +0x04 the fstream's filebuf part (closed by 0x61d2f2)
-    std::uint8_t stream[0x68 - 0x10];  // +0x10 the ostream part
-    std::uint32_t mode;            // +0x68 1: writing (-record), else reading (-play)
-    std::uint32_t header[2];       // +0x6c the file header; [1] the last step (SetHeaderValue)
-    std::uint32_t buffer;          // +0x74 the whole file when reading
-    std::int32_t size;             // +0x78 its size
-    std::int32_t position;         // +0x7c the read position
-};
-static_assert(offsetof(EventFile, mode) == 0x68);
-static_assert(offsetof(EventFile, header) == 0x6c);
-static_assert(offsetof(EventFile, position) == 0x7c);
-#pragma pack(pop)
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -162,24 +147,24 @@ DirkPlayer* Setup(DirkPlayer* self) {
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets the value the event file's header ends with (the last step).
-std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*, std::uint32_t value) {
-    As<EventFile>(self)->header[1] = value;
+std::uint32_t __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void*, std::uint32_t value) {
+    self->header[1] = value;
     return value;
 }
 
 // Purpose: Closes the event file: a recording gets its final header, a
 // replay's buffer is freed.
-std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*) {
-    EventFile* const file = As<EventFile>(self);
+std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void*) {
+    CEventFile* const file = self;
     if (file->mode == kWriteMode) {
-        const std::uintptr_t stream = reinterpret_cast<std::uintptr_t>(file->stream);
+        const std::uintptr_t stream = reinterpret_cast<std::uintptr_t>(file->ostream);
         S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(
             reinterpret_cast<msvc6::old_ios::Ostream*>(static_cast<std::uintptr_t>(stream)), nullptr, 0);
         S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
             reinterpret_cast<msvc6::old_ios::Ostream*>(static_cast<std::uintptr_t>(stream)), nullptr,
             reinterpret_cast<const char*>(file->header), kHeaderBytes);
         return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, Member0)(
-            reinterpret_cast<std::uintptr_t>(file->file), nullptr);
+            reinterpret_cast<std::uintptr_t>(&file->istream_vbtable), nullptr);
     }
     const std::uint32_t result = msvc6::GameOperatorDelete(reinterpret_cast<void*>(file->buffer));
     file->buffer = 0;
@@ -187,17 +172,17 @@ std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*) {
 }
 
 // Purpose: Appends one packet to the recording.
-std::uint32_t __fastcall CEventFile_WriteEvent(std::uintptr_t self, void*, std::uint32_t packet) {
+std::uint32_t __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*, std::uint32_t packet) {
     const std::uint32_t size = As<std::uint8_t>(packet)[2];
     return Address(S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-        reinterpret_cast<msvc6::old_ios::Ostream*>(As<EventFile>(self)->stream),
+        reinterpret_cast<msvc6::old_ios::Ostream*>(self->ostream),
         nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(packet)), size));
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller
 // frees), or 0 at the end.
-std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*) {
-    EventFile* const file = As<EventFile>(self);
+std::uint32_t __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void*) {
+    CEventFile* const file = self;
     const std::int32_t start = file->position;
     if (start + 4 > file->size) {
         return 0;
@@ -354,11 +339,11 @@ std::uint32_t __fastcall DirkPlayer_PingBars(DirkPlayer* self, void*) {
 
 using ThisFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-S3RE_HOOK(0x0049ded0, CEventFile_SetHeaderValue, This1Fn, Original_CEventFile_SetHeaderValue,
+S3RE_HOOK(0x0049ded0, CEventFile_SetHeaderValue, decltype(&CEventFile_SetHeaderValue), Original_CEventFile_SetHeaderValue,
           CEventFile_SetHeaderValue);
-S3RE_HOOK(0x0049dda0, CEventFile_Close, ThisFn, Original_CEventFile_Close, CEventFile_Close);
-S3RE_HOOK(0x0049ddf0, CEventFile_WriteEvent, This1Fn, Original_CEventFile_WriteEvent, CEventFile_WriteEvent);
-S3RE_HOOK(0x0049de10, CEventFile_ReadEvent, ThisFn, Original_CEventFile_ReadEvent, CEventFile_ReadEvent);
+S3RE_HOOK(0x0049dda0, CEventFile_Close, decltype(&CEventFile_Close), Original_CEventFile_Close, CEventFile_Close);
+S3RE_HOOK(0x0049ddf0, CEventFile_WriteEvent, decltype(&CEventFile_WriteEvent), Original_CEventFile_WriteEvent, CEventFile_WriteEvent);
+S3RE_HOOK(0x0049de10, CEventFile_ReadEvent, decltype(&CEventFile_ReadEvent), Original_CEventFile_ReadEvent, CEventFile_ReadEvent);
 S3RE_HOOK(0x0049fbb0, DirkPlayer_NetPlayer, decltype(&DirkPlayer_NetPlayer), Original_DirkPlayer_NetPlayer, DirkPlayer_NetPlayer);
 S3RE_HOOK(0x0049f4c0, DirkPlayer_Byte60, decltype(&DirkPlayer_Byte60), Original_DirkPlayer_Byte60, DirkPlayer_Byte60);
 S3RE_HOOK(0x0049f4e0, DirkPlayer_Value58, decltype(&DirkPlayer_Value58), Original_DirkPlayer_Value58, DirkPlayer_Value58);
@@ -409,8 +394,8 @@ std::uint32_t RandomPredicates(const kit::Call& call, const std::uint32_t*) {
 }
 
 struct Functions {
-    ThisFn readEvent = &CEventFile_ReadEvent;
-    ThisFn close = &CEventFile_Close;
+    ThisFn readEvent = test::AnyFunction(&CEventFile_ReadEvent);
+    ThisFn close = test::AnyFunction(&CEventFile_Close);
     This1Fn addPing = reinterpret_cast<This1Fn>(&DirkPlayer_AddPing);
     ThisFn pingBars = reinterpret_cast<ThisFn>(&DirkPlayer_PingBars);
     This1Fn setRace = reinterpret_cast<This1Fn>(&DirkPlayer_SetRace);
@@ -472,12 +457,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.This<kStreamSeekp, 1>().This<kStreamWrite, 2>().This<kFileClose, 0>().Cdecl<msvc6::kOperatorDelete, 1>();
-        Pair(ctx, "SetHeaderValue", cases, NoSetup, Original_CEventFile_SetHeaderValue,
-             This1Fn{&CEventFile_SetHeaderValue}, m1);
+        Pair(ctx, "SetHeaderValue", cases, NoSetup, static_cast<This1Fn>(test::AnyFunction(Original_CEventFile_SetHeaderValue)),
+             This1Fn{test::AnyFunction(&CEventFile_SetHeaderValue)}, m1);
         Pair(ctx, "Close", cases,
              [](test::Rng& r, std::uint8_t* b) { kit::Put(b, kThis + 0x68, r.Chance(1, 2) ? 1 : r.Below(3)); },
-             Original_CEventFile_Close, f.close, m0);
-        Pair(ctx, "WriteEvent", cases, NoSetup, Original_CEventFile_WriteEvent, This1Fn{&CEventFile_WriteEvent},
+             static_cast<Member0>(test::AnyFunction(Original_CEventFile_Close)), f.close, m0);
+        Pair(ctx, "WriteEvent", cases, NoSetup, static_cast<This1Fn>(test::AnyFunction(Original_CEventFile_WriteEvent)), This1Fn{test::AnyFunction(&CEventFile_WriteEvent)},
              [](This1Fn fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, base + 0x2000); });
     }
     {
@@ -487,7 +472,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Compare(
             ctx, "ReadEvent", cases, ReadSetup,
             [&](std::uintptr_t base, test::Rng&) {
-                const std::uint32_t result = TakePacket(Original_CEventFile_ReadEvent(base + kThis, nullptr));
+                const std::uint32_t result = TakePacket(Original_CEventFile_ReadEvent(reinterpret_cast<s3re::game::net::CEventFile*>(base + kThis), nullptr));
                 std::memcpy(originalPacket, g_readPacket, sizeof(originalPacket));
                 return result;
             },
@@ -558,11 +543,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Wrong: a packet that doesn't fit keeps the position.
-std::uint32_t __fastcall WrongReadEvent(std::uintptr_t self, void* edx) {
-    const std::int32_t position = As<EventFile>(self)->position;
+std::uint32_t __fastcall WrongReadEvent(s3re::game::net::CEventFile* self, void* edx) {
+    const std::int32_t position = self->position;
     const std::uint32_t packet = CEventFile_ReadEvent(self, edx);
-    if (packet == 0 && As<EventFile>(self)->position == As<EventFile>(self)->size) {
-        As<EventFile>(self)->position = position + 4;
+    if (packet == 0 && self->position == self->size) {
+        self->position = position + 4;
     }
     return packet;
 }
@@ -597,10 +582,10 @@ std::uint32_t __fastcall WrongRequestParty(std::uintptr_t self, void* edx, std::
     return result;
 }
 // Wrong: the read buffer not cleared.
-std::uint32_t __fastcall WrongClose(std::uintptr_t self, void* edx) {
-    const std::uint32_t buffer = As<EventFile>(self)->buffer;
+std::uint32_t __fastcall WrongClose(s3re::game::net::CEventFile* self, void* edx) {
+    const std::uint32_t buffer = self->buffer;
     const std::uint32_t result = CEventFile_Close(self, edx);
-    As<EventFile>(self)->buffer = buffer;
+    self->buffer = buffer;
     return result;
 }
 
@@ -614,12 +599,12 @@ S3RE_TEST(NetPlayerSetup_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 6; ++k) {
         Functions wrong;
         switch (k) {
-        case 0: wrong.readEvent = &WrongReadEvent; break;
+        case 0: wrong.readEvent = test::AnyFunction(&WrongReadEvent); break;
         case 1: wrong.addPing = &WrongAddPing; break;
         case 2: wrong.pingBars = &WrongPingBars; break;
         case 3: wrong.setRace = &WrongSetRace; break;
         case 4: wrong.requestParty = &WrongRequestParty; break;
-        default: wrong.close = &WrongClose; break;
+        default: wrong.close = test::AnyFunction(&WrongClose); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 150);

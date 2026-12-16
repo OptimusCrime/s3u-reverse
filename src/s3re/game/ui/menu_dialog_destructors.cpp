@@ -60,6 +60,7 @@
 //   ~CConnectionDialog (0x47d7a0) and ~CScreenElement on ECX, operator
 //   delete of the object with flag bit 0. EAX = the object.
 
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/credits_text.h"
@@ -111,7 +112,7 @@ void NoOp();
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Stop(void* self, void*);
+std::uint32_t __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void*);
 // ui/controls.cpp
 // ui/menu_dialog_destructors_large.cpp
 std::uint32_t __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*);

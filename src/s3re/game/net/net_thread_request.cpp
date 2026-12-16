@@ -43,7 +43,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
                                                   const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall NetPendingPacket_Construct(std::uintptr_t self, void*, std::uint32_t data,
+std::uint32_t __fastcall NetPendingPacket_Construct(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t data,
                                                     std::uint32_t time,
                                                     std::uint32_t present);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
@@ -118,8 +118,9 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kPendingBytes));
     std::uint32_t pending = 0;
     if (block != 0) {
-        pending = S3RE_CALL(kPendingConstruct, NetPendingPacket_Construct)(block, nullptr, packet, self->now,
-                                                                           Word(self->player_active));
+        pending = S3RE_CALL(kPendingConstruct, NetPendingPacket_Construct)(
+            reinterpret_cast<s3re::game::net::NetPendingPacket*>(block), nullptr, packet, self->now,
+            Word(self->player_active));
     }
     std::uint32_t pos = 0;
     if (view->pending.length != 0) {

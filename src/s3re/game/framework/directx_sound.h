@@ -27,7 +27,7 @@ const char* __fastcall DirectX_DSErrorText(std::int32_t hr);
 std::uint32_t __fastcall DirectX_CheckDSResult(void* self, void* edx, std::int32_t hr, const char* where);
 void* __fastcall DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSound* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_Destroy(s3re::game::framework::CDirectSound* self, void* edx);
-void* __fastcall DirectX_CDirectSound_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall DirectX_CDirectSound_DeletingDestroy(s3re::game::framework::CDirectSound* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectSound_Connect(framework::CDirectSound* self, void* edx, const void* device);
 std::uint32_t __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(framework::CDirectSound* self, void* edx, void* original,

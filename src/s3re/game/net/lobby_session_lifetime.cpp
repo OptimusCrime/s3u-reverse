@@ -54,8 +54,8 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     void* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
-std::int32_t __fastcall Lobby_CUDPSession_Close(void* self, void*);  // game/net/lobby_udp_session.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void*);  // game/net/lobby_udp_session.cpp
+std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -231,7 +231,7 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
         msvc6::GameOperatorDelete(section);
     }
     session->lock = nullptr;
-    S3RE_CALL(kSession5ee520, Lobby_CUDPSession_Close)(object, nullptr);
+    S3RE_CALL(kSession5ee520, Lobby_CUDPSession_Close)(reinterpret_cast<s3re::game::lobby::CUDPSession*>(object), nullptr);
     for (const Member& member : kMembersBeforeStream) {
         DestroyMember(object, member, state);
     }
@@ -300,7 +300,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session
             Unwind(object, state);
         }
     }
-    return S3RE_CALL(kUdpSessionDestroy, Lobby_CUDPSession_Destroy)(object, nullptr);
+    return S3RE_CALL(kUdpSessionDestroy, Lobby_CUDPSession_Destroy)(reinterpret_cast<s3re::game::lobby::CUDPSession*>(object), nullptr);
 }
 
 #if S3RE_WITH_TESTS

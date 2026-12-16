@@ -59,6 +59,7 @@
 //   on socket", Lobby.cpp, 2558) (0x610ba0); else AL = 1. EAX's upper bytes
 //   are select's result's.
 
+#include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -120,6 +121,7 @@ namespace s3re::game {
 
 namespace {
 
+using lobby::CUDPSession;
 using msvc6::String;
 
 constexpr std::uintptr_t kWinsockLoaderConstruct = 0x005ec550;  // Lobby::CWinsockLoader::CWinsockLoader
@@ -171,15 +173,6 @@ constexpr std::int32_t kLineNoData = 2558;
 
 #pragma pack(push, 1)
 using lobby::SocketAddress;
-
-
-struct CUDPSession {
-    std::uint32_t vtable;          // +0x00
-    SocketAddress local;           // +0x04
-    std::uint32_t socket;          // +0x28
-    watcom::VectorBase senders;    // +0x2c
-};
-static_assert(sizeof(CUDPSession) == 0x48);
 
 struct FdSet {
     std::uint32_t count;
@@ -273,26 +266,26 @@ std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) 
 
 }  // namespace
 
-void* __fastcall Lobby_CUDPSession_Construct(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void* edx);
+void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* edx);
+std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void* edx, std::uint32_t port);
-std::int32_t __fastcall Lobby_CUDPSession_Close(void* self, void* edx);
-std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
-std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void* edx, void* address);
-std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CUDPSession_Wait(void* self, void* edx, std::uint32_t milliseconds,
+std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t port);
+std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* edx);
+std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
+std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* edx, void* address);
+std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self, void* edx);
+std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t milliseconds,
                                                 std::uint32_t throwOnTimeout);
 
-using ConstructFn = void*(__fastcall*)(void*, void*);
-using DestroyFn = std::uint32_t(__fastcall*)(void*, void*);
+using ConstructFn = void*(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
+using DestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
 using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
-using OpenFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t);
-using CloseFn = std::int32_t(__fastcall*)(void*, void*);
-using SendToFn = std::int32_t(__fastcall*)(void*, void*, s3re::game::lobby::SocketAddress*, const void*, std::uint32_t);
-using RemoveFn = std::uint32_t(__fastcall*)(void*, void*, void*);
-using ReadableFn = std::uint32_t(__fastcall*)(void*, void*);
-using WaitFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
+using OpenFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, std::uint32_t);
+using CloseFn = std::int32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
+using SendToFn = std::int32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, s3re::game::lobby::SocketAddress*, const void*, std::uint32_t);
+using RemoveFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, void*);
+using ReadableFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
+using WaitFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, std::uint32_t, std::uint32_t);
 
 S3RE_HOOK(0x005edfd0, Lobby_CUDPSession_Construct, ConstructFn, Original_Lobby_CUDPSession_Construct,
           Lobby_CUDPSession_Construct);
@@ -312,8 +305,8 @@ S3RE_HOOK(0x005eeb60, Lobby_CUDPSession_Wait, WaitFn, Original_Lobby_CUDPSession
 
 // Purpose: Constructor of the lobby's UDP socket object: no socket yet, an
 // empty sender list, and WinSock started.
-void* __fastcall Lobby_CUDPSession_Construct(void* self, void* /*edx*/) {
-    CUDPSession* const session = AsSession(self);
+void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
+    CUDPSession* const session = self;
     session->vtable = vtables::kCWaitable;
     S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(&session->local, nullptr);
     static_cast<lobby::SocketAddress*>(&session->local)->Construct(0, 0);
@@ -327,8 +320,8 @@ void* __fastcall Lobby_CUDPSession_Construct(void* self, void* /*edx*/) {
 
 // Purpose: Destructor of the lobby's UDP socket object: closes the socket,
 // stops WinSock and frees the sender list.
-std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void* /*edx*/) {
-    CUDPSession* const session = AsSession(self);
+std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
+    CUDPSession* const session = self;
     session->vtable = vtables::kCUDPSession;
     CloseAndCleanUp(session);
     watcom::VectorBase& senders = session->senders;
@@ -354,7 +347,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void* /*edx*/) {
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
     // Through the original's address, as the original calls it (the hook
     // runs ours; the emulator spec probes it there).
-    S3RE_CALL(kSessionDestroy, Lobby_CUDPSession_Destroy)(self, nullptr);
+    S3RE_CALL(kSessionDestroy, Lobby_CUDPSession_Destroy)(static_cast<s3re::game::lobby::CUDPSession*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -363,8 +356,8 @@ void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* /*
 
 // Purpose: Opens the lobby's UDP socket on a port (0: any) and keeps the
 // local address it got.
-std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void* /*edx*/, std::uint32_t port) {
-    CUDPSession* const session = AsSession(self);
+std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* /*edx*/, std::uint32_t port) {
+    CUDPSession* const session = self;
     // CSocketAddress(0, port) leaves sin_zero unwritten, so the original's
     // temporary carries stack leftovers into the local address (kept until
     // getsockname's address replaces it, i.e. only after a failed socket /
@@ -395,8 +388,8 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void* /*edx*/, std::
 }
 
 // Purpose: Shuts the lobby's UDP socket down and closes it.
-std::int32_t __fastcall Lobby_CUDPSession_Close(void* self, void* /*edx*/) {
-    CUDPSession* const session = AsSession(self);
+std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
+    CUDPSession* const session = self;
     if (static_cast<std::int32_t>(S3RE_CALL(kShutdown, Lobby_Winsock_shutdown)(session->socket, kShutdownBoth)) !=
         0) {
         ThrowSocketError(texts::kRetvalZero, kLineShutdown, LastError());
@@ -412,14 +405,14 @@ std::int32_t __fastcall Lobby_CUDPSession_Close(void* self, void* /*edx*/) {
 
 namespace {
 std::int32_t __fastcall CloseSocket(void* self) {
-    return Lobby_CUDPSession_Close(self, nullptr);
+    return Lobby_CUDPSession_Close(static_cast<s3re::game::lobby::CUDPSession*>(self), nullptr);
 }
 }  // namespace
 
 // Purpose: Sends a datagram to a lobby address over the UDP socket.
-std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void* /*edx*/, s3re::game::lobby::SocketAddress* to, const void* data,
+std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* /*edx*/, s3re::game::lobby::SocketAddress* to, const void* data,
                                                  std::uint32_t size) {
-    CUDPSession* const session = AsSession(self);
+    CUDPSession* const session = self;
     const std::uint32_t target = SockAddrOf(to);
     const std::int32_t sent = static_cast<std::int32_t>(
         S3RE_CALL(kSendTo, Lobby_Winsock_sendto)(session->socket, Ptr(data), size, 0, target, kSockAddrBytes));
@@ -431,8 +424,8 @@ std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void* /*edx*/, s3re
 
 // Purpose: Forgets an address in the list of addresses the UDP socket has
 // received from (when that player or server leaves, probably).
-std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void* /*edx*/, void* address) {
-    watcom::VectorBase& senders = AsSession(self)->senders;
+std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* /*edx*/, void* address) {
+    watcom::VectorBase& senders = self->senders;
     if (senders.length == 0) {
         return 0;
     }
@@ -459,9 +452,9 @@ std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void* /*edx*
 
 // Purpose: Tells whether a datagram is waiting on the UDP socket (without
 // waiting).
-std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
     const TimeVal immediately{0, 0};
-    const std::int32_t result = SelectReadable(AsSession(self), &immediately);
+    const std::int32_t result = SelectReadable(self, &immediately);
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineIsReadable, LastError());
     }
@@ -471,11 +464,11 @@ std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void* /*edx*/)
 // Purpose: Waits up to a time (milliseconds, or forever) for a datagram on
 // the UDP socket; on time-out returns false or, if asked to, throws the
 // time-out exception.
-std::uint32_t __fastcall Lobby_CUDPSession_Wait(void* self, void* /*edx*/, std::uint32_t milliseconds,
+std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void* /*edx*/, std::uint32_t milliseconds,
                                                 std::uint32_t throwOnTimeout) {
     const TimeVal timeout{static_cast<std::int32_t>(milliseconds / kMillisecondsPerSecond),
                           static_cast<std::int32_t>(milliseconds % kMillisecondsPerSecond * kMicrosecondsPerMillisecond)};
-    const std::int32_t result = SelectReadable(AsSession(self), milliseconds == kInfinite ? nullptr : &timeout);
+    const std::int32_t result = SelectReadable(self, milliseconds == kInfinite ? nullptr : &timeout);
     const std::uint32_t upper = static_cast<std::uint32_t>(result) & 0xFFFFFF00u;
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineWait, LastError());
@@ -692,18 +685,18 @@ std::uint32_t Invoke(const Functions& f, void* session, const Call& call, Thrown
     std::uint32_t eax = 0;
     __try {
         switch (call.kind) {
-        case 0: eax = Ptr(f.construct(session, nullptr)); break;
-        case 1: f.destroy(session, nullptr); break;
+        case 0: eax = Ptr(f.construct(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)); break;
+        case 1: f.destroy(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr); break;
         case 2: eax = Ptr(f.deleting(session, nullptr, call.a)); break;
-        case 3: f.open(session, nullptr, call.a); break;
-        case 4: eax = static_cast<std::uint32_t>(f.close(session, nullptr)); break;
+        case 3: f.open(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, call.a); break;
+        case 4: eax = static_cast<std::uint32_t>(f.close(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)); break;
         case 5:
-            eax = static_cast<std::uint32_t>(f.sendTo(session, nullptr, test::AnyPointer(call.a),
+            eax = static_cast<std::uint32_t>(f.sendTo(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, test::AnyPointer(call.a),
                                                       reinterpret_cast<const void*>(call.b), call.c));
             break;
-        case 6: f.remove(session, nullptr, reinterpret_cast<void*>(call.a)); break;
-        case 7: eax = f.readable(session, nullptr); break;
-        default: eax = f.wait(session, nullptr, call.a, call.b); break;
+        case 6: f.remove(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, reinterpret_cast<void*>(call.a)); break;
+        case 7: eax = f.readable(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr); break;
+        default: eax = f.wait(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, call.a, call.b); break;
         }
     } __except (Capture(GetExceptionInformation(), thrown)) {
     }
@@ -919,13 +912,13 @@ S3RE_TEST(LobbyUDPSession_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Functions wrong = Ours();
-        wrong.readable = &WrongReadable;
+        wrong.readable = test::AnyFunction(&WrongReadable);
         S3RE_EXPECT(CompareSessions(probe, wrong, 400) > 0);
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Functions wrong = Ours();
-        wrong.wait = &WrongWait;
+        wrong.wait = test::AnyFunction(&WrongWait);
         S3RE_EXPECT(CompareSessions(probe, wrong, 400) > 0);
     }
 }

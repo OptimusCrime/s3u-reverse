@@ -82,7 +82,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CConsoleThread_LeaveMenus(ConsoleThreadFields* self, void*);  // framework/console_thread_small.cpp
 void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*);   // framework/console_thread_small.cpp
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(void* self,
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self,
                                                                void* /*edx*/);  // framework/directx_input.cpp
 void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self,
                                                  void*);        // framework/console_thread_members.cpp

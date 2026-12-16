@@ -59,7 +59,7 @@ void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceD
 // framework/framework_small.cpp
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall Point16_Negate(void* self, void*, std::uint32_t out);
+std::uint32_t __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, std::uint32_t out);
 
 namespace {
 

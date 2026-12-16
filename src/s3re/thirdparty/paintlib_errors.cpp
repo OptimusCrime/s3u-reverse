@@ -39,7 +39,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                           
 namespace s3re::thirdparty {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall CTextException_Construct(void* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
+void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 
 namespace {
 
@@ -90,7 +90,7 @@ void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
     S3RE_CALL_AS(0x0061f27e, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
     CTextExceptionObject exception;
-    S3RE_CALL(0x005a4230, CTextException_Construct)(&exception, nullptr, code, message);
+    S3RE_CALL(0x005a4230, CTextException_Construct)(reinterpret_cast<CTextException*>(&exception), nullptr, code, message);
     S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(
         &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
 }

@@ -72,7 +72,7 @@ void NoOp();                                                               // ga
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);  // game/net/net_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6::String* path,
+std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void*, const msvc6::String* path,
                                          std::uint32_t mode);  // game/net/event_file_open.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
@@ -225,12 +225,12 @@ void AddWaitable(net::NetThread* view, std::uint32_t value) {
 void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
-            thread->event_file, nullptr,
+            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr,
             reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kWriteMode);
     } else if (thread->playing != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
-            thread->event_file, nullptr,
+            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr,
             reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kReadMode);
         thread->play_last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(

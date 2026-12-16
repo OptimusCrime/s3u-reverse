@@ -385,7 +385,25 @@ TYPES = {"CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread"
          "CDrawer": "s3re::game::menus::CDrawer",
          "CDataSource": "s3re::thirdparty::CDataSource",
          "CPicDecoder": "s3re::thirdparty::CPicDecoder",
-         "CTextException": "s3re::thirdparty::CTextException"}
+         "CTextException": "s3re::thirdparty::CTextException",
+         "CFileSource": "s3re::thirdparty::CFileSource",
+         "CCDAudio": "s3re::game::framework::CCDAudio",
+         "CDIMouse": "s3re::game::framework::CDIMouse",
+         "CDirectInputDevice": "s3re::game::framework::CDirectInputDevice",
+         "CFTPSession": "s3re::game::framework::CFTPSession",
+         "CInternetHandle": "s3re::game::framework::CInternetHandle",
+         "DirectDrawDevice": "s3re::game::framework::DirectDrawDevice",
+         "GameAppView": "s3re::game::framework::GameAppView",
+         "GfxDword": "s3re::game::gfx::GfxDword",
+         "Point16": "s3re::game::gfx::Point16",
+         "SequenceFrame": "s3re::game::gfx::SequenceFrame",
+         "CLobbyClientError": "s3re::game::lobby::CLobbyClientError",
+         "CSocketError": "s3re::game::lobby::CSocketError",
+         "CUDPSession": "s3re::game::lobby::CUDPSession",
+         "CEventFile": "s3re::game::net::CEventFile",
+         "CExecuteType": "s3re::game::net::CExecuteType",
+         "CRequestType": "s3re::game::net::CRequestType",
+         "NetPendingPacket": "s3re::game::net::NetPendingPacket"}
 # Structs our functions take by value.
 BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"

@@ -40,11 +40,11 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_CountResend(std::uintptr_t self, void*,
+std::uint32_t __fastcall NetPendingPacket_CountResend(s3re::game::net::NetPendingPacket* self, void*,
                                                       std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_Resends(std::uintptr_t self, void*,
+std::uint32_t __fastcall NetPendingPacket_Resends(s3re::game::net::NetPendingPacket* self, void*,
                                                   std::uint32_t player);  // game/net/net_help_types.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
 }  // namespace s3re::game
@@ -129,14 +129,14 @@ std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, vo
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(Pending(self, index), nullptr, id) &
+            if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))), nullptr, id) &
                  0xff) != 0) {
                 continue;
             }
-            S3RE_CALL(kCountResend, NetPendingPacket_CountResend)(Pending(self, index), nullptr, id);
+            S3RE_CALL(kCountResend, NetPendingPacket_CountResend)(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))), nullptr, id);
             const std::uint32_t first = Pending(self, index);
             Pending(self, index);  // (the second access's IndexCheck)
-            const std::uint32_t resends = S3RE_CALL(kResends, NetPendingPacket_Resends)(first, nullptr, id);
+            const std::uint32_t resends = S3RE_CALL(kResends, NetPendingPacket_Resends)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(first), nullptr, id);
             Bytes(Record(PendingDirect(self, index)))[3] = static_cast<std::uint8_t>(resends);
             const std::uint8_t* const record = Bytes(Record(PendingDirect(self, index)));
             std::memcpy(bytes + 4 * count, record, record[2]);

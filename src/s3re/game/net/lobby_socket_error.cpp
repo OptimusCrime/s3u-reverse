@@ -40,6 +40,7 @@
 //   copied to the address (+8) and the host name set to "" (0x413d70). EAX:
 //   none (callers ignore it).
 
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -82,6 +83,7 @@ void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException
 
 namespace {
 
+using lobby::CSocketError;
 using msvc6::String;
 
 constexpr std::uintptr_t kDescribe = 0x005eda90;          // CSocketError::Describe (vf01)
@@ -97,16 +99,8 @@ constexpr std::uint32_t kSocketErrorBytes = 0x1c;
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
 
 #pragma pack(push, 1)
-struct CSocketError {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t vbase;   // +0x04
-    String message;        // +0x08
-    std::int32_t code;     // +0x18
-};
-static_assert(sizeof(CSocketError) == kSocketErrorBytes);
 
 using lobby::SocketAddress;
-
 
 struct HostEnt {
     char* name;
@@ -121,21 +115,21 @@ CSocketError* AsError(void* self) {
     return static_cast<CSocketError*>(self);
 }
 
-using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
+using DescribeFn = String*(__fastcall*)(s3re::game::lobby::CSocketError* self, void* edx, String* result);
 
 }  // namespace
 
 void* __fastcall Lobby_CSocketError_Construct(void* self, void* edx, const String* message, std::int32_t code,
                                               std::uint32_t mostDerived);
-std::uint32_t __fastcall Lobby_CSocketError_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self, void* edx);
 void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
-String* __fastcall Lobby_CSocketError_Describe(void* self, void* edx, String* result);
+String* __fastcall Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void* edx, String* result);
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);
 void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);
 
 using ConstructFn = void*(__fastcall*)(void*, void*, const String*, std::int32_t, std::uint32_t);
-using DestroyFn = std::uint32_t(__fastcall*)(void*, void*);
+using DestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CSocketError*, void*);
 using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
 using ThrowFn = void(__fastcall*)(const char*, const char*, std::int32_t, std::int32_t);
 using ResolveFn = void(__fastcall*)(lobby::SocketAddress*, void*);
@@ -164,21 +158,21 @@ void* __fastcall Lobby_CSocketError_Construct(void* self, void* /*edx*/, const S
     AsError(self)->vtable = vtables::kCSocketError;
     // The description is made and thrown away (a removed log call).
     String description;
-    S3RE_CALL(kDescribe, Lobby_CSocketError_Describe)(self, nullptr, &description);
+    S3RE_CALL(kDescribe, Lobby_CSocketError_Describe)(static_cast<s3re::game::lobby::CSocketError*>(self), nullptr, &description);
     framework::EraseAndFree(&description);
     return self;
 }
 
 // Purpose: Destructor of the lobby's WinSock exception.
-std::uint32_t __fastcall Lobby_CSocketError_Destroy(void* self, void* /*edx*/) {
-    framework::EraseAndFree(&AsError(self)->message);
+std::uint32_t __fastcall Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self, void* /*edx*/) {
+    framework::EraseAndFree(&self->message);
     return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, std::uint32_t(__fastcall*)(void*, void*))(self,
                                                                                                          nullptr);
 }
 
 // Purpose: The deleting destructor of the lobby's WinSock exception.
 void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
-    Lobby_CSocketError_Destroy(self, nullptr);
+    Lobby_CSocketError_Destroy(static_cast<s3re::game::lobby::CSocketError*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -187,7 +181,7 @@ void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void* /
 
 // Purpose: The error report's text of the lobby's WinSock exception:
 // "Winsock Error #<code> at <message>".
-String* __fastcall Lobby_CSocketError_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void* /*edx*/, String* result) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes
     String at;
     framework::MakeEmpty(&at, allocator);
@@ -196,12 +190,11 @@ String* __fastcall Lobby_CSocketError_Describe(void* self, void* /*edx*/, String
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str(), &allocator);
     char digits[16];
-    const char* number =
-        S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(static_cast<std::uint32_t>(AsError(self)->code), digits, kDecimal);
+    const char* number = S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(static_cast<std::uint32_t>(self->code), digits, kDecimal);
     String withCode, withAt, whole;
     msvc6::String_ConcatChars(&withCode, &head, number);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
-    msvc6::String_ConcatString(&whole, &withAt, &AsError(self)->message);
+    msvc6::String_ConcatString(&whole, &withAt, &self->message);
     msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
     for (String* s : {&whole, &withAt, &withCode, &head, &at}) {
         framework::CallEraseAndFree(s);
@@ -572,7 +565,7 @@ S3RE_TEST(LobbySocketError_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Functions wrong = Ours();
-        wrong.describe = &WrongSocketErrorDescribe;
+        wrong.describe = test::AnyFunction(&WrongSocketErrorDescribe);
         S3RE_EXPECT(CompareErrors(probe, wrong, 500) > 0);
     }
     {

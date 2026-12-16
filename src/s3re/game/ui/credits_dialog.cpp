@@ -24,6 +24,7 @@
 // (0x42a0a0 on +0xc4), 0 with the base built ~CScreenElement (0x4156b0 on
 // +0x1a8). Ours does the same in a __finally.
 
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -70,7 +71,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/framework_small.cpp
 // framework/game_config.cpp
 // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
+std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void*, std::uint32_t from, std::uint32_t to);
 // ui/controls.cpp
 // ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void*);
@@ -176,7 +177,7 @@ s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* 
         // 0x492556: the credits music.
         const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;
         const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
-        S3RE_CALL(kCdAudioPlay, Win32_CCDAudio_Play)(reinterpret_cast<void*>(g_cdAudio.address()), nullptr, track,
+        S3RE_CALL(kCdAudioPlay, Win32_CCDAudio_Play)(&g_cdAudio.get(), nullptr, track,
                                                      track);
     } __finally {
         if (AbnormalTermination()) {

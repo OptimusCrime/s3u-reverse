@@ -64,20 +64,20 @@ namespace s3re::game {
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
-std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImageChecked(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_OffsetX(void* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_OffsetY(void* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_SoundId(void* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_SoundHighByte(void* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_ShadowImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_ColorIndexedImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -750,7 +750,7 @@ void QueueSequence(Drawing& d) {
             reinterpret_cast<Arg1Fn>(fn)(frame, nullptr, reinterpret_cast<std::uint32_t>(&out))));
         return value;
     };
-    auto valid = [](std::uint32_t& value) { return (S3RE_CALL(kIsValid, GfxDword_IsValid)(&value, nullptr) & 0xff) != 0; };
+    auto valid = [](std::uint32_t& value) { return (S3RE_CALL(kIsValid, GfxDword_IsValid)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&value), nullptr) & 0xff) != 0; };
     std::uint32_t shadow = image(CallAddress(S3RE_CALL(kShadowImage, SequenceFrame_ShadowImage)));
     if (valid(shadow)) {
         d.QueueShadow(row, d.x, d.y, shadow);

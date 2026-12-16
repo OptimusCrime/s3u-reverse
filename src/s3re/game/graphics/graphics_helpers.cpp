@@ -31,6 +31,7 @@
 // +0x10 = -1; EAX = this. ret. 100 of them are built at +0xc690c of the
 // object constructed by 0x523480.
 
+#include "game/graphics/gfx_records.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/globals.h"
 #include "game/raw.h"
@@ -46,6 +47,8 @@ namespace s3re::game {
 
 namespace {
 
+using gfx::GfxDword;
+using gfx::Point16;
 using gfx::CGraphicsData;
 
 template <typename T>
@@ -54,17 +57,6 @@ T* As(void* self) {
 }
 
 #pragma pack(push, 1)
-// A one-dword graphics record (0x5fc540).
-struct GfxDword {
-    std::uint32_t value;  // +0x00
-};
-
-// A pair of 16-bit values (0x5fdab0; probably a point or size).
-struct Point16 {
-    std::uint16_t x;  // +0x00
-    std::uint16_t y;  // +0x02
-};
-static_assert(sizeof(Point16) == 4);
 
 // The 0x24-byte record of the logic set-up (0x5437b0).
 struct LogicRecord24 {
@@ -95,19 +87,18 @@ static_assert(offsetof(DrawTarget, pixels) == 0xa4);
 static_assert(offsetof(DrawTarget, table204) == 0x204);
 #pragma pack(pop)
 
-
 }  // namespace
 
 using PackColourFn = std::uint32_t(__stdcall*)(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 using SequenceFrameCountFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-using SetDwordFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using Point16Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
+using SetDwordFn = void*(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
+using Point16Fn = void*(__fastcall*)(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
 using Record24Fn = void*(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-void* __fastcall GfxDword_Construct(void* self, void* edx, std::uint32_t value);
-void* __fastcall Point16_Construct(void* self, void* edx, std::uint32_t x, std::uint32_t y);
+void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
+void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall LogicRecord24_Construct(void* self, void* edx);
 
 S3RE_HOOK(0x004c7b00, Render_PackColour, PackColourFn, Original_Render_PackColour, Render_PackColour);
@@ -140,8 +131,8 @@ S3RE_HOOK(0x005fc540, GfxDword_Construct, SetDwordFn, Original_GfxDword_Construc
 
 // Purpose: Constructor of a one-field graphics record (probably a handle or
 // pointer wrapper).
-void* __fastcall GfxDword_Construct(void* self, void* /*edx*/, std::uint32_t value) {
-    As<GfxDword>(self)->value = value;
+void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* /*edx*/, std::uint32_t value) {
+    self->image = value;
     return self;
 }
 
@@ -149,9 +140,9 @@ S3RE_HOOK(0x005fdab0, Point16_Construct, Point16Fn, Original_Point16_Construct, 
 
 // Purpose: Constructor of a pair of 16-bit values (probably a point or size
 // on the screen).
-void* __fastcall Point16_Construct(void* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
-    As<Point16>(self)->x = static_cast<std::uint16_t>(x);
-    As<Point16>(self)->y = static_cast<std::uint16_t>(y);
+void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+    self->x = static_cast<std::uint16_t>(x);
+    self->y = static_cast<std::uint16_t>(y);
     return self;
 }
 
@@ -307,11 +298,11 @@ void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int
             void* ra = nullptr;
             void* rb = nullptr;
             if (op == 2) {
-                ra = original.setDword(a + 8, nullptr, x);
-                rb = candidate.setDword(b + 8, nullptr, x);
+                ra = original.setDword(reinterpret_cast<s3re::game::gfx::GfxDword*>(a + 8), nullptr, x);
+                rb = candidate.setDword(reinterpret_cast<s3re::game::gfx::GfxDword*>(b + 8), nullptr, x);
             } else if (op == 3) {
-                ra = original.point16(a + 8, nullptr, x, y);
-                rb = candidate.point16(b + 8, nullptr, x, y);
+                ra = original.point16(reinterpret_cast<s3re::game::gfx::Point16*>(a + 8), nullptr, x, y);
+                rb = candidate.point16(reinterpret_cast<s3re::game::gfx::Point16*>(b + 8), nullptr, x, y);
             } else {
                 ra = original.record24(a + 8, nullptr);
                 rb = candidate.record24(b + 8, nullptr);

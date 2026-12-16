@@ -63,9 +63,9 @@
 namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // game/net/net_help_types.cpp
+std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // game/net/net_help_types.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -175,14 +175,16 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, vo
                     for (std::uint32_t k = 0; k < self->pending.length; ++k) {
                         const std::uint32_t* const player = At(&players, i);
                         const std::uint32_t packet = *At(&self->pending, k);
-                        if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(packet, nullptr,
+                        if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet), nullptr,
                                                                                          *player) &
                              0xff) != 0) {
                             continue;
                         }
                         if (static_cast<std::int32_t>(S3RE_CALL(kSendTime, GetMemberDword2C)(
-                                *At(&self->pending, k), nullptr)) < static_cast<std::int32_t>(oldest)) {
-                            oldest = S3RE_CALL(kSendTime, GetMemberDword2C)(*At(&self->pending, k), nullptr);
+                                reinterpret_cast<void*>(static_cast<std::uintptr_t>(*At(&self->pending, k))),
+                                nullptr)) < static_cast<std::int32_t>(oldest)) {
+                            oldest = S3RE_CALL(kSendTime, GetMemberDword2C)(
+                                reinterpret_cast<void*>(static_cast<std::uintptr_t>(*At(&self->pending, k))), nullptr);
                         }
                     }
                     if (now - oldest <= self->silence_timeout + kPendingGraceMs && !late) {

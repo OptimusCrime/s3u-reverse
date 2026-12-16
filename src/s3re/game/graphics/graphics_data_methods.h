@@ -14,7 +14,7 @@ std::uint32_t __fastcall CGraphicsData_AnimationPointer(s3re::game::gfx::CGraphi
 void __fastcall CGraphicsData_Close(s3re::game::gfx::CGraphicsData* self, void* edx);
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
-void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
 void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
 s3re::msvc6::String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);

@@ -76,6 +76,8 @@
 // constructor throws; the original's frame destroys the half-built message
 // while unwinding, ours leaks it (as protocol_messages.cpp).
 
+#include "game/net/net_help_layout.h"
+#include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -108,6 +110,10 @@ namespace s3re::game {
 
 namespace {
 
+using net::CRequestType;
+using net::CExecuteType;
+using net::NetPendingPacket;
+using net::CEventFile;
 using msvc6::String;
 
 constexpr std::uintptr_t kGenericConstructId = 0x00601e80;    // Lobby::CLMGeneric::CLMGeneric(id) (ours)
@@ -136,14 +142,6 @@ constexpr std::uint32_t kFstreamPart = 4;           // CEventFile's fstream
 constexpr std::uint32_t kIosPart = 0x18;            // its ios virtual base
 
 #pragma pack(push, 1)
-struct CRequestType {
-    std::uint32_t vtable;   // +0x00
-    std::uint32_t packet;   // +0x04 owned (operator delete in the destructor)
-    std::uint32_t byte4;    // +0x08 the packet's byte 4
-    std::uint32_t byte5;    // +0x0c the packet's byte 5
-    std::uint32_t value;    // +0x10
-};
-static_assert(sizeof(CRequestType) == 0x14);
 
 // CAnnounceType / CAcknowledgeType records (reached through a pointer).
 struct AnnounceRecord {
@@ -154,30 +152,6 @@ struct AnnounceRecord {
 };
 static_assert(offsetof(AnnounceRecord, dword6) == 6);
 
-struct CExecuteType {
-    std::uint32_t vtable;   // +0x00
-    std::int32_t first;     // +0x04
-    std::int32_t second;    // +0x08
-};
-
-struct NetPendingPacket {
-    std::uint32_t data;                     // +0x00 the packet (owned)
-    std::uint8_t acknowledged[kPlayers];    // +0x04 1: acknowledged or not in the game
-    std::uint8_t resends[kPlayers];         // +0x18
-    std::uint32_t sent_time;                // +0x2c
-};
-static_assert(offsetof(NetPendingPacket, resends) == 0x18);
-static_assert(sizeof(NetPendingPacket) == 0x30);
-
-struct CEventFile {
-    std::uint32_t vtable;            // +0x00 (Win32::CObject's, then 0x658578)
-    std::uint8_t stream[0x6c - 4];   // +0x04 the MSVCIRT fstream (its ios part at +0x18)
-    std::uint32_t magic;             // +0x6c
-    std::uint32_t header_value;      // +0x70
-    std::uint32_t unk74;             // +0x74
-};
-static_assert(offsetof(CEventFile, magic) == 0x6c);
-static_assert(offsetof(CEventFile, unk74) == 0x74);
 #pragma pack(pop)
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
@@ -193,7 +167,6 @@ template <typename T>
 T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
-
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -278,30 +251,30 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
 // ---------------------------------------------------------------------------
 
 // Purpose: Key of a received request packet (its bytes 4 and 5) with a value.
-std::uint32_t __fastcall CRequestType_Construct(std::uintptr_t self, void*, std::uint32_t packet,
+std::uint32_t __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void*, std::uint32_t packet,
                                                 std::uint32_t value) {
-    CRequestType* const key = As<CRequestType>(self);
+    CRequestType* const key = self;
     key->packet = packet;
     key->byte4 = As<std::uint8_t>(packet)[4];
     key->byte5 = As<std::uint8_t>(packet)[5];
     key->value = value;
     key->vtable = vtables::kCRequestType;
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Key without a packet, for looking a request up.
-std::uint32_t __fastcall CRequestType_ConstructKey(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b) {
-    CRequestType* const key = As<CRequestType>(self);
+std::uint32_t __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void*, std::uint32_t a, std::uint32_t b) {
+    CRequestType* const key = self;
     key->packet = 0;
     key->byte4 = a;
     key->byte5 = b;
     key->vtable = vtables::kCRequestType;
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Destructor: frees the packet.
-std::uint32_t __fastcall CRequestType_Destroy(std::uintptr_t self, void*) {
-    CRequestType* const key = As<CRequestType>(self);
+std::uint32_t __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void*) {
+    CRequestType* const key = self;
     key->vtable = vtables::kCRequestType;
     key->byte4 = 0xffffffffu;
     key->byte5 = 0xffffffffu;
@@ -309,7 +282,7 @@ std::uint32_t __fastcall CRequestType_Destroy(std::uintptr_t self, void*) {
 }
 
 std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(std::uintptr_t self, void*, std::uint32_t flags) {
-    S3RE_CALL(0x0049d7d0, CRequestType_Destroy)(self, nullptr);  // ~CRequestType
+    S3RE_CALL(0x0049d7d0, CRequestType_Destroy)(reinterpret_cast<s3re::game::net::CRequestType*>(self), nullptr);  // ~CRequestType
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(self));
     }
@@ -317,8 +290,8 @@ std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(std::uintptr_t se
 }
 
 // Purpose: Request keys are equal when both packet bytes are.
-std::uint32_t __fastcall CRequestType_Equal(std::uintptr_t self, void*, std::uint32_t other) {
-    const CRequestType* const a = As<CRequestType>(self);
+std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void*, std::uint32_t other) {
+    const CRequestType* const a = self;
     const CRequestType* const b = As<CRequestType>(other);
     return a->byte4 == b->byte4 && a->byte5 == b->byte5 ? 1 : 0;
 }
@@ -351,13 +324,13 @@ std::uint32_t __fastcall CAnnounceType_Equal(std::uintptr_t self, void*, std::ui
 }
 
 // Purpose: Equality and ordering (signed) of the execution list's keys.
-std::uint32_t __fastcall CExecuteType_Equal(std::uintptr_t self, void*, std::uint32_t other) {
-    const CExecuteType* const a = As<CExecuteType>(self);
+std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void*, std::uint32_t other) {
+    const CExecuteType* const a = self;
     const CExecuteType* const b = As<CExecuteType>(other);
     return a->first == b->first && a->second == b->second ? 1 : 0;
 }
-std::uint32_t __fastcall CExecuteType_Less(std::uintptr_t self, void*, std::uint32_t other) {
-    const CExecuteType* const a = As<CExecuteType>(self);
+std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void*, std::uint32_t other) {
+    const CExecuteType* const a = self;
     const CExecuteType* const b = As<CExecuteType>(other);
     if (a->first != b->first) {
         return a->first < b->first ? 1 : 0;
@@ -378,21 +351,21 @@ std::uint32_t __fastcall CAcknowledgeType_Equal(std::uintptr_t self, void*, std:
 
 // Purpose: Starts tracking a sent packet: players not in the game count as
 // having acknowledged it.
-std::uint32_t __fastcall NetPendingPacket_Construct(std::uintptr_t self, void*, std::uint32_t data,
+std::uint32_t __fastcall NetPendingPacket_Construct(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t data,
                                                     std::uint32_t time, std::uint32_t present) {
-    NetPendingPacket* const packet = As<NetPendingPacket>(self);
+    NetPendingPacket* const packet = self;
     packet->data = data;
     packet->sent_time = time;
     for (int i = 0; i < kPlayers; ++i) {
         packet->acknowledged[i] = As<std::uint8_t>(present)[i] != 0 ? 0 : 1;
     }
     std::memset(packet->resends, 0, sizeof(packet->resends));
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Frees the tracked packet's data.
-std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*) {
-    NetPendingPacket* const packet = As<NetPendingPacket>(self);
+std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*) {
+    NetPendingPacket* const packet = self;
     const std::uint32_t result =
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet->data)));
     packet->data = 0;
@@ -400,8 +373,8 @@ std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*) {
 }
 
 // Purpose: Notes a player's acknowledgement; true when every player has.
-std::uint32_t __fastcall NetPendingPacket_Acknowledge(std::uintptr_t self, void*, std::uint32_t player) {
-    NetPendingPacket* const packet = As<NetPendingPacket>(self);
+std::uint32_t __fastcall NetPendingPacket_Acknowledge(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t player) {
+    NetPendingPacket* const packet = self;
     packet->acknowledged[player] = 1;  // the index is not checked
     for (int i = 0; i < kPlayers; ++i) {
         if (packet->acknowledged[i] == 0) {
@@ -412,25 +385,25 @@ std::uint32_t __fastcall NetPendingPacket_Acknowledge(std::uintptr_t self, void*
 }
 
 // Purpose: Whether a player acknowledged the packet (AL).
-std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*, std::uint32_t player) {
-    return (player & 0xffffff00u) | As<NetPendingPacket>(self)->acknowledged[player];
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t player) {
+    return (player & 0xffffff00u) | self->acknowledged[player];
 }
 
 // Purpose: Counts one more resend of the packet to a player.
-std::uint32_t __fastcall NetPendingPacket_CountResend(std::uintptr_t self, void*, std::uint32_t player) {
-    ++As<NetPendingPacket>(self)->resends[player];
+std::uint32_t __fastcall NetPendingPacket_CountResend(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t player) {
+    ++self->resends[player];
     return player;
 }
 
 // Purpose: How often the packet was resent to a player (AL).
-std::uint32_t __fastcall NetPendingPacket_Resends(std::uintptr_t self, void*, std::uint32_t player) {
-    return (player & 0xffffff00u) | As<NetPendingPacket>(self)->resends[player];
+std::uint32_t __fastcall NetPendingPacket_Resends(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t player) {
+    return (player & 0xffffff00u) | self->resends[player];
 }
 
 // Purpose: The folded getter of the dword at +0x2c (the configuration's
 // detach flag, a pending packet's sent time, ...).
-std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*) {
-    return As<NetPendingPacket>(self)->sent_time;
+std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
+    return static_cast<const NetPendingPacket*>(self)->sent_time;
 }
 
 // ---------------------------------------------------------------------------
@@ -444,10 +417,10 @@ std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*) {
     S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kFstreamPart)), nullptr, kConstructVirtualBase);
     CEventFile* const file = As<CEventFile>(self);
-    file->unk74 = 0;
+    file->buffer = 0;
     file->vtable = vtables::kCEventFile;
-    file->magic = kEventFileMagic;
-    file->header_value = 0;
+    file->header[0] = kEventFileMagic;
+    file->header[1] = 0;
     return static_cast<std::uint32_t>(self);
 }
 
@@ -469,31 +442,31 @@ S3RE_HOOK(0x0049cbc0, CLMPlayerdata_Value4, Member0, Original_CLMPlayerdata_Valu
 S3RE_HOOK(0x0049cbe0, CLMPlayerdata_Value5, Member0, Original_CLMPlayerdata_Value5, CLMPlayerdata_Value5);
 S3RE_HOOK(0x0049cc00, CLMPlayerdata_ClanPack, Member0, Original_CLMPlayerdata_ClanPack, CLMPlayerdata_ClanPack);
 S3RE_HOOK(0x0049cc20, CLMPlayerdata_Text, Member1, Original_CLMPlayerdata_Text, CLMPlayerdata_Text);
-S3RE_HOOK(0x0049d760, CRequestType_Construct, Member2, Original_CRequestType_Construct, CRequestType_Construct);
-S3RE_HOOK(0x0049d7b0, CRequestType_ConstructKey, Member2, Original_CRequestType_ConstructKey,
+S3RE_HOOK(0x0049d760, CRequestType_Construct, decltype(&CRequestType_Construct), Original_CRequestType_Construct, CRequestType_Construct);
+S3RE_HOOK(0x0049d7b0, CRequestType_ConstructKey, decltype(&CRequestType_ConstructKey), Original_CRequestType_ConstructKey,
           CRequestType_ConstructKey);
-S3RE_HOOK(0x0049d7d0, CRequestType_Destroy, Member0, Original_CRequestType_Destroy, CRequestType_Destroy);
+S3RE_HOOK(0x0049d7d0, CRequestType_Destroy, decltype(&CRequestType_Destroy), Original_CRequestType_Destroy, CRequestType_Destroy);
 S3RE_HOOK(0x0049d790, CRequestType_ScalarDeletingDestructor, Member1, Original_CRequestType_ScalarDeletingDestructor,
           CRequestType_ScalarDeletingDestructor);
-S3RE_HOOK(0x0049d7f0, CRequestType_Equal, Member1, Original_CRequestType_Equal, CRequestType_Equal);
+S3RE_HOOK(0x0049d7f0, CRequestType_Equal, decltype(&CRequestType_Equal), Original_CRequestType_Equal, CRequestType_Equal);
 S3RE_HOOK(0x0049d900, CAnnounceType_Less, Member1, Original_CAnnounceType_Less, CAnnounceType_Less);
 S3RE_HOOK(0x0049d940, CAnnounceType_Equal, Member1, Original_CAnnounceType_Equal, CAnnounceType_Equal);
-S3RE_HOOK(0x0049d990, CExecuteType_Equal, Member1, Original_CExecuteType_Equal, CExecuteType_Equal);
-S3RE_HOOK(0x0049d9c0, CExecuteType_Less, Member1, Original_CExecuteType_Less, CExecuteType_Less);
+S3RE_HOOK(0x0049d990, CExecuteType_Equal, decltype(&CExecuteType_Equal), Original_CExecuteType_Equal, CExecuteType_Equal);
+S3RE_HOOK(0x0049d9c0, CExecuteType_Less, decltype(&CExecuteType_Less), Original_CExecuteType_Less, CExecuteType_Less);
 S3RE_HOOK(0x0049d9f0, CAcknowledgeType_Equal, Member1, Original_CAcknowledgeType_Equal, CAcknowledgeType_Equal);
-S3RE_HOOK(0x0049d820, NetPendingPacket_Construct, Member3, Original_NetPendingPacket_Construct,
+S3RE_HOOK(0x0049d820, NetPendingPacket_Construct, decltype(&NetPendingPacket_Construct), Original_NetPendingPacket_Construct,
           NetPendingPacket_Construct);
-S3RE_HOOK(0x0049d870, NetPendingPacket_FreeData, Member0, Original_NetPendingPacket_FreeData,
+S3RE_HOOK(0x0049d870, NetPendingPacket_FreeData, decltype(&NetPendingPacket_FreeData), Original_NetPendingPacket_FreeData,
           NetPendingPacket_FreeData);
-S3RE_HOOK(0x0049d890, NetPendingPacket_Acknowledge, Member1, Original_NetPendingPacket_Acknowledge,
+S3RE_HOOK(0x0049d890, NetPendingPacket_Acknowledge, decltype(&NetPendingPacket_Acknowledge), Original_NetPendingPacket_Acknowledge,
           NetPendingPacket_Acknowledge);
-S3RE_HOOK(0x0049d8c0, NetPendingPacket_IsAcknowledged, Member1, Original_NetPendingPacket_IsAcknowledged,
+S3RE_HOOK(0x0049d8c0, NetPendingPacket_IsAcknowledged, decltype(&NetPendingPacket_IsAcknowledged), Original_NetPendingPacket_IsAcknowledged,
           NetPendingPacket_IsAcknowledged);
-S3RE_HOOK(0x0049d8d0, NetPendingPacket_CountResend, Member1, Original_NetPendingPacket_CountResend,
+S3RE_HOOK(0x0049d8d0, NetPendingPacket_CountResend, decltype(&NetPendingPacket_CountResend), Original_NetPendingPacket_CountResend,
           NetPendingPacket_CountResend);
-S3RE_HOOK(0x0049d8e0, NetPendingPacket_Resends, Member1, Original_NetPendingPacket_Resends,
+S3RE_HOOK(0x0049d8e0, NetPendingPacket_Resends, decltype(&NetPendingPacket_Resends), Original_NetPendingPacket_Resends,
           NetPendingPacket_Resends);
-S3RE_HOOK(0x0049d8f0, GetMemberDword2C, Member0, Original_GetMemberDword2C, GetMemberDword2C);
+S3RE_HOOK(0x0049d8f0, GetMemberDword2C, decltype(&GetMemberDword2C), Original_GetMemberDword2C, GetMemberDword2C);
 S3RE_HOOK(0x0049da20, CEventFile_Construct, Member0, Original_CEventFile_Construct, CEventFile_Construct);
 S3RE_HOOK(0x0049dab0, CEventFile_Destroy, Member0, Original_CEventFile_Destroy, CEventFile_Destroy);
 
@@ -596,11 +569,11 @@ std::uint32_t SettleResult(std::uintptr_t base, std::uint32_t eax) {
 struct Functions {
     Member8 playerdata = test::AnyFunction(&CLMPlayerdata_Construct);
     Member1 text = &CLMPlayerdata_Text;
-    Member2 request = &CRequestType_Construct;
+    Member2 request = test::AnyFunction(&CRequestType_Construct);
     Member1 announceLess = &CAnnounceType_Less;
-    Member1 executeLess = &CExecuteType_Less;
-    Member3 pending = &NetPendingPacket_Construct;
-    Member1 acknowledge = &NetPendingPacket_Acknowledge;
+    Member1 executeLess = test::AnyFunction(&CExecuteType_Less);
+    Member3 pending = test::AnyFunction(&NetPendingPacket_Construct);
+    Member1 acknowledge = test::AnyFunction(&NetPendingPacket_Acknowledge);
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
@@ -665,12 +638,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.Cdecl<msvc6::kOperatorDelete, 1>().This<0x0049d7d0, 0>();
-        Pair(ctx, "CRequestType(packet)", cases, NoSetup, Original_CRequestType_Construct, f.request,
+        Pair(ctx, "CRequestType(packet)", cases, NoSetup, static_cast<Member2>(test::AnyFunction(Original_CRequestType_Construct)), f.request,
              [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, Ptr(base, kOther), r.Next32());
              });
-        Pair(ctx, "CRequestType(a, b)", cases, NoSetup, Original_CRequestType_ConstructKey,
-             Member2{&CRequestType_ConstructKey}, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
+        Pair(ctx, "CRequestType(a, b)", cases, NoSetup, static_cast<Member2>(test::AnyFunction(Original_CRequestType_ConstructKey)),
+             Member2{test::AnyFunction(&CRequestType_ConstructKey)}, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Next32(), r.Next32());
              });
         Pair(ctx, "CRequestType deleting", cases, NoSetup, Original_CRequestType_ScalarDeletingDestructor,
@@ -681,33 +654,33 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.Cdecl<msvc6::kOperatorDelete, 1>();
-        Pair(ctx, "~CRequestType", cases, NoSetup, Original_CRequestType_Destroy, Member0{&CRequestType_Destroy}, m0);
-        Pair(ctx, "NetPendingPacket_FreeData", cases, NoSetup, Original_NetPendingPacket_FreeData,
-             Member0{&NetPendingPacket_FreeData}, m0);
+        Pair(ctx, "~CRequestType", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CRequestType_Destroy)), Member0{test::AnyFunction(&CRequestType_Destroy)}, m0);
+        Pair(ctx, "NetPendingPacket_FreeData", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_NetPendingPacket_FreeData)),
+             Member0{test::AnyFunction(&NetPendingPacket_FreeData)}, m0);
     }
-    Pair(ctx, "CRequestType==", cases, KeySetup, Original_CRequestType_Equal, Member1{&CRequestType_Equal},
+    Pair(ctx, "CRequestType==", cases, KeySetup, static_cast<Member1>(test::AnyFunction(Original_CRequestType_Equal)), Member1{test::AnyFunction(&CRequestType_Equal)},
          withOther);
     Pair(ctx, "CAnnounceType<", cases, KeySetup, Original_CAnnounceType_Less, f.announceLess, withOther);
     Pair(ctx, "CAnnounceType==", cases, KeySetup, Original_CAnnounceType_Equal, Member1{&CAnnounceType_Equal},
          withOther);
-    Pair(ctx, "CExecuteType==", cases, KeySetup, Original_CExecuteType_Equal, Member1{&CExecuteType_Equal},
+    Pair(ctx, "CExecuteType==", cases, KeySetup, static_cast<Member1>(test::AnyFunction(Original_CExecuteType_Equal)), Member1{test::AnyFunction(&CExecuteType_Equal)},
          withOther);
-    Pair(ctx, "CExecuteType<", cases, KeySetup, Original_CExecuteType_Less, f.executeLess, withOther);
+    Pair(ctx, "CExecuteType<", cases, KeySetup, static_cast<Member1>(test::AnyFunction(Original_CExecuteType_Less)), f.executeLess, withOther);
     Pair(ctx, "CAcknowledgeType==", cases, KeySetup, Original_CAcknowledgeType_Equal,
          Member1{&CAcknowledgeType_Equal}, withOther);
-    Pair(ctx, "NetPendingPacket()", cases, PendingSetup, Original_NetPendingPacket_Construct, f.pending,
+    Pair(ctx, "NetPendingPacket()", cases, PendingSetup, static_cast<Member3>(test::AnyFunction(Original_NetPendingPacket_Construct)), f.pending,
          [](Member3 fn, std::uintptr_t base, test::Rng& r) {
              return fn(base + kThis, nullptr, r.Next32(), r.Next32(), Ptr(base, kOther));
          });
-    Pair(ctx, "NetPendingPacket_Acknowledge", cases, PendingSetup, Original_NetPendingPacket_Acknowledge,
+    Pair(ctx, "NetPendingPacket_Acknowledge", cases, PendingSetup, static_cast<Member1>(test::AnyFunction(Original_NetPendingPacket_Acknowledge)),
          f.acknowledge, player, 0xff);
-    Pair(ctx, "NetPendingPacket_IsAcknowledged", cases, PendingSetup, Original_NetPendingPacket_IsAcknowledged,
-         Member1{&NetPendingPacket_IsAcknowledged}, player);
-    Pair(ctx, "NetPendingPacket_CountResend", cases, PendingSetup, Original_NetPendingPacket_CountResend,
-         Member1{&NetPendingPacket_CountResend}, player);
-    Pair(ctx, "NetPendingPacket_Resends", cases, PendingSetup, Original_NetPendingPacket_Resends,
-         Member1{&NetPendingPacket_Resends}, player);
-    Pair(ctx, "GetMemberDword2C", cases, NoSetup, Original_GetMemberDword2C, Member0{&GetMemberDword2C}, m0);
+    Pair(ctx, "NetPendingPacket_IsAcknowledged", cases, PendingSetup, static_cast<Member1>(test::AnyFunction(Original_NetPendingPacket_IsAcknowledged)),
+         Member1{test::AnyFunction(&NetPendingPacket_IsAcknowledged)}, player);
+    Pair(ctx, "NetPendingPacket_CountResend", cases, PendingSetup, static_cast<Member1>(test::AnyFunction(Original_NetPendingPacket_CountResend)),
+         Member1{test::AnyFunction(&NetPendingPacket_CountResend)}, player);
+    Pair(ctx, "NetPendingPacket_Resends", cases, PendingSetup, static_cast<Member1>(test::AnyFunction(Original_NetPendingPacket_Resends)),
+         Member1{test::AnyFunction(&NetPendingPacket_Resends)}, player);
+    Pair(ctx, "GetMemberDword2C", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_GetMemberDword2C)), Member0{test::AnyFunction(&GetMemberDword2C)}, m0);
     {
         kit::Stubs stubs;
         stubs.This<kObjectConstruct, 0>().This<kFstreamConstruct, 1>().This<kFstreamDestroy, 0>()
@@ -728,10 +701,10 @@ std::uint32_t __fastcall WrongText(std::uintptr_t self, void* edx, std::uint32_t
     As<String>(result)->allocator = 0;
     return result;
 }
-std::uint32_t __fastcall WrongRequest(std::uintptr_t self, void* edx, std::uint32_t packet, std::uint32_t value) {
+std::uint32_t __fastcall WrongRequest(s3re::game::net::CRequestType* self, void* edx, std::uint32_t packet, std::uint32_t value) {
     CRequestType_Construct(self, edx, packet, value);
-    As<CRequestType>(self)->byte5 = As<std::int8_t>(packet)[5];  // sign-extended
-    return static_cast<std::uint32_t>(self);
+    self->byte5 = As<std::int8_t>(packet)[5];  // sign-extended
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 std::uint32_t __fastcall WrongAnnounceLess(std::uintptr_t self, void*, std::uint32_t other) {
     const AnnounceRecord& a = Record(self);
@@ -746,14 +719,14 @@ std::uint32_t __fastcall WrongExecuteLess(std::uintptr_t self, void*, std::uint3
     const CExecuteType* const b = As<CExecuteType>(other);
     return a->first < b->first || (a->first == b->first && a->second <= b->second) ? 1 : 0;
 }
-std::uint32_t __fastcall WrongPending(std::uintptr_t self, void* edx, std::uint32_t data, std::uint32_t time,
+std::uint32_t __fastcall WrongPending(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t data, std::uint32_t time,
                                       std::uint32_t present) {
     NetPendingPacket_Construct(self, edx, data, time, present);
-    As<NetPendingPacket>(self)->acknowledged[kPlayers - 1] = 0;
-    return static_cast<std::uint32_t>(self);
+    self->acknowledged[kPlayers - 1] = 0;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 std::uint32_t __fastcall WrongAcknowledge(std::uintptr_t self, void*, std::uint32_t player) {
-    NetPendingPacket* const packet = As<NetPendingPacket>(self);
+    NetPendingPacket* const packet = reinterpret_cast<s3re::game::net::NetPendingPacket*>(self);
     packet->acknowledged[player] = 1;
     for (int i = 0; i < kPlayers; ++i) {
         if (packet->acknowledged[i] != 1) {  // other non-zero values count as clear
@@ -775,10 +748,10 @@ S3RE_TEST(NetHelpTypes_ComparisonDetectsWrongImplementation) {
         switch (k) {
         case 0: wrong.playerdata = test::AnyFunction(&WrongPlayerdata); break;
         case 1: wrong.text = &WrongText; break;
-        case 2: wrong.request = &WrongRequest; break;
+        case 2: wrong.request = test::AnyFunction(&WrongRequest); break;
         case 3: wrong.announceLess = &WrongAnnounceLess; break;
         case 4: wrong.executeLess = &WrongExecuteLess; break;
-        case 5: wrong.pending = &WrongPending; break;
+        case 5: wrong.pending = test::AnyFunction(&WrongPending); break;
         default: wrong.acknowledge = &WrongAcknowledge; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);

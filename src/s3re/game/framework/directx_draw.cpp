@@ -1035,8 +1035,8 @@ S3RE_HOOK(0x005bfc50, DirectX_COverlaySurface_Hide, decltype(&DirectX_COverlaySu
           Original_DirectX_COverlaySurface_Hide, DirectX_COverlaySurface_Hide);
 
 // Purpose: Hides the overlay (the hardware mouse cursor).
-std::uint32_t __fastcall DirectX_COverlaySurface_Hide(void* self, void* /*edx*/, void* destination) {
-    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(static_cast<s3re::game::framework::CSurface*>(self), nullptr, nullptr, destination, nullptr,
+std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* /*edx*/, void* destination) {
+    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, destination, nullptr,
                                                                           kOverlayHide, nullptr);
 }
 

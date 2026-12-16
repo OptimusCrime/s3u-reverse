@@ -20,6 +20,7 @@
 //   track). The playlist is not range-checked: a fixed playlist above 3
 //   reads past the tables, as in the original. EAX not used.
 
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -43,8 +44,8 @@ struct GameConfig;
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);  // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Stop(void* self, void*);  // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void*, std::uint32_t from, std::uint32_t to);  // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void*);  // framework/win32_cdaudio.cpp
 void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*);  // below
 
 namespace {

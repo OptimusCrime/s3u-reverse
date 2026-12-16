@@ -55,9 +55,9 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCDAudio_Open(void* self, void* /*edx*/);               // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Close(void* self, void* /*edx*/);              // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(void* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* /*edx*/);               // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* /*edx*/);              // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
                                     std::uint32_t code);  // framework/win32_throwers.cpp
 

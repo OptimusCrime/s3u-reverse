@@ -74,11 +74,11 @@ net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall CEventFile_WriteEvent(std::uintptr_t self, void*,
+std::uint32_t __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*,
                                                std::uint32_t packet);       // game/net/net_player_setup.cpp
-std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
+std::uint32_t __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void*);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6::String* path,
+std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void*, const msvc6::String* path,
                                          std::uint32_t mode);  // game/net/event_file_open.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
@@ -186,7 +186,8 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         CopyBytes(Bytes(thread->event + kEventHeaderBytes),
                   reinterpret_cast<const std::uint8_t*>(&thread->messages[thread->command_at]),
                   static_cast<std::uint32_t>(message[2]) - 4);
-        S3RE_CALL(kEventFileWriteEvent, CEventFile_WriteEvent)(thread->event_file, nullptr, thread->event);
+        S3RE_CALL(kEventFileWriteEvent, CEventFile_WriteEvent)(
+            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr, thread->event);
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event)));
         thread->event = 0;
     }
@@ -214,7 +215,8 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
                   static_cast<std::uint32_t>(event[2]) - 4);
         thread->count += static_cast<std::uint32_t>(event[2] >> 2);
         msvc6::GameOperatorDelete(event);
-        thread->event = S3RE_CALL(kEventFileReadEvent, CEventFile_ReadEvent)(thread->event_file, nullptr);
+        thread->event = S3RE_CALL(kEventFileReadEvent, CEventFile_ReadEvent)(
+            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr);
     }
     if (thread->last_step == thread->execute_step + kStepAhead) {
         Append(thread, replayEnd);
@@ -278,17 +280,18 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     const std::uint32_t settings = g_gameSettings.address();
     if (thread->recording != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
-            thread->event_file, nullptr,
+            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr,
             reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kOpenWrite);
     } else if (thread->playing != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
-            thread->event_file, nullptr,
+            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr,
             reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kOpenRead);
         thread->last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);
-        thread->event = S3RE_CALL(kEventFileReadEvent, CEventFile_ReadEvent)(thread->event_file, nullptr);
+        thread->event = S3RE_CALL(kEventFileReadEvent, CEventFile_ReadEvent)(
+            reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file), nullptr);
     }
     return thread;
 }

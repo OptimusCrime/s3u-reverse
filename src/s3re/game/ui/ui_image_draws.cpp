@@ -49,6 +49,7 @@
 //   frame; else flag. A frame is drawn as in CStaticFrame. Fallback: the
 //   empty 0x41abd0 on this-0x10 (EAX = the clip rect's address).
 
+#include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -85,10 +86,10 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id,
                                                         std::uint32_t frame);
-std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_t out);
+std::uint32_t __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);
 // graphics/graphics_helpers.cpp
-void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);
-void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
+void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);
+void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
@@ -96,6 +97,7 @@ std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 
 namespace {
 
+using gfx::Point16;
 constexpr std::uintptr_t kPoint16 = 0x005fdab0;          // Point16::Point16 (ours)
 constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBodyImage = S3RE_CODE(0x005fd9a0, SequenceFrame_BodyImage);        // SequenceFrame::BodyImage (ours)
@@ -120,10 +122,6 @@ using ui::ElementPlace;
 using ui::ObjectFromElement;
 
 #pragma pack(push, 1)
-struct Point16 {
-    std::int16_t x;
-    std::int16_t y;
-};
 
 // The animation table AnimationPointer leads to: a count byte at +7 and
 // the frames' offsets (from the table) at +8.
@@ -276,7 +274,7 @@ void AnimatedButtonBody(DrawState& state) {
     }
     const std::uint32_t sequenceFrame =
         GraphicsData().GetSequenceFrame(AddressOf(&state.scratch[1]), sequence, frame);
-    const std::uint32_t body = S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(reinterpret_cast<void*>(sequenceFrame),
+    const std::uint32_t body = S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(reinterpret_cast<s3re::game::gfx::SequenceFrame*>(sequenceFrame),
                                                                               nullptr, AddressOf(&state.scratch[0]));
     S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Thiscall5)(body, nullptr, AddressOf(&state.desc), AddressOf(&state.point),
                                              AddressOf(state.clip), kOpaque, kSpriteScale);
@@ -336,8 +334,8 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenEl
     DrawState state{reinterpret_cast<void*>(self), surface, clip};
     BeginDraw(state, self);
     state.nothingDrawn = false;
-    S3RE_CALL(kGfxConstruct, GfxDword_Construct)(&state.scratch[0], nullptr, 0);
-    S3RE_CALL(kGfxConstruct, GfxDword_Construct)(&state.scratch[1], nullptr, 0);
+    S3RE_CALL(kGfxConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&state.scratch[0]), nullptr, 0);
+    S3RE_CALL(kGfxConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&state.scratch[1]), nullptr, 0);
     LockSurface(state);
     GuardedBody(state, &ColorIndexedFrameBody);
     return EndStatic(state, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
@@ -372,7 +370,6 @@ S3RE_HOOK(0x0041dbe0, CStaticColorIndexedFrame_Draw, decltype(&CStaticColorIndex
 S3RE_HOOK(0x0041b2b0, CAnimatedButton_Draw, DrawFn, Original_CAnimatedButton_Draw, CAnimatedButton_Draw);
 S3RE_HOOK(0x0041ad70, CImageButton_Draw, DrawFn, Original_CImageButton_Draw,
           CImageButton_Draw);
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

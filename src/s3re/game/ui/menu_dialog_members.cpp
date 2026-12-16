@@ -36,6 +36,7 @@
 // CGameSetupDialog::TeamRow (0x00488ab0; (team) ret 4): returns its argument
 //   (the team list's row of a team: the identity).
 
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -70,7 +71,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
 // framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
+std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void*, std::uint32_t from, std::uint32_t to);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // ui/game_settings_access.cpp

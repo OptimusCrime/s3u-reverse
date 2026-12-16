@@ -95,11 +95,11 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
-std::uint32_t __fastcall NetPendingPacket_Acknowledge(std::uintptr_t self, void*,
+std::uint32_t __fastcall NetPendingPacket_Acknowledge(s3re::game::net::NetPendingPacket* self, void*,
                                                       std::uint32_t player);     // game/net/net_help_types.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
+std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
@@ -189,7 +189,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     for (std::uint32_t i = 0; i < pending->length;) {
         const std::uint32_t packet =
             Words(pending->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i))];
-        if (!Flag(S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(packet, nullptr, p))) {
+        if (!Flag(S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet), nullptr, p))) {
             ++i;
             continue;
         }
@@ -207,7 +207,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
         --pending->length;
         --pending->filled;
         if (removed != 0) {
-            S3RE_CALL(kFreeData, NetPendingPacket_FreeData)(removed, nullptr);
+            S3RE_CALL(kFreeData, NetPendingPacket_FreeData)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(removed), nullptr);
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(removed)));
         }
     }
@@ -231,7 +231,7 @@ void LogPendingPackets(net::NetThread* thread) {
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
             acks[k] = S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(
-                          k == kAckDumpPlayers - 1 ? *checked : *element, nullptr, k) &
+                          reinterpret_cast<s3re::game::net::NetPendingPacket*>(k == kAckDumpPlayers - 1 ? *checked : *element), nullptr, k) &
                       0xff;
         }
         const auto* const data = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(*Words(*element)));

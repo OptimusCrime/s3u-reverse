@@ -50,6 +50,13 @@ struct CDataSource {
 };
 static_assert(sizeof(CDataSource) == 0x14);
 
+struct CFileSource : CDataSource {
+    std::uint32_t unk14;   // 0x14
+    void* file;            // 0x18
+    void* mapping;         // 0x1c
+};
+static_assert(sizeof(CFileSource) == 0x20);
+
 #pragma pack(pop)
 
 }  // namespace s3re::thirdparty

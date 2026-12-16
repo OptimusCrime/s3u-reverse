@@ -84,64 +84,44 @@ void* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void
 
 namespace {
 
-#pragma pack(push, 1)
-struct TextException {
-    std::uint32_t vtable;  // 0x00
-    std::int32_t code;     // 0x04
-    char* text;            // 0x08
-};
-
-struct FileSource {
-    std::uint32_t vtable;  // 0x00
-    std::uint8_t* data;    // 0x04 (CDataSource)
-    std::uint8_t* cursor;  // 0x08
-    char* name;            // 0x0c
-    std::uint32_t size;    // 0x10
-    std::uint32_t unk14;   // 0x14
-    void* file;            // 0x18
-    void* mapping;         // 0x1c
-};
-#pragma pack(pop)
-static_assert(offsetof(FileSource, file) == 0x18);
-static_assert(sizeof(FileSource) == 0x20);
 
 }  // namespace
 
 using ThisFn = void*(__fastcall*)(void* self, void* edx);
 using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using ResultFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
+using ExceptionConstructFn = void*(__fastcall*)(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
 using OpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* path);
 
-void* __fastcall CTextException_Construct(void* self, void* edx, std::int32_t code, const char* text);
+void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
 void* __fastcall CPNGDecoder_Construct(void* self, void* edx);
 std::uint32_t __fastcall CPNGDecoder_Destroy(void* self, void* edx);
 void* __fastcall CPNGDecoder_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 void* __fastcall CFileSource_Construct(void* self, void* edx);
-std::uint32_t __fastcall CFileSource_Destroy(void* self, void* edx);
-void* __fastcall CFileSource_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CFileSource_Close(void* self, void* edx);
+std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
+void* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Open(void* self, void* edx, const char* path);
-void* __fastcall CTextException_CopyConstruct(void* self, void* edx, const void* other);
+void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);
 void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t length);
 
-S3RE_HOOK(0x005a4230, CTextException_Construct, ExceptionConstructFn, Original_CTextException_Construct,
+S3RE_HOOK(0x005a4230, CTextException_Construct, decltype(&CTextException_Construct), Original_CTextException_Construct,
           CTextException_Construct);
 S3RE_HOOK(0x005a45c0, CPNGDecoder_Construct, ThisFn, Original_CPNGDecoder_Construct, CPNGDecoder_Construct);
 S3RE_HOOK(0x005a4600, CPNGDecoder_Destroy, ResultFn, Original_CPNGDecoder_Destroy, CPNGDecoder_Destroy);
 S3RE_HOOK(0x005a45e0, CPNGDecoder_DeletingDestructor, DeletingFn, Original_CPNGDecoder_DeletingDestructor,
           CPNGDecoder_DeletingDestructor);
 S3RE_HOOK(0x005a9b90, CFileSource_Construct, ThisFn, Original_CFileSource_Construct, CFileSource_Construct);
-S3RE_HOOK(0x005a9bd0, CFileSource_Destroy, ResultFn, Original_CFileSource_Destroy, CFileSource_Destroy);
-S3RE_HOOK(0x005a9bb0, CFileSource_DeletingDestructor, DeletingFn, Original_CFileSource_DeletingDestructor,
+S3RE_HOOK(0x005a9bd0, CFileSource_Destroy, decltype(&CFileSource_Destroy), Original_CFileSource_Destroy, CFileSource_Destroy);
+S3RE_HOOK(0x005a9bb0, CFileSource_DeletingDestructor, decltype(&CFileSource_DeletingDestructor), Original_CFileSource_DeletingDestructor,
           CFileSource_DeletingDestructor);
-S3RE_HOOK(0x005a9de0, CFileSource_Close, ResultFn, Original_CFileSource_Close, CFileSource_Close);
+S3RE_HOOK(0x005a9de0, CFileSource_Close, decltype(&CFileSource_Close), Original_CFileSource_Close, CFileSource_Close);
 S3RE_HOOK(0x005a9c60, CFileSource_Open, OpenFn, Original_CFileSource_Open, CFileSource_Open);
 
-using CopyConstructFn = void*(__fastcall*)(void* self, void* edx, const void* other);
+using CopyConstructFn = void*(__fastcall*)(s3re::thirdparty::CTextException* self, void* edx, const void* other);
 using ReadDataFn = void*(__cdecl*)(void* png, std::uint8_t* data, std::uint32_t length);
 
-S3RE_HOOK(0x005a42c0, CTextException_CopyConstruct, CopyConstructFn, Original_CTextException_CopyConstruct,
+S3RE_HOOK(0x005a42c0, CTextException_CopyConstruct, decltype(&CTextException_CopyConstruct), Original_CTextException_CopyConstruct,
           CTextException_CopyConstruct);
 S3RE_HOOK(0x005a4610, CPNGDecoder_ReadData, ReadDataFn, Original_CPNGDecoder_ReadData, CPNGDecoder_ReadData);
 
@@ -176,9 +156,9 @@ constexpr std::uint32_t kOpenNoAccess = 5;  // also a mapping failure
 
 // The handles and the view released (Close's body, inlined in the
 // destructor).
-void ReleaseFile(FileSource* source) {
+void ReleaseFile(CFileSource* source) {
     game::g_importUnmapViewOfFile.get()(source->cursor);
-    S3RE_CALL(kDataSourceRelease, CDataSource_Release)(reinterpret_cast<CDataSource*>(source), nullptr);
+    S3RE_CALL(kDataSourceRelease, CDataSource_Release)(source, nullptr);
     game::g_importCloseHandle.get()(source->mapping);
     game::g_importCloseHandle.get()(source->file);
     source->mapping = nullptr;
@@ -189,8 +169,8 @@ void ReleaseFile(FileSource* source) {
 
 // Purpose: Constructs PaintLib's exception (an error code and a copy of the
 // message).
-void* __fastcall CTextException_Construct(void* self, void*, std::int32_t code, const char* text) {
-    auto* exception = static_cast<TextException*>(self);
+void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
+    auto* exception = self;
     exception->vtable = game::vtables::kCTextException;
     game::g_importSetErrorMode.get()(0);
     const std::size_t size = std::strlen(text) + 1;
@@ -222,8 +202,8 @@ const char* TextOf(const void* exception) {
 
 // Purpose: Copies PaintLib's exception (the runtime copies a thrown
 // CTextException into a catch by value, e.g. the lobby's banner).
-void* __fastcall CTextException_CopyConstruct(void* self, void*, const void* other) {
-    auto* exception = static_cast<TextException*>(self);
+void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*, const void* other) {
+    auto* exception = self;
     exception->vtable = game::vtables::kCTextException;
     exception->code = static_cast<std::int32_t>(CallSlot(other, kSlotGetCode));
     exception->text = static_cast<char*>(msvc6::GameOperatorNew(std::strlen(TextOf(other)) + 1));
@@ -236,11 +216,11 @@ void* __fastcall CTextException_CopyConstruct(void* self, void*, const void* oth
 // next bytes of the file in memory, and throws when the file ends early.
 void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t length) {
     auto* const source =
-        static_cast<FileSource*>(S3RE_CALL(kPngGetIoPtr, png_get_io_ptr)(static_cast<PngStruct*>(png)));
+        static_cast<CFileSource*>(S3RE_CALL(kPngGetIoPtr, png_get_io_ptr)(static_cast<PngStruct*>(png)));
     const std::uint8_t* const from = source->data;
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
-        TextException exception;
+        CTextException exception;
         S3RE_CALL(kTextExceptionConstruct, CTextException_Construct)(&exception, nullptr, kEndOfFileCode,
                                                                      game::texts::kPaintlibEndOfFile.c_str());
         S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(
@@ -275,7 +255,7 @@ void* __fastcall CPNGDecoder_DeletingDestructor(void* self, void*, std::uint32_t
 // Purpose: Constructs the decoder's file source (no file open yet).
 void* __fastcall CFileSource_Construct(void* self, void*) {
     S3RE_CALL(kDataSourceConstruct, CDataSource_Construct)(static_cast<s3re::thirdparty::CDataSource*>(self), nullptr);
-    auto* source = static_cast<FileSource*>(self);
+    auto* source = static_cast<CFileSource*>(self);
     source->vtable = game::vtables::kCFileSource;
     source->file = nullptr;
     source->mapping = nullptr;
@@ -283,8 +263,8 @@ void* __fastcall CFileSource_Construct(void* self, void*) {
 }
 
 // Purpose: The file source's destructor: closes an open file.
-std::uint32_t __fastcall CFileSource_Destroy(void* self, void*) {
-    auto* source = static_cast<FileSource*>(self);
+std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void*) {
+    auto* source = self;
     source->vtable = game::vtables::kCFileSource;
     if (source->file != nullptr) {
         ReleaseFile(source);
@@ -293,7 +273,7 @@ std::uint32_t __fastcall CFileSource_Destroy(void* self, void*) {
 }
 
 // Purpose: Destroys the file source and frees it if asked to.
-void* __fastcall CFileSource_DeletingDestructor(void* self, void*, std::uint32_t flags) {
+void* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags) {
     S3RE_CALL(kFileSourceDestroy, CFileSource_Destroy)(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -303,14 +283,14 @@ void* __fastcall CFileSource_DeletingDestructor(void* self, void*, std::uint32_t
 
 // Purpose: Closes the mapped file (unmaps it, detaches the data, closes
 // the handles).
-std::uint32_t __fastcall CFileSource_Close(void* self, void*) {
-    ReleaseFile(static_cast<FileSource*>(self));
+std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void*) {
+    ReleaseFile(self);
     return 0;
 }
 
 // Purpose: Opens a file for the decoder by mapping all of it into memory.
 std::uint32_t __fastcall CFileSource_Open(void* self, void*, const char* path) {
-    auto* source = static_cast<FileSource*>(self);
+    auto* source = static_cast<CFileSource*>(self);
     source->file = game::g_importCreateFileA.get()(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting,
                                                    kNormalSequential, nullptr);
     if (source->file == kInvalidHandle) {
@@ -386,15 +366,15 @@ struct Functions {
 // pointers at DLL start-up, before the hooks are installed (the hooked
 // addresses, i.e. ours).
 Functions Originals() {
-    return Functions{Original_CTextException_Construct, Original_CPNGDecoder_Construct,
+    return Functions{test::AnyFunction(Original_CTextException_Construct), Original_CPNGDecoder_Construct,
                      Original_CPNGDecoder_Destroy,      Original_CPNGDecoder_DeletingDestructor,
-                     Original_CFileSource_Construct,    Original_CFileSource_Destroy,
-                     Original_CFileSource_DeletingDestructor, Original_CFileSource_Close,
+                     Original_CFileSource_Construct,    test::AnyFunction(Original_CFileSource_Destroy),
+                     test::AnyFunction(Original_CFileSource_DeletingDestructor), test::AnyFunction(Original_CFileSource_Close),
                      Original_CFileSource_Open};
 }
-const Functions kOurs{&CTextException_Construct, &CPNGDecoder_Construct, &CPNGDecoder_Destroy,
-                      &CPNGDecoder_DeletingDestructor, &CFileSource_Construct, &CFileSource_Destroy,
-                      &CFileSource_DeletingDestructor, &CFileSource_Close, &CFileSource_Open};
+const Functions kOurs{test::AnyFunction(&CTextException_Construct), &CPNGDecoder_Construct, &CPNGDecoder_Destroy,
+                      &CPNGDecoder_DeletingDestructor, &CFileSource_Construct, test::AnyFunction(&CFileSource_Destroy),
+                      test::AnyFunction(&CFileSource_DeletingDestructor), test::AnyFunction(&CFileSource_Close), &CFileSource_Open};
 
 struct Run {
     std::uint32_t eax = 0;
@@ -429,7 +409,7 @@ Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t
         void* const object = run.object;
         const auto rel = [&](std::uint32_t eax) { return eax - reinterpret_cast<std::uint32_t>(object); };
         switch (op) {
-            case 0: run.eax = rel(reinterpret_cast<std::uint32_t>(f.exceptionConstruct(object, nullptr, code, text))); break;
+            case 0: run.eax = rel(reinterpret_cast<std::uint32_t>(f.exceptionConstruct(static_cast<s3re::thirdparty::CTextException*>(object), nullptr, code, text))); break;
             case 1: run.eax = rel(reinterpret_cast<std::uint32_t>(f.decoderConstruct(object, nullptr))); break;
             case 2: run.eax = f.decoderDestroy(object, nullptr); break;
             case 3: run.eax = rel(reinterpret_cast<std::uint32_t>(f.decoderDeleting(object, nullptr, flags & ~1u))); break;
@@ -446,7 +426,7 @@ Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t
     g_errorModeLog = nullptr;
     run.imports = fake.log();
     if (op == 0) {  // the heap copy of the text, compared by contents
-        auto* exception = reinterpret_cast<TextException*>(run.object);
+        auto* exception = reinterpret_cast<CTextException*>(run.object);
         run.text = exception->text;
         msvc6::GameOperatorDelete(exception->text);
         exception->text = nullptr;
@@ -460,7 +440,7 @@ bool Compare(test::Context& ctx, const Functions& candidate, int cases) {
         const int op = static_cast<int>(ctx.rng().Below(9));
         std::uint8_t initial[0x40];
         ctx.rng().Fill(initial, sizeof(initial));
-        auto* source = reinterpret_cast<FileSource*>(initial);
+        auto* source = reinterpret_cast<CFileSource*>(initial);
         if (ctx.rng().Chance(1, 2)) {
             source->file = nullptr;
         }
@@ -504,9 +484,9 @@ struct ReadOutcome {
     std::uint32_t eax = 0;
     bool thrown = false;
     std::uint32_t throwInfo = 0;
-    TextException object{};
+    CTextException object{};
     std::string text;
-    FileSource source{};
+    CFileSource source{};
     std::uint8_t data[80] = {};
 };
 
@@ -515,7 +495,7 @@ int CaptureThrow(EXCEPTION_POINTERS* pointers, ReadOutcome* out) {
     out->thrown = true;
     if (record->ExceptionCode == 0xE06D7363 && record->NumberParameters >= 3) {
         out->throwInfo = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
-        const auto* object = reinterpret_cast<const TextException*>(record->ExceptionInformation[1]);
+        const auto* object = reinterpret_cast<const CTextException*>(record->ExceptionInformation[1]);
         out->object = *object;
         out->object.text = nullptr;
         out->text = object->text != nullptr ? object->text : "";
@@ -536,10 +516,10 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         if (rng.Chance(1, 2)) {
-            TextException other{game::vtables::kCTextException, static_cast<std::int32_t>(rng.Next32()),
+            CTextException other{game::vtables::kCTextException, static_cast<std::int32_t>(rng.Next32()),
                                 const_cast<char*>(kTexts[rng.Below(4)])};
-            TextException a{};
-            TextException b{};
+            CTextException a{};
+            CTextException b{};
             rng.Fill(&a, sizeof(a));
             b = a;
             const auto eaxA = reinterpret_cast<std::uintptr_t>(Original_CTextException_CopyConstruct(&a, nullptr, &other));
@@ -557,7 +537,7 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
             continue;
         }
         rng.Fill(file, sizeof(file));
-        FileSource initial{};
+        CFileSource initial{};
         rng.Fill(&initial, sizeof(initial));
         initial.cursor = file;
         initial.data = file + rng.Below(257);
@@ -570,7 +550,7 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
         ReadOutcome b;
         std::memcpy(a.data, fill, sizeof(fill));
         std::memcpy(b.data, fill, sizeof(fill));
-        FileSource source = initial;
+        CFileSource source = initial;
         png.io = &source;
         ReadGuarded(Original_CPNGDecoder_ReadData, &png, &a, length);
         a.source = source;
@@ -592,7 +572,7 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
 
 // Wrong: the read callback checks the end unsigned.
 void* __cdecl WrongReadData(void* png, std::uint8_t* data, std::uint32_t length) {
-    auto* const source = static_cast<FileSource*>(static_cast<PngRecord*>(png)->io);
+    auto* const source = static_cast<CFileSource*>(static_cast<PngRecord*>(png)->io);
     if (static_cast<std::int32_t>(source->size) < 0) {
         const std::uint8_t* const from = source->data;
         source->data += length;

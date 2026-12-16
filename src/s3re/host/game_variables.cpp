@@ -3,6 +3,7 @@
 
 #include "game/ai/ai_layout.h"
 #include "game/framework/structured_exception.h"
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/layout.h"
@@ -100,7 +101,7 @@ constinit const GameVariable<msvc6::String> g_patchFileValueName{0x7a7798};  // 
 constinit const GameVariable<msvc6::String> g_patchesKeyPath{0x7a7808};  // raw-ok
 constinit const GameVariable<msvc6::String> g_patchBaseKey{0x7a7838};  // raw-ok
 constinit const GameVariable<msvc6::String> g_appMutexName{0x7a7870};  // raw-ok
-constinit const GameVariable<std::uint8_t[0x18]> g_cdAudio{0x7a7a00};  // raw-ok
+constinit const GameVariable<framework::CCDAudio> g_cdAudio{0x7a7a00};  // raw-ok
 constinit const GameVariable<GameSettings> g_gameSettings{0x7a7a18};  // raw-ok
 constinit const GameVariable<GameConfig> g_config{0x7a7af0};  // raw-ok
 constinit const GameVariable<msvc6::String> g_gameFolder{0x7a7c80};  // raw-ok

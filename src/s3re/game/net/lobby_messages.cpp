@@ -209,9 +209,9 @@ void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a, s
 }
 
 // Purpose: Builds the lobby logout request (no fields).
-void* __fastcall Lobby_CLMLogout_Construct(void* self, void*) {
-    Lobby_CLMGeneric_Construct(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, kIdLogout);
-    *static_cast<std::uint32_t*>(self) = vtables::kCLMLogout;
+void* __fastcall Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* self, void*) {
+    Lobby_CLMGeneric_Construct(self, nullptr, kIdLogout);
+    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMLogout;
     return self;
 }
 
@@ -406,7 +406,7 @@ S3RE_HOOK(0x005ec280, Lobby_CLMGameStatus_Construct, GameStatusFn, Original_Lobb
 
 using LogonFn = void*(__fastcall*)(void*, void*, const String*, const String*, std::uint32_t, const String*);
 using TwoFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
-using NoneFn = void*(__fastcall*)(void*, void*);
+using NoneFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*);
 using ChatMessageFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, std::uint32_t);
 using ChatCommandFn = void*(__fastcall*)(void*, void*, std::uint32_t, const String*, std::uint32_t);
 using ThreeFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
@@ -512,7 +512,7 @@ void* RunResult(bool o, void* self, const Inputs& in) {
                                                                                          in.d[1]);
 }
 void* RunLogout(bool o, void* self, const Inputs&) {
-    return Pick<NoneFn>(o, Original_Lobby_CLMLogout_Construct, &Lobby_CLMLogout_Construct)(self, nullptr);
+    return Pick<NoneFn>(o, test::AnyFunction(Original_Lobby_CLMLogout_Construct), test::AnyFunction(&Lobby_CLMLogout_Construct))(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr);
 }
 void* RunChatMessage(bool o, void* self, const Inputs& in) {
     return Pick<ChatMessageFn>(o, Original_Lobby_CLMChatMessage2_Construct, &Lobby_CLMChatMessage2_Construct)(

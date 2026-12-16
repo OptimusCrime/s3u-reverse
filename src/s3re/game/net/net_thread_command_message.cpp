@@ -42,7 +42,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall CRequestType_Construct(std::uintptr_t self, void*, std::uint32_t packet,
+std::uint32_t __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void*, std::uint32_t packet,
                                                 std::uint32_t value);  // game/net/net_help_types.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -128,7 +128,7 @@ std::uint32_t NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
     if (block == nullptr) {
         return 0;
     }
-    return S3RE_CALL(kPacketConstruct, CRequestType_Construct)(Word(block), nullptr, Word(copy),
+    return S3RE_CALL(kPacketConstruct, CRequestType_Construct)(static_cast<net::CRequestType*>(block), nullptr, Word(copy),
                                                                thread->now);
 }
 

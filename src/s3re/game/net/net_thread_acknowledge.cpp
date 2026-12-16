@@ -35,12 +35,12 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_Acknowledge(std::uintptr_t self, void*,
+std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // game/net/net_help_types.cpp
+std::uint32_t __fastcall NetPendingPacket_Acknowledge(s3re::game::net::NetPendingPacket* self, void*,
                                                       std::uint32_t player);     // game/net/net_help_types.cpp
-std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -125,15 +125,15 @@ std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, con
     if (packet == 0) {
         return ++view->unmatched;
     }
-    if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(packet, nullptr, player) & 0xff) == 0) {
-        const std::uint32_t sent = S3RE_CALL(kSendTime, GetMemberDword2C)(packet, nullptr);
+    if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet), nullptr, player) & 0xff) == 0) {
+        const std::uint32_t sent = S3RE_CALL(kSendTime, GetMemberDword2C)(reinterpret_cast<void*>(packet), nullptr);
         reinterpret_cast<net::NetThread*>(self)->OnPingTimeReceived(player, self->now - sent);
     }
-    if ((S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(packet, nullptr, player) & 0xff) == 0) {
+    if ((S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet), nullptr, player) & 0xff) == 0) {
         return 0;
     }
     RemovePending(&view->pending, packet);
-    S3RE_CALL(kFreeData, NetPendingPacket_FreeData)(packet, nullptr);
+    S3RE_CALL(kFreeData, NetPendingPacket_FreeData)(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet), nullptr);
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet)));
 }
 

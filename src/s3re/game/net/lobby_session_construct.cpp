@@ -67,10 +67,10 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void*,
+std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void*,
                                                 std::uint32_t port);  // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);         // game/framework/win32_exception_copies.cpp
-void* __fastcall Lobby_CUDPSession_Construct(void* self, void*);      // game/net/lobby_udp_session.cpp
+void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void*);      // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void*,
                                                      void* parent);  // game/framework/win32_thread_members.cpp
 }  // namespace s3re::game

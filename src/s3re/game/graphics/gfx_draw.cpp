@@ -49,6 +49,7 @@
 //   BlitShadow_Unclipped (0x5fd120), _ClipRight (0x5fd310), _ClipLeft
 //   (0x5fd570).
 
+#include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -64,21 +65,22 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall Point16_Add(void* self, void*, std::uint32_t out, std::uint32_t otherAddress);  // graphics/gfx_images.cpp
+void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall Point16_Add(s3re::game::gfx::Point16* self, void*, std::uint32_t out, std::uint32_t otherAddress);  // graphics/gfx_images.cpp
 void __fastcall SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
 void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
 void __fastcall ColorIndexedSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rows, std::uint32_t* rle, std::uint32_t* dst);  // graphics/gfx_rle.cpp
 void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
 void __fastcall ShadowSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle, std::uint32_t* dst);  // graphics/gfx_rle.cpp
-std::uint32_t __fastcall GfxDword_PointAt4(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_SpriteRleData16(void* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_PointAt0(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_GuiRleData(void* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_SpriteRleData(void* self, void*);  // graphics/gfx_images.cpp
 
 namespace {
 
+using gfx::GfxDword;
 using gfx::ClipRect;
 using gfx::SurfaceDesc;
 
@@ -142,15 +144,10 @@ std::uint8_t ByteAt(std::uint32_t address) {
     return *reinterpret_cast<const std::uint8_t*>(address);
 }
 
-// The GfxDword whose methods these are: one image address.
-struct GfxDword {
-    std::uint32_t image;
-};
-
 // Point16::Point16 (0x5fdab0) into a local.
 std::uint32_t MakePoint(std::uint32_t x, std::uint32_t y) {
     std::uint32_t point;
-    S3RE_CALL(kPoint16Construct, Point16_Construct)(&point, nullptr, x, y);
+    S3RE_CALL(kPoint16Construct, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, x, y);
     return point;
 }
 

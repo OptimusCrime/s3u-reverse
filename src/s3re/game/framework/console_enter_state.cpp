@@ -58,6 +58,7 @@
 // title string and its temporaries (freed before the function returns;
 // ours 0).
 
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/debug_log.h"
@@ -130,12 +131,12 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
                                              void* notifyWindow);            // framework/win32_cdaudio_init.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);          // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);          // framework/game_config_fields.cpp
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(void* self, void* /*edx*/);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDIMouse_Construct(void* self, void* /*edx*/);           // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDIMouse_Initialize(void* self, void* /*edx*/);          // framework/directx_input.cpp
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* /*edx*/);           // framework/directx_input.cpp
+std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* /*edx*/);          // framework/directx_input.cpp
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(
-    void* self, void* /*edx*/, std::uint32_t window, std::uint32_t flags);  // framework/directx_input.cpp
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(void* self, void* /*edx*/, std::uint32_t property,
+    s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t window, std::uint32_t flags);  // framework/directx_input.cpp
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t property,
                                                                  std::uint32_t header);  // framework/directx_input.cpp
 std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp

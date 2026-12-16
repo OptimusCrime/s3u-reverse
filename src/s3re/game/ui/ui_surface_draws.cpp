@@ -68,9 +68,9 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/framework_small.cpp
 // graphics/directx_surface.cpp
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);
+std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);
 // graphics/graphics_helpers.cpp
-void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
+void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 
@@ -133,7 +133,7 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
     RECT clipped;
     g_importIntersectRect.get()(&clipped, clip, &part);
     std::uint32_t point = 0;
-    S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(part.left),
+    S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, static_cast<std::uint32_t>(part.left),
                                            static_cast<std::uint32_t>(part.top));
     std::uint32_t found = 0;  // GuiImagePointer's out value (unused here)
     auto* data = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
@@ -201,11 +201,11 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, fram
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;
     std::uint32_t point = 0;
-    S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(left),
+    S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, static_cast<std::uint32_t>(left),
                                            static_cast<std::uint32_t>(top));
     std::uint32_t* const image = &dialog->background;  // (the GfxDword)
     if (static_cast<std::uint8_t>(
-            S3RE_CALL(kImageIsValid, GfxDword_IsValid)(image, nullptr)) == 0) {
+            S3RE_CALL(kImageIsValid, GfxDword_IsValid)(reinterpret_cast<s3re::game::gfx::GfxDword*>(image), nullptr)) == 0) {
         return dialog->CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;
@@ -432,10 +432,10 @@ std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, framew
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;
     std::uint32_t point = 0;
-    S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(left),
+    S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<s3re::game::gfx::Point16*>(&point), nullptr, static_cast<std::uint32_t>(left),
                                            static_cast<std::uint32_t>(top));
     std::uint32_t* const image = &dialog->background;
-    if (static_cast<std::uint8_t>(S3RE_CALL(kImageIsValid, GfxDword_IsValid)(image, nullptr)) == 0) {
+    if (static_cast<std::uint8_t>(S3RE_CALL(kImageIsValid, GfxDword_IsValid)(reinterpret_cast<s3re::game::gfx::GfxDword*>(image), nullptr)) == 0) {
         return dialog->CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;

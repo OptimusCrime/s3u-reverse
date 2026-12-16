@@ -65,7 +65,7 @@ namespace s3re::thirdparty {
 s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
 void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);                                     // thirdparty/paintlib.cpp
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
-void* __fastcall CTextException_CopyConstruct(void* self, void* edx, const void* other);  // thirdparty/paintlib2.cpp
+void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);  // thirdparty/paintlib2.cpp
 void* __fastcall CPNGDecoder_Construct(void* self, void* edx);                              // thirdparty/paintlib2.cpp
 std::uint32_t __fastcall CPNGDecoder_Destroy(void* self, void* edx);                        // thirdparty/paintlib2.cpp
 void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,

@@ -51,12 +51,12 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // .
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(void* self, void* /*edx*/,
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
                                                            const void* guid);            // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*edx*/);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(void* self,
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self,
                                                               void* /*edx*/);            // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(void* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
 
 namespace {
 

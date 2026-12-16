@@ -244,12 +244,12 @@ std::uint32_t __fastcall DirectX_CDirectSound_Destroy(s3re::game::framework::CDi
     return result;
 }
 
-S3RE_HOOK(0x005c1ce0, DirectX_CDirectSound_DeletingDestroy, DSDeletingFn,
+S3RE_HOOK(0x005c1ce0, DirectX_CDirectSound_DeletingDestroy, decltype(&DirectX_CDirectSound_DeletingDestroy),
           Original_DirectX_CDirectSound_DeletingDestroy, DirectX_CDirectSound_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-void* __fastcall DirectX_CDirectSound_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    DirectX_CDirectSound_Destroy(static_cast<s3re::game::framework::CDirectSound*>(self), nullptr);
+void* __fastcall DirectX_CDirectSound_DeletingDestroy(s3re::game::framework::CDirectSound* self, void* /*edx*/, std::uint32_t flags) {
+    DirectX_CDirectSound_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

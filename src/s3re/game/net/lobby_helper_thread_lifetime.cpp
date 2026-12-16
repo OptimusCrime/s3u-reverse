@@ -80,10 +80,10 @@ void* __fastcall Win32_CMessagedThread_Construct(
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     void* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void*);  // game/net/lobby_udp_session.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void*, char* buffer, std::uint32_t length,
                                                    std::uint32_t* lplpFrom);  // game/net/lobby_udp_receive.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void*,
+std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void*,
                                                         void* address);  // game/net/lobby_udp_session.cpp
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void*, std::uint32_t a,
                                                  std::uint32_t b);  // game/framework/framework_helpers.cpp
@@ -241,7 +241,7 @@ void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
     void* const session = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)));
     void* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
-    while (static_cast<std::uint8_t>(S3RE_CALL(kSessionHasData, Lobby_CUDPSession_IsReadable)(session, nullptr)) !=
+    while (static_cast<std::uint8_t>(S3RE_CALL(kSessionHasData, Lobby_CUDPSession_IsReadable)(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)) !=
            0) {
         std::uint32_t id;  // written by the receive
         const std::uint32_t length = S3RE_CALL(kSessionReceive, Lobby_CUDPSession_Receive)(
@@ -249,7 +249,7 @@ void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->ReceiveData(id, Word(buffer), length);
         if (static_cast<std::uint8_t>(
                 reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->HasPlayer(id)) == 0) {
-            S3RE_CALL(kSessionRelease, Lobby_CUDPSession_RemoveSender)(session, nullptr, Pointer(id));
+            S3RE_CALL(kSessionRelease, Lobby_CUDPSession_RemoveSender)(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, Pointer(id));
         }
     }
 }

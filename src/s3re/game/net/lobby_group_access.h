@@ -21,7 +21,7 @@ std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
-std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
 // net/lobby_socket_address.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void* edx);
 void* __fastcall Lobby_CGroupInfo_Construct(void* self, void* edx);
@@ -96,7 +96,7 @@ __forceinline std::uint32_t Group::GetId() const {
     return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<Group*>(this), nullptr);
 }
 __forceinline std::uint32_t Group::GetFlags() const {
-    return S3RE_CALL(0x0049d8f0, GetMemberDword2C)(reinterpret_cast<std::uintptr_t>(this), nullptr);
+    return S3RE_CALL(0x0049d8f0, GetMemberDword2C)(const_cast<Group*>(this), nullptr);
 }
 
 // --- CStatusMessage

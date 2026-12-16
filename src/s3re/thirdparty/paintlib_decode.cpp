@@ -103,7 +103,7 @@ namespace s3re::thirdparty {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall CFileSource_Construct(void* self, void*);                                          // paintlib2.cpp
 std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
-void* __fastcall CTextException_Construct(void* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
+void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn,
                                           void* warnFn);  // png_create_read.cpp
 
@@ -385,7 +385,7 @@ DataSource* NewFileSource() {
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, game::texts::kPaintlibDecoderError, opening);
     Trace(text, kErrorTraceLevel);
     TextExceptionObject exception;
-    S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(&exception, nullptr, code, text);
+    S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(reinterpret_cast<CTextException*>(&exception), nullptr, code, text);
     S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
         &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
     __assume(0);

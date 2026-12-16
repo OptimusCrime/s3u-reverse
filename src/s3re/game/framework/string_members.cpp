@@ -24,6 +24,7 @@
 // get whatever byte the original copies there, sometimes the low byte of an
 // unrelated stack slot; we copy the same byte.
 
+#include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "game/raw.h"
@@ -50,6 +51,7 @@ constexpr std::uint32_t kGuidDwords = 16 / 4;
 
 namespace {
 
+using framework::DirectDrawDevice;
 using framework::CRegistryValueInfo;
 using framework::CRunningSession;
 
@@ -139,15 +141,6 @@ struct LobbyRecord5ed590 {
 };
 static_assert(offsetof(LobbyRecord5ed590, text) == 0x14);
 
-// DirectX::CDirectDrawDevice (0x30 bytes): one DirectDraw device found by
-// CGameDrawer::EnumDevicesCallback (constructor 0x5b6790).
-struct DirectDrawDevice {
-    std::uint32_t guid[4];  // +0x00 the driver GUID (GUID_NULL: the primary display driver)
-    String description;     // +0x10
-    String name;            // +0x20
-};
-static_assert(offsetof(DirectDrawDevice, description) == 0x10);
-static_assert(offsetof(DirectDrawDevice, name) == 0x20);
 #pragma pack(pop)
 
 template <typename T>
@@ -208,7 +201,7 @@ void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const vo
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::CRunningSession* x);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
-void* __fastcall CDirectDrawDevice_Construct(void* self, void* edx, const void* guid, const char* description,
+void* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid, const char* description,
                                              const char* name);
 s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
 
@@ -403,7 +396,7 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Const
     return session;
 }
 
-using DirectDrawDeviceConstructFn = void*(__fastcall*)(void* self, void* edx, const void* guid,
+using DirectDrawDeviceConstructFn = void*(__fastcall*)(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid,
                                                        const char* description, const char* name);
 
 S3RE_HOOK(0x005b6790, CDirectDrawDevice_Construct, DirectDrawDeviceConstructFn,
@@ -413,9 +406,9 @@ S3RE_HOOK(0x005b6790, CDirectDrawDevice_Construct, DirectDrawDeviceConstructFn,
 // GUID, description and name), used when the game lists the display devices
 // (CGameDrawer::EnumDevicesCallback): the GUID defaults to GUID_NULL, null
 // names stay empty.
-void* __fastcall CDirectDrawDevice_Construct(void* self, void* /*edx*/, const void* guid,
+void* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid,
                                              const char* description, const char* name) {
-    DirectDrawDevice* const device = As<DirectDrawDevice>(self);
+    DirectDrawDevice* const device = self;
     CopyDwords(device->guid, &g_guidNull, kGuidDwords);
     String* a = &device->description;
     a->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(description));
@@ -696,8 +689,8 @@ void CompareMembers(test::Context& ctx, const Members& candidate, int iterations
                 const void* g = ctx.rng().Chance(1, 3) ? nullptr : guid;
                 const char* first = ctx.rng().Chance(1, 4) ? nullptr : t1.c_str();
                 const char* second = ctx.rng().Chance(1, 4) ? nullptr : t2.c_str();
-                original.directDrawDevice(a1.data(), nullptr, g, first, second);
-                candidate.directDrawDevice(b1.data(), nullptr, g, first, second);
+                original.directDrawDevice(test::AnyPointer(a1.data()), nullptr, g, first, second);
+                candidate.directDrawDevice(test::AnyPointer(b1.data()), nullptr, g, first, second);
                 strings = {0x10, 0x20};
                 // b's allocator byte is the low byte of its own address,
                 // which differs between the two buffers: compare it apart.

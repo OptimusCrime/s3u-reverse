@@ -29,7 +29,7 @@ CLOSE_NAMESPACE = re.compile(r"^\}  // namespace ([\w:]+)", re.M)
 # The headers with the types globals.h only declares.
 INCLUDES = [
     "game/ai/ai_layout.h",
-    "game/framework/structured_exception.h",
+    "game/framework/structured_exception.h", "game/framework/win32_cdaudio_layout.h",
     "game/globals.h",
     "game/graphics/gfx_layout.h",
     "game/layout.h",

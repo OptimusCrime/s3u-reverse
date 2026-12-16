@@ -28,6 +28,7 @@
 //   Finally +0x68 = mode. EAX: not read by the callers (CNetThread::OnStart
 //   0x46a710); ours returns the mode.
 
+#include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
@@ -79,6 +80,7 @@ namespace s3re::game {
 
 namespace {
 
+using net::CEventFile;
 constexpr std::uintptr_t kFstreamOpen = 0x0061d29f;    // fstream::open(name, mode, prot) (MSVCIRT, platform)
 constexpr std::uintptr_t kIstreamRead = 0x0061d500;    // istream::read(buffer, n)
 constexpr std::uintptr_t kIstreamTellg = 0x0061d496;   // istream::tellg()
@@ -105,23 +107,6 @@ constexpr std::int32_t kOutOfMemoryLine = 270;
 constexpr std::int32_t kWrongModeLine = 289;
 
 #pragma pack(push, 1)
-// CEventFile (Dirk\nethelp.cpp; the fields used here).
-struct EventFile {
-    std::uint32_t vtable;              // +0x00
-    std::uint32_t istream_vbtable;     // +0x04 the istream part's vbtable (entry 1: the ios offset)
-    std::uint32_t istream_getline;     // +0x08
-    std::uint32_t istream_gcount;      // +0x0c bytes of the last read, probably
-    std::uint8_t ostream[0x68 - 0x10];  // +0x10 the ostream part, then the ios
-    std::uint32_t mode;                // +0x68 1: writing (-record), 0: reading (-play)
-    std::uint32_t header[2];           // +0x6c the file header
-    std::uint32_t buffer;              // +0x74 the whole file when reading
-    std::int32_t size;                 // +0x78 its size
-    std::int32_t position;             // +0x7c the read position
-};
-static_assert(offsetof(EventFile, istream_gcount) == 0x0c);
-static_assert(offsetof(EventFile, mode) == 0x68);
-static_assert(offsetof(EventFile, header) == 0x6c);
-static_assert(offsetof(EventFile, position) == 0x7c);
 
 // ios (MSVCIRT): the fields the inlined clear() touches.
 struct Ios {
@@ -136,28 +121,27 @@ static_assert(offsetof(Ios, state) == 0x08);
 static_assert(offsetof(Ios, lock_flag) == 0x34);
 #pragma pack(pop)
 
-
-void* IstreamOf(EventFile* file) {
+void* IstreamOf(CEventFile* file) {
     return &file->istream_vbtable;
 }
 
 // The virtual ios base, through the istream part's vbtable.
-Ios* IosOf(EventFile* file) {
+Ios* IosOf(CEventFile* file) {
     const auto* vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(file->istream_vbtable));
     return reinterpret_cast<Ios*>(reinterpret_cast<std::uintptr_t>(IstreamOf(file)) + vbtable[1]);
 }
 
-bool Failed(EventFile* file) {
+bool Failed(CEventFile* file) {
     return IosOf(file)->state != 0;
 }
 
-void Open(EventFile* file, const char* name, std::uint32_t mode) {
+void Open(CEventFile* file, const char* name, std::uint32_t mode) {
     S3RE_CALL(kFstreamOpen, msvc6::old_ios::Host_Fstream_Open)(IstreamOf(file), nullptr, name, mode,
                                                                g_filebufOpenprot.get());
 }
 
 // 0x49db75..0x49dba2: ios::clear(0), inlined.
-void ClearState(EventFile* file) {
+void ClearState(CEventFile* file) {
     Ios* const ios = IosOf(file);
     if (ios->lock_flag < 0) {
         S3RE_CALL(kMtLock, msvc6::old_ios::Host_MtLock)(ios->lock);
@@ -169,7 +153,7 @@ void ClearState(EventFile* file) {
 }
 
 // 0x49dba2..0x49dc45: open(g_gameFolder + path), the temporary erased and freed.
-void OpenInGameFolder(EventFile* file, const msvc6::String* path) {
+void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
     msvc6::String joined;
     S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&joined, &g_gameFolder.get(), path);
     framework::UndoOnUnwind([&] { Open(file, msvc6::detail::CStr(&joined), kOpenRead); },
@@ -189,7 +173,7 @@ void OpenInGameFolder(EventFile* file, const msvc6::String* path) {
 }
 
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
-void ReadWholeFile(EventFile* file) {
+void ReadWholeFile(CEventFile* file) {
     void* const stream = IstreamOf(file);
     S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(reinterpret_cast<msvc6::old_ios::Istream*>(stream),
                                                                nullptr, reinterpret_cast<char*>(file->header),
@@ -225,8 +209,8 @@ void ReadWholeFile(EventFile* file) {
 // Purpose: Opens the event file of a recorded game: for -play the whole
 // file is read into memory (from the game folder if not found as given),
 // for -record a new file is started with its header.
-std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6::String* path, std::uint32_t mode) {
-    EventFile* const file = reinterpret_cast<EventFile*>(self);
+std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void*, const msvc6::String* path, std::uint32_t mode) {
+    CEventFile* const file = self;
     if (mode == kReadMode) {
         Open(file, msvc6::detail::CStr(path), kOpenRead);
         if (Failed(file)) {
@@ -250,7 +234,7 @@ std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6
     return mode;
 }
 
-using EventFileOpenFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const msvc6::String* path,
+using EventFileOpenFn = std::uint32_t(__fastcall*)(s3re::game::net::CEventFile* self, void* edx, const msvc6::String* path,
                                                    std::uint32_t mode);
 S3RE_HOOK(0x0049db10, CEventFile_Open, EventFileOpenFn, Original_CEventFile_Open, CEventFile_Open);
 
@@ -360,7 +344,7 @@ void CompareOpen(test::Context& ctx, OpenFnType ours, int cases) {
     kit::Compare(
         ctx, "CEventFile::Open", cases, OpenSetup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return Original_CEventFile_Open(base + kThis, nullptr, reinterpret_cast<const msvc6::String*>(base + kPathAt),
+            return Original_CEventFile_Open(reinterpret_cast<s3re::game::net::CEventFile*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(base + kPathAt),
                                             mode(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
@@ -370,22 +354,22 @@ void CompareOpen(test::Context& ctx, OpenFnType ours, int cases) {
 }
 
 // Wrong: the read position left as it was.
-std::uint32_t __fastcall WrongOpen(std::uintptr_t self, void* edx, const msvc6::String* path, std::uint32_t mode) {
-    const std::int32_t position = reinterpret_cast<EventFile*>(self)->position;
+std::uint32_t __fastcall WrongOpen(s3re::game::net::CEventFile* self, void* edx, const msvc6::String* path, std::uint32_t mode) {
+    const std::int32_t position = reinterpret_cast<CEventFile*>(self)->position;
     const std::uint32_t result = CEventFile_Open(self, edx, path, mode);
-    reinterpret_cast<EventFile*>(self)->position = position;
+    reinterpret_cast<CEventFile*>(self)->position = position;
     return result;
 }
 
 }  // namespace
 
 S3RE_TEST(EventFileOpen_MatchOriginal) {
-    CompareOpen(ctx, &CEventFile_Open, 400);
+    CompareOpen(ctx, test::AnyFunction(&CEventFile_Open), 400);
 }
 
 S3RE_TEST(EventFileOpen_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareOpen(probe, &WrongOpen, 200);
+    CompareOpen(probe, test::AnyFunction(&WrongOpen), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

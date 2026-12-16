@@ -126,11 +126,11 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DisplayOptions* options);  // graphics/drawer_display_mode.cpp
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
-std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
 void __fastcall GfxDword_DrawShadow(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
-std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
@@ -596,7 +596,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                     *P<const std::uint32_t>(self->graphics->ColorIndexedAnimationPointer(U(&slot), e.animation));
                 std::uint32_t imageSlot = 0;
                 const std::uint32_t layer = *P<const std::uint32_t>(
-                    S3RE_CALL(kListImage, GfxDword_ListImage)(&list, nullptr, U(&imageSlot), static_cast<std::uint32_t>(e.frame)));
+                    S3RE_CALL(kListImage, GfxDword_ListImage)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&list), nullptr, U(&imageSlot), static_cast<std::uint32_t>(e.frame)));
                 const std::uint32_t record =
                     self->QueueColourLayer(queueRow, x, y, layer, palette);
                 self->QueueSpriteWithColour(queueRow, x, y, 0, static_cast<std::uint32_t>(e.param), record);
@@ -651,7 +651,7 @@ void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
                 S3RE_CALL_AS(kDrawColorIndexed, GfxDword_DrawColorIndexed, Fn4)(&layer, nullptr, U(desc), pos, U(&clip), c.param);
             }
             std::uint32_t image = r.sprite;
-            if (static_cast<std::uint8_t>(S3RE_CALL(kIsValid, GfxDword_IsValid)(&image, nullptr)) != 0) {
+            if (static_cast<std::uint8_t>(S3RE_CALL(kIsValid, GfxDword_IsValid)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&image), nullptr)) != 0) {
                 std::uint32_t point = 0;
                 const std::uint32_t pos = Point(&point, r.x, r.y);
                 S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Fn5)(&image, nullptr, U(desc), pos, U(&clip), r.param, r.fraction);

@@ -77,10 +77,10 @@ void AppendFields(void* self, const String* name, std::uint32_t a, std::uint32_t
 
 // Purpose: Builds the lobby message describing a game on offer (its name
 // and three values), probably sent when a game is announced in the lobby.
-void* __fastcall CLMGameDescription_Construct(void* self, void*, const String* name, std::uint32_t a,
+void* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a,
                                               std::uint32_t b, std::uint32_t c) {
-    Lobby_CLMGeneric_Construct(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, kGameDescriptionId);
-    *static_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
+    Lobby_CLMGeneric_Construct(self, nullptr, kGameDescriptionId);
+    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
     AppendFields(self, name, a, b, c);
     return self;
 }
@@ -105,7 +105,7 @@ String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric*
     return result;
 }
 
-using ConstructFn = void*(__fastcall*)(void*, void*, const String*, std::uint32_t, std::uint32_t, std::uint32_t);
+using ConstructFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const String*, std::uint32_t, std::uint32_t, std::uint32_t);
 using FromDataFn = void*(__fastcall*)(void*, void*, const void*, std::uint32_t);
 using GetNameFn = String*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, String*);
 
@@ -198,8 +198,8 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
         MessageObject x{}, y{};
         rng.Fill(&x, sizeof(x));
         y = x;
-        void* rx = Original_CLMGameDescription_Construct(&x, nullptr, &name, a, b, c);
-        void* ry = ours(&y, nullptr, &name, a, b, c);
+        void* rx = Original_CLMGameDescription_Construct(test::AnyPointer(&x), nullptr, &name, a, b, c);
+        void* ry = ours(test::AnyPointer(&y), nullptr, &name, a, b, c);
         bool same = SameMessage(ctx, x, y, rx, ry);
         if (same) {
             MessageObject p{}, q{};

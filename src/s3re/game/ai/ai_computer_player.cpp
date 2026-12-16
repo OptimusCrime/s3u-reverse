@@ -111,7 +111,7 @@ std::uint32_t __stdcall AI_WordListRemove(std::uint32_t value, std::uint16_t* li
 using namespace ai;
 
 using NoteIdFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id);
-using NoteFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using NoteFn = std::uint32_t(__fastcall*)(s3re::game::ai::BlackBoardNote* self, void* edx);
 using NoteVoidFn = void(__fastcall*)(s3re::game::ai::ComputerPlayer* self, void* edx);
 using NoteVoidArgFn = void(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t arg);
 using AddNoteFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t note, std::uint32_t parent,
@@ -133,7 +133,7 @@ std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* se
 void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(void* self, void* edx);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
@@ -373,8 +373,8 @@ S3RE_HOOK(0x00582430, BLACK_BOARD_NOTE_MarkDispatched, NoteFn, Original_BLACK_BO
           BLACK_BOARD_NOTE_MarkDispatched);
 
 // Purpose: Marks a note as handed to its handler (0x551510).
-std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(void* self, void* /*edx*/) {
-    return BLACK_BOARD_NOTE_SetFlags(static_cast<s3re::game::ai::BlackBoardNote*>(self), nullptr, kNoteDispatched);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
+    return BLACK_BOARD_NOTE_SetFlags(self, nullptr, kNoteDispatched);
 }
 
 S3RE_HOOK(0x00582440, BLACK_BOARD_NOTE_SetFlags, decltype(&BLACK_BOARD_NOTE_SetFlags), Original_BLACK_BOARD_NOTE_SetFlags,
@@ -1628,7 +1628,7 @@ std::uint32_t RunTreeOp(const NoteTreeFunctions& f, const TreeCase& c, std::uint
         case TreeOp::DeletingDestroy: return Address(f.deletingDestroy(static_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr, c.flags & ~1u));
         case TreeOp::StartBest: f.startBest(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
         case TreeOp::Report: return f.report(test::AnyPointer(note), nullptr, c.result, c.value);
-        case TreeOp::Cancel: return f.cancel(reinterpret_cast<void*>(note), nullptr);
+        case TreeOp::Cancel: return f.cancel(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr);
         default: return 0;
     }
 }

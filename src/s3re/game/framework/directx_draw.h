@@ -70,7 +70,7 @@ std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COff
 s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* edx, std::uint32_t width,
                                                         std::uint32_t height);
-std::uint32_t __fastcall DirectX_COverlaySurface_Hide(void* self, void* edx, void* destination);
+std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* edx, void* destination);
 std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* edx, void* sourceRect,
                                                                  void* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx);

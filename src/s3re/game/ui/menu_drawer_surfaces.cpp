@@ -110,9 +110,9 @@ std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, voi
 void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* format, const msvc6::String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 // graphics/graphics_helpers.cpp
-void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
+void* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
 // net/net_help_types.cpp
-std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);
+std::uint32_t __fastcall GetMemberDword2C(void* self, void*);
 // sound/sound_data.cpp
 // ui/menu_drawer_cursor.cpp
 std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);

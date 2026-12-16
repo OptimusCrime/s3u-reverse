@@ -54,16 +54,16 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall SequenceFrame_ColorIndexedImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
-std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImageChecked(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -396,13 +396,13 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
         std::memcpy(copy, record, sizeof(copy));
         std::uint32_t out = 0;
         const std::uint32_t body = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(copy, nullptr, reinterpret_cast<std::uint32_t>(&out))));
+            S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(reinterpret_cast<gfx::SequenceFrame*>(copy), nullptr, reinterpret_cast<std::uint32_t>(&out))));
         const std::uint32_t sx = static_cast<std::uint32_t>(positions[i][0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(positions[i][1]) - d.cell->lift) + d.y;
         if (coloured) {
             std::uint32_t out2 = 0;
             const std::uint32_t colour = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-                S3RE_CALL(kColorIndexedImage, SequenceFrame_ColorIndexedImage)(copy, nullptr, reinterpret_cast<std::uint32_t>(&out2))));
+                S3RE_CALL(kColorIndexedImage, SequenceFrame_ColorIndexedImage)(reinterpret_cast<gfx::SequenceFrame*>(copy), nullptr, reinterpret_cast<std::uint32_t>(&out2))));
             const std::uint32_t palette = d.Palette();
             d.QueueColoured(d.Row2() + 1, sx, sy, colour, palette, body);
         } else {
@@ -495,7 +495,7 @@ void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* 
                                       std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     std::uint32_t locals[4];
     for (std::uint32_t& local : locals) {
-        S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(&local, nullptr, 0);
+        S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&local), nullptr, 0);
     }
     const auto* cell = reinterpret_cast<const BuildingCell*>(reinterpret_cast<std::uintptr_t>(data) +
                                                              offsetof(DrawDataView, cells) +

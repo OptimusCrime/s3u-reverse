@@ -56,7 +56,7 @@ struct CSoundData;
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
+void* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
@@ -105,13 +105,13 @@ void* NewConstructed(std::uint32_t size, std::uintptr_t constructor) {
 // 0x42c84a..0x42c995: everything after the base constructor.
 void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
     for (ShadowRecord& record : self->shadows.records) {
-        S3RE_CALL(kImageConstruct, GfxDword_Construct)(&record.sprite, nullptr, 0);
+        S3RE_CALL(kImageConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite), nullptr, 0);
     }
     for (SpriteRecord& record : self->sprites.records) {
         record.sprite = 0;  // (GfxDword's constructor inlined)
     }
     for (ColourRecord& record : self->colour_layers.records) {
-        S3RE_CALL(kImageConstruct, GfxDword_Construct)(&record.sprite, nullptr, 0);
+        S3RE_CALL(kImageConstruct, GfxDword_Construct)(reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite), nullptr, 0);
     }
     self->unk05f6b4 = -1;
     self->graphics = nullptr;

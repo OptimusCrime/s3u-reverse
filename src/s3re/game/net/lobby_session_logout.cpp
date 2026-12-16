@@ -142,7 +142,7 @@ void __cdecl JmpThunk_434680();                                             // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void* __fastcall Lobby_CLMLogout_Construct(void* self, void*);  // game/net/lobby_messages.cpp
+void* __fastcall Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_messages.cpp
 void* __fastcall Lobby_CLMAddGroupToGroup2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
                                                      const ::s3re::msvc6::String* text1,
                                                      const ::s3re::msvc6::String* text2,
@@ -164,7 +164,7 @@ void __fastcall DestroyStringMember14_411980(void* self, void*);      // game/fr
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);      // game/framework/string_members.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);      // game/net/lobby_socket_address.cpp
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
-std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void*, s3re::game::lobby::SocketAddress* to, const void* data,
+std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void*, s3re::game::lobby::SocketAddress* to, const void* data,
                                                  std::uint32_t size);  // game/net/lobby_udp_session.cpp
 void NoOp();                                                           // game/ai/ai_constant_slots.cpp
 void* __fastcall Lobby_CLMLogon_Construct(void* self, void*, const ::s3re::msvc6::String* user,
@@ -356,7 +356,7 @@ void CallSlot0(std::uint32_t object, std::uint32_t argument) {
 
 void SendLogout(LobbySession* session) {
     std::uint8_t message[0x14];
-    const std::uint32_t built = Address(S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(message, nullptr));
+    const std::uint32_t built = Address(S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
     __try {
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))))
             ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
@@ -832,7 +832,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* 
     const std::uint32_t address = S3RE_CALL(kMessageAddress, GetMemberDword14)(AsPointer(message), nullptr);
     const std::uint32_t session = Address(self) - offsetof(LobbySession, vtable48);
     return static_cast<std::uint32_t>(S3RE_CALL(kSendTo, Lobby_CUDPSession_SendTo)(
-        AsPointer(session), nullptr, static_cast<s3re::game::lobby::SocketAddress*>(AsPointer(address)), AsPointer(target), size));
+        static_cast<lobby::CUDPSession*>(AsPointer(session)), nullptr, static_cast<s3re::game::lobby::SocketAddress*>(AsPointer(address)), AsPointer(target), size));
 }
 
 namespace {

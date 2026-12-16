@@ -26,6 +26,7 @@ struct CGameData;
 struct SettlerGroups;
 
 namespace framework {
+struct CCDAudio;              // framework/win32_cdaudio_layout.h
 struct CStructuredException;  // framework/structured_exception.h
 }  // namespace framework
 
@@ -450,7 +451,7 @@ S3RE_GLOBAL_PART(g_installedCd, 0x7a7c18, g_config, std::int32_t);
 // 0x5b6730); null before it exists.
 S3RE_GLOBAL(g_drawThread, 0x7e8bec, void*);
 // The CD audio player (Win32::CCDAudio, Play 0x615ea0 / Stop 0x615f70).
-S3RE_GLOBAL(g_cdAudio, 0x7a7a00, std::uint8_t[0x18]);
+S3RE_GLOBAL(g_cdAudio, 0x7a7a00, framework::CCDAudio);
 // The folder the game's files are found in (a prefix of "Save\" and
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
