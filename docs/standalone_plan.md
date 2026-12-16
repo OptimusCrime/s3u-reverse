@@ -526,8 +526,13 @@ object (17 for the net thread), they are merged into one struct. Traps:
 Done since: locks, events, threads and their subclasses, surfaces, screen
 elements, controls, the network session, the lobby's and the menus' dialogs.
 Integer fields that hold an address get their pointer type once the class has
-a struct. Next: the UI controls' own constructors and list code, the Watcom
-containers, the computer player's helpers.
+a struct. Also done (2026-12-16): the UI controls' and dialogs' constructors
+and lists, the menu thread, DirectPlay sessions, the lobby session and its
+protocol, the FTP thread, the waitable bag, and the Watcom vectors and skip
+lists (`watcom/skip_list_nodes.h`: nodes as `SkipNode<Pair>`). Next: the
+parameters that are still `void*` or numbers although the function only
+casts them to one class, then the rest of the raw accesses (DirectDraw
+surface interface, duplicate structs for one class).
 
 Order: after stage 3, because stage 3 keeps every layout byte-identical
 and every function 1:1 with the original, which the function-level

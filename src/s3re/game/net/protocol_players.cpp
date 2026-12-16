@@ -73,7 +73,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(
-    void* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
+    s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -178,7 +178,7 @@ std::int32_t State(void* self) {
 std::uint32_t __fastcall Lobby_CTimeStamp_Now(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void* edx, std::uint32_t t);
 std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void* edx, std::uint32_t t);
-std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SetClosed(lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_CloseKind(lobby_protocol::PlayerProtocol* self, void* edx);
@@ -200,7 +200,7 @@ std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void* edx, std::uint
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(void* self, void* edx, std::uint32_t x);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void* edx, std::uint32_t x);
-std::uint32_t __fastcall WCIsvSListBase_Find(void* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
 
@@ -230,16 +230,15 @@ std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void* /*edx*/, std::ui
 
 // --- CLMGeneric ---------------------------------------------------------------
 
-S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, This1Fn, Original_Lobby_CLMGeneric_CopyConstruct,
+S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, decltype(&Lobby_CLMGeneric_CopyConstruct), Original_Lobby_CLMGeneric_CopyConstruct,
           Lobby_CLMGeneric_CopyConstruct);
 
 // Purpose: Copy constructor of a protocol message.
-std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(void* self, void* /*edx*/, std::uint32_t other) {
-    CLMGeneric* const message = static_cast<CLMGeneric*>(self);
+std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(CLMGeneric* message, void* /*edx*/, std::uint32_t other) {
     (&message->block)
         ->Copy(&static_cast<CLMGeneric*>(Pointer(other))->block);
     message->vtable = vtables::kCLMGeneric;
-    return Address(self);
+    return Address(message);
 }
 
 // --- CPlayerProtocol ----------------------------------------------------------
@@ -480,12 +479,12 @@ std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void*
     return ResizeVector(self, kReallocate_60a820, x);
 }
 
-S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, This1Fn, Original_WCIsvSListBase_Find, WCIsvSListBase_Find);
+S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, decltype(&WCIsvSListBase_Find), Original_WCIsvSListBase_Find, WCIsvSListBase_Find);
 
 // Purpose: The element at an index of a Watcom intrusive list (0 if none).
-std::uint32_t __fastcall WCIsvSListBase_Find(void* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t __fastcall WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {
     const std::uint32_t node = Address(S3RE_CALL(kIsvListBaseBfind, watcom::WCIsvSListBase_BeforeFind)(
-        reinterpret_cast<watcom::IsvSList*>(self), nullptr, index));
+        self, nullptr, index));
     if (node == 0) {
         return 0;
     }
@@ -537,7 +536,7 @@ Ops OriginalOps() {
     return {Original_Lobby_CTimeStamp_Now,
             Original_Lobby_CTimeStamp_Since,
             Original_Lobby_CTimeStamp_Set,
-            Original_Lobby_CLMGeneric_CopyConstruct,
+            test::AnyFunction(Original_Lobby_CLMGeneric_CopyConstruct),
             reinterpret_cast<ThisFn>(Original_Lobby_CPlayerProtocol_SetClosed),
             reinterpret_cast<ThisFn>(Original_Lobby_CPlayerProtocol_IsClosedOrIdle),
             reinterpret_cast<ThisFn>(Original_Lobby_CPlayerProtocol_CloseKind),
@@ -557,14 +556,14 @@ Ops OriginalOps() {
             Original_Lobby_MessageBlockNode_Construct,
             Original_Lobby_MessageVector_Resize_60b1c0,
             Original_Lobby_PlayerIndexVector_Resize_60b280,
-            Original_WCIsvSListBase_Find};
+            test::AnyFunction(Original_WCIsvSListBase_Find)};
 }
 
 Ops OurOps() {
     return {&Lobby_CTimeStamp_Now,
             &Lobby_CTimeStamp_Since,
             &Lobby_CTimeStamp_Set,
-            &Lobby_CLMGeneric_CopyConstruct,
+            test::AnyFunction(&Lobby_CLMGeneric_CopyConstruct),
             reinterpret_cast<ThisFn>(&Lobby_CPlayerProtocol_SetClosed),
             reinterpret_cast<ThisFn>(&Lobby_CPlayerProtocol_IsClosedOrIdle),
             reinterpret_cast<ThisFn>(&Lobby_CPlayerProtocol_CloseKind),
@@ -584,7 +583,7 @@ Ops OurOps() {
             &Lobby_MessageBlockNode_Construct,
             &Lobby_MessageVector_Resize_60b1c0,
             &Lobby_PlayerIndexVector_Resize_60b280,
-            &WCIsvSListBase_Find};
+            test::AnyFunction(&WCIsvSListBase_Find)};
 }
 
 constexpr int kOperations = 24;
@@ -860,8 +859,8 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
     (void)fakeTime;
 }
 
-std::uint32_t __fastcall WrongCloseKind(void* self, void* edx) {
-    return State(self) == 8 ? 1 : Lobby_CPlayerProtocol_CloseKind(reinterpret_cast<lobby_protocol::PlayerProtocol*>(self), edx);  // wrong: 8 gives 1
+std::uint32_t __fastcall WrongCloseKind(lobby_protocol::PlayerProtocol* self, void* edx) {
+    return State(self) == 8 ? 1 : Lobby_CPlayerProtocol_CloseKind(self, edx);  // wrong: 8 gives 1
 }
 
 }  // namespace
@@ -873,7 +872,7 @@ S3RE_TEST(LobbyProtocolPlayers_MatchOriginal) {
 S3RE_TEST(LobbyProtocolPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Ops wrong = OurOps();
-    wrong.closeKind = &WrongCloseKind;
+    wrong.closeKind = test::AnyFunction(&WrongCloseKind);
     CompareProtocolPlayers(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }

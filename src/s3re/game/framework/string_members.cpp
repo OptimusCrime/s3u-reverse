@@ -198,19 +198,19 @@ void __fastcall DestroyStringMember14_450ae0(void* self, void* edx);
 void __fastcall DestroyStringMember14_455170(void* self, void* edx);
 void __fastcall DestroyStringMember04_4581a0(void* self, void* edx);
 void __fastcall DestroyStringMember04_459440(void* self, void* edx);
-void __fastcall DestroyStringMember50_45f060(void* self, void* edx);
+void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* edx);
 void __fastcall DestroyStringMember04_499470(void* self, void* edx);
 void __fastcall DestroyStringMember04_49a070(void* self, void* edx);
 void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* edx);
 void __fastcall SetStringMember14_412130(void* self, void* edx, const String* x);
 void __fastcall SetStringMember10_4181f0(void* self, void* edx, const String* x);
 void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);
-void* __fastcall DirectX_CRunningSession_Assign(void* self, void* edx, const void* x);
+void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, const void* x);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(void* self, void* edx, const void* desc);
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, const void* desc);
 void* __fastcall CDirectDrawDevice_Construct(void* self, void* edx, const void* guid, const char* description,
                                              const char* name);
-void* __fastcall CRegistryValueInfo_Construct(void* self, void* edx, String name, std::uint32_t value);
+void* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
 
 // ---------------------------------------------------------------------------
 // Destructors
@@ -264,14 +264,14 @@ void __fastcall DestroyStringMember04_459440(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
 }
 
-S3RE_HOOK(0x0045f060, DestroyStringMember50_45f060, DestroyFn, Original_DestroyStringMember50_45f060, DestroyStringMember50_45f060);
+S3RE_HOOK(0x0045f060, DestroyStringMember50_45f060, decltype(&DestroyStringMember50_45f060), Original_DestroyStringMember50_45f060, DestroyStringMember50_45f060);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x50 (also run by exception cleanup); probably the
 // session description (CRunningSession, whose only class-type member is its
 // name at +0x50; Dirk\MenuNetThread.cpp handles network sessions).
-void __fastcall DestroyStringMember50_45f060(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<CRunningSession>(self)->name, nullptr);
+void __fastcall DestroyStringMember50_45f060(CRunningSession* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->name, nullptr);
 }
 
 S3RE_HOOK(0x00499470, DestroyStringMember04_499470, DestroyFn, Original_DestroyStringMember04_499470, DestroyStringMember04_499470);
@@ -337,17 +337,16 @@ void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* /*edx*/, cons
     return self;
 }
 
-S3RE_HOOK(0x005be000, DirectX_CRunningSession_Assign, AssignFn, Original_DirectX_CRunningSession_Assign,
+S3RE_HOOK(0x005be000, DirectX_CRunningSession_Assign, decltype(&DirectX_CRunningSession_Assign), Original_DirectX_CRunningSession_Assign,
           DirectX_CRunningSession_Assign);
 
 // Purpose: Copies a network session description (operator=): the 80-byte
 // DirectPlay record and the session name string.
-void* __fastcall DirectX_CRunningSession_Assign(void* self, void* /*edx*/, const void* x) {
-    CRunningSession* const to = As<CRunningSession>(self);
+void* __fastcall DirectX_CRunningSession_Assign(CRunningSession* to, void* /*edx*/, const void* x) {
     const CRunningSession* const from = As<CRunningSession>(x);
     to->desc = from->desc;
     AssignMember(&to->name, &from->name);
-    return self;
+    return to;
 }
 
 S3RE_HOOK(0x005ed590, LobbyRecord_Assign_5ed590, AssignFn, Original_LobbyRecord_Assign_5ed590,
@@ -370,7 +369,7 @@ void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* /*edx*/, const void
 // Constructors
 // ---------------------------------------------------------------------------
 
-using SessionDescConstructFn = void*(__fastcall*)(void* self, void* edx, const void* desc);
+using SessionDescConstructFn = void*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, const void* desc);
 
 S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionDescConstructFn,
           Original_DirectX_CRunningSession_ConstructFromDescription, DirectX_CRunningSession_ConstructFromDescription);
@@ -378,15 +377,14 @@ S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionD
 // Purpose: Builds a network session description from a DirectPlay one
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(void* self, void* /*edx*/, const void* desc) {
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, const void* desc) {
     const auto low = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(desc));
-    CRunningSession* const session = As<CRunningSession>(self);
     String* name = &session->name;
     name->allocator = low;
     sd::Clear(name);
     if (desc == nullptr) {
         session->desc.size = 0;
-        return self;
+        return session;
     }
     session->desc = *As<framework::SessionDescription>(desc);
     const char* text = session->desc.name;
@@ -402,7 +400,7 @@ void* __fastcall DirectX_CRunningSession_ConstructFromDescription(void* self, vo
         const char* empty = texts::kEmpty;
         msvc6::String_AssignChars(name, nullptr, empty, sd::Length(empty));
     }
-    return self;
+    return session;
 }
 
 using DirectDrawDeviceConstructFn = void*(__fastcall*)(void* self, void* edx, const void* guid,
@@ -439,7 +437,7 @@ void* __fastcall CDirectDrawDevice_Construct(void* self, void* /*edx*/, const vo
     return self;
 }
 
-using RegistryValueInfoConstructFn = void*(__fastcall*)(void* self, void* edx, String name,
+using RegistryValueInfoConstructFn = void*(__fastcall*)(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name,
                                                         std::uint32_t value);
 
 S3RE_HOOK(0x006161e0, CRegistryValueInfo_Construct, RegistryValueInfoConstructFn,
@@ -448,9 +446,8 @@ S3RE_HOOK(0x006161e0, CRegistryValueInfo_Construct, RegistryValueInfoConstructFn
 // Purpose: Constructor of Win32::CRegistryValueInfo (a registry value's name
 // and a number, probably its type or size), used when the game lists
 // registry values.
-void* __fastcall CRegistryValueInfo_Construct(void* self, void* /*edx*/, String name,
+void* __fastcall CRegistryValueInfo_Construct(CRegistryValueInfo* info, void* /*edx*/, String name,
                                               std::uint32_t value) {
-    CRegistryValueInfo* const info = As<CRegistryValueInfo>(self);
     String* member = &info->name;
     member->allocator = static_cast<std::uint8_t>(value);
     sd::Clear(member);
@@ -463,7 +460,7 @@ void* __fastcall CRegistryValueInfo_Construct(void* self, void* /*edx*/, String 
     if (name.ptr != nullptr) {
         sd::Release(name.ptr);
     }
-    return self;
+    return info;
 }
 
 #if S3RE_WITH_TESTS
@@ -577,31 +574,31 @@ Members OriginalMembers() {
     return {{Original_DestroyStringMember14_411980, Original_DestroyStringMember08_441740,
              Original_DestroyStringMember14_450ae0, Original_DestroyStringMember14_455170,
              Original_DestroyStringMember04_4581a0, Original_DestroyStringMember04_459440,
-             Original_DestroyStringMember50_45f060, Original_DestroyStringMember04_499470,
+             test::AnyFunction(Original_DestroyStringMember50_45f060), Original_DestroyStringMember04_499470,
              Original_DestroyStringMember04_49a070, Original_DestroyStringMembers10And00_5e1b10},
             Original_SetStringMember14_412130,
             Original_SetStringMember10_4181f0,
             Original_AssignTwoDwordsAndString_4499e0,
-            Original_DirectX_CRunningSession_Assign,
+            test::AnyFunction(Original_DirectX_CRunningSession_Assign),
             Original_LobbyRecord_Assign_5ed590,
-            Original_DirectX_CRunningSession_ConstructFromDescription,
+            test::AnyFunction(Original_DirectX_CRunningSession_ConstructFromDescription),
             Original_CDirectDrawDevice_Construct,
-            Original_CRegistryValueInfo_Construct};
+            test::AnyFunction(Original_CRegistryValueInfo_Construct)};
 }
 
 Members OurMembers() {
     return {{&DestroyStringMember14_411980, &DestroyStringMember08_441740, &DestroyStringMember14_450ae0,
              &DestroyStringMember14_455170, &DestroyStringMember04_4581a0, &DestroyStringMember04_459440,
-             &DestroyStringMember50_45f060, &DestroyStringMember04_499470, &DestroyStringMember04_49a070,
+             test::AnyFunction(&DestroyStringMember50_45f060), &DestroyStringMember04_499470, &DestroyStringMember04_49a070,
              &DestroyStringMembers10And00_5e1b10},
             &SetStringMember14_412130,
             &SetStringMember10_4181f0,
             &AssignTwoDwordsAndString_4499e0,
-            &DirectX_CRunningSession_Assign,
+            test::AnyFunction(&DirectX_CRunningSession_Assign),
             &LobbyRecord_Assign_5ed590,
-            &DirectX_CRunningSession_ConstructFromDescription,
+            test::AnyFunction(&DirectX_CRunningSession_ConstructFromDescription),
             &CDirectDrawDevice_Construct,
-            &CRegistryValueInfo_Construct};
+            test::AnyFunction(&CRegistryValueInfo_Construct)};
 }
 
 // A deliberately wrong setter: copies the text instead of sharing the buffer.
@@ -690,8 +687,8 @@ void CompareMembers(test::Context& ctx, const Members& candidate, int iterations
                 As<framework::SessionDescription>(desc.data())->name = name;
                 const void* d = ctx.rng().Chance(1, 8) ? nullptr : desc.data();
                 // The low byte of the record pointer becomes the allocator byte.
-                original.sessionDesc(a1.data(), nullptr, d);
-                candidate.sessionDesc(b1.data(), nullptr, d);
+                original.sessionDesc(reinterpret_cast<s3re::game::framework::CRunningSession*>(a1.data()), nullptr, d);
+                candidate.sessionDesc(reinterpret_cast<s3re::game::framework::CRunningSession*>(b1.data()), nullptr, d);
                 strings = {0x50};
             } else if (which == 1) {
                 std::uint8_t guid[16];
@@ -715,8 +712,8 @@ void CompareMembers(test::Context& ctx, const Members& candidate, int iterations
                 String na{}, nb{};
                 MakeString(ctx, &na, &nb, texts, StringAt(a2.data(), 0x50), StringAt(b2.data(), 0x50));
                 const std::uint32_t value = ctx.rng().Next32();
-                original.registryValueInfo(a1.data(), nullptr, na, value);
-                candidate.registryValueInfo(b1.data(), nullptr, nb, value);
+                original.registryValueInfo(reinterpret_cast<s3re::game::framework::CRegistryValueInfo*>(a1.data()), nullptr, na, value);
+                candidate.registryValueInfo(reinterpret_cast<s3re::game::framework::CRegistryValueInfo*>(b1.data()), nullptr, nb, value);
                 strings = {0x04};
             }
         }

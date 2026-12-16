@@ -82,7 +82,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* sel
                                                     std::uint32_t nameLength, std::uint32_t keyClass,
                                                     std::uint32_t classLength,
                                                     std::uint32_t lastWrite);      // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* /*edx*/);  // framework/framework_small.cpp
 
 namespace {
 

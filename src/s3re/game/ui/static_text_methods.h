@@ -12,7 +12,7 @@ namespace s3re::game {
 
 void* __fastcall CStaticText_Construct(void* self, void* edx, const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t textId, std::uint32_t font);
-std::uint32_t __fastcall CStaticText_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
 std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t surface, const RECT* clip, std::uint32_t arg4);
 std::uint32_t __fastcall CStaticText_SetColor(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t colour);
 std::uint32_t __fastcall CStaticText_SetFontType(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t fontType);

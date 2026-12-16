@@ -178,7 +178,7 @@ void Append(ValOrderedVector* vector, std::uintptr_t resize, std::uint32_t size,
 
 using DeviceThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DeviceCopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
-using VectorResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t n);
+using VectorResizeFn = std::uint32_t(__fastcall*)(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 using EnumDevicesFn = std::uint32_t(__stdcall*)(const void* guid, const char* description, const char* name,
                                                 void* drawer);
 using EnumModesFn = std::uint32_t(__stdcall*)(const void* desc, void* drawer);
@@ -187,8 +187,8 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(void* self, 
 void* __fastcall DirectX_CDirectDrawDevice_Assign(void* self, void* edx, const void* x);
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(void* self, void* edx, const void* x);
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(void* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(void* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                                 const char* name, void* drawer);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
@@ -257,8 +257,7 @@ S3RE_HOOK(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize, VectorResizeF
 
 // Purpose: reallocates the device list's block to n elements (keeping the
 // first ones).
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(void* self, void* /*edx*/, std::uint32_t n) {
-    ValOrderedVector* const vector = static_cast<ValOrderedVector*>(self);
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(ValOrderedVector* vector, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = vector->unk10 < static_cast<std::int32_t>(n) ? vector->unk10
                                                                            : static_cast<std::int32_t>(n);
     DirectDrawDevice* block = nullptr;
@@ -298,8 +297,7 @@ S3RE_HOOK(0x005b8330, WCValOrderedVector_CDisplayMode_Resize, VectorResizeFn,
 
 // Purpose: reallocates the display-mode list's block to n records (keeping
 // the first ones).
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(void* self, void* /*edx*/, std::uint32_t n) {
-    ValOrderedVector* const vector = static_cast<ValOrderedVector*>(self);
+std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ValOrderedVector* vector, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = vector->unk10 < static_cast<std::int32_t>(n) ? vector->unk10
                                                                            : static_cast<std::int32_t>(n);
     std::uint8_t* block = nullptr;

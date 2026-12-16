@@ -115,22 +115,22 @@ void FailCheck(const GameText& expressionText, std::int32_t line) {
 
 }  // namespace
 
-using GetIdsFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result);
+using GetIdsFn = VectorBase*(__fastcall*)(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
 
 // Purpose: Reads the ids listed in a lobby server message into a sorted
 // vector (which list this message carries is not known yet).
-VectorBase* __fastcall Lobby_CLMIdList_GetIds(void* self, void* /*edx*/, VectorBase* result) {
+VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     VectorBase list;
     bool done = false;
     S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(reinterpret_cast<watcom::VectorBase*>(&list),
                                                                       nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValSortedVector_uint;
     __try {
-        if ((reinterpret_cast<framework::CLMGeneric*>(self))->GetSize() < kFirstId) {
+        if (self->GetSize() < kFirstId) {
             FailCheck(texts::kIdListHasCount, kLineHasCount);
         }
         const std::uint32_t count = DwordAt(self, kCountOffset);
-        if ((reinterpret_cast<framework::CLMGeneric*>(self))->GetSize() != count * 4 + kFirstId) {
+        if (self->GetSize() != count * 4 + kFirstId) {
             FailCheck(texts::kIdListSizeMatches, kLineSizeMatches);
         }
         std::uint32_t offset = kFirstId;
@@ -209,7 +209,7 @@ void Compare(test::Context& ctx, GetIdsFn ours, int cases) {
                 test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
                 test::scene::Put32(kMessage + 0xc, used);
                 test::scene::Put32(kMessage + 0x10, used);
-                return Word(f(test::scene::ScenePtr(kMessage), nullptr,
+                return Word(f(reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr,
                               reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
                        test::scene::SceneAt(0);
             });
@@ -224,7 +224,7 @@ void Compare(test::Context& ctx, GetIdsFn ours, int cases) {
 
 // Wrong: the last id is left out.
 VectorBase* __fastcall WrongGetIds(void* self, void* edx, VectorBase* result) {
-    Lobby_CLMIdList_GetIds(self, edx, result);
+    Lobby_CLMIdList_GetIds(reinterpret_cast<s3re::game::framework::CLMGeneric*>(self), edx, result);
     if (result->length > 0) {
         --result->length;
     }
@@ -239,7 +239,7 @@ S3RE_TEST(LobbyGetIds_MatchOriginal) {
 
 S3RE_TEST(LobbyGetIds_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongGetIds, 300);
+    Compare(probe, test::AnyFunction(&WrongGetIds), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

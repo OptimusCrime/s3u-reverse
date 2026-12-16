@@ -36,7 +36,7 @@
 namespace s3re::game {
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
-    void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
+    s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
@@ -292,8 +292,7 @@ void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
 }
 
 // Wrong: the status message's first two values swapped.
-std::uint32_t __fastcall WrongReport(void* self, void* /*edx*/, std::uint32_t error) {
-    LobbySession* const session = static_cast<LobbySession*>(self);
+std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, std::uint32_t error) {
     session->connectionLost = 1;
     const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(error), nullptr);
     StatusMessage message;
@@ -322,7 +321,7 @@ S3RE_TEST(LobbySession_MatchOriginal) {
 
 S3RE_TEST(LobbySession_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    const Session1Fn ours[3] = {&WrongReport, &WrongReport, &WrongReport};
+    const Session1Fn ours[3] = {test::AnyFunction(&WrongReport), test::AnyFunction(&WrongReport), test::AnyFunction(&WrongReport)};
     Compare(probe, ours, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }

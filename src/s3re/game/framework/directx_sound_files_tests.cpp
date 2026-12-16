@@ -17,6 +17,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/framework/framework_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -27,21 +28,21 @@ namespace s3re::game {
 
 using msvc6::String;
 
-void* __fastcall DirectX_CSoundFile_Construct(void* self, void* edx, const String* name);
-std::uint32_t __fastcall DirectX_CSoundFile_Destroy(void* self, void* edx);
+void* __fastcall DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
+std::uint32_t __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* self, void* edx);
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
 std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, void* format,
                                                             std::uint32_t* bytes);
 void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
-void* __fastcall DirectX_CDirectSoundException_Construct(void* self, void* edx, std::int32_t hr, const char* where,
+void* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* edx, String* result);
 std::uint32_t __fastcall DirectX_CDirectSoundException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
-void* __fastcall DirectX_CAppNotActiveException_Construct(void* self, void* edx, const String* msg,
+void* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
 std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
 std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
@@ -252,8 +253,8 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             auto* nameB = reinterpret_cast<String*>(g_names + 256 + slot);
             *nameA = Build(spec);
             *nameB = Build(spec);
-            const auto ra = reinterpret_cast<std::uintptr_t>(originals.fileConstruct(objectA, nullptr, nameA));
-            const auto rb = reinterpret_cast<std::uintptr_t>(ours.fileConstruct(objectB, nullptr, nameB));
+            const auto ra = reinterpret_cast<std::uintptr_t>(originals.fileConstruct(reinterpret_cast<s3re::game::framework::CSoundFile*>(objectA), nullptr, nameA));
+            const auto rb = reinterpret_cast<std::uintptr_t>(ours.fileConstruct(reinterpret_cast<s3re::game::framework::CSoundFile*>(objectB), nullptr, nameB));
             same &= S3RE_EXPECT_EQ(ra - reinterpret_cast<std::uintptr_t>(objectA),
                                    rb - reinterpret_cast<std::uintptr_t>(objectB));
             compareBytes(4, 0x14);
@@ -273,12 +274,12 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             std::memcpy(objectB + at, &sb, sizeof(sb));
             // The not-active case alternates with CMCIException's (same code).
             const bool mci = op == kNotActiveDestroy && rng.Chance(1, 2);
-            const ExceptionDestroyFn fa = op == kFileDestroy       ? originals.fileDestroy
-                                          : op == kExceptionDestroy ? originals.exceptionDestroy
+            const ExceptionDestroyFn fa = op == kFileDestroy       ? static_cast<ExceptionDestroyFn>(test::AnyFunction(originals.fileDestroy))
+                                          : op == kExceptionDestroy ? static_cast<ExceptionDestroyFn>(test::AnyFunction(originals.exceptionDestroy))
                                           : mci                     ? Original_Win32_CMCIException_Destroy
                                                                     : originals.notActiveDestroy;
-            const ExceptionDestroyFn fb = op == kFileDestroy       ? ours.fileDestroy
-                                          : op == kExceptionDestroy ? ours.exceptionDestroy
+            const ExceptionDestroyFn fb = op == kFileDestroy       ? static_cast<ExceptionDestroyFn>(test::AnyFunction(ours.fileDestroy))
+                                          : op == kExceptionDestroy ? static_cast<ExceptionDestroyFn>(test::AnyFunction(ours.exceptionDestroy))
                                           : mci                     ? &Win32_CMCIException_Destroy
                                                                     : ours.notActiveDestroy;
             fa(objectA, nullptr);
@@ -364,13 +365,13 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             std::uintptr_t ra, rb;
             if (op == kExceptionConstruct) {
                 ra = reinterpret_cast<std::uintptr_t>(originals.exceptionConstruct(
-                    objectA, nullptr, static_cast<std::int32_t>(hr), where, mostDerived));
+                    reinterpret_cast<s3re::game::framework::CDirectSoundException*>(objectA), nullptr, static_cast<std::int32_t>(hr), where, mostDerived));
                 rb = reinterpret_cast<std::uintptr_t>(
-                    ours.exceptionConstruct(objectB, nullptr, static_cast<std::int32_t>(hr), where, mostDerived));
+                    ours.exceptionConstruct(reinterpret_cast<s3re::game::framework::CDirectSoundException*>(objectB), nullptr, static_cast<std::int32_t>(hr), where, mostDerived));
             } else {
                 ra = reinterpret_cast<std::uintptr_t>(
-                    originals.notActiveConstruct(objectA, nullptr, &msgA, mostDerived));
-                rb = reinterpret_cast<std::uintptr_t>(ours.notActiveConstruct(objectB, nullptr, &msgB, mostDerived));
+                    originals.notActiveConstruct(reinterpret_cast<s3re::game::framework::CException*>(objectA), nullptr, &msgA, mostDerived));
+                rb = reinterpret_cast<std::uintptr_t>(ours.notActiveConstruct(reinterpret_cast<s3re::game::framework::CException*>(objectB), nullptr, &msgB, mostDerived));
             }
             same &= S3RE_EXPECT_EQ(ra - reinterpret_cast<std::uintptr_t>(objectA),
                                    rb - reinterpret_cast<std::uintptr_t>(objectB));
@@ -426,26 +427,24 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: mode 2 reads the low byte of each sample.
-void* __fastcall WrongRead(void* self, void* edx, std::uint32_t count, void* dest) {
-    auto* file = static_cast<framework::CMemorySoundFile*>(self);
+void* __fastcall WrongRead(framework::CMemorySoundFile* file, void* edx, std::uint32_t count, void* dest) {
     if (file->mode == 2) {
         file->data = file->data - 1;
-        void* const result = DirectX_CMemorySoundFile_Read(reinterpret_cast<framework::CMemorySoundFile*>(self), edx, count, dest);
+        void* const result = DirectX_CMemorySoundFile_Read(file, edx, count, dest);
         file->data = file->data + 1;
         return result;
     }
-    return DirectX_CMemorySoundFile_Read(reinterpret_cast<framework::CMemorySoundFile*>(self), edx, count, dest);
+    return DirectX_CMemorySoundFile_Read(file, edx, count, dest);
 }
 
 // Wrong: mode 4 also for 8-bit samples.
-void* __fastcall WrongMemoryConstruct(void* self, void* edx, const void* format, const void* data,
+void* __fastcall WrongMemoryConstruct(framework::CMemorySoundFile* file, void* edx, const void* format, const void* data,
                                       std::uint32_t bytes, std::uint32_t mode) {
-    DirectX_CMemorySoundFile_Construct(self, edx, format, data, bytes, mode);
-    auto* file = static_cast<framework::CMemorySoundFile*>(self);
+    DirectX_CMemorySoundFile_Construct(file, edx, format, data, bytes, mode);
     if (mode == 4 && file->mode == 1) {
         file->mode = 4;
     }
-    return self;
+    return file;
 }
 
 // For the emulator's self-test (specs/self_test.py): wrong next to the
@@ -477,7 +476,7 @@ S3RE_TEST(SoundFiles_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
     S3RE_EXPECT(&WrongMemorySoundFileName != nullptr && &WrongDSExceptionDescribe != nullptr);
     wrong = Ours();
-    wrong.memoryConstruct = &WrongMemoryConstruct;
+    wrong.memoryConstruct = test::AnyFunction(&WrongMemoryConstruct);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     Compare(probe2, wrong, 3000);
     S3RE_EXPECT(probe2.failures() > 0);

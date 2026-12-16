@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void* __fastcall CDrawThread_Construct(void* self, void* edx);
+void* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
 void* __fastcall CDrawThread_CreateDrawer(s3re::game::gfx::CDrawThread* self, void* edx);
 std::uint32_t __fastcall CDrawThread_Draw(s3re::game::gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
 std::uint32_t __fastcall CDrawThread_FetchDrawData(s3re::game::gfx::CDrawThread* self, void* edx);

@@ -285,10 +285,10 @@ void CompareTextSurface(test::Context& ctx, const Functions& candidate, int case
 }
 
 // Wrong: DT_VCENTER for bit 4 instead of bit 3.
-TextRect* __fastcall WrongDrawText(void* self, void* edx, TextRect* result, std::int32_t font, const TextRect* rect,
+TextRect* __fastcall WrongDrawText(CTextSurface* self, void* edx, TextRect* result, std::int32_t font, const TextRect* rect,
                                    std::uint32_t flags, const msvc6::String* text) {
     const std::uint32_t moved = (flags & ~0x18u) | ((flags & 0x08u) << 1) | ((flags & 0x10u) >> 1);
-    return CTextSurface_DrawText(reinterpret_cast<CTextSurface*>(self), edx, result, font, rect, moved, text);
+    return CTextSurface_DrawText(self, edx, result, font, rect, moved, text);
 }
 
 }  // namespace

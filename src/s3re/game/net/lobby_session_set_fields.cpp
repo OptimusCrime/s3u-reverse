@@ -31,7 +31,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
-std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -137,7 +137,8 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
         std::memcpy(self->recordTail2, source + 0x34, sizeof(self->recordTail2));
     }
     if ((flags & kFlagBytes) != 0) {
-        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(self->block, nullptr);
+        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(
+            reinterpret_cast<s3re::game::framework::CMemoryBlock*>(self->block), nullptr);
         (reinterpret_cast<framework::CMemoryBlock*>(self->block))
             ->AppendBytes(reinterpret_cast<const void*>(bytes), count);
     }

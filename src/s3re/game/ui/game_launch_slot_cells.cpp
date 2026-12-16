@@ -86,7 +86,7 @@ void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp

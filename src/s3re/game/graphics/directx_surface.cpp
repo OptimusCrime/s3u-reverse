@@ -846,12 +846,12 @@ struct BaseGuard {
 
 }  // namespace
 
-using LandscapeConstructFn = void*(__fastcall*)(void* self, void* edx, void* graphics);
+using LandscapeConstructFn = void*(__fastcall*)(s3re::game::framework::COffscreenSurface* self, void* edx, void* graphics);
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
-void* __fastcall CLandscapeSurface_Construct(void* self, void* /*edx*/, void* graphics) {
-    reinterpret_cast<framework::COffscreenSurface*>(self)->Construct();
+void* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self, void* /*edx*/, void* graphics) {
+    self->Construct();
     BaseGuard guard{self};
     CLandscapeSurface* const landscape = AsLandscape(self);
     landscape->width = 0;
@@ -927,7 +927,7 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
             g_failMask = failMask;
             g_newCalls = 0;
             const LandscapeConstructFn f = side == 0 ? Original_CLandscapeSurface_Construct : candidate;
-            results[side] = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(f(objects[side], nullptr, graphics)) -
+            results[side] = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(f(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(objects[side]), nullptr, graphics)) -
                                                        objects[side]);
         }
         test::UnpatchJump(kThrowOutOfMemory);
@@ -945,7 +945,7 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
 
 // Wrong: +0x9c is not cleared before the allocations (shows when they fail).
 void* __fastcall WrongLandscapeConstruct(void* self, void* edx, void* graphics) {
-    void* const result = CLandscapeSurface_Construct(self, edx, graphics);
+    void* const result = CLandscapeSurface_Construct(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(self), edx, graphics);
     AsLandscape(self)->unk8c = 1;
     return result;
 }
@@ -958,7 +958,7 @@ S3RE_TEST(CLandscapeSurface_Construct_MatchesOriginal) {
 
 S3RE_TEST(CLandscapeSurface_Construct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLandscapeConstruct(probe, &WrongLandscapeConstruct, 100);
+    CompareLandscapeConstruct(probe, test::AnyFunction(&WrongLandscapeConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

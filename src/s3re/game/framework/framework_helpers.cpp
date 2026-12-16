@@ -46,6 +46,7 @@
 #include "test/difftest.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
+#include "game/framework/thread_layout.h"
 
 #include <windows.h>
 
@@ -60,8 +61,8 @@ namespace s3re::game {
 void NoOp();  // ai/ai_constant_slots.cpp
 
 // win32_classes.cpp
-void* __fastcall Win32_CWin32Handle_Construct(void* self, void* edx, std::uint32_t handle, std::uint32_t b);
-void* __fastcall Win32_CWaitable_Construct(void* self, void* edx, std::uint32_t handle, std::uint32_t b);
+void* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
+void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
 
 namespace {
 
@@ -138,16 +139,16 @@ std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void* edx, std::uint32_t a);
-std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
 std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* edx);
-std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void* edx);
+std::uint32_t __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
-std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* edx);
+std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 S3RE_HOOK(0x0049d980, Net_DeletePointee_49d980, ObjFn, Original_Net_DeletePointee_49d980, Net_DeletePointee_49d980);
 
@@ -195,17 +196,16 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void* /*edx*/,
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x00600e00, Lobby_CMemoryBlock_Construct, ObjFn, Original_Lobby_CMemoryBlock_Construct,
+S3RE_HOOK(0x00600e00, Lobby_CMemoryBlock_Construct, decltype(&Lobby_CMemoryBlock_Construct), Original_Lobby_CMemoryBlock_Construct,
           Lobby_CMemoryBlock_Construct);
 
 // Purpose: Constructor of an empty memory block of the online lobby code.
-std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(void* self, void* /*edx*/) {
-    CMemoryBlock* const block = As<CMemoryBlock>(self);
+std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(CMemoryBlock* block, void* /*edx*/) {
     block->data = nullptr;
     block->reserved = 0;
     block->used = 0;
     block->vtable = vtables::kCMemoryBlock;
-    return reinterpret_cast<std::uint32_t>(self);
+    return reinterpret_cast<std::uint32_t>(block);
 }
 
 S3RE_HOOK(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0, ObjFn, Original_Lobby_ZeroSixDwords_5ec1e0,
@@ -235,28 +235,27 @@ std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* /*edx*/) 
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x006195c0, Win32_CFile_Construct, ObjFn, Original_Win32_CFile_Construct, Win32_CFile_Construct);
+S3RE_HOOK(0x006195c0, Win32_CFile_Construct, decltype(&Win32_CFile_Construct), Original_Win32_CFile_Construct, Win32_CFile_Construct);
 
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
-std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CFile_Construct(CWin32Handle* self, void* /*edx*/) {
     Win32_CWin32Handle_Construct(self, nullptr, 0, 0);
-    As<CWin32Handle>(self)->vtable = vtables::kCFile;
+    self->vtable = vtables::kCFile;
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, ObjFn, Original_DirectX_CRunningSession_ConstructEmpty, DirectX_CRunningSession_ConstructEmpty);
+S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, decltype(&DirectX_CRunningSession_ConstructEmpty), Original_DirectX_CRunningSession_ConstructEmpty, DirectX_CRunningSession_ConstructEmpty);
 
 // Purpose: Empties a network-session record (probably the constructor of a
 // container with an allocator byte at +0x50).
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void* /*edx*/) {
-    CRunningSession* const session = As<CRunningSession>(self);
-    session->name.allocator = TopByte(self);
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(CRunningSession* session, void* /*edx*/) {
+    session->name.allocator = TopByte(session);
     session->name.ptr = nullptr;
     session->name.len = 0;
     session->name.res = 0;
     session->desc.size = 0;
-    return reinterpret_cast<std::uint32_t>(self);
+    return reinterpret_cast<std::uint32_t>(session);
 }
 
 S3RE_HOOK(0x005ebfb0, Lobby_Init_5ebfb0, ObjFn, Original_Lobby_Init_5ebfb0, Lobby_Init_5ebfb0);
@@ -274,11 +273,10 @@ std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* /*edx*/) {
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x00601250, Lobby_FreeBlock_601250, ObjFn, Original_Lobby_FreeBlock_601250, Lobby_FreeBlock_601250);
+S3RE_HOOK(0x00601250, Lobby_FreeBlock_601250, decltype(&Lobby_FreeBlock_601250), Original_Lobby_FreeBlock_601250, Lobby_FreeBlock_601250);
 
 // Purpose: Frees the buffer of a lobby memory block and empties it.
-std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* /*edx*/) {
-    CMemoryBlock* const block = As<CMemoryBlock>(self);
+std::uint32_t __fastcall Lobby_FreeBlock_601250(CMemoryBlock* block, void* /*edx*/) {
     msvc6::GameOperatorDelete(block->data);
     block->data = nullptr;
     block->used = 0;
@@ -312,14 +310,13 @@ std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self,
     return result;
 }
 
-S3RE_HOOK(0x0060df70, Win32_CThread_Construct, Obj2Fn, Original_Win32_CThread_Construct, Win32_CThread_Construct);
+S3RE_HOOK(0x0060df70, Win32_CThread_Construct, decltype(&Win32_CThread_Construct), Original_Win32_CThread_Construct, Win32_CThread_Construct);
 
 // Purpose: Constructor of the framework's thread class (the base of the
 // game's logic, draw and network threads); the thread itself is started
 // later.
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std::uint32_t a, std::uint32_t b) {
-    Win32_CWaitable_Construct(self, nullptr, 0, 0);
-    CThread* const thread = As<CThread>(self);
+std::uint32_t __fastcall Win32_CThread_Construct(CThread* thread, void* /*edx*/, std::uint32_t a, std::uint32_t b) {
+    Win32_CWaitable_Construct(reinterpret_cast<s3re::game::framework::CWaitable*>(thread), nullptr, 0, 0);
     thread->threadId = 0;
     thread->unk1c = a;
     thread->state = 1;
@@ -327,7 +324,7 @@ std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std:
     thread->unk24 = 0;
     thread->waitable.vtable = vtables::kCThread;
     thread->waitable.handle.vtable = vtables::kCThread_sub4;
-    return reinterpret_cast<std::uint32_t>(self);
+    return reinterpret_cast<std::uint32_t>(thread);
 }
 
 // ---------------------------------------------------------------------------
@@ -362,19 +359,19 @@ struct FrameworkFunctions {
 FrameworkFunctions OriginalFramework() {
     return {Original_Net_DeletePointee_49d980, Original_NetSession_SetPair_5bd200,
             Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
-            Original_Lobby_CMemoryBlock_Construct, Original_Lobby_ZeroSixDwords_5ec1e0,
-            Original_Credits_TextStyle_Construct, Original_Win32_CFile_Construct,
-            Original_DirectX_CRunningSession_ConstructEmpty, Original_Lobby_Init_5ebfb0,
-            Original_Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(Original_DirectX_CPlayer_Clear),
-            reinterpret_cast<ObjFn>(Original_Win32_CWin32Handle_Close), Original_Win32_CThread_Construct};
+            test::AnyFunction(Original_Lobby_CMemoryBlock_Construct), Original_Lobby_ZeroSixDwords_5ec1e0,
+            Original_Credits_TextStyle_Construct, test::AnyFunction(Original_Win32_CFile_Construct),
+            test::AnyFunction(Original_DirectX_CRunningSession_ConstructEmpty), Original_Lobby_Init_5ebfb0,
+            test::AnyFunction(Original_Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(Original_DirectX_CPlayer_Clear),
+            reinterpret_cast<ObjFn>(Original_Win32_CWin32Handle_Close), test::AnyFunction(Original_Win32_CThread_Construct)};
 }
 
 FrameworkFunctions OurFramework() {
     return {&Net_DeletePointee_49d980, &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
-            &Lobby_CPlayerIndex_Construct, &Lobby_CMemoryBlock_Construct, &Lobby_ZeroSixDwords_5ec1e0,
-            &Credits_TextStyle_Construct, &Win32_CFile_Construct, &DirectX_CRunningSession_ConstructEmpty, &Lobby_Init_5ebfb0,
-            &Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
-            &Win32_CThread_Construct};
+            &Lobby_CPlayerIndex_Construct, test::AnyFunction(&Lobby_CMemoryBlock_Construct), &Lobby_ZeroSixDwords_5ec1e0,
+            &Credits_TextStyle_Construct, test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), &Lobby_Init_5ebfb0,
+            test::AnyFunction(&Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
+            test::AnyFunction(&Win32_CThread_Construct)};
 }
 
 constexpr int kOps = 14;
@@ -504,16 +501,15 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
     }
 }
 
-std::uint32_t __fastcall WrongThread(void* self, void* edx, std::uint32_t a, std::uint32_t b) {
+std::uint32_t __fastcall WrongThread(CThread* self, void* edx, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t r = Win32_CThread_Construct(self, edx, a, b);
-    As<CThread>(self)->state = 0;  // wrong: not marked as "1"
+    self->state = 0;  // wrong: not marked as "1"
     return r;
 }
 
-std::uint32_t __fastcall WrongNetInit(void* self, void* edx) {
+std::uint32_t __fastcall WrongNetInit(CRunningSession* self, void* edx) {
     const std::uint32_t r = DirectX_CRunningSession_ConstructEmpty(self, edx);
-    As<CRunningSession>(self)->name.allocator =
-        static_cast<std::uint8_t>(TopByte(self) ^ 0x5a);  // wrong: not the top byte of ECX
+    self->name.allocator = static_cast<std::uint8_t>(TopByte(self) ^ 0x5a);  // wrong: not the top byte of ECX
     return r;
 }
 
@@ -528,9 +524,9 @@ S3RE_TEST(FrameworkHelpers_ComparisonDetectsWrongImplementation) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         FrameworkFunctions wrong = OurFramework();
         if (k == 0) {
-            wrong.thread = &WrongThread;
+            wrong.thread = test::AnyFunction(&WrongThread);
         } else {
-            wrong.netInit = &WrongNetInit;
+            wrong.netInit = test::AnyFunction(&WrongNetInit);
         }
         CompareFramework(probe, wrong, 3000);
         S3RE_EXPECT(probe.failures() > 0);

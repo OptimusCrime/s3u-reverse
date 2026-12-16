@@ -196,8 +196,8 @@ void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*) {
 }
 
 // Purpose: destroys a connection record and frees it when asked.
-void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
-    reinterpret_cast<framework::CConnectionShortcut*>(self)->Destroy();
+void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
+    self->Destroy();
     if ((flags & 1) != 0) {
         DeleteBlock(self);
     }
@@ -319,7 +319,7 @@ using ShortcutDtorFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 S3RE_HOOK(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty, CtorFn,
           Original_DirectX_CConnectionShortcut_ConstructEmpty, DirectX_CConnectionShortcut_ConstructEmpty);
-S3RE_HOOK(0x005ba360, DirectX_CConnectionShortcut_ScalarDeletingDestructor, ScalarDtorFn,
+S3RE_HOOK(0x005ba360, DirectX_CConnectionShortcut_ScalarDeletingDestructor, decltype(&DirectX_CConnectionShortcut_ScalarDeletingDestructor),
           Original_DirectX_CConnectionShortcut_ScalarDeletingDestructor,
           DirectX_CConnectionShortcut_ScalarDeletingDestructor);
 S3RE_HOOK(0x005ba380, DirectX_CConnectionShortcut_Construct, ShortcutCtorFn,

@@ -78,12 +78,12 @@ void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
-    void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
+    s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);        // game/framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusLink_Construct(void* self, void*,
+std::uint32_t __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void*,
                                               std::uint32_t value);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall StatusList_NewLink(void* self, void*,
                                             std::uint32_t value);  // watcom/lobby_containers.cpp
@@ -174,7 +174,7 @@ enum Stage : int {
 struct Frame {
     std::uint32_t mem = 0;  // [esp+10] / [esp+14]: the link block
     msvc6::String text;
-    std::uint8_t status[8];
+    lobby::StatusMessage status;
     std::uint8_t player[kPlayerBytes];
     std::uint8_t partner[kPlayerBytes];
     std::uint8_t chat[kPrivateChatBytes];
@@ -198,7 +198,7 @@ bool AppendInline(Frame& f, std::uint32_t list, std::uint32_t message, int linkS
         return false;
     }
     f.stage = linkStage;
-    S3RE_CALL(kStatusLinkConstruct, watcom::StatusLink_Construct)(AsPointer(mem), nullptr, message);
+    S3RE_CALL(kStatusLinkConstruct, watcom::StatusLink_Construct)(reinterpret_cast<s3re::game::lobby::StatusMessageNode*>(AsPointer(mem)), nullptr, message);
     f.stage = kPlayer;
     S3RE_CALL(kListInsert, WCIsvList_Insert)(AsPointer(list), nullptr, mem);
     ListWord(list, kListLast) = mem;
@@ -212,7 +212,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
     const std::uint32_t list = Address(&session->statusList);
     if (reason != 0) {
         const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
-            f.status, nullptr, kServerCategory, reason == 1 ? 2 : 5, 0);
+            &f.status, nullptr, kServerCategory, reason == 1 ? 2 : 5, 0);
         const std::uint32_t link =
             S3RE_CALL(kStatusNewLink, watcom::StatusList_NewLink)(AsPointer(list), nullptr, message);
         if (link != 0) {
@@ -223,7 +223,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
         }
     } else {
         const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
-            f.status, nullptr, kServerCategory, 7, 0);
+            &f.status, nullptr, kServerCategory, 7, 0);
         AppendInline(f, list, message, kLinkServer);
     }
     session->connectionLost = 1;
@@ -277,7 +277,7 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
     }
     const std::uint32_t list = Address(&session->statusList);
     const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
-        f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
+        &f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
         S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
     AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
     reinterpret_cast<lobby::PrivateChat*>(f.chat)->ConstructWithId(

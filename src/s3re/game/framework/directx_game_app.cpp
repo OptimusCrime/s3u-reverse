@@ -122,7 +122,7 @@ std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* /*edx*
                                                         std::uint32_t active);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
                                           std::uint32_t node);                        // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* /*edx*/);        // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* /*edx*/);        // framework/win32_synchronize.cpp
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                      // framework/win32_app_members.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                   // framework/win32_errors.cpp

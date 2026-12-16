@@ -52,7 +52,7 @@ namespace s3re::game {
 // ai_helpers.cpp
 bool __fastcall AI_IsOnMap(std::int32_t v);
 std::uint32_t __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_ResetAgentData(void* self, void* edx);
+std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
 
 using namespace ai;
 using layout::kPlayers;
@@ -97,7 +97,7 @@ std::uint32_t __fastcall AI_Census_Construct(void* self, void* /*edx*/) {
     for (std::uint32_t& value : AsCensus(self)->dwords18e4) {
         value = 0;
     }
-    AI_ResetAgentData(self, nullptr);
+    AI_ResetAgentData(reinterpret_cast<s3re::game::ai::AiAgentData*>(self), nullptr);
     return reinterpret_cast<std::uint32_t>(self);
 }
 

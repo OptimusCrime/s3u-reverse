@@ -80,6 +80,7 @@
 // DirectX_ThrowIfDDFailed, directx_surface.cpp).
 
 #include "game/framework/directx_sound.h"
+#include "game/framework/directx_sound_layout.h"
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -101,10 +102,10 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall DirectX_CDirectSoundException_Construct(
-    void* self, void* /*edx*/, std::int32_t hr, const char* where,
+    s3re::game::framework::CDirectSoundException* self, void* /*edx*/, std::int32_t hr, const char* where,
     std::uint32_t mostDerived);  // framework/directx_sound_files.cpp
 
-void* __fastcall DirectX_CDirectSoundBuffer_Construct(void* self, void* edx);  // win32_classes.cpp
+void* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);  // win32_classes.cpp
 
 namespace {
 
@@ -477,7 +478,7 @@ S3RE_HOOK(0x005c2180, DirectX_CPrimaryBuffer_Construct, DSThisFn, Original_Direc
 // Purpose: constructor of the primary buffer wrapper (the sound card's
 // mixing buffer: its format and the master volume).
 void* __fastcall DirectX_CPrimaryBuffer_Construct(void* self, void* /*edx*/) {
-    DirectX_CDirectSoundBuffer_Construct(self, nullptr);
+    DirectX_CDirectSoundBuffer_Construct(reinterpret_cast<s3re::game::framework::CDirectSoundBuffer*>(self), nullptr);
     AsBuffer(self)->vtable = vtables::kCPrimaryBuffer;
     return self;
 }
@@ -496,7 +497,7 @@ S3RE_HOOK(0x005c2200, DirectX_CSecondaryBuffer_Construct, DSThisFn, Original_Dir
 
 // Purpose: constructor of a secondary buffer wrapper (one sound's samples).
 void* __fastcall DirectX_CSecondaryBuffer_Construct(void* self, void* /*edx*/) {
-    DirectX_CDirectSoundBuffer_Construct(self, nullptr);
+    DirectX_CDirectSoundBuffer_Construct(reinterpret_cast<s3re::game::framework::CDirectSoundBuffer*>(self), nullptr);
     AsBuffer(self)->vtable = vtables::kCSecondaryBuffer;
     return self;
 }

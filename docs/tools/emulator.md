@@ -229,6 +229,11 @@ recurses is a mismatch ("calls itself N time(s)").
   stays available: `--since REF` or `--changed --by-headers` (tracking
   logs + `build/emutest_last_full.json`, written by full runs with 0
   mismatches). Details: `tools/emutest/changed.py`.
+- **In-process tests of a change:** `python tools/changed_tests.py
+  [commit] [--headers]` prints the exact `--test` filter for the files
+  changed since a commit (with `--headers` also the files including a
+  changed header; split a long filter, a command line holds about 32,000
+  characters). Filters typed by hand have missed the one relevant test.
 - **Quick mode** (the default of `--changed`; `--quick` elsewhere):
   a spec stops once every block is covered and at least 25 % of its
   cases ran (the cases that ran are exactly the first ones of a full

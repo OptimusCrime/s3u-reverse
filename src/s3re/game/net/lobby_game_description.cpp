@@ -236,10 +236,10 @@ void* __fastcall WrongConstruct(void* self, void*, const String* name, std::uint
 }
 
 // Wrong: the name read at cursor 8.
-String* __fastcall WrongGetName(void* self, void*, String* result) {
+String* __fastcall WrongGetName(framework::CLMGeneric* self, void*, String* result) {
     String text;
     std::int32_t cursor = 8;
-    (reinterpret_cast<framework::CLMGeneric*>(self))->ReadString(&text, &cursor);
+    self->ReadString(&text, &cursor);
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);
@@ -258,7 +258,7 @@ S3RE_TEST(LobbyGameDescription_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareDescriptions(probe, &WrongConstruct, &CLMGameDescription_ConstructFromData, 500) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareDescriptions(probe2, &CLMGameDescription_Construct, &CLMGameDescription_ConstructFromData, 500,
-                                    &WrongGetName) > 0);
+                                    test::AnyFunction(&WrongGetName)) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

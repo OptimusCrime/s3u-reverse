@@ -65,6 +65,7 @@
 #include "game/ui/member_test_kit.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
+#include "game/framework/running_session.h"
 
 #include <windows.h>
 
@@ -86,7 +87,7 @@ std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
                                                      std::uint32_t n);  // game/net/net_small.cpp
 std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*,
                                                      std::uint32_t other);  // game/net/net_small.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void*);         // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);         // game/framework/framework_helpers.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {

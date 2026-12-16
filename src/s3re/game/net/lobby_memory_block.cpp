@@ -67,8 +67,8 @@ void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
 namespace s3re::game {
 
 // framework_helpers.cpp
-std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(void* self, void* edx);
-std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
+std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
@@ -139,7 +139,7 @@ namespace {
 
 void Reserve(void* self, std::uint32_t n) {
     if (n == 0) {
-        Lobby_FreeBlock_601250(self, nullptr);
+        Lobby_FreeBlock_601250(reinterpret_cast<s3re::game::framework::CMemoryBlock*>(self), nullptr);
         return;
     }
     const std::uint32_t capacity = (((n - 1) >> 4) + 1) << 4;
@@ -261,7 +261,7 @@ S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy, SizeFn, Original_Lobby_MemoryBl
 // Purpose: Destructor of a protocol buffer (frees its data).
 std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void* /*edx*/) {
     Block(self)->vtable = vtables::kCMemoryBlock;
-    return Lobby_FreeBlock_601250(self, nullptr);
+    return Lobby_FreeBlock_601250(reinterpret_cast<s3re::game::framework::CMemoryBlock*>(self), nullptr);
 }
 
 S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader, decltype(&Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_SetHeader,

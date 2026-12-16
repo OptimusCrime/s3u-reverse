@@ -166,7 +166,7 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 
 }  // namespace
 
-void* __fastcall CDrawThread_Construct(void* self, void* edx);
+void* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
 std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, void* producer, void* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby);
@@ -190,20 +190,19 @@ S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData, decltype(&CDrawThread_FetchDraw
           CDrawThread_FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
-void* __fastcall CDrawThread_Construct(void* self, void* /*edx*/) {
-    static_cast<framework::CGameDrawThread*>(self)->Construct();
-    CDrawThread* const thread = AsThread(self);
-    thread->waitable.vtable = kDrawThreadVtable;
-    thread->drawer_arg = 0;
-    thread->shared_slot = nullptr;
-    thread->draw_data = nullptr;
-    thread->producer = nullptr;
-    thread->frame_done = nullptr;
-    thread->no_drawer = 0;
-    thread->initialized = 0;
-    thread->lobby = 0;
-    thread->waitable.handle.vtable = kDrawThreadHandleVtable;
-    thread->wait_inactive = 1;
+void* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
+    self->CGameDrawThread::Construct();
+    self->waitable.vtable = kDrawThreadVtable;
+    self->drawer_arg = 0;
+    self->shared_slot = nullptr;
+    self->draw_data = nullptr;
+    self->producer = nullptr;
+    self->frame_done = nullptr;
+    self->no_drawer = 0;
+    self->initialized = 0;
+    self->lobby = 0;
+    self->waitable.handle.vtable = kDrawThreadHandleVtable;
+    self->wait_inactive = 1;
     return self;
 }
 
@@ -582,12 +581,12 @@ std::uint32_t __fastcall WrongFetchDrawData(void* self, void* /*edx*/) {
 }
 
 // Wrong: OnStart is called even when the thread is initialized.
-std::uint32_t __fastcall WrongDraw(void* self, void* edx, std::uint32_t fullRedraw) {
+std::uint32_t __fastcall WrongDraw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw) {
     CDrawThread* const thread = AsThread(self);
     if (thread->initialized != 0) {
         reinterpret_cast<MemberFn>(reinterpret_cast<void* const*>(thread->waitable.vtable)[kSlotOnStart])(self, nullptr);
     }
-    return CDrawThread_Draw(reinterpret_cast<gfx::CDrawThread*>(self), edx, fullRedraw);
+    return CDrawThread_Draw(self, edx, fullRedraw);
 }
 
 }  // namespace

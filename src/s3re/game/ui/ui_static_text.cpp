@@ -50,7 +50,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 
 // screen_element.cpp
 void* __fastcall CStaticControl_Construct(void* self, void* edx, const RECT* rect);
@@ -79,17 +79,17 @@ void* __fastcall CStaticText_Construct(void* self, void* edx, const RECT* rect, 
                                        std::uint32_t font);
 std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-using StaticTextDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint32_t __fastcall CStaticText_Destroy(void* self, void* edx);
+using StaticTextDestroyFn = std::uint32_t(__fastcall*)(s3re::game::ui::CStaticText* self, void* edx);
+std::uint32_t __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
 S3RE_HOOK(0x0041c580, CStaticText_Destroy, StaticTextDestroyFn, Original_CStaticText_Destroy, CStaticText_Destroy);
 
 constexpr std::uintptr_t kScreenElementDestroy = 0x004156b0;  // CScreenElement::~CScreenElement (ours)
 
 // Purpose: Destructor of a text label: releases its text, then destroys
 // the element part.
-std::uint32_t __fastcall CStaticText_Destroy(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&TextOf(self)->text, nullptr);
-    return reinterpret_cast<ui::CScreenElement*>(self)->Destroy();
+std::uint32_t __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->text, nullptr);
+    return self->CScreenElement::Destroy();
 }
 
 S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticText_Construct,
@@ -264,7 +264,7 @@ void CompareDestroy(test::Context& ctx, StaticTextDestroyFn candidate, int cases
                 return 0x5eedu;
             });
             stubs.SetWorld(reinterpret_cast<CGameData*>(label));
-            eax = fn(label, nullptr);
+            eax = fn(TextOf(label), nullptr);
             return stubs.Take();
         };
         alignas(4) std::uint8_t a[sizeof(CStaticText)], b[sizeof(CStaticText)];

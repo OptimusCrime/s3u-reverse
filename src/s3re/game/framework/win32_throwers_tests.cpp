@@ -49,10 +49,10 @@ using ThrowLocationFn = void(__fastcall*)(const char* text, const char* file, st
 using ThrowCodeFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 using ThrowPlaceFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
-void* __fastcall Win32_CHResult_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
+void* __fastcall Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived);
-String* __fastcall Win32_CHResult_Describe(void* self, void* edx, String* result);
-std::uint32_t __fastcall Win32_CHResult_Destroy(void* self, void* edx);
+String* __fastcall Win32_CHResult_Describe(s3re::game::framework::CHResult* self, void* edx, String* result);
+std::uint32_t __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void* edx);
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -61,11 +61,11 @@ void* __fastcall Win32_CTimeout_Construct(void* self, void* edx, const String* m
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 void* __fastcall Win32_CMMException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
                                               std::uint32_t mostDerived);
-String* __fastcall Win32_CMMException_Describe(void* self, void* edx, String* result);
+String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CCodeException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void* __fastcall Win32_CMCIException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
                                                std::uint32_t mostDerived);
-String* __fastcall Win32_CMCIException_Describe(void* self, void* edx, String* result);
+String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CCodeException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 std::uint32_t __fastcall Win32_CException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Win32_CRunTimeError_Destroy(void* self, void* edx);
@@ -82,18 +82,18 @@ std::uint32_t __fastcall Lobby_CDataError_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CSyncError_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CReparseError_Destroy(void* self, void* edx);
 
-extern HResultCtorFn Original_Win32_CHResult_Construct;
-extern ExceptionDescribeFn Original_Win32_CHResult_Describe;
-extern ExceptionDestroyFn Original_Win32_CHResult_Destroy;
+extern decltype(&Win32_CHResult_Construct) Original_Win32_CHResult_Construct;
+extern decltype(&Win32_CHResult_Describe) Original_Win32_CHResult_Describe;
+extern decltype(&Win32_CHResult_Destroy) Original_Win32_CHResult_Destroy;
 extern ThrowLocationFn Original_Win32_ThrowWin32Error;
 extern ThrowLocationFn Original_Win32_ThrowHResult;
 extern MessageCtorFn Original_Win32_CTimeout_Construct;
 extern ThrowPlaceFn Original_Win32_ThrowTimeout;
 extern CodeCtorFn Original_Win32_CMMException_Construct;
-extern ExceptionDescribeFn Original_Win32_CMMException_Describe;
+extern decltype(&Win32_CMMException_Describe) Original_Win32_CMMException_Describe;
 extern ThrowCodeFn Original_Win32_ThrowMMError;
 extern CodeCtorFn Original_Win32_CMCIException_Construct;
-extern ExceptionDescribeFn Original_Win32_CMCIException_Describe;
+extern decltype(&Win32_CMCIException_Describe) Original_Win32_CMCIException_Describe;
 extern ThrowCodeFn Original_Win32_ThrowMCIError;
 extern ThrowPlaceFn Original_Win32_ThrowOutOfMemory;        // win32_errors.cpp
 extern ThrowPlaceFn Original_Win32_ThrowAssertmentFailed;
@@ -139,18 +139,18 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_Win32_CHResult_Construct,
-            Original_Win32_CHResult_Describe,
-            Original_Win32_CHResult_Destroy,
+    return {test::AnyFunction(Original_Win32_CHResult_Construct),
+            test::AnyFunction(Original_Win32_CHResult_Describe),
+            test::AnyFunction(Original_Win32_CHResult_Destroy),
             Original_Win32_ThrowWin32Error,
             Original_Win32_ThrowHResult,
             Original_Win32_CTimeout_Construct,
             Original_Win32_ThrowTimeout,
             Original_Win32_CMMException_Construct,
-            Original_Win32_CMMException_Describe,
+            test::AnyFunction(Original_Win32_CMMException_Describe),
             Original_Win32_ThrowMMError,
             Original_Win32_CMCIException_Construct,
-            Original_Win32_CMCIException_Describe,
+            test::AnyFunction(Original_Win32_CMCIException_Describe),
             Original_Win32_ThrowMCIError,
             {Original_Win32_CException_Destroy, Original_Win32_CRunTimeError_Destroy,
              Original_Win32_COutOfMemory_Destroy, Original_Win32_CProgrammingError_Destroy,
@@ -162,18 +162,18 @@ Functions Originals() {
 }
 
 Functions Ours() {
-    return {&Win32_CHResult_Construct,
-            &Win32_CHResult_Describe,
-            &Win32_CHResult_Destroy,
+    return {test::AnyFunction(&Win32_CHResult_Construct),
+            test::AnyFunction(&Win32_CHResult_Describe),
+            test::AnyFunction(&Win32_CHResult_Destroy),
             &Win32_ThrowWin32Error,
             &Win32_ThrowHResult,
             &Win32_CTimeout_Construct,
             &Win32_ThrowTimeout,
             &Win32_CMMException_Construct,
-            &Win32_CMMException_Describe,
+            test::AnyFunction(&Win32_CMMException_Describe),
             &Win32_ThrowMMError,
             &Win32_CMCIException_Construct,
-            &Win32_CMCIException_Describe,
+            test::AnyFunction(&Win32_CMCIException_Describe),
             &Win32_ThrowMCIError,
             {&Win32_CException_Destroy, &Win32_CRunTimeError_Destroy, &Win32_COutOfMemory_Destroy,
              &Win32_CProgrammingError_Destroy, &Win32_CAssertmentFailed_Destroy, &Win32_CTimeout_Destroy,
@@ -605,7 +605,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 
 // Wrong: the system text keeps its CR LF (the length is not trimmed).
 String* __fastcall WrongHResultDescribe(void* self, void* edx, String* result) {
-    Win32_CHResult_Describe(self, edx, result);
+    Win32_CHResult_Describe(reinterpret_cast<s3re::game::framework::CHResult*>(self), edx, result);
     if (result->len > 20) {
         msvc6::String_Erase(result, nullptr, 3, 1);
     }

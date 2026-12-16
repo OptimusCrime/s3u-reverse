@@ -14,7 +14,7 @@ void* __fastcall CScreenElement_Construct(void* self, void* edx);
 void* __fastcall CScreenElement_ConstructRect(void* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CScreenElement_ContainsPoint(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall CScreenElement_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
 std::uint32_t __fastcall CScreenElement_DispatchMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CScreenElement_DrawClipped(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t surface, const RECT* clip);
 std::uint32_t __fastcall CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t surface, const RECT* rect, std::uint32_t unused);

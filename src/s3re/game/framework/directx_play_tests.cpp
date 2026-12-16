@@ -81,7 +81,7 @@ using PlayerCompareFn = std::uint32_t(__fastcall*)(void* self, void* edx, const 
     X(DirectX_CPlayer_Less)
 
 void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* edx);
@@ -308,7 +308,7 @@ Functions Originals() {
 
 Functions Ours() {
     return {reinterpret_cast<DPThisFn>(&DirectX_CDirectPlay_Construct),
-            &DirectX_CDirectPlay_Destroy,
+            test::AnyFunction(&DirectX_CDirectPlay_Destroy),
             test::AnyFunction(&DirectX_CDirectPlay_Connect),
             test::AnyFunction(&DirectX_CDirectPlay_Disconnect),
             test::AnyFunction(&DirectX_CDirectPlay_DPConnect),
@@ -487,8 +487,8 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: DPGetCaps calls GetSessionDesc's slot.
-std::uint32_t __fastcall WrongGetCaps(void* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return DirectX_CDirectPlay_DPGetSessionDesc(reinterpret_cast<framework::CDirectPlay*>(self), edx, a, b);
+std::uint32_t __fastcall WrongGetCaps(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b) {
+    return DirectX_CDirectPlay_DPGetSessionDesc(self, edx, a, b);
 }
 
 }  // namespace
@@ -499,7 +499,7 @@ S3RE_TEST(DirectPlayWrapper_MatchOriginal) {
 
 S3RE_TEST(DirectPlayWrapper_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.getCaps = &WrongGetCaps;
+    wrong.getCaps = test::AnyFunction(&WrongGetCaps);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);

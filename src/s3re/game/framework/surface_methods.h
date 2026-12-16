@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::int32_t __fastcall DirectX_CSurface_CheckResult(s3re::game::framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
-void* __fastcall DirectX_CSurface_Construct(void* self, void* edx);
+void* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_DDBlt(s3re::game::framework::CSurface* self, void* edx, const RECT* dst, void* src, const RECT* srcRect, std::uint32_t flags, void* fx);
 std::uint32_t __fastcall DirectX_CSurface_DDBltFast(s3re::game::framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, std::uint32_t dcOut);

@@ -101,6 +101,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
+#include "game/framework/thread_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -116,7 +117,7 @@ namespace s3re::game {
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* /*edx*/, std::int32_t hr,
                                                                      const char* where);  // framework/directx_input.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);                      // framework/win32_classes.cpp
-void* __fastcall Win32_CWaitable_Construct(void* self, void* /*edx*/, std::uint32_t handle,
+void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
                                            std::uint32_t b);                             // framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*edx*/);  // framework/directx_input.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp

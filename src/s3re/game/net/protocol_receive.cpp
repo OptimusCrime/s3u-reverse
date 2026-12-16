@@ -150,7 +150,7 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(void* self, void*,
+std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(void* self, void*,
                                                            std::uint32_t x);  // game/net/protocol_players.cpp

@@ -57,7 +57,7 @@ std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
 namespace s3re::game::credits {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/credits_layout.cpp
-void* __fastcall Credits_CreditsView_Construct(void* self, void*);
+void* __fastcall Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void*);
 // ui/credits_view.cpp
 std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);
 }  // namespace s3re::game::credits
@@ -160,7 +160,8 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         dialog->CDialog::Construct(screen, background, 0);
         state = 1;
-        S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct)(&dialog->view, nullptr);
+        S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct)(
+            reinterpret_cast<s3re::game::credits::CreditsView*>(&dialog->view), nullptr);
         state = 2;
         dialog->close_button.Construct(screen, 0, 1);
         state = 3;

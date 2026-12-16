@@ -128,7 +128,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 void __cdecl Menus_StopBriefingAudio();
 // ui/controls.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_destructors.cpp
 // ui/ui_group_members.cpp
 

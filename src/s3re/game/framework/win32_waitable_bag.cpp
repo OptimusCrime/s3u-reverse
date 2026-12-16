@@ -65,6 +65,7 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
+#include "watcom/isv_slist.h"
 
 #include <windows.h>
 
@@ -97,7 +98,7 @@ std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(framework::PtrSList* sel
                                                         std::uint32_t index);  // framework/win32_waitable_bag.cpp
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
-std::uint32_t __fastcall WCIsvSListBase_Find(void* self, void* /*edx*/,
+std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* /*edx*/,
                                              std::uint32_t index);  // net/protocol_players.cpp
 
 using framework::CWaitableBag;

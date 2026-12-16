@@ -90,8 +90,8 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::Privat
                                                                    void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self,
                                                              void*);        // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);   // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);          // game/net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);   // game/net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);          // game/net/lobby_group.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall PrivateChatVector_Find(::s3re::watcom::VectorBase* self, void*, std::uint32_t value,

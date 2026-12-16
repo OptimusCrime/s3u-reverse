@@ -11,10 +11,10 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall DirectX_CGameNetSession_Close(s3re::game::framework::CGameNetSession* self, void* edx);
-void* __fastcall DirectX_CGameNetSession_Construct(void* self, void* edx, std::uint32_t value);
+void* __fastcall DirectX_CGameNetSession_Construct(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t id, std::uint32_t name);
 void __fastcall DirectX_CGameNetSession_DPClose(s3re::game::framework::CGameNetSession* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameNetSession_Destroy(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameNetSession_Destroy(s3re::game::framework::CGameNetSession* self, void* edx);
 std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t* desc, std::uint32_t flags);
 s3re::watcom::VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(s3re::game::framework::CGameNetSession* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t id);
@@ -29,7 +29,7 @@ std::uint32_t __fastcall DirectX_CGameNetSession_Open(s3re::game::framework::CGa
 std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t code);
 std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t count);
-void* __fastcall DirectX_CGameNetSession_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+void* __fastcall DirectX_CGameNetSession_ScalarDeletingDestructor(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t flags);
 bool __fastcall DirectX_CGameNetSession_Startup(s3re::game::framework::CGameNetSession* self, void* edx);
 
 }  // namespace s3re::game

@@ -90,7 +90,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
-    void* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
+    s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // game/framework/win32_throwers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,

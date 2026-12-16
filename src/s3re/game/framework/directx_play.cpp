@@ -195,7 +195,7 @@ using DPCtorFn = void*(__fastcall*)(void* self, void* edx);
 using PlayerCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
 
 void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* edx);
@@ -253,11 +253,11 @@ void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* /*edx*/) {
     return self;
 }
 
-S3RE_HOOK(0x005c0740, DirectX_CDirectPlay_Destroy, DPThisFn, Original_DirectX_CDirectPlay_Destroy,
+S3RE_HOOK(0x005c0740, DirectX_CDirectPlay_Destroy, decltype(&DirectX_CDirectPlay_Destroy), Original_DirectX_CDirectPlay_Destroy,
           DirectX_CDirectPlay_Destroy);
 
 // Purpose: destructor of the DirectPlay object (releases both interfaces).
-std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(framework::CDirectPlay* self, void* /*edx*/) {
     CDirectPlay* const play = AsPlay(self);
     play->vtable = vtables::kCDirectPlay;
     if (play->play != nullptr) {
@@ -266,7 +266,7 @@ std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* /*edx*/) 
     if (play->lobby == nullptr) {
         return 0;
     }
-    return DirectX_CDirectPlay_DPLDisconnect(reinterpret_cast<framework::CDirectPlay*>(self), nullptr);
+    return DirectX_CDirectPlay_DPLDisconnect(self, nullptr);
 }
 
 namespace {

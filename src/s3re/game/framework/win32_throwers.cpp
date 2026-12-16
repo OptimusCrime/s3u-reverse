@@ -180,7 +180,7 @@ char* Number(std::uintptr_t function, std::uint32_t value, char* digits) {
 
 }  // namespace
 
-using HResultCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t code,
+using HResultCtorFn = void*(__fastcall*)(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                          const String* location, std::uint32_t mostDerived);
 using CodeCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t code,
                                       std::uint32_t mostDerived);
@@ -192,10 +192,10 @@ using ThrowLocationFn = void(__fastcall*)(const char* text, const char* file, st
 using ThrowCodeFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 using ThrowPlaceFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
-void* __fastcall Win32_CHResult_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
+void* __fastcall Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived);
-String* __fastcall Win32_CHResult_Describe(void* self, void* edx, String* result);
-std::uint32_t __fastcall Win32_CHResult_Destroy(void* self, void* edx);
+String* __fastcall Win32_CHResult_Describe(s3re::game::framework::CHResult* self, void* edx, String* result);
+std::uint32_t __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void* edx);
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -204,11 +204,11 @@ void* __fastcall Win32_CTimeout_Construct(void* self, void* edx, const String* m
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 void* __fastcall Win32_CMMException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
                                               std::uint32_t mostDerived);
-String* __fastcall Win32_CMMException_Describe(void* self, void* edx, String* result);
+String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CCodeException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void* __fastcall Win32_CMCIException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
                                                std::uint32_t mostDerived);
-String* __fastcall Win32_CMCIException_Describe(void* self, void* edx, String* result);
+String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CCodeException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 std::uint32_t __fastcall Win32_CException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Win32_CRunTimeError_Destroy(void* self, void* edx);
@@ -234,19 +234,18 @@ S3RE_HOOK(0x00613220, Win32_CHResult_Construct, HResultCtorFn, Original_Win32_CH
 
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
-void* __fastcall Win32_CHResult_Construct(void* self, void* /*edx*/, const String* msg, std::uint32_t code,
+void* __fastcall Win32_CHResult_Construct(CHResult* error, void* /*edx*/, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived) {
-    CHResult* const error = static_cast<CHResult*>(self);
     if (mostDerived != 0) {
         error->base.vbase = vbtables::kCHResult;
     }
-    Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
+    Win32_CRunTimeError_Construct(error, nullptr, msg, 0);
     error->code = code;
     framework::MakeEmpty(&error->location, static_cast<std::uint8_t>(mostDerived));
     msvc6::String_AssignSubstr(&error->location, nullptr, location, 0, 0xFFFFFFFFu);
     error->base.vtable = vtables::kCHResult;
-    DescribeAndDiscard(self, kCHResultDescribe);
-    return self;
+    DescribeAndDiscard(error, kCHResultDescribe);
+    return error;
 }
 
 namespace {
@@ -284,13 +283,12 @@ std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
 
 }  // namespace
 
-S3RE_HOOK(0x006134d0, Win32_CHResult_Describe, ExceptionDescribeFn, Original_Win32_CHResult_Describe,
+S3RE_HOOK(0x006134d0, Win32_CHResult_Describe, decltype(&Win32_CHResult_Describe), Original_Win32_CHResult_Describe,
           Win32_CHResult_Describe);
 
 // Purpose: the text of a Windows error for the error report: "Windows error
 // #<code> (<the system's message>) occured at <where>".
-String* __fastcall Win32_CHResult_Describe(void* self, void* /*edx*/, String* result) {
-    const CHResult* const error = static_cast<const CHResult*>(self);
+String* __fastcall Win32_CHResult_Describe(CHResult* error, void* /*edx*/, String* result) {
     const std::uint32_t code = error->code;
     const auto sprintf = reinterpret_cast<SprintfFn>(kSprintf);
     char buffer[kDescribeBufferBytes];
@@ -328,12 +326,12 @@ String* __fastcall Win32_CHResult_Describe(void* self, void* /*edx*/, String* re
     return result;
 }
 
-S3RE_HOOK(0x00613340, Win32_CHResult_Destroy, ExceptionDestroyFn, Original_Win32_CHResult_Destroy,
+S3RE_HOOK(0x00613340, Win32_CHResult_Destroy, decltype(&Win32_CHResult_Destroy), Original_Win32_CHResult_Destroy,
           Win32_CHResult_Destroy);
 
 // Purpose: destructor of the Windows-error exception (frees its strings).
-std::uint32_t __fastcall Win32_CHResult_Destroy(void* self, void* /*edx*/) {
-    framework::EraseAndFree(&static_cast<CHResult*>(self)->location);
+std::uint32_t __fastcall Win32_CHResult_Destroy(CHResult* self, void* /*edx*/) {
+    framework::EraseAndFree(&self->location);
     return DestroyMessage(self);
 }
 
@@ -346,7 +344,7 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
     framework::ThrowWithMessage(
         &message, kHResultBytes,
         [&](void* block) {
-            return S3RE_CALL_AS(0x00613220, Win32_CHResult_Construct, HResultCtorFn)(block, nullptr, &message, hr,
+            return S3RE_CALL_AS(0x00613220, Win32_CHResult_Construct, HResultCtorFn)(reinterpret_cast<s3re::game::framework::CHResult*>(block), nullptr, &message, hr,
                                                                                      location, 1);
         },
         throw_info::kCHResultPointer);
@@ -437,13 +435,12 @@ void* __fastcall Win32_CMMException_Construct(void* self, void* /*edx*/, const S
     return self;
 }
 
-S3RE_HOOK(0x00613cd0, Win32_CMMException_Describe, ExceptionDescribeFn, Original_Win32_CMMException_Describe,
+S3RE_HOOK(0x00613cd0, Win32_CMMException_Describe, decltype(&Win32_CMMException_Describe), Original_Win32_CMMException_Describe,
           Win32_CMMException_Describe);
 
 // Purpose: the text of a multimedia error: "Multimedia Error #<code> at
 // <where>".
-String* __fastcall Win32_CMMException_Describe(void* self, void* /*edx*/, String* result) {
-    const CCodeException* const error = static_cast<const CCodeException*>(self);
+String* __fastcall Win32_CMMException_Describe(CCodeException* error, void* /*edx*/, String* result) {
     const std::uint8_t allocator = 0;
     String at;
     framework::MakeEmpty(&at, allocator);
@@ -491,13 +488,12 @@ void* __fastcall Win32_CMCIException_Construct(void* self, void* /*edx*/, const 
     return self;
 }
 
-S3RE_HOOK(0x00614250, Win32_CMCIException_Describe, ExceptionDescribeFn, Original_Win32_CMCIException_Describe,
+S3RE_HOOK(0x00614250, Win32_CMCIException_Describe, decltype(&Win32_CMCIException_Describe), Original_Win32_CMCIException_Describe,
           Win32_CMCIException_Describe);
 
 // Purpose: the text of an MCI error: "MCI Error #<code> (<MCI's message>)
 // at <where>".
-String* __fastcall Win32_CMCIException_Describe(void* self, void* /*edx*/, String* result) {
-    const CCodeException* const error = static_cast<const CCodeException*>(self);
+String* __fastcall Win32_CMCIException_Describe(CCodeException* error, void* /*edx*/, String* result) {
     char mciText[kMciTextBytes] = {};
     const std::uint16_t start = g_emptyTextWord;
     mciText[0] = static_cast<char>(start & 0xFF);

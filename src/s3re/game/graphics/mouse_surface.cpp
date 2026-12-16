@@ -291,7 +291,7 @@ void UpdateOverlay(MouseSurfaceView* surface, const RECT* source, const RECT* cl
 }  // namespace
 
 std::uint32_t __fastcall CMouseSurface_Construct(void* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CMouseSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
 std::uint32_t __fastcall CMouseSurface_Create(void* self, void* edx, void* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
 std::uint32_t __fastcall CMouseSurface_Show(void* self, void* edx);
@@ -309,7 +309,7 @@ S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, MouseThisFn, Original_CMouseSurfa
 // at the screen centre of 800 x 600, no target yet).
 std::uint32_t __fastcall CMouseSurface_Construct(void* self, void* /*edx*/) {
     MouseSurfaceView* const surface = AsMouse(self);
-    S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(self, nullptr);
+    S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(reinterpret_cast<s3re::game::framework::CSurface*>(self), nullptr);
     surface->lock.Construct();
     surface->target = nullptr;
     surface->hotspot_x = 0;
@@ -321,12 +321,12 @@ std::uint32_t __fastcall CMouseSurface_Construct(void* self, void* /*edx*/) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
-S3RE_HOOK(0x00469070, CMouseSurface_Destroy, MouseThisFn, Original_CMouseSurface_Destroy, CMouseSurface_Destroy);
+S3RE_HOOK(0x00469070, CMouseSurface_Destroy, decltype(&CMouseSurface_Destroy), Original_CMouseSurface_Destroy, CMouseSurface_Destroy);
 
 // Purpose: destructor of the cursor surface.
-std::uint32_t __fastcall CMouseSurface_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall CMouseSurface_Destroy(framework::CSurface* self, void* /*edx*/) {
     AsMouse(self)->lock.Destroy();
-    return reinterpret_cast<framework::CSurface*>(self)->Destroy();
+    return self->Destroy();
 }
 
 S3RE_HOOK(0x004690c0, CMouseSurface_Create, MouseCreateFn, Original_CMouseSurface_Create, CMouseSurface_Create);
@@ -749,13 +749,13 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const MouseSurfaceView& s
 }
 
 MouseFunctions OriginalMouse() {
-    return {Original_CMouseSurface_Construct, Original_CMouseSurface_Destroy, Original_CMouseSurface_Create,
+    return {Original_CMouseSurface_Construct, test::AnyFunction(Original_CMouseSurface_Destroy), Original_CMouseSurface_Create,
             Original_CMouseSurface_Show,      Original_CMouseSurface_Hide,    Original_CMouseSurface_SetPosition,
             Original_CMouseSurface_IsOverlaySupported};
 }
 
 MouseFunctions OurMouse() {
-    return {&CMouseSurface_Construct, &CMouseSurface_Destroy, &CMouseSurface_Create,
+    return {&CMouseSurface_Construct, test::AnyFunction(&CMouseSurface_Destroy), &CMouseSurface_Create,
             &CMouseSurface_Show,      &CMouseSurface_Hide,    &CMouseSurface_SetPosition,
             &CMouseSurface_IsOverlaySupported};
 }

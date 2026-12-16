@@ -56,6 +56,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "thirdparty/png_calls.h"
+#include "thirdparty/paintlib_layout.h"
 
 #include <windows.h>
 
@@ -75,8 +76,8 @@ namespace s3re::thirdparty {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint8_t* __fastcall CDataSource_Attach(void* self, void*, const char* name, std::uint8_t* data,
                                             std::uint32_t size);  // paintlib.cpp
-void __fastcall CDataSource_Destroy(void* self, void*);           // paintlib.cpp
-void __fastcall CPicDecoder_Destroy(void* self, void*);           // paintlib.cpp
+void __fastcall CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void*);           // paintlib.cpp
+void __fastcall CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*);           // paintlib.cpp
 std::uint32_t __fastcall CDataSource_Release(void* self, void*);  // paintlib.cpp
 void* __fastcall CPicDecoder_Construct(void* self, void*);        // paintlib.cpp
 void* __fastcall CDataSource_Construct(void* self, void*);        // paintlib.cpp

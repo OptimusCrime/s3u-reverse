@@ -58,7 +58,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(void* self, void* /*edx*/,
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* /*edx*/,
                                                                      std::uint32_t n);  // framework/directx_devices.cpp
 
 namespace {
@@ -323,9 +323,8 @@ void Compare(test::Context& ctx, Target target, ConstructFn construct, ShutdownF
 }
 
 // Wrong: the palette is deleted before its link is destroyed.
-std::uint32_t __fastcall WrongShutdown(void* self, void* /*edx*/) {
-    auto* const drawer = static_cast<CGameDrawer*>(self);
-    CallSlot(self, kSlotDestroy);
+std::uint32_t __fastcall WrongShutdown(CGameDrawer* drawer, void* /*edx*/) {
+    CallSlot(drawer, kSlotDestroy);
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
         auto* const link = reinterpret_cast<Link*>(static_cast<std::uintptr_t>(

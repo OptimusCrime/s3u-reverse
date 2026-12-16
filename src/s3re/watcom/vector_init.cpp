@@ -38,6 +38,9 @@
 // (callers pass small n).
 
 #include "watcom/vector_base.h"
+#include "game/framework/running_session.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/framework/framework_layout.h"
 
 #include "game/call.h"
 #include "hooks.h"
@@ -64,13 +67,13 @@ void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*); 
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(void* self,
                                                                     void*);            // framework/directx_devices.cpp
 void* __fastcall DirectX_CDisplayMode_Construct(void* self, void*, const void* desc);  // framework/directx_drawer.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(void* self, void*);        // net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);              // net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self, void*);        // net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);              // net/lobby_group.cpp
 void* __fastcall LobbyClient_CLobbyServer_Construct(void* self, void*);                // net/lobby_server.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);             // net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void*);        // net/lobby_private_chat.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void*);           // net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void*, std::uint32_t key,
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void*, std::uint32_t key,
                                                          std::uint32_t messageId);  // net/protocol_messages.cpp
 void* __fastcall Lobby_CSocketAddress_Construct(void* self, void*, std::uint32_t address,
                                                 std::uint32_t port);  // net/lobby_socket_address.cpp
@@ -79,7 +82,7 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);             // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void*);        // framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);        // framework/framework_helpers.cpp
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
                                                    std::uint32_t b);  // framework/framework_helpers.cpp
 }  // namespace s3re::game

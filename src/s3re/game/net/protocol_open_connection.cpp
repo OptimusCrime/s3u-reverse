@@ -51,7 +51,7 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const void* otherPtr);  // game/net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);          // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game

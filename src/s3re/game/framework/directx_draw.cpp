@@ -117,7 +117,7 @@ void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);            
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);                   // framework/win32_classes.cpp
 std::uint8_t* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
-void* __fastcall DirectX_CSimpleSurface_Construct4(void* self, void* /*edx*/, std::uint32_t a, std::uint32_t b,
+void* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t d);  // framework/win32_classes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
@@ -331,11 +331,11 @@ S3RE_HOOK(0x005beb30, DirectX_CDirectDraw_Destroy, decltype(&DirectX_CDirectDraw
 
 // Purpose: Destructor of the DirectDraw wrapper: disconnects from
 // DirectDraw if still connected.
-std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(framework::CDirectDraw* self, void* /*edx*/) {
     CDirectDraw* const draw = AsDirectDraw(self);
     draw->vtable = vtables::kCDirectDraw;
     if (draw->directDraw != nullptr) {
-        (reinterpret_cast<framework::CDirectDraw*>(self))->Disconnect();
+        self->Disconnect();
     }
     return S3RE_CALL_AS(kCObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
 }
@@ -344,8 +344,8 @@ S3RE_HOOK(0x005beb10, DirectX_CDirectDraw_DeletingDestroy, decltype(&DirectX_CDi
           Original_DirectX_CDirectDraw_DeletingDestroy, DirectX_CDirectDraw_DeletingDestroy);
 
 // Purpose: The compiler's deleting destructor of the DirectDraw wrapper.
-void* __fastcall DirectX_CDirectDraw_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    reinterpret_cast<framework::CDirectDraw*>(self)->Destroy();
+void* __fastcall DirectX_CDirectDraw_DeletingDestroy(framework::CDirectDraw* self, void* /*edx*/, std::uint32_t flags) {
+    self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -761,13 +761,12 @@ S3RE_HOOK(0x005bf670, DirectX_CFlipSurface_GetBackBuffer, decltype(&DirectX_CFli
 // Purpose: The back buffer of a flip chain as a surface wrapper the game
 // draws into (made on first use: same owner, the attached back buffer as
 // both interfaces).
-void* __fastcall DirectX_CFlipSurface_GetBackBuffer(void* self, void* /*edx*/) {
-    auto* const flip = static_cast<CFlipSurface*>(self);
+void* __fastcall DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip, void* /*edx*/) {
     if (flip->backBuffer == nullptr) {
         void* backBuffer = msvc6::GameOperatorNew(sizeof(CSimpleSurface));
         if (backBuffer != nullptr) {
-            const CSimpleSurface& base = VirtualBase(self)->simple;
-            using Construct4Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t owner, std::uint32_t created,
+            const CSimpleSurface& base = VirtualBase(flip)->simple;
+            using Construct4Fn = void*(__fastcall*)(void* flip, void* edx, std::uint32_t owner, std::uint32_t created,
                                                    std::uint32_t surface, std::uint32_t version);
             backBuffer = S3RE_CALL_AS(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4, Construct4Fn)(
                 backBuffer, nullptr, Address(base.owner), Address(base.surface), Address(base.surface), base.version);
@@ -821,14 +820,13 @@ S3RE_HOOK(0x005bf790, DirectX_CPrimarySurface_Construct, decltype(&DirectX_CPrim
           Original_DirectX_CPrimarySurface_Construct, DirectX_CPrimarySurface_Construct);
 
 // Purpose: Constructor of the primary (visible screen) surface wrapper.
-void* __fastcall DirectX_CPrimarySurface_Construct(void* self, void* /*edx*/, std::uint32_t mostDerived) {
-    auto* const primary = static_cast<framework::CPrimarySurfaceObject*>(self);
+void* __fastcall DirectX_CPrimarySurface_Construct(framework::CPrimarySurfaceObject* primary, void* /*edx*/, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         primary->vbtable = vtables::kCPrimarySurface_vbtable;
         primary->base.Construct();
     }
-    SetVirtualBaseVtable(self, vtables::kCPrimarySurface_base);
-    return self;
+    SetVirtualBaseVtable(primary, vtables::kCPrimarySurface_base);
+    return primary;
 }
 
 S3RE_HOOK(0x005bf7d0, DirectX_CPrimarySurface_DeletingDestroy, decltype(&DirectX_CPrimarySurface_DeletingDestroy),
@@ -866,20 +864,19 @@ S3RE_HOOK(0x005bf890, DirectX_CPrimaryFlipSurface_Construct, decltype(&DirectX_C
 
 // Purpose: Constructor of the full-screen flip surface (primary surface with
 // attached back buffers).
-void* __fastcall DirectX_CPrimaryFlipSurface_Construct(void* self, void* /*edx*/, std::uint32_t backBuffers,
+void* __fastcall DirectX_CPrimaryFlipSurface_Construct(framework::CPrimaryFlipSurfaceObject* object, void* /*edx*/, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived) {
-    auto* const object = static_cast<framework::CPrimaryFlipSurfaceObject*>(self);
     if (mostDerived != 0) {
         object->vbtable = vtables::kCPrimaryFlipSurface_vbtable;
         object->flip.vbtable = vtables::kCPrimaryFlipSurface_flipVbtable;
         object->base.Construct();
     }
-    using PrimaryFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t mostDerived);
-    using FlipFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t backBuffers, std::uint32_t mostDerived);
-    S3RE_CALL_AS(kPrimarySurfaceConstruct, DirectX_CPrimarySurface_Construct, PrimaryFn)(self, nullptr, 0);
+    using PrimaryFn = void*(__fastcall*)(void* object, void* edx, std::uint32_t mostDerived);
+    using FlipFn = void*(__fastcall*)(void* object, void* edx, std::uint32_t backBuffers, std::uint32_t mostDerived);
+    S3RE_CALL_AS(kPrimarySurfaceConstruct, DirectX_CPrimarySurface_Construct, PrimaryFn)(object, nullptr, 0);
     S3RE_CALL_AS(kFlipSurfaceConstruct, DirectX_CFlipSurface_Construct, FlipFn)(&object->flip, nullptr, backBuffers, 0);
-    SetVirtualBaseVtable(self, vtables::kCPrimaryFlipSurface_base);
-    return self;
+    SetVirtualBaseVtable(object, vtables::kCPrimaryFlipSurface_base);
+    return object;
 }
 
 S3RE_HOOK(0x005bf960, DirectX_CPrimaryFlipSurface_Destroy, decltype(&DirectX_CPrimaryFlipSurface_Destroy),
@@ -916,9 +913,8 @@ S3RE_HOOK(0x005bf9b0, DirectX_CPrimaryFlipSurface_Create, decltype(&DirectX_CPri
 
 // Purpose: Creates the full-screen flip chain: the primary surface with one
 // back buffer, and gets the back buffer as the surface to draw into.
-std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(void* self, void* /*edx*/) {
-    auto* const object = static_cast<framework::CPrimaryFlipSurfaceObject*>(self);
-    CSurface* const base = VirtualBase(self);
+std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryFlipSurfaceObject* object, void* /*edx*/) {
+    CSurface* const base = VirtualBase(object);
     SurfaceDesc desc;
     desc.words[kDescSize] = kSurfaceDescBytes;
     desc.words[kDescFlags] = kSdCaps | kSdBackBufferCount;
@@ -934,15 +930,15 @@ std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(void* self, void* /*
             using AssertFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
             S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, AssertFn)(
                 texts::kNoMoreThanTripleBuffering.c_str(), texts::kDdrawCppFile.c_str(), kLineTripleBuffering);
-            return VirtualBase(self)->DDGetSurfaceDesc();
+            return VirtualBase(object)->DDGetSurfaceDesc();
         }
     }
-    CSurface* const target = VirtualBase(self);
+    CSurface* const target = VirtualBase(object);
     void* const front = target->simple.createdInterface;
     const std::int32_t hr =
         Method<ComTwoFn>(front, kSurfGetAttachedSurface)(front, &attachedCaps, &target->simple.surface);
     CheckResult(target, hr, texts::kDDGetAttachedSurface.c_str());
-    return VirtualBase(self)->DDGetSurfaceDesc();
+    return VirtualBase(object)->DDGetSurfaceDesc();
 }
 
 // ---------------------------------------------------------------------------
@@ -1025,8 +1021,8 @@ S3RE_HOOK(0x005bfba0, DirectX_COverlaySurface_Construct, decltype(&DirectX_COver
 
 // Purpose: Constructor of an overlay surface wrapper (the hardware mouse
 // cursor).
-void* __fastcall DirectX_COverlaySurface_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<framework::CSurface*>(self)->Construct();
+void* __fastcall DirectX_COverlaySurface_Construct(framework::CSurface* self, void* /*edx*/) {
+    self->Construct();
     AsSurface(self)->simple.vtable = vtables::kCOverlaySurface;
     return self;
 }
@@ -1083,8 +1079,7 @@ S3RE_HOOK(0x005bfd60, DirectX_CPalette_Release, decltype(&DirectX_CPalette_Relea
 
 // Purpose: Releases a palette's DirectDraw palette object (when the
 // surfaces are released).
-std::uint32_t __fastcall DirectX_CPalette_Release(void* self, void* /*edx*/) {
-    auto* const palette = static_cast<CPalette*>(self);
+std::uint32_t __fastcall DirectX_CPalette_Release(CPalette* palette, void* /*edx*/) {
     std::uint32_t eax = 0;
     if (palette->palette != nullptr) {
         eax = static_cast<std::uint32_t>(ComCall(palette->palette, kComRelease));

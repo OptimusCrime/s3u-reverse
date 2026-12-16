@@ -119,9 +119,9 @@ std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, 
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                         // framework/win32_errors.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);    // framework/win32_registry.cpp
-void* __fastcall CRegistryValueInfo_Construct(void* self, void* /*edx*/, msvc6::String name,
+void* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/, msvc6::String name,
                                               std::uint32_t value);                    // framework/string_members.cpp
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* /*edx*/);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
 
 namespace {
 
@@ -301,7 +301,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* s
                                                       std::uint32_t index);
 std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* edx, std::uint32_t result,
                                                          std::uint32_t index);
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* edx);
 
 S3RE_HOOK(0x006164a0, Win32_CRegistryKey_Create, decltype(&Win32_CRegistryKey_Create), Original_Win32_CRegistryKey_Create,
           Win32_CRegistryKey_Create);
@@ -652,12 +652,11 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey
     return result;
 }
 
-S3RE_HOOK(0x00616320, Win32_CRegistryValueInfo_Destroy, MemberFn, Original_Win32_CRegistryValueInfo_Destroy,
+S3RE_HOOK(0x00616320, Win32_CRegistryValueInfo_Destroy, decltype(&Win32_CRegistryValueInfo_Destroy), Original_Win32_CRegistryValueInfo_Destroy,
           Win32_CRegistryValueInfo_Destroy);
 
 // Purpose: destroys a value description (frees its name).
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* /*edx*/) {
-    auto* info = static_cast<framework::CRegistryValueInfo*>(self);
+std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(framework::CRegistryValueInfo* info, void* /*edx*/) {
     info->vtable = vtables::kCRegistryValueInfo;
     framework::EraseAndFree(&info->name);
     return 0;

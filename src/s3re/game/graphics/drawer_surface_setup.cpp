@@ -155,7 +155,7 @@ std::uint32_t __fastcall CMouseSurface_Create(void* self, void*, void* target, s
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall CMouseSurface_Construct(void* self, void*);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void*);  // graphics/mouse_surface.cpp
-void* __fastcall CLandscapeSurface_Construct(void* self, void*, void* graphics);  // graphics/directx_surface.cpp
+void* __fastcall CLandscapeSurface_Construct(s3re::game::framework::COffscreenSurface* self, void*, void* graphics);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, std::uint32_t fn);  // graphics/landscape_surface.cpp
 
 namespace {

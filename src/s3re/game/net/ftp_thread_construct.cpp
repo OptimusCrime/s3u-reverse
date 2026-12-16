@@ -57,7 +57,7 @@
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
-void* __fastcall Win32_CMessageQueue_Construct(void* self, void*,
+void* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void*,
                                                std::uint32_t window);  // game/framework/win32_classes.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
@@ -137,7 +137,8 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
         auto* const object = static_cast<menus::CFTPThreadObject*>(ftp);
         ftp->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
         object->thread.Construct(0, 0);
-        S3RE_CALL(kMessageQueueCtor, Win32_CMessageQueue_Construct)(&object->message_queue, nullptr, 0);
+        S3RE_CALL(kMessageQueueCtor, Win32_CMessageQueue_Construct)(
+            reinterpret_cast<s3re::game::framework::CMessageQueue*>(&object->message_queue), nullptr, 0);
     }
     S3RE_CALL(kMessagedThreadCtor, Win32_CMessagedThread_Construct)(ftp, nullptr, 0, 0, 0);
     S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(&ftp->connection, nullptr);

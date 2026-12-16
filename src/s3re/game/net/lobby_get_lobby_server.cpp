@@ -66,7 +66,7 @@ std::uint32_t __fastcall VectorAssign_5e00a0(void* self, void*,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self,
+std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self,
                                                                void*);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,

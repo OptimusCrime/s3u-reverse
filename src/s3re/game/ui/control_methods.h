@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uintptr_t __fastcall CControl_Construct(std::uintptr_t self, void* edx, RECT rect, std::uint32_t mostDerived);
-void __fastcall CControl_DeleteTooltip(void* self, void* edx);
+void __fastcall CControl_DeleteTooltip(s3re::game::ui::CControl* self, void* edx);
 void __fastcall CControl_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);

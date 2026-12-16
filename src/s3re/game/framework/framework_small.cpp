@@ -56,6 +56,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "game/framework/thread_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,9 +66,9 @@
 namespace s3re::game {
 
 // win32_classes.cpp
-void* __fastcall Win32_CWaitable_Construct(void* self, void* edx, std::uint32_t handle, std::uint32_t b);
+void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
 // framework_helpers.cpp
-std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* edx);
+std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
@@ -145,11 +146,11 @@ std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* edx, std::u
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t owned);
 std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* edx);
+std::uint32_t __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
+std::uint32_t __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* edx);
 std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
-std::uint32_t __fastcall std_wstring_Eos(void* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
 
@@ -284,23 +285,23 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self,
     return Address(self);
 }
 
-S3RE_HOOK(0x00616430, Win32_CRegistryKey_Construct, ThisFn, Original_Win32_CRegistryKey_Construct,
+S3RE_HOOK(0x00616430, Win32_CRegistryKey_Construct, decltype(&Win32_CRegistryKey_Construct), Original_Win32_CRegistryKey_Construct,
           Win32_CRegistryKey_Construct);
 
 // Purpose: Constructor of the registry key wrapper (no key open yet).
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/) {
-    As<CRegistryKey>(self)->key = 0;
-    As<CRegistryKey>(self)->vtable = vtables::kCRegistryKey;
+std::uint32_t __fastcall Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
+    self->key = 0;
+    self->vtable = vtables::kCRegistryKey;
     return Address(self);
 }
 
-S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, ThisFn, Original_Win32_CEvent_Construct, Win32_CEvent_Construct);
+S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct), Original_Win32_CEvent_Construct, Win32_CEvent_Construct);
 
 // Purpose: Constructor of the Windows event wrapper (no event yet).
-std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/) {
-    Win32_CWaitable_Construct(self, nullptr, 0, 0);
-    As<CWaitable>(self)->vtable = vtables::kCEvent;
-    As<CWaitable>(self)->handle.vtable = vtables::kCEvent_sub4;
+std::uint32_t __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
+    Win32_CWaitable_Construct(&self->waitable, nullptr, 0, 0);
+    self->waitable.vtable = vtables::kCEvent;
+    self->waitable.handle.vtable = vtables::kCEvent_sub4;
     return Address(self);
 }
 
@@ -322,11 +323,10 @@ std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint1
     return Address(to);
 }
 
-S3RE_HOOK(0x00428880, std_wstring_Eos, This1Fn, Original_std_wstring_Eos, std_wstring_Eos);
+S3RE_HOOK(0x00428880, std_wstring_Eos, decltype(&std_wstring_Eos), Original_std_wstring_Eos, std_wstring_Eos);
 
 // Purpose: Sets a wide string's length and writes its terminating zero.
-std::uint32_t __fastcall std_wstring_Eos(void* self, void* /*edx*/, std::uint32_t n) {
-    WideString* const string = As<WideString>(self);
+std::uint32_t __fastcall std_wstring_Eos(WideString* string, void* /*edx*/, std::uint32_t n) {
     string->len = n;
     // 32-bit address arithmetic, as the original's [ptr + n * 2].
     reinterpret_cast<std::uint16_t*>(Address(string->ptr) + n * 2)[0] = 0;
@@ -409,9 +409,9 @@ Functions OriginalFunctions() {
     return {Original_WCIsvListBase_Destroy,     Original_WCIsvList_Insert,
             Original_WCIntVector_Construct,     Original_WCIntVector_Destroy,
             Original_Lobby_ScaleBy4_44c450,     reinterpret_cast<This2Fn>(Original_Win32_CWin32Handle_Set),
-            reinterpret_cast<This1Fn>(Original_Lobby_MemoryBlock_Assign),  Original_Win32_CRegistryKey_Construct,
-            Original_Win32_CEvent_Construct,    Original_Lobby_HasField4_5da3a0,
-            Original_UI_CopyWords_418fb0,       Original_std_wstring_Eos,
+            reinterpret_cast<This1Fn>(Original_Lobby_MemoryBlock_Assign),  test::AnyFunction(Original_Win32_CRegistryKey_Construct),
+            test::AnyFunction(Original_Win32_CEvent_Construct),    Original_Lobby_HasField4_5da3a0,
+            Original_UI_CopyWords_418fb0,       test::AnyFunction(Original_std_wstring_Eos),
             reinterpret_cast<This2Fn>(Original_CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(Original_CGraphicsData_AnimationPointer),
             Original_WCUIntVector_Destroy,      Original_WCIntVector_ConstructBare,
             test::AnyFunction(Original_Lobby_CLMMessageBlock_Copy)};
@@ -420,8 +420,8 @@ Functions OriginalFunctions() {
 Functions OurFunctions() {
     return {&WCIsvListBase_Destroy,     &WCIsvList_Insert,         &WCIntVector_Construct,
             &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    reinterpret_cast<This2Fn>(&Win32_CWin32Handle_Set),
-            reinterpret_cast<This1Fn>(&Lobby_MemoryBlock_Assign),  &Win32_CRegistryKey_Construct, &Win32_CEvent_Construct,
-            &Lobby_HasField4_5da3a0,    &UI_CopyWords_418fb0,      &std_wstring_Eos,
+            reinterpret_cast<This1Fn>(&Lobby_MemoryBlock_Assign),  test::AnyFunction(&Win32_CRegistryKey_Construct), test::AnyFunction(&Win32_CEvent_Construct),
+            &Lobby_HasField4_5da3a0,    &UI_CopyWords_418fb0,      test::AnyFunction(&std_wstring_Eos),
             reinterpret_cast<This2Fn>(&CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(&CGraphicsData_AnimationPointer), &WCUIntVector_Destroy,
             &WCIntVector_ConstructBare, test::AnyFunction(&Lobby_CLMMessageBlock_Copy)};
 }

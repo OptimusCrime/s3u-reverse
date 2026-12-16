@@ -81,8 +81,8 @@
 namespace s3re::game::credits {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/credits_layout.cpp
-void* __fastcall Credits_CreditsView_ClearSurface(void* self, void*);
-void* __fastcall Credits_TextStueck_Destroy(void* self, void*);
+void* __fastcall Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self, void*);
+void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void*);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {

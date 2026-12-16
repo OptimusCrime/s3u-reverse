@@ -14,7 +14,7 @@ void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void* ed
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void* edx);
 s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(s3re::game::framework::CConnectionShortcut* self, void* edx);
 s3re::msvc6::String* __fastcall DirectX_CConnectionShortcut_GetShortName(s3re::game::framework::CConnectionShortcut* self, void* edx);
-void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
 

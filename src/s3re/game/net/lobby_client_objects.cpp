@@ -87,7 +87,7 @@ using lobby::Player;
 using Obj0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void* edx);
@@ -178,13 +178,13 @@ void* NewSession() {
 
 }  // namespace
 
-S3RE_HOOK(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct, Obj0Fn, Original_Lobby_CLMGetLobbyServerList_Construct,
+S3RE_HOOK(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct, decltype(&Lobby_CLMGetLobbyServerList_Construct), Original_Lobby_CLMGetLobbyServerList_Construct,
           Lobby_CLMGetLobbyServerList_Construct);
 
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
-std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<framework::CLMGeneric*>(self)->Construct(kGetLobbyServerListId);
+std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(framework::CLMGeneric* self, void* /*edx*/) {
+    self->Construct(kGetLobbyServerListId);
     At(self, 0) = vtables::kCLMGetLobbyServerList;
     return Word(self);
 }
@@ -536,8 +536,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 #define S3RE_OP(fn) {#fn, reinterpret_cast<void*>(Original_##fn), reinterpret_cast<void*>(&fn)}
 
 // Wrong: the texts compared without the length check.
-std::uint32_t __fastcall WrongChatEqual(void* self, void* /*edx*/, std::uint32_t other) {
-    const auto* const a = static_cast<const lobby::ChatMessage*>(self);
+std::uint32_t __fastcall WrongChatEqual(lobby::ChatMessage* a, void* /*edx*/, std::uint32_t other) {
     const auto* const b = static_cast<const lobby::ChatMessage*>(Pointer(other));
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;

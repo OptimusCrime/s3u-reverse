@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(void* self, void* edx, std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t other);

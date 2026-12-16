@@ -49,7 +49,6 @@ extern AddTokenFn Original_Credits_TextLayout_AddToken;
 extern ObjectFn Original_Credits_TextLayout_Construct;
 extern TickFn Original_Credits_Scroller_Tick;
 extern ScrollerConstructFn Original_Credits_Scroller_Construct;
-extern ObjectFn Original_Credits_TextStueck_Destroy;
 using FileDataConstructFn = void*(__fastcall*)(FileData* self, void* edx, const char* name);
 using LoadFn = std::uint32_t(__fastcall*)(CreditsText* self, void* edx, const char* file, void* dc, std::int32_t width,
                                           std::int32_t height);
@@ -70,7 +69,8 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* edx, const c
 void* __fastcall Credits_TextLayout_Construct(void* self, void* edx);
 void __fastcall Credits_Scroller_Tick(Scroller* self, void* edx, std::int32_t now);
 Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* edx, TextLayout* layout, std::int32_t interval);
-void* __fastcall Credits_TextStueck_Destroy(void* self, void* edx);
+void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void* edx);
+extern decltype(&Credits_TextStueck_Destroy) Original_Credits_TextStueck_Destroy;
 
 namespace {
 

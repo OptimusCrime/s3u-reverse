@@ -35,6 +35,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "game/net/protocol_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,7 +55,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
                                                       std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void*,
+void* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
                                            const void* otherPtr);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 
@@ -131,22 +132,22 @@ std::uint32_t CopyMessages(void* self, const void* other) {
 
 }  // namespace
 
-std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, void* edx, std::uint32_t index);
 
-S3RE_HOOK(0x0060a2f0, Lobby_MessageVector_Assign_60a2f0, This1Fn, Original_Lobby_MessageVector_Assign_60a2f0, Lobby_MessageVector_Assign_60a2f0);
+S3RE_HOOK(0x0060a2f0, Lobby_MessageVector_Assign_60a2f0, decltype(&Lobby_MessageVector_Assign_60a2f0), Original_Lobby_MessageVector_Assign_60a2f0, Lobby_MessageVector_Assign_60a2f0);
 
 // Purpose: Assignment of a vector of protocol messages (empties it, then
 // copies the other's elements and fields).
-std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* self, void* /*edx*/, std::uint32_t other) {
     if (Address(self) == other) {
         return 0;  // EAX: the caller's leftover in the original (no caller reads it)
     }
     if (S3RE_CALL(kMessageVectorResize_60a1d0, watcom::LobbyMessageVector_BareResize)(
-            reinterpret_cast<watcom::VectorBase*>(self), nullptr, 0) != 0 &&
+            self, nullptr, 0) != 0 &&
         Messages(self)->length > 0) {
         Messages(self)->length = 0;
     }
@@ -205,7 +206,7 @@ std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, voi
     RemovalVector* const vector = Vector(self);
     for (auto i = static_cast<std::int32_t>(index); i < vector->count - 1; ++i) {
         std::uint8_t* const element = vector->data + static_cast<std::uint32_t>(i) * kPlayerIndexBytes;
-        S3RE_CALL(kPlayerIndexAssign, Lobby_CPlayerIndex_Assign)(element, nullptr, element + kPlayerIndexBytes);
+        S3RE_CALL(kPlayerIndexAssign, Lobby_CPlayerIndex_Assign)(reinterpret_cast<s3re::game::lobby_protocol::PlayerIndex*>(element), nullptr, element + kPlayerIndexBytes);
     }
     void* last = vector->data + static_cast<std::uint32_t>(vector->count - 1) * kPlayerIndexBytes;
     const std::uint32_t destroy = **static_cast<std::uint32_t**>(last);
@@ -238,12 +239,12 @@ struct Ops {
 };
 
 Ops OriginalOps() {
-    return {Original_Lobby_MessageVector_Assign_60a2f0, Original_Lobby_MessageVector_CopyContents_60a350, Original_Lobby_DictFindOrInsert_60a7a0,
+    return {test::AnyFunction(Original_Lobby_MessageVector_Assign_60a2f0), Original_Lobby_MessageVector_CopyContents_60a350, Original_Lobby_DictFindOrInsert_60a7a0,
             Original_Lobby_DwordVector_RemoveAt_60b1e0, Original_Lobby_PlayerIndexVector_RemoveAt_60b220};
 }
 
 Ops OurOps() {
-    return {&Lobby_MessageVector_Assign_60a2f0, &Lobby_MessageVector_CopyContents_60a350, &Lobby_DictFindOrInsert_60a7a0,
+    return {test::AnyFunction(&Lobby_MessageVector_Assign_60a2f0), &Lobby_MessageVector_CopyContents_60a350, &Lobby_DictFindOrInsert_60a7a0,
             &Lobby_DwordVector_RemoveAt_60b1e0, &Lobby_PlayerIndexVector_RemoveAt_60b220};
 }
 

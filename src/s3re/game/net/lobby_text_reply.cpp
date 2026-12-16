@@ -80,7 +80,7 @@ std::uint32_t __fastcall LobbyGroupVector_Resize(::s3re::watcom::VectorBase* sel
                                                  std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-void __fastcall VectorAssignFull_5df650(void* self, void*, std::uint32_t other);  // watcom/lobby_containers.cpp
+void __fastcall VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void*, std::uint32_t other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(::s3re::watcom::VectorBase* self,
                                                         void*);  // watcom/element_vectors.cpp
 std::uint32_t __fastcall StringVectorDestructor_44cf50(::s3re::watcom::VectorBase* self,

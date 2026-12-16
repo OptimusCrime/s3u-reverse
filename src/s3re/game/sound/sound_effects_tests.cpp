@@ -52,7 +52,7 @@ namespace s3re::game {
 void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
 void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep);
-void* __fastcall CSoundData_Construct(void* self, void* edx);
+void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const msvc6::String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
@@ -229,7 +229,7 @@ std::vector<std::uint32_t> Contents(const CSoundData* sound) {
 // Opens a CSoundData with the original Open (quiet DirectSound).
 CSoundData* OpenSound(std::uint64_t seed) {
     auto* sound = static_cast<CSoundData*>(msvc6::GameOperatorNew(sizeof(CSoundData)));
-    Original_CSoundData_Construct(sound, nullptr);
+    Original_CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(sound), nullptr);
     FakeDSound fake(seed, {0});
     FakeDSound::ResetObjects();
     sound->base.vtable = reinterpret_cast<std::uint32_t>(FakeDSound::Game(1)->vtable);

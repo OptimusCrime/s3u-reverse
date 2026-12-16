@@ -73,7 +73,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
-    void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
+    s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self,
                                                                    void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void*);  // game/net/protocol_players.cpp
@@ -90,7 +90,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall StatusList_Append(void* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall SortedVector_Index_5dfca0(void* self, void*,
+std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
                                                    std::uint32_t value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 

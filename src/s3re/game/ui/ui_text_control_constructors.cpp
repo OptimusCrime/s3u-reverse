@@ -140,7 +140,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/controls.cpp
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_Surface();
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t,
                                                 std::uint32_t mostDerived);

@@ -125,7 +125,7 @@ void __fastcall AI_SendThieves(std::uint32_t player, void*);  // ai/ai_army_orde
 void __fastcall AI_SendGeologists(std::uint32_t player, void*);  // ai/ai_army_orders.cpp
 ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
 std::uint32_t __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_ResetAgentData(void* self, void*);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
 void __fastcall AI_CastBattleSpells(void* self, void*, std::uint32_t player);  // ai/ai_battle_spells.cpp
 void __fastcall AI_RecruitGeologistsAndThieves(void*, void*);  // ai/ai_army_attack.cpp
 std::uint32_t __fastcall AI_Census_CountSettlers(ai::AiAgentData* self, void*);  // ai/ai_census_settlers.cpp

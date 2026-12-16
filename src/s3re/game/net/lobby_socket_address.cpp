@@ -274,9 +274,9 @@ std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*) {
 
 // Purpose: Appends a block of bytes with its size in front to a lobby
 // message.
-std::uint32_t __fastcall Lobby_AppendSizedBlock(void* self, void*, const void* bytes, std::uint32_t size) {
-    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(size);
-    return (reinterpret_cast<framework::CLMGeneric*>(self))->Write(bytes, size);
+std::uint32_t __fastcall Lobby_AppendSizedBlock(framework::CLMGeneric* self, void*, const void* bytes, std::uint32_t size) {
+    self->WriteDword(size);
+    return self->Write(bytes, size);
 }
 
 // Purpose: Reads a game player's status record (0x18 bytes) from a lobby
@@ -326,7 +326,7 @@ using PointerFn = void*(__fastcall*)(void*, void*, const void*);
 using SetPortFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t);
 using ThisFn = void*(__fastcall*)(void*, void*);
 using ReadFn = std::uint32_t(__fastcall*)(void*, void*);
-using BlockFn = std::uint32_t(__fastcall*)(void*, void*, const void*, std::uint32_t);
+using BlockFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
 using ResultFn = void*(__fastcall*)(void*, void*, void*);
 using EqualFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
 
@@ -583,7 +583,7 @@ std::uint32_t CallRead12(bool o, void* obj, const void*, std::uint32_t, std::uin
     return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword12, &Lobby_ReadMessageDword12)(obj, nullptr);
 }
 std::uint32_t CallAppendBlock(bool o, void* obj, const void* other, std::uint32_t a, std::uint32_t) {
-    return Pick<BlockFn>(o, Original_Lobby_AppendSizedBlock, &Lobby_AppendSizedBlock)(obj, nullptr, other, a);
+    return Pick<BlockFn>(o, Original_Lobby_AppendSizedBlock, &Lobby_AppendSizedBlock)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(obj), nullptr, other, a);
 }
 std::uint32_t CallReadStatus(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
     // The result into the object's second half (+0x24).

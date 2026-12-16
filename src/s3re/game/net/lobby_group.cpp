@@ -135,7 +135,7 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::game {
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);           // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void*);     // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);          // game/framework/framework_small.cpp
 }  // namespace s3re::game
@@ -163,16 +163,16 @@ using lobby::Group;
 using msvc6::String;
 using watcom::VectorBase;
 
-using Group0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using Group0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::Group* self, void* edx);
 using Group1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* edx, lobby::GroupVector* result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* edx, std::uint32_t id, std::uint32_t unk28,
+std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void* edx, std::uint32_t id, std::uint32_t unk28,
                                                          std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
                                                          std::uint32_t entry, std::uint32_t data, std::uint32_t size);
 std::uint32_t __fastcall LobbyClient_CGroup_Copy(lobby::Group* self, void* edx, std::uint32_t other);
@@ -258,7 +258,7 @@ T* AsPointer(std::uint32_t value) {
     return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
 }
 
-std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Group0Fn>(fn)(self, nullptr); }
+std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Group0Fn>(fn)(reinterpret_cast<s3re::game::lobby::Group*>(self), nullptr); }
 std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
     return reinterpret_cast<Group1Fn>(fn)(self, nullptr, a);
 }
@@ -349,7 +349,8 @@ void BuildGroup(Group* group, volatile std::int32_t* state) {
     *state = 4;
     BuildVector(group, offsetof(Group, text_ids), kIdsBare, vtables::kWCValSortedVector_uint);
     *state = 5;
-    S3RE_CALL(kBlockConstruct, Lobby_CMemoryBlock_Construct)(group->blockF0, nullptr);
+    S3RE_CALL(kBlockConstruct, Lobby_CMemoryBlock_Construct)(
+        reinterpret_cast<s3re::game::framework::CMemoryBlock*>(group->blockF0), nullptr);
     *state = 6;
     BuildVector(group, offsetof(Group, images), kImagesBare, vtables::kWCValOrderedVector_CImageDescription);
     *state = 7;
@@ -414,10 +415,10 @@ S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, decltype(&LobbyClient_
 
 // Purpose: builds an empty lobby group record (a chat room or game group
 // in the lobby).
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall LobbyClient_CGroup_Construct(Group* self, void* /*edx*/) {
     volatile std::int32_t state = -1;
     __try {
-        BuildGroup(static_cast<Group*>(self), &state);
+        BuildGroup(self, &state);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, kUnwind, state);
@@ -427,11 +428,11 @@ std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* /*edx*/)
 }
 
 // Purpose: destroys a lobby group record.
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(Group* self, void* /*edx*/) {
     volatile std::int32_t state = -1;
     std::uint32_t eax = 0;
     __try {
-        eax = DestroyGroup(static_cast<Group*>(self), &state);
+        eax = DestroyGroup(self, &state);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, kUnwind, state);
@@ -595,7 +596,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* /*
 
 namespace {
 
-using GroupFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t unk28,
+using GroupFullFn = std::uint32_t(__fastcall*)(s3re::game::lobby::Group* self, void* edx, std::uint32_t id, std::uint32_t unk28,
                                                std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
                                                std::uint32_t entry, std::uint32_t data, std::uint32_t size);
 
@@ -715,11 +716,10 @@ S3RE_HOOK(0x005daa50, LobbyClient_CGroup_Copy, decltype(&LobbyClient_CGroup_Copy
 
 // Purpose: builds a lobby group record from the server's data (id, name,
 // text, flags, its entry and an optional data block).
-std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* /*edx*/, std::uint32_t id,
+std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(Group* group, void* /*edx*/, std::uint32_t id,
                                                          std::uint32_t unk28, std::uint32_t name, std::uint32_t text,
                                                          std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data,
                                                          std::uint32_t size) {
-    auto* const group = static_cast<Group*>(self);
     volatile std::int32_t state = -1;
     __try {
         BuildFullGroup(group, id, unk28, name, text, unk2c, entry, &state);
@@ -728,10 +728,10 @@ std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* /*ed
         }
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, kUnwind, state);
+            Unwind(group, kUnwind, state);
         }
     }
-    return Word(self);
+    return Word(group);
 }
 
 // Purpose: copies a lobby group record.
@@ -1081,7 +1081,7 @@ bool CallGuarded(int op, std::uint8_t* base, std::uint32_t* eax) {
             *eax = reinterpret_cast<Group1Fn>(g_fn)(base + kClientAt, nullptr, Word(base + kGroupAt));
             break;
         case kFullOp:
-            *eax = reinterpret_cast<GroupFullFn>(g_fn)(base + kGroupAt, nullptr, g_case.ids[0][0], g_case.ids[0][1],
+            *eax = reinterpret_cast<GroupFullFn>(g_fn)(reinterpret_cast<s3re::game::lobby::Group*>(base + kGroupAt), nullptr, g_case.ids[0][0], g_case.ids[0][1],
                                                        g_case.selfAssign ? Word(base + kGroupAt + 8)
                                                                          : Word(base + kElementsAt + 8),
                                                        Word(base + kElementsAt + 0x18), g_case.ids[0][2],
@@ -1096,7 +1096,7 @@ bool CallGuarded(int op, std::uint8_t* base, std::uint32_t* eax) {
                                                     Word(g_case.selfAssign ? base + kGroupAt : base + kElementsAt));
             break;
         default:
-            *eax = reinterpret_cast<Group0Fn>(g_fn)(base + kGroupAt, nullptr);
+            *eax = reinterpret_cast<Group0Fn>(g_fn)(reinterpret_cast<s3re::game::lobby::Group*>(base + kGroupAt), nullptr);
             break;
         }
         return false;
@@ -1430,9 +1430,9 @@ namespace s3re::game {
 // For the emulator's self-test (tools/emutest/specs/self_test.py): the
 // constructor with a wrong name length (+0x10, near the ignored allocator
 // byte +0x08).
-std::uint32_t __fastcall WrongGroupConstruct(void* self, void* edx) {
+std::uint32_t __fastcall WrongGroupConstruct(lobby::Group* self, void* edx) {
     const std::uint32_t eax = LobbyClient_CGroup_Construct(self, edx);
-    static_cast<lobby::Group*>(self)->name.len = 1;
+    self->name.len = 1;
     return eax;
 }
 

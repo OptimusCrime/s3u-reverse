@@ -6,7 +6,6 @@
 
 #pragma once
 
-#include "game/framework/framework_layout.h"
 #include <cstdint>
 
 namespace s3re::game {
@@ -19,6 +18,26 @@ namespace s3re::game::fileformats {
 struct CMapFile;
 }  // namespace s3re::game::fileformats
 
+namespace s3re::game::framework {
+struct CDirectPlay;
+struct CGameDrawer;
+struct CHResult;
+struct CRegistryValueInfo;
+struct CRunningSession;
+struct CSoundFile;
+struct CSurface;
+}  // namespace s3re::game::framework
+
+namespace s3re::game::lobby {
+struct Group;
+struct LobbySession;
+}  // namespace s3re::game::lobby
+
+namespace s3re::game::ui {
+struct CScreenElement;
+struct CStaticText;
+}  // namespace s3re::game::ui
+
 namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
@@ -29,13 +48,13 @@ struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
 void __fastcall DestroyStringMember08_441740(void* self, void*);  // 0x441740 game/framework/string_members.cpp
-void __fastcall DestroyStringMember50_45f060(void* self, void*);  // 0x45f060 game/framework/string_members.cpp
+void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060 game/framework/string_members.cpp
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // 0x49d980 game/framework/framework_helpers.cpp
 void __fastcall CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void*);  // 0x4a5b50 game/fileformats/map_file_io.cpp
 std::uint32_t __fastcall CTeam_Destroy(s3re::game::CTeam* self, void*);  // 0x4a04d0 game/ui/game_teams.cpp
-std::uint32_t __fastcall DirectX_CSoundFile_Destroy(void* self, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
+std::uint32_t __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall DirectX_CDirectSoundException_Destroy(void* self, void*);  // 0x5c1830 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void*);  // 0x5b88e0 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall Win32_CMCIException_Destroy(void* self, void*);  // 0x614150 game/framework/directx_sound_files.cpp
@@ -47,19 +66,19 @@ std::uint32_t __fastcall Win32_CRunTimeError_Destroy(void* self, void*);  // 0x5
 std::uint32_t __fastcall Win32_CException_Destroy(void* self, void*);  // 0x610830 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Win32_COutOfMemory_Destroy(void* self, void*);  // 0x612790 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Win32_CAssertmentFailed_Destroy(void* self, void*);  // 0x612d80 game/framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CHResult_Destroy(void* self, void*);  // 0x613340 game/framework/win32_throwers.cpp
+std::uint32_t __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void*);  // 0x613340 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Win32_CMMException_Destroy(void* self, void*);  // 0x613bd0 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Win32_CProgrammingError_Destroy(void* self, void*);  // 0x612c80 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Win32_CTimeout_Destroy(void* self, void*);  // 0x615170 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Lobby_CDataError_Destroy(void* self, void*);  // 0x600400 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Lobby_CSyncError_Destroy(void* self, void*);  // 0x600770 game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Lobby_CReparseError_Destroy(void* self, void*);  // 0x600ae0 game/framework/win32_throwers.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void*);  // 0x5c0740 game/framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void*);  // 0x5c0740 game/framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void*);  // 0x5c0d20 game/framework/directx_play.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void*);  // 0x5c4d30 game/net/lobby_session_lifetime.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* session, void*);  // 0x5c4d30 game/net/lobby_session_lifetime.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Destroy(void* self, void*);  // 0x5d9bc0 game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // 0x5da200 game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);  // 0x5dac50 game/net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);  // 0x5dac50 game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // 0x5dc6f0 game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void*);  // 0x5dca40 game/net/lobby_client_destroy.cpp
 void __fastcall DestroyStringMember14_411980(void* self, void*);  // 0x411980 game/framework/string_members.cpp
@@ -67,7 +86,7 @@ std::uint32_t __fastcall CScreen_Destroy(std::uintptr_t self, void*);  // 0x42a7
 std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*);  // 0x421fc0 game/ui/ui_list_destructors.cpp
 std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*);  // 0x42b380 game/ui/ui_list_destructors.cpp
 std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*);  // 0x49b650 game/ui/menu_dialog_destructors.cpp
-std::uint32_t __fastcall CStaticText_Destroy(void* self, void*);  // 0x41c580 game/ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void*);  // 0x41c580 game/ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*);  // 0x41dea0 game/ui/ui_text_control_constructors.cpp
 std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void*);  // 0x4275e0 game/ui/ui_group_members.cpp
 std::uint32_t __fastcall CProgressBar_Destroy(std::uintptr_t self, void*);  // 0x429c70 game/ui/ui_control_destructors.cpp
@@ -87,7 +106,7 @@ std::uint32_t __fastcall CEventQueueOverflow_Destroy(void* self, void*);  // 0x4
 std::uint32_t __fastcall CEventQueue_Destroy(std::uintptr_t part, void*);  // 0x4308e0 game/logic/message_queue_lifetime.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_Destroy(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45ad60 game/framework/main_window_members.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void*);  // 0x463020 game/framework/win32_app_destructors.cpp
-std::uint32_t __fastcall CMouseSurface_Destroy(void* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
+std::uint32_t __fastcall CMouseSurface_Destroy(s3re::game::framework::CSurface* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
 std::uint32_t __fastcall CCampaignEndDialog_Destroy(std::uintptr_t self, void*);  // 0x49a1d0 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void*);  // 0x492620 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CMessageBox_Destroy(std::uintptr_t self, void*);  // 0x492c50 game/ui/menu_dialog_destructors.cpp
@@ -102,7 +121,7 @@ std::uint32_t __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void*); 
 std::uint32_t __fastcall CEventFile_Destroy(std::uintptr_t self, void*);  // 0x49dab0 game/net/net_help_types.cpp
 std::uint32_t __fastcall CTextSurface_Destroy(void* self, void*);  // 0x4a7860 game/graphics/text_surface.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void*);  // 0x5b5d30 game/framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void*);  // 0x5b8460 game/framework/win32_app_destructors.cpp
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(void* self, void*);  // 0x5b7670 game/framework/directx_devices.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(void* self, void*);  // 0x5b9e40 game/framework/directx_input.cpp
@@ -112,7 +131,7 @@ std::uint32_t __fastcall Win32_CWindowBase_Destructor(void* self, void*);  // 0x
 std::uint32_t __fastcall Win32_CWindow_Destructor(void* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
 std::uint32_t __fastcall Win32_CFileNotFound_Destroy(void* self, void*);  // 0x612060 game/framework/win32_describe.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Destroy(void* self, void*);  // 0x615500 game/framework/win32_cdaudio.cpp
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void*);  // 0x616320 game/framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* info, void*);  // 0x616320 game/framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void*);  // 0x616490 game/framework/win32_registry.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // 0x5b60a0 game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void*);  // 0x5b65a0 game/framework/directx_draw_thread.cpp

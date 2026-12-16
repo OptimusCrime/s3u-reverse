@@ -175,7 +175,7 @@ bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, void** cau
 
 std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
-void* __fastcall DirectX_CGameDrawThread_Construct(void* self, void* edx);
+void* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
@@ -229,15 +229,14 @@ std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* 
 
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
-void* __fastcall DirectX_CGameDrawThread_Construct(void* self, void* /*edx*/) {
-    static_cast<framework::CGameThread*>(self)->Construct();
-    CGameDrawThread* const thread = AsThread(self);
-    thread->full_redraw = 1;
-    thread->drawer = nullptr;
-    thread->window = nullptr;
-    thread->frames = 0;
-    thread->waitable.vtable = kGameDrawThreadVtable;
-    thread->waitable.handle.vtable = kGameDrawThreadHandleVtable;
+void* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* /*edx*/) {
+    self->CGameThread::Construct();
+    self->full_redraw = 1;
+    self->drawer = nullptr;
+    self->window = nullptr;
+    self->frames = 0;
+    self->waitable.vtable = kGameDrawThreadVtable;
+    self->waitable.handle.vtable = kGameDrawThreadHandleVtable;
     g_drawThread = self;
     return self;
 }

@@ -102,6 +102,7 @@
 //   fatal error: missing SND files, no memory).
 
 #include "game/sound/sound_layout.h"
+#include "game/framework/thread_layout.h"
 
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
@@ -165,7 +166,7 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
                                                               std::int32_t index);  // ui/ui_list_vectors.cpp
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);  // framework/win32_describe.cpp
-std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* /*edx*/);  // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* /*edx*/);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CFile_Open(void* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
@@ -571,7 +572,7 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 
 }  // namespace
 
-void* __fastcall CSoundData_Construct(void* self, void* edx);
+void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
@@ -599,31 +600,30 @@ S3RE_HOOK(0x005fdb60, CSoundData_Construct, SndConstructFn, Original_CSoundData_
 
 // Purpose: constructor of the sound data (the DirectSound object, one
 // mapping object per SND file, nothing loaded yet).
-void* __fastcall CSoundData_Construct(void* self, void* /*edx*/) {
-    CSoundData* const sound = AsSound(self);
-    reinterpret_cast<framework::CDirectSound*>(self)->Construct();
-    sound->enabled = 0;
-    sound->folder.allocator = 0;  // the original's is an uninitialized local (known difference)
-    msvc6::detail::Clear(&sound->folder);
-    ConstructDict(&sound->effects, vtables::kSoundEffectDict);
-    ConstructDict(&sound->lastUse, vtables::kSoundUseDict);
-    sound->primary = nullptr;
-    sound->createdTime = g_importTimeGetTime.get()();
-    sound->unk148 = kNoValue;
-    sound->base.vtable = vtables::kCSoundData;
+void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* /*edx*/) {
+    self->base.Construct();
+    self->enabled = 0;
+    self->folder.allocator = 0;  // the original's is an uninitialized local (known difference)
+    msvc6::detail::Clear(&self->folder);
+    ConstructDict(&self->effects, vtables::kSoundEffectDict);
+    ConstructDict(&self->lastUse, vtables::kSoundUseDict);
+    self->primary = nullptr;
+    self->createdTime = g_importTimeGetTime.get()();
+    self->unk148 = kNoValue;
+    self->base.vtable = vtables::kCSoundData;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
-        sound->fileSizes[file] = 0;
+        self->fileSizes[file] = 0;
         void* const block = msvc6::GameOperatorNew(kMappingSize);
         void* mapping = nullptr;
         if (block != nullptr) {
             mapping = reinterpret_cast<framework::CFileMapping*>(block)->Construct();
         }
-        sound->mappings[file] = reinterpret_cast<std::uint32_t>(mapping);
+        self->mappings[file] = reinterpret_cast<std::uint32_t>(mapping);
         if (mapping == nullptr) {
             S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowAtFn)(texts::kLpMapping, texts::kSoundDataFile,
                                                                                kLineNewMapping);
         }
-        sound->views[file] = 0;
+        self->views[file] = 0;
     }
     return self;
 }

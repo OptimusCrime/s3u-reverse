@@ -158,7 +158,7 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // 
 void* __fastcall Lobby_CLMAddPlayerToGroup_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, const ::s3re::msvc6::String* text1, const void* address,
     const ::s3re::msvc6::String* text2);  // game/net/lobby_messages.cpp
-std::uint32_t __fastcall Lobby_AppendSizedBlock(void* self, void*, const void* bytes,
+std::uint32_t __fastcall Lobby_AppendSizedBlock(s3re::game::framework::CLMGeneric* self, void*, const void* bytes,
                                                 std::uint32_t size);  // game/net/lobby_socket_address.cpp
 void __fastcall DestroyStringMember14_411980(void* self, void*);      // game/framework/string_members.cpp
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);      // game/framework/string_members.cpp
@@ -716,7 +716,7 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue
     *stage = GroupStage::Message;
     __try {
         if ((g.flags & kFlagSizedBlock) != 0) {
-            S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(message, nullptr, AsPointer(g.a13), g.a14);
+            S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, AsPointer(g.a13), g.a14);
         }
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))))
             ->SendMessage(session->connectionArg, message, kSendLast);
@@ -1263,9 +1263,9 @@ std::uint32_t __fastcall WrongGetText(void* self, void* edx, std::uint32_t id, s
 }  // namespace
 
 // Wrong: the string's count byte not decremented.
-std::uint32_t __fastcall WrongJoin(void* self, void* edx, std::uint32_t group, std::uint32_t a2) {
+std::uint32_t __fastcall WrongJoin(lobby::LobbySession* self, void* edx, std::uint32_t group, std::uint32_t a2) {
     const std::uint8_t before = *test::scene::ScenePtr(kNameAt);
-    const std::uint32_t eax = LobbyClient_CLobbySession_JoinGroup(reinterpret_cast<lobby::LobbySession*>(self), edx, group, a2);
+    const std::uint32_t eax = LobbyClient_CLobbySession_JoinGroup(self, edx, group, a2);
     if (before != 0 && before != kCountFrozen) {
         *test::scene::ScenePtr(kNameAt) = before;
     }
@@ -1273,11 +1273,11 @@ std::uint32_t __fastcall WrongJoin(void* self, void* edx, std::uint32_t group, s
 }
 
 // Wrong: a8 and a12 swapped in the entry.
-std::uint32_t __fastcall WrongCreateGame(void* self, void* edx, std::uint32_t parent, std::uint32_t a2,
+std::uint32_t __fastcall WrongCreateGame(lobby::LobbySession* self, void* edx, std::uint32_t parent, std::uint32_t a2,
                                          std::uint32_t a3, std::uint32_t flags, std::uint32_t a5, std::uint32_t a6,
                                          std::uint32_t guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
                                          std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14) {
-    return LobbyClient_CLobbySession_CreateGameGroup(reinterpret_cast<lobby::LobbySession*>(self), edx, parent, a2, a3, flags, a5, a6, guid, a12, a9, a10, a11,
+    return LobbyClient_CLobbySession_CreateGameGroup(self, edx, parent, a2, a3, flags, a5, a6, guid, a12, a9, a10, a11,
                                                      a8, a13, a14);
 }
 

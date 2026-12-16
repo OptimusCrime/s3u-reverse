@@ -49,13 +49,17 @@ namespace s3re::msvc6 {
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
+namespace s3re::game::sound {
+struct CSoundData;
+}  // namespace s3re::game::sound
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void* __fastcall CGraphicsData_Construct(void* self, void*);  // graphics/gfx_loader.cpp
-void* __fastcall CSoundData_Construct(void* self, void*);  // sound/sound_data.cpp
+void* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
+void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
 
 namespace {
 

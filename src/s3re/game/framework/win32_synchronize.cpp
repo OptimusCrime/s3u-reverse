@@ -178,7 +178,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, voi
                                                                  std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
-std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 
 S3RE_HOOK(0x0042cf80, Win32_CEvent_Set, decltype(&Win32_CEvent_Set), Original_Win32_CEvent_Set, Win32_CEvent_Set);
 
@@ -313,14 +313,14 @@ std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* /*edx*/
     return Verify(result, texts::kVerifyRes.c_str(), texts::kClassesFile.c_str(), kLinePostMessage);
 }
 
-S3RE_HOOK(0x0060fbf0, Win32_CWindowBase_Destroy, MemberFn, Original_Win32_CWindowBase_Destroy,
+S3RE_HOOK(0x0060fbf0, Win32_CWindowBase_Destroy, decltype(&Win32_CWindowBase_Destroy), Original_Win32_CWindowBase_Destroy,
           Win32_CWindowBase_Destroy);
 
 // Purpose: destroys a framework window and forgets its handle.
-std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CWindowBase_Destroy(framework::CWindowBase* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(g_importDestroyWindow.get()(WindowOf(self)));
     Verify(result, texts::kVerifyDestroyWindow.c_str(), texts::kClassesFile.c_str(), kLineDestroyWindow);
-    static_cast<framework::CWindowBase*>(self)->window = 0;
+    self->window = 0;
     return result;
 }
 

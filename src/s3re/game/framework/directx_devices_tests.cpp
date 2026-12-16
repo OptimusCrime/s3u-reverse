@@ -33,8 +33,8 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(void* self, 
 void* __fastcall DirectX_CDirectDrawDevice_Assign(void* self, void* edx, const void* x);
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(void* self, void* edx, const void* x);
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(void* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(void* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                                 const char* name, void* drawer);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
@@ -43,8 +43,8 @@ extern DeviceThisFn Original_DirectX_CDirectDrawDevice_DefaultConstruct;
 extern DeviceCopyFn Original_DirectX_CDirectDrawDevice_Assign;
 extern DeviceThisFn Original_DirectX_CDirectDrawDevice_Destroy;
 extern DeviceCopyFn Original_DirectX_CDirectDrawDevice_CopyConstruct;
-extern VectorResizeFn Original_WCValOrderedVector_CDirectDrawDevice_Resize;
-extern VectorResizeFn Original_WCValOrderedVector_CDisplayMode_Resize;
+extern decltype(&WCValOrderedVector_CDirectDrawDevice_Resize) Original_WCValOrderedVector_CDirectDrawDevice_Resize;
+extern decltype(&WCValOrderedVector_CDisplayMode_Resize) Original_WCValOrderedVector_CDisplayMode_Resize;
 extern EnumDevicesFn Original_DirectX_CGameDrawer_EnumDevicesCallback;
 extern EnumModesFn Original_DirectX_CGameDrawer_EnumModesCallback;
 
@@ -68,14 +68,14 @@ struct Functions {
 Functions Original() {
     return {Original_DirectX_CDirectDrawDevice_DefaultConstruct, Original_DirectX_CDirectDrawDevice_Assign,
             Original_DirectX_CDirectDrawDevice_Destroy, Original_DirectX_CDirectDrawDevice_CopyConstruct,
-            Original_WCValOrderedVector_CDirectDrawDevice_Resize, Original_WCValOrderedVector_CDisplayMode_Resize,
+            test::AnyFunction(Original_WCValOrderedVector_CDirectDrawDevice_Resize), test::AnyFunction(Original_WCValOrderedVector_CDisplayMode_Resize),
             Original_DirectX_CGameDrawer_EnumDevicesCallback, Original_DirectX_CGameDrawer_EnumModesCallback};
 }
 
 Functions Ours() {
     return {&DirectX_CDirectDrawDevice_DefaultConstruct, &DirectX_CDirectDrawDevice_Assign,
             &DirectX_CDirectDrawDevice_Destroy, &DirectX_CDirectDrawDevice_CopyConstruct,
-            &WCValOrderedVector_CDirectDrawDevice_Resize, &WCValOrderedVector_CDisplayMode_Resize,
+            test::AnyFunction(&WCValOrderedVector_CDirectDrawDevice_Resize), test::AnyFunction(&WCValOrderedVector_CDisplayMode_Resize),
             &DirectX_CGameDrawer_EnumDevicesCallback, &DirectX_CGameDrawer_EnumModesCallback};
 }
 
@@ -347,9 +347,8 @@ void Compare(test::Context& ctx, const Functions& candidate, int cases) {
 }
 
 // Wrong: one record fewer counted as constructed.
-std::uint32_t __fastcall WrongDeviceResize(void* self, void* edx, std::uint32_t n) {
-    const std::uint32_t eax = WCValOrderedVector_CDirectDrawDevice_Resize(self, edx, n);
-    auto* const vector = static_cast<ValOrderedVector*>(self);
+std::uint32_t __fastcall WrongDeviceResize(ValOrderedVector* vector, void* edx, std::uint32_t n) {
+    const std::uint32_t eax = WCValOrderedVector_CDirectDrawDevice_Resize(vector, edx, n);
     if (vector->unk10 > 0) {
         --vector->unk10;
     }
@@ -364,7 +363,7 @@ S3RE_TEST(DirectDrawDevices_MatchOriginal) {
 
 S3RE_TEST(DirectDrawDevices_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.deviceResize = &WrongDeviceResize;
+    wrong.deviceResize = test::AnyFunction(&WrongDeviceResize);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);

@@ -90,7 +90,7 @@ SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall WCListIterBase_Construct(void* self, void* /*edx*/, void* list);  // framework/directx_drawer.cpp
+void* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* /*edx*/, void* list);  // framework/directx_drawer.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
                                           std::uint32_t node);  // framework/framework_small.cpp
 
@@ -336,9 +336,9 @@ S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Destroy, decltype(&DirectX_CGameDrawer
           Original_DirectX_CGameDrawer_Destroy, DirectX_CGameDrawer_Destroy);
 
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy(void* self, void* /*edx*/) {
-    reinterpret_cast<framework::CDirectDraw*>(self)->Disconnect();
-    framework::ValOrderedVector& modes = AsDrawer(self)->modes;
+std::uint32_t __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
+    self->draw.Disconnect();
+    framework::ValOrderedVector& modes = self->modes;
     const std::int32_t kept = modes.unk10 < 0 ? modes.unk10 : 0;
     msvc6::GameOperatorDelete(modes.data);
     modes.unk10 = kept;
@@ -449,14 +449,13 @@ S3RE_HOOK(0x005b72b0, WCListIterBase_Construct, decltype(&WCListIterBase_Constru
 
 // Purpose: Constructor of a Watcom list iterator (before the first
 // element).
-void* __fastcall WCListIterBase_Construct(void* self, void* /*edx*/, void* list) {
-    auto* const iterator = static_cast<PtrSListIter*>(self);
+void* __fastcall WCListIterBase_Construct(PtrSListIter* iterator, void* /*edx*/, void* list) {
     iterator->unk04 = 0;
     iterator->list = static_cast<PtrSList*>(list);
     iterator->current = nullptr;
     iterator->state = 1;
     iterator->vtable = vtables::kWCListIterBase;
-    return self;
+    return iterator;
 }
 
 S3RE_HOOK(0x005b72e0, DirectX_CGameDrawer_RestoreSurfaces, decltype(&DirectX_CGameDrawer_RestoreSurfaces),

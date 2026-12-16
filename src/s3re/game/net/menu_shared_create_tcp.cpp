@@ -42,7 +42,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
-    void* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
+    s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void* __fastcall DirectX_CConnectionShortcut_Assign(
     framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
@@ -134,7 +134,8 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
     // 0x467d9d: the shortcut made current.
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
-        Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(shortcut, nullptr, name));
+        Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
+            reinterpret_cast<framework::CConnectionShortcut*>(shortcut), nullptr, name));
     S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(reinterpret_cast<framework::CConnectionShortcut*>(self + kCurrentShortcut), nullptr,
         reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
     reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->Destroy();
@@ -211,7 +212,8 @@ std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, std::uint32_t gam
                                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
-        Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(shortcut, nullptr, name));
+        Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
+            reinterpret_cast<framework::CConnectionShortcut*>(shortcut), nullptr, name));
     Call1(kShortcutAssign, self + kCurrentShortcut, made);
     Call0(kShortcutDestroy, Word(shortcut));
     return Call0(kUnlock, self);

@@ -69,7 +69,7 @@ void ImportThunk_622a41();  // ../msvc6/import_thunks.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Win32_CMessageQueue_Construct(void* self, void* /*edx*/,
+void* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* /*edx*/,
                                                std::uint32_t window);  // framework/win32_classes.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);   // framework/win32_classes.cpp
 

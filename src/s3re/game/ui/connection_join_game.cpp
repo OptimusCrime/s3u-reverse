@@ -57,6 +57,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/framework/running_session.h"
 
 #include <windows.h>
 
@@ -74,10 +75,10 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_helpers.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void*);
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);
 // framework/game_config.cpp
 // framework/string_members.cpp
-void __fastcall DestroyStringMember50_45f060(void* self, void*);
+void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);
 void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
 // framework/win32_locks.cpp
 // framework/win32_synchronize.cpp

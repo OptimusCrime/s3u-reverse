@@ -45,7 +45,7 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-std::uint16_t __fastcall AI_SetWord4(void* self, void* edx, std::uint32_t value);
+std::uint16_t __fastcall AI_SetWord4(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
 
 using namespace ai;
 using layout::kPlayers;
@@ -79,7 +79,7 @@ struct CentrumCheckAgent {
 static_assert(sizeof(SafetyAgentDwords) == 0x1c);
 static_assert(sizeof(CentrumCheckAgent) == 0x28);
 
-void SetKind(void* self, AgentKind kind) { AI_SetWord4(self, nullptr, static_cast<std::uint16_t>(kind)); }
+void SetKind(void* self, AgentKind kind) { AI_SetWord4(reinterpret_cast<s3re::game::ai::AiTaggedRecord*>(self), nullptr, static_cast<std::uint16_t>(kind)); }
 
 // An MSVC6 std::_Tree (map/multimap) object: the build-order tree.
 struct TreeHeader {
@@ -103,11 +103,11 @@ using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using PairFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::uint32_t* a, const std::uint8_t* b);
 using CountFn = std::uint32_t(__cdecl*)();
 
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(void* self, void* edx);
-std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(void* self, void* edx);
-std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(void* self, void* edx);
+std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(s3re::game::ai::ExpandEmpireAgent* self, void* edx);
+std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(s3re::game::ai::ComputerPlayerAgent* self, void* edx);
+std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(s3re::game::ai::MapWorkerAgent* self, void* edx);
 std::uint32_t __fastcall T_ATTACK_AGENT_Construct(void* self, void* edx);
-std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(void* self, void* edx);
+std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(s3re::game::ai::EconomyAgent* self, void* edx);
 std::uint32_t __fastcall T_SAFETY_AGENT_Construct(void* self, void* edx);
 std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* edx);
 std::uint32_t __fastcall std_multimap_end_580220(void* self, void* edx, std::uint32_t* out);
@@ -117,34 +117,33 @@ std::uint32_t __cdecl AI_CountPlayersTakingPart();
 
 // ---------------------------------------------------------------- agent constructors
 
-S3RE_HOOK(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Construct, ThisFn, Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct,
+S3RE_HOOK(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Construct, decltype(&GLOBAL_EXPAND_EMPIRE_AGENT_Construct), Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct,
           GLOBAL_EXPAND_EMPIRE_AGENT_Construct);
 
 // Purpose: Constructor of the agent that expands a computer player's land
 // (kind 3).
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(ExpandEmpireAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::GlobalExpandEmpire);
-    static_cast<ExpandEmpireAgent*>(self)->military_cursor = 0;
+    self->military_cursor = 0;
     return 0;
 }
 
-S3RE_HOOK(0x00584680, COMPUTER_PLAYER_AGENT_Construct, ThisFn, Original_COMPUTER_PLAYER_AGENT_Construct,
+S3RE_HOOK(0x00584680, COMPUTER_PLAYER_AGENT_Construct, decltype(&COMPUTER_PLAYER_AGENT_Construct), Original_COMPUTER_PLAYER_AGENT_Construct,
           COMPUTER_PLAYER_AGENT_Construct);
 
 // Purpose: Constructor of the computer player's general agent (kind 5).
-std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(ComputerPlayerAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::ComputerPlayer);
-    static_cast<ComputerPlayerAgent*>(self)->runs = 0;
+    self->runs = 0;
     return 0;
 }
 
-S3RE_HOOK(0x0057cda0, T_MAP_WORKER_AGENT_Construct, ThisFn, Original_T_MAP_WORKER_AGENT_Construct,
+S3RE_HOOK(0x0057cda0, T_MAP_WORKER_AGENT_Construct, decltype(&T_MAP_WORKER_AGENT_Construct), Original_T_MAP_WORKER_AGENT_Construct,
           T_MAP_WORKER_AGENT_Construct);
 
 // Purpose: Constructor of the map worker agent (patrols, towers; kind 6).
-std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(void* self, void* /*edx*/) {
-    SetKind(self, AgentKind::MapWorker);
-    auto* agent = static_cast<MapWorkerAgent*>(self);
+std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(MapWorkerAgent* agent, void* /*edx*/) {
+    SetKind(agent, AgentKind::MapWorker);
     agent->run_count = 0;  // (the original clears +0x08..+0x11 as two dwords and a word)
     std::memset(agent->unk09, 0, sizeof(agent->unk09));
     agent->residence_cursor = 0;
@@ -163,14 +162,13 @@ std::uint32_t __fastcall T_ATTACK_AGENT_Construct(void* self, void* /*edx*/) {
     return 0;
 }
 
-S3RE_HOOK(0x00567850, T_ECONOMY_AGENT_Construct, ThisFn, Original_T_ECONOMY_AGENT_Construct,
+S3RE_HOOK(0x00567850, T_ECONOMY_AGENT_Construct, decltype(&T_ECONOMY_AGENT_Construct), Original_T_ECONOMY_AGENT_Construct,
           T_ECONOMY_AGENT_Construct);
 
 // Purpose: Constructor of the economy agent (kind 8).
-std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(void* self, void* /*edx*/) {
-    SetKind(self, AgentKind::Economy);
+std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(EconomyAgent* agent, void* /*edx*/) {
+    SetKind(agent, AgentKind::Economy);
     // The seven dwords +0x10..+0x2b (EconomyAgent in ai_layout.h).
-    auto* agent = static_cast<EconomyAgent*>(self);
     agent->run_count = 0;
     agent->unk12 = 0;
     for (std::uint32_t& value : agent->unk14) {
@@ -272,9 +270,9 @@ struct AgentFunctions {
 };
 
 AgentFunctions OriginalAgents() {
-    return {{Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct, Original_COMPUTER_PLAYER_AGENT_Construct,
-             Original_T_MAP_WORKER_AGENT_Construct, Original_T_ATTACK_AGENT_Construct,
-             Original_T_ECONOMY_AGENT_Construct, Original_T_SAFETY_AGENT_Construct,
+    return {{test::AnyFunction(Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(Original_COMPUTER_PLAYER_AGENT_Construct),
+             test::AnyFunction(Original_T_MAP_WORKER_AGENT_Construct), Original_T_ATTACK_AGENT_Construct,
+             test::AnyFunction(Original_T_ECONOMY_AGENT_Construct), Original_T_SAFETY_AGENT_Construct,
              Original_CCentrumCheckAgent_Construct},
             Original_std_multimap_end_580220,
             Original_std_multimap_empty_580230,
@@ -283,8 +281,8 @@ AgentFunctions OriginalAgents() {
 }
 
 AgentFunctions OurAgents() {
-    return {{&GLOBAL_EXPAND_EMPIRE_AGENT_Construct, &COMPUTER_PLAYER_AGENT_Construct, &T_MAP_WORKER_AGENT_Construct,
-             &T_ATTACK_AGENT_Construct, &T_ECONOMY_AGENT_Construct, &T_SAFETY_AGENT_Construct,
+    return {{test::AnyFunction(&GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(&COMPUTER_PLAYER_AGENT_Construct), test::AnyFunction(&T_MAP_WORKER_AGENT_Construct),
+             &T_ATTACK_AGENT_Construct, test::AnyFunction(&T_ECONOMY_AGENT_Construct), &T_SAFETY_AGENT_Construct,
              &CCentrumCheckAgent_Construct},
             &std_multimap_end_580220,
             &std_multimap_empty_580230,

@@ -79,6 +79,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/framework/running_session.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -90,7 +91,7 @@ void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);       // game/framework/framework_small.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);         // game/framework/win32_classes.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);  // game/framework/framework_helpers.cpp
 ::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,

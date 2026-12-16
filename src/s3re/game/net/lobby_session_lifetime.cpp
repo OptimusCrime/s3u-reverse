@@ -70,12 +70,12 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-using Session0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using Session0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::LobbySession* self, void* edx);
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
 
 namespace {
 
@@ -99,7 +99,7 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
-std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(self, nullptr); }
+std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(reinterpret_cast<s3re::game::lobby::LobbySession*>(self), nullptr); }
 
 std::uint32_t VirtualSlot(void* object, std::uint32_t slot) {
     return static_cast<std::uint32_t>((*static_cast<const std::uintptr_t* const*>(object))[slot]);
@@ -288,9 +288,8 @@ S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, Session0Fn, Original_Lo
 
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
-std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* /*edx*/) {
-    std::uint8_t* const object = Bytes(self);
-    auto* const session = static_cast<LobbySession*>(self);
+std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
+    std::uint8_t* const object = Bytes(session);
     session->vtable = vtables::kCLobbySession;
     session->vtable48 = vtables::kCLobbySession_messageHandler;
     volatile std::int32_t state = kStateStart;
@@ -395,7 +394,7 @@ struct Run {
 
 bool RunGuarded(void* fn, void* self, std::uint32_t* eax) {
     __try {
-        *eax = reinterpret_cast<Session0Fn>(fn)(self, nullptr);
+        *eax = reinterpret_cast<Session0Fn>(fn)(reinterpret_cast<s3re::game::lobby::LobbySession*>(self), nullptr);
         return false;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return true;

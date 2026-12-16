@@ -79,9 +79,9 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
@@ -460,8 +460,8 @@ std::uintptr_t Raw(Fn fn) {
 
 // Wrong versions: GetPlayer passes 0 as the find's start; the
 // acknowledgement keeps the old value when the list empties.
-std::uint32_t __fastcall WrongGetPlayer(void* self, void* edx, std::uint32_t key) {
-    watcom::VectorBase* const players = &static_cast<LobbyProtocol*>(self)->players;
+std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, std::uint32_t key) {
+    watcom::VectorBase* const players = &self->players;
     PlayerIndex probe;
     Call(kPlayerIndexConstruct, Address(&probe), key);
     std::int32_t at = 0;

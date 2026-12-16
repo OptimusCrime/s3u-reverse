@@ -24,6 +24,7 @@
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/framework/thread_layout.h"
 
 #include <windows.h>
 
@@ -35,7 +36,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* edx);  // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 
 std::uint32_t __fastcall Win32_CFile_Open(void* self, void* edx, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
@@ -47,9 +48,9 @@ std::uint32_t __fastcall Win32_CFile_Write(void* self, void* edx, const void* bu
 std::uint32_t __fastcall Win32_CFile_Seek(void* self, void* edx, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method);
 std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* edx, std::uint32_t* high);
-void* __fastcall Win32_CFileMapping_Construct(void* self, void* edx);
+void* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* edx);
-void* __fastcall Win32_CFileMapping_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
@@ -554,7 +555,7 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
                 std::uint32_t length) {
     RealRun run;
     void* const file = msvc6::GameOperatorNew(0xc);
-    S3RE_CALL(kCFileConstruct, Win32_CFile_Construct)(file, nullptr);
+    S3RE_CALL(kCFileConstruct, Win32_CFile_Construct)(reinterpret_cast<s3re::game::framework::CWin32Handle*>(file), nullptr);
     Call open{};
     open.op = Op::Open;
     open.self = file;
@@ -706,11 +707,11 @@ void CompareRealDetach(test::Context& ctx, const Functions& ours) {
 
 // Wrong: GetSize with a high dword uses the intended check instead of the
 // original's inverted one.
-std::uint32_t __fastcall WrongGetSize(void* self, void* edx, std::uint32_t* high) {
+std::uint32_t __fastcall WrongGetSize(CWin32Handle* self, void* edx, std::uint32_t* high) {
     if (high == nullptr) {
         return Win32_CFile_GetSize(self, edx, high);
     }
-    return g_importGetFileSize.get()(reinterpret_cast<void*>(static_cast<CWin32Handle*>(self)->handle), high);
+    return g_importGetFileSize.get()(reinterpret_cast<void*>(self->handle), high);
 }
 
 // Wrong: UnmapView doesn't shrink the list.
@@ -741,7 +742,7 @@ S3RE_TEST(Win32Mapping_MatchOriginal) {
 
 S3RE_TEST(Win32Mapping_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.getSize = &WrongGetSize;
+    wrong.getSize = test::AnyFunction(&WrongGetSize);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareScripted(probe, wrong, 800);
     S3RE_EXPECT(probe.failures() > 0);

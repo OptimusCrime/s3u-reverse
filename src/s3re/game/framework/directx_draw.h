@@ -12,8 +12,8 @@ namespace s3re::game {
 
 // ---- DirectX::CDirectDraw
 void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* edx, const void* other);
-void* __fastcall DirectX_CDirectDraw_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(void* self, void* edx);
+void* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(s3re::game::framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, void* edx, void* callback,
                                                                    void* context);
 std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, void* edx, const void* device);
@@ -47,19 +47,19 @@ void* __fastcall DirectX_CFlipSurface_Construct(void* self, void* edx, std::uint
                                                 std::uint32_t mostDerived);
 void* __fastcall DirectX_CFlipSurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CFlipSurface_Destroy(void* base, void* edx);
-void* __fastcall DirectX_CFlipSurface_GetBackBuffer(void* self, void* edx);
+void* __fastcall DirectX_CFlipSurface_GetBackBuffer(s3re::game::framework::CFlipSurface* self, void* edx);
 std::int32_t __fastcall DirectX_CFlipSurface_Flip(void* self, void* edx, void* target);
 std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(void* self, void* edx, void* target, std::uint32_t flags);
 
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
-void* __fastcall DirectX_CPrimarySurface_Construct(void* self, void* edx, std::uint32_t mostDerived);
+void* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void* edx, std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void* edx);
-void* __fastcall DirectX_CPrimaryFlipSurface_Construct(void* self, void* edx, std::uint32_t backBuffers,
+void* __fastcall DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CPrimaryFlipSurface_Destroy(void* base, void* edx);
-std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx);
 
 // ---- DirectX::COffscreenSurface / COverlaySurface / CPalette
 void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void* edx);
@@ -67,14 +67,14 @@ void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(void* self, void* edx
 std::uint32_t __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* edx, std::uint32_t width,
                                                           std::uint32_t height);
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* edx);
-void* __fastcall DirectX_COverlaySurface_Construct(void* self, void* edx);
+void* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_COverlaySurface_Create(void* self, void* edx, std::uint32_t width,
                                                         std::uint32_t height);
 std::uint32_t __fastcall DirectX_COverlaySurface_Hide(void* self, void* edx, void* destination);
 std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(void* self, void* edx, void* sourceRect,
                                                                  void* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx);
-std::uint32_t __fastcall DirectX_CPalette_Release(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CPalette_Release(s3re::game::framework::CPalette* self, void* edx);
 
 extern decltype(&DirectX_CDirectDraw_Construct) Original_DirectX_CDirectDraw_Construct;
 extern decltype(&DirectX_CDirectDraw_DeletingDestroy) Original_DirectX_CDirectDraw_DeletingDestroy;

@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_CRunningSession_Assign(void* self, void* edx, const void* x);
+void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, const void* x);
 void* __fastcall DirectX_CRunningSession_Construct(void* self, void* edx, const s3re::game::framework::Guid* instance);
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void* edx);
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(void* self, void* edx, const void* desc);
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, const void* desc);
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void* edx, std::uint32_t other);
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self, void* edx);
 s3re::msvc6::String* __fastcall DirectX_CRunningSession_GetName(void* self, void* edx, s3re::msvc6::String* out);

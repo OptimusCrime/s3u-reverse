@@ -63,7 +63,7 @@ namespace s3re::game {
 
 using msvc6::String;
 
-void* __fastcall CSoundData_Construct(void* self, void* edx);
+void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
@@ -667,7 +667,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
     std::memcpy(b, a, sizeof(*a));
     void* const savedSound = g_directSound.get();
     Original_CSoundData_Construct(a, nullptr);
-    Original_CSoundData_Construct(b, nullptr);
+    Original_CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(b), nullptr);
     String basePath{};
     const std::uint64_t seed = ctx.rng().Next64();
     const std::uint32_t window = ctx.rng().Next32();
@@ -807,9 +807,9 @@ namespace s3re::game {
 // For the emulator's self-test (tools/emutest/specs/self_test.py): the
 // constructor with a wrong folder length (+0x18, near the ignored
 // allocator byte +0x10).
-void* __fastcall WrongSoundConstruct(void* self, void* edx) {
-    CSoundData_Construct(self, edx);
-    static_cast<sound::CSoundData*>(self)->folder.len = 1;
+void* __fastcall WrongSoundConstruct(sound::CSoundData* self, void* edx) {
+    CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(self), edx);
+    self->folder.len = 1;
     return self;
 }
 

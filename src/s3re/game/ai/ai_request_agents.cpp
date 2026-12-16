@@ -62,12 +62,12 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(void* self, void*, s
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(void* self, void*);  // ai/ai_ground_request.cpp
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(void* self, void*);  // ai/ai_ground_request.cpp
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void*);  // ai/ai_ground_request.cpp
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void*);  // ai/ai_ground_request.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t record);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
-void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);  // ai/ai_request_notes.cpp
+void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
@@ -588,8 +588,9 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/,
         *static_cast<std::uint32_t*>(ground) = vtables::kBlackBoardNote;  // the base constructor, inlined
         reinterpret_cast<ai::WrappedPos*>(&static_cast<HouseGroundRequestNote*>(ground)->spiral)->Construct();
         *static_cast<std::uint32_t*>(ground) = vtables::kHouseGroundRequestNote;
-        S3RE_CALL(kGroundRequestInit, HOUSE_GROUND_REQUEST_NOTE_Init)(ground, nullptr, note->building_type, note->x,
-                                                                      note->y, note->value22);
+        S3RE_CALL(kGroundRequestInit, HOUSE_GROUND_REQUEST_NOTE_Init)(
+            reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(ground), nullptr, note->building_type, note->x,
+            note->y, note->value22);
     } else {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kGroundRequestNewLine);
     }

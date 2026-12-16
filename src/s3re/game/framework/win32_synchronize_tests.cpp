@@ -53,7 +53,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, voi
                                                                  std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
-std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, std::uint32_t parameter);
 std::uint32_t __fastcall Win32_CWindowBase_Show(void* self, void* edx);
 std::uint32_t __cdecl Win32_HasPendingMessage();
@@ -73,7 +73,7 @@ extern decltype(&Win32_CWin32Waitable_Wait) Original_Win32_CWin32Waitable_Wait;
 extern decltype(&Win32_CThread_SetPriority) Original_Win32_CThread_SetPriority;
 extern Member3Fn Original_Win32_CMessagedThread_PostThreadMessage;
 extern Member3Fn Original_Win32_CWindowBase_PostMessage;
-extern MemberFn Original_Win32_CWindowBase_Destroy;
+extern decltype(&Win32_CWindowBase_Destroy) Original_Win32_CWindowBase_Destroy;
 extern decltype(&Win32_CThread_Start) Original_Win32_CThread_Start;
 extern MemberFn Original_Win32_CWindowBase_Show;
 extern HasPendingMessageFn Original_Win32_HasPendingMessage;
@@ -98,7 +98,7 @@ struct Functions {
 
 Functions Originals() {
     return {test::AnyFunction(Original_Win32_CEvent_Set),         test::AnyFunction(Original_Win32_CEvent_Reset),
-            test::AnyFunction(Original_Win32_CEvent_Pulse),       Original_Win32_CWindowBase_Destroy,
+            test::AnyFunction(Original_Win32_CEvent_Pulse),       test::AnyFunction(Original_Win32_CWindowBase_Destroy),
             Original_Win32_CSemaphore_Release, test::AnyFunction(Original_Win32_CThread_SetPriority),
             test::AnyFunction(Original_Win32_CEvent_Create),      Original_Win32_CSemaphore_Create,
             Original_Win32_CMutex_Create,      Original_Win32_CMessagedThread_PostThreadMessage,
@@ -109,7 +109,7 @@ Functions Originals() {
 
 Functions Ours() {
     return {test::AnyFunction(&Win32_CEvent_Set),         test::AnyFunction(&Win32_CEvent_Reset),         test::AnyFunction(&Win32_CEvent_Pulse),
-            &Win32_CWindowBase_Destroy, &Win32_CSemaphore_Release, test::AnyFunction(&Win32_CThread_SetPriority),
+            test::AnyFunction(&Win32_CWindowBase_Destroy), &Win32_CSemaphore_Release, test::AnyFunction(&Win32_CThread_SetPriority),
             test::AnyFunction(&Win32_CEvent_Create),      &Win32_CSemaphore_Create,    &Win32_CMutex_Create,
             &Win32_CMessagedThread_PostThreadMessage, &Win32_CWindowBase_PostMessage, test::AnyFunction(&Win32_CWin32Waitable_Wait),
             test::AnyFunction(&Win32_CThread_Start), &Win32_CWindowBase_Show, &Win32_HasPendingMessage,
@@ -411,8 +411,8 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: a timeout without throwOnTimeout returns 0 in all of EAX.
-std::uint32_t __fastcall WrongWait(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout) {
-    const std::uint32_t eax = Win32_CWin32Waitable_Wait(reinterpret_cast<framework::CWaitable*>(self), edx, timeout, throwOnTimeout);
+std::uint32_t __fastcall WrongWait(framework::CWaitable* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout) {
+    const std::uint32_t eax = Win32_CWin32Waitable_Wait(self, edx, timeout, throwOnTimeout);
     return eax == 0x100 ? 0 : eax;  // noqa-style: AH set
 }
 
@@ -430,7 +430,7 @@ S3RE_TEST(Win32Synchronize_MatchOriginal) {
 
 S3RE_TEST(Win32Synchronize_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.wait = &WrongWait;
+    wrong.wait = test::AnyFunction(&WrongWait);
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Compare(probe, wrong, 2000);

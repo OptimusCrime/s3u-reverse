@@ -324,8 +324,7 @@ using DeletingFn = void*(__fastcall*)(std::uintptr_t self, void* edx, std::uint3
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
-void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void* /*edx*/, const void* otherPtr) {
-    auto* self = static_cast<PlayerIndex*>(selfPtr);
+void* __fastcall Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const void* otherPtr) {
     const auto* other = static_cast<const PlayerIndex*>(otherPtr);
     self->key = other->key;
     if (self->protocol != 0) {
@@ -348,7 +347,7 @@ void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void* /*edx*/, const v
     return self;
 }
 
-S3RE_HOOK(0x00606ae0, Lobby_CPlayerIndex_Assign, PlayerIndexCopyFn, Original_Lobby_CPlayerIndex_Assign,
+S3RE_HOOK(0x00606ae0, Lobby_CPlayerIndex_Assign, decltype(&Lobby_CPlayerIndex_Assign), Original_Lobby_CPlayerIndex_Assign,
           Lobby_CPlayerIndex_Assign);
 
 S3RE_HOOK(0x00606630, Lobby_CPlayerIndex_Copy, PlayerIndexCopyFn, Original_Lobby_CPlayerIndex_Copy,
@@ -454,9 +453,9 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
 }
 
 // Wrong: the byte +0x29c is not copied.
-void* __fastcall WrongCopy(void* self, void* edx, const void* other) {
+void* __fastcall WrongCopy(PlayerIndex* self, void* edx, const void* other) {
     Lobby_CPlayerIndex_Copy(self, edx, other);
-    const std::uint32_t block = static_cast<PlayerIndex*>(self)->protocol;
+    const std::uint32_t block = self->protocol;
     if (block != 0) {
         *reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(block) + 0x29c) ^= 1;
     }
@@ -467,17 +466,17 @@ void* __fastcall WrongCopy(void* self, void* edx, const void* other) {
 
 S3RE_TEST(LobbyPlayerIndexCopy_MatchOriginal) {
     test::scene::ThisSlot(0, 1);
-    Compare(ctx, Original_Lobby_CPlayerIndex_Copy, &Lobby_CPlayerIndex_Copy, 1500);
-    Compare(ctx, Original_Lobby_CPlayerIndex_Assign, &Lobby_CPlayerIndex_Assign, 1500);
+    Compare(ctx, test::AnyFunction(Original_Lobby_CPlayerIndex_Copy), test::AnyFunction(&Lobby_CPlayerIndex_Copy), 1500);
+    Compare(ctx, test::AnyFunction(Original_Lobby_CPlayerIndex_Assign), test::AnyFunction(&Lobby_CPlayerIndex_Assign), 1500);
 }
 
 S3RE_TEST(LobbyPlayerIndexCopy_ComparisonDetectsWrongImplementation) {
     test::scene::ThisSlot(0, 1);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_Lobby_CPlayerIndex_Copy, &WrongCopy, 300);
+    Compare(probe, test::AnyFunction(Original_Lobby_CPlayerIndex_Copy), test::AnyFunction(&WrongCopy), 300);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    Compare(probe2, Original_Lobby_CPlayerIndex_Assign, &Lobby_CPlayerIndex_Copy, 300);
+    Compare(probe2, test::AnyFunction(Original_Lobby_CPlayerIndex_Assign), test::AnyFunction(&Lobby_CPlayerIndex_Copy), 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

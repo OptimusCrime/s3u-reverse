@@ -64,7 +64,7 @@ std::uint32_t __cdecl AI_CEvaLand_ResetGlobals();  // ai/ai_helpers.cpp
 std::uint32_t __cdecl AI_CountPlayersTakingPart();  // ai/ai_agents.cpp
 ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
 std::uint32_t __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_ResetAgentData(void* self, void*);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
 
 namespace {
 

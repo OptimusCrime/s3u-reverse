@@ -112,7 +112,7 @@ using namespace ai;
 
 using NoteIdFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id);
 using NoteFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using NoteVoidFn = void(__fastcall*)(void* self, void* edx);
+using NoteVoidFn = void(__fastcall*)(s3re::game::ai::ComputerPlayer* self, void* edx);
 using NoteVoidArgFn = void(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t arg);
 using AddNoteFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t note, std::uint32_t parent,
                                              std::uint32_t requester);
@@ -154,7 +154,7 @@ void __fastcall CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self, v
 void __fastcall CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* edx);
-void __fastcall CComputerPlayer_Destroy(void* self, void* edx);
+void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);
 void* __fastcall CComputerPlayer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(void* self, void* edx, std::uint32_t result,
@@ -763,12 +763,12 @@ S3RE_HOOK(0x005509d0, CComputerPlayer_Destroy, NoteVoidFn, Original_CComputerPla
 // Purpose: CComputerPlayer's destructor (a computer player leaves the
 // game, or the game ends). The original's exception frame only unwinds the
 // CObject base, so it has no effect here.
-void __fastcall CComputerPlayer_Destroy(void* self, void* /*edx*/) {
+void __fastcall CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/) {
     ComputerPlayer* player = AsPlayer(self);
     player->vtable = vtables::kCComputerPlayer;
     player->world = nullptr;
     player->message_queue = 0;
-    CComputerPlayer_Shutdown(reinterpret_cast<ai::ComputerPlayer*>(self), nullptr);
+    CComputerPlayer_Shutdown(self, nullptr);
     Win32_CObject_Destroy(self, nullptr);
 }
 
@@ -778,7 +778,7 @@ S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, DeletingDestroyFn, Origin
 // Purpose: The compiler-generated "delete this computer player" entry of
 // its vtable: destroys it and frees it if asked to.
 void* __fastcall CComputerPlayer_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    CComputerPlayer_Destroy(self, nullptr);
+    CComputerPlayer_Destroy(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);  // the game's operator delete
     }
@@ -1075,7 +1075,7 @@ void CompareComputerPlayer(test::Context& ctx, const ComputerPlayerFunctions& ca
             });
         } else if (op == 11) {
             run([&](const ComputerPlayerFunctions& f, std::uint8_t* p) {
-                f.raise(p, nullptr);
+                f.raise(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(p), nullptr);
                 return 0u;
             });
         } else if (op == 12) {
@@ -1616,17 +1616,17 @@ std::uint32_t RunTreeOp(const NoteTreeFunctions& f, const TreeCase& c, std::uint
         case TreeOp::AddAgent: f.addAgent(test::AnyPointer(player), nullptr, agent); return 0;
         case TreeOp::DeleteAgent: f.deleteAgent(test::AnyPointer(player), nullptr, agent); return 0;
         case TreeOp::DispatchNote: f.dispatchNote(test::AnyPointer(player), nullptr, note); return 0;
-        case TreeOp::DispatchPending: f.dispatchPending(player, nullptr); return 0;
-        case TreeOp::RunAgents: f.runAgents(player, nullptr); return 0;
+        case TreeOp::DispatchPending: f.dispatchPending(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::RunAgents: f.runAgents(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
         case TreeOp::WorkOnNote: f.workOnNote(test::AnyPointer(player), nullptr, note); return 0;
-        case TreeOp::WorkOnNext: f.workOnNext(player, nullptr); return 0;
-        case TreeOp::DeleteDoomed: f.deleteDoomed(player, nullptr); return 0;
-        case TreeOp::Update: f.update(player, nullptr); return 0;
-        case TreeOp::Shutdown: f.shutdown(player, nullptr); return 0;
-        case TreeOp::Destroy: f.destroy(player, nullptr); return 0;
+        case TreeOp::WorkOnNext: f.workOnNext(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::DeleteDoomed: f.deleteDoomed(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::Update: f.update(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::Shutdown: f.shutdown(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::Destroy: f.destroy(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
         // Without "free it": the buffer is ours (the emulator spec covers bit 0).
         case TreeOp::DeletingDestroy: return Address(f.deletingDestroy(player, nullptr, c.flags & ~1u));
-        case TreeOp::StartBest: f.startBest(player, nullptr); return 0;
+        case TreeOp::StartBest: f.startBest(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
         case TreeOp::Report: return f.report(reinterpret_cast<void*>(note), nullptr, c.result, c.value);
         case TreeOp::Cancel: return f.cancel(reinterpret_cast<void*>(note), nullptr);
         default: return 0;

@@ -146,6 +146,16 @@ replacement of such a class: `python tools/class_methods.py gen`
 (`inventory.py check` tells). Constructors, destructors and the other
 classes: `S3RE_CALL` (`game/call.h`).
 
+- **Sizes of controls and dialogs:** `sizeof(CSomeDialog)` leaves out the
+  virtual base (the `CScreenElement` at the end), so a heap allocation or a
+  local buffer needs `sizeof(ui::WithElement<CSomeDialog>)`. Only classes
+  that contain their element directly (`CStaticText`) use plain `sizeof`.
+- **Passing a Watcom vector:** `watcom::VectorAt(*v)`, never the pointer
+  itself (a `static_assert` catches it).
+- **Callers with raw storage:** functions take their own class as `self`;
+  a caller that only has a block of memory (a test buffer, an allocation)
+  casts it once, at the call.
+
 ## 6. Comments
 
 - Explain *why* and *what the game means*, not what the C++ already says.

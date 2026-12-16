@@ -27,7 +27,7 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(s3re::game
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(s3re::game::framework::CDirectPlay* self, void* edx);
 s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(s3re::game::framework::CDirectPlay* self, void* edx, s3re::watcom::VectorBase* result, const void* runningSession);
 

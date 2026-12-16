@@ -30,6 +30,7 @@
 #include "test/difftest.h"
 #include "test/fake_dsound.h"
 #include "test/fake_win32.h"
+#include "game/fileformats/map_file.h"
 
 #include <windows.h>
 
@@ -62,14 +63,14 @@ std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* s
 std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan,
                                                   std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
-void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(void* self, void* edx, void* dest);
-std::uint32_t __fastcall EffectBufferDict_NewNode(void* self, void* edx, const void* pair, std::uint32_t level);
-std::uint32_t __fastcall EffectBufferDict_DestroyNode(void* self, void* edx, std::uint32_t node,
+void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, void* dest);
+std::uint32_t __fastcall EffectBufferDict_NewNode(s3re::game::fileformats::SkipListDict* self, void* edx, const void* pair, std::uint32_t level);
+std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::fileformats::SkipListDict* self, void* edx, std::uint32_t node,
                                                       std::uint32_t level);
-void* __fastcall EffectBufferDict_Index(void* self, void* edx, const std::int32_t* key);
-void* __fastcall EffectBufferDictIter_Value(void* self, void* edx, void* result);
+void* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
+void* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* edx, void* result);
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 
@@ -110,13 +111,13 @@ Functions Ours() {
             test::AnyFunction(&DirectX_CSoundEffect_Restore),
             test::AnyFunction(&DirectX_CSoundEffect_Play),
             test::AnyFunction(&DirectX_CSoundEffect_PurgeStoppedDuplicates),
-            &DirectX_CSoundEffectBuffer_Restore,
+            test::AnyFunction(&DirectX_CSoundEffectBuffer_Restore),
             test::AnyFunction(&DirectX_CDirectSound_RestoreIfActive),
-            &DirectX_CSoundEffectBuffer_DuplicateInto,
-            &EffectBufferDict_NewNode,
-            &EffectBufferDict_DestroyNode,
-            &EffectBufferDict_Index,
-            &EffectBufferDictIter_Value,
+            test::AnyFunction(&DirectX_CSoundEffectBuffer_DuplicateInto),
+            test::AnyFunction(&EffectBufferDict_NewNode),
+            test::AnyFunction(&EffectBufferDict_DestroyNode),
+            test::AnyFunction(&EffectBufferDict_Index),
+            test::AnyFunction(&EffectBufferDictIter_Value),
             &DirectX_CMemorySoundFile_Construct};
 }
 
@@ -625,9 +626,9 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: the duplicate counter counts twice per new duplicate.
-std::int32_t __fastcall WrongPlay(void* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
+std::int32_t __fastcall WrongPlay(framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
     const std::uint32_t before = g_soundDuplicateCounter;
-    const std::int32_t key = DirectX_CSoundEffect_Play(reinterpret_cast<framework::CSoundEffect*>(self), edx, volume, pan, flags);
+    const std::int32_t key = DirectX_CSoundEffect_Play(self, edx, volume, pan, flags);
     if (g_soundDuplicateCounter != before) {
         g_soundDuplicateCounter = g_soundDuplicateCounter + 1;
     }
@@ -656,7 +657,7 @@ S3RE_TEST(SoundEffect_MatchOriginal) {
 
 S3RE_TEST(SoundEffect_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.play = &WrongPlay;
+    wrong.play = test::AnyFunction(&WrongPlay);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, wrong, 200);
     S3RE_EXPECT(probe.failures() > 0);

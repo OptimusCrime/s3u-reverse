@@ -437,14 +437,14 @@ void Compare(test::Context& ctx, const std::vector<Op>& candidates, int cases) {
 }
 
 // Wrong: the lock flags are not masked by the interface version.
-std::uint32_t __fastcall WrongLock(void* self, void* edx, void* rect, void* desc, std::uint32_t flags) {
-    static_cast<framework::CSurface*>(self)->simple.version = 0;
-    return DirectX_CSurface_Lock(reinterpret_cast<framework::CSurface*>(self), edx, rect, desc, flags);
+std::uint32_t __fastcall WrongLock(framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags) {
+    self->simple.version = 0;
+    return DirectX_CSurface_Lock(self, edx, rect, desc, flags);
 }
 
 // Wrong: the version is always 3.
-std::uint32_t __fastcall WrongCreateSurface(void* self, void* edx, void* desc, void** out) {
-    DirectX_CDirectDraw_DDCreateSurface(reinterpret_cast<framework::CDirectDraw*>(self), edx, desc, out);
+std::uint32_t __fastcall WrongCreateSurface(framework::CDirectDraw* self, void* edx, void* desc, void** out) {
+    DirectX_CDirectDraw_DDCreateSurface(self, edx, desc, out);
     return 3;
 }
 

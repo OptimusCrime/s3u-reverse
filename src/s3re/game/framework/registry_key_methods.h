@@ -12,7 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall Win32_CRegistryKey_Assign(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Close(s3re::game::framework::CRegistryKey* self, void* edx);
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* edx);
+std::uint32_t __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_Copy(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Create(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t subKey);

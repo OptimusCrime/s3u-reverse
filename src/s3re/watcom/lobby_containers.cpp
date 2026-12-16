@@ -64,17 +64,17 @@ using game::lobby::StatusMessageNode;
 using Watcom1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 std::uint32_t __fastcall StatusList_NewLink(void* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall StatusLink_Construct(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall StatusList_Append(void* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall SortedVector_Contains_5dfba0(void* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall SortedVector_Index_5dfca0(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall VectorAssign_5de930(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorAssign_5e00a0(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorAssign_5e09d0(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorResize_5e0a10(void* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall VectorResize_5e1140(void* self, void* edx, std::uint32_t n);
-void __fastcall VectorAssignFull_5df2b0(void* self, void* edx, std::uint32_t other);
-void __fastcall VectorAssignFull_5df650(void* self, void* edx, std::uint32_t other);
+void __fastcall VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
+void __fastcall VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
 void __fastcall LobbyClient_CGroup_SetVector100(game::lobby::Group* self, void* edx, std::uint32_t other);
 void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorFind_5df140(void* self, void* edx, std::uint32_t value, std::uint32_t unused,
@@ -82,7 +82,7 @@ std::uint32_t __fastcall VectorFind_5df140(void* self, void* edx, std::uint32_t 
 std::uint32_t __fastcall VectorFind_5df740(void* self, void* edx, std::uint32_t value, std::uint32_t unused,
                                            std::uint32_t index);
 
-using WatcomVoid1Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using WatcomVoid1Fn = void(__fastcall*)(s3re::watcom::VectorBase* self, void* edx, std::uint32_t a);
 
 // Our replacements called here (S3RE_CALL, game/call.h). The vectors' own
 // resize / copy members take their vector types; the shared helpers below
@@ -196,9 +196,9 @@ S3RE_HOOK(0x005df2b0, VectorAssignFull_5df2b0, WatcomVoid1Fn, Original_VectorAss
           VectorAssignFull_5df2b0);
 
 // Purpose: assignment of a string vector of the lobby code.
-void __fastcall VectorAssignFull_5df2b0(void* self, void* /*edx*/, std::uint32_t other) {
+void __fastcall VectorAssignFull_5df2b0(VectorBase* self, void* /*edx*/, std::uint32_t other) {
     AssignFull(S3RE_CALL_AS(0x0040a580, StringVector_Resize, Watcom1Fn),
-               S3RE_CALL_AS(0x0040a380, StringVector_BaseCopy, Watcom1Fn), static_cast<VectorBase*>(self), other);
+               S3RE_CALL_AS(0x0040a380, StringVector_BaseCopy, Watcom1Fn), self, other);
 }
 
 S3RE_HOOK(0x005df650, VectorAssignFull_5df650, WatcomVoid1Fn, Original_VectorAssignFull_5df650,
@@ -206,9 +206,9 @@ S3RE_HOOK(0x005df650, VectorAssignFull_5df650, WatcomVoid1Fn, Original_VectorAss
 
 // Purpose: assignment of a vector of the lobby code (element type not
 // identified).
-void __fastcall VectorAssignFull_5df650(void* self, void* /*edx*/, std::uint32_t other) {
+void __fastcall VectorAssignFull_5df650(VectorBase* self, void* /*edx*/, std::uint32_t other) {
     AssignFull(S3RE_CALL_AS(0x005df470, LobbyPairVector_BareResize, Watcom1Fn),
-               S3RE_CALL_AS(0x005e1280, LobbyPairVector_CopyPart, Watcom1Fn), static_cast<VectorBase*>(self), other);
+               S3RE_CALL_AS(0x005e1280, LobbyPairVector_CopyPart, Watcom1Fn), self, other);
 }
 
 S3RE_HOOK(0x005dbf00, LobbyClient_CGroup_SetVector100, decltype(&LobbyClient_CGroup_SetVector100), Original_LobbyClient_CGroup_SetVector100,
@@ -272,14 +272,13 @@ std::uint32_t __fastcall StatusList_NewLink(void* self, void* /*edx*/, std::uint
     return Word(link);
 }
 
-S3RE_HOOK(0x005e1190, StatusLink_Construct, Watcom1Fn, Original_StatusLink_Construct, StatusLink_Construct);
+S3RE_HOOK(0x005e1190, StatusLink_Construct, decltype(&StatusLink_Construct), Original_StatusLink_Construct, StatusLink_Construct);
 
 // Purpose: constructor of a status message queue link.
-std::uint32_t __fastcall StatusLink_Construct(void* self, void* /*edx*/, std::uint32_t value) {
-    auto* const link = static_cast<StatusMessageNode*>(self);
+std::uint32_t __fastcall StatusLink_Construct(StatusMessageNode* link, void* /*edx*/, std::uint32_t value) {
     link->next = 0;
     link->value = *static_cast<const StatusMessage*>(Pointer(value));
-    return Word(self);
+    return Word(link);
 }
 
 S3RE_HOOK(0x005dfef0, StatusList_Append, Watcom1Fn, Original_StatusList_Append, StatusList_Append);
@@ -296,25 +295,25 @@ std::uint32_t __fastcall StatusList_Append(void* self, void* /*edx*/, std::uint3
     return 1;
 }
 
-S3RE_HOOK(0x005dfba0, SortedVector_Contains_5dfba0, Watcom1Fn, Original_SortedVector_Contains_5dfba0,
+S3RE_HOOK(0x005dfba0, SortedVector_Contains_5dfba0, decltype(&SortedVector_Contains_5dfba0), Original_SortedVector_Contains_5dfba0,
           SortedVector_Contains_5dfba0);
 
 // Purpose: whether a sorted vector holds a value.
-std::uint32_t __fastcall SortedVector_Contains_5dfba0(void* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall SortedVector_Contains_5dfba0(VectorBase* self, void* /*edx*/, std::uint32_t value) {
     std::int32_t index = 0;
-    if (static_cast<VectorBase*>(self)->length == 0) {
+    if (self->length == 0) {
         return 0;
     }
     return FindWithIndex(self, value, kFindFirst, &index) != 0 ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dfca0, SortedVector_Index_5dfca0, Watcom1Fn, Original_SortedVector_Index_5dfca0,
+S3RE_HOOK(0x005dfca0, SortedVector_Index_5dfca0, decltype(&SortedVector_Index_5dfca0), Original_SortedVector_Index_5dfca0,
           SortedVector_Index_5dfca0);
 
 // Purpose: where a value sits in a sorted vector (-1: not there).
-std::uint32_t __fastcall SortedVector_Index_5dfca0(void* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall SortedVector_Index_5dfca0(VectorBase* self, void* /*edx*/, std::uint32_t value) {
     std::int32_t index = 0;
-    if (static_cast<VectorBase*>(self)->length == 0) {
+    if (self->length == 0) {
         return 0xFFFFFFFFu;
     }
     if (FindWithIndex(self, value, kFindIndex, &index) == 0) {
@@ -591,9 +590,8 @@ void Compare(test::Context& ctx, const Op* ops, int cases) {
 #define S3RE_OP(fn) {#fn, reinterpret_cast<void*>(Original_##fn), reinterpret_cast<void*>(&fn)}
 
 // Wrong: the resize clamps with a signed compare.
-std::uint32_t __fastcall WrongResize(void* self, void* /*edx*/, std::uint32_t n) {
-    const std::uint32_t result = S3RE_CALL_AS(0x005e1460, LobbyPairVector_BareResize, Watcom1Fn)(self, nullptr, n);
-    VectorBase* const vector = static_cast<VectorBase*>(self);
+std::uint32_t __fastcall WrongResize(VectorBase* vector, void* /*edx*/, std::uint32_t n) {
+    const std::uint32_t result = S3RE_CALL_AS(0x005e1460, LobbyPairVector_BareResize, Watcom1Fn)(vector, nullptr, n);
     if (result != 0 && static_cast<std::int32_t>(vector->length) > static_cast<std::int32_t>(n)) {
         vector->length = n;
     }

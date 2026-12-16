@@ -619,7 +619,7 @@ copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80
 | +0x14 | party (Set argument 3; getter 0x49f590) | M |
 | +0x18 | std::string | V |
 | +0x28 | 16-bit string (MSVC6 basic_string<unsigned short>) | V |
-| +0x38 | Watcom vector (vtable 0x657410, capacity 10 on construction; not copied by the copy functions) | V |
+| +0x38 | `keys`: WCValOrderedVector<unsigned short> (vtable 0x657410, capacity 10 on construction; not copied by the copy functions); the keys the player types in the setup chat (net_player_setup_chat.cpp) | V |
 | +0x5C | type: 0 human, 2 computer (getter 0x49f350) | M |
 | +0x64 | race, 0xFF random (getter 0x49f510) | M |
 | +0x68 | byte, Set argument 5 (getter 0x49f580) | V |

@@ -342,16 +342,16 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: a lost buffer is not restored.
-std::int32_t __fastcall WrongCheckResult(void* self, void* edx, std::int32_t hr, const char* where) {
+std::int32_t __fastcall WrongCheckResult(framework::CDirectSoundBuffer* self, void* edx, std::int32_t hr, const char* where) {
     if (hr == static_cast<std::int32_t>(0x88780096)) {
         return hr;
     }
-    return DirectX_CDirectSoundBuffer_CheckResult(reinterpret_cast<framework::CDirectSoundBuffer*>(self), edx, hr, where);
+    return DirectX_CDirectSoundBuffer_CheckResult(self, edx, hr, where);
 }
 
 // Wrong: the status bit tested is DSBSTATUS_LOOPING (4).
-std::uint32_t __fastcall WrongGetStatus(void* self, void* edx) {
-    DirectX_CDirectSoundBuffer_DSGetStatus(reinterpret_cast<framework::CDirectSoundBuffer*>(self), edx);
+std::uint32_t __fastcall WrongGetStatus(framework::CDirectSoundBuffer* self, void* edx) {
+    DirectX_CDirectSoundBuffer_DSGetStatus(self, edx);
     return 0;
 }
 
@@ -363,12 +363,12 @@ S3RE_TEST(DirectXSound_MatchOriginal) {
 
 S3RE_TEST(DirectXSound_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.checkResult = &WrongCheckResult;
+    wrong.checkResult = test::AnyFunction(&WrongCheckResult);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
     wrong = Ours();
-    wrong.getStatus = &WrongGetStatus;
+    wrong.getStatus = test::AnyFunction(&WrongGetStatus);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     Compare(probe2, wrong, 3000);
     S3RE_EXPECT(probe2.failures() > 0);

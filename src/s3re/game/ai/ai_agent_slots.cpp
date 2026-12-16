@@ -70,7 +70,7 @@ static_assert(offsetof(AgentDword14, value) == 0x14);
 }  // namespace
 
 using TypesFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint16_t* types);
-using NoteFn = std::uint32_t(__fastcall*)(void* self, void* edx, BlackBoardNote* note);
+using NoteFn = std::uint32_t(__fastcall*)(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
 using ArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t arg);
 using VoidFn = void(__fastcall*)(void* self, void* edx);
 
@@ -78,7 +78,7 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(void* self, void* e
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(void* self, void* edx, std::uint16_t* types);
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(void* self, void* edx, std::uint16_t* types);
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(void* self, void* edx, std::uint16_t* types);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(void* self, void* edx, BlackBoardNote* note);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
 std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(void* self, void* edx, std::uint32_t arg);
 void __fastcall BLACK_BOARD_AGENT_Destructor(void* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(void* self, void* edx, std::uint32_t flags);
@@ -127,8 +127,8 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(void* /*self*/, v
 
 // Purpose: A request agent takes a new note: records itself as the note's
 // handler and puts the note on the active list.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/, BlackBoardNote* note) {
-    note->handler = static_cast<const BlackBoardAgent*>(self)->kind;
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, void* /*edx*/, BlackBoardNote* note) {
+    note->handler = self->kind;
     using ActivateFn = std::uint32_t(__fastcall*)(ComputerPlayer* player, void* edx, BlackBoardNote* note);
     const std::uint32_t result = S3RE_CALL_AS(kActivateNoteOf, CComputerPlayer_ActivateNoteOf, ActivateFn)(g_aiPlayer, nullptr, note);
     return result & 0xffff0000u;  // AX = 0
@@ -243,7 +243,7 @@ void CompareSlots(test::Context& ctx, const SlotFunctions& candidate, int cases)
             case 1:
             case 2:
             case 3: return f.types[op](nullptr, nullptr, reinterpret_cast<std::uint16_t*>(bytes + 2));
-            case 4: return f.takeNote(bytes + 0x20, nullptr, reinterpret_cast<BlackBoardNote*>(bytes));
+            case 4: return f.takeNote(reinterpret_cast<s3re::game::ai::BlackBoardAgent*>(bytes + 0x20), nullptr, reinterpret_cast<BlackBoardNote*>(bytes));
             case 5: return f.vf11(bytes, nullptr, arg);
             case 6: f.destructor(bytes, nullptr); return 0;
             case 7: return f.subclassDelete(bytes, nullptr, arg) - reinterpret_cast<std::uint32_t>(bytes);

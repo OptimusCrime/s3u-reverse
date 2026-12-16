@@ -77,7 +77,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey*, void*, std::uint32_t, msvc6::String, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void*, void*);
+std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo*, void*);
 using SetStringFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, msvc6::String, std::uint32_t);
 
 extern decltype(&Win32_CRegistryKey_Create) Original_Win32_CRegistryKey_Create;
@@ -101,7 +101,7 @@ extern decltype(&Win32_CRegistryKey_QueryString) Original_Win32_CRegistryKey_Que
 extern decltype(&Win32_CRegistryKey_SetString) Original_Win32_CRegistryKey_SetString;
 extern decltype(&Win32_CRegistryKey_GetSubKey) Original_Win32_CRegistryKey_GetSubKey;
 extern decltype(&Win32_CRegistryKey_GetValueInfo) Original_Win32_CRegistryKey_GetValueInfo;
-extern MemberFn Original_Win32_CRegistryValueInfo_Destroy;
+extern decltype(&Win32_CRegistryValueInfo_Destroy) Original_Win32_CRegistryValueInfo_Destroy;
 
 namespace {
 
@@ -136,7 +136,7 @@ Functions Originals() {
             Original_Win32_CRegistryKey_Destroy,       test::AnyFunction(Original_Win32_CRegistryKey_Copy),
             test::AnyFunction(Original_Win32_CRegistryKey_Assign),        test::AnyFunction(Original_Win32_CRegistryKey_QueryString),
             test::AnyFunction(Original_Win32_CRegistryKey_SetString),     test::AnyFunction(Original_Win32_CRegistryKey_GetSubKey),
-            test::AnyFunction(Original_Win32_CRegistryKey_GetValueInfo),  Original_Win32_CRegistryValueInfo_Destroy};
+            test::AnyFunction(Original_Win32_CRegistryKey_GetValueInfo),  test::AnyFunction(Original_Win32_CRegistryValueInfo_Destroy)};
 }
 
 Functions Ours() {
@@ -147,7 +147,7 @@ Functions Ours() {
             test::AnyFunction(&Win32_CRegistryKey_GetValueCount), test::AnyFunction(&Win32_CRegistryKey_QueryDword),   test::AnyFunction(&Win32_CRegistryKey_SetDword),
             &Win32_CRegistryKey_Destroy,       test::AnyFunction(&Win32_CRegistryKey_Copy),         test::AnyFunction(&Win32_CRegistryKey_Assign),
             test::AnyFunction(&Win32_CRegistryKey_QueryString),   test::AnyFunction(&Win32_CRegistryKey_SetString),    test::AnyFunction(&Win32_CRegistryKey_GetSubKey),
-            test::AnyFunction(&Win32_CRegistryKey_GetValueInfo),  &Win32_CRegistryValueInfo_Destroy};
+            test::AnyFunction(&Win32_CRegistryKey_GetValueInfo),  test::AnyFunction(&Win32_CRegistryValueInfo_Destroy)};
 }
 
 // ---------------------------------------------------------------- the fakes
@@ -642,18 +642,18 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: ValueExists treats every error as "not there".
-std::uint32_t __fastcall WrongValueExists(void* self, void* edx, std::uint32_t name) {
+std::uint32_t __fastcall WrongValueExists(framework::CRegistryKey* self, void* edx, std::uint32_t name) {
     __try {
-        return Win32_CRegistryKey_ValueExists(reinterpret_cast<framework::CRegistryKey*>(self), edx, name);
+        return Win32_CRegistryKey_ValueExists(self, edx, name);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return 0;
     }
 }
 
 // Wrong: EnumKey returns the flag in all of EAX.
-std::uint32_t __fastcall WrongEnumKey(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+std::uint32_t __fastcall WrongEnumKey(framework::CRegistryKey* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                       std::uint32_t d, std::uint32_t e, std::uint32_t f) {
-    return Win32_CRegistryKey_EnumKey(reinterpret_cast<framework::CRegistryKey*>(self), edx, a, b, c, d, e, f) & 0xFF;
+    return Win32_CRegistryKey_EnumKey(self, edx, a, b, c, d, e, f) & 0xFF;
 }
 
 }  // namespace
@@ -664,14 +664,14 @@ S3RE_TEST(Win32Registry_MatchOriginal) {
 
 S3RE_TEST(Win32Registry_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.valueExists = &WrongValueExists;
+    wrong.valueExists = test::AnyFunction(&WrongValueExists);
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Compare(probe, wrong, 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }
     wrong = Ours();
-    wrong.enumKey = &WrongEnumKey;
+    wrong.enumKey = test::AnyFunction(&WrongEnumKey);
     {
         test::Context probe(ctx.name(), 2, /*quiet=*/true);
         Compare(probe, wrong, 2000);

@@ -56,6 +56,7 @@
 #include "msvc6/catch_match.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/framework/thread_layout.h"
 
 #include <windows.h>
 
@@ -71,7 +72,7 @@ void __cdecl JmpThunk_5befd0();                                             // m
 
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
-void* __fastcall Win32_CMessageQueue_Construct(void* self, void*,
+void* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void*,
                                                std::uint32_t window);  // game/framework/win32_classes.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
@@ -84,7 +85,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void*, char* buff
                                                    std::uint32_t* lplpFrom);  // game/net/lobby_udp_receive.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void*,
                                                         void* address);  // game/net/lobby_udp_session.cpp
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void*, std::uint32_t a,
+std::uint32_t __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void*, std::uint32_t a,
                                                  std::uint32_t b);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self,
                                                           void*);  // game/framework/win32_app_destructors.cpp
@@ -96,10 +97,10 @@ using lobby::HelperThread;
 
 using Thread0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Thread1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Thread4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+using Thread4Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::HelperThread* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d);
 
-std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(void* self, void* edx, std::uint32_t protocol,
+std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(s3re::game::lobby::HelperThread* self, void* edx, std::uint32_t protocol,
                                                             std::uint32_t session, std::uint32_t lock,
                                                             std::uint32_t mostDerived);
 std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* edx);
@@ -171,7 +172,7 @@ void DestroyBuiltBases(std::uint8_t* object, std::uint32_t built) {
 
 void BuildQueueBase(std::uint8_t* object) {
     __try {
-        S3RE_CALL(kQueueConstruct, Win32_CMessageQueue_Construct)(object + kQueueBaseOffset, nullptr, 0);
+        S3RE_CALL(kQueueConstruct, Win32_CMessageQueue_Construct)(reinterpret_cast<s3re::game::framework::CMessageQueue*>(object + kQueueBaseOffset), nullptr, 0);
     } __finally {
         if (AbnormalTermination()) {
             DestroyBuiltBases(object, kThreadBuilt);
@@ -276,10 +277,10 @@ S3RE_HOOK(0x005c43c0, LobbyClient_CHelperThread_Construct, Thread4Fn, Original_L
 
 // Purpose: constructor of the lobby client's worker thread (it serves the
 // session's socket and hands the frames to the protocol handler).
-std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(void* self, void* /*edx*/, std::uint32_t protocol,
+std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(HelperThread* thread, void* /*edx*/, std::uint32_t protocol,
                                                             std::uint32_t session, std::uint32_t lock,
                                                             std::uint32_t mostDerived) {
-    std::uint8_t* const object = Bytes(self);
+    std::uint8_t* const object = Bytes(thread);
     std::uint32_t built = 0;
     if (mostDerived != 0) {
         At(object, 0) = vbtables::kCHelperThread;
@@ -289,12 +290,11 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(void* self, void* /
         built = kThreadBuilt | kQueueBuilt;
     }
     BuildMessagedThread(object, built);
-    HelperThread* const thread = static_cast<HelperThread*>(self);
     thread->protocol = protocol;
     thread->session = reinterpret_cast<lobby::LobbySession*>(static_cast<std::uintptr_t>(session));
     thread->lock = reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(lock));
     SetBaseVtables(object);
-    return Word(self);
+    return Word(thread);
 }
 
 S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, Thread0Fn, Original_LobbyClient_CHelperThread_Destroy,
@@ -417,7 +417,7 @@ struct Run {
 bool RunGuarded(void* fn, int op, void* self, std::uint32_t* args, std::uint32_t* eax) {
     __try {
         if (op == kConstruct) {
-            *eax = reinterpret_cast<Thread4Fn>(fn)(self, nullptr, args[0], args[1], args[2], args[3]);
+            *eax = reinterpret_cast<Thread4Fn>(fn)(reinterpret_cast<s3re::game::lobby::HelperThread*>(self), nullptr, args[0], args[1], args[2], args[3]);
         } else {
             *eax = reinterpret_cast<Thread0Fn>(fn)(self, nullptr);
         }
@@ -590,7 +590,7 @@ std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t
     std::uint32_t built = 0;
     if (mostDerived != 0) {
         At(object, 0) = vbtables::kCHelperThread;
-        S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(object + kThreadBaseOffset, nullptr, 0, 0);
+        S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(reinterpret_cast<s3re::game::framework::CThread*>(object + kThreadBaseOffset), nullptr, 0, 0);
         BuildQueueBase(object);
         built = kQueueBuilt;
     }

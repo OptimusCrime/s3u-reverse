@@ -5,6 +5,9 @@
 // S3RE_CALL (standalone stage 3, step 11).
 
 #pragma once
+namespace s3re::thirdparty {
+struct CTextException;
+}  // namespace s3re::thirdparty
 
 #include <cstdint>
 
@@ -29,5 +32,5 @@ void __cdecl HostExceptionDestroyThunk();  // 0x61f90c msvc6/host_crt_eh.cpp
 
 namespace s3re::thirdparty {
 void* __fastcall CTextException_CopyConstruct(void* self, void*, const void* other);  // 0x5a42c0 thirdparty/paintlib2.cpp
-void __fastcall CTextException_Destroy(void* self, void*);  // 0x5a4330 thirdparty/paintlib.cpp
+void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void*);  // 0x5a4330 thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty

@@ -94,7 +94,7 @@ constexpr std::uintptr_t kCheckSite = 0x005760d0;           // HOUSE_GROUND_REQU
 using DistanceFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
                                               std::uint32_t x1, std::uint32_t y1);
 using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
-using CheckSiteFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* x, const void* y);
+using CheckSiteFn = std::uint32_t(__fastcall*)(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
 
 // AI::SiteKindOf's kinds used here.
 constexpr std::uint8_t kSiteKindMine = 4;
@@ -184,11 +184,11 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-using CheckAndImproveFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using CheckAndImproveFn = std::uint32_t(__fastcall*)(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(void* self, void* edx, const void* x, const void* y);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(void* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(void* self, void* edx);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 
 S3RE_HOOK(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite, CheckSiteFn, Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite,
           HOUSE_GROUND_REQUEST_NOTE_CheckSite);
@@ -202,9 +202,9 @@ S3RE_HOOK(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, CheckAndImpr
 // resources for a mine, too close to its fields or to a building of the
 // same type), else how much earth would have to be moved (lower is
 // better).
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(void* self, void* /*edx*/, const void* xArg,
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestNote* self, void* /*edx*/, const void* xArg,
                                                              const void* yArg) {
-    const auto& note = *static_cast<const HouseGroundRequestNote*>(self);
+    const auto& note = *self;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
     const auto* yPointer = static_cast<const std::uint16_t*>(yArg);
     const auto owner = static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(xPointer, yPointer));
@@ -287,7 +287,7 @@ void FindBetterPlace(void* self, std::uint16_t x, std::uint16_t y, std::uint8_t 
         // CheckSite reads the words of these dwords
         const std::uint32_t copyX = placeX, copyY = placeY;
         const auto rating =
-            static_cast<std::uint8_t>(S3RE_CALL(kCheckSite, HOUSE_GROUND_REQUEST_NOTE_CheckSite)(self, nullptr, &copyX, &copyY));
+            static_cast<std::uint8_t>(S3RE_CALL(kCheckSite, HOUSE_GROUND_REQUEST_NOTE_CheckSite)(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), nullptr, &copyX, &copyY));
         if (rating == 0) {
             continue;
         }
@@ -310,8 +310,8 @@ void FindBetterPlace(void* self, std::uint16_t x, std::uint16_t y, std::uint8_t 
 // requested building and looks around it for a better one (the richest
 // spot for a mine, a flatter one for other buildings); stores the place and
 // returns 1 if the building can go there.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(void* self, void* /*edx*/) {
-    auto& note = *static_cast<HouseGroundRequestNote*>(self);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNote* self, void* /*edx*/) {
+    auto& note = *self;
     // CheckSite reads the words of these dwords
     const std::uint32_t spiralX = static_cast<std::uint16_t>(note.spiral.x);
     const std::uint32_t spiralY = static_cast<std::uint16_t>(note.spiral.y);
@@ -343,8 +343,8 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(void* sel
 // Purpose: Moves a ground request's search one tile further along its
 // spiral around the requested place; 0 when the spiral has reached its
 // maximum radius.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(void* self, void* /*edx*/) {
-    auto& note = *static_cast<HouseGroundRequestNote*>(self);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroundRequestNote* self, void* /*edx*/) {
+    auto& note = *self;
     const auto step = [&note](std::uint16_t direction) {
         note.spiral.Step(direction);
     };
@@ -404,13 +404,13 @@ struct GroundFunctions {
 };
 
 GroundFunctions OriginalGroundFunctions() {
-    return {Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite, Original_HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite,
-            Original_HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition};
+    return {test::AnyFunction(Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite), test::AnyFunction(Original_HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite),
+            test::AnyFunction(Original_HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition)};
 }
 
 GroundFunctions OurGroundFunctions() {
-    return {&HOUSE_GROUND_REQUEST_NOTE_CheckSite, &HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite,
-            &HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition};
+    return {test::AnyFunction(&HOUSE_GROUND_REQUEST_NOTE_CheckSite), test::AnyFunction(&HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite),
+            test::AnyFunction(&HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition)};
 }
 
 struct SavedGroundGlobals {
@@ -577,7 +577,7 @@ void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cas
 // Wrong: the field check also made one tile to the right (x + 1), as if
 // the work radius were one larger in that direction.
 std::uint32_t __fastcall WrongCheckSite(void* self, void* edx, const void* x, const void* y) {
-    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckSite(self, edx, x, y);
+    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx, x, y);
     if (result == 0 || NearOwnFieldWork(static_cast<std::uint16_t>(*static_cast<const std::uint32_t*>(x) + 1),
                                         *static_cast<const std::uint16_t*>(y))) {
         return 0;
@@ -590,17 +590,17 @@ std::uint32_t __fastcall WrongImprove(void* self, void* edx) {
     auto& note = *static_cast<HouseGroundRequestNote*>(self);
     if (note.request.building_type == Value(BuildingType::SmallTower)) {
         note.request.building_type = Value(BuildingType::Sawmill);
-        const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(self, edx);
+        const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);
         note.request.building_type = Value(BuildingType::SmallTower);
         return result;
     }
-    return HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(self, edx);
+    return HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);
 }
 
 // Wrong: a ring ends one step early.
 std::uint32_t __fastcall WrongNextSpiral(void* self, void* edx) {
     auto& note = *static_cast<HouseGroundRequestNote*>(self);
-    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(self, edx);
+    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);
     if (note.spiral_ring > 1 && note.spiral_step == note.spiral_ring - 1) {
         note.spiral_step = 0;
         ++note.spiral_side;
@@ -617,7 +617,7 @@ S3RE_TEST(AiGroundRequest_MatchOriginal) {
 S3RE_TEST(AiGroundRequest_ComparisonDetectsWrongImplementation) {
     const GroundFunctions ours = OurGroundFunctions();
     const GroundFunctions wrongs[] = {
-        {&WrongCheckSite, ours.improve, ours.nextSpiral},
+        {test::AnyFunction(&WrongCheckSite), ours.improve, ours.nextSpiral},
         {ours.checkSite, &WrongImprove, ours.nextSpiral},
         {ours.checkSite, ours.improve, &WrongNextSpiral},
     };

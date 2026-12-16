@@ -111,7 +111,7 @@ using ui::Message;
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
 using CtorRectFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect);
-using DtorFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using DtorFn = std::uint32_t(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
 using DeletingDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using RectFn = RECT*(__fastcall*)(ui::CScreenElement* self, void* edx);
 using SetRectFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, const RECT* rect);
@@ -131,11 +131,11 @@ using TableFn = std::uint32_t(__stdcall*)(std::uint32_t index);
 using MovedFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, const RECT* rect, const std::int32_t* delta);
 using Draw3PtrFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t surface, const RECT* a,
                                               const RECT* b);
-using VoidNoArgFn = void(__fastcall*)(void* self, void* edx);
+using VoidNoArgFn = void(__fastcall*)(s3re::game::ui::CControl* self, void* edx);
 
 void* __fastcall CScreenElement_Construct(void* self, void* edx);
 void* __fastcall CScreenElement_ConstructRect(void* self, void* edx, const RECT* rect);
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
 void* __fastcall CScreenElement_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void* edx);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void* edx, const RECT* rect);
@@ -183,7 +183,7 @@ std::uint32_t __fastcall CScreenGroup_Draw_42a180(std::uintptr_t self, void* edx
                                                   const RECT* rectB);
 std::uint32_t __fastcall CScreenGroup_HandleMessage_429e10(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CScreen_HandleMessage(std::uintptr_t self, void* edx, Message message);
-void __fastcall CControl_DeleteTooltip(void* control, void* edx);
+void __fastcall CControl_DeleteTooltip(s3re::game::ui::CControl* control, void* edx);
 std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CControl_OnMouseMove(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CControl_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
@@ -244,14 +244,14 @@ void* __fastcall CScreenElement_ConstructRect(void* self, void* /*edx*/, const R
 S3RE_HOOK(0x004156b0, CScreenElement_Destroy, DtorFn, Original_CScreenElement_Destroy, CScreenElement_Destroy);
 
 // Purpose: Destructor of a UI element: removes it from its parent.
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall CScreenElement_Destroy(ui::CScreenElement* self, void* /*edx*/) {
     AsElement(self)->vtable = vtables::kCScreenElement;
     void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
     if (parent == nullptr) {
         return reinterpret_cast<std::uint32_t>(self);
     }
     return reinterpret_cast<ui::CScreenGroup*>(parent)->GroupVirtual().RemoveChild(
-        reinterpret_cast<ui::CScreenElement*>(self));
+        self);
 }
 
 S3RE_HOOK(0x00415640, CScreenElement_DeletingDestroy, DeletingDtorFn, Original_CScreenElement_DeletingDestroy,
@@ -260,7 +260,7 @@ S3RE_HOOK(0x00415640, CScreenElement_DeletingDestroy, DeletingDtorFn, Original_C
 // Purpose: The "delete this element" entry of the vtable: destroys it and
 // frees it if asked to.
 void* __fastcall CScreenElement_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    CScreenElement_Destroy(self, nullptr);
+    CScreenElement_Destroy(reinterpret_cast<s3re::game::ui::CScreenElement*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -938,8 +938,7 @@ S3RE_HOOK(0x004187b0, CControl_DeleteTooltip, VoidNoArgFn, Original_CControl_Del
 
 // Purpose: Closes a control's tooltip, if one is open. ECX is the control
 // itself here.
-void __fastcall CControl_DeleteTooltip(void* control, void* /*edx*/) {
-    auto* part = static_cast<CControl*>(control);
+void __fastcall CControl_DeleteTooltip(CControl* part, void* /*edx*/) {
     void* tooltip = reinterpret_cast<void*>(part->tooltip);
     if (tooltip == nullptr) {
         return;
@@ -1470,7 +1469,7 @@ std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inp
     switch (op) {
         case 0: return ptr(f.construct(element, nullptr));
         case 1: return ptr(f.constructRect(element, nullptr, &in.rects[0]));
-        case 2: return f.destroy(element, nullptr);
+        case 2: return f.destroy(reinterpret_cast<s3re::game::ui::CScreenElement*>(element), nullptr);
         case 3: return ptr(f.deletingDestroy(element, nullptr, in.a & ~1u));
         case 4: return ptr(f.rect(test::AnyPointer(element), nullptr));
         case 5:

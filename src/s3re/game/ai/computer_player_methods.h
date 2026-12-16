@@ -22,7 +22,7 @@ void __fastcall CComputerPlayer_DeleteAgent(s3re::game::ai::ComputerPlayer* self
 void __fastcall CComputerPlayer_DeleteDoomedNotes(s3re::game::ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall CComputerPlayer_DeleteNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void* __fastcall CComputerPlayer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-void __fastcall CComputerPlayer_Destroy(void* self, void* edx);
+void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_DispatchNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t noteAddress);
 void __fastcall CComputerPlayer_DispatchPendingNotes(s3re::game::ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall CComputerPlayer_DoomNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);

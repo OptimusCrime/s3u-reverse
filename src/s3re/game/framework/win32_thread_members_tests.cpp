@@ -11,6 +11,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/framework/thread_layout.h"
 
 #include <windows.h>
 
@@ -26,9 +27,9 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);  // msvc6/crt_heap.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a,
                                                  std::uint32_t b);           // framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* edx);      // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);      // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState,
                                              std::uint32_t name);            // framework/win32_synchronize.cpp
@@ -363,11 +364,11 @@ int CompareConstructorThrows(test::Context& ctx, GameThreadCtorFn construct, int
 // Wrong: no catch (the code before 2026-12-10): the event is not deleted.
 void* __fastcall ConstructWithoutCatch(void* self, void* /*edx*/) {
     auto* const bytes = static_cast<std::uint8_t*>(self);
-    S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(self, nullptr, 0, 0);
+    S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(reinterpret_cast<s3re::game::framework::CThread*>(self), nullptr, 0, 0);
     try {
         void* const memory = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(0x14);
         void* event = memory != nullptr ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                                              S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)(memory, nullptr)))
+                                              S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)(reinterpret_cast<s3re::game::framework::CEvent*>(memory), nullptr)))
                                         : nullptr;
         std::memcpy(bytes + 0x38, &event, 4);
         S3RE_CALL(kEventCreate, Win32_CEvent_Create)(reinterpret_cast<framework::CEvent*>(event), nullptr, 0, 1, 1, 0);

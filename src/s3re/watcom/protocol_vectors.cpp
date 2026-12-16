@@ -44,6 +44,7 @@
 //   CLMMessageBlock (0x601470, 0x601510).
 
 #include "watcom/vector_base.h"
+#include "game/net/protocol_layout.h"
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -66,7 +67,7 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self,
                                                   std::uint32_t other);  // framework/framework_small.cpp
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const void* otherPtr);  // net/protocol_player_index_copy.cpp
-void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void*,
+void* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
                                            const void* otherPtr);  // net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void*,
                                                     std::uint32_t other);  // framework/framework_small.cpp
