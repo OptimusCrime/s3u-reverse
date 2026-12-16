@@ -55,14 +55,14 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyGroupVector_Find(::s3re::watcom::VectorBase* self, void*, std::uint32_t value,
-                                               std::uint32_t result);  // watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyGroupVector_Find(::s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::Group* value,
+                                               s3re::game::lobby::Group* result);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                     std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
-                                           const void* other);  // game/framework/misc_helpers.cpp
+                                           const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
@@ -193,7 +193,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
     const std::uint32_t chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
         Call(S3RE_CALL(kGetId, Folded_GetMember4), group), own, copy, 0);
     c.Push(kChatDestroy, message);
-    session->AddChatMessage(chat);
+    session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(chat));
     c.Pop();
     reinterpret_cast<lobby::ChatMessage*>(message)->Destroy();
 }

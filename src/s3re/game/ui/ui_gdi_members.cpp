@@ -103,7 +103,7 @@ std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, v
                                                     const RECT* srcRect, std::uint32_t flags);
 // ui/screen_element.cpp
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
-std::uint32_t __cdecl Dialog_Surface();
+framework::CSurface* __cdecl Dialog_Surface();
 std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
 std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rect);
@@ -308,7 +308,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const RECT screenRect = *screen->Element()->Rect();
 
     // Measure the text on the screen surface's DC.
-    framework::CSurface* surface = reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
+    framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
     void* dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     const std::uint32_t font = S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont);
@@ -316,7 +316,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const char* text = self->tooltip_text.ptr != nullptr ? self->tooltip_text.ptr : g_stringNullBuffer.get();
     SIZE size;
     g_importGetTextExtentPoint32A.get()(dc, text, static_cast<std::int32_t>(self->tooltip_text.len), &size);
-    ddraw::ReleaseDCChecked(reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
+    ddraw::ReleaseDCChecked(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
 
     // The box below the mouse, kept inside the screen.
     const auto mouseX = static_cast<std::int32_t>(self->mouse_x);

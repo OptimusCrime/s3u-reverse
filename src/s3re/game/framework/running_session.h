@@ -72,13 +72,15 @@ struct CRunningSession {
     msvc6::String name;       // +0x50
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Assign(const void* x);
+    void* Assign(s3re::game::framework::CRunningSession* x);
     void* Construct(const s3re::game::framework::Guid* instance);
     std::uint32_t ConstructEmpty();
-    void* ConstructFromDescription(const void* desc);
+    void* ConstructFromDescription(s3re::game::framework::SessionDescription* desc);
     std::uint32_t CopyConstruct(std::uint32_t other);
+    bool Equals(const s3re::game::framework::CRunningSession* other);
     const void* GetInstance();
     s3re::msvc6::String* GetName(s3re::msvc6::String* out);
+    bool Less(const s3re::game::framework::CRunningSession* other);
     // </generated methods>
 };
 static_assert(sizeof(CRunningSession) == 0x60);

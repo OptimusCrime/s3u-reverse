@@ -133,7 +133,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void*, std::uint32_t result);
+s3re::game::lobby::Player* __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void*, s3re::game::lobby::Player* result);
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
@@ -882,7 +882,8 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(CGameSetupDialog* dialog, v
             if (dialog->shared->online != 0) {
                 add(dialog->fixed_setup_button.Element());
                 add(dialog->duel_button.Element());
-                const std::uint32_t player = dialog->shared->lobby_client->GetOwnPlayer(Address(&frame.player));
+                const std::uint32_t player = static_cast<std::uint32_t>(
+                    reinterpret_cast<std::uintptr_t>(dialog->shared->lobby_client->GetOwnPlayer(&frame.player)));
                 state = kPlayerState;
                 const bool hasId = build::As<const lobby::Player>(player)->GetClan() != 0;
                 state = kLockState;

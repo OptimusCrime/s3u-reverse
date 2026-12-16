@@ -93,7 +93,7 @@ void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(void* self, void*, std
 ::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
     framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
-                                           const void* other);  // game/framework/misc_helpers.cpp
+                                           const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -276,7 +276,8 @@ void AddOwnCopy(LobbySession* session, void* chat, std::uint32_t text) {
     const std::uint32_t built = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
         partner, own, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), kPrivateMessage);
     __try {
-        reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(built);
+        reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(
+            reinterpret_cast<s3re::game::lobby::ChatMessage*>(built));
     } __finally {
         reinterpret_cast<lobby::ChatMessage*>(message)->Destroy();
     }
@@ -458,7 +459,7 @@ void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
             void* const chat = ChatAt(chats, CheckedIndexInline(chats, i));
             const std::uint32_t field =
                 Word(S3RE_CALL(kChatGroupField, DirectX_CConnectionShortcut_GetServiceProvider)(reinterpret_cast<framework::CConnectionShortcut*>(chat), nullptr));
-            if ((S3RE_CALL(kEqualField4, Lobby_EqualField4)(AsPointer(field), nullptr, AsPointer(group)) & 0xFF) !=
+            if ((S3RE_CALL(kEqualField4, Lobby_EqualField4)(AsPointer(field), nullptr, static_cast<const s3re::game::framework::LobbyIdObject*>(AsPointer(group))) & 0xFF) !=
                 0) {
                 RemoveChatAt(chats, i);
             } else {

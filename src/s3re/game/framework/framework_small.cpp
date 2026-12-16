@@ -143,7 +143,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
                                               std::uint32_t d);
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* edx, std::uint32_t capacity);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t owned);
 std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
@@ -240,8 +240,8 @@ S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBloc
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t other) {
-    CLMMessageBlock* const from = reinterpret_cast<CLMMessageBlock*>(other);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
+    const CLMMessageBlock* const from = other;
     Lobby_MemoryBlock_Copy(&self->block, nullptr, &from->block);
     self->key = from->key;
     self->firstSent = from->firstSent;

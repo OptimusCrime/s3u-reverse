@@ -88,7 +88,7 @@ struct DirkPlayer {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddPing(std::uint32_t sent);
     s3re::game::DirkPlayer* Assign(const s3re::game::DirkPlayer* from);
-    std::uint32_t AttachNetPlayer(std::uint32_t id, std::uint32_t b, std::uint32_t netPlayer, std::uint32_t flag);
+    std::uint32_t AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
     std::uint32_t Byte60();
     s3re::msvc6::WString* ChatLine(s3re::msvc6::WString* result);
     std::uint32_t Clan() const;

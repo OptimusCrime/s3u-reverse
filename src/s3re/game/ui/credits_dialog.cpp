@@ -75,7 +75,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t fr
 // ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void*);
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_Surface();
+framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
@@ -168,7 +168,7 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(CCreditsDialog* dialog, void*
                         vtables::kCCreditsDialog_element);
         S3RE_CALL(kViewInit, game::credits::Credits_CreditsView_Init)(
             reinterpret_cast<credits::CreditsView*>(&dialog->view), nullptr,
-            build::As<framework::CSurface>(S3RE_CALL(kSurface, Dialog_Surface)()));
+            S3RE_CALL(kSurface, Dialog_Surface)());
         dialog->close_button.command_id = kModeValue;
         dialog->SetDefaultButton(Address(&dialog->close_button));
         dialog->SetCancelButton(Address(&dialog->close_button));

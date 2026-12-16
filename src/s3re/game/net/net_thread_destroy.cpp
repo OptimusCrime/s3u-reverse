@@ -53,7 +53,7 @@ SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
     SkipListIterBase* self, void*, std::uint32_t dictionary);                    // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*,
-                                              std::uint32_t result);  // watcom/skiplist_nodes2.cpp
+                                              s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall VectorDestructor_472bb0(::s3re::watcom::VectorBase* self,
                                                  void*);                         // watcom/bare_vectors.cpp
 std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);             // watcom/skiplist_ops.cpp
@@ -156,7 +156,7 @@ void DeleteExecuteTypes(NetThread* thread) {
         VectorBase copy{};
         auto* const types = reinterpret_cast<VectorBase*>(
             static_cast<std::uintptr_t>(S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(
-                reinterpret_cast<std::uintptr_t>(iterator), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&copy)))));
+                reinterpret_cast<std::uintptr_t>(iterator), nullptr, &copy)));
         for (std::uint32_t i = 0; i < types->length; ++i) {
             const std::uint32_t type = ElementAt(*types, i);
             if (type != 0) {

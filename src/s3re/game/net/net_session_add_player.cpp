@@ -186,7 +186,9 @@ int LogAndPass(const GameText& text) {
 void KillJoiningPlayer(std::uint32_t self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
     __try {
         (reinterpret_cast<net::NetSession*>(self))
-            ->SendKillPlayer((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id), kAllPlayers, reason);
+            ->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(
+                                 (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id)),
+                             kAllPlayers, reason);
     } __finally {
         if (AbnormalTermination()) {
             LogAndPass(catchText);

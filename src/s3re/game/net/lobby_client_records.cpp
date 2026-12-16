@@ -55,7 +55,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
-                                           const void* other);  // game/framework/misc_helpers.cpp
+                                           const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -312,8 +312,9 @@ S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, decltype(&LobbyClient_CPri
 // Purpose: two private chats are the same when they are with the same
 // player.
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
-    return S3RE_CALL(kEqualField4, Lobby_EqualField4)(&self->partner, nullptr,
-                                                      &AsPointer<PrivateChat>(other)->partner);
+    return S3RE_CALL(kEqualField4, Lobby_EqualField4)(
+        &self->partner, nullptr,
+        reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(&AsPointer<PrivateChat>(other)->partner));
 }
 
 // ---------------------------------------------------------------------------

@@ -144,7 +144,7 @@ namespace s3re::game {
 // framework/directx_draw_thread.cpp
 // framework/directx_drawer.cpp
 // framework/directx_drawer_lifetime.cpp
-void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, void* directDraw);
+void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, const s3re::game::framework::CDirectDraw* directDraw);
 // framework/directx_gamebase.cpp
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);
@@ -180,8 +180,8 @@ void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, std::uint32_t surface,
-                                             std::uint32_t graphicsData);
+std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
+                                             gfx::CGraphicsData* graphicsData);
 // ui/ui_group_children.cpp
 // ui/ui_screen_queue.cpp
 
@@ -688,7 +688,7 @@ std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self,
     ++self->modal_depth;
     self->current_screen->PushModal(reinterpret_cast<ui::CScreenElement*>(ElementOf(dialog)));
     const std::uint32_t result = CallSlot0(Address(self), 5);
-    self->current_screen->PopModal(static_cast<std::uint32_t>(ElementOf(dialog)));
+    self->current_screen->PopModal(reinterpret_cast<s3re::game::ui::CScreenElement*>(ElementOf(dialog)));
     --self->modal_depth;
     return result;
 }
@@ -701,7 +701,7 @@ std::uint32_t RunMessageBox(CDrawThread* self, CMessageBox* box) {
     self->current_screen->PushModal(ui::ElementOrNull(box));
     const std::uint32_t result = CallSlot0(Address(self), 5);
     self->unk134 = 0;
-    self->current_screen->PopModal(Address(ui::ElementOrNull(self->message_box)));
+    self->current_screen->PopModal(ui::ElementOrNull(self->message_box));
     if (self->message_box != nullptr) {
         DeleteDialog(self->message_box);
     }
@@ -782,7 +782,7 @@ std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void
 
 // Purpose: Constructor of the menus' drawer: the menu resolution from the
 // configuration (640 x 480 when the config asks for it).
-std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t graphics,
+std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
                                               std::uint32_t c) {
     Call1(S3RE_CALL(kGameDrawerConstruct, DirectX_CGameDrawer_Construct), self, a);
     CDrawer* const drawer = As<CDrawer>(self);
@@ -790,7 +790,7 @@ std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::u
     drawer->width = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword8C, GetMemberDword8C), config));
     drawer->height = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), config));
     drawer->depth = reinterpret_cast<const GameConfig*>(config)->Dword94();
-    drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphics));
+    drawer->graphics = graphics;
     drawer->primary = 0;
     drawer->back = 0;
     drawer->mouse_surface = 0;
@@ -806,12 +806,11 @@ std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::u
 
 // Purpose: Draws a screen element into the back surface and copies it to
 // the primary surface.
-std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std::uint32_t element) {
+std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, s3re::game::ui::CScreenElement* element) {
     CDrawer* const drawer = As<CDrawer>(self);
     RECT clip{0, 0, drawer->width, drawer->height};
     RECT source{0, 0, drawer->width, drawer->height};
-    reinterpret_cast<ui::CScreenElement*>(element)->DrawClipped(
-        reinterpret_cast<s3re::game::framework::CSurface*>(drawer->back), &clip);
+    element->DrawClipped(reinterpret_cast<s3re::game::framework::CSurface*>(drawer->back), &clip);
     const std::uintptr_t primary = SurfaceOf(drawer->primary);
     return Call5(S3RE_CALL(kDDBltFast, DirectX_CSurface_DDBltFast), primary, 0, 0, drawer->back, Address(&source), 0);
 }
@@ -894,8 +893,8 @@ S3RE_HOOK(0x00497c40, MenuDrawThread_OnVideoFinished, decltype(&MenuDrawThread_O
           MenuDrawThread_OnVideoFinished);
 S3RE_HOOK(0x00497d20, MenuDrawThread_SetCursor, decltype(&MenuDrawThread_SetCursor), Original_MenuDrawThread_SetCursor,
           MenuDrawThread_SetCursor);
-S3RE_HOOK(0x00497d50, MenuDrawer_Construct, Member3, Original_MenuDrawer_Construct, MenuDrawer_Construct);
-S3RE_HOOK(0x00497e50, MenuDrawer_DrawAndFlip, Member1, Original_MenuDrawer_DrawAndFlip, MenuDrawer_DrawAndFlip);
+S3RE_HOOK(0x00497d50, MenuDrawer_Construct, decltype(&MenuDrawer_Construct), Original_MenuDrawer_Construct, MenuDrawer_Construct);
+S3RE_HOOK(0x00497e50, MenuDrawer_DrawAndFlip, decltype(&MenuDrawer_DrawAndFlip), Original_MenuDrawer_DrawAndFlip, MenuDrawer_DrawAndFlip);
 S3RE_HOOK(0x00497ed0, MenuDrawer_SetDisplayMode, Member0, Original_MenuDrawer_SetDisplayMode,
           MenuDrawer_SetDisplayMode);
 S3RE_HOOK(0x00498640, MenuDrawer_ReleaseSurfaces, Member1, Original_MenuDrawer_ReleaseSurfaces,
@@ -1067,8 +1066,8 @@ struct Functions {
     MessageFn gameSetup = reinterpret_cast<MessageFn>(&MenuDrawThread_OnGameSetupResult);
     Member1 runModal = reinterpret_cast<Member1>(&MenuDrawThread_RunModalDialog);
     Member2 messageBox = reinterpret_cast<Member2>(&MenuDrawThread_ShowMessageBox);
-    Member1 drawAndFlip = &MenuDrawer_DrawAndFlip;
-    Member3 drawer = &MenuDrawer_Construct;
+    Member1 drawAndFlip = test::AnyFunction(&MenuDrawer_DrawAndFlip);
+    Member3 drawer = test::AnyFunction(&MenuDrawer_Construct);
 };
 
 template <typename Fn, typename CallFn>
@@ -1222,12 +1221,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     Pair(ctx, "OnVideoFinished", cases, reinterpret_cast<Member0>(Original_MenuDrawThread_OnVideoFinished),
          reinterpret_cast<Member0>(&MenuDrawThread_OnVideoFinished), m0);
     Pair(ctx, "SetCursor", cases, reinterpret_cast<Member1>(Original_MenuDrawThread_SetCursor), reinterpret_cast<Member1>(&MenuDrawThread_SetCursor), m1);
-    Pair(ctx, "CDrawer()", cases, Original_MenuDrawer_Construct, f.drawer,
+    Pair(ctx, "CDrawer()", cases, static_cast<Member3>(test::AnyFunction(Original_MenuDrawer_Construct)), f.drawer,
          [](Member3 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t a = r.Next32(), b = r.Next32(), c = r.Next32();
              return fn(base + kThis, nullptr, a, b, c);
          });
-    Pair(ctx, "CDrawer::DrawAndFlip", cases, Original_MenuDrawer_DrawAndFlip, f.drawAndFlip,
+    Pair(ctx, "CDrawer::DrawAndFlip", cases, static_cast<Member1>(test::AnyFunction(Original_MenuDrawer_DrawAndFlip)), f.drawAndFlip,
          [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kElement)); });
     Pair(ctx, "CDrawer::SetDisplayMode", cases, Original_MenuDrawer_SetDisplayMode,
          Member0{&MenuDrawer_SetDisplayMode}, m0);
@@ -1289,10 +1288,10 @@ std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint3
     Call2(kDrawClipped, element, drawer->back, Address(&clip));
     return Call5(kDDBltFast, SurfaceOf(drawer->primary), 0, 0, drawer->back, Address(&clip), 1);
 }
-std::uint32_t __fastcall WrongDrawer(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t graphics,
+std::uint32_t __fastcall WrongDrawer(std::uintptr_t self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
                                      std::uint32_t c) {
     MenuDrawer_Construct(self, edx, a, graphics, c);
-    As<CDrawer>(self)->unk9c = graphics;
+    As<CDrawer>(self)->unk9c = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphics));
     return static_cast<std::uint32_t>(self);
 }
 
@@ -1315,7 +1314,7 @@ S3RE_TEST(MenuThreadMembers_ComparisonDetectsWrongImplementation) {
         case 6: wrong.runModal = &WrongRunModal; break;
         case 7: wrong.messageBox = test::AnyFunction(&WrongMessageBox); break;
         case 8: wrong.drawAndFlip = &WrongDrawAndFlip; break;
-        default: wrong.drawer = &WrongDrawer; break;
+        default: wrong.drawer = test::AnyFunction(&WrongDrawer); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 100);

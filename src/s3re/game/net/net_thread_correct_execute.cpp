@@ -62,7 +62,7 @@ std::uint32_t __fastcall Net_IsvListFirst20(std::uintptr_t self, void*);  // gam
 namespace s3re::watcom {
 struct SkipListIterBase;
 std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*,
-                                              std::uint32_t result);  // watcom/skiplist_nodes2.cpp
+                                              s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_472c10(::s3re::watcom::VectorBase* self,
@@ -175,7 +175,7 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
 void DeleteExecuteTypes(DictIterator* iterator) {
     VectorBase types;
     auto* const copy = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(
-        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(Word(iterator), nullptr, Word(&types))));
+        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(Word(iterator), nullptr, &types)));
     framework::UndoOnUnwind(  // state 2
         [&] {
             for (std::uint32_t i = 0; i < copy->length; ++i) {

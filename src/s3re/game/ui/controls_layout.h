@@ -209,7 +209,7 @@ struct CListBox : CGroupControl {
     std::uint8_t pad43c[4];
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddItem(std::uintptr_t item, std::uint32_t scrollTo);
+    std::uint32_t AddItem(const s3re::msvc6::String* item, std::uint32_t scrollTo);
     std::uint32_t Clear();
     std::uintptr_t Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
     std::uint32_t Destroy();
@@ -221,7 +221,7 @@ struct CListBox : CGroupControl {
     std::uint32_t OnResized(const RECT* rect, std::uint32_t delta);
     std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t position);
     std::uint32_t SelectString(std::uint32_t text, std::uint32_t ensureVisible);
-    std::uint32_t SetItems(std::uintptr_t items);
+    std::uint32_t SetItems(const s3re::watcom::VectorBase* items);
     std::uint32_t SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
     std::uint32_t UpdateLayout();
     // </generated methods>
@@ -386,7 +386,7 @@ struct CEditControl : CControl {
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::int32_t ScrollToCursor();
     void SetMaxLength(std::uint32_t n);
-    std::uint32_t SetText(std::uint32_t text);
+    std::uint32_t SetText(const s3re::msvc6::String* text);
     std::uint32_t SetTextW(const s3re::msvc6::WString* text);
     // </generated methods>
 };

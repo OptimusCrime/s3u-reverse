@@ -259,7 +259,7 @@ struct DescribeFrame {
 void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers);
 void* __fastcall Win32_CStructuredException_Construct(void* self, void* edx, std::uint32_t code,
                                                       const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived);
-void* __fastcall Win32_CStructuredException_CopyConstruct(void* self, void* edx, const void* other,
+void* __fastcall Win32_CStructuredException_CopyConstruct(void* self, void* edx, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived);
 String* __fastcall Win32_CStructuredException_Describe(void* self, void* edx, String* result);
 std::uint32_t __fastcall OstrstreamCompleteDestructor(std::uintptr_t self, void* edx);
@@ -327,10 +327,10 @@ void* __fastcall Win32_CStructuredException_Construct(void* self, void* /*edx*/,
 
 // Purpose: copies a structured exception (the compiler's copy for a catch
 // by value: the message, the code, the record and the context).
-void* __fastcall Win32_CStructuredException_CopyConstruct(void* self, void* /*edx*/, const void* other,
+void* __fastcall Win32_CStructuredException_CopyConstruct(void* self, void* /*edx*/, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived) {
     CStructuredException* const exception = AsStructured(self);
-    const auto* source = static_cast<const CStructuredException*>(other);
+    const auto* source = other;
     if (mostDerived != 0) {
         exception->base.vbase = vbtables::kCStructuredException;
     }
@@ -620,7 +620,7 @@ ObjectState RunCopy(StructuredCopyFn fn, const std::uint8_t* start, const std::u
                     std::uint32_t mostDerived) {
     alignas(4) std::uint8_t object[sizeof(CStructuredException) + kGuard];
     std::memcpy(object, start, sizeof(object));
-    const std::uint32_t eax = Word(fn(object, nullptr, source, mostDerived));
+    const std::uint32_t eax = Word(fn(object, nullptr, reinterpret_cast<const s3re::game::framework::CStructuredException*>(source), mostDerived));
     ObjectState state = Capture(object, sizeof(CStructuredException));
     state.eax = eax - Word(object);
     // The source's count byte (shared: incremented).
@@ -672,7 +672,7 @@ int CompareCopy(test::Context& ctx, StructuredCopyFn candidate, int cases) {
 }
 
 // Wrong: the record copied, the context not.
-void* __fastcall WrongStructuredCopy(void* self, void* edx, const void* other, std::uint32_t mostDerived) {
+void* __fastcall WrongStructuredCopy(void* self, void* edx, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived) {
     const std::uint8_t saved = AsStructured(self)->context.SegCs & 0xff;
     Win32_CStructuredException_CopyConstruct(self, edx, other, mostDerived);
     AsStructured(self)->context.SegCs = (AsStructured(self)->context.SegCs & ~0xffu) | saved;

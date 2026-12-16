@@ -261,18 +261,18 @@ struct ComputerPlayer {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ActivateNote(std::uint32_t id);
     std::uint32_t AddActiveNote(std::uint32_t id);
-    void AddAgent(std::uint32_t agentAddress);
-    std::uint32_t AddNote(std::uint32_t noteAddress, std::uint32_t parent, std::uint32_t requesterAddress);
-    std::uint32_t AddNoteUnder(std::uint32_t note, std::uint32_t parentAddress, std::uint32_t requester);
+    void AddAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
+    std::uint32_t AddNote(s3re::game::ai::BlackBoardNote* noteAddress, std::uint32_t parent, const s3re::game::ai::BlackBoardAgent* requesterAddress);
+    std::uint32_t AddNoteUnder(s3re::game::ai::BlackBoardNote* note, const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester);
     std::uint32_t AddPendingNote(std::uint32_t id);
     std::uint32_t AddRootNote(std::uint32_t id);
     std::uint32_t DeactivateNote(std::uint32_t id);
-    void DeleteAgent(std::uint32_t agentAddress);
+    void DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
     void DeleteDoomedNotes();
     std::uint32_t DeleteNote(std::uint32_t id);
     void* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    void DispatchNote(std::uint32_t noteAddress);
+    void DispatchNote(s3re::game::ai::BlackBoardNote* noteAddress);
     void DispatchPendingNotes();
     std::uint32_t DoomNote(std::uint32_t id);
     std::uint32_t DoomNoteId(std::uint32_t id);
@@ -289,7 +289,7 @@ struct ComputerPlayer {
     void Step();
     void UpdateBlackboard();
     void WorkOnNextActiveNote();
-    void WorkOnNote(std::uint32_t noteAddress);
+    void WorkOnNote(const s3re::game::ai::BlackBoardNote* noteAddress);
     // </generated methods>
 };
 static_assert(offsetof(ComputerPlayer, root_notes) == 0x004);

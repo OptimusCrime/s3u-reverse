@@ -204,10 +204,10 @@ std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
 // Purpose: Sets up the dialog system's drawing resources when the UI
 // starts: the surface the dialogs draw on (and its pixel format), the four
 // dialog fonts, the colour table and the frame pen.
-std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::uint32_t graphicsData) {
+std::uint32_t __fastcall Dialog_Init(void*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
-    auto* dialogSurface = reinterpret_cast<framework::CSurface*>(static_cast<std::uintptr_t>(surface));
+    auto* dialogSurface = surface;
 
     ddraw::SurfaceDesc desc{};
     desc.size = sizeof(desc);
@@ -285,7 +285,7 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     return pen;
 }
 
-using InitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t surface, std::uint32_t graphicsData);
+using InitFn = std::uint32_t(__fastcall*)(void* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 
 S3RE_HOOK(0x00416190, Dialog_Init, InitFn, Original_Dialog_Init, Dialog_Init);
 
@@ -457,7 +457,7 @@ void CompareInit(test::Context& ctx, InitFnType ours, int cases) {
             gdi.EnableDialogCalls();
             gdi.Install();
             out.run = kit::RunOn(buffer, &Effect, [&](std::uintptr_t base) {
-                return fn(nullptr, nullptr, static_cast<std::uint32_t>(base + kSurfaceAt), script.Next32());
+                return fn(nullptr, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt), reinterpret_cast<s3re::game::gfx::CGraphicsData*>(script.Next32()));
             });
             gdi.Uninstall();
             for (std::uint32_t word : gdi.log()) {
@@ -484,7 +484,7 @@ void CompareInit(test::Context& ctx, InitFnType ours, int cases) {
 }
 
 // The largest font into the table's slot 10 instead of 9.
-std::uint32_t __fastcall WrongInit(void* self, void* edx, std::uint32_t surface, std::uint32_t graphicsData) {
+std::uint32_t __fastcall WrongInit(void* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     const std::uint32_t pen = Dialog_Init(self, edx, surface, graphicsData);
     g_dialogFonts[10] = g_dialogFonts[9];
     return pen;

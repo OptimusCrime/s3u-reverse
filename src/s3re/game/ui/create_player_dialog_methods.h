@@ -19,7 +19,7 @@ namespace s3re::game::ui {
 std::uintptr_t __fastcall CCreatePlayerDialog_Construct(s3re::game::CCreatePlayerDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
 std::uint32_t __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(s3re::game::CCreatePlayerDialog* self, void* edx, s3re::msvc6::String* name, s3re::msvc6::String* password);
-std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(s3re::game::CCreatePlayerDialog* self, void* edx, std::uint32_t text);
+std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(s3re::game::CCreatePlayerDialog* self, void* edx, const s3re::msvc6::String* text);
 
 }  // namespace s3re::game::ui
 
@@ -37,7 +37,7 @@ __forceinline std::uint32_t CCreatePlayerDialog::GetTexts(s3re::msvc6::String* n
 __forceinline std::uint32_t CCreatePlayerDialog::OnConfirm(std::uint32_t arg2) {
     return S3RE_CALL(0x0043c670, CCreatePlayerDialog_OnConfirm)(this, nullptr, arg2);
 }
-__forceinline std::uint32_t CCreatePlayerDialog::SetNameText(std::uint32_t text) {
+__forceinline std::uint32_t CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {
     return S3RE_CALL(0x0043c440, s3re::game::ui::CCreatePlayerDialog_SetNameText)(this, nullptr, text);
 }
 

@@ -100,12 +100,12 @@ void __cdecl HostExit(int code);  // ../host/host_mode.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
-                                                        std::uint32_t name);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
+                                                        const s3re::msvc6::String* name);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);        // framework/folded_getters.cpp
 void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*,
                                                    const void* key);  // framework/console_patch_keys.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
                                                       msvc6::String value,
                                                       std::uint32_t expand);  // framework/win32_registry.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -255,7 +255,7 @@ void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
     if (AlOf(r->patches.ValueExists(Word(CStr(&g_patchInPatchValueName.get()))))) {
         r->inPatch = r->patches
-                         .QueryDword(Word(ValueName(g_patchInPatchValueName)));
+                         .QueryDword(ValueName(g_patchInPatchValueName));
     }
     if (!AlOf(r->patches.ValueExists(Word(CStr(&g_patchConvertValueName.get()))))) {
         return;
@@ -278,10 +278,9 @@ void OpenCurrentPatch(Runner* r) {
 
 // 0x407f3e..0x407fe3 and 0x40819f..0x4081fa.
 void CheckCurrentPatch(Runner* r) {
-    if (static_cast<std::int32_t>(r->patch.QueryDword(Word(ValueName(g_patchValue7a7758Name)))) ==
-        g_versionNumber.get()) {
-        r->patch.SetDword(Word(ValueName(g_patchDoneValueName)), 1);
-        r->patches.SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
+    if (static_cast<std::int32_t>(r->patch.QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
+        r->patch.SetDword(ValueName(g_patchDoneValueName), 1);
+        r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
         SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
         String path{};
         CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &path, &g_gameFolder.get(), &r->fileName);
@@ -301,7 +300,7 @@ void CheckCurrentPatch(Runner* r) {
         return;
     }
     r->inPatch = 0;
-    r->patches.SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
+    r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
     SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
     CallThis(S3RE_CALL(kDeleteDonePatchKeys, CConsoleThread_DeleteDonePatchKeys), r->self, Word(&r->patches));
 }
@@ -311,11 +310,11 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     if (number == 0 || number >= r->lastIndex) {
         return;
     }
-    if (r->patch.QueryDword(Word(ValueName(g_patchDoneValueName))) != 0) {
+    if (r->patch.QueryDword(ValueName(g_patchDoneValueName)) != 0) {
         return;
     }
     ReadString(&r->patch, g_patchFileValueName, nullptr);
-    r->patch.QueryDword(Word(ValueName(g_patchValue7a7758Name)));
+    r->patch.QueryDword(ValueName(g_patchValue7a7758Name));
     r->lastIndex = number;
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
@@ -459,7 +458,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
 // 0x408743..0x408cb3: the patch through Update.exe; the game ends.
 [[noreturn]] void RunPatch(Runner* r) {
     r->patches
-        .SetDword(Word(ValueName(g_patchInPatchValueName)), r->inPatch + 1);
+        .SetDword(ValueName(g_patchInPatchValueName), r->inPatch + 1);
     String keyName{};
     keyName.FromSubstrDefault(&r->keyName, 0, 0xFFFFFFFFu);
     SetString(&r->patches, g_patchKeyNameValueName, keyName);

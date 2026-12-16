@@ -60,7 +60,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_group_members.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(watcom::VectorBase* self, void*, std::int32_t index,

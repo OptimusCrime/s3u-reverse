@@ -369,9 +369,9 @@ void StartName(Cleanups& c, String* name) {
 // AddChatMessage
 // ---------------------------------------------------------------------------
 
-using AddChatMessageFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t message);
+using AddChatMessageFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void* edx,
-                                                                  std::uint32_t message);
+                                                                  s3re::game::lobby::ChatMessage* message);
 
 S3RE_HOOK(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage, AddChatMessageFn,
           Original_LobbyClient_CLobbySession_AddChatMessage, LobbyClient_CLobbySession_AddChatMessage);
@@ -379,7 +379,7 @@ S3RE_HOOK(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage, AddChatMessageFn
 // Purpose: keeps a chat line (sent, received or a status text) in the lobby
 // session and writes it to the chat log file when the log is on (otherwise
 // into the backlog of the last 100 lines).
-std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void*, std::uint32_t message) {
+std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void*, s3re::game::lobby::ChatMessage* message) {
     LobbySession* const session = self;
     Cleanups c;
     String groupName{};
@@ -389,7 +389,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* 
         StartName(c, &groupName);
         StartName(c, &sender);
         VectorBase* const lines = ChatLinesOf(session);
-        Call(kChatInsertAt, lines, lines->length, message);
+        Call(kChatInsertAt, lines, lines->length, Address(message));
         const auto theMessage = [message] { return message; };
         const std::uint32_t index = FindMessageGroup(c, session, theMessage);
         if (static_cast<std::int32_t>(index) >= 0) {
@@ -401,11 +401,11 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* 
             std::uint32_t now = 0;
             S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
             const bool whispered =
-                (reinterpret_cast<lobby::ChatMessage*>(message)->GetUnk1c() & 1) != 0;
+                (message->GetUnk1c() & 1) != 0;
             WriteLine(c, stream, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
         } else {
             VectorBase* const backlog = BacklogOf(session);
-            Call(kChatInsertAt, backlog, backlog->length, message);
+            Call(kChatInsertAt, backlog, backlog->length, Address(message));
             while (backlog->length > kBacklogLines) {
                 if (backlog->length == 0) {
                     Call(kErrorHook, backlog);  // removeAt(0) inlined: never with more than 100 lines
@@ -443,7 +443,7 @@ void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, cons
     const std::uint32_t made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
         Call(S3RE_CALL(kGetId, Folded_GetMember4), group), own, text, 0);
     c.Push(kChatDestroy, chat);
-    session->AddChatMessage(made);
+    session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
     c.Pop();
     reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
 }
@@ -796,7 +796,7 @@ void Compare(test::Context& ctx, Fn original, Fn ours, int cases, bool toggle, c
 }
 
 std::uint32_t InvokeAdd(AddChatMessageFn f) {
-    return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr, test::scene::SceneAt(kMessageAt));
+    return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<s3re::game::lobby::ChatMessage*>(test::scene::SceneAt(kMessageAt)));
 }
 
 std::uint32_t InvokeToggle(ToggleChatLogFn f) {
@@ -804,8 +804,9 @@ std::uint32_t InvokeToggle(ToggleChatLogFn f) {
 }
 
 // Wrong: the whispered bit ignored (the message's +0x1c cleared first).
-std::uint32_t __fastcall WrongAddChatMessage(LobbySession* self, void* edx, std::uint32_t message) {
-    static_cast<lobby::ChatMessage*>(Pointer(message))->unk1c &= ~1u;
+std::uint32_t __fastcall WrongAddChatMessage(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message) {
+    static_cast<lobby::ChatMessage*>(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))))
+        ->unk1c &= ~1u;
     return LobbyClient_CLobbySession_AddChatMessage(self, edx, message);
 }
 

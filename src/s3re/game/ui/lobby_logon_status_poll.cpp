@@ -105,7 +105,7 @@ std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*, std::uint32_t n);  // lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, std::uint32_t from);
+std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, s3re::watcom::VectorBase* from);
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);  // vector_copies.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
@@ -305,7 +305,7 @@ void CheckTimeout(CLogonStatusDialog* self) {
 void AssignStrings(VectorBase* target, VectorBase* source) {
     if (target != source) {
         S3RE_CALL(callee::kStringsResize, watcom::LobbyStringVector_Resize_44e340)(target, nullptr, 0);
-        S3RE_CALL(callee::kStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(target, nullptr, Address(source));
+        S3RE_CALL(callee::kStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(target, nullptr, source);
     }
 }
 

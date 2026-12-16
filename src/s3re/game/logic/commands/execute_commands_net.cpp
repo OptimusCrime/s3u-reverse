@@ -52,7 +52,7 @@ std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, voi
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
-ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, std::uint32_t world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
+ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
 void __cdecl GetApp();  // framework/framework_constant_slots.cpp

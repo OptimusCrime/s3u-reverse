@@ -110,7 +110,7 @@ bool __fastcall DirectX_CRunningSession_Less(void* self, void*,
                                              const CRunningSession* other);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(game::lobby::ChatMessage* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(game::framework::CLobbyServer* self, void*, const void* other);  // net/lobby_server.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(game::framework::CLobbyServer* self, void*, const s3re::game::framework::CLobbyServer* other);  // net/lobby_server.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(game::lobby::PrivateChat* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const void* self, void*,
@@ -121,12 +121,12 @@ std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*,
                                                        const void* other);              // net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(game::framework::CLMGeneric* self, void*, const void* other);  // net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CSocketAddress_Equal(game::lobby::SocketAddress* self, void*,
-                                                    const void* other);  // net/lobby_address_compare.cpp
+                                                    const s3re::game::lobby::SocketAddress* other);  // net/lobby_address_compare.cpp
 std::uint32_t __fastcall Lobby_CSocketAddress_Less(game::lobby::SocketAddress* self, void*,
-                                                   const void* other);                  // net/lobby_address_compare.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Equals(game::framework::CPlayer* self, void*, const void* other);  // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Less(game::framework::CPlayer* self, void*, const void* other);    // framework/directx_play.cpp
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*, const void* other);  // framework/misc_helpers.cpp
+                                                   const s3re::game::lobby::SocketAddress* other);                  // net/lobby_address_compare.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Equals(game::framework::CPlayer* self, void*, const s3re::game::framework::CPlayer* other);  // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Less(game::framework::CPlayer* self, void*, const s3re::game::framework::CPlayer* other);    // framework/directx_play.cpp
+std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*, const s3re::game::framework::LobbyIdObject* other);  // framework/misc_helpers.cpp
 std::uint32_t __fastcall CAcknowledgeType_Equal(std::uintptr_t self, void*,
                                                 std::uint32_t other);  // net/net_help_types.cpp
 std::uint32_t __fastcall CAnnounceType_Equal(std::uintptr_t self, void*,

@@ -221,7 +221,7 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
         if (dialog == nullptr) {
             ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
         }
-        reinterpret_cast<CCreatePlayerDialog*>(dialog)->SetNameText(Word(&d->name));
+        reinterpret_cast<CCreatePlayerDialog*>(dialog)->SetNameText(&d->name);
         if (reinterpret_cast<menus::CDrawThread*>(d->thread_c8)->RunModalDialog(Word(dialog)) != kModalOk) {
             return;
         }

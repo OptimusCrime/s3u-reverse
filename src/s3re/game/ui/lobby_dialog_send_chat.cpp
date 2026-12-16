@@ -70,7 +70,7 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
         }
         String empty;
         BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
-        self->chat_edit.SetText(Addr(&empty));
+        self->chat_edit.SetText(&empty);
         EraseAndTidy(&empty);
     });
     EraseAndTidy(&text);

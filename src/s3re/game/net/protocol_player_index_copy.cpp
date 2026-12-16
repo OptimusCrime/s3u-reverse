@@ -293,14 +293,14 @@ void CopyProtocol(PlayerProtocol* block, const PlayerProtocol* p) {
 
 }  // namespace
 
-using PlayerIndexCopyFn = void*(__fastcall*)(void* self, void* edx, const void* other);
+using PlayerIndexCopyFn = void*(__fastcall*)(void* self, void* edx, const s3re::game::lobby_protocol::PlayerIndex* other);
 
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
 // copied).
-void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void* /*edx*/, const void* otherPtr) {
+void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     auto* self = static_cast<PlayerIndex*>(selfPtr);
-    const auto* other = static_cast<const PlayerIndex*>(otherPtr);
+    const auto* other = otherPtr;
     self->key = other->key;
     self->protocol = 0;
     self->vtable = vtables::kCPlayerIndex;
@@ -324,8 +324,8 @@ using DeletingFn = void*(__fastcall*)(std::uintptr_t self, void* edx, std::uint3
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
-void* __fastcall Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const void* otherPtr) {
-    const auto* other = static_cast<const PlayerIndex*>(otherPtr);
+void* __fastcall Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+    const auto* other = otherPtr;
     self->key = other->key;
     if (self->protocol != 0) {
         const auto* vtable = *reinterpret_cast<const DeletingFn* const*>(static_cast<std::uintptr_t>(self->protocol));
@@ -438,7 +438,7 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
                     test::scene::Put32(kSelf + 8, hadProtocol ? test::scene::SceneAt(kOldProtocol) : 0);
                     test::scene::Put32(kOldProtocol, test::scene::ThisVtableAddress());
                     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                               f(test::scene::ScenePtr(kSelf), nullptr, test::scene::ScenePtr(kOther)))) -
+                               f(test::scene::ScenePtr(kSelf), nullptr, reinterpret_cast<const s3re::game::lobby_protocol::PlayerIndex*>(test::scene::ScenePtr(kOther))))) -
                            test::scene::SceneAt(0);
                 },
                 &stubs);
@@ -453,7 +453,7 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
 }
 
 // Wrong: the byte +0x29c is not copied.
-void* __fastcall WrongCopy(PlayerIndex* self, void* edx, const void* other) {
+void* __fastcall WrongCopy(PlayerIndex* self, void* edx, const s3re::game::lobby_protocol::PlayerIndex* other) {
     Lobby_CPlayerIndex_Copy(self, edx, other);
     const std::uint32_t block = self->protocol;
     if (block != 0) {

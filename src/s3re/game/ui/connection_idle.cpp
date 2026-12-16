@@ -103,7 +103,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintptr_t item, std::uint32_t scrollTo);
+std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo);
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
@@ -277,7 +277,7 @@ std::uint32_t Find(watcom::VectorBase& list, const void* value, Frame& f) {
 void FillConnections(CConnectionDialog* self, Frame& f) {
     for (std::uint32_t i = 0; i < self->shared->shortcuts.length; ++i) {
         const String* const name = ShortcutAt(self->shared->shortcuts, i).GetShortName();
-        self->provider_list->AddItem(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)), kScrollTo);
+        self->provider_list->AddItem(name, kScrollTo);
     }
     if (IsTcpIp(self->shared->shortcut)) {
         // 0x47e524: the address controls, then the first TCP/IP shortcut.
@@ -400,7 +400,7 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
         } else {
             AppendVersion(self, f, state, k);
         }
-        self->game_list->AddItem(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&f.line)), kScrollTo);
+        self->game_list->AddItem(&f.line, kScrollTo);
     }
     // 0x47eab7
     self->game_list->SetSelection(Find(self->sessions, &self->shared->session, f), kSelect);
@@ -410,7 +410,8 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
 void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     self->player_list->Clear();
     for (std::uint32_t p = 0; p < self->shared->players.length; ++p) {
-        self->player_list->AddItem(PlayerAt(self->shared->players, p)->GetName(), kScrollTo);
+        self->player_list->AddItem(
+            reinterpret_cast<const s3re::msvc6::String*>(PlayerAt(self->shared->players, p)->GetName()), kScrollTo);
     }
     const std::uint32_t text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
     f.argument = &f.argumentStorage;

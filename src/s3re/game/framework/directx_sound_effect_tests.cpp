@@ -65,12 +65,12 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
-void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, void* dest);
+void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
 std::uint32_t __fastcall EffectBufferDict_NewNode(s3re::game::fileformats::SkipListDict* self, void* edx, const void* pair, std::uint32_t level);
 std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::fileformats::SkipListDict* self, void* edx, std::uint32_t node,
                                                       std::uint32_t level);
 void* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
-void* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* edx, void* result);
+void* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 

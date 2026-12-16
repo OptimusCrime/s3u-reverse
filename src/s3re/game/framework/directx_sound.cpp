@@ -358,13 +358,13 @@ void AddRefBuffer(void* buffer) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c1fb0, DirectX_CDirectSoundBuffer_CopyConstruct, DSCopyFn,
+S3RE_HOOK(0x005c1fb0, DirectX_CDirectSoundBuffer_CopyConstruct, decltype(&DirectX_CDirectSoundBuffer_CopyConstruct),
           Original_DirectX_CDirectSoundBuffer_CopyConstruct, DirectX_CDirectSoundBuffer_CopyConstruct);
 
 // Purpose: copy constructor of a sound buffer wrapper (both share the
 // DirectSound buffer, which gets one more reference).
-void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(void* self, void* /*edx*/, const void* other) {
-    CopyBuffer(AsBuffer(self), static_cast<const CDirectSoundBuffer*>(other));
+void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(void* self, void* /*edx*/, const s3re::game::framework::CDirectSoundBuffer* other) {
+    CopyBuffer(AsBuffer(self), other);
     AsBuffer(self)->vtable = vtables::kCDirectSoundBuffer;
     AddRefBuffer(AsBuffer(self)->buffer);
     return self;
@@ -375,9 +375,9 @@ S3RE_HOOK(0x005c2120, DirectX_CDirectSoundBuffer_Assign, decltype(&DirectX_CDire
 
 // Purpose: assignment of a sound buffer wrapper (shares the other's
 // buffer; the old one keeps its reference, as in the original).
-void* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* /*edx*/, const void* other) {
+void* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* /*edx*/, const s3re::game::framework::CDirectSoundBuffer* other) {
     if (self != other) {
-        CopyBuffer(self, static_cast<const CDirectSoundBuffer*>(other));
+        CopyBuffer(self, other);
         AddRefBuffer(self->buffer);
     }
     return self;

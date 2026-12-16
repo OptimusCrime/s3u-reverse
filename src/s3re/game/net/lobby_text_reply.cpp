@@ -75,7 +75,7 @@ std::uint32_t __fastcall StringVectorDestructor_409d50(::s3re::watcom::VectorBas
 std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
                                                        void*);  // watcom/string_vector.cpp
 std::uint32_t __fastcall LobbyGroupVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t indexArg,
-                                                   std::uint32_t value);  // watcom/lobby_record_vectors.cpp
+                                                   const s3re::game::lobby::Group* value);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_Resize(::s3re::watcom::VectorBase* self, void*,
                                                  std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
@@ -108,7 +108,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void*, std::uint32_t flags
                                        std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
 void __fastcall Lobby_HideGroup(void* self, void*, const void* group);       // game/net/lobby_hide_group.cpp
 void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
-                                             void* result);  // game/net/lobby_message_fields.cpp
+                                             s3re::watcom::VectorBase* result);  // game/net/lobby_message_fields.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // game/ui/ui_list_vectors.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(void* self, void*,
@@ -473,7 +473,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, 
         Find(groups, group, kFindInsert, &position);
     }
     return S3RE_CALL(kGroupInsertAt, watcom::LobbyGroupVector_InsertAt)(
-        reinterpret_cast<watcom::VectorBase*>(groups), nullptr, position, group);
+        reinterpret_cast<watcom::VectorBase*>(groups), nullptr, position, reinterpret_cast<const s3re::game::lobby::Group*>(group));
 }
 
 // CLobbySession::vf31_sub48 (0x005d96b0) (sender, message) ret 8 on the
@@ -1548,7 +1548,8 @@ void HandOutChat(LobbySession* session, std::uint32_t message, std::uint32_t i) 
         const std::uint32_t made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
             id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
         stage = 11;
-        reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(made);
+        reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(
+            reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
         stage = 10;
         reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
         stage = -1;

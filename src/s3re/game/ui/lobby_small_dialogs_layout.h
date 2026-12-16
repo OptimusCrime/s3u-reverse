@@ -145,7 +145,7 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint32_t Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password);
     std::uint32_t OnConfirm(std::uint32_t arg2);
-    std::uint32_t SetNameText(std::uint32_t text);
+    std::uint32_t SetNameText(const s3re::msvc6::String* text);
     // </generated methods>
 };
 static_assert(offsetof(CCreatePlayerDialog, password_edit) == 0x158);

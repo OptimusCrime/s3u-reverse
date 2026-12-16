@@ -395,7 +395,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         self->computers_updown.SetRange(0u, self->humans_default);
         self->computers_updown.SetValue(self->computers_default);
         Enable(&self->computers_updown, self->computers_locked == 0);
-        self->name_edit.SetText(reinterpret_cast<std::uintptr_t>(&self->game_name));
+        self->name_edit.SetText(&self->game_name);
 
         // 0x48985a: the team list.
         const bool rebuild = static_cast<std::uint32_t>(self->team_count) != static_cast<std::uint32_t>(self->shown_team_count);

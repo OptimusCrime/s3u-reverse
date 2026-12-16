@@ -441,7 +441,7 @@ std::uint32_t __fastcall CNetSession_RememberRemotePlayer(net::NetSession* self,
 
 // Purpose: Sends a KillPlayer message (a player is thrown out of the game)
 // to one network player.
-std::uint32_t __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*, std::uint32_t to,
+std::uint32_t __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*, s3re::game::framework::CPlayer* to,
                                                     std::uint32_t target, std::uint32_t reason) {
     // Bytes 3 and 5..7 are uninitialized stack in the original; ours sends 0.
     std::uint8_t message[kKillPlayerSize] = {};
@@ -450,15 +450,14 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*
     message[2] = kKillPlayerSize;
     message[4] = static_cast<std::uint8_t>(target);
     GameDebugLog(texts::kNetSendKillPlayer, reason, target);
-    return self->local_player->Send(reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(to)),
-                                    kSendGuaranteed, message, kKillPlayerSize);
+    return self->local_player->Send(to, kSendGuaranteed, message, kKillPlayerSize);
 }
 
 // Purpose: Throws a player out of the network game.
 std::uint32_t __fastcall CNetSession_KillPlayer(net::NetSession* self, void*, std::uint32_t target,
                                                 std::uint32_t reason) {
     const std::uint32_t to = S3RE_CALL(kNetPlayerOfId, NetPlayerOfId)(target);
-    return self->SendKillPlayer(to, target, reason);
+    return self->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(to), target, reason);
 }
 
 // Purpose: The network player object of the game setup with this id.
@@ -1172,7 +1171,7 @@ std::uint32_t __fastcall WrongCrc(net::NetThread* self, void* edx, std::uint32_t
     return ~CNetThread_Crc32(self, edx, data, dwords);
 }
 // Wrong: the kill message without the reason byte.
-std::uint32_t __fastcall WrongSendKill(std::uintptr_t self, void* edx, std::uint32_t to, std::uint32_t target,
+std::uint32_t __fastcall WrongSendKill(std::uintptr_t self, void* edx, s3re::game::framework::CPlayer* to, std::uint32_t target,
                                        std::uint32_t) {
     return CNetSession_SendKillPlayer(reinterpret_cast<net::NetSession*>(self), edx, to, target, 0);
 }
@@ -1232,7 +1231,7 @@ S3RE_TEST(NetSmall_ComparisonDetectsWrongImplementation) {
         case 6: wrong.postStatus = &WrongPostStatus; break;
         case 0: wrong.bounceOnExit = &WrongBounceOnExit; break;
         case 1: wrong.crc = &WrongCrc; break;
-        case 2: wrong.sendKill = &WrongSendKill; break;
+        case 2: wrong.sendKill = test::AnyFunction(&WrongSendKill); break;
         case 3: wrong.removeAt = &WrongRemoveAt; break;
         default: wrong.growZeroed = &WrongGrowZeroed; break;
         }

@@ -237,7 +237,7 @@ void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t 
         return;
     }
     if (ColumnOrdered(self, column).type == kEditColumn) {
-        CellAs<ui::CEditControl>(self, key, type_descriptor::kCEditControl)->SetText(Address(text));
+        CellAs<ui::CEditControl>(self, key, type_descriptor::kCEditControl)->SetText(text);
         return;
     }
     auto* label = CellAs<ui::CStaticText>(self, key, type_descriptor::kCStaticText);

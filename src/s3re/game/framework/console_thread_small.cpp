@@ -185,9 +185,9 @@ void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, s
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                                // framework/win32_errors.cpp
 MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*, std::uint32_t lobbyClient,
-                                                     std::uint32_t lobbyManager);  // net/menu_shared_construct.cpp
+                                                     s3re::game::CLobbyManager* lobbyManager);  // net/menu_shared_construct.cpp
 std::uint32_t __fastcall MenusDrawThread_Construct(menus::CDrawThread* self, void*, std::uint32_t eventQueue,
-                                                   std::uint32_t a2, std::uint32_t a3, std::uint32_t startInSetup,
+                                                   std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState,
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* /*edx*/,
@@ -200,7 +200,7 @@ std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std:
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  std::uint32_t name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
-std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, void* frameDone,
+std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/);  // logic/logic_thread_ctor.cpp
@@ -488,7 +488,7 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         self->menu_net = reinterpret_cast<framework::CGameThread*>(
             static_cast<std::uintptr_t>(NewConstructed(kMenuNetBytes, [&](std::uintptr_t block) {
                 return reinterpret_cast<menus::CNetThread*>(block)->Construct(
-                    self->net_session, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_shared)),
+                    reinterpret_cast<s3re::game::net::NetSession*>(self->net_session), self->menu_shared,
                     flag);
             })));
         if (self->menu_net == nullptr) {
@@ -629,10 +629,13 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     // queue's block address with the local player id written over its low
     // byte (CLogicThread::Setup keeps the byte).
     const std::uint32_t localPlayerSlot = (static_cast<std::uint32_t>(fromQueueBlock) & 0xffffff00u) | localPlayer;
-    self->logic_90
-        ->Setup(self->console_queue, self->object4c, self->object50, localPlayerSlot,
-                static_cast<std::uint32_t>(drawSlot), static_cast<std::uint32_t>(drawEvent),
-                static_cast<std::uint32_t>(drawRequestEvent), self->step_key_b8, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)), self->lobby_manager);
+    self->logic_90->Setup(reinterpret_cast<s3re::game::MessageQueue*>(self->console_queue),
+                          reinterpret_cast<s3re::game::MessageQueue*>(self->object4c),
+                          reinterpret_cast<s3re::game::MessageQueue*>(self->object50), localPlayerSlot,
+                          static_cast<std::uint32_t>(drawSlot), static_cast<std::uint32_t>(drawEvent),
+                          static_cast<std::uint32_t>(drawRequestEvent), self->step_key_b8,
+                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)),
+                          self->lobby_manager);
     StartAndAdd(self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->logic_90)));
     GameDebugLog(texts::kConsoleInitDone);
 }

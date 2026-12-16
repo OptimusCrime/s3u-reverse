@@ -129,12 +129,12 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 
 }  // namespace
 
-using ComputerPlayerConstructFn = ComputerPlayer*(__fastcall*)(ComputerPlayer* self, void* edx, std::uint32_t world,
+using ComputerPlayerConstructFn = ComputerPlayer*(__fastcall*)(ComputerPlayer* self, void* edx, s3re::game::CGameData* world,
                                                                std::uint32_t queue, std::uint32_t player,
                                                                std::uint32_t first);
 using ComputerPlayerInitFn = void(__fastcall*)(ComputerPlayer* self, void* edx);
 
-ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* edx, std::uint32_t world,
+ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* edx, s3re::game::CGameData* world,
                                                      std::uint32_t queue, std::uint32_t player, std::uint32_t first);
 void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* edx);
 
@@ -145,10 +145,10 @@ S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComp
 
 // Purpose: Makes a computer player at the start of a game (or when a human
 // player drops out of a network game).
-ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, std::uint32_t world,
+ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
                                                      std::uint32_t queue, std::uint32_t player, std::uint32_t first) {
     S3RE_CALL(kCObjectConstruct, Win32_CObject_Construct)(self, nullptr);
-    self->world = reinterpret_cast<CGameData*>(static_cast<std::uintptr_t>(world));
+    self->world = world;
     self->message_queue = queue;
     self->steps = 0;
     self->promotions = 0;
@@ -203,7 +203,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
         using CreateFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
         const std::uint32_t agent = S3RE_CALL_AS(kCreateAgent, AI_CreateAgent, CreateFn)(upper | g_aiAgentKinds[k]);
         upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
-        self->AddAgent(agent);
+        self->AddAgent(reinterpret_cast<s3re::game::ai::BlackBoardAgent*>(agent));
     }
     self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL_AS(kAcquire, AI_CEvaLand_Acquire, void*(__cdecl*)())());
 
@@ -385,9 +385,9 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
             Outcome& out = outcome[side];
             log = &out.messages;
             if (construct) {
-                if (!S3RE_EXPECT_EQ(fns[side]->construct(object, nullptr, reinterpret_cast<std::uint32_t>(world),
-                                                         kQueue, player, first),
-                                    object)) {
+                if (!S3RE_EXPECT_EQ(
+                        fns[side]->construct(object, nullptr, test::AnyPointer(world), kQueue, player, first),
+                        object)) {
                     ctx.Fail(__FILE__, __LINE__, "  case %d: EAX", i);
                 }
             } else {

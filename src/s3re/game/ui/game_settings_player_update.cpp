@@ -118,7 +118,7 @@ std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
 // ui/game_settings_local_player.cpp
 std::uint32_t __fastcall CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
-                                                    std::uint32_t netPlayer, std::uint32_t flag);
+                                                    s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
 std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
 void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 // ui/game_settings_players.cpp
@@ -465,7 +465,8 @@ std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, 
     const std::int32_t second = SetupIndex(self, static_cast<std::int32_t>(i));
     const std::uint32_t netId =
         S3RE_CALL(kGetNetId, GetMemberDword10)(reinterpret_cast<void*>(SetupAddress(self, first)), nullptr);
-    return reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, second))->AttachNetPlayer(netId, playerId, player, 0);
+    return reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, second))
+        ->AttachNetPlayer(netId, playerId, reinterpret_cast<s3re::game::framework::CPlayer*>(player), 0);
 }
 
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void* edx, std::uint32_t id);

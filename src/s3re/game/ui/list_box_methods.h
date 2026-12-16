@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CListBox_AddItem(s3re::game::ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
+std::uint32_t __fastcall CListBox_AddItem(s3re::game::ui::CListBox* self, void* edx, const s3re::msvc6::String* item, std::uint32_t scrollTo);
 std::uint32_t __fastcall CListBox_Clear(s3re::game::ui::CListBox* self, void* edx);
 std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
 std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void* edx);
@@ -22,7 +22,7 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void* edx, 
 std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 std::uint32_t __fastcall CListBox_OnScrollBarMoved(s3re::game::ui::CListBox* self, void* edx, std::uint32_t arg2, std::uint32_t position);
 std::uint32_t __fastcall CListBox_SelectString(s3re::game::ui::CListBox* self, void* edx, std::uint32_t text, std::uint32_t ensureVisible);
-std::uint32_t __fastcall CListBox_SetItems(s3re::game::ui::CListBox* self, void* edx, std::uintptr_t items);
+std::uint32_t __fastcall CListBox_SetItems(s3re::game::ui::CListBox* self, void* edx, const s3re::watcom::VectorBase* items);
 std::uint32_t __fastcall CListBox_SetSelection(s3re::game::ui::CListBox* self, void* edx, std::uint32_t index, std::uint32_t ensureVisible);
 std::uint32_t __fastcall CListBox_UpdateLayout(s3re::game::ui::CListBox* self, void* edx);
 
@@ -30,7 +30,7 @@ std::uint32_t __fastcall CListBox_UpdateLayout(s3re::game::ui::CListBox* self, v
 
 namespace s3re::game::ui {
 
-__forceinline std::uint32_t CListBox::AddItem(std::uintptr_t item, std::uint32_t scrollTo) {
+__forceinline std::uint32_t CListBox::AddItem(const s3re::msvc6::String* item, std::uint32_t scrollTo) {
     return S3RE_CALL(0x0041f250, s3re::game::CListBox_AddItem)(this, nullptr, item, scrollTo);
 }
 __forceinline std::uint32_t CListBox::Clear() {
@@ -66,7 +66,7 @@ __forceinline std::uint32_t CListBox::OnScrollBarMoved(std::uint32_t arg2, std::
 __forceinline std::uint32_t CListBox::SelectString(std::uint32_t text, std::uint32_t ensureVisible) {
     return S3RE_CALL(0x0041f4f0, s3re::game::CListBox_SelectString)(this, nullptr, text, ensureVisible);
 }
-__forceinline std::uint32_t CListBox::SetItems(std::uintptr_t items) {
+__forceinline std::uint32_t CListBox::SetItems(const s3re::watcom::VectorBase* items) {
     return S3RE_CALL(0x0041f0f0, s3re::game::CListBox_SetItems)(this, nullptr, items);
 }
 __forceinline std::uint32_t CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible) {

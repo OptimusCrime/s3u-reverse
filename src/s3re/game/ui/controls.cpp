@@ -177,7 +177,7 @@ std::uintptr_t __fastcall CScreenGroup_Construct(s3re::game::ui::CScreenGroup* s
                                                  std::uint32_t mostDerived);
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 void* __fastcall CScreenElement_Construct(void* self, void*);
 void* __fastcall CStaticControl_Construct(void* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
@@ -188,7 +188,7 @@ namespace {
 
 #pragma pack(push, 1)
 // The message queue of a CScreen (WCQueue<MsgConsole> over a WCValSList).
-struct MessageQueue {
+struct ScreenMessageQueue {
     std::uint8_t unk00[8];
     std::uint32_t last;             // 0x08 the last link (WCIsvList)
     std::uint32_t count;            // 0x0c
@@ -438,7 +438,7 @@ std::uintptr_t __fastcall CImageButton_Construct(ui::CImageButton* button, void*
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
 // the message.
-MessageLink* __fastcall MsgConsoleList_NewLink(MessageQueue* self, void*, const Message* message) {
+MessageLink* __fastcall MsgConsoleList_NewLink(ScreenMessageQueue* self, void*, const Message* message) {
     MessageLink* link = self->allocator != 0
                             ? reinterpret_cast<MessageLink*>(reinterpret_cast<AllocatorFn>(self->allocator)(kLinkBytes))
                             : static_cast<MessageLink*>(msvc6::GameOperatorNew(kLinkBytes));
@@ -452,7 +452,7 @@ MessageLink* __fastcall MsgConsoleList_NewLink(MessageQueue* self, void*, const 
 // Purpose: Queues a UI message on a screen (handled on its next update).
 std::uint32_t __fastcall CScreen_PostMessage(std::uintptr_t self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
-    auto* const queue = reinterpret_cast<MessageQueue*>(&screen->messages);
+    auto* const queue = reinterpret_cast<ScreenMessageQueue*>(&screen->messages);
     const std::uint32_t link = reinterpret_cast<std::uint32_t>(
         S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message));
     if (link == 0) {
@@ -720,7 +720,7 @@ using DestroyFn = void(__fastcall*)(std::uintptr_t, void*);
 using ImageButtonConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CImageButton*, void*, const RECT*, std::uint32_t,
                                                            std::uint32_t, std::uint32_t, std::uint32_t,
                                                            std::uint32_t, std::uint32_t);
-using NewLinkFn = MessageLink*(__fastcall*)(MessageQueue*, void*, const Message*);
+using NewLinkFn = MessageLink*(__fastcall*)(ScreenMessageQueue*, void*, const Message*);
 using PostMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Message);
 
 S3RE_HOOK(0x00417fe0, CControl_Construct, decltype(&CControl_Construct), Original_CControl_Construct, CControl_Construct);
@@ -1290,7 +1290,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                   rng.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&FakeAllocator)));
         },
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            MessageLink* link = Original_MsgConsoleList_NewLink(reinterpret_cast<MessageQueue*>(b + kObject), nullptr,
+            MessageLink* link = Original_MsgConsoleList_NewLink(reinterpret_cast<ScreenMessageQueue*>(b + kObject), nullptr,
                                                                 reinterpret_cast<const Message*>(b + 0x100));
             return Normalize(reinterpret_cast<std::uint32_t>(link)) == reinterpret_cast<std::uint32_t>(link) &&
                            link != nullptr
@@ -1302,7 +1302,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                        : reinterpret_cast<std::uint32_t>(link);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            MessageLink* link = g_members->newLink(reinterpret_cast<MessageQueue*>(b + kObject), nullptr,
+            MessageLink* link = g_members->newLink(reinterpret_cast<ScreenMessageQueue*>(b + kObject), nullptr,
                                                    reinterpret_cast<const Message*>(b + 0x100));
             return Normalize(reinterpret_cast<std::uint32_t>(link)) == reinterpret_cast<std::uint32_t>(link) &&
                            link != nullptr

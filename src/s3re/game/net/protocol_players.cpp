@@ -194,7 +194,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::Lobb
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index,
                                                            std::uint32_t unused);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index,
-                                                            std::uint32_t message);
+                                                            s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void* edx);
@@ -407,13 +407,13 @@ S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge, decltype(&Lo
 // Purpose: Passes the value of a received one-dword message to a player's
 // protocol (0x605d90), if the player exists.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index,
-                                                            std::uint32_t message) {
+                                                            s3re::game::framework::CLMGeneric* message) {
     const std::uint32_t found = self->HasPlayer(index);
     if ((found & 0xFF) == 0) {
         return found;
     }
     const std::uint32_t value =
-        (reinterpret_cast<framework::CLMGeneric*>(message))->GetDwordPayload();
+        message->GetDwordPayload();
     return reinterpret_cast<lobby_protocol::PlayerProtocol*>(PlayerAt(self, index))->AcknowledgeUpTo(value);
 }
 

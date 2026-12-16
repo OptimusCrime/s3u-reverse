@@ -98,7 +98,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void* ed
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* edx);
-void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const void* other);
+void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
 void NoOp();  // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
@@ -221,7 +221,7 @@ void CopyDword(std::uint32_t to, std::uint32_t from) {
 
 void CopyAddress(std::uint32_t to, std::uint32_t from) {
     S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(reinterpret_cast<game::lobby::SocketAddress*>(to), nullptr,
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(from)));
+        reinterpret_cast<const s3re::game::lobby::SocketAddress*>(static_cast<std::uintptr_t>(from)));
 }
 
 // The copy part (no vtable, the old block not freed).

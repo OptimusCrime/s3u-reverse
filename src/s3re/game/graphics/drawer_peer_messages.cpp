@@ -72,7 +72,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, void* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
+std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
@@ -115,7 +115,7 @@ const char* Text(void* graphics, std::uint32_t id) {
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
 // shown and destroyed by ShowTextScreen.
 void Show(CDrawer* self, void* surface, const String& copy) {
-    S3RE_CALL(kShowTextScreen, CDrawer_ShowTextScreen)(self, nullptr, surface, copy);
+    S3RE_CALL(kShowTextScreen, CDrawer_ShowTextScreen)(self, nullptr, static_cast<s3re::game::framework::CSurface*>(surface), copy);
 }
 
 void ShowCopy(CDrawer* self, void* surface, const String* message) {

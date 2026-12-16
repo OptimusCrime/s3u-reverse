@@ -52,7 +52,7 @@ void* __fastcall LobbyClient_CLobbyServer_Construct(void* self, void* edx);
 void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(void* self, void* edx, const String* first,
                                                         const String* second);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(framework::CLobbyServer* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(framework::CLobbyServer* self, void* edx, const void* other);
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(framework::CLobbyServer* self, void* edx, const s3re::game::framework::CLobbyServer* other);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(void* self, void* edx);
 
 namespace {
@@ -124,9 +124,9 @@ S3RE_HOOK(0x005c4830, LobbyClient_CLobbyServer_Less, decltype(&LobbyClient_CLobb
 
 // Purpose: the order of the Watcom container of lobby servers: by the
 // second string, then by the first.
-std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(framework::CLobbyServer* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(framework::CLobbyServer* self, void* /*edx*/, const s3re::game::framework::CLobbyServer* other) {
     const CLobbyServer* const mine = self;
-    const CLobbyServer* const theirs = static_cast<const CLobbyServer*>(other);
+    const CLobbyServer* const theirs = other;
     if (CompareStrings(mine->second, theirs->second) < 0) {
         return 1;
     }
@@ -258,7 +258,7 @@ constexpr std::uint32_t kBytes = sizeof(CLobbyServer) + 2 * kGuard;
 void Compare(test::Context& ctx, const Functions& ours, int cases) {
     const Functions originals{Original_LobbyClient_CLobbyServer_Construct,
                               Original_LobbyClient_CLobbyServer_ConstructFrom,
-                              reinterpret_cast<LobbyServerGetFn>(Original_LobbyClient_CLobbyServer_GetSecond), Original_LobbyClient_CLobbyServer_Less};
+                              reinterpret_cast<LobbyServerGetFn>(Original_LobbyClient_CLobbyServer_GetSecond), test::AnyFunction(Original_LobbyClient_CLobbyServer_Less)};
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
         const std::uint32_t op = rng.Below(4);
@@ -425,7 +425,7 @@ std::uint32_t __fastcall WrongLess(framework::CLobbyServer* self, void* /*edx*/,
 S3RE_TEST(LobbyServer_MatchOriginal) {
     Compare(ctx,
             {&LobbyClient_CLobbyServer_Construct, &LobbyClient_CLobbyServer_ConstructFrom,
-             reinterpret_cast<LobbyServerGetFn>(&LobbyClient_CLobbyServer_GetSecond), &LobbyClient_CLobbyServer_Less},
+             reinterpret_cast<LobbyServerGetFn>(&LobbyClient_CLobbyServer_GetSecond), test::AnyFunction(&LobbyClient_CLobbyServer_Less)},
             20000);
     CompareDestroy(ctx, &LobbyClient_CLobbyServer_Destroy, 3000);
 }

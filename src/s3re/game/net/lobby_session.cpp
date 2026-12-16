@@ -58,7 +58,7 @@ using lobby::StatusMessage;
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, std::uint32_t error);
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
 std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, std::uint32_t message);
 
 namespace {
@@ -120,14 +120,14 @@ S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyCli
 
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::Player* result) {
     const std::uint32_t own = reinterpret_cast<LobbySession*>(self)->ownPlayer;
     if (own != 0) {
-        (reinterpret_cast<lobby::Player*>(result))->Copy(own);
+        result->Copy(own);
     } else {
-        reinterpret_cast<lobby::Player*>(result)->Construct();
+        result->Construct();
     }
-    return result;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
 }
 
 S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, decltype(&LobbyClient_CLobbySession_TakeStatusMessage),

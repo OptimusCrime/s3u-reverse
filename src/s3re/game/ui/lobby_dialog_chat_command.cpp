@@ -92,7 +92,7 @@ void ChatCommandBody(CLobbyDialog* self, Dword sender, String* textPtr) {
     } else if (Addr(self->ignore_button.Element()) == sender) {
         AssignText(&text, texts::kChatIgnore.c_str());
     }
-    self->chat_edit.SetText(Addr(&text));
+    self->chat_edit.SetText(&text);
     self->player_list.SelectLine(cc::kNoLine, 1);
     self->chat_edit.Element()->Virtual().SetFocus(nullptr);
     if (send) {

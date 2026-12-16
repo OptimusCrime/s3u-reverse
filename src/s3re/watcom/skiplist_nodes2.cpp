@@ -100,7 +100,7 @@ std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void* edx, std::
 std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void* edx, std::uint32_t from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
-std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
 
 S3RE_HOOK(0x00472e60, SkipNewNode_472e60, NewNodeFn, Original_SkipNewNode_472e60, SkipNewNode_472e60);
@@ -111,7 +111,7 @@ S3RE_HOOK(0x00457c10, SkipDictConstructor_457c10, DictConstructFn, Original_Skip
           SkipDictConstructor_457c10);
 S3RE_HOOK(0x004732f0, VectorBaseCopy_4732f0, BaseCopyFn, Original_VectorBaseCopy_4732f0, VectorBaseCopy_4732f0);
 S3RE_HOOK(0x00609a20, SkipDictCopy_609a20, OneArgFn, Original_SkipDictCopy_609a20, SkipDictCopy_609a20);
-S3RE_HOOK(0x00472ef0, SkipIterValue_472ef0, OneArgFn, Original_SkipIterValue_472ef0, SkipIterValue_472ef0);
+S3RE_HOOK(0x00472ef0, SkipIterValue_472ef0, decltype(&SkipIterValue_472ef0), Original_SkipIterValue_472ef0, SkipIterValue_472ef0);
 S3RE_HOOK(0x004a6d40, SkipNewNode_4a6d40, NewNodeFn, Original_SkipNewNode_4a6d40, SkipNewNode_4a6d40);
 
 namespace {
@@ -208,7 +208,7 @@ std::uint32_t __fastcall SkipNewNode_60a6d0(std::uint32_t self, void* edx, std::
         return 0;
     }
     node->pair.key = source->key;
-    node->pair.value.Copy(Word(&source->value));
+    node->pair.value.Copy(&source->value);
     return node->Links();
 }
 
@@ -288,9 +288,9 @@ std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uin
 // Purpose: The value at the network request table iterator's position, a
 // copy of its vector of requests (an empty vector when the iterator is not
 // on an entry).
-std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::uint32_t result) {
+std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, s3re::watcom::VectorBase* result) {
     const std::uint32_t node = PointerTo<const SkipListIterBase>(self)->current;
-    auto* const out = PointerTo<VectorBase>(result);
+    auto* const out = result;
     if (node == 0) {
         // (The library's error hook 0x59f200 here.) A default value: an empty
         // WCVectorBase<void*>(10, 5), copied.
@@ -304,7 +304,7 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::ui
         out->length = out->data != 0 ? empty.length : 0;
         empty.vtable = vt::kWCVectorBase_voidp;
         S3RE_CALL(kVoidVectorDestroy, VectorDestructor_462eb0)(&empty, nullptr);
-        return result;
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
     }
     const auto* const value = &SkipNode<RequestVectorPair>::FromLinks(node)->pair.value;
     S3RE_CALL(kVoidVectorConstruct, VectorConstructor_468330)(out, nullptr, 0, 0);
@@ -312,7 +312,7 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::ui
     S3RE_CALL(kPtrVectorAssign, VectorBaseCopy_4732f0)(out, nullptr, value);
     out->grow = value->grow;
     out->length = out->data != 0 ? value->length : 0;
-    return result;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
 }
 
 #if S3RE_WITH_TESTS
@@ -558,7 +558,7 @@ bool CompareDictCopy(test::Context& ctx, OneArgFn ours, int cases) {
             stubs.Install<1, kSkipBaseAssign>(self);
             stubs.SetWorld(reinterpret_cast<game::CGameData*>(object));
             const std::uint32_t eax = fn(reinterpret_cast<std::uint32_t>(object), nullptr,
-                                         reinterpret_cast<std::uint32_t>(from)) -
+                                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(from))))) -
                                       reinterpret_cast<std::uint32_t>(object);
             calls = stubs.Take();
             return eax;
@@ -640,9 +640,9 @@ bool CompareIterValue(test::Context& ctx, OneArgFn ours, int cases) {
         ctx.rng().Fill(&initial, sizeof(initial));
         VectorBase a = initial, b = initial;
         const std::uint32_t ea = Original_SkipIterValue_472ef0(reinterpret_cast<std::uint32_t>(iterator), nullptr,
-                                                               reinterpret_cast<std::uint32_t>(&a));
+                                                               reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(&a)));
         const std::uint32_t eb = ours(reinterpret_cast<std::uint32_t>(iterator), nullptr,
-                                      reinterpret_cast<std::uint32_t>(&b));
+                                      static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(&b)))));
         if (!S3RE_EXPECT(ea == reinterpret_cast<std::uint32_t>(&a) && eb == reinterpret_cast<std::uint32_t>(&b)) ||
             !S3RE_EXPECT(Flatten(a) == Flatten(b))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
@@ -661,10 +661,10 @@ void __fastcall WrongBaseCopy(VectorBase* self, void* edx, const VectorBase* fro
 }
 
 // Wrong: value() leaves the length at 0.
-std::uint32_t __fastcall WrongIterValue(std::uint32_t self, void* edx, std::uint32_t result) {
+std::uint32_t __fastcall WrongIterValue(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result) {
     SkipIterValue_472ef0(self, edx, result);
     reinterpret_cast<VectorBase*>(result)->length = 0;
-    return result;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
 }
 
 }  // namespace
@@ -678,7 +678,7 @@ S3RE_TEST(WatcomSkipNewNodes2_MatchOriginal) {
     CompareDictConstructor(ctx, &SkipDictConstructor_457c10, 300);
     CompareDictCopy(ctx, &SkipDictCopy_609a20, 300);
     CompareBaseCopy(ctx, &VectorBaseCopy_4732f0, 2000);
-    CompareIterValue(ctx, &SkipIterValue_472ef0, 2000);
+    CompareIterValue(ctx, test::AnyFunction(&SkipIterValue_472ef0), 2000);
 }
 
 S3RE_TEST(WatcomSkipNewNodes2_ComparisonDetectsWrongImplementation) {
@@ -689,13 +689,13 @@ S3RE_TEST(WatcomSkipNewNodes2_ComparisonDetectsWrongImplementation) {
     CompareDictConstructor(probe2, &WrongDictConstructor, 300);
     S3RE_EXPECT(probe2.failures() > 0);
     test::Context probe3(ctx.name(), 1, /*quiet=*/true);
-    CompareDictCopy(probe3, &WrongDictCopy, 300);
+    CompareDictCopy(probe3, test::AnyFunction(&WrongDictCopy), 300);
     S3RE_EXPECT(probe3.failures() > 0);
     test::Context probe4(ctx.name(), 1, /*quiet=*/true);
     CompareBaseCopy(probe4, &WrongBaseCopy, 2000);
     S3RE_EXPECT(probe4.failures() > 0);
     test::Context probe5(ctx.name(), 1, /*quiet=*/true);
-    CompareIterValue(probe5, &WrongIterValue, 2000);
+    CompareIterValue(probe5, test::AnyFunction(&WrongIterValue), 2000);
     S3RE_EXPECT(probe5.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

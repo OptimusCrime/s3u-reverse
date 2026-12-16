@@ -845,11 +845,11 @@ struct BaseGuard {
 
 }  // namespace
 
-using LandscapeConstructFn = void*(__fastcall*)(s3re::game::framework::COffscreenSurface* self, void* edx, void* graphics);
+using LandscapeConstructFn = void*(__fastcall*)(s3re::game::framework::COffscreenSurface* self, void* edx, s3re::game::gfx::CGraphicsData* graphics);
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
-void* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self, void* /*edx*/, void* graphics) {
+void* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
     self->Construct();
     BaseGuard guard{self};
     CLandscapeSurface* const landscape = AsLandscape(self);
@@ -858,7 +858,7 @@ void* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self,
     landscape->blit = nullptr;
     landscape->unk88 = 0;
     landscape->unk8c = 0;
-    landscape->graphics = static_cast<gfx::CGraphicsData*>(graphics);
+    landscape->graphics = graphics;
     landscape->table9c = nullptr;
     landscape->surface.simple.vtable = vtables::kCLandscapeSurface;
     static constexpr LandscapeTable kTables[] = {
@@ -926,7 +926,7 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
             g_failMask = failMask;
             g_newCalls = 0;
             const LandscapeConstructFn f = side == 0 ? Original_CLandscapeSurface_Construct : candidate;
-            results[side] = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(f(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(objects[side]), nullptr, graphics)) -
+            results[side] = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(f(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(objects[side]), nullptr, static_cast<s3re::game::gfx::CGraphicsData*>(graphics))) -
                                                        objects[side]);
         }
         test::UnpatchJump(kThrowOutOfMemory);
@@ -943,7 +943,7 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
 }
 
 // Wrong: +0x9c is not cleared before the allocations (shows when they fail).
-void* __fastcall WrongLandscapeConstruct(void* self, void* edx, void* graphics) {
+void* __fastcall WrongLandscapeConstruct(void* self, void* edx, s3re::game::gfx::CGraphicsData* graphics) {
     void* const result = CLandscapeSurface_Construct(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(self), edx, graphics);
     AsLandscape(self)->unk8c = 1;
     return result;

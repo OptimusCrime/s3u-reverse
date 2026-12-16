@@ -115,7 +115,7 @@ std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
 std::uint32_t __fastcall CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
 std::uint32_t __fastcall CTeam_FirstClan(CTeam* self, void*);
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
-                                                    std::uint32_t netPlayer, std::uint32_t flag);
+                                                    s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
 std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*);
 void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
@@ -247,7 +247,7 @@ using TeamResultFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx);
 using TeamArgFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::uint32_t argument);
 using SetTypeFn = void(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type);
 using AttachFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b,
-                                            std::uint32_t netPlayer, std::uint32_t flag);
+                                            s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
 using SetupResultFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 
 std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void* edx, std::uint32_t netPlayer,
@@ -258,7 +258,7 @@ std::uint32_t __fastcall CTeam_FirstClan(CTeam* self, void* edx);
 std::uint32_t __fastcall CTeam_CheckClans(CTeam* self, void* edx, std::uint32_t clan);
 void __fastcall DirkPlayer_SetType(DirkPlayer* self, void* edx, std::uint32_t type);
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void* edx, std::uint32_t id,
-                                                         std::uint32_t b, std::uint32_t netPlayer, std::uint32_t flag);
+                                                         std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
 std::uint32_t __fastcall DirkPlayer_Clan(const DirkPlayer* self, void* edx);
 
 S3RE_HOOK(0x00433e50, GameSettings_SetupLocalPlayer, LocalPlayerFn, Original_GameSettings_SetupLocalPlayer,
@@ -314,7 +314,8 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
     // The net player's +8 is read before the index check (0x433ff8).
     const std::uint32_t b = netPlayer != 0 ? *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(netPlayer) + 8)
                                            : 0;
-    reinterpret_cast<DirkPlayer*>(SetupAt(players, slot))->AttachNetPlayer(id, b, netPlayer, 1);
+    reinterpret_cast<DirkPlayer*>(SetupAt(players, slot))
+        ->AttachNetPlayer(id, b, reinterpret_cast<s3re::game::framework::CPlayer*>(netPlayer), 1);
 
     for (std::int32_t i = 0; inRange(i); ++i) {
         const std::int32_t index = CheckedVectorIndex(players, i, &GrowWithOwnCopy);
@@ -444,14 +445,14 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
 // Purpose: Connects a player setup slot with a network player (or with
 // none) and gives it its network id; the slot takes the net player's name.
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id,
-                                                         std::uint32_t b, std::uint32_t netPlayer, std::uint32_t flag) {
-    const std::uint32_t previous = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_player));
+                                                         std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag) {
+    const framework::CPlayer* const previous = self->net_player;
     self->attach_flag = static_cast<std::uint8_t>(flag);
     self->id04 = b;
     self->value10 = id;
-    self->net_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(netPlayer));
-    if (netPlayer == 0 || netPlayer != previous) {
-        self->flag54 = netPlayer == 0 ? 1 : 0;
+    self->net_player = netPlayer;
+    if (netPlayer == nullptr || netPlayer != previous) {
+        self->flag54 = netPlayer == nullptr ? 1 : 0;
         AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
             return (CallThis(S3RE_CALL(kWStringGrow, msvc6::WString_Grow), text, n, 1) & 0xff) != 0;
         });

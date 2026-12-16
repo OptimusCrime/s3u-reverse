@@ -12,7 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall DirkPlayer_AddPing(s3re::game::DirkPlayer* self, void* edx, std::uint32_t sent);
 s3re::game::DirkPlayer* __fastcall DirkPlayer_Assign(s3re::game::DirkPlayer* self, void* edx, const s3re::game::DirkPlayer* from);
-std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(s3re::game::DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b, std::uint32_t netPlayer, std::uint32_t flag);
+std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(s3re::game::DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
 std::uint32_t __fastcall DirkPlayer_Byte60(s3re::game::DirkPlayer* self, void* edx);
 s3re::msvc6::WString* __fastcall DirkPlayer_ChatLine(s3re::game::DirkPlayer* self, void* edx, s3re::msvc6::WString* result);
 std::uint32_t __fastcall DirkPlayer_Clan(const s3re::game::DirkPlayer* self, void* edx);
@@ -52,7 +52,7 @@ __forceinline std::uint32_t DirkPlayer::AddPing(std::uint32_t sent) {
 __forceinline s3re::game::DirkPlayer* DirkPlayer::Assign(const s3re::game::DirkPlayer* from) {
     return S3RE_CALL(0x0049edf0, DirkPlayer_Assign)(this, nullptr, from);
 }
-__forceinline std::uint32_t DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, std::uint32_t netPlayer, std::uint32_t flag) {
+__forceinline std::uint32_t DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag) {
     return S3RE_CALL(0x0049f190, DirkPlayer_AttachNetPlayer)(this, nullptr, id, b, netPlayer, flag);
 }
 __forceinline std::uint32_t DirkPlayer::Byte60() {

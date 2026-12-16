@@ -158,11 +158,11 @@ std::uint32_t __fastcall CScreenElement_TrackMouse(ui::CScreenElement* self, voi
 std::uint32_t __fastcall CScreenElement_OnParentChanged(ui::CScreenElement* self, void* edx, std::uint32_t attached);
 std::uint32_t __fastcall CScreenElement_GetScreen(ui::CScreenElement* self, void* edx);
 void __fastcall CScreenElement_SetFlag1F(ui::CScreenElement* self, void* edx, std::uint32_t unused);
-std::uint32_t __cdecl Dialog_Surface();
+framework::CSurface* __cdecl Dialog_Surface();
 void* __stdcall Dialog_PixelFormat(void* out);
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
-std::uint32_t __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 std::uint32_t __cdecl Dialog_Pen();
 std::uint32_t __fastcall UiGroup_WantsMessage(std::uintptr_t self, void* edx, const Message* message);
 std::uint32_t __fastcall UiGroup_SetFocus(std::uintptr_t self, void* edx, std::uint32_t child);
@@ -571,18 +571,18 @@ std::uint32_t __fastcall CScreenElement_DrawRect(ui::CScreenElement* self, void*
 // (0x416760)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00416870, Dialog_Surface, GlobalFn, Original_Dialog_Surface, Dialog_Surface);
+S3RE_HOOK(0x00416870, Dialog_Surface, decltype(&Dialog_Surface), Original_Dialog_Surface, Dialog_Surface);
 
 // Purpose: The DirectDraw surface the dialogs draw on with GDI (0x7a823c).
-std::uint32_t __cdecl Dialog_Surface() {
+framework::CSurface* __cdecl Dialog_Surface() {
     return g_dialogSurface;
 }
 
-S3RE_HOOK(0x004168c0, Dialog_GraphicsData, GlobalFn, Original_Dialog_GraphicsData, Dialog_GraphicsData);
+S3RE_HOOK(0x004168c0, Dialog_GraphicsData, decltype(&Dialog_GraphicsData), Original_Dialog_GraphicsData, Dialog_GraphicsData);
 
 // Purpose: The graphics data (CGraphicsData*) the dialogs take texts and GUI
 // images from (0x7a8238).
-std::uint32_t __cdecl Dialog_GraphicsData() {
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData() {
     return g_dialogGraphicsData;
 }
 
@@ -1400,9 +1400,9 @@ Functions OriginalFunctions() {
             reinterpret_cast<NoArgFn>(Original_CScreenElement_KillFocus),     reinterpret_cast<NoArgFn>(Original_CScreenElement_Invalidate),
             reinterpret_cast<MessageFn>(Original_CScreenElement_TrackMouse),    reinterpret_cast<Arg1Fn>(Original_CScreenElement_OnParentChanged),
             reinterpret_cast<NoArgFn>(Original_CScreenElement_GetScreen), Original_CScreenElement_SetFlag1F,
-            Original_Dialog_Surface,          Original_Dialog_PixelFormat,
+            reinterpret_cast<GlobalFn>(Original_Dialog_Surface),          Original_Dialog_PixelFormat,
             Original_Dialog_Font,           Original_Dialog_Color,
-            Original_Dialog_GraphicsData,          Original_Dialog_Pen,
+            reinterpret_cast<GlobalFn>(Original_Dialog_GraphicsData),          Original_Dialog_Pen,
             reinterpret_cast<MessagePtrFn>(Original_UiGroup_WantsMessage),         reinterpret_cast<Arg1Fn>(Original_UiGroup_SetFocus),
             reinterpret_cast<NoArgFn>(Original_UiGroup_KillFocus),            reinterpret_cast<Arg1Fn>(Original_UiGroup_SetFocus_429d70),
             reinterpret_cast<MessagePtrFn>(Original_UiGroup_WantsMessage_429df0),  reinterpret_cast<Arg1Fn>(Original_UiGroup_OnParentChanged_429fd0),
@@ -1428,8 +1428,8 @@ Functions OurFunctions() {
             &CScreenElement_DrawRect,      &CScreenElement_IntersectRects, reinterpret_cast<Arg1Fn>(&CScreenElement_SetFocus),
             reinterpret_cast<NoArgFn>(&CScreenElement_KillFocus),     reinterpret_cast<NoArgFn>(&CScreenElement_Invalidate),    reinterpret_cast<MessageFn>(&CScreenElement_TrackMouse),
             reinterpret_cast<Arg1Fn>(&CScreenElement_OnParentChanged),        reinterpret_cast<NoArgFn>(&CScreenElement_GetScreen), &CScreenElement_SetFlag1F,
-            &Dialog_Surface,          &Dialog_PixelFormat,     &Dialog_Font,
-            &Dialog_Color,           &Dialog_GraphicsData,          &Dialog_Pen,
+            reinterpret_cast<GlobalFn>(&Dialog_Surface),          &Dialog_PixelFormat,     &Dialog_Font,
+            &Dialog_Color,           reinterpret_cast<GlobalFn>(&Dialog_GraphicsData),          &Dialog_Pen,
             reinterpret_cast<MessagePtrFn>(&UiGroup_WantsMessage),         reinterpret_cast<Arg1Fn>(&UiGroup_SetFocus),             reinterpret_cast<NoArgFn>(&UiGroup_KillFocus),
             reinterpret_cast<Arg1Fn>(&UiGroup_SetFocus_429d70),      reinterpret_cast<MessagePtrFn>(&UiGroup_WantsMessage_429df0),  reinterpret_cast<Arg1Fn>(&UiGroup_OnParentChanged_429fd0),
             reinterpret_cast<Arg1Fn>(&CScreenGroup_SetFlag1F),       reinterpret_cast<MovedFn>(&CScreenGroup_OnMoved),         reinterpret_cast<Draw3PtrFn>(&CScreenGroup_Draw),

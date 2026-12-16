@@ -303,7 +303,6 @@ struct LobbyClient {
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
 
     // With typed arguments (game/net/lobby_group_access.h).
-    const Player* GetOwnPlayer(Player* result);
     std::uint32_t OpenPrivateChat(const Group* group, const Player* partner, std::uint32_t waiting);
     std::uint32_t SendPrivateChatMessage(const PrivateChat* chat, const msvc6::String* text);
 
@@ -315,7 +314,7 @@ struct LobbyClient {
     std::uint32_t Destroy();
     std::uint32_t Forward_5cba60(std::uint32_t a0);
     std::uint32_t GetGroups(s3re::game::lobby::GroupVector* result);
-    std::uint32_t GetOwnPlayer(std::uint32_t result);
+    s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
     std::uint32_t GetPrivateChats(std::uint32_t result);
     std::uint32_t GetTextMessage(std::uint32_t id, s3re::msvc6::String* text, s3re::watcom::VectorBase* arguments);
@@ -388,16 +387,16 @@ struct LobbySession {
     ChatMessageVector chatBacklog; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddChatMessage(std::uint32_t message);
+    std::uint32_t AddChatMessage(s3re::game::lobby::ChatMessage* message);
     std::uint32_t AnswerPrivateChat(std::uint32_t key, std::uint32_t accept);
     std::uint32_t ClosePrivateChat(std::uint32_t key);
     std::uint32_t CreateGameGroup(std::uint32_t parent, std::uint32_t a2, std::uint32_t a3, std::uint32_t flags, std::uint32_t a5, std::uint32_t a6, std::uint32_t guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14);
     std::uint32_t CreateGroup(std::uint32_t group, std::uint32_t parent);
     std::uint32_t Destroy();
     std::uint32_t GetMember11c();
-    std::uint32_t GetOwnPlayer(std::uint32_t result);
+    std::uint32_t GetOwnPlayer(s3re::game::lobby::Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);
-    std::uint32_t GetPrivateChatPartner(std::uint32_t result, std::uint32_t id);
+    std::uint32_t GetPrivateChatPartner(s3re::game::lobby::Player* result, std::uint32_t id);
     std::uint32_t GetPrivateChats(std::uint32_t result);
     std::uint32_t GetTextMessage(std::uint32_t id, std::uint32_t text, std::uint32_t arguments);
     std::uint32_t IsConnectionLost();

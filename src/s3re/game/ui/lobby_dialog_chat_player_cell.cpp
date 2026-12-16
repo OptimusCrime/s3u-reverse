@@ -70,7 +70,7 @@ namespace s3re::game {
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std::uint32_t text);
+std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
@@ -141,7 +141,7 @@ void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
         String line;
         S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&line, &text,
                                                            texts::kColonSpace.c_str());
-        auto set = [&] { self->chat_edit.SetText(Address(&line)); };
+        auto set = [&] { self->chat_edit.SetText(&line); };
         if (inlineDestroy) {
             LiveThenInline(&line, set);
         } else {
@@ -170,7 +170,7 @@ void AppendName(CLobbyDialog* self, std::uint32_t index) {
             LiveThenInline(&spaced, [&] {
                 String line;
                 S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&line, &spaced, &name);
-                LiveThenInline(&line, [&] { self->chat_edit.SetText(Address(&line)); });
+                LiveThenInline(&line, [&] { self->chat_edit.SetText(&line); });
             });
         });
     });

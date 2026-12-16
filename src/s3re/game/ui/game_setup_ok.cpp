@@ -411,9 +411,9 @@ std::vector<std::vector<std::uint32_t>> g_newGameCalls;
 
 std::uint32_t __fastcall NewGameRecorder(std::uint32_t self, void*, std::uint32_t a1, std::uint32_t a2,
                                          std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                         std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
+                                         const s3re::msvc6::String* a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
                                          std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
-    const auto* path = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(a7));
+    const auto* path = a7;
     std::vector<std::uint32_t> call{self, a1 & 0xff, a2 & 0xff, a3 & 0xff, scene::Norm(a4), scene::Norm(a5), a6,
                                     a8, a9, a10, a11 & 0xff, a12 & 0xff, a13, path->len};
     for (std::uint32_t i = 0; path->ptr != nullptr && i < path->len; ++i) {

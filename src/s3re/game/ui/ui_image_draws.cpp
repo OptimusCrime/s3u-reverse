@@ -90,7 +90,7 @@ std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 

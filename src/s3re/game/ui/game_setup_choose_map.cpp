@@ -327,7 +327,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
     }
     reinterpret_cast<CMapSelectDialog*>(dialog)->SetCurrentMap(
         &self->map_folder, &self->map_name,
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->map_file)));
+        self->map_file);
     const std::uint32_t result =
         self->draw_thread->RunModalDialog(dialog);
     CallThis(S3RE_CALL(kGetSelectedMap, CMapSelectDialog_GetSelectedMap), dialog, &self->map_folder, &self->map_name,

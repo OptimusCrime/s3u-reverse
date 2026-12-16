@@ -57,7 +57,7 @@
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; net/lobby_socket_address.cpp).
-void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const void* other);
+void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -183,7 +183,7 @@ void DestroyPair(std::uint32_t element) {
 void CopyAddress(std::uint32_t to, std::uint32_t from, std::uint32_t logArg) {
     __try {
         S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(reinterpret_cast<game::lobby::SocketAddress*>(AsPointer<void>(to)), nullptr,
-                                                                 AsPointer<const void>(from));
+                                                                 reinterpret_cast<const s3re::game::lobby::SocketAddress*>(AsPointer<const void>(from)));
     } __finally {
         if (AbnormalTermination()) {
             CallDebugLog(logArg, to);

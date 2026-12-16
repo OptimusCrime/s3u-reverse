@@ -59,7 +59,7 @@ namespace s3re::game {
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std::uint32_t text);
+std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
 // ui/ui_edit_setters.cpp
 std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, const msvc6::WString* text);
 
@@ -129,11 +129,11 @@ using OnListSelectFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, st
                                                   std::uint32_t index);
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
-std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std::uint32_t text) {
+std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text) {
     using DeleteFn = std::uint32_t(__cdecl*)(void* block);
     WideLocal wide;  // filled by NarrowToWideString
     const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
-        reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text)));
+        reinterpret_cast<msvc6::WString*>(&wide), text));
     std::uint32_t result =
         self->SetTextW(reinterpret_cast<const msvc6::WString*>(widened));
     // ~wstring, inlined.
@@ -157,7 +157,7 @@ std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uin
     self->open = 0;
     auto& items = *reinterpret_cast<watcom::StringVector*>(self->list.GetItems());
     const msvc6::String* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));
-    const std::uint32_t result = self->edit.SetText(reinterpret_cast<std::uintptr_t>(item));
+    const std::uint32_t result = self->edit.SetText(item);
     ui::CFunctor* listener = self->listener;
     if (listener == nullptr) {
         return result;
@@ -226,7 +226,7 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
 }
 
 struct Members {
-    SetTextFn setText = &CEditControl_SetText;
+    SetTextFn setText = test::AnyFunction(&CEditControl_SetText);
     OnListSelectFn select = &CDropdown_OnListSelect;
 };
 
@@ -241,7 +241,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "EditSetText", cases, [](test::Rng&, std::uint8_t*) {},
         [](std::uintptr_t base, test::Rng& r) {
-            return Original_CEditControl_SetText(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + r.Below(64)));
+            return Original_CEditControl_SetText(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, reinterpret_cast<const s3re::msvc6::String*>(base + r.Below(64)));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             return ours.setText(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + r.Below(64)));

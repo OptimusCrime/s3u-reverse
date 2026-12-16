@@ -149,7 +149,7 @@ std::uint32_t __fastcall ElementVectorDestructor_458770(::s3re::watcom::VectorBa
 std::uint32_t __fastcall ElementVectorDestructor_5de3b0(::s3re::watcom::VectorBase* self,
                                                         void*);  // watcom/element_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_CopyPart(::s3re::watcom::VectorBase* self, void*,
-                                                   std::uint32_t from);  // watcom/lobby_record_vectors.cpp
+                                                   s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 ::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_4586f0(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_458980(::s3re::watcom::VectorBase* self,
@@ -509,8 +509,7 @@ namespace {
 
 void CopySessionGroups(VectorBase* result, const VectorBase* groups) {
     result->vtable = vtables::kWCValSortedVector_CGroup;
-    S3RE_CALL(kGroupsCopy, watcom::LobbyGroupVector_CopyPart)(reinterpret_cast<watcom::VectorBase*>(result),
-                                                              nullptr, Word(groups));
+    S3RE_CALL(kGroupsCopy, watcom::LobbyGroupVector_CopyPart)(result, nullptr, const_cast<VectorBase*>(groups));
 }
 
 void BuildEmptyGroups(VectorBase* result) {

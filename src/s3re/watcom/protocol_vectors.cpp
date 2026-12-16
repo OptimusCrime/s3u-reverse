@@ -66,13 +66,13 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, v
 std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
                                                   std::uint32_t other);  // framework/framework_small.cpp
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
-                                         const void* otherPtr);  // net/protocol_player_index_copy.cpp
+                                         const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
 void* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
-                                           const void* otherPtr);  // net/protocol_player_index_copy.cpp
+                                           const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void*,
-                                                    std::uint32_t other);  // framework/framework_small.cpp
+                                                    const s3re::game::framework::CLMMessageBlock* other);  // framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
-                                                      const void* other);  // net/protocol_messages.cpp
+                                                      const s3re::game::framework::CLMMessageBlock* other);  // net/protocol_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {

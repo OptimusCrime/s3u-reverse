@@ -392,7 +392,7 @@ using HoldBackFn = void(__fastcall*)(lobby_protocol::PlayerProtocol* self, void*
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
 // messages before it have arrived (probably: an out-of-order block).
-void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, void* /*edx*/, void* block,
+void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* block,
                                                            std::uint32_t index) {
     auto* const fields = self;
     framework::CLMMessageBlock out;
@@ -407,7 +407,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
         S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(&list, nullptr, kListCapacity, kListGrow);
         list.vtable = vtables::kWCValOrderedVector_CLMGeneric;
         stage = 2;
-        (reinterpret_cast<framework::CLMMessageBlock*>(block))->GetMessages(&temporary);
+        block->GetMessages(&temporary);
         stage = 3;
         if (S3RE_CALL(kVectorBareResize, watcom::LobbyMessageVector_BareResize)(&list, nullptr, 0) != 0 &&
             list.length != 0) {
@@ -421,7 +421,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
             out.AppendMessage(Ptr(list.data + i * sizeof(CLMGeneric)));
         }
         pair.id = FirstMessageId(&out);
-        (reinterpret_cast<framework::CLMMessageBlock*>(&pair.block))->Copy(Word(&out));
+        (reinterpret_cast<framework::CLMMessageBlock*>(&pair.block))->Copy(&out);
         stage = 4;
         S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert)(&fields->blocks, nullptr, Word(&pair));
         stage = 2;
@@ -531,7 +531,7 @@ void CompareHoldBack(test::Context& ctx, HoldBackFn ours, int cases) {
                 },
                 &stubs);
         };
-        const test::scene::Result a = run(Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom);
+        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom));
         const test::scene::Result b = run(ours);
         if (!test::scene::Same(ctx, a, b, 0, "HoldBackMessagesFrom", n)) {
             return;
@@ -540,7 +540,7 @@ void CompareHoldBack(test::Context& ctx, HoldBackFn ours, int cases) {
 }
 
 // Wrong: +0x244 off by one.
-void __fastcall WrongHoldBack(lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index) {
+void __fastcall WrongHoldBack(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block, std::uint32_t index) {
     Lobby_CPlayerProtocol_HoldBackMessagesFrom(self, edx, block, index);
     self->pendingBlocks += 1;
 }
@@ -548,7 +548,7 @@ void __fastcall WrongHoldBack(lobby_protocol::PlayerProtocol* self, void* edx, v
 }  // namespace
 
 S3RE_TEST(LobbyHoldBackMessages_MatchOriginal) {
-    CompareHoldBack(ctx, &Lobby_CPlayerProtocol_HoldBackMessagesFrom, 1000);
+    CompareHoldBack(ctx, test::AnyFunction(&Lobby_CPlayerProtocol_HoldBackMessagesFrom), 1000);
 }
 
 S3RE_TEST(LobbyHoldBackMessages_ComparisonDetectsWrongImplementation) {

@@ -317,7 +317,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
                 msvc6::String_Tidy(&f.t4c, nullptr, 1);
             }
             state = 16;
-            self->player_list.AddItem(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&f.t20)), 0u);
+            self->player_list.AddItem(&f.t20, 0u);
             state = 17;
             f.t20.Erase(0, msvc6::detail::Npos());
             state = 1;

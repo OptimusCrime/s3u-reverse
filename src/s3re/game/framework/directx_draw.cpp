@@ -288,14 +288,14 @@ S3RE_HOOK(0x005bead0, DirectX_CDirectDraw_Construct, decltype(&DirectX_CDirectDr
 
 // Purpose: Constructor of the DirectDraw wrapper; constructed from another
 // one it shares (but does not own) that one's DirectDraw object.
-void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* /*edx*/, const void* other) {
+void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* other) {
     S3RE_CALL_AS(kCObjectConstruct, Win32_CObject_Construct, ThisFn)(self, nullptr);
     CDirectDraw* const draw = AsDirectDraw(self);
     draw->directDraw = nullptr;
     draw->owns = other == nullptr ? 1 : 0;
     draw->vtable = vtables::kCDirectDraw;
     if (other != nullptr) {
-        draw->directDraw = static_cast<const CDirectDraw*>(other)->directDraw;
+        draw->directDraw = other->directDraw;
     }
     return self;
 }
@@ -751,9 +751,9 @@ S3RE_HOOK(0x005bf740, DirectX_CFlipSurface_DDFlip, decltype(&DirectX_CFlipSurfac
           Original_DirectX_CFlipSurface_DDFlip, DirectX_CFlipSurface_DDFlip);
 
 // Purpose: One attempt to flip the chain (show the back buffer).
-std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(void* self, void* /*edx*/, void* target, std::uint32_t flags) {
+std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(void* self, void* /*edx*/, s3re::game::ddraw::Surface* target, std::uint32_t flags) {
     auto* const front = VirtualBase(self)->simple.createdInterface;
-    const std::int32_t hr = front->Flip(static_cast<ddraw::Surface*>(target), flags);
+    const std::int32_t hr = front->Flip(target, flags);
     if (hr != kOk && hr != kWasStillDrawing) {
         CheckResult(VirtualBase(self), hr, texts::kDDFlip.c_str());
     }
@@ -765,7 +765,7 @@ S3RE_HOOK(0x005bf710, DirectX_CFlipSurface_Flip, decltype(&DirectX_CFlipSurface_
 
 // Purpose: Presents the frame in full screen: flips until DirectDraw has
 // done it.
-std::int32_t __fastcall DirectX_CFlipSurface_Flip(void* self, void* /*edx*/, void* target) {
+std::int32_t __fastcall DirectX_CFlipSurface_Flip(void* self, void* /*edx*/, s3re::game::ddraw::Surface* target) {
     for (;;) {
         const std::int32_t hr = S3RE_CALL(0x005bf740, DirectX_CFlipSurface_DDFlip)(self, nullptr, target, 0);
         if (hr == kWasStillDrawing) {

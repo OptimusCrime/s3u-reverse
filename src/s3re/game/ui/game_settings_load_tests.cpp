@@ -65,7 +65,7 @@ using TeamResultFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx);
 using TeamArgFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::uint32_t argument);
 using SetTypeFn = void(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type);
 using AttachFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b,
-                                            std::uint32_t netPlayer, std::uint32_t flag);
+                                            framework::CPlayer* netPlayer, std::uint32_t flag);
 using SetupResultFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 using IndexFn = std::int32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
@@ -81,7 +81,7 @@ std::uint32_t __fastcall CTeam_FirstClan(CTeam*, void*);
 std::uint32_t __fastcall CTeam_CheckClans(CTeam*, void*, std::uint32_t);
 void __fastcall DirkPlayer_SetType(DirkPlayer*, void*, std::uint32_t);
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer*, void*, std::uint32_t, std::uint32_t,
-                                                         std::uint32_t, std::uint32_t);
+                                                         s3re::game::framework::CPlayer*, std::uint32_t);
 std::uint32_t __fastcall DirkPlayer_Clan(const DirkPlayer*, void*);
 std::int32_t __fastcall PlayerVector_Index(VectorBase*, void*, std::int32_t);
 std::int32_t __fastcall TeamVector_Index(VectorBase*, void*, std::int32_t);
@@ -734,7 +734,7 @@ std::uint32_t RunSetupOp(const SetupFns& fns, int op, std::uint64_t seed, DirkPl
             return 0;
         case 1: {
             const std::uint32_t netPlayer = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(setup->net_player)) : Addr(net));
-            return fns.attach(setup, nullptr, rng.Below(8), rng.Next32(), netPlayer, rng.Chance(1, 2) ? 0 : 0x101);
+            return fns.attach(setup, nullptr, rng.Below(8), rng.Next32(), reinterpret_cast<s3re::game::framework::CPlayer*>(netPlayer), rng.Chance(1, 2) ? 0 : 0x101);
         }
         case 2: return fns.clan(setup, nullptr);
         default: {
@@ -811,7 +811,7 @@ void __fastcall WrongSetType(DirkPlayer* self, void* edx, std::uint32_t type) {
     self->flag54 ^= 2;
 }
 std::uint32_t __fastcall WrongAttach(DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b,
-                                     std::uint32_t net, std::uint32_t flag) {
+                                     s3re::game::framework::CPlayer* net, std::uint32_t flag) {
     return DirkPlayer_AttachNetPlayer(self, edx, id + 1, b, net, flag);
 }
 std::uint32_t __fastcall WrongClan(const DirkPlayer* self, void*) {

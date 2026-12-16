@@ -48,7 +48,7 @@ namespace s3re::game {
 std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
 
 namespace {
@@ -169,7 +169,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
             countdown = kNoSequence;
         } else {
             using GraphicsDataFn = std::uint32_t(__stdcall*)();
-            auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)());
+            auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
             const std::uint32_t frames = (graphics)
                                              ->SequenceFrameCount(static_cast<std::uint32_t>(sequence));
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);

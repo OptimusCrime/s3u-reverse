@@ -5,18 +5,24 @@
 // S3RE_CALL (standalone stage 3, step 11).
 
 #pragma once
+
+#include <cstdint>
+
+namespace s3re::game::framework {
+struct CException;
+struct CStructuredException;
+}  // namespace s3re::game::framework
+
 namespace s3re::thirdparty {
 struct CTextException;
 }  // namespace s3re::thirdparty
 
-#include <cstdint>
-
 namespace s3re::game {
 void* __fastcall CTrace_CopyConstruct(void* self, void*, const void*);  // 0x6103b0 game/framework/win32_structured_exception.cpp
 void* __fastcall Win32_CObject_CopyConstruct(void* self, void*, const void*);  // 0x610800 game/framework/win32_structured_exception.cpp
-void* __fastcall Win32_CException_CopyConstruct(void* self, void*, const void* other, std::uint32_t mostDerived);  // 0x610690 game/framework/win32_exception_copies.cpp
-void* __fastcall Win32_CRunTimeError_CopyConstruct(void* self, void*, const void* other, std::uint32_t mostDerived);  // 0x610510 game/framework/win32_exception_copies.cpp
-void* __fastcall Win32_CStructuredException_CopyConstruct(void* self, void*, const void* other, std::uint32_t mostDerived);  // 0x6103c0 game/framework/win32_structured_exception.cpp
+void* __fastcall Win32_CException_CopyConstruct(void* self, void*, const s3re::game::framework::CException* other, std::uint32_t mostDerived);  // 0x610690 game/framework/win32_exception_copies.cpp
+void* __fastcall Win32_CRunTimeError_CopyConstruct(void* self, void*, const s3re::game::framework::CException* other, std::uint32_t mostDerived);  // 0x610510 game/framework/win32_exception_copies.cpp
+void* __fastcall Win32_CStructuredException_CopyConstruct(void* self, void*, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived);  // 0x6103c0 game/framework/win32_structured_exception.cpp
 std::uint32_t __fastcall Win32_CStructuredException_Destroy(void* self, void*);  // 0x60e490 game/framework/win32_throwers.cpp
 }  // namespace s3re::game
 
@@ -32,5 +38,5 @@ void __cdecl HostExceptionDestroyThunk();  // 0x61f90c msvc6/host_crt_eh.cpp
 
 namespace s3re::thirdparty {
 void* __fastcall CTextException_CopyConstruct(void* self, void*, const void* other);  // 0x5a42c0 thirdparty/paintlib2.cpp
-void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void*);  // 0x5a4330 thirdparty/paintlib.cpp
+void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* exception, void*);  // 0x5a4330 thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty

@@ -80,7 +80,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
     EraseAndTidy(&typed);
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    edit.SetText(Addr(&empty));
+    edit.SetText(&empty);
     EraseAndTidy(&empty);
     if (CallThis(cs::kCompareText, Addr(&text), texts::kEmpty.address()) != 0) {
         WithSharedLock(self->shared, [&] {

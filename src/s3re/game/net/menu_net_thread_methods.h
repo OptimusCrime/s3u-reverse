@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void* edx, std::uint32_t session, std::uint32_t shared, std::uint32_t flag);
+std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void* edx, s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
 std::uint32_t __fastcall MenuCNetThread_CreateSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
 std::uint32_t __fastcall MenuCNetThread_EnterSession(s3re::game::menus::CNetThread* self, void* edx);
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t setRequest);
@@ -28,7 +28,7 @@ std::uint32_t __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self
 
 namespace s3re::game::menus {
 
-__forceinline std::uint32_t CNetThread::Construct(std::uint32_t session, std::uint32_t shared, std::uint32_t flag) {
+__forceinline std::uint32_t CNetThread::Construct(s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag) {
     return S3RE_CALL(0x0045eee0, s3re::game::MenuCNetThread_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, session, shared, flag);
 }
 __forceinline std::uint32_t CNetThread::CreateSession(std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password) {

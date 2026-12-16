@@ -72,10 +72,12 @@ struct DirectPlayName;
 
 namespace s3re::game::gfx {
 struct CDrawThread;
+struct CMouseSurface;
 }  // namespace s3re::game::gfx
 
 namespace s3re::game::lobby {
 struct SocketAddress;
+struct StatusMessage;
 }  // namespace s3re::game::lobby
 
 namespace s3re::game::menus {
@@ -234,7 +236,7 @@ void __cdecl CSiedlerMainWindow_vf25();  // 0x45c390 game/ui/ui_constant_slots.c
 std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t, std::uint32_t bits, std::uint32_t width, std::uint32_t height);  // 0x45b0d0 game/framework/main_window_display.cpp
 void __fastcall CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t, std::uint32_t flags, std::uint32_t);  // 0x45c350 game/framework/main_window.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t, std::uint32_t id);  // 0x45c3a0 game/framework/main_window_display.cpp
-std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd, std::uint32_t surface);  // 0x45c700 game/framework/main_window_input.cpp
+std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd, s3re::game::gfx::CMouseSurface* surface);  // 0x45c700 game/framework/main_window_input.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x45c860 game/framework/main_window.cpp
 std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x45f030 game/net/net_small.cpp
 std::uint32_t __fastcall MenuCNetThread_OnStart(s3re::game::menus::CNetThread* self, void*);  // 0x45f380 game/net/menu_net_thread.cpp
@@ -265,7 +267,7 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(s3re::game::net::NetSess
 std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t player);  // 0x470490 game/net/net_session_add_player.cpp
 std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void*, std::uintptr_t player);  // 0x470980 game/net/net_session_players.cpp
 std::uint32_t __fastcall CNetSession_BecomeHost(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b40 game/net/net_session_become_host.cpp
-std::uint32_t __fastcall CNetSession_SetPlayerData(s3re::game::net::NetSession* self, void*, std::uint32_t player);  // 0x470aa0 game/net/net_session_small.cpp
+std::uint32_t __fastcall CNetSession_SetPlayerData(s3re::game::net::NetSession* self, void*, const s3re::game::framework::CPlayer* player);  // 0x470aa0 game/net/net_session_small.cpp
 std::uint32_t __fastcall CNetSession_vf11(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b10 game/net/net_small.cpp
 std::uint32_t __fastcall CListViewFunctor_Invoke(s3re::game::ListViewFunctor* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x499120 game/ui/list_view_functor.cpp
 std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
@@ -421,7 +423,7 @@ void __cdecl CHelperThread_DeletingDestructorThunk();  // 0x5e1680 game/framewor
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void*, std::uint32_t message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
 void __cdecl CLMMessageHandler_vf01();  // 0x5eec30 game/net/lobby_handler_constant_slots.cpp
 void __cdecl CLMMessageHandler_vf02();  // 0x5eec40 game/net/lobby_handler_constant_slots.cpp
-std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void*, void* sender, void* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
+std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void*, void* sender, s3re::game::framework::CLMGeneric* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnConnectionClosed(void* self, void*, std::uint32_t address, std::uint32_t byLocal, std::uint32_t reason);  // 0x5cc840 game/net/lobby_connection_closed.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(void* self, void*, std::uint32_t sender, std::uint32_t message);  // 0x5d2790 game/net/lobby_add_group.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(void* self, void*, std::uint32_t sender, std::uint32_t message);  // 0x5d3b50 game/net/lobby_add_group.cpp
@@ -483,7 +485,7 @@ std::uint32_t __fastcall Lobby_CLMMessageHandler_OnMessage25(void* self, void* e
 std::uint32_t __fastcall Lobby_CLMMessageHandler_OnMessage33(void* self, void* edx, std::uint32_t key, const void* message);  // 0x5f2ed0 game/net/lobby_message_handler.cpp
 std::uint32_t __fastcall Lobby_CLMMessageHandler_OnMessage28(void* self, void* edx, std::uint32_t key, const void* message);  // 0x5f3790 game/net/lobby_message_handler.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(void* self, void*, std::uint32_t result);  // 0x5d9cc0 game/net/lobby_player_records.cpp
-std::uint32_t __fastcall Lobby_CSocketAddress_vf00(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t a);  // 0x5ed210 game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CSocketAddress_vf00(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a);  // 0x5ed210 game/net/lobby_socket_address.cpp
 void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5ed970 game/net/lobby_socket_error.cpp
 s3re::msvc6::String* __fastcall Lobby_CSocketError_Describe(void* self, void*, s3re::msvc6::String* result);  // 0x5eda90 game/net/lobby_socket_error.cpp
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5ee0c0 game/net/lobby_udp_session.cpp
@@ -1435,7 +1437,7 @@ std::uint32_t __fastcall SortedFind_44d850(s3re::watcom::VectorBase* self, void*
 std::uint32_t __stdcall StringVectorLessThan(std::uint32_t a, std::uint32_t b);  // 0x44c910 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_44dee0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44dee0 watcom/vector_init.cpp
 std::uint32_t __stdcall LobbyStatusMessageEquivalent(std::uint32_t a, std::uint32_t b);  // 0x44cc80 watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyStatusMessageVector_Find(s3re::watcom::VectorBase* self, void*, std::uint32_t value, std::uint32_t, std::uint32_t indexOut);  // 0x44e2a0 watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyStatusMessageVector_Find(s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::StatusMessage* value, std::uint32_t, std::uint32_t indexOut);  // 0x44e2a0 watcom/lobby_record_vectors.cpp
 void __fastcall InitUpTo_44d960(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44d960 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_44cb00(std::uint32_t a, std::uint32_t b);  // 0x44cb00 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall OrderedFind_44dc30(s3re::watcom::VectorBase* self, void*, std::uint32_t element, std::int32_t, std::int32_t* index);  // 0x44dc30 watcom/sorted_find.cpp

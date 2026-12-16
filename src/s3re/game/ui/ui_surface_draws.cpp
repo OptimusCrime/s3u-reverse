@@ -72,7 +72,7 @@ std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);
 // graphics/graphics_helpers.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 
 namespace {
 
@@ -136,7 +136,7 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
     S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(part.left),
                                            static_cast<std::uint32_t>(part.top));
     std::uint32_t found = 0;  // GuiImagePointer's out value (unused here)
-    auto* data = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)());
+    auto* data = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
     const std::uint32_t gfx = (data)->GuiImagePointer(Address(&found), image);
     S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, desc, point, clipped, kOpaque);
 }

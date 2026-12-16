@@ -130,7 +130,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 void* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* /*edx*/,
-                                            void* result);  // framework/directx_sound_effect.cpp
+                                            s3re::game::framework::CSoundEffectBuffer* result);  // framework/directx_sound_effect.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
 void* __fastcall DirectX_CAppNotActiveException_Construct(
     s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
@@ -139,7 +139,7 @@ std::uint8_t* __cdecl DirectX_GetApplication();                                 
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/,
-                                                          void* dest);  // framework/directx_sound_effect.cpp
+                                                          s3re::game::framework::CSoundEffectBuffer* dest);  // framework/directx_sound_effect.cpp
 void* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* /*edx*/,
                                         const std::int32_t* key);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(
@@ -460,11 +460,11 @@ bool ApplicationActive() {
 
 using EffectThisFn = void*(__fastcall*)(void* self, void* edx);
 using EffectValueFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using EffectDuplicateFn = void*(__fastcall*)(s3re::game::framework::CSoundEffectBuffer* self, void* edx, void* dest);
+using EffectDuplicateFn = void*(__fastcall*)(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
 using NewNodeFn = std::uint32_t(__fastcall*)(s3re::game::fileformats::SkipListDict* self, void* edx, const void* pair, std::uint32_t level);
 using DestroyNodeFn = std::uint32_t(__fastcall*)(s3re::game::fileformats::SkipListDict* self, void* edx, std::uint32_t node, std::uint32_t level);
 using DictIndexFn = void*(__fastcall*)(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
-using IterValueFn = void*(__fastcall*)(s3re::game::framework::SkipListIter* self, void* edx, void* result);
+using IterValueFn = void*(__fastcall*)(s3re::game::framework::SkipListIter* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 
 void* __fastcall DirectX_CSoundEffect_Construct(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* edx);
@@ -476,12 +476,12 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
-void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, void* dest);
+void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
 std::uint32_t __fastcall EffectBufferDict_NewNode(s3re::game::fileformats::SkipListDict* self, void* edx, const void* pair, std::uint32_t level);
 std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::fileformats::SkipListDict* self, void* edx, std::uint32_t node,
                                                       std::uint32_t level);
 void* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
-void* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* edx, void* result);
+void* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 
 // ---------------------------------------------------------------------------
 // CSoundEffect
@@ -712,9 +712,10 @@ S3RE_HOOK(0x005c2a60, DirectX_CSoundEffectBuffer_DuplicateInto, EffectDuplicateF
 
 // Purpose: makes `dest` a duplicate of this buffer (a second DirectSound
 // buffer on the same sample memory).
-void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(CSoundEffectBuffer* source, void* /*edx*/, void* dest) {
-    CSoundEffectBuffer* const copy = static_cast<CSoundEffectBuffer*>(dest);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->Assign(source);
+void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(CSoundEffectBuffer* source, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* dest) {
+    CSoundEffectBuffer* const copy = dest;
+    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->Assign(
+        reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(source));
     copy->effect = source->effect;
     void* const shared = copy->base.buffer;
     Method<std::uint32_t(__stdcall*)(void*)>(shared, kComRelease)(shared);
@@ -750,7 +751,8 @@ std::uint32_t __fastcall EffectBufferDict_NewNode(fileformats::SkipListDict* dic
     *key = *reinterpret_cast<const std::int32_t*>(source);
     auto* const value = reinterpret_cast<CSoundEffectBuffer*>(key + 1);
     const auto* const sourceValue = reinterpret_cast<const CSoundEffectBuffer*>(source + 4);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(value)->CopyConstruct(sourceValue);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(value)->CopyConstruct(
+        reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(sourceValue));
     value->effect = sourceValue->effect;
     value->base.vtable = vtables::kCSoundEffectBuffer;
     return reinterpret_cast<std::uint32_t>(block) + kNodeKey;
@@ -786,20 +788,22 @@ S3RE_HOOK(0x005c3640, EffectBufferDictIter_Value, IterValueFn, Original_EffectBu
           EffectBufferDictIter_Value);
 
 // Purpose: a copy of the iterator's current duplicate buffer.
-void* __fastcall EffectBufferDictIter_Value(SkipListIter* iter, void* /*edx*/, void* result) {
-    CSoundEffectBuffer* const copy = static_cast<CSoundEffectBuffer*>(result);
+void* __fastcall EffectBufferDictIter_Value(SkipListIter* iter, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* result) {
+    CSoundEffectBuffer* const copy = result;
     if (iter->node == 0) {
         S3RE_CALL_AS(kNoOp, NoOp, ThisFn)(iter, nullptr);
         CSoundEffectBuffer empty;
         S3RE_CALL_AS(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct, ThisPtrFn)(&empty, nullptr, nullptr);
-        reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(&empty);
+        reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(
+            reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(&empty));
         copy->base.vtable = vtables::kCSoundEffectBuffer;
         copy->effect = empty.effect;
         DestroyBuffer(&empty);
         return result;
     }
     const auto* const source = reinterpret_cast<const CSoundEffectBuffer*>(iter->node - kNodeValue);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(source);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(
+        reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(source));
     copy->base.vtable = vtables::kCSoundEffectBuffer;
     copy->effect = source->effect;
     return result;

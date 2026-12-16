@@ -92,8 +92,8 @@ std::uint32_t HostNameLess(const SocketAddress& self, const SocketAddress& other
 }  // namespace
 
 std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
+std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 
 using CompareFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
 
@@ -115,9 +115,9 @@ std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void* /*edx*/
 // find a player's or server's address in the lobby's lists). Unresolved
 // addresses (with a host name) are compared by name, with the original's
 // "less than" instead of "equal".
-std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* other) {
     const auto& a = *reinterpret_cast<const SocketAddress*>(self);
-    const auto& b = *static_cast<const SocketAddress*>(other);
+    const auto& b = *other;
     if (HasHostName(a) || HasHostName(b)) {
         return HostNameLess(a, b);
     }
@@ -127,9 +127,9 @@ std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, 
 // Purpose: The order of lobby network addresses in the lobby's sorted
 // address lists: by host name when unresolved, else by IP address, then
 // port.
-std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* other) {
     const auto& a = *reinterpret_cast<const SocketAddress*>(self);
-    const auto& b = *static_cast<const SocketAddress*>(other);
+    const auto& b = *other;
     if (HasHostName(a) || HasHostName(b)) {
         return HostNameLess(a, b);
     }

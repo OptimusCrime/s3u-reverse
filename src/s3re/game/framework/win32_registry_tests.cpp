@@ -68,15 +68,15 @@ std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey*, v
 std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey*, void*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey*, void*);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey*, void*, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey*, void*, const s3re::msvc6::String*);
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey*, void*, const s3re::msvc6::String*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey*, void*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey*, void*, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey*, void*, std::uint32_t, msvc6::String, std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*, void*, s3re::msvc6::String*, const s3re::msvc6::String*);
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey*, void*, const s3re::msvc6::String*, msvc6::String, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey*, void*, s3re::game::framework::CRegistryValueInfo*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo*, void*);
 using SetStringFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, msvc6::String, std::uint32_t);
 

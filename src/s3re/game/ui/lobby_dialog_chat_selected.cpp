@@ -56,7 +56,7 @@ namespace s3re::game {
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std::uint32_t text);
+std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 
 namespace {
@@ -93,7 +93,7 @@ void PutWhisper(CLobbyDialog* self, String* name) {
         String line;
         S3RE_CALL(kConcatRight, msvc6::String_ConcatChars)(&line, &left, texts::kColon.c_str());
         __try {
-            self->chat_edit.SetText(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&line)));
+            self->chat_edit.SetText(&line);
         } __finally {
             if (AbnormalTermination()) {
                 Destroy(&line);

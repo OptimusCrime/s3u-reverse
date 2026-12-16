@@ -126,7 +126,7 @@ void CheckAndCreate(std::uint32_t event, const char* name, std::int32_t line) {
 }  // namespace
 
 MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void* edx, std::uint32_t lobbyClient,
-                                                     std::uint32_t lobbyManager);
+                                                     s3re::game::CLobbyManager* lobbyManager);
 using MenuSharedConstructFn = decltype(&CMenuSharedData_Construct);
 
 S3RE_HOOK(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original_CMenuSharedData_Construct,
@@ -136,7 +136,7 @@ S3RE_HOOK(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original
 // lists and strings, the two thread events, and (when the game was started
 // from the lobby) the logon to the lobby game.
 MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*, std::uint32_t lobbyClient,
-                                                     std::uint32_t lobbyManager) {
+                                                     s3re::game::CLobbyManager* lobbyManager) {
     self->net_to_event = nullptr;
     self->net_from_event = nullptr;
     self->net_state = 0;
@@ -162,7 +162,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     ConstructString(&self->password, allocator);
     self->online = 0;
     self->unlinked = 0;
-    self->lobby_manager = reinterpret_cast<CLobbyManager*>(static_cast<std::uintptr_t>(lobbyManager));
+    self->lobby_manager = lobbyManager;
     self->lobby_client = reinterpret_cast<lobby::LobbyClient*>(static_cast<std::uintptr_t>(lobbyClient));
     reinterpret_cast<lobby::Group*>(self->lobby_group)->Construct();
     ConstructStepVector(&self->patch_servers, kStringVectorConstruct, kStringVector284Vtable);
@@ -247,7 +247,7 @@ void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
         g_newCalls = 0;
         g_failNew = r.Chance(1, 6) ? (1u << r.Below(2)) : 0;
         return static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr, client, manager)));
+            reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr, client, reinterpret_cast<s3re::game::CLobbyManager*>(manager))));
     };
     kit::Compare(
         ctx, "MenuSharedConstruct", cases, [](test::Rng&, std::uint8_t*) {},
@@ -257,7 +257,7 @@ void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
 
 // Wrong: the status text left alone.
 MenuSharedData* __fastcall WrongConstruct(MenuSharedData* self, void* edx, std::uint32_t client,
-                                          std::uint32_t manager) {
+                                          s3re::game::CLobbyManager* manager) {
     const std::uint32_t saved = self->status_text;
     CMenuSharedData_Construct(self, edx, client, manager);
     self->status_text = saved;

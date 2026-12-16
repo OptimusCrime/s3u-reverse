@@ -289,12 +289,12 @@ void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
 }
 
 // Purpose: Passes a remote player's changed data on to the game settings.
-std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*, std::uint32_t player) {
+std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*, const s3re::game::framework::CPlayer* player) {
     net::NetSession* const session = self;
     if (session->closed != 0) {
         return 0;
     }
-    const std::uint32_t id = reinterpret_cast<const framework::CPlayer*>(static_cast<std::uintptr_t>(player))->id;
+    const std::uint32_t id = player->id;
     if (id == session->local_player->id) {
         return 0;
     }
@@ -302,13 +302,13 @@ std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*,
         return 0;
     }
     const std::uint32_t index = g_gameSettings->NetIdOfPlayer(
-        reinterpret_cast<const framework::CPlayer*>(static_cast<std::uintptr_t>(player))->id);
+        player->id);
     if (index != 0xFFFFFFFFu) {
         g_gameSettings->UpdatePlayerFromNet(index);
         return 0;
     }
     GameDebugLog(texts::kNetSetPlayerDataNoNetId,
-                 reinterpret_cast<const framework::CPlayer*>(static_cast<std::uintptr_t>(player))->id);
+                 player->id);
     return 0;
 }
 
@@ -325,7 +325,8 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, v
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineRemotePlayer);
     }
-    (reinterpret_cast<framework::CPlayer*>(player))->SetDirectPlay(reinterpret_cast<std::uint32_t>(self));
+    (reinterpret_cast<framework::CPlayer*>(player))
+        ->SetDirectPlay(reinterpret_cast<s3re::game::framework::CDirectPlay*>(reinterpret_cast<std::uint32_t>(self)));
     return player;
 }
 

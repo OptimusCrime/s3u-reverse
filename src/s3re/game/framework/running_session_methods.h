@@ -10,19 +10,21 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, const void* x);
+void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::CRunningSession* x);
 void* __fastcall DirectX_CRunningSession_Construct(void* self, void* edx, const s3re::game::framework::Guid* instance);
 std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, const void* desc);
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void* edx, std::uint32_t other);
+bool __fastcall DirectX_CRunningSession_Equals(void* self, void* edx, const s3re::game::framework::CRunningSession* other);
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self, void* edx);
 s3re::msvc6::String* __fastcall DirectX_CRunningSession_GetName(void* self, void* edx, s3re::msvc6::String* out);
+bool __fastcall DirectX_CRunningSession_Less(void* self, void* edx, const s3re::game::framework::CRunningSession* other);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline void* CRunningSession::Assign(const void* x) {
+__forceinline void* CRunningSession::Assign(s3re::game::framework::CRunningSession* x) {
     return S3RE_CALL(0x005be000, s3re::game::DirectX_CRunningSession_Assign)(this, nullptr, x);
 }
 __forceinline void* CRunningSession::Construct(const s3re::game::framework::Guid* instance) {
@@ -31,17 +33,23 @@ __forceinline void* CRunningSession::Construct(const s3re::game::framework::Guid
 __forceinline std::uint32_t CRunningSession::ConstructEmpty() {
     return S3RE_CALL(0x005bb040, s3re::game::DirectX_CRunningSession_ConstructEmpty)(this, nullptr);
 }
-__forceinline void* CRunningSession::ConstructFromDescription(const void* desc) {
+__forceinline void* CRunningSession::ConstructFromDescription(s3re::game::framework::SessionDescription* desc) {
     return S3RE_CALL(0x005bb0b0, s3re::game::DirectX_CRunningSession_ConstructFromDescription)(this, nullptr, desc);
 }
 __forceinline std::uint32_t CRunningSession::CopyConstruct(std::uint32_t other) {
     return S3RE_CALL(0x0045ffd0, s3re::game::DirectX_CRunningSession_CopyConstruct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, other);
+}
+__forceinline bool CRunningSession::Equals(const s3re::game::framework::CRunningSession* other) {
+    return S3RE_CALL(0x005bb340, s3re::game::DirectX_CRunningSession_Equals)(this, nullptr, other);
 }
 __forceinline const void* CRunningSession::GetInstance() {
     return S3RE_CALL(0x005bb200, s3re::game::DirectX_CRunningSession_GetInstance)(this, nullptr);
 }
 __forceinline s3re::msvc6::String* CRunningSession::GetName(s3re::msvc6::String* out) {
     return S3RE_CALL(0x005bb210, s3re::game::DirectX_CRunningSession_GetName)(this, nullptr, out);
+}
+__forceinline bool CRunningSession::Less(const s3re::game::framework::CRunningSession* other) {
+    return S3RE_CALL(0x005bb3a0, s3re::game::DirectX_CRunningSession_Less)(this, nullptr, other);
 }
 
 }  // namespace s3re::game::framework

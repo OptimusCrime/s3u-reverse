@@ -258,7 +258,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
 
 void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
                 std::uint32_t reason) {
-    const std::uint32_t partner = session->GetPrivateChatPartner(Address(f.partner), address);
+    const std::uint32_t partner = session->GetPrivateChatPartner(reinterpret_cast<lobby::Player*>(f.partner), address);
     f.stage = kPartner;
     (reinterpret_cast<lobby::Player*>(f.player))->Assign(partner);
     f.stage = kPlayer;

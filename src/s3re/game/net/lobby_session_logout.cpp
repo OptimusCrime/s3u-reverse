@@ -164,7 +164,7 @@ void __fastcall DestroyStringMember14_411980(void* self, void*);      // game/fr
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);      // game/framework/string_members.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);      // game/net/lobby_socket_address.cpp
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
-std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void*, void* to, const void* data,
+std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void*, s3re::game::lobby::SocketAddress* to, const void* data,
                                                  std::uint32_t size);  // game/net/lobby_udp_session.cpp
 void NoOp();                                                           // game/ai/ai_constant_slots.cpp
 void* __fastcall Lobby_CLMLogon_Construct(void* self, void*, const ::s3re::msvc6::String* user,
@@ -758,7 +758,8 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
         S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(&entry, nullptr);
         stage = GroupStage::Entry;
         reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(&copy))
-            ->Copy(AsPointer(Address(session) + sizeof(std::uint32_t)));  // the CUDPSession's address (+4)
+            ->Copy(static_cast<const s3re::game::lobby::SocketAddress*>(
+                AsPointer(Address(session) + sizeof(std::uint32_t))));  // the CUDPSession's address (+4)
         stage = GroupStage::Copy;
         reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(&copy))->SetPort(0);
         S3RE_CALL(kEntryAssignAddress, LobbyRecord_Assign_5ed590)(
@@ -831,7 +832,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* 
     const std::uint32_t address = S3RE_CALL(kMessageAddress, GetMemberDword14)(AsPointer(message), nullptr);
     const std::uint32_t session = Address(self) - offsetof(LobbySession, vtable48);
     return static_cast<std::uint32_t>(S3RE_CALL(kSendTo, Lobby_CUDPSession_SendTo)(
-        AsPointer(session), nullptr, AsPointer(address), AsPointer(target), size));
+        AsPointer(session), nullptr, static_cast<s3re::game::lobby::SocketAddress*>(AsPointer(address)), AsPointer(target), size));
 }
 
 namespace {

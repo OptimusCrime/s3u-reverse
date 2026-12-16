@@ -530,8 +530,8 @@ S3RE_GLOBAL(g_playerColours, 0x7ace90, ColourChannels[20]);
 S3RE_GLOBAL(g_dialogPixelFormat, 0x7a8020, std::uint32_t[8]);  // the GDI surface's DDPIXELFORMAT
 S3RE_GLOBAL(g_dialogColors, 0x7a8064, std::uint32_t[14]);      // colour table
 S3RE_GLOBAL(g_dialogFonts, 0x7a809c, std::uint32_t[14]);         // font table (HFONTs)
-S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, std::uint32_t);    // CGraphicsData* (texts, GUI images)
-S3RE_GLOBAL(g_dialogSurface, 0x7a823c, std::uint32_t);         // the DirectDraw surface used for GDI
+S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, gfx::CGraphicsData*);  // texts, GUI images
+S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);         // the DirectDraw surface used for GDI
 S3RE_GLOBAL(g_dialogPen, 0x7a8240, std::uint32_t);             // HPEN (cursor and frames)
 // wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
 // pointer vector (watcom::VectorBase layout) that Dialog::Shutdown deletes.

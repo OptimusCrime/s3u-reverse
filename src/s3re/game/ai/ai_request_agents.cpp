@@ -550,9 +550,10 @@ void ThrowOutOfMemory(const GameText& file, std::uint32_t line) {
 }
 
 std::uint32_t AddNoteUnder(void* child, RequestNote* parent, void* agent) {
-    return g_aiPlayer.get()->AddNoteUnder(reinterpret_cast<std::uint32_t>(child),
-                                          reinterpret_cast<std::uint32_t>(parent),
-                                          reinterpret_cast<std::uint32_t>(agent));
+    return g_aiPlayer.get()->AddNoteUnder(
+        reinterpret_cast<s3re::game::ai::BlackBoardNote*>(reinterpret_cast<std::uint32_t>(child)),
+        reinterpret_cast<const s3re::game::ai::BlackBoardNote*>(reinterpret_cast<std::uint32_t>(parent)),
+        reinterpret_cast<const s3re::game::ai::BlackBoardAgent*>(reinterpret_cast<std::uint32_t>(agent)));
 }
 
 void TakeNote(void* self, RequestNote* note) {

@@ -49,7 +49,7 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
-                                         const void* otherPtr);  // game/net/protocol_player_index_copy.cpp
+                                         const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);          // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
@@ -140,8 +140,9 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uint32_t offset = static_cast<std::uint32_t>(i) * sizeof(PlayerIndex);
-            S3RE_CALL(kPlayerIndexCopy, Lobby_CPlayerIndex_Copy)(static_cast<std::uint8_t*>(block) + offset,
-                                                                 nullptr, Ptr(players->data + offset));
+            S3RE_CALL(kPlayerIndexCopy, Lobby_CPlayerIndex_Copy)(
+                static_cast<std::uint8_t*>(block) + offset, nullptr,
+                static_cast<const s3re::game::lobby_protocol::PlayerIndex*>(Ptr(players->data + offset)));
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
             void* const element = Ptr(players->data + static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));

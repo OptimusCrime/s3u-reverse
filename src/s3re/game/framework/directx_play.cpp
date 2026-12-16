@@ -224,15 +224,15 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework:
 void* __fastcall DirectX_CPlayer_ConstructDefault(void* self, void* edx);
 void* __fastcall DirectX_CPlayer_Construct(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, std::uint32_t directPlay);
+std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
 std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
                                                        std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
                                                        std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const void* other);
-std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* edx, const void* other);
+std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
+std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
 
 // ---------------------------------------------------------------------------
 // CDirectPlay
@@ -547,9 +547,9 @@ S3RE_HOOK(0x005c0ee0, DirectX_CPlayer_SetDirectPlay, decltype(&DirectX_CPlayer_S
           DirectX_CPlayer_SetDirectPlay);
 
 // Purpose: attaches the session's DirectPlay object to a player record.
-std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* /*edx*/, std::uint32_t directPlay) {
-    self->directPlay = reinterpret_cast<CDirectPlay*>(static_cast<std::uintptr_t>(directPlay));
-    return directPlay;
+std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* /*edx*/, s3re::game::framework::CDirectPlay* directPlay) {
+    self->directPlay = directPlay;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(directPlay));
 }
 
 S3RE_HOOK(0x005c0f20, DirectX_CPlayer_GetName, decltype(&DirectX_CPlayer_GetName), Original_DirectX_CPlayer_GetName, DirectX_CPlayer_GetName);
@@ -593,9 +593,9 @@ S3RE_HOOK(0x005c0f80, DirectX_CPlayer_Equals, decltype(&DirectX_CPlayer_Equals),
 
 // Purpose: two player records are the same player when their DirectPlay
 // ids match (the Watcom sorted vector of players).
-std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* /*edx*/, const s3re::game::framework::CPlayer* other) {
     const std::uint32_t id = self->id;
-    const bool equal = id == static_cast<const CPlayer*>(other)->id;
+    const bool equal = id == other->id;
     return (id & 0xffffff00u) | (equal ? 1u : 0u);
 }
 
@@ -624,9 +624,9 @@ S3RE_HOOK(0x005c0fa0, DirectX_CPlayer_Less, decltype(&DirectX_CPlayer_Less), Ori
 // Purpose: the order of the Watcom sorted vector of players: by name
 // (ignoring case), then by the second name, then by DirectPlay id (true
 // as soon as one step says less; the steps don't test "greater").
-std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* /*edx*/, const s3re::game::framework::CPlayer* other) {
     const CPlayer* const mine = self;
-    const CPlayer* const theirs = static_cast<const CPlayer*>(other);
+    const CPlayer* const theirs = other;
     if (NameLess(&mine->name0c, &theirs->name0c)) {
         return 1;
     }

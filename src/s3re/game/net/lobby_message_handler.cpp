@@ -190,15 +190,15 @@ S3RE_HOOK(0x005f3790, Lobby_CLMMessageHandler_OnMessage28, HandlerFn, Original_L
 S3RE_HOOK(0x005f39c0, Lobby_CLMMessageHandler_OnMessage31, HandlerFn, Original_Lobby_CLMMessageHandler_OnMessage31, Lobby_CLMMessageHandler_OnMessage31);
 // clang-format on
 
-using DispatchFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* sender, void* message);
+using DispatchFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* sender, s3re::game::framework::CLMGeneric* message);
 
 // Purpose: Hands a message from the lobby server to the handler for its
 // id (the lobby client's handler class overrides them); ids the class
 // doesn't know go to the base class's dispatcher.
-std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void* sender, void* message) {
+std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void* sender, s3re::game::framework::CLMGeneric* message) {
     const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
-        static_cast<std::uint8_t>((reinterpret_cast<framework::CLMGeneric*>(message))->GetId());
+        static_cast<std::uint8_t>(message->GetId());
     if (id >= kFirstId && id <= kLastId && kHandlerSlots[id - kFirstId] != kNoSlot) {
         const auto* vtable = *static_cast<HandlerFn* const*>(self);
         return vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
@@ -383,7 +383,7 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
         const DispatchFn fns[2] = {Original_Lobby_CLMMessageHandler_Dispatch, candidate};
         for (int k = 0; k < 2; ++k) {
             g_slotLog = &runs[k].slots;
-            runs[k].eax = fns[k](&object, nullptr, sender, messageBytes);
+            runs[k].eax = fns[k](&object, nullptr, sender, test::AnyPointer(messageBytes));
             runs[k].stubs = stubs.Take();
             g_slotLog = nullptr;
         }
@@ -397,10 +397,10 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
 }
 
 // Wrong: id 19 goes to slot 5 instead of the base dispatcher.
-std::uint32_t __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, void* message) {
+std::uint32_t __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, framework::CLMGeneric* message) {
     const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
-        static_cast<std::uint8_t>((reinterpret_cast<framework::CLMGeneric*>(message))->GetId());
+        static_cast<std::uint8_t>(message->GetId());
     const auto* vtable = *static_cast<HandlerFn* const*>(self);
     if (id == 19) {
         return vtable[5](self, nullptr, key, message);

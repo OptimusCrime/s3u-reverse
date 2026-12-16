@@ -143,7 +143,7 @@ void StoreVtables(CDrawThread* self) {
 // Purpose: Builds the menu thread (the thread that runs the menus and their
 // dialogs) with its timer.
 std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std::uint32_t eventQueue,
-                                                   std::uint32_t a2, std::uint32_t a3, std::uint32_t startInSetup,
+                                                   std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         self->screen.vbptr = reinterpret_cast<const std::int32_t*>(
@@ -155,7 +155,7 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
     self->unk0ec = a2;
     self->event_queue = eventQueue;
     self->unk110 = static_cast<std::uint8_t>(startInSetup);
-    self->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(a3));
+    self->shared = a3;
     self->graphics = nullptr;
     self->timer = 0;
     self->current_screen = nullptr;
@@ -207,7 +207,7 @@ std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void
 }
 
 using ConstructFn = std::uint32_t(__fastcall*)(CDrawThread* self, void* edx, std::uint32_t eventQueue,
-                                               std::uint32_t a2, std::uint32_t a3, std::uint32_t startInSetup,
+                                               std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                std::uint32_t menuState, std::uint32_t mostDerived);
 S3RE_HOOK(0x00492f50, MenusDrawThread_Construct, ConstructFn, Original_MenusDrawThread_Construct,
           MenusDrawThread_Construct);
@@ -334,7 +334,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const std::uint32_t setup = r.Chance(1, 2) ? 0 : r.Next32();
         const std::uint32_t state = r.Below(24);
         const std::uint32_t mostDerived = r.Chance(1, 2) ? 0 : 1;
-        return fn(reinterpret_cast<CDrawThread*>(base + kObject), nullptr, queue, a2, a3, setup, state, mostDerived);
+        return fn(reinterpret_cast<CDrawThread*>(base + kObject), nullptr, queue, a2, reinterpret_cast<s3re::game::MenuSharedData*>(a3), setup, state, mostDerived);
     };
     kit::Compare(
         ctx, "CDrawThread()", cases, Setup,
@@ -352,7 +352,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 
 // Wrong: the mission stored as it is.
 std::uint32_t __fastcall WrongConstruct(CDrawThread* self, void* edx, std::uint32_t eventQueue, std::uint32_t a2,
-                                        std::uint32_t a3, std::uint32_t startInSetup, std::uint32_t menuState,
+                                        s3re::game::MenuSharedData* a3, std::uint32_t startInSetup, std::uint32_t menuState,
                                         std::uint32_t mostDerived) {
     const std::uint32_t result =
         MenusDrawThread_Construct(self, edx, eventQueue, a2, a3, startInSetup, menuState, mostDerived);

@@ -159,8 +159,8 @@ constinit const GameVariable<std::uint8_t> g_dialogFontHandlesDestroyed{0x7a8040
 constinit const GameVariable<std::uint32_t[7]> g_dialogFontHandles{0x7a8048};  // raw-ok
 constinit const GameVariable<std::uint32_t[14]> g_dialogColors{0x7a8064};  // raw-ok
 constinit const GameVariable<std::uint32_t[14]> g_dialogFonts{0x7a809c};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_dialogGraphicsData{0x7a8238};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_dialogSurface{0x7a823c};  // raw-ok
+constinit const GameVariable<gfx::CGraphicsData*> g_dialogGraphicsData{0x7a8238};  // raw-ok
+constinit const GameVariable<framework::CSurface*> g_dialogSurface{0x7a823c};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_dialogPen{0x7a8240};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_openDropdown{0x7a8244};  // raw-ok
 constinit const GameVariable<const std::uint16_t[1]> g_setupWideText{0x7a8248};  // raw-ok

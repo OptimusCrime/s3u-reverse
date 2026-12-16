@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 // ---- DirectX::CDirectDraw
-void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* edx, const void* other);
+void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* edx, const s3re::game::framework::CDirectDraw* other);
 void* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(s3re::game::framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, void* edx, void* callback,
@@ -48,8 +48,8 @@ void* __fastcall DirectX_CFlipSurface_Construct(void* self, void* edx, std::uint
 void* __fastcall DirectX_CFlipSurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CFlipSurface_Destroy(void* base, void* edx);
 void* __fastcall DirectX_CFlipSurface_GetBackBuffer(s3re::game::framework::CFlipSurface* self, void* edx);
-std::int32_t __fastcall DirectX_CFlipSurface_Flip(void* self, void* edx, void* target);
-std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(void* self, void* edx, void* target, std::uint32_t flags);
+std::int32_t __fastcall DirectX_CFlipSurface_Flip(void* self, void* edx, s3re::game::ddraw::Surface* target);
+std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(void* self, void* edx, s3re::game::ddraw::Surface* target, std::uint32_t flags);
 
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
 void* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void* edx, std::uint32_t mostDerived);

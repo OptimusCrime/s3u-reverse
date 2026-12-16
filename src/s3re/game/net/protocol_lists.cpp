@@ -56,7 +56,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
 }  // namespace s3re::watcom
 namespace s3re::game {
 void* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
-                                           const void* otherPtr);  // game/net/protocol_player_index_copy.cpp
+                                           const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -206,7 +206,7 @@ std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, voi
     RemovalVector* const vector = Vector(self);
     for (auto i = static_cast<std::int32_t>(index); i < vector->count - 1; ++i) {
         std::uint8_t* const element = vector->data + static_cast<std::uint32_t>(i) * kPlayerIndexBytes;
-        S3RE_CALL(kPlayerIndexAssign, Lobby_CPlayerIndex_Assign)(reinterpret_cast<s3re::game::lobby_protocol::PlayerIndex*>(element), nullptr, element + kPlayerIndexBytes);
+        S3RE_CALL(kPlayerIndexAssign, Lobby_CPlayerIndex_Assign)(reinterpret_cast<s3re::game::lobby_protocol::PlayerIndex*>(element), nullptr, reinterpret_cast<const s3re::game::lobby_protocol::PlayerIndex*>(element + kPlayerIndexBytes));
     }
     void* last = vector->data + static_cast<std::uint32_t>(vector->count - 1) * kPlayerIndexBytes;
     const std::uint32_t destroy = **static_cast<std::uint32_t**>(last);

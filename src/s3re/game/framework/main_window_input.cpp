@@ -455,9 +455,9 @@ void __fastcall CSiedlerMainWindow_OnRButtonUp(Self* self, void*, std::uint32_t 
 // Purpose: Switches between the game's software cursor (a surface) and the
 // Windows cursor (null), and signals the change.
 std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*, std::uint32_t hwnd,
-                                                              std::uint32_t surface) {
+                                                              s3re::game::gfx::CMouseSurface* surface) {
     if (surface != 0) {
-        self->mouse_surface = reinterpret_cast<gfx::CMouseSurface*>(static_cast<std::uintptr_t>(surface));
+        self->mouse_surface = surface;
         if (self->cursor_hidden == 0) {
             self->cursor_hidden = 1;
             g_importShowCursor.get()(FALSE);
@@ -580,7 +580,7 @@ S3RE_HOOK(0x0045cf20, CSiedlerMainWindow_ClipCursorToPoint, ClipFn, Original_CSi
           CSiedlerMainWindow_ClipCursorToPoint);
 S3RE_HOOK(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip, ClipFn, Original_CSiedlerMainWindow_ReleaseCursorClip,
           CSiedlerMainWindow_ReleaseCursorClip);
-S3RE_HOOK(0x0045c700, CSiedlerMainWindow_SetSoftwareCursor, SetSoftwareCursorFn,
+S3RE_HOOK(0x0045c700, CSiedlerMainWindow_SetSoftwareCursor, decltype(&CSiedlerMainWindow_SetSoftwareCursor),
           Original_CSiedlerMainWindow_SetSoftwareCursor, CSiedlerMainWindow_SetSoftwareCursor);
 
 #if S3RE_WITH_TESTS
@@ -842,7 +842,7 @@ int CompareInput(test::Context& ctx, const InputFunctions& f, int cases) {
                                   Original_CSiedlerMainWindow_OnSysKey,      Original_CSiedlerMainWindow_OnLButtonDown,
                                   Original_CSiedlerMainWindow_OnLButtonUp,   Original_CSiedlerMainWindow_OnRButtonDown,
                                   Original_CSiedlerMainWindow_OnRButtonUp,
-                                  Original_CSiedlerMainWindow_SetSoftwareCursor,
+                                  test::AnyFunction(Original_CSiedlerMainWindow_SetSoftwareCursor),
                                   Original_CSiedlerMainWindow_ClipCursorToPoint,
                                   Original_CSiedlerMainWindow_ReleaseCursorClip,
                                   Original_CSiedlerMainWindow_OnMouseMove,
@@ -940,7 +940,7 @@ S3RE_TEST(MainWindowInput_MatchOriginal) {
                  {CSiedlerMainWindow_OnDestroy, CSiedlerMainWindow_OnActivateApp, CSiedlerMainWindow_OnSetCursor,
                   CSiedlerMainWindow_OnKey, CSiedlerMainWindow_OnSysKey, CSiedlerMainWindow_OnLButtonDown,
                   CSiedlerMainWindow_OnLButtonUp, CSiedlerMainWindow_OnRButtonDown, CSiedlerMainWindow_OnRButtonUp,
-                  CSiedlerMainWindow_SetSoftwareCursor, CSiedlerMainWindow_ClipCursorToPoint,
+                  test::AnyFunction(CSiedlerMainWindow_SetSoftwareCursor), CSiedlerMainWindow_ClipCursorToPoint,
                   CSiedlerMainWindow_ReleaseCursorClip, CSiedlerMainWindow_OnMouseMove, CSiedlerMainWindow_OnChar},
                  4000);
 }
@@ -951,7 +951,7 @@ S3RE_TEST(MainWindowInput_ComparisonDetectsWrongImplementation) {
                              {CSiedlerMainWindow_OnDestroy, CSiedlerMainWindow_OnActivateApp,
                               CSiedlerMainWindow_OnSetCursor, WrongKey, CSiedlerMainWindow_OnSysKey, WrongLButtonDown,
                               CSiedlerMainWindow_OnLButtonUp, CSiedlerMainWindow_OnRButtonDown,
-                              CSiedlerMainWindow_OnRButtonUp, CSiedlerMainWindow_SetSoftwareCursor,
+                              CSiedlerMainWindow_OnRButtonUp, test::AnyFunction(CSiedlerMainWindow_SetSoftwareCursor),
                               CSiedlerMainWindow_ClipCursorToPoint, CSiedlerMainWindow_ReleaseCursorClip,
                               CSiedlerMainWindow_OnMouseMove, CSiedlerMainWindow_OnChar},
                              800) > 0);

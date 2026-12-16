@@ -194,8 +194,8 @@ std::uintptr_t __fastcall CLogonDialog_Construct(CLogonDialog* dialog, void*, gf
     dialog->remember_box.SetTooltipTextId(lgd::kTooltipId);
     dialog->remember_box.SetChecked(g_config.get().Byte24());
     if (prefillByte != 0) {
-        dialog->name_edit.SetText(build::Address(name));
-        dialog->password_edit.SetText(build::Address(password));
+        dialog->name_edit.SetText(name);
+        dialog->password_edit.SetText(password);
         dialog->remember_box.SetChecked(remember);
     }
     dialog->title.SetFormat(lgd::kTitleFormat);

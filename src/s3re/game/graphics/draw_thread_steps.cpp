@@ -167,7 +167,7 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 }  // namespace
 
 void* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
-std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, void* producer, void* frameDone,
+std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby);
 std::uint32_t __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
@@ -181,7 +181,7 @@ using ThreadFn = decltype(&CDrawThread_OnExit);
 using DrawFn = decltype(&CDrawThread_Draw);
 
 S3RE_HOOK(0x0042c2d0, CDrawThread_Construct, ConstructFn, Original_CDrawThread_Construct, CDrawThread_Construct);
-S3RE_HOOK(0x0042c350, CDrawThread_Setup, SetupFn, Original_CDrawThread_Setup, CDrawThread_Setup);
+S3RE_HOOK(0x0042c350, CDrawThread_Setup, decltype(&CDrawThread_Setup), Original_CDrawThread_Setup, CDrawThread_Setup);
 S3RE_HOOK(0x0042c670, CDrawThread_OnExit, ThreadFn, Original_CDrawThread_OnExit, CDrawThread_OnExit);
 S3RE_HOOK(0x0042c6a0, CDrawThread_CreateDrawer, decltype(&CDrawThread_CreateDrawer), Original_CDrawThread_CreateDrawer,
           CDrawThread_CreateDrawer);
@@ -208,12 +208,12 @@ void* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void*
 
 // Purpose: hands the draw thread the objects it shares with the logic
 // thread (the draw-data slot and the two events) and its options.
-std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, void* frameDone,
+std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby) {
     self->shared_slot = static_cast<volatile std::int32_t*>(slot);
     self->producer = producer;
-    self->frame_done = static_cast<framework::CEvent*>(frameDone);
+    self->frame_done = frameDone;
     self->drawer_arg = drawerArg;
     self->no_drawer = static_cast<std::uint8_t>(noDrawer);
     self->start_wparam = startWParam;
@@ -394,7 +394,7 @@ std::uint32_t CallTarget(const Guarded* g) {
         case Target::Construct: return Rel(reinterpret_cast<std::uint32_t>(g->f->construct(g->thread, nullptr)));
         case Target::Setup:
             return g->f->setup(g->thread, nullptr, reinterpret_cast<void*>(a[0]), reinterpret_cast<void*>(a[1]),
-                               reinterpret_cast<void*>(a[2]), a[3], a[4], a[5], a[6]);
+                               test::AnyPointer(a[2]), a[3], a[4], a[5], a[6]);
         case Target::OnExit: return g->f->onExit(g->thread, nullptr);
         case Target::CreateDrawer: return Rel(reinterpret_cast<std::uint32_t>(g->f->createDrawer(g->thread, nullptr)));
         case Target::Draw: g->f->draw(g->thread, nullptr, a[0]); return 0;  // (EAX not used, see above)

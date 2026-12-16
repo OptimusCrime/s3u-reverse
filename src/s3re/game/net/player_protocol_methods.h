@@ -16,11 +16,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(s3re::game::lobby_protocol
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_CloseKind(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_GetState(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
-void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index);
+void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block, std::uint32_t index);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t block, std::uint32_t flag);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block, std::uint32_t flag);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value, std::uint32_t flag);
@@ -32,7 +32,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(s3re::game::lo
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SetClosed(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SetTimer_6062f0(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t out);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* out);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t now);
 
 }  // namespace s3re::game
@@ -57,7 +57,7 @@ __forceinline std::uint32_t PlayerProtocol::CloseKind() {
 __forceinline std::uint32_t PlayerProtocol::GetState() {
     return S3RE_CALL(0x00606570, s3re::game::Lobby_CPlayerProtocol_GetState)(this, nullptr);
 }
-__forceinline void PlayerProtocol::HoldBackMessagesFrom(void* block, std::uint32_t index) {
+__forceinline void PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework::CLMMessageBlock* block, std::uint32_t index) {
     return S3RE_CALL(0x00605600, s3re::game::Lobby_CPlayerProtocol_HoldBackMessagesFrom)(this, nullptr, block, index);
 }
 __forceinline std::uint32_t PlayerProtocol::IsClosedOrIdle() {
@@ -69,7 +69,7 @@ __forceinline std::uint32_t PlayerProtocol::IsIdle_606550() {
 __forceinline std::uint32_t PlayerProtocol::Open() {
     return S3RE_CALL(0x00604420, s3re::game::Lobby_CPlayerProtocol_Open)(this, nullptr);
 }
-__forceinline std::uint32_t PlayerProtocol::ReceiveBlock(std::uint32_t block, std::uint32_t flag) {
+__forceinline std::uint32_t PlayerProtocol::ReceiveBlock(s3re::game::framework::CLMMessageBlock* block, std::uint32_t flag) {
     return S3RE_CALL(0x00605970, s3re::game::Lobby_CPlayerProtocol_ReceiveBlock)(this, nullptr, block, flag);
 }
 __forceinline std::uint32_t PlayerProtocol::ReceivedAcknowledge(std::uint32_t msgid) {
@@ -105,7 +105,7 @@ __forceinline std::uint32_t PlayerProtocol::SetTimer_6062f0(std::uint32_t value)
 __forceinline std::uint32_t PlayerProtocol::TakeInSequence(std::uint32_t msgid) {
     return S3RE_CALL(0x00605a40, s3re::game::Lobby_CPlayerProtocol_TakeInSequence)(this, nullptr, msgid);
 }
-__forceinline std::uint32_t PlayerProtocol::TakeNextBlock(std::uint32_t out) {
+__forceinline std::uint32_t PlayerProtocol::TakeNextBlock(s3re::game::framework::CLMMessageBlock* out) {
     return S3RE_CALL(0x00605840, s3re::game::Lobby_CPlayerProtocol_TakeNextBlock)(this, nullptr, out);
 }
 __forceinline std::uint32_t PlayerProtocol::Update(std::uint32_t now) {

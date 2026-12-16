@@ -520,7 +520,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol
 // Purpose: applies the message ids of a lobby message to a player's
 // protocol state (probably the acknowledgements it carries).
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
-                                                                    std::uint32_t message) {
+                                                                    s3re::game::framework::CLMGeneric* message) {
     static_cast<void>(edx);
     watcom::VectorBase local{};
     S3RE_CALL(kUIntBareVectorConstruct, watcom::BareVectorConstructor_5de130)(
@@ -532,7 +532,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protoc
         [&] {
             watcom::VectorBase temporary;
             const std::uint32_t result =
-                Address((reinterpret_cast<framework::CLMGeneric*>(message))
+                Address((message)
                             ->ReadDwordList(reinterpret_cast<watcom::VectorBase*>(&temporary)));
             framework::UndoOnUnwind(  // state 1
                 [&] {

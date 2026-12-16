@@ -50,7 +50,7 @@ struct CNetThread : framework::CGameThread {
     std::uint32_t poll_time;           // +0xf8 PollSession: the last poll
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct(std::uint32_t session, std::uint32_t shared, std::uint32_t flag);
+    std::uint32_t Construct(s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
     std::uint32_t CreateSession(std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
     std::uint32_t EnterSession();
     std::uint32_t LeaveSession(std::uint32_t state, std::uint32_t setRequest);

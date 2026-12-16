@@ -154,7 +154,7 @@ void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 void __fastcall CSoundData_Open(sound::CSoundData* self, void*, std::uint32_t window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-void* __fastcall CLandscapeSurface_Construct(s3re::game::framework::COffscreenSurface* self, void*, void* graphics);  // graphics/directx_surface.cpp
+void* __fastcall CLandscapeSurface_Construct(s3re::game::framework::COffscreenSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, std::uint32_t fn);  // graphics/landscape_surface.cpp
 
 namespace {

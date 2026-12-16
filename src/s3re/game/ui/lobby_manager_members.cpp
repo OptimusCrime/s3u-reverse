@@ -577,7 +577,7 @@ constexpr std::uint32_t kCommandCancel = 1;
 constexpr std::uint32_t kButtonImages = 0x2002b;
 
 // Purpose: Puts a text into the "create player" dialog's name field.
-std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, void*, std::uint32_t text) {
+std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, void*, const s3re::msvc6::String* text) {
     return self->name_edit.SetText(text);
 }
 

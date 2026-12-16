@@ -278,7 +278,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void* edx);
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void* edx, std::uint32_t port);
 std::int32_t __fastcall Lobby_CUDPSession_Close(void* self, void* edx);
-std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void* edx, void* to, const void* data, std::uint32_t size);
+std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
 std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void* edx, void* address);
 std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CUDPSession_Wait(void* self, void* edx, std::uint32_t milliseconds,
@@ -289,7 +289,7 @@ using DestroyFn = std::uint32_t(__fastcall*)(void*, void*);
 using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
 using OpenFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t);
 using CloseFn = std::int32_t(__fastcall*)(void*, void*);
-using SendToFn = std::int32_t(__fastcall*)(void*, void*, void*, const void*, std::uint32_t);
+using SendToFn = std::int32_t(__fastcall*)(void*, void*, s3re::game::lobby::SocketAddress*, const void*, std::uint32_t);
 using RemoveFn = std::uint32_t(__fastcall*)(void*, void*, void*);
 using ReadableFn = std::uint32_t(__fastcall*)(void*, void*);
 using WaitFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
@@ -417,10 +417,10 @@ std::int32_t __fastcall CloseSocket(void* self) {
 }  // namespace
 
 // Purpose: Sends a datagram to a lobby address over the UDP socket.
-std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void* /*edx*/, void* to, const void* data,
+std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void* /*edx*/, s3re::game::lobby::SocketAddress* to, const void* data,
                                                  std::uint32_t size) {
     CUDPSession* const session = AsSession(self);
-    const std::uint32_t target = SockAddrOf(static_cast<SocketAddress*>(to));
+    const std::uint32_t target = SockAddrOf(to);
     const std::int32_t sent = static_cast<std::int32_t>(
         S3RE_CALL(kSendTo, Lobby_Winsock_sendto)(session->socket, Ptr(data), size, 0, target, kSockAddrBytes));
     if (sent == kSocketError) {
@@ -698,7 +698,7 @@ std::uint32_t Invoke(const Functions& f, void* session, const Call& call, Thrown
         case 3: f.open(session, nullptr, call.a); break;
         case 4: eax = static_cast<std::uint32_t>(f.close(session, nullptr)); break;
         case 5:
-            eax = static_cast<std::uint32_t>(f.sendTo(session, nullptr, reinterpret_cast<void*>(call.a),
+            eax = static_cast<std::uint32_t>(f.sendTo(session, nullptr, test::AnyPointer(call.a),
                                                       reinterpret_cast<const void*>(call.b), call.c));
             break;
         case 6: f.remove(session, nullptr, reinterpret_cast<void*>(call.a)); break;

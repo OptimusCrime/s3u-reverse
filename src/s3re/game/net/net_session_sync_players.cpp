@@ -82,7 +82,7 @@ std::uint32_t __fastcall VectorDestructor_473060(::s3re::watcom::VectorBase* sel
                                                  void*);  // watcom/bare_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, std::uint32_t netPlayer,
+std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                                     std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 std::uint32_t __fastcall Net_IsvListFirst0c(std::uintptr_t self, void*);        // game/net/net_small.cpp
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,

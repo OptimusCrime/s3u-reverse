@@ -104,7 +104,7 @@ void CopyText(char* to, const char* from) {
 
 using CreateLocalPlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, const void* name,
                                                        std::uint32_t clan, std::uint32_t text);
-std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const void* name,
+std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, std::uint32_t text);
 
 S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_CreateLocalPlayer), Original_CNetSession_CreateLocalPlayer,
@@ -113,7 +113,7 @@ S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_Creat
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
-std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const void* name,
+std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, std::uint32_t text) {
     PlayerdataLocal playerdata;
     const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(&playerdata);
@@ -126,7 +126,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
         CopyText(self->short_text, TextOf(&self->short_name));
         longText = TextOf(&self->long_name);
     } else {
-        const auto* const given = static_cast<const msvc6::String*>(name);
+        const auto* const given = name;
         CopyText(self->short_text, TextOf(given));
         longText = TextOf(given);
     }
@@ -144,7 +144,8 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineLocalPlayer);
     }
-    self->local_player->SetDirectPlay(reinterpret_cast<std::uint32_t>(self));
+    self->local_player->SetDirectPlay(
+        reinterpret_cast<s3re::game::framework::CDirectPlay*>(reinterpret_cast<std::uint32_t>(self)));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(data))->GetSize();
     const std::uint32_t bytes = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(data), nullptr)),
@@ -249,13 +250,13 @@ int Compare(test::Context& ctx, CreateLocalPlayerFn ours, int cases) {
     };
     kit::Compare(
         ctx, "CreateLocalPlayer", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(Original_CNetSession_CreateLocalPlayer, base, r); },
+        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_CNetSession_CreateLocalPlayer), base, r); },
         [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, 0xffffffffu, &Effects);
     return ctx.failures() - before;
 }
 
 // Wrong: ignores the lobby flag.
-std::uint32_t __fastcall WrongCreateLocalPlayer(net::NetSession* self, void* edx, const void* name, std::uint32_t clan,
+std::uint32_t __fastcall WrongCreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name, std::uint32_t clan,
                                                 std::uint32_t text) {
     auto* const session = self;
     const std::uint8_t flag = session->game.lobbyConnected;
@@ -268,12 +269,12 @@ std::uint32_t __fastcall WrongCreateLocalPlayer(net::NetSession* self, void* edx
 }  // namespace
 
 S3RE_TEST(NetSessionLocalPlayer_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetSession_CreateLocalPlayer, 2000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetSession_CreateLocalPlayer), 2000), 0);
 }
 
 S3RE_TEST(NetSessionLocalPlayer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongCreateLocalPlayer, 500) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongCreateLocalPlayer), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

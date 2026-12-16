@@ -123,8 +123,8 @@ std::uintptr_t __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*
 // ui/menu_drawer_cursor.cpp
 std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, std::uint32_t surface,
-                                             std::uint32_t graphicsData);
+std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
+                                             gfx::CGraphicsData* graphicsData);
 
 namespace {
 
@@ -340,7 +340,7 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
     const std::uint32_t graphics = Address(self->graphics);
     const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), Address(self->drawer));
     S3RE_CALL(kInitDialogs, CScreen_InitDialogs)(reinterpret_cast<s3re::game::ui::CScreen*>(Address(&self->screen)),
-                                                 nullptr, surface, graphics);
+                                                 nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics));
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);

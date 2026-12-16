@@ -71,7 +71,7 @@ std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
-                                           const void* other);  // game/framework/misc_helpers.cpp
+                                           const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 ::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
     framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(

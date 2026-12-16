@@ -149,7 +149,7 @@ std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, 
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
 std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, std::uint32_t out);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std::uint32_t element);
+std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, s3re::game::ui::CScreenElement* element);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp

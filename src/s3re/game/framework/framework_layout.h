@@ -106,13 +106,13 @@ struct CRegistryKey {
     std::uint32_t GetSubKey(std::uint32_t result, std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
-    std::uint32_t GetValueInfo(std::uint32_t result, std::uint32_t index);
+    std::uint32_t GetValueInfo(s3re::game::framework::CRegistryValueInfo* result, std::uint32_t index);
     std::uint32_t Open(std::uint32_t parent, std::uint32_t subKey, std::uint32_t sam);
-    std::uint32_t QueryDword(std::uint32_t name);
+    std::uint32_t QueryDword(const s3re::msvc6::String* name);
     std::uint32_t QueryInfo(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-    std::uint32_t QueryString(std::uint32_t result, std::uint32_t name);
+    std::uint32_t QueryString(s3re::msvc6::String* result, const s3re::msvc6::String* name);
     std::uint32_t QueryValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
-    std::uint32_t SetDword(std::uint32_t name, std::uint32_t value);
+    std::uint32_t SetDword(const s3re::msvc6::String* name, std::uint32_t value);
     std::uint32_t SetValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t size);
     std::uint32_t ValueExists(std::uint32_t name);
     // </generated methods>
@@ -281,7 +281,7 @@ struct CDirectDraw {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
-    void* Construct(const void* other);
+    void* Construct(const s3re::game::framework::CDirectDraw* other);
     std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, void** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
     std::uint32_t DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, void* context, void* callback);
@@ -333,7 +333,7 @@ struct CGameDrawer {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddSurface(void* surface);
-    void* Construct(void* directDraw);
+    void* Construct(const s3re::game::framework::CDirectDraw* directDraw);
     std::uint32_t Create(const void* guid);
     std::uint32_t CreateOnDevice(void* device);
     std::uint32_t Destroy();
@@ -427,10 +427,10 @@ struct CDirectSoundBuffer {
     std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Assign(const void* other);
+    void* Assign(const s3re::game::framework::CDirectSoundBuffer* other);
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     void* Construct();
-    void* CopyConstruct(const void* other);
+    void* CopyConstruct(const s3re::game::framework::CDirectSoundBuffer* other);
     void* DSCreateSoundBuffer(void* desc);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
@@ -496,12 +496,12 @@ struct CPlayer {
     std::uint32_t Clear();
     void* ConstructDefault();
     std::uint32_t Destroy();
-    std::uint32_t Equals(const void* other);
+    std::uint32_t Equals(const s3re::game::framework::CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
     std::uint32_t GetName();
     std::uint32_t GetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags);
-    std::uint32_t Less(const void* other);
-    std::uint32_t SetDirectPlay(std::uint32_t directPlay);
+    std::uint32_t Less(const s3re::game::framework::CPlayer* other);
+    std::uint32_t SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay);
     std::uint32_t SetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags);
     // </generated methods>
 };
@@ -521,7 +521,7 @@ struct CLobbyServer {
     void* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);
     std::uint32_t Destroy();
     std::uint32_t GetSecond();
-    std::uint32_t Less(const void* other);
+    std::uint32_t Less(const s3re::game::framework::CLobbyServer* other);
     // </generated methods>
 };
 static_assert(sizeof(CLobbyServer) == 0x20);
@@ -597,11 +597,11 @@ struct CLMMessageBlock {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AppendMessage(const void* message);
     std::uint32_t AppendMessageId(std::uint32_t id);
-    std::uint32_t Assign(const void* other);
+    std::uint32_t Assign(const s3re::game::framework::CLMMessageBlock* other);
     std::uint32_t Clear();
     std::uint32_t Construct(std::uint32_t key, std::uint32_t messageId);
     std::uint32_t ConstructFromBytes(std::uint32_t key, const void* p, std::uint32_t n);
-    std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t Copy(const s3re::game::framework::CLMMessageBlock* other);
     std::uint32_t Destroy();
     std::uint32_t FirstMessageId();
     s3re::watcom::VectorBase* GetMessages(s3re::watcom::VectorBase* result);

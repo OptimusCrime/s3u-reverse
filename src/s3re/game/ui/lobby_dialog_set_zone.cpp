@@ -83,7 +83,7 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::ui
         msvc6::String text;
         text.allocator = static_cast<std::uint8_t>(zone);
         msvc6::String_Tidy(&text, nullptr, 0);  // (from "" through two empty temporaries)
-        self->chat_edit.SetText(reinterpret_cast<std::uintptr_t>(&text));
+        self->chat_edit.SetText(&text);
         msvc6::String_Split(&text, nullptr);
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;

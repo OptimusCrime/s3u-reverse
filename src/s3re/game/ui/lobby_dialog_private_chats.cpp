@@ -70,7 +70,7 @@ void CopyTexts(CLobbyDialog* self, int from, int to) {
     View(self, to).SetText(View(self, from).GetText(&text));
     EraseAndTidy(&text);
     String line;
-    self->private_edits[to].SetText(Addr(self->private_edits[from].GetText(&line)));
+    self->private_edits[to].SetText(self->private_edits[from].GetText(&line));
     EraseAndTidy(&line);
 }
 

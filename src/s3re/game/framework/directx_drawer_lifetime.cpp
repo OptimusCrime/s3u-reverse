@@ -102,7 +102,7 @@ struct Link {
 }  // namespace
 
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void* edx, const void* other);
-void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* edx, void* directDraw);
+void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* edx, const s3re::game::framework::CDirectDraw* directDraw);
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);
 
 using IsEqualFn = decltype(&DirectX_CDirectDrawDevice_IsEqual);
@@ -123,7 +123,7 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, voi
 
 // Purpose: constructor of the framework drawer: its surface and palette
 // lists, the device and display-mode lists, and registration as g_drawer.
-void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* /*edx*/, void* directDraw) {
+void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* directDraw) {
     auto* const drawer = static_cast<CGameDrawer*>(self);
     static_cast<framework::CDirectDraw*>(self)->Construct(directDraw);
     drawer->window = nullptr;
@@ -278,7 +278,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
             return reinterpret_cast<std::uint32_t>(&fx.links[script.handed++ % kFakeLinks]);
         });
         if (target == Target::Construct) {
-            out.eax = Rel(construct(&fx.drawer, nullptr, reinterpret_cast<void*>(arg)));
+            out.eax = Rel(construct(&fx.drawer, nullptr, test::AnyPointer(arg)));
         } else {
             out.eax = shutdown(&fx.drawer, nullptr);
         }

@@ -288,18 +288,18 @@ std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey* se
 std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey* self, void* edx, std::uint32_t name);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey* self, void* edx);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* edx, std::uint32_t name);
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* edx, std::uint32_t name, std::uint32_t value);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* edx, const s3re::msvc6::String* name);
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* edx, const s3re::msvc6::String* name, std::uint32_t value);
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* edx, std::uint32_t result,
-                                                        std::uint32_t name);
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* edx, std::uint32_t name, String value,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* edx, s3re::msvc6::String* result,
+                                                        const s3re::msvc6::String* name);
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* edx, const s3re::msvc6::String* name, String value,
                                                       std::uint32_t expand);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* edx, std::uint32_t result,
                                                       std::uint32_t index);
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* edx, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* edx, s3re::game::framework::CRegistryValueInfo* result,
                                                          std::uint32_t index);
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* edx);
 
@@ -489,12 +489,12 @@ S3RE_HOOK(0x00617c40, Win32_CRegistryKey_QueryDword, decltype(&Win32_CRegistryKe
           Win32_CRegistryKey_QueryDword);
 
 // Purpose: reads a number setting.
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name) {
-    const auto* text = reinterpret_cast<const String*>(name);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name) {
+    const auto* text = name;
     std::uint32_t size = kDwordSize;
     std::uint32_t type;  // not read
     // The value is read into the stack slot of the `name` argument.
-    std::uint32_t value = name;
+    std::uint32_t value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name));
     S3RE_CALL_AS(kRegistryKeyQueryValue, Win32_CRegistryKey_QueryValue, QueryValueFn)(self, nullptr, CStrOf(text),
                                                                                       &type, &value, &size);
     return value;
@@ -504,9 +504,9 @@ S3RE_HOOK(0x00618000, Win32_CRegistryKey_SetDword, decltype(&Win32_CRegistryKey_
           Win32_CRegistryKey_SetDword);
 
 // Purpose: writes a number setting.
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
                                                      std::uint32_t value) {
-    const auto* text = reinterpret_cast<const String*>(name);
+    const auto* text = name;
     return S3RE_CALL_AS(kRegistryKeySetValue, Win32_CRegistryKey_SetValue, SetValueFn)(self, nullptr, CStrOf(text),
                                                                                        kRegDword, &value, kDwordSize);
 }
@@ -549,10 +549,10 @@ S3RE_HOOK(0x00617a40, Win32_CRegistryKey_QueryString, decltype(&Win32_CRegistryK
           Win32_CRegistryKey_QueryString);
 
 // Purpose: reads a text setting.
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
-                                                        std::uint32_t name) {
-    const auto* key = reinterpret_cast<const String*>(name);
-    const auto allocator = static_cast<std::uint8_t>(name & 0xFF);  // the stack byte the original uses
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
+                                                        const s3re::msvc6::String* name) {
+    const auto* key = name;
+    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(name));  // the stack byte the original uses
     String text;
     framework::MakeEmpty(&text, allocator);
     std::uint32_t size = 0;
@@ -564,25 +564,25 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*
     // (The original assigns "" when the buffer is null, after the throw.)
     AssignThroughTemporary(&text, buffer, allocator);
     msvc6::GameOperatorDelete(buffer);
-    auto* out = reinterpret_cast<String*>(result);
+    auto* out = result;
     out->allocator = allocator;
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
     msvc6::String_AssignSubstr(out, nullptr, &text, 0, msvc6::detail::Npos());
     framework::EraseAndFree(&text);
-    return result;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
 }
 
 S3RE_HOOK(0x00617eb0, Win32_CRegistryKey_SetString, decltype(&Win32_CRegistryKey_SetString), Original_Win32_CRegistryKey_SetString,
           Win32_CRegistryKey_SetString);
 
 // Purpose: writes a text setting.
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name, String value,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name, String value,
                                                       std::uint32_t expand) {
     const std::uint32_t type = (expand & 0xFF) != 0 ? kRegExpandSz : kRegSz;
     S3RE_CALL_AS(kRegistryKeySetValue, Win32_CRegistryKey_SetValue, SetValueFn)(
-        self, nullptr, CStrOf(reinterpret_cast<const String*>(name)), type, CStrOf(&value), value.len + 1);
+        self, nullptr, CStrOf(name), type, CStrOf(&value), value.len + 1);
     // The by-value argument dies here (erase, then free).
     framework::EraseAndFree(&value);
     return 0;
@@ -615,7 +615,7 @@ S3RE_HOOK(0x00617350, Win32_CRegistryKey_GetValueInfo, decltype(&Win32_CRegistry
 
 // Purpose: the name and type of value number `index` (used to walk all
 // values).
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* /*edx*/, s3re::game::framework::CRegistryValueInfo* result,
                                                          std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index & 0xFF);  // the stack byte the original uses
     String text;
@@ -636,7 +636,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey
     msvc6::String_FromSubstrDefault(&copy, nullptr, &text, 0, 0xFFFFFFFFu);
     framework::CRegistryValueInfo local;
     S3RE_CALL_AS(kValueInfoConstruct, CRegistryValueInfo_Construct, ValueInfoConstructFn)(&local, nullptr, copy, type);
-    auto* out = reinterpret_cast<framework::CRegistryValueInfo*>(result);
+    auto* out = result;
     // The result name's allocator byte is read from the stack slot of
     // `index`, which the original has overwritten by then with the address
     // of the by-value temporary (its entry ESP - 0x64; the same for our
@@ -649,7 +649,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey
     out->value = local.value;
     S3RE_CALL_AS(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy, CloseFn)(&local, nullptr);
     framework::EraseAndFree(&text);
-    return result;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
 }
 
 S3RE_HOOK(0x00616320, Win32_CRegistryValueInfo_Destroy, decltype(&Win32_CRegistryValueInfo_Destroy), Original_Win32_CRegistryValueInfo_Destroy,

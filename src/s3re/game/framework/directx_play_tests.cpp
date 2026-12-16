@@ -110,15 +110,15 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework:
 void* __fastcall DirectX_CPlayer_ConstructDefault(void* self, void* edx);
 void* __fastcall DirectX_CPlayer_Construct(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, std::uint32_t directPlay);
+std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
 std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
                                                        std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
                                                        std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const void* other);
-std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* edx, const void* other);
+std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
+std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
 
 #define S3RE_DP_DECLARE(name) extern decltype(&name) Original_##name;
 S3RE_DP_FUNCTIONS(S3RE_DP_DECLARE)
@@ -710,7 +710,7 @@ void ComparePlayers(test::Context& ctx, const PlayerFunctions& ours, int cases) 
 }
 
 // Wrong: the second names are not compared.
-std::uint32_t __fastcall WrongLess(void* self, void* edx, const void* other) {
+std::uint32_t __fastcall WrongLess(void* self, void* edx, const s3re::game::framework::CPlayer* other) {
     const auto* const mine = static_cast<const CPlayer*>(self);
     const auto* const theirs = static_cast<const CPlayer*>(other);
     const std::uint32_t result = DirectX_CPlayer_Less(reinterpret_cast<framework::CPlayer*>(self), edx, other);
@@ -733,7 +733,7 @@ S3RE_TEST(DirectPlayPlayer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     ComparePlayers(probe,
                    {reinterpret_cast<DPThisFn>(&DirectX_CPlayer_ConstructDefault), &DirectX_CPlayer_Construct,
-                    &DirectX_CPlayer_Destroy, &WrongLess},
+                    &DirectX_CPlayer_Destroy, test::AnyFunction(&WrongLess)},
                    2000);
     S3RE_EXPECT(probe.failures() > 0);
 }

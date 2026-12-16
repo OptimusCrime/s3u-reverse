@@ -275,8 +275,8 @@ void CopyPlayerRest(Player* player, const Player* other) {
     MakeEmpty(&player->text1c, player->name.allocator);
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &other->text1c, 0, msvc6::detail::Npos());
     __try {
-        reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(player->address))
-            ->Copy(other->address);
+        reinterpret_cast<lobby::SocketAddress*>(player->address)
+            ->Copy(reinterpret_cast<const lobby::SocketAddress*>(other->address));
     } __finally {
         if (AbnormalTermination()) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();

@@ -156,10 +156,10 @@ std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey*
                                                         std::uint32_t name);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
                                                  std::uint32_t sam);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
-                                                        std::uint32_t name);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
+                                                        const s3re::msvc6::String* name);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
-                                                       std::uint32_t name);        // framework/win32_registry.cpp
+                                                       const s3re::msvc6::String* name);        // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);      // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);    // framework/win32_registry.cpp
@@ -167,7 +167,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self
                                                    std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options,
                                                    std::uint32_t sam, std::uint32_t security,
                                                    std::uint32_t disposition);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
                                                      std::uint32_t value);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                        std::uint32_t type, std::uint32_t data,
@@ -175,7 +175,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey* 
 std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name, std::uint32_t type,
                                                      std::uint32_t data,
                                                      std::uint32_t size);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
                                                       msvc6::String value,
                                                       std::uint32_t expand);      // framework/win32_registry.cpp
 void NoOp();                                                                      // ai/ai_constant_slots.cpp

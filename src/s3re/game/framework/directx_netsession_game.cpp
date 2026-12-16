@@ -311,12 +311,12 @@ std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(void* self, void*);
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* /*edx*/,
-                                              const void* desc);                // framework/string_members.cpp
+                                              s3re::game::framework::SessionDescription* desc);                // framework/string_members.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);  // net/net_small.cpp
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
                                              std::uint32_t other);                     // net/menu_net_thread.cpp
-void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* /*edx*/, const void* x);  // framework/string_members.cpp
+void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* /*edx*/, s3re::game::framework::CRunningSession* x);  // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* /*edx*/);               // framework/string_members.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
@@ -905,7 +905,8 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(framework::CGame
         S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, FailFn)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineCreatePlayer);
     }
-    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(Ptr(self));
+    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
+        reinterpret_cast<s3re::game::framework::CDirectPlay*>(Ptr(self)));
     const PlayerIndex entry{AsPlayer(player)->id, AsPlayer(player)};
     return InsertIndex(&session->playerIndex, entry);
 }
@@ -2187,7 +2188,8 @@ std::uint32_t __stdcall DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, 
         S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, FailFn)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineCollectPlayer);
     }
-    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(Ptr(session));
+    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
+        reinterpret_cast<s3re::game::framework::CDirectPlay*>(Ptr(session)));
     InsertSorted(session->playerList, player, kPlayerListResize);
     return 1;
 }
@@ -2236,7 +2238,8 @@ std::uint32_t __stdcall DirectX_CGameNetSession_IndexSessionPlayer(std::uint32_t
         S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, FailFn)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineIndexSessionPlayer);
     }
-    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(Ptr(session));
+    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
+        reinterpret_cast<s3re::game::framework::CDirectPlay*>(Ptr(session)));
     PlayerIndex entry;
     Call(S3RE_CALL(kIndexEntryConstruct, DirectX_CPlayerIndex_Construct), &entry, Ptr(player));
     InsertIndex(&session->playerIndex, entry);

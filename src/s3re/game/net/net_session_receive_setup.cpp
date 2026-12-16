@@ -362,7 +362,8 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
             if (!Flag(g_gameSettings->AddNetPlayer(from, slot))) {
-                self->SendKillPlayer(from, kNone, kKillReasonGameFull);
+                self->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(from), kNone,
+                                     kKillReasonGameFull);
             }
             break;
         }
@@ -460,12 +461,12 @@ std::uint32_t Hash(const void* data, std::size_t n) {
 }
 
 std::uint32_t __fastcall RecordRemoteSetup(std::uint32_t self, void*, std::uint32_t a1, std::uint32_t a2,
-                                           std::uint32_t a3, std::uint32_t name, std::uint32_t a5, std::uint32_t a6,
+                                           std::uint32_t a3, const s3re::msvc6::String* name, std::uint32_t a5, std::uint32_t a6,
                                            std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
                                            std::uint32_t a11, std::uint32_t a12, std::uint32_t guid,
                                            std::uint32_t a14, std::uint32_t a15, std::uint32_t a16,
                                            std::uint32_t a17, std::uint32_t a18, std::uint32_t a19) {
-    const auto* const text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(name));
+    const auto* const text = name;
     test::scene::Log({0x4e5e7000u, self, a1, a2, a3, text->len,
                       text->ptr != nullptr ? Hash(text->ptr, text->len) : 0, a5, a6, a7, a8, a9, a10, a11, a12,
                       Hash(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(guid)), 16), a14, a15, a16,

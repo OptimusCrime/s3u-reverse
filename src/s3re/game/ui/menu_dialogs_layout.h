@@ -233,7 +233,7 @@ struct CMapSelectDialog : ui::CDialog {
     std::uint32_t OnOk(std::uint32_t arg2);
     std::uint32_t OnTabButton(std::uint32_t sender);
     std::uint32_t OpenSelectedMap();
-    std::uint32_t SetCurrentMap(const s3re::msvc6::String* directory, const s3re::msvc6::String* name, std::uintptr_t map);
+    std::uint32_t SetCurrentMap(const s3re::msvc6::String* directory, const s3re::msvc6::String* name, s3re::game::fileformats::CMapFile* map);
     std::uint32_t UpdateMapTypeTabs();
     // </generated methods>
 };

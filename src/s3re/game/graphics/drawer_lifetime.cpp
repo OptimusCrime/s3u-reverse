@@ -188,7 +188,8 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, DestroyFn, Original_CDrawer_Destroy, CDra
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
 void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, void* directDraw, std::uint32_t lobby) {
-    reinterpret_cast<framework::CGameDrawer*>(self)->Construct(directDraw);
+    reinterpret_cast<framework::CGameDrawer*>(self)->Construct(
+        static_cast<const s3re::game::framework::CDirectDraw*>(directDraw));
     ConstructMembersGuarded(self, thread, lobby);
     return self;
 }

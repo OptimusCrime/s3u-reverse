@@ -348,7 +348,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, vo
                                                                   const void* p, std::uint32_t n);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* edx, std::uint32_t now);
@@ -780,10 +780,10 @@ S3RE_HOOK(0x00601510, Lobby_CLMMessageBlock_Assign, decltype(&Lobby_CLMMessageBl
 
 // Purpose: Assignment of a block of protocol messages (bytes and resend
 // state).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
     if (self != other) {
         CLMMessageBlock* const to = self;
-        const CLMMessageBlock* const from = static_cast<const CLMMessageBlock*>(other);
+        const CLMMessageBlock* const from = other;
         self->Clear();
         static_cast<framework::CMemoryBlock*>(&to->block)->Assign(Address(&from->block));
         to->key = from->key;
@@ -980,7 +980,7 @@ Ops OriginalOps() {
             Original_Lobby_CLMMessageBlock_ConstructFromBytes,
             test::AnyFunction(Original_Lobby_CLMMessageBlock_Destroy),
             test::AnyFunction(Original_Lobby_CLMMessageBlock_ScalarDeletingDestructor),
-            Original_Lobby_CLMMessageBlock_Assign,
+            test::AnyFunction(Original_Lobby_CLMMessageBlock_Assign),
             Original_Lobby_CLMMessageBlock_GetResendAt,
             reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_SetSent),
             reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_ScheduleResend),
@@ -1018,7 +1018,7 @@ Ops OurOps() {
             &Lobby_CLMMessageBlock_ConstructFromBytes,
             test::AnyFunction(&Lobby_CLMMessageBlock_Destroy),
             test::AnyFunction(&Lobby_CLMMessageBlock_ScalarDeletingDestructor),
-            &Lobby_CLMMessageBlock_Assign,
+            test::AnyFunction(&Lobby_CLMMessageBlock_Assign),
             &Lobby_CLMMessageBlock_GetResendAt,
             reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_SetSent),
             reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_ScheduleResend),

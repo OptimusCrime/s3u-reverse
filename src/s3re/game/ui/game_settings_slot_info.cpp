@@ -120,7 +120,7 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
 // Purpose: Applies one player slot's settings received from the network
 // host to the game settings (team, type, race, colour, the net player),
 // probably while the multiplayer game setup is being negotiated.
-std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, std::uint32_t netPlayer,
+std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                                     std::uint32_t isLocal) {
     const std::uint32_t slot = info.slot;
     const auto index = static_cast<std::int32_t>(slot);
@@ -147,7 +147,7 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
 }
 
 using ApplySlotInfoFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, SlotInfo info,
-                                                   std::uint32_t netPlayer, std::uint32_t isLocal);
+                                                   s3re::game::framework::CPlayer* netPlayer, std::uint32_t isLocal);
 S3RE_HOOK(0x00437080, GameSettings_ApplySlotInfo, ApplySlotInfoFn, Original_GameSettings_ApplySlotInfo,
           GameSettings_ApplySlotInfo);
 
@@ -276,19 +276,19 @@ int Compare(test::Context& ctx, ApplySlotInfoFn ours, int cases) {
             const SlotInfo info = RandomInfo(r);
             const std::uint32_t net = Arg(r);
             return Original_GameSettings_ApplySlotInfo(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info,
-                                                       net, LocalArg(r));
+                                                       reinterpret_cast<s3re::game::framework::CPlayer*>(net), LocalArg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const SlotInfo info = RandomInfo(r);
             const std::uint32_t net = Arg(r);
-            return ours(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info, net, LocalArg(r));
+            return ours(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info, reinterpret_cast<s3re::game::framework::CPlayer*>(net), LocalArg(r));
         },
         0xffffffffu, &Effect);
     return ctx.failures() - before;
 }
 
 // Wrong: Set gets the race byte alone instead of the dword at +9.
-std::uint32_t __fastcall WrongApply(GameSettings* self, void* edx, SlotInfo info, std::uint32_t netPlayer,
+std::uint32_t __fastcall WrongApply(GameSettings* self, void* edx, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                     std::uint32_t isLocal) {
     info.unk0b ^= 0x40;
     return GameSettings_ApplySlotInfo(self, edx, info, netPlayer, isLocal);

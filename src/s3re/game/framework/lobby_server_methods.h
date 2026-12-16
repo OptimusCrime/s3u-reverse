@@ -14,7 +14,7 @@ void* __fastcall LobbyClient_CLobbyServer_Construct(void* self, void* edx);
 void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(void* self, void* edx, const s3re::msvc6::String* first, const s3re::msvc6::String* second);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(s3re::game::framework::CLobbyServer* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(s3re::game::framework::CLobbyServer* self, void* edx, const void* other);
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(s3re::game::framework::CLobbyServer* self, void* edx, const s3re::game::framework::CLobbyServer* other);
 
 }  // namespace s3re::game
 
@@ -32,7 +32,7 @@ __forceinline std::uint32_t CLobbyServer::Destroy() {
 __forceinline std::uint32_t CLobbyServer::GetSecond() {
     return S3RE_CALL(0x005c4820, s3re::game::LobbyClient_CLobbyServer_GetSecond)(this, nullptr);
 }
-__forceinline std::uint32_t CLobbyServer::Less(const void* other) {
+__forceinline std::uint32_t CLobbyServer::Less(const s3re::game::framework::CLobbyServer* other) {
     return S3RE_CALL(0x005c4830, s3re::game::LobbyClient_CLobbyServer_Less)(this, nullptr, other);
 }
 

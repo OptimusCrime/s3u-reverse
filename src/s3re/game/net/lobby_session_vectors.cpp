@@ -63,7 +63,7 @@ void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watco
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t from);  // watcom/lobby_record_vectors.cpp
+                                                       s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
@@ -214,7 +214,7 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
                 local->length = 0;
             }
             S3RE_CALL(kChatAssign, watcom::LobbyChatMessageVector_Assign)(
-                reinterpret_cast<watcom::VectorBase*>(local), nullptr, Address(messages));
+                reinterpret_cast<watcom::VectorBase*>(local), nullptr, messages);
         }
         S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
             reinterpret_cast<watcom::VectorBase*>(messages), nullptr, 0);

@@ -139,17 +139,17 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(void* self, void* edx, std:
 std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(void* self, void* edx, std::uint32_t bits);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(void* self, void* edx, std::uint32_t type);
 // Package A3: the note tree, the agents, destruction.
-std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* edx, std::uint32_t note, std::uint32_t parent,
-                                                 std::uint32_t requester);
-std::uint32_t __fastcall CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, void* edx, std::uint32_t note,
-                                                      std::uint32_t parent, std::uint32_t requester);
+std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note, std::uint32_t parent,
+                                                 const s3re::game::ai::BlackBoardAgent* requester);
+std::uint32_t __fastcall CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note,
+                                                      const s3re::game::ai::BlackBoardNote* parent, const s3re::game::ai::BlackBoardAgent* requester);
 std::uint32_t __fastcall CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void __fastcall CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* edx, std::uint32_t agent);
-void __fastcall CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* edx, std::uint32_t agent);
-void __fastcall CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* edx, std::uint32_t note);
+void __fastcall CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardAgent* agent);
+void __fastcall CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardAgent* agent);
+void __fastcall CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
 void __fastcall CComputerPlayer_DispatchPendingNotes(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_RunAgents(ai::ComputerPlayer* self, void* edx);
-void __fastcall CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* edx, std::uint32_t note);
+void __fastcall CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* edx, const s3re::game::ai::BlackBoardNote* note);
 void __fastcall CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self, void* edx);
@@ -504,8 +504,8 @@ S3RE_HOOK(0x00551270, CComputerPlayer_AddNote, decltype(&CComputerPlayer_AddNote
 // blackboard: gives it the first free id, hangs it below its parent note
 // (as the first child) or makes it a root note, remembers which agent asked
 // for it and queues it for its handler (DispatchPendingNotes, next step).
-std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t noteAddress,
-                                                 std::uint32_t parent, std::uint32_t requesterAddress) {
+std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* noteAddress,
+                                                 std::uint32_t parent, const s3re::game::ai::BlackBoardAgent* requesterAddress) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
     std::uint16_t id = 0;
@@ -514,7 +514,7 @@ std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void*
             return kMaxNotes - 1;  // all 300 ids taken: nothing happens (EAX: the last id tried)
         }
     }
-    auto* note = reinterpret_cast<BlackBoardNote*>(noteAddress);
+    auto* note = noteAddress;
     note->id = id;
     player->notes[id] = note;
     const auto parentId = static_cast<std::uint16_t>(parent);
@@ -530,7 +530,7 @@ std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void*
         parentNote->first_child = id;
     }
     note->parent = parentId;
-    const auto* requester = reinterpret_cast<const BlackBoardAgent*>(requesterAddress);
+    const auto* requester = requesterAddress;
     note->requester = requester != nullptr ? requester->kind : kNoAgent;
     note->flags = 0;
     return CComputerPlayer_AddPendingNote(self, nullptr, id);
@@ -541,9 +541,9 @@ S3RE_HOOK(0x00551230, CComputerPlayer_AddNoteUnder, decltype(&CComputerPlayer_Ad
 
 // Purpose: AddNote with the parent given as a note (or none): how the
 // agents put their sub-requests on the blackboard (0x5654d0, 0x5787c0).
-std::uint32_t __fastcall CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t note,
-                                                      std::uint32_t parentAddress, std::uint32_t requester) {
-    const auto* parent = reinterpret_cast<const BlackBoardNote*>(parentAddress);
+std::uint32_t __fastcall CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note,
+                                                      const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester) {
+    const auto* parent = parentAddress;
     const std::uint32_t parentId = parent != nullptr ? parent->id : kNoNote;
     return CComputerPlayer_AddNote(self, nullptr, note, parentId, requester);
 }
@@ -582,10 +582,10 @@ S3RE_HOOK(0x00551400, CComputerPlayer_AddAgent, decltype(&CComputerPlayer_AddAge
 // Purpose: Gives the computer player one of its agents (from its
 // constructor 0x550a30, one per kind): stores it by kind and makes it the
 // handler of each note type it asks for that has none yet.
-void __fastcall CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t agentAddress) {
+void __fastcall CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardAgent* agentAddress) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
-    auto* agent = reinterpret_cast<BlackBoardAgent*>(agentAddress);
+    auto* agent = agentAddress;
     player->agents[agent->kind] = agent;
     // Only the first `count` entries are written by the agent (the original
     // would read its own stack beyond 50; real agents return 1 or so).
@@ -605,10 +605,10 @@ S3RE_HOOK(0x00551490, CComputerPlayer_DeleteAgent, decltype(&CComputerPlayer_Del
 
 // Purpose: Removes one of the computer player's agents and destroys it
 // (Shutdown, for each agent).
-void __fastcall CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t agentAddress) {
+void __fastcall CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardAgent* agentAddress) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
-    auto* agent = reinterpret_cast<BlackBoardAgent*>(agentAddress);
+    auto* agent = agentAddress;
     player->agents[agent->kind] = nullptr;  // read before the null check, as in the original (0x5514a0)
     if (agent != nullptr) {
         DeleteObject(agent);
@@ -620,9 +620,9 @@ S3RE_HOOK(0x00551510, CComputerPlayer_DispatchNote, decltype(&CComputerPlayer_Di
 
 // Purpose: Hands a new note to the agent that handles its type (agent
 // slot 3); a note that no agent handles is deleted.
-void __fastcall CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t noteAddress) {
+void __fastcall CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* noteAddress) {
     ComputerPlayer* player = self;
-    auto* note = reinterpret_cast<BlackBoardNote*>(noteAddress);
+    auto* note = noteAddress;
     const std::uint16_t handler = player->handlers[note->type];
     if (handler == kNoAgent) {
         CComputerPlayer_DeleteNote(self, nullptr, note->id);
@@ -644,7 +644,7 @@ void __fastcall CComputerPlayer_DispatchPendingNotes(ai::ComputerPlayer* self, v
     AI_SetCurrentPlayer(self);
     while (player->pending_notes[0] != kNoNote) {
         const std::uint16_t id = player->pending_notes[0];
-        CComputerPlayer_DispatchNote(self, nullptr, Address(player->notes[id]));
+        CComputerPlayer_DispatchNote(self, nullptr, player->notes[id]);
         CComputerPlayer_RemovePendingNote(self, nullptr, id);
     }
 }
@@ -669,9 +669,9 @@ S3RE_HOOK(0x005516e0, CComputerPlayer_WorkOnNote, decltype(&CComputerPlayer_Work
 // unless the agent says it is busy), then deletes the notes marked for
 // deletion. A note whose type has no handler is left alone, and the
 // deletions wait.
-void __fastcall CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t noteAddress) {
+void __fastcall CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* /*edx*/, const s3re::game::ai::BlackBoardNote* noteAddress) {
     ComputerPlayer* player = self;
-    const auto* note = reinterpret_cast<const BlackBoardNote*>(noteAddress);
+    const auto* note = noteAddress;
     if (note != nullptr) {
         const std::uint16_t handler = player->handlers[note->type];
         if (handler == kNoAgent) {
@@ -707,7 +707,7 @@ void __fastcall CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self, v
         return;  // no active notes
     }
     player->active_cursor = static_cast<std::uint16_t>(cursor + 1);
-    CComputerPlayer_WorkOnNote(self, nullptr, Address(player->notes[id]));
+    CComputerPlayer_WorkOnNote(self, nullptr, player->notes[id]);
 }
 
 S3RE_HOOK(0x00551790, CComputerPlayer_DeleteDoomedNotes, decltype(&CComputerPlayer_DeleteDoomedNotes), Original_CComputerPlayer_DeleteDoomedNotes,
@@ -752,7 +752,7 @@ void __fastcall CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* /*edx*/
     }
     for (BlackBoardAgent* agent : player->agents) {
         if (agent != nullptr) {
-            CComputerPlayer_DeleteAgent(self, nullptr, Address(agent));
+            CComputerPlayer_DeleteAgent(self, nullptr, agent);
         }
     }
     AI_CEvaLand_Release();  // a tail call in the original
@@ -1509,15 +1509,15 @@ struct NoteTreeFunctions {
 };
 
 NoteTreeFunctions OriginalNoteTree() {
-    return {Original_CComputerPlayer_AddNote,
-            Original_CComputerPlayer_AddNoteUnder,
+    return {test::AnyFunction(Original_CComputerPlayer_AddNote),
+            test::AnyFunction(Original_CComputerPlayer_AddNoteUnder),
             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_DeleteNote),
-            Original_CComputerPlayer_AddAgent,
-            Original_CComputerPlayer_DeleteAgent,
-            Original_CComputerPlayer_DispatchNote,
+            test::AnyFunction(Original_CComputerPlayer_AddAgent),
+            test::AnyFunction(Original_CComputerPlayer_DeleteAgent),
+            test::AnyFunction(Original_CComputerPlayer_DispatchNote),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_DispatchPendingNotes),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_RunAgents),
-            Original_CComputerPlayer_WorkOnNote,
+            test::AnyFunction(Original_CComputerPlayer_WorkOnNote),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_WorkOnNextActiveNote),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_DeleteDoomedNotes),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_UpdateBlackboard),
@@ -1530,15 +1530,15 @@ NoteTreeFunctions OriginalNoteTree() {
 }
 
 NoteTreeFunctions OurNoteTree() {
-    return {&CComputerPlayer_AddNote,
-            &CComputerPlayer_AddNoteUnder,
+    return {test::AnyFunction(&CComputerPlayer_AddNote),
+            test::AnyFunction(&CComputerPlayer_AddNoteUnder),
             reinterpret_cast<NoteIdFn>(&CComputerPlayer_DeleteNote),
-            &CComputerPlayer_AddAgent,
-            &CComputerPlayer_DeleteAgent,
-            &CComputerPlayer_DispatchNote,
+            test::AnyFunction(&CComputerPlayer_AddAgent),
+            test::AnyFunction(&CComputerPlayer_DeleteAgent),
+            test::AnyFunction(&CComputerPlayer_DispatchNote),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_DispatchPendingNotes),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_RunAgents),
-            &CComputerPlayer_WorkOnNote,
+            test::AnyFunction(&CComputerPlayer_WorkOnNote),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_WorkOnNextActiveNote),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_DeleteDoomedNotes),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_UpdateBlackboard),
@@ -1769,7 +1769,7 @@ void CompareNoteTree(test::Context& ctx, const NoteTreeFunctions& candidate, int
 }
 
 // Wrong: deletes the doomed notes also when the note's type has no handler.
-void __fastcall WrongWorkOnNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t note) {
+void __fastcall WrongWorkOnNote(ai::ComputerPlayer* self, void* /*edx*/, const s3re::game::ai::BlackBoardNote* note) {
     CComputerPlayer_WorkOnNote(self, nullptr, note);
     CComputerPlayer_DeleteDoomedNotes(self, nullptr);
 }
@@ -1812,8 +1812,8 @@ void __fastcall WrongStartBestBuilding(ai::ComputerPlayer* self, void* /*edx*/) 
 }
 
 // Wrong: a first child gets next_sibling = kNoNote.
-std::uint32_t __fastcall WrongAddNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t note, std::uint32_t parent,
-                                      std::uint32_t requester) {
+std::uint32_t __fastcall WrongAddNote(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note, std::uint32_t parent,
+                                      const s3re::game::ai::BlackBoardAgent* requester) {
     const auto parentId = static_cast<std::uint16_t>(parent);
     const bool firstChild = parentId != kNoNote && AsPlayer(self)->notes[parentId]->first_child == kNoNote;
     const std::uint32_t result = CComputerPlayer_AddNote(self, nullptr, note, parent, requester);
@@ -1837,10 +1837,10 @@ S3RE_TEST(AiNoteTree_ComparisonDetectsWrongImplementation) {
         CompareNoteTree(quiet, wrong, 20000);
         S3RE_EXPECT(quiet.failures() > 0);
     };
-    probe([](NoteTreeFunctions& f) { f.workOnNote = &WrongWorkOnNote; });
+    probe([](NoteTreeFunctions& f) { f.workOnNote = test::AnyFunction(&WrongWorkOnNote); });
     probe([](NoteTreeFunctions& f) { f.deleteNote = test::AnyFunction(&WrongDeleteNote); });
     probe([](NoteTreeFunctions& f) { f.startBest = test::AnyFunction(&WrongStartBestBuilding); });
-    probe([](NoteTreeFunctions& f) { f.addNote = &WrongAddNote; });
+    probe([](NoteTreeFunctions& f) { f.addNote = test::AnyFunction(&WrongAddNote); });
 }
 #endif  // S3RE_WITH_TESTS
 

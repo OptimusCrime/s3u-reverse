@@ -17,7 +17,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGroup(s3re::game::lobby:
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Forward_5cba60(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t a0);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(s3re::game::lobby::LobbyClient* self, void* edx, s3re::game::lobby::GroupVector* result);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t result);
+s3re::game::lobby::Player* __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(s3re::game::lobby::LobbyClient* self, void* edx, s3re::game::lobby::Player* result);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPrivateChats(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetTextMessage(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t id, s3re::msvc6::String* text, s3re::watcom::VectorBase* arguments);
@@ -61,7 +61,7 @@ __forceinline std::uint32_t LobbyClient::Forward_5cba60(std::uint32_t a0) {
 __forceinline std::uint32_t LobbyClient::GetGroups(s3re::game::lobby::GroupVector* result) {
     return S3RE_CALL(0x005dd3d0, s3re::game::LobbyClient_CLobbyClient_GetGroups)(this, nullptr, result);
 }
-__forceinline std::uint32_t LobbyClient::GetOwnPlayer(std::uint32_t result) {
+__forceinline s3re::game::lobby::Player* LobbyClient::GetOwnPlayer(s3re::game::lobby::Player* result) {
     return S3RE_CALL(0x005dd3b0, s3re::game::LobbyClient_CLobbyClient_GetOwnPlayer)(this, nullptr, result);
 }
 __forceinline std::uint32_t LobbyClient::GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6) {

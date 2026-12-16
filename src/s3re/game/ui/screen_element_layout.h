@@ -164,7 +164,7 @@ struct CScreenGroup {
     std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnMoved_42a030(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnShow(std::uint32_t shown);
-    std::uint32_t PopModal(std::uint32_t child);
+    std::uint32_t PopModal(s3re::game::ui::CScreenElement* child);
     std::uint32_t PushModal(s3re::game::ui::CScreenElement* element);
     std::uint32_t RemoveChild(s3re::game::ui::CScreenElement* child);
     std::uint32_t SetFlag1F(std::uint32_t argument);
@@ -194,7 +194,7 @@ struct CScreen : CScreenGroup {
     std::uint32_t GetScreen();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
     std::uint32_t HasQueuedMessages() const;
-    std::uint32_t InitDialogs(std::uint32_t surface, std::uint32_t graphicsData);
+    std::uint32_t InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
     std::uint32_t OnMessage(s3re::game::ui::Message message);
     std::uint32_t PostMessage(s3re::game::ui::Message message);
     std::uint32_t ProcessQueuedMessage();

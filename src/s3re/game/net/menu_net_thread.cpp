@@ -198,13 +198,13 @@ void EraseAndTidy(String* s) {
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, std::uint32_t session,
-                                                  std::uint32_t shared, std::uint32_t flag) {
+std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3re::game::net::NetSession* session,
+                                                  s3re::game::MenuSharedData* shared, std::uint32_t flag) {
     menus::CNetThread* const thread = AsThread(self);
     const auto flagByte = static_cast<std::uint8_t>(flag);
     reinterpret_cast<framework::CGameThread*>(self)->Construct();
-    thread->session = reinterpret_cast<net::NetSession*>(static_cast<std::uintptr_t>(session));
-    thread->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(shared));
+    thread->session = session;
+    thread->shared = shared;
     thread->local_player = nullptr;
     S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(&thread->waits, nullptr);
     S3RE_CALL(kWaitableListConstruct, watcom::SListConstructor_4639e0)(
@@ -344,7 +344,7 @@ std::uint32_t __fastcall CFTPThread_Destroy(std::uintptr_t part, void*) {
     return Call0(kMessagedThreadDestroy, part - 0x9c);
 }
 
-S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, Member3, Original_MenuCNetThread_Construct, MenuCNetThread_Construct);
+S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, decltype(&MenuCNetThread_Construct), Original_MenuCNetThread_Construct, MenuCNetThread_Construct);
 S3RE_HOOK(0x0045f170, MenuCNetThread_Destroy, Member0, Original_MenuCNetThread_Destroy, MenuCNetThread_Destroy);
 S3RE_HOOK(0x0045f380, MenuCNetThread_OnStart, decltype(&MenuCNetThread_OnStart), Original_MenuCNetThread_OnStart, MenuCNetThread_OnStart);
 S3RE_HOOK(0x004625e0, MenuCNetThread_PollSession, decltype(&MenuCNetThread_PollSession), Original_MenuCNetThread_PollSession,
@@ -505,7 +505,7 @@ void FtpSetup(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Functions {
-    Member3 construct = &MenuCNetThread_Construct;
+    Member3 construct = test::AnyFunction(&MenuCNetThread_Construct);
     Member0 destroy = &MenuCNetThread_Destroy;
     Member0 onStart = reinterpret_cast<Member0>(&MenuCNetThread_OnStart);
     Member0 poll = reinterpret_cast<Member0>(&MenuCNetThread_PollSession);
@@ -534,7 +534,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kTimerConstruct, 1>()
             .Fast<kThrowOutOfMemory, 1>()
             .Cdecl<msvc6::kOperatorNew, 1>();
-        Pair(ctx, "Menus::CNetThread::CNetThread", cases, ConstructSetup, Original_MenuCNetThread_Construct,
+        Pair(ctx, "Menus::CNetThread::CNetThread", cases, ConstructSetup, static_cast<Member3>(test::AnyFunction(Original_MenuCNetThread_Construct)),
              f.construct, [](Member3 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Next32(), r.Next32(), r.Next32()) - static_cast<std::uint32_t>(base);
              });

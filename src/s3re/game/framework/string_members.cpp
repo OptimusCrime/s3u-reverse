@@ -205,9 +205,9 @@ void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* edx);
 void __fastcall SetStringMember14_412130(void* self, void* edx, const String* x);
 void __fastcall SetStringMember10_4181f0(void* self, void* edx, const String* x);
 void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);
-void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, const void* x);
+void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::CRunningSession* x);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, const void* desc);
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
 void* __fastcall CDirectDrawDevice_Construct(void* self, void* edx, const void* guid, const char* description,
                                              const char* name);
 void* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
@@ -342,8 +342,8 @@ S3RE_HOOK(0x005be000, DirectX_CRunningSession_Assign, decltype(&DirectX_CRunning
 
 // Purpose: Copies a network session description (operator=): the 80-byte
 // DirectPlay record and the session name string.
-void* __fastcall DirectX_CRunningSession_Assign(CRunningSession* to, void* /*edx*/, const void* x) {
-    const CRunningSession* const from = As<CRunningSession>(x);
+void* __fastcall DirectX_CRunningSession_Assign(CRunningSession* to, void* /*edx*/, s3re::game::framework::CRunningSession* x) {
+    const CRunningSession* const from = x;
     to->desc = from->desc;
     AssignMember(&to->name, &from->name);
     return to;
@@ -369,7 +369,7 @@ void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* /*edx*/, const void
 // Constructors
 // ---------------------------------------------------------------------------
 
-using SessionDescConstructFn = void*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, const void* desc);
+using SessionDescConstructFn = void*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
 
 S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionDescConstructFn,
           Original_DirectX_CRunningSession_ConstructFromDescription, DirectX_CRunningSession_ConstructFromDescription);
@@ -377,7 +377,7 @@ S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionD
 // Purpose: Builds a network session description from a DirectPlay one
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, const void* desc) {
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, s3re::game::framework::SessionDescription* desc) {
     const auto low = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(desc));
     String* name = &session->name;
     name->allocator = low;
@@ -386,7 +386,7 @@ void* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSessio
         session->desc.size = 0;
         return session;
     }
-    session->desc = *As<framework::SessionDescription>(desc);
+    session->desc = *desc;
     const char* text = session->desc.name;
     if (text != nullptr) {
         String temporary{};
@@ -687,8 +687,8 @@ void CompareMembers(test::Context& ctx, const Members& candidate, int iterations
                 As<framework::SessionDescription>(desc.data())->name = name;
                 const void* d = ctx.rng().Chance(1, 8) ? nullptr : desc.data();
                 // The low byte of the record pointer becomes the allocator byte.
-                original.sessionDesc(reinterpret_cast<s3re::game::framework::CRunningSession*>(a1.data()), nullptr, d);
-                candidate.sessionDesc(reinterpret_cast<s3re::game::framework::CRunningSession*>(b1.data()), nullptr, d);
+                original.sessionDesc(reinterpret_cast<s3re::game::framework::CRunningSession*>(a1.data()), nullptr, test::AnyPointer(d));
+                candidate.sessionDesc(reinterpret_cast<s3re::game::framework::CRunningSession*>(b1.data()), nullptr, test::AnyPointer(d));
                 strings = {0x50};
             } else if (which == 1) {
                 std::uint8_t guid[16];

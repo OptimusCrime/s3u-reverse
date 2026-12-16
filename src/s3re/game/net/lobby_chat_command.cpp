@@ -298,7 +298,7 @@ void Command::AddLine(std::uint32_t line) {
     const std::uint32_t made = Call(S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull), chat,
                                     Call(S3RE_CALL(kGetId, Folded_GetMember4), group_), own, line, 0);
     c_.Push(kChatDestroy, chat);
-    session_->AddChatMessage(made);
+    session_->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
     c_.Pop();
     reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
 }

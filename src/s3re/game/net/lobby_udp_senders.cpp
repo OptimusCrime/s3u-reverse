@@ -84,7 +84,7 @@ std::uint32_t NewCopy(std::uint32_t address) {
     __try {
         copy = static_cast<std::uint32_t>(
             reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::SocketAddress*>(block)->Copy(
-                reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address)))));
+                reinterpret_cast<const s3re::game::lobby::SocketAddress*>(static_cast<std::uintptr_t>(address)))));
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);

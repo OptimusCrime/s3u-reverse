@@ -944,21 +944,21 @@ namespace {
 constexpr std::uintptr_t kReadTextList = 0x00602e40;  // CLMGeneric::ReadTextList (result, int* cursor)
 constexpr std::int32_t kTextsCursor = 8;              // the list follows the header and one dword
 
-using TextListFn = void*(__fastcall*)(const void* self, void* edx, void* result);
+using TextListFn = void*(__fastcall*)(const void* self, void* edx, s3re::watcom::VectorBase* result);
 
 }  // namespace
 
-void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* edx, void* result);
+void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* edx, s3re::watcom::VectorBase* result);
 
 S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, TextListFn, Original_Lobby_CLMMessage35_GetTexts,
           Lobby_CLMMessage35_GetTexts);
 
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts
 // after its first dword), probably a list of names.
-void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* /*edx*/, void* result) {
+void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* /*edx*/, s3re::watcom::VectorBase* result) {
     std::uint32_t cursor = kTextsCursor;
     (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(self)))
-        ->ReadTextList(static_cast<watcom::VectorBase*>(result), &cursor);
+        ->ReadTextList(result, &cursor);
     return result;
 }
 
@@ -975,7 +975,7 @@ struct TextListCall {
 };
 TextListCall g_textListCall;
 
-void* __fastcall WrongTexts(const void* self, void*, void* result) {
+void* __fastcall WrongTexts(const void* self, void*, s3re::watcom::VectorBase* result) {
     std::uint32_t cursor = 4;
     (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(self)))
         ->ReadTextList(static_cast<watcom::VectorBase*>(result), &cursor);
@@ -996,10 +996,10 @@ int CompareTexts(test::Context& ctx, TextListFn ours, int cases) {
         const auto self = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
         auto* result = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
         g_textListCall = TextListCall{};
-        void* ra = Original_Lobby_CLMMessage35_GetTexts(self, nullptr, result);
+        void* ra = Original_Lobby_CLMMessage35_GetTexts(self, nullptr, static_cast<s3re::watcom::VectorBase*>(result));
         const TextListCall ca = g_textListCall;
         g_textListCall = TextListCall{};
-        void* rb = ours(self, nullptr, result);
+        void* rb = ours(self, nullptr, static_cast<s3re::watcom::VectorBase*>(result));
         const TextListCall cb = g_textListCall;
         stubs.Take();
         bool same = S3RE_EXPECT(ra == rb);

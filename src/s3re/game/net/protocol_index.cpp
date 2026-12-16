@@ -224,14 +224,14 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyPr
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* edx, std::uint32_t key,
-                                                       std::uint32_t value);
-std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* edx, std::uint32_t result);
+                                                       s3re::game::framework::CLMMessageBlock* value);
+std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
 std::uint32_t __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, MessageBlockValue value);
 std::uint32_t __fastcall Lobby_AssignTemporaryGeneric(void* self, void* edx, GenericValue value);
 
 using DeletingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, s3re::game::framework::CLMMessageBlock* b);
 using BlockValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, MessageBlockValue value);
 using GenericValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, GenericValue value);
 
@@ -255,7 +255,7 @@ S3RE_HOOK(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo, decltype(&Lobby_CPl
           Lobby_CPlayerProtocol_AcknowledgeUpTo);
 S3RE_HOOK(0x00609b10, Lobby_MessageBlockDict_Insert, This2Fn, Original_Lobby_MessageBlockDict_Insert,
           Lobby_MessageBlockDict_Insert);
-S3RE_HOOK(0x0060acf0, Lobby_MessageBlockIterator_Value, This1Fn, Original_Lobby_MessageBlockIterator_Value,
+S3RE_HOOK(0x0060acf0, Lobby_MessageBlockIterator_Value, decltype(&Lobby_MessageBlockIterator_Value), Original_Lobby_MessageBlockIterator_Value,
           Lobby_MessageBlockIterator_Value);
 S3RE_HOOK(0x0060abf0, Lobby_AssignTemporaryMessageBlock, BlockValueFn, Original_Lobby_AssignTemporaryMessageBlock,
           Lobby_AssignTemporaryMessageBlock);
@@ -380,10 +380,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::P
 // Purpose: Inserts a message block under a key into one of the protocol's
 // skip-list dictionaries; whether it was inserted.
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/, std::uint32_t key,
-                                                       std::uint32_t value) {
+                                                       s3re::game::framework::CLMMessageBlock* value) {
     MessageBlockElement element;
     element.key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
-    (reinterpret_cast<framework::CLMMessageBlock*>(element.block))->Copy(value);
+    (reinterpret_cast<framework::CLMMessageBlock*>(element.block))
+        ->Copy(value);
     const std::uint32_t inserted =
         S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(self, nullptr, Address(&element));
     reinterpret_cast<framework::CLMMessageBlock*>(element.block)->Destroy();
@@ -392,27 +393,28 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/
 
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
-std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
     const std::uint32_t node = static_cast<const std::uint32_t*>(self)[3];  // +0xc the current node
     if (node == 0) {
-        std::uint8_t empty[0x24];
-        reinterpret_cast<framework::CLMMessageBlock*>(empty)->Construct(0, 0);
-        (reinterpret_cast<framework::CLMMessageBlock*>(result))->Copy(Address(empty));
-        reinterpret_cast<framework::CLMMessageBlock*>(empty)->Destroy();
+        framework::CLMMessageBlock empty;
+        empty.Construct(0, 0);
+        result->Copy(&empty);
+        empty.Destroy();
     } else {
-        (reinterpret_cast<framework::CLMMessageBlock*>(result))->Copy(node - kNodeValueOffset);
+        result->Copy(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(node - kNodeValueOffset));
     }
-    return result;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
 }
 
 // Purpose: Assigns a by-value message block's copy to itself and destroys
 // both (a compiler leftover; nothing is kept).
 std::uint32_t __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, MessageBlockValue value) {
-    std::uint8_t copy[0x24];
-    (reinterpret_cast<framework::CLMMessageBlock*>(copy))->Copy(Address(&value));
-    (reinterpret_cast<framework::CLMMessageBlock*>(copy))->Assign(copy);
-    reinterpret_cast<framework::CLMMessageBlock*>(copy)->Destroy();
-    return reinterpret_cast<framework::CLMMessageBlock*>(&value)->Destroy();
+    auto* const block = reinterpret_cast<framework::CLMMessageBlock*>(&value);
+    framework::CLMMessageBlock copy;
+    copy.Copy(block);
+    copy.Assign(&copy);
+    copy.Destroy();
+    return block->Destroy();
 }
 
 // Purpose: The same for a by-value lobby message (CLMGeneric).
@@ -550,7 +552,7 @@ std::uint32_t RunOp(const Op& op, std::uintptr_t fn) {
         case 5:
             return reinterpret_cast<This1Fn>(fn)(self, nullptr, g_args[0]);
         case 2:
-            return reinterpret_cast<This2Fn>(fn)(self, nullptr, g_args[0], g_args[1]);
+            return reinterpret_cast<This2Fn>(fn)(self, nullptr, g_args[0], test::AnyPointer(g_args[1]));
         case 3: {
             MessageBlockValue value;
             std::memcpy(&value, g_value, sizeof(value));

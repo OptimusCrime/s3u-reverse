@@ -360,8 +360,7 @@ void AddSaves(CMapSelectDialog* self, Locals& l) {
 void FillListBox(CMapSelectDialog* self) {
     self->map_list.Clear();
     for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
-        self->map_list.AddItem(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shown_names.At(i))),
-                               0u);
+        self->map_list.AddItem(self->shown_names.At(i), 0u);
     }
     reinterpret_cast<ui::CTextView*>(&self->map_list)->ScrollTo(0u);  // one function for both classes
 }

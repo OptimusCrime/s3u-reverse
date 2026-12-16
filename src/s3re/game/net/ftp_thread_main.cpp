@@ -123,7 +123,7 @@ const char* __fastcall String_CStr(const ::s3re::msvc6::String* self, void*);  /
 namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void*, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void*, const s3re::msvc6::String* name,
                                                       ::s3re::msvc6::String value,
                                                       std::uint32_t expand);  // game/framework/win32_registry.cpp
 }  // namespace s3re::game
@@ -483,7 +483,7 @@ std::int32_t ReadPatchId(Frame& f) {
     f.state = 46;
     __try {
         id = static_cast<std::int32_t>(
-            reinterpret_cast<framework::CRegistryKey*>(&f.patches)->QueryDword(Word(&g_ftpPatchIdValueName.get())));
+            reinterpret_cast<framework::CRegistryKey*>(&f.patches)->QueryDword(&g_ftpPatchIdValueName.get()));
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -502,7 +502,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
         id = count;
     }
     reinterpret_cast<framework::CRegistryKey*>(&f.patches)
-        ->SetDword(Word(&g_ftpPatchIdValueName.get()), static_cast<std::uint32_t>(id + 1));
+        ->SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, std::int32_t))(
         name, texts::kIntFormat.c_str(), id);
@@ -517,12 +517,12 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     value.allocator = 0;  // the original's: stack garbage
     value.FromChars(text, kAll);
     S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(reinterpret_cast<framework::CRegistryKey*>(&f.patch), nullptr,
-                                                        Word(&g_ftpFileNameValueName.get()), value, 0);
-    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(Word(&g_ftpInstalledValueName.get()), 0);
+                                                        &g_ftpFileNameValueName.get(), value, 0);
+    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&t->versions)->Index(index);
     const std::uint32_t version = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(t->versions.data))[at];
-    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(Word(&g_ftpVersionValueName.get()), version);
+    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(&g_ftpVersionValueName.get(), version);
     reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Close();
     reinterpret_cast<framework::CRegistryKey*>(&f.patches)->Close();
 }

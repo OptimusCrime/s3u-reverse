@@ -81,7 +81,7 @@ struct NetSession {
     std::uint32_t CloseSession();
     std::uint32_t CombinedSyncFlags();
     std::uint32_t Construct();
-    std::uint32_t CreateLocalPlayer(const void* name, std::uint32_t clan, std::uint32_t text);
+    std::uint32_t CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan, std::uint32_t text);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t data);
     std::uint32_t Destroy();
     s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
@@ -95,11 +95,11 @@ struct NetSession {
     std::uint32_t RemotePlayer();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SendAliveToPlayers();
-    std::uint32_t SendKillPlayer(std::uint32_t to, std::uint32_t target, std::uint32_t reason);
+    std::uint32_t SendKillPlayer(s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
     std::uint32_t SendPlayerSetups(std::uint32_t closed);
     std::uint32_t SendTypedKeys(const s3re::watcom::VectorBase* keys);
     void SetMaxPlayers(std::uint32_t count);
-    std::uint32_t SetPlayerData(std::uint32_t player);
+    std::uint32_t SetPlayerData(const s3re::game::framework::CPlayer* player);
     std::uint32_t SyncPlayerList(std::uint32_t records);
     std::uint32_t vf11(std::uint32_t arg2);
     // </generated methods>

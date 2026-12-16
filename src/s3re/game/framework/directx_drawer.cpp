@@ -90,7 +90,7 @@ SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* /*edx*/, void* list);  // framework/directx_drawer.cpp
+void* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* /*edx*/, s3re::game::framework::PtrSList* list);  // framework/directx_drawer.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
                                           std::uint32_t node);  // framework/framework_small.cpp
 
@@ -449,9 +449,9 @@ S3RE_HOOK(0x005b72b0, WCListIterBase_Construct, decltype(&WCListIterBase_Constru
 
 // Purpose: Constructor of a Watcom list iterator (before the first
 // element).
-void* __fastcall WCListIterBase_Construct(PtrSListIter* iterator, void* /*edx*/, void* list) {
+void* __fastcall WCListIterBase_Construct(PtrSListIter* iterator, void* /*edx*/, s3re::game::framework::PtrSList* list) {
     iterator->unk04 = 0;
-    iterator->list = static_cast<PtrSList*>(list);
+    iterator->list = list;
     iterator->current = nullptr;
     iterator->state = 1;
     iterator->vtable = vtables::kWCListIterBase;

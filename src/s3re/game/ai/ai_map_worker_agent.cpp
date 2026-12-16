@@ -364,7 +364,8 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
                                                      rule.line);
     }
-    g_aiPlayer.get()->AddNote(reinterpret_cast<std::uint32_t>(note), kRootNote, kNoRequester);
+    g_aiPlayer.get()->AddNote(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(reinterpret_cast<std::uint32_t>(note)),
+                              kRootNote, reinterpret_cast<const s3re::game::ai::BlackBoardAgent*>(kNoRequester));
 }
 
 void OrderAt(const BuildOrderRule& rule, Site site) {

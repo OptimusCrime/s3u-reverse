@@ -36,8 +36,8 @@ std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(framework::CDirectSo
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(void* self, void* edx, const void* other);
-void* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* edx, const void* other);
+void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(void* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
+void* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(framework::CDirectSoundBuffer* self, void* edx, std::int32_t hr,
                                                                const char* where);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_SetCreateFlags(framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
@@ -64,7 +64,7 @@ extern decltype(&DirectX_CDirectSoundBuffer_Release) Original_DirectX_CDirectSou
 extern DSValueFn Original_DirectX_CDirectSoundBuffer_Destroy;
 extern DSDeletingFn Original_DirectX_CDirectSoundBuffer_DeletingDestroy;
 extern DSDeletingFn Original_DirectX_CPrimaryBuffer_DeletingDestroy;
-extern DSCopyFn Original_DirectX_CDirectSoundBuffer_CopyConstruct;
+extern decltype(&DirectX_CDirectSoundBuffer_CopyConstruct) Original_DirectX_CDirectSoundBuffer_CopyConstruct;
 extern decltype(&DirectX_CDirectSoundBuffer_Assign) Original_DirectX_CDirectSoundBuffer_Assign;
 extern decltype(&DirectX_CDirectSoundBuffer_CheckResult) Original_DirectX_CDirectSoundBuffer_CheckResult;
 extern decltype(&DirectX_CDirectSoundBuffer_SetCreateFlags) Original_DirectX_CDirectSoundBuffer_SetCreateFlags;

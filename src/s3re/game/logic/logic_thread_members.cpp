@@ -86,13 +86,13 @@ using Record24Fn = LogicRecord24*(__fastcall*)(LogicRecord24* self, void* edx, s
 // Purpose: Hands the logic thread its connections before it starts: the
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
-std::uint32_t __fastcall CLogicThread_Setup(CLogicThread* self, void*, std::uint32_t a1, std::uint32_t a2,
-                                            std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
+std::uint32_t __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
+                                            s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                             std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
     CLogicThread* thread = LogicThreadOf(self);
-    thread->ui_events = reinterpret_cast<MessageQueue*>(a1);
-    thread->toNet = reinterpret_cast<MessageQueue*>(a2);
-    thread->fromNet = reinterpret_cast<MessageQueue*>(a3);
+    thread->ui_events = a1;
+    thread->toNet = a2;
+    thread->fromNet = a3;
     thread->setup_3b8 = static_cast<std::uint8_t>(a4);
     thread->draw_slot = reinterpret_cast<void*>(a5);
     thread->draw_event = reinterpret_cast<void*>(a6);
@@ -193,7 +193,7 @@ LogicRecord24* __fastcall LogicRecord24_Construct_args(LogicRecord24* self, void
     return self;
 }
 
-S3RE_HOOK(0x0053c970, CLogicThread_Setup, SetupFn, Original_CLogicThread_Setup, CLogicThread_Setup);
+S3RE_HOOK(0x0053c970, CLogicThread_Setup, decltype(&CLogicThread_Setup), Original_CLogicThread_Setup, CLogicThread_Setup);
 S3RE_HOOK(0x0051e650, CLogicThread_ClearMessages, ThreadFn, Original_CLogicThread_ClearMessages,
           CLogicThread_ClearMessages);
 S3RE_HOOK(0x0051e680, CLogicThread_AgeMessages, ThreadFn, Original_CLogicThread_AgeMessages,
@@ -298,9 +298,9 @@ S3RE_TEST(CLogicThread_Setup_MatchesOriginal) {
         for (std::uint32_t& value : a) {
             value = ctx.rng().Next32();
         }
-        Original_CLogicThread_Setup(threads.original(), nullptr, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7],
+        Original_CLogicThread_Setup(threads.original(), nullptr, test::AnyPointer(a[0]), test::AnyPointer(a[1]), test::AnyPointer(a[2]), a[3], a[4], a[5], a[6], a[7],
                                     a[8], a[9]);
-        CLogicThread_Setup(threads.ours(), nullptr, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
+        CLogicThread_Setup(threads.ours(), nullptr, reinterpret_cast<s3re::game::MessageQueue*>(a[0]), reinterpret_cast<s3re::game::MessageQueue*>(a[1]), reinterpret_cast<s3re::game::MessageQueue*>(a[2]), a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
         if (!S3RE_EXPECT_MEM_EQ(threads.a, threads.b, kThreadBytes)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return;

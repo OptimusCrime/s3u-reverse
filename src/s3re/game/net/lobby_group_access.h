@@ -19,7 +19,7 @@ std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* edx);
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
 std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void* edx);
 // net/lobby_socket_address.cpp
@@ -35,21 +35,21 @@ namespace s3re::watcom {
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall LobbyGroupVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyGroupVector_Assign(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyGroupVector_Assign(VectorBase* self, void* edx, s3re::watcom::VectorBase* from);
 std::uint32_t __fastcall LobbyGroupVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index, std::uint32_t value);
+std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index, const s3re::game::lobby::Group* value);
 std::uint32_t __fastcall LobbyGroupVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyGroupVector_Find(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t result);
+std::uint32_t __fastcall LobbyGroupVector_Find(VectorBase* self, void* edx, const s3re::game::lobby::Group* value, s3re::game::lobby::Group* result);
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall LobbyPlayerVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyPlayerVector_Assign(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyPlayerVector_Assign(VectorBase* self, void* edx, s3re::watcom::VectorBase* from);
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall LobbyPrivateChatVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyPrivateChatVector_Assign(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyPrivateChatVector_Assign(VectorBase* self, void* edx, s3re::watcom::VectorBase* from);
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
-std::uint32_t __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void* edx, s3re::watcom::VectorBase* from);
+std::uint32_t __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void* edx, s3re::watcom::VectorBase* from);
 std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
 }  // namespace s3re::watcom
 
@@ -90,7 +90,7 @@ __forceinline bool Group::IsValid() const { return (IsValidEax() & 0xff) != 0; }
 
 // Whether both records are the same group (equal ids). In EAX: only AL is defined.
 __forceinline std::uint32_t Group::IsSameEax(const Group* other) const {
-    return S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, other);
+    return S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(other));
 }
 __forceinline bool Group::IsSame(const Group* other) const { return (IsSameEax(other) & 0xff) != 0; }
 
@@ -138,17 +138,17 @@ __forceinline std::uint32_t GroupVector::Resize(std::uint32_t n) {
     return S3RE_CALL(0x0044e400, watcom::LobbyGroupVector_Resize)(this, nullptr, n);
 }
 __forceinline std::uint32_t GroupVector::Assign(const GroupVector* from) {
-    return S3RE_CALL(0x0044e3c0, watcom::LobbyGroupVector_Assign)(this, nullptr, detail::Word(from));
+    return S3RE_CALL(0x0044e3c0, watcom::LobbyGroupVector_Assign)(this, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(detail::Word(from)));
 }
 __forceinline std::uint32_t GroupVector::InsertAt(std::uint32_t index, const Group* value) {
-    return S3RE_CALL(0x004591f0, watcom::LobbyGroupVector_InsertAt)(this, nullptr, index, detail::Word(value));
+    return S3RE_CALL(0x004591f0, watcom::LobbyGroupVector_InsertAt)(this, nullptr, index, reinterpret_cast<const s3re::game::lobby::Group*>(detail::Word(value)));
 }
 __forceinline std::uint32_t GroupVector::RemoveAt(std::uint32_t index) {
     return S3RE_CALL(0x004588d0, watcom::LobbyGroupVector_RemoveAt)(this, nullptr, index);
 }
 __forceinline std::uint32_t GroupVector::CopyFound(const Group* value, Group* result) {
-    return S3RE_CALL(0x00458810, watcom::LobbyGroupVector_Find)(this, nullptr, detail::Word(value),
-                                                                detail::Word(result));
+    return S3RE_CALL(0x00458810, watcom::LobbyGroupVector_Find)(this, nullptr, reinterpret_cast<const s3re::game::lobby::Group*>(detail::Word(value)),
+                                                                reinterpret_cast<s3re::game::lobby::Group*>(detail::Word(result)));
 }
 
 inline ChatMessage* ChatMessageVector::Elements() const {
@@ -164,10 +164,10 @@ __forceinline std::uint32_t ChatMessageVector::Resize(std::uint32_t n) {
     return S3RE_CALL(0x0044e4c0, watcom::LobbyChatMessageVector_Resize)(this, nullptr, n);
 }
 __forceinline std::uint32_t ChatMessageVector::CopyPart(const ChatMessageVector* from) {
-    return S3RE_CALL(0x0044e750, watcom::LobbyChatMessageVector_CopyPart)(this, nullptr, detail::Word(from));
+    return S3RE_CALL(0x0044e750, watcom::LobbyChatMessageVector_CopyPart)(this, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(detail::Word(from)));
 }
 __forceinline std::uint32_t ChatMessageVector::Assign(const ChatMessageVector* from) {
-    return S3RE_CALL(0x0044e480, watcom::LobbyChatMessageVector_Assign)(this, nullptr, detail::Word(from));
+    return S3RE_CALL(0x0044e480, watcom::LobbyChatMessageVector_Assign)(this, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(detail::Word(from)));
 }
 
 // --- the players and private chats
@@ -182,7 +182,7 @@ __forceinline std::uint32_t PlayerVector::Resize(std::uint32_t n) {
     return S3RE_CALL(0x0044e3a0, watcom::LobbyPlayerVector_Resize)(this, nullptr, n);
 }
 __forceinline std::uint32_t PlayerVector::Assign(const PlayerVector* from) {
-    return S3RE_CALL(0x0044e360, watcom::LobbyPlayerVector_Assign)(this, nullptr, detail::Word(from));
+    return S3RE_CALL(0x0044e360, watcom::LobbyPlayerVector_Assign)(this, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(detail::Word(from)));
 }
 
 __forceinline bool Group::IsJoined() const {
@@ -199,10 +199,7 @@ __forceinline std::uint32_t Player::GetClan() const {
     return S3RE_CALL(0x00451100, ui::Folded_GetMember8)(this, nullptr);
 }
 __forceinline bool Player::IsSame(const Player* other) const {
-    return (S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, other) & 0xff) != 0;
-}
-__forceinline const Player* LobbyClient::GetOwnPlayer(Player* result) {
-    return reinterpret_cast<const Player*>(static_cast<std::uintptr_t>(GetOwnPlayer(detail::Word(result))));
+    return (S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(other)) & 0xff) != 0;
 }
 __forceinline std::uint32_t LobbyClient::OpenPrivateChat(const Group* group, const Player* partner,
                                                          std::uint32_t waiting) {
@@ -222,7 +219,7 @@ __forceinline std::uint32_t PrivateChatVector::Resize(std::uint32_t n) {
     return S3RE_CALL(0x0044e460, watcom::LobbyPrivateChatVector_Resize)(this, nullptr, n);
 }
 __forceinline std::uint32_t PrivateChatVector::Assign(const PrivateChatVector* from) {
-    return S3RE_CALL(0x0044e420, watcom::LobbyPrivateChatVector_Assign)(this, nullptr, detail::Word(from));
+    return S3RE_CALL(0x0044e420, watcom::LobbyPrivateChatVector_Assign)(this, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(detail::Word(from)));
 }
 
 }  // namespace s3re::game::lobby

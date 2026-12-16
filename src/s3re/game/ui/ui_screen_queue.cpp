@@ -143,7 +143,7 @@ std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message m
 
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
-std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, std::uint32_t child) {
+std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
     std::uint32_t captured = 0;
     if (watcom::SLink* const link = TakeFirst(self->saved_captured); link != nullptr) {
         captured = link->data;
@@ -155,7 +155,7 @@ std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, st
         const auto added = static_cast<std::uint8_t>(link->data);
         DeleteLink(self->saved_added, link);
         if (added != 0) {
-            self->GroupVirtual().RemoveChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(child)));
+            self->GroupVirtual().RemoveChild(child);
         }
     }
 
@@ -232,7 +232,7 @@ std::uint32_t QueueEffect(const kit::Call& call, const std::uint32_t* raw) {
 struct Members {
     ProcessFn process = &CScreen_ProcessQueuedMessage;
     OnMessageFn onMessage = &CScreen_OnMessage;
-    PopModalFn popModal = &CScreenGroup_PopModal;
+    PopModalFn popModal = test::AnyFunction(&CScreenGroup_PopModal);
 };
 
 Message RandomMessage(test::Rng& r) {
@@ -293,7 +293,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     };
     kit::Compare(
         ctx, "PopModal", cases, group,
-        [](std::uintptr_t base, test::Rng& r) { return Original_CScreenGroup_PopModal(test::AnyPointer(reinterpret_cast<ui::CScreenGroup*>(base + kThis)), nullptr, r.Next32()); },
+        [](std::uintptr_t base, test::Rng& r) { return Original_CScreenGroup_PopModal(test::AnyPointer(reinterpret_cast<ui::CScreenGroup*>(base + kThis)), nullptr, reinterpret_cast<s3re::game::ui::CScreenElement*>(r.Next32())); },
         [&](std::uintptr_t base, test::Rng& r) { return ours.popModal(test::AnyPointer(base + kThis), nullptr, r.Next32()); },
         0xffffffffu, &Effect);
 }
@@ -308,7 +308,7 @@ std::uint32_t __fastcall WrongOnMessage(std::uintptr_t self, void* edx, Message 
     (void)edx;
     return Dispatch(VirtualBase(screen, 4), message);
 }
-std::uint32_t __fastcall WrongPopModal(std::uintptr_t self, void* edx, std::uint32_t child) {
+std::uint32_t __fastcall WrongPopModal(std::uintptr_t self, void* edx, s3re::game::ui::CScreenElement* child) {
     const std::uint32_t result = CScreenGroup_PopModal(test::AnyPointer(self), edx, child);
     Field<std::uint32_t>(self, kGroupCaptured) = 0;  // the capture not restored
     return result;

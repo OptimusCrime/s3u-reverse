@@ -227,7 +227,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, c
     const std::uint32_t made = Call(S3RE_CALL(kMessageConstruct, LobbyClient_CChatMessage_ConstructFull),
                                     chatMessage, groupId, playerId, textAddress, last);
     c.Push(kMessageDestroy, chatMessage);
-    session->AddChatMessage(made);
+    session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
     c.Pop();
     reinterpret_cast<lobby::ChatMessage*>(chatMessage)->Destroy();
     c.Retarget(kStringTidyFree);
@@ -276,7 +276,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, 
     const std::uint32_t made = Call(S3RE_CALL(kMessageConstruct, LobbyClient_CChatMessage_ConstructFull),
                                     chatMessage, partner, playerId, textAddress, 1);
     c.Push(kMessageDestroy, chatMessage);
-    session->AddChatMessage(made);
+    session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
     c.Pop();
     reinterpret_cast<lobby::ChatMessage*>(chatMessage)->Destroy();
     c.Pop();

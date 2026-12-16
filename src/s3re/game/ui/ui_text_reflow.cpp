@@ -42,7 +42,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_Surface();
+framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_text_reflow.cpp
 std::int32_t __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, HDC dc);
 
@@ -96,7 +96,7 @@ void DropFirstLine(String* text) {
     Tidy(&newline, true);
 }
 
-framework::CSurface* DialogSurface() { return reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()); }
+framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_Surface)(); }
 
 }  // namespace
 

@@ -24,15 +24,15 @@ struct SocketAddress {
     void* Construct(std::uint32_t address, std::uint32_t port);
     void* ConstructFromSockAddr(const void* sockaddr);
     void* ConstructFromText(const s3re::msvc6::String* text);
-    void* Copy(const void* other);
+    void* Copy(const s3re::game::lobby::SocketAddress* other);
     void* CopySockAddr(void* result);
-    std::uint32_t Equal(const void* other);
+    std::uint32_t Equal(const s3re::game::lobby::SocketAddress* other);
     void* GetSockAddr();
     s3re::msvc6::String* GetText(s3re::msvc6::String* result, std::uint32_t withPort);
-    std::uint32_t Less(const void* other);
+    std::uint32_t Less(const s3re::game::lobby::SocketAddress* other);
     void Resolve();
     std::uint32_t SetPort(std::uint32_t port);
-    std::uint32_t vf00(std::uint32_t a);
+    std::uint32_t vf00(const s3re::game::lobby::SocketAddress* a);
     // </generated methods>
 };
 #pragma pack(pop)

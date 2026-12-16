@@ -15,10 +15,10 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(s3re::game::lo
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnCloseConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index, std::uint32_t unused);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index, std::uint32_t message);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index, s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message, std::uint32_t accept);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_ReceiveData(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, std::uint32_t data, std::uint32_t size);
@@ -47,7 +47,7 @@ __forceinline std::uint32_t LobbyProtocol::GetPlayerCount() {
 __forceinline std::uint32_t LobbyProtocol::GetPlayerKeyAt(std::uint32_t index) {
     return S3RE_CALL(0x00608f80, s3re::game::Lobby_CLobbyProtocol_GetPlayerKeyAt)(this, nullptr, index);
 }
-__forceinline std::uint32_t LobbyProtocol::HandleBlockMessages(std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver) {
+__forceinline std::uint32_t LobbyProtocol::HandleBlockMessages(std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver) {
     return S3RE_CALL(0x006079d0, s3re::game::Lobby_CLobbyProtocol_HandleBlockMessages)(this, nullptr, key, msg, messages, haveMessages, updatePlayer, index, deliver);
 }
 __forceinline std::uint32_t LobbyProtocol::HasPlayer(std::uint32_t key) {
@@ -56,7 +56,7 @@ __forceinline std::uint32_t LobbyProtocol::HasPlayer(std::uint32_t key) {
 __forceinline std::uint32_t LobbyProtocol::OnCloseConnection(std::uint32_t index, std::uint32_t unused) {
     return S3RE_CALL(0x006095e0, s3re::game::Lobby_CLobbyProtocol_OnCloseConnection)(this, nullptr, index, unused);
 }
-__forceinline std::uint32_t LobbyProtocol::OnMinMissingAcknowledge(std::uint32_t index, std::uint32_t message) {
+__forceinline std::uint32_t LobbyProtocol::OnMinMissingAcknowledge(std::uint32_t index, s3re::game::framework::CLMGeneric* message) {
     return S3RE_CALL(0x006095b0, s3re::game::Lobby_CLobbyProtocol_OnMinMissingAcknowledge)(this, nullptr, index, message);
 }
 __forceinline std::uint32_t LobbyProtocol::OnOpenConnection(std::uint32_t key, void* message, std::uint32_t accept) {

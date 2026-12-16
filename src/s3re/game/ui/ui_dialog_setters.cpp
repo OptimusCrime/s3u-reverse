@@ -133,10 +133,10 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 // graphics/directx_surface.cpp
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_init.cpp
-std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::uint32_t graphicsData);
+std::uint32_t __fastcall Dialog_Init(void*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
@@ -335,9 +335,10 @@ std::uint32_t __fastcall CEditControl_OnFocusChanged(std::uintptr_t self, void*,
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
-std::uint32_t __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, std::uint32_t surface,
-                                             std::uint32_t graphicsData) {
-    return S3RE_CALL(kDialogInit, Dialog_Init)(self->Element(), nullptr, surface, graphicsData);
+std::uint32_t __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
+                                             gfx::CGraphicsData* graphicsData) {
+    return S3RE_CALL(kDialogInit, Dialog_Init)(
+        self->Element(), nullptr, surface, graphicsData);
 }
 
 // Purpose: Limits how many lines a text view keeps (older lines are dropped).
@@ -372,7 +373,7 @@ std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uin
 // Purpose: Sets a static text to one of the game's texts (by text id).
 std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
-    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)());
+    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
     const std::uint32_t text = (graphics)->TextAddress(textId, kNoTextVariant);
     (&self->text)
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));

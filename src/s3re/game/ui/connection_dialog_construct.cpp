@@ -429,7 +429,7 @@ void PulseEvents(Context& c, MenuSharedData* sharedArg) {
     if (shared->net_state == static_cast<std::int32_t>(MenuNetState::kNone)) {
         shared->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     }
-    c.dialog->address_edit->SetText(build::Address(&shared->text_bc));
+    c.dialog->address_edit->SetText(&shared->text_bc);
 
     auto pulse = [&](const framework::CEvent* event) {
         return g_importPulseEvent.get()(build::As<void>(event->waitable.handle.handle));

@@ -374,7 +374,7 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog, v
     {
         String s;
         StringFromText(&s, buffer, allocator);
-        dialog->seed_edit.SetText(Address(&s));
+        dialog->seed_edit.SetText(&s);
         msvc6::String_Destroy(&s, nullptr);
     }
 
