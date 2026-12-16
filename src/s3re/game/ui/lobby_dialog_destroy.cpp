@@ -367,7 +367,8 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     for (const std::uintptr_t offset : kSubDialogs) {
         const std::uintptr_t dialog = self - offset;
         const std::uintptr_t element = dialog + 4 + Displacement(dialog + 4);  // (dialog is never 0)
-        reinterpret_cast<ui::CScreenGroup*>(self - kGroupPart)->ShowChild(0, static_cast<std::uint32_t>(element));
+        reinterpret_cast<ui::CScreenGroup*>(self - kGroupPart)
+            ->ShowChild(0, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
     }
     if (*reinterpret_cast<const std::uint8_t*>(self - kLoggedOn) != 0) {
         ClearLobbyLogin(self);

@@ -523,9 +523,11 @@ object (17 for the net thread), they are merged into one struct. Traps:
 - Tests hand raw addresses and wrong versions with other signatures to the
   functions: `test::AnyPointer`, `test::AnyFunction` (`test/difftest.h`).
 
-Next: the Watcom vectors, then the classes whose functions still take
-`void*` (locks, lobby messages and protocol, surfaces, screen elements and
-dialogs, network session), which need their struct first.
+Done since: locks, events, threads and their subclasses, surfaces, screen
+elements, controls, the network session, the lobby's and the menus' dialogs.
+Integer fields that hold an address get their pointer type once the class has
+a struct. Next: the UI controls' own constructors and list code, the Watcom
+containers, the computer player's helpers.
 
 Order: after stage 3, because stage 3 keeps every layout byte-identical
 and every function 1:1 with the original, which the function-level

@@ -71,7 +71,7 @@ namespace s3re::game {
 void NoOp();
 // ui/menu_dialog_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
+std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);

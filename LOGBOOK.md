@@ -20,11 +20,12 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) has started:** 73 classes have real methods,
-about 1,370 (`world->TileSlope(x, y)`, `tools/class_methods.py`). **Next:** the
-lobby dialogs (most of the ~1,070 raw `Field<>` accesses left), the game
-threads, Watcom containers and lobby protocol classes (`docs/standalone_plan.md`, Stage 4, "Methods"), then
-64-bit. Whole-game coverage is 92.45%
+**Stage 4 (idiomatic C++) is under way:** 91 classes have real methods
+(`world->TileSlope(x, y)`, `tools/class_methods.py`); the lobby and menu
+dialogs, the lobby protocol and the threads are typed objects. **Next:**
+the remaining raw offsets in the UI controls' constructors and lists, the
+Watcom containers, the computer player's helpers (`docs/standalone_plan.md`,
+Stage 4), then 64-bit. Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
@@ -182,6 +183,15 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   ran with that check (quick mode, 0 mismatches; 9 hit the time budget).
 - A check run that is stopped can leave `lobbyserver.exe` behind, which
   locks its log; `tools/leftover_processes.py` lists it now.
+
+Later batches (2026-12-15/16), each with the emulator run on the changed
+functions: one layout for each lobby dialog and the lobby protocol's
+objects; the threads as a class hierarchy (`CWaitable` .. `CGameThread` ..);
+the five large menu dialogs as structs, with 15 local views removed; 61
+integer fields turned into typed pointers; one `menus::CNetThread` for nine
+local copies (+0xd0 is the game's name, not the player's); the large
+dialogs' constructors write named members. The whole-game checks passed up
+to `e1c015ff` (pushed); the later batches still need them.
 
 ### 2026-12-15 (77): no image range
 

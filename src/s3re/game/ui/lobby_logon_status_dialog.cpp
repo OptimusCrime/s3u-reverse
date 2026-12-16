@@ -272,8 +272,10 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
 
     // 0x43a7f9..0x43a823: the text's format; the children.
     reinterpret_cast<ui::CStaticText*>(self + lsd::kStatusText)->SetFormat(lsd::kTextFormat);
-    reinterpret_cast<ui::CScreenGroup*>(self + lsd::kGroupPart)->AddChild(self + lsd::kStatusText);
-    reinterpret_cast<ui::CScreenGroup*>(self + lsd::kGroupPart)->AddChild(Element(self, lsd::kCancel));
+    reinterpret_cast<ui::CScreenGroup*>(self + lsd::kGroupPart)
+        ->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + lsd::kStatusText)));
+    reinterpret_cast<ui::CScreenGroup*>(self + lsd::kGroupPart)
+        ->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lsd::kCancel))));
 
     // 0x43a828..0x43a934: under the shared data's lock: the log-on name,
     // the connection, state 1 with its time.

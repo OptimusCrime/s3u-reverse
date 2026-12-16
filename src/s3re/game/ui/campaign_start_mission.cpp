@@ -46,6 +46,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -307,8 +308,8 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
     EraseAndFree(&name);
 }
 
-void StartMission(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB) {
-    auto* dialog = reinterpret_cast<CampaignDialogStart*>(self);
+void StartMission(CCampaignDialog* self, std::uint8_t* listA, std::uint8_t* listB) {
+    auto* dialog = reinterpret_cast<CampaignDialogStart*>(reinterpret_cast<std::uintptr_t>(self));
     void* settings = &g_gameSettings.get();
     if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty()) != 0) {
         return;
@@ -337,7 +338,7 @@ void StartMission(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB)
 // Purpose: Starts the selected campaign mission when the campaign dialog's
 // start button is pressed: checks for the mission's CD, opens the mission
 // map and sets up a new game with it.
-std::uint32_t __fastcall CampaignDialog_OnStartMission(std::uintptr_t self, void* /*edx*/,
+std::uint32_t __fastcall CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*/,
                                                        std::uintptr_t /*sender*/) {
     alignas(4) std::uint8_t listA[kListBytes];
     alignas(4) std::uint8_t listB[kListBytes];
@@ -372,9 +373,9 @@ std::uint32_t __fastcall CampaignDialog_OnStartMission(std::uintptr_t self, void
     return result;
 }
 
-using OnStartMissionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00479a30, CampaignDialog_OnStartMission, OnStartMissionFn,
-          Original_CampaignDialog_OnStartMission, CampaignDialog_OnStartMission);
+using OnStartMissionFn = std::uint32_t(__fastcall*)(CCampaignDialog* self, void* edx, std::uintptr_t sender);
+S3RE_HOOK(0x00479a30, CCampaignDialog_OnStartMission, decltype(&CCampaignDialog_OnStartMission),
+          Original_CCampaignDialog_OnStartMission, CCampaignDialog_OnStartMission);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -460,19 +461,19 @@ void Compare(test::Context& ctx, OnStartMissionFn ours, int cases) {
             stubs.Install<0, kSettingsNoOp>(value);
             stubs.Install<2, kPostCommand>(value);
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(self, nullptr, sender)); }, &stubs);
+                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CCampaignDialog*>(self), nullptr, sender)); }, &stubs);
         };
-        const scene::Result a = run(Original_CampaignDialog_OnStartMission);
+        const scene::Result a = run(Original_CCampaignDialog_OnStartMission);
         const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CampaignDialog_OnStartMission", i)) {
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CCampaignDialog_OnStartMission", i)) {
             break;
         }
     }
 }
 
 // Wrong: PostCommand(2, 0) even without the CD.
-std::uint32_t __fastcall WrongOnStartMission(std::uintptr_t self, void*, std::uintptr_t sender) {
-    const std::uint32_t result = CampaignDialog_OnStartMission(self, nullptr, sender);
+std::uint32_t __fastcall WrongOnStartMission(CCampaignDialog* self, void*, std::uintptr_t sender) {
+    const std::uint32_t result = CCampaignDialog_OnStartMission(self, nullptr, sender);
     PostToElement(reinterpret_cast<CampaignDialogStart*>(self), kCommandStartMission);
     return result;
 }
@@ -480,7 +481,7 @@ std::uint32_t __fastcall WrongOnStartMission(std::uintptr_t self, void*, std::ui
 }  // namespace
 
 S3RE_TEST(CampaignStartMission_MatchOriginal) {
-    Compare(ctx, &CampaignDialog_OnStartMission, 1500);
+    Compare(ctx, &CCampaignDialog_OnStartMission, 1500);
 }
 
 S3RE_TEST(CampaignStartMission_ComparisonDetectsWrongImplementation) {

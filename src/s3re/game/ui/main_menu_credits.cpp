@@ -15,6 +15,7 @@
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -45,17 +46,6 @@ constexpr std::uint32_t kCreditsCD = 6;              // PromptForCD's first argu
 constexpr std::uint32_t kCreditsPromptFlag = 1;      // and its second
 constexpr std::uint32_t kResultCredits = 0x18;       // the menu thread's "open the credits"
 
-#pragma pack(push, 1)
-struct MainMenuFields {
-    std::uint8_t unk000[4];
-    const std::int32_t* vbptr;  // 0x04: vbtable, entry [1]: the CScreenElement part
-    std::uint8_t unk008[0xc0 - 0x08];
-    std::uintptr_t drawThread;  // 0xc0: the menu thread (Menus::CDrawThread)
-};
-#pragma pack(pop)
-static_assert(offsetof(MainMenuFields, vbptr) == 0x04);
-static_assert(offsetof(MainMenuFields, drawThread) == 0xc0);
-
 // 0x4767a4..0x47681c: s.compare(text) != 0, as inlined.
 bool DiffersFrom(const String* s, const char* text) {
     const std::uint32_t textLength = msvc6::detail::Length(text);
@@ -71,24 +61,20 @@ bool DiffersFrom(const String* s, const char* text) {
 
 // Purpose: Opens the credits from the main menu, once the CD the menu
 // thread asks for is there.
-std::uint32_t __fastcall MainMenu_OnCredits(std::uintptr_t self, void*, std::uint32_t) {
-    auto* menu = reinterpret_cast<MainMenuFields*>(self);
+std::uint32_t __fastcall CMainMenu_OnCredits(CMainMenu* self, void*, std::uint32_t) {
     String answer;
-    reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-        ->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
+    self->draw_thread->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
     const bool counts = DiffersFrom(&answer, texts::kEmpty.c_str());
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     const std::uint32_t eax = msvc6::detail::TidyFreeReturningEax(&answer);
     if (!counts) {
         return eax;
     }
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
-    return (element)->PostCommand(kResultCredits, 0);
+    return self->Element()->PostCommand(kResultCredits, 0);
 }
 
-using OnCreditsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00476770, MainMenu_OnCredits, OnCreditsFn, Original_MainMenu_OnCredits, MainMenu_OnCredits);
+using OnCreditsFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uint32_t sender);
+S3RE_HOOK(0x00476770, CMainMenu_OnCredits, decltype(&CMainMenu_OnCredits), Original_CMainMenu_OnCredits, CMainMenu_OnCredits);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -154,32 +140,29 @@ void Compare(test::Context& ctx, OnCreditsFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            return scene::Norm(Original_MainMenu_OnCredits(self, nullptr, sender));
+            return scene::Norm(Original_CMainMenu_OnCredits(reinterpret_cast<CMainMenu*>(self), nullptr, sender));
         });
         const scene::Result b =
-            scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, sender)); });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MainMenu_OnCredits", i)) {
+            scene::Run(initial, options, [&] { return scene::Norm(ours(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnCredits", i)) {
             return;
         }
     }
 }
 
 // Wrong: an empty answer counts too.
-std::uint32_t __fastcall WrongOnCredits(std::uintptr_t self, void*, std::uint32_t) {
-    auto* menu = reinterpret_cast<MainMenuFields*>(self);
+std::uint32_t __fastcall WrongOnCredits(CMainMenu* self, void*, std::uint32_t) {
     String answer;
-    S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD)(reinterpret_cast<menus::CDrawThread*>(menu->drawThread), nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
+    S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD)(self->draw_thread, nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&answer);
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
-    return (element)->PostCommand(kResultCredits, 0);
+    return self->Element()->PostCommand(kResultCredits, 0);
 }
 
 }  // namespace
 
 S3RE_TEST(MainMenuCredits_MatchOriginal) {
-    Compare(ctx, &MainMenu_OnCredits, 1000);
+    Compare(ctx, &CMainMenu_OnCredits, 1000);
 }
 
 S3RE_TEST(MainMenuCredits_ComparisonDetectsWrongImplementation) {

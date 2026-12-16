@@ -396,7 +396,7 @@ S3RE_CODE_CONSTANT Member kGameLaunchMembers[] = {
 
 // Purpose: Destroys the campaign selection dialog: stops the briefing's
 // audio, then its buttons and text views.
-std::uint32_t __fastcall CampaignDialog_Destroy(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void*) {
     RestoreVtables(self, 0xaec, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group,
                    vtables::kCCampaignDialog_element);
     const auto mission = [&] { return static_cast<std::int32_t>(Dword(self - kCampaignMission)); };
@@ -454,13 +454,13 @@ std::uint32_t __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys the main menu's buttons and texts.
-std::uint32_t __fastcall MainMenu_Destroy(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CMainMenu_Destroy(std::uintptr_t self, void*) {
     DestroyMembers(self, kMainMenuMembers);
     return DestroyGroupControl(self - 0x8b4);
 }
 
 // Purpose: Destroys the nation (race) selection dialog's buttons and texts.
-std::uint32_t __fastcall NationSelectDialog_Destroy(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void*) {
     DestroyMembers(self, kNationSelectMembers);
     return Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), self - 0xb28);
 }
@@ -579,12 +579,12 @@ std::uint32_t __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 S3RE_HOOK(0x0047d7a0, CConnectionDialog_Destroy, Member0, Original_CConnectionDialog_Destroy, CConnectionDialog_Destroy);
-S3RE_HOOK(0x004797e0, CampaignDialog_Destroy, Member0, Original_CampaignDialog_Destroy, CampaignDialog_Destroy);
+S3RE_HOOK(0x004797e0, CCampaignDialog_Destroy, Member0, Original_CCampaignDialog_Destroy, CCampaignDialog_Destroy);
 S3RE_HOOK(0x004816f0, CMapSelectDialog_Destroy, Member0, Original_CMapSelectDialog_Destroy, CMapSelectDialog_Destroy);
 S3RE_HOOK(0x00486950, CGameSetupDialog_Destroy, Member0, Original_CGameSetupDialog_Destroy, CGameSetupDialog_Destroy);
-S3RE_HOOK(0x0049a7e0, MainMenu_Destroy, Member0, Original_MainMenu_Destroy, MainMenu_Destroy);
-S3RE_HOOK(0x0049ad10, NationSelectDialog_Destroy, Member0, Original_NationSelectDialog_Destroy,
-          NationSelectDialog_Destroy);
+S3RE_HOOK(0x0049a7e0, CMainMenu_Destroy, Member0, Original_CMainMenu_Destroy, CMainMenu_Destroy);
+S3RE_HOOK(0x0049ad10, CNationSelectDialog_Destroy, Member0, Original_CNationSelectDialog_Destroy,
+          CNationSelectDialog_Destroy);
 S3RE_HOOK(0x0049bcf0, CGameLaunchDialog_Destroy, Member0, Original_CGameLaunchDialog_Destroy,
           CGameLaunchDialog_Destroy);
 
@@ -685,11 +685,11 @@ void SetupConnection(test::Rng& r, std::uint8_t* b) {
 
 struct Functions {
     Member0 connection = &CConnectionDialog_Destroy;
-    Member0 campaign = &CampaignDialog_Destroy;
+    Member0 campaign = &CCampaignDialog_Destroy;
     Member0 mapSelect = &CMapSelectDialog_Destroy;
     Member0 gameSetup = &CGameSetupDialog_Destroy;
-    Member0 mainMenu = &MainMenu_Destroy;
-    Member0 nationSelect = &NationSelectDialog_Destroy;
+    Member0 mainMenu = &CMainMenu_Destroy;
+    Member0 nationSelect = &CNationSelectDialog_Destroy;
     Member0 gameLaunch = &CGameLaunchDialog_Destroy;
 };
 
@@ -747,11 +747,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         test::UnpatchBytes(g_importGetLastError.address());
         test::UnpatchBytes(g_importPulseEvent.address());
     }
-    pair("~CCampaignDialog", Original_CampaignDialog_Destroy, f.campaign);
+    pair("~CCampaignDialog", Original_CCampaignDialog_Destroy, f.campaign);
     pair("~CMapSelectDialog", Original_CMapSelectDialog_Destroy, f.mapSelect);
     pair("~CGameSetupDialog", Original_CGameSetupDialog_Destroy, f.gameSetup);
-    pair("~CMainMenu", Original_MainMenu_Destroy, f.mainMenu);
-    pair("~CNationSelectDialog", Original_NationSelectDialog_Destroy, f.nationSelect);
+    pair("~CMainMenu", Original_CMainMenu_Destroy, f.mainMenu);
+    pair("~CNationSelectDialog", Original_CNationSelectDialog_Destroy, f.nationSelect);
     pair("~CGameLaunchDialog", Original_CGameLaunchDialog_Destroy, f.gameLaunch);
 }
 

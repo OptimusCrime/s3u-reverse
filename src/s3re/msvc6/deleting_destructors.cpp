@@ -636,34 +636,34 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_499390(std::uintptr_t self, v
     return DeletingDestructor(CallAddress(S3RE_CALL(0x00499290, watcom::SkipListDestructor_499290)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_String
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49a190(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049a1d0, game::CampaignEndDialog_Destroy)), 0x158, self, flags);  // Menus::priv::CCampaignEndDialog
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049a1d0, game::CCampaignEndDialog_Destroy)), 0x158, self, flags);  // Menus::priv::CCampaignEndDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49a4b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492620, game::CreditsDialog_Destroy)), 0x1a8, self, flags);  // Menus::priv::CCreditsDialog
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492620, game::CCreditsDialog_Destroy)), 0x1a8, self, flags);  // Menus::priv::CCreditsDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49a630(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492c50, game::MessageBox_Destroy)), 0xf4, self, flags);  // Menus::priv::CMessageBox
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492c50, game::CMessageBox_Destroy)), 0xf4, self, flags);  // Menus::priv::CMessageBox
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49a7a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049a7e0, game::MainMenu_Destroy)), 0x96c, self, flags);  // Menus::priv::CMainMenu
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049a7e0, game::CMainMenu_Destroy)), 0x96c, self, flags);  // Menus::priv::CMainMenu
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49ab60(std::uintptr_t self, void*, std::uint32_t flags) {
     return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00486950, game::CGameSetupDialog_Destroy)), 0x32e4, self, flags);  // Menus::priv::CGameSetupDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49acd0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049ad10, game::NationSelectDialog_Destroy)), 0xbe0, self, flags);  // Menus::priv::CNationSelectDialog
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049ad10, game::CNationSelectDialog_Destroy)), 0xbe0, self, flags);  // Menus::priv::CNationSelectDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49b180(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049b1c0, game::BriefingDialog_Destroy)), 0xaa4, self, flags);  // Menus::priv::CBriefingDialog
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049b1c0, game::CBriefingDialog_Destroy)), 0xaa4, self, flags);  // Menus::priv::CBriefingDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49b4a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x004797e0, game::CampaignDialog_Destroy)), 0xaec, self, flags);  // Menus::priv::CCampaignDialog
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x004797e0, game::CCampaignDialog_Destroy)), 0xaec, self, flags);  // Menus::priv::CCampaignDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49b9d0(std::uintptr_t self, void*, std::uint32_t flags) {
     return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x004816f0, game::CMapSelectDialog_Destroy)), 0x269c, self, flags);  // Menus::priv::CMapSelectDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49bb40(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492270, game::GameStatsDialog_Destroy)), 0x73c, self, flags);  // Menus::priv::CGameStatsDialog
+    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492270, game::CGameStatsDialog_Destroy)), 0x73c, self, flags);  // Menus::priv::CGameStatsDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49bcb0(std::uintptr_t self, void*, std::uint32_t flags) {
     return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049bcf0, game::CGameLaunchDialog_Destroy)), 0xcfc, self, flags);  // Menus::priv::CGameLaunchDialog

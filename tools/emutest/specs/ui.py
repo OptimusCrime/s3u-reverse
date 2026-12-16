@@ -5686,8 +5686,8 @@ def md_bool(rng, pool):
 
 
 SPECS += [
-    md_spec("CreditsDialog_OnMessage20", 0x00492750, [WORLD_BASE + 0x400], [anything] * 5),
-    md_spec("CreditsDialog_Draw", 0x00492790, [WORLD_BASE + 0x400], [anything] * 3),
+    md_spec("CCreditsDialog_OnMessage20", 0x00492750, [WORLD_BASE + 0x400], [anything] * 5),
+    md_spec("CCreditsDialog_Draw", 0x00492790, [WORLD_BASE + 0x400], [anything] * 3),
     md_spec("CGameLaunchDialog_OnCancel", 0x0048c550, [WORLD_BASE], [anything]),
     md_spec("CGameLaunchDialog_OnWarp", 0x0048c820, [WORLD_BASE], [anything]),
     md_spec("CGameSetupDialog_OnParentChanged", 0x00486e60, [WORLD_BASE + 0x3400, WORLD_BASE + 0x3400, 0x32e4],
@@ -5741,12 +5741,12 @@ def dd_spec(name, address, extra=(), **kwargs):
 
 
 SPECS += [
-    dd_spec("MessageBox_Destroy", 0x00492c50, exempt_blocks=(0x492d10,)),
-    dd_spec("CreditsDialog_Destroy", 0x00492620, exempt_blocks=(0x492715,)),
+    dd_spec("CMessageBox_Destroy", 0x00492c50, exempt_blocks=(0x492d10,)),
+    dd_spec("CCreditsDialog_Destroy", 0x00492620, exempt_blocks=(0x492715,)),
     dd_spec("CreditsView_Destroy", 0x00492590, eax_mask=0),
-    dd_spec("GameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
-    dd_spec("CampaignEndDialog_Destroy", 0x0049a1d0, exempt_blocks=(0x49a238,)),
-    dd_spec("BriefingDialog_Destroy", 0x0049b1c0),
+    dd_spec("CGameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
+    dd_spec("CCampaignEndDialog_Destroy", 0x0049a1d0, exempt_blocks=(0x49a238,)),
+    dd_spec("CBriefingDialog_Destroy", 0x0049b1c0),
     dd_spec("CLoadGameDialog_Destroy", 0x0049b650),
     dd_spec("CConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
@@ -6063,11 +6063,11 @@ def dl_spec(name, address, **kwargs):
 
 
 SPECS += [
-    dl_spec("CampaignDialog_Destroy", 0x004797e0, exempt_blocks=(0x4799fd,)),
+    dl_spec("CCampaignDialog_Destroy", 0x004797e0, exempt_blocks=(0x4799fd,)),
     dl_spec("CMapSelectDialog_Destroy", 0x004816f0),
     dl_spec("CGameSetupDialog_Destroy", 0x00486950),
-    dl_spec("MainMenu_Destroy", 0x0049a7e0),
-    dl_spec("NationSelectDialog_Destroy", 0x0049ad10),
+    dl_spec("CMainMenu_Destroy", 0x0049a7e0),
+    dl_spec("CNationSelectDialog_Destroy", 0x0049ad10),
     dl_spec("CGameLaunchDialog_Destroy", 0x0049bcf0),
 ]
 
@@ -8073,9 +8073,9 @@ MN_CALLEES = {
 }
 
 SPECS += [
-    Spec("MainMenu_OnLanButton", 0x00475e70, "thiscall", [anything], presets=mn_world,
+    Spec("CMainMenu_OnLanButton", 0x00475e70, "thiscall", [anything], presets=mn_world,
          globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00475fa0, 0x0047604d, 0x00476071)),
-    Spec("MainMenu_OnInternetButton", 0x004760b0, "thiscall", [anything], presets=mn_world,
+    Spec("CMainMenu_OnInternetButton", 0x004760b0, "thiscall", [anything], presets=mn_world,
          globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00476252, 0x00476389)),
 ]
 
@@ -10483,7 +10483,7 @@ T5SM_CALLEES = {
 }
 
 SPECS += [
-    Spec("CampaignDialog_OnStartMission", 0x00479a30, "thiscall", [anything], presets=t5sm_world,
+    Spec("CCampaignDialog_OnStartMission", 0x00479a30, "thiscall", [anything], presets=t5sm_world,
          globals=null_string_count, callees=T5SM_CALLEES, new_fails=0.1, new_fails_size=0x134,
          exempt_blocks=(0x00479adb,)),  # the dead `je` on the constant "" (never null)
 ]

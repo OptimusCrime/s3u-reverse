@@ -30,6 +30,7 @@
 // +0xc8, 1 ~CDialog 0x42a0a0 on +0xc4, 0 with the base built
 // ~CScreenElement 0x4156b0 on +0xaa4. Ours does the same in a __finally.
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
@@ -97,11 +98,11 @@ constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kGraphicsData = 0xc4;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kTextView = 0xc8;
-constexpr std::size_t kTitleView = 0x520;
-constexpr std::size_t kOkButton = 0x974;
-constexpr std::size_t kBackButton = 0xa08;
+constexpr std::size_t kDialogEnd = offsetof(CBriefingDialog, graphics);
+constexpr std::size_t kTextView = offsetof(CBriefingDialog, text_view);
+constexpr std::size_t kTitleView = offsetof(CBriefingDialog, title_view);
+constexpr std::size_t kOkButton = offsetof(CBriefingDialog, ok_button);
+constexpr std::size_t kBackButton = offsetof(CBriefingDialog, back_button);
 constexpr std::size_t kElement = 0xaa4;
 constexpr std::size_t kViewVbPtr = 4;     // a control's vbptr, relative to the control
 constexpr std::size_t kButtonResult = 0x44;  // a button's result field, relative to the button
@@ -195,6 +196,7 @@ S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, BriefingConstructFn, Original_C
 std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                     std::uint32_t drawThread, std::uint32_t text,
                                                     std::uint32_t title, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CBriefingDialog*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -210,24 +212,22 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
             (reinterpret_cast<gfx::CGraphicsData*>(graphicsData))
                 ->GuiImagePointer(reinterpret_cast<std::uint32_t>(&backgroundSlot), kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
-        Field(self, kGraphicsData) = graphicsData;
+        dialog->CDialog::Construct(screen, background, 0);
+        dialog->graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
         state = 1;
-        Field(self, kDrawThread) = drawThread;
+        dialog->draw_thread = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
         RECT first{};
         RECT second{};
         const auto scale = [&](RECT* out, std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
             return S3RE_CALL_AS(kScaleBy4, Lobby_ScaleBy4_44c450, ScaleFn)(self, nullptr, out, x, y, right, bottom);
         };
-        reinterpret_cast<ui::CTextView*>(self + kTextView)->Construct(scale(&first, 21, 15, 175, 72), 1, 1);
+        dialog->text_view.Construct(scale(&first, 21, 15, 175, 72), 1, 1);
         state = 2;
-        reinterpret_cast<ui::CTextView*>(self + kTitleView)->Construct(scale(&second, 83, 83, 175, 135), 0, 1);
+        dialog->title_view.Construct(scale(&second, 83, 83, 175, 135), 0, 1);
         state = 3;
-        reinterpret_cast<ui::CTextButton*>(self + kOkButton)
-            ->ConstructTextId(scale(&first, 170, 139, 195, 145), kOkText, 0, kButtonStyle, 1);
+        dialog->ok_button.ConstructTextId(scale(&first, 170, 139, 195, 145), kOkText, 0, kButtonStyle, 1);
         state = 4;
-        reinterpret_cast<ui::CTextButton*>(self + kBackButton)
-            ->ConstructTextId(scale(&second, 140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
+        dialog->back_button.ConstructTextId(scale(&second, 140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
         Field(self, 0) = vtables::kCBriefingDialog;
         state = 5;
         Field(self, kGroupPart) = vtables::kCBriefingDialog_group;
@@ -237,15 +237,18 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
         Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
         FillView(self, kTextView, text);
         FillView(self, kTitleView, title);
-        Field(self, kBackButton + kButtonResult) = kBackResult;
-        Field(self, kOkButton + kButtonResult) = kOkResult;
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-        group->AddChild(ElementOf(self, kTextView));
-        group->AddChild(ElementOf(self, kTitleView));
-        group->AddChild(ElementOf(self, kBackButton));
-        group->AddChild(ElementOf(self, kOkButton));
-        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + kOkButton);
-        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kBackButton);
+        dialog->back_button.command_id = kBackResult;
+        dialog->ok_button.command_id = kOkResult;
+        dialog->AddChild(
+            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kTextView))));
+        dialog->AddChild(
+            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kTitleView))));
+        dialog->AddChild(
+            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kBackButton))));
+        dialog->AddChild(
+            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kOkButton))));
+        dialog->SetDefaultButton(reinterpret_cast<std::uintptr_t>(&dialog->ok_button));
+        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->back_button));
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase);
@@ -399,11 +402,11 @@ std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::ui
 
 }  // namespace
 
-S3RE_TEST(BriefingDialog_MatchOriginal) {
+S3RE_TEST(CBriefingDialog_MatchOriginal) {
     CompareAll(ctx, &CBriefingDialog_Construct, 400);
 }
 
-S3RE_TEST(BriefingDialog_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(CBriefingDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);

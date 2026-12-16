@@ -90,7 +90,7 @@ void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
+std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 
 namespace {
 
@@ -314,7 +314,7 @@ void AnimatedButtonBody(DrawState& state) {
 }
 
 bool PressedOrChecked(std::uintptr_t button) {
-    if (static_cast<std::uint8_t>(reinterpret_cast<const ButtonFields*>(button)->IsPressed()) != 0) {
+    if (static_cast<std::uint8_t>(reinterpret_cast<const CButton*>(button)->IsPressed()) != 0) {
         return true;
     }
     return static_cast<std::uint8_t>(S3RE_CALL_AS(kIsChecked, CButton_IsChecked, Thiscall0)(button, nullptr)) != 0;

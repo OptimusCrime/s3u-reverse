@@ -8,7 +8,8 @@
 // CScreenGroup and CControl derive virtually from CScreenElement (RTTI), so
 // their objects start with their own vtable and a vbtable pointer, and the
 // CScreenElement part (the virtual base) sits behind their own fields; the
-// structs below are those non-virtual parts. Their methods get the address
+// structs below are those non-virtual parts; a displacement correction
+// (vtordisp, 4 bytes) comes between an object's last part and the virtual base. Their methods get the address
 // of the CScreenElement part as "this" (GroupOf / ControlOf go back).
 
 #include "game/class_types.h"
@@ -73,8 +74,7 @@ static_assert(offsetof(CScreenElement, flag1f) == 0x1f);
 
 // CStaticText (vtable 0x65615c): a CStaticControl (a CScreenElement with
 // its own vtable) with a text, 0x44 bytes.
-struct CStaticText {
-    CScreenElement element;     // 0x00
+struct CStaticText : CScreenElement {
     std::uint8_t unk20;         // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
     std::uint8_t unk21[3];
     std::uint32_t text_colour;  // 0x24 Draw's colour when unk20 is set (CStaticText::SetTextColor 0x41ca30)
@@ -126,10 +126,16 @@ struct CScreenGroup {
     std::uint8_t unk34[0x18];      // 0x34 a Watcom container (vtable 0x655b8c)
     std::uint8_t unk4c[0x18];      // 0x4c a Watcom container (vtable 0x655b8c)
     std::uint8_t unk64[0x18];      // 0x64 a Watcom container (vtable 0x655b7c)
-    std::int32_t vtordisp;         // 0x7c (this-0x4) the virtual base's displacement correction
+
+    // The CScreenElement virtual base (the vbtable's displacement counts
+    // from the vbptr).
+    CScreenElement* Element() const {
+        return reinterpret_cast<CScreenElement*>(reinterpret_cast<std::uintptr_t>(&vbptr) +
+                                                 static_cast<std::uintptr_t>(vbptr[1]));
+    }
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddChild(std::uint32_t child);
+    std::uint32_t AddChild(s3re::game::ui::CScreenElement* child);
     std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
     std::uint32_t Draw(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
     std::uint32_t Draw_42a180(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
@@ -139,11 +145,11 @@ struct CScreenGroup {
     std::uint32_t OnMoved_42a030(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnShow(std::uint32_t shown);
     std::uint32_t PopModal(std::uint32_t child);
-    std::uint32_t PushModal(std::uint32_t child);
-    std::uint32_t RemoveChild(std::uint32_t child);
+    std::uint32_t PushModal(s3re::game::ui::CScreenElement* element);
+    std::uint32_t RemoveChild(s3re::game::ui::CScreenElement* child);
     std::uint32_t SetFlag1F(std::uint32_t argument);
     std::uint32_t SetFlag1F_429dd0(std::uint32_t argument);
-    std::uint32_t ShowChild(std::uint32_t show, std::uint32_t child);
+    std::uint32_t ShowChild(std::uint32_t show, s3re::game::ui::CScreenElement* child);
     // </generated methods>
 };
 static_assert(offsetof(CScreenGroup, vbptr) == 0x80 - 0x7c);
@@ -152,16 +158,14 @@ static_assert(offsetof(CScreenGroup, children) == 0x80 - 0x74);
 static_assert(offsetof(CScreenGroup, children) + offsetof(watcom::PtrVector, length) == 0x80 - 0x60);
 static_assert(offsetof(CScreenGroup, focus) == 0x80 - 0x58);
 static_assert(offsetof(CScreenGroup, captured) == 0x80 - 0x50);
-static_assert(offsetof(CScreenGroup, vtordisp) == 0x7c);
-static_assert(sizeof(CScreenGroup) == 0x80);
+static_assert(sizeof(CScreenGroup) == 0x7c);
 
 // CScreen (a whole screen or menu page; RTTI: base CScreenGroup at +0,
 // virtual base CScreenElement at +0x98 in a plain CScreen), its non-virtual
 // part. Its group part's "this" (+0x80 of the CScreenGroup) is 0x18 bytes
 // before its own.
-struct CScreen {
-    CScreenGroup group;          // 0x00
-    std::uint8_t unk80[0x18];    // 0x80
+struct CScreen : CScreenGroup {
+    std::uint8_t unk7c[0x1c];    // 0x7c
 };
 static_assert(sizeof(CScreen) == 0x98);
 
@@ -182,7 +186,13 @@ struct CControl {
     std::uint32_t mouse_y;         // 0x2c (this-0x10)
     std::uint32_t tooltip_x;       // 0x30 (this-0xc) where the mouse was when the tooltip opened
     std::uint32_t tooltip_y;       // 0x34 (this-0x8)
-    std::int32_t vtordisp;         // 0x38 (this-0x4) the virtual base's displacement correction
+
+    // The CScreenElement virtual base (the vbtable's displacement counts
+    // from the vbptr).
+    CScreenElement* Element() const {
+        return reinterpret_cast<CScreenElement*>(reinterpret_cast<std::uintptr_t>(&vbptr) +
+                                                 static_cast<std::uintptr_t>(vbptr[1]));
+    }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
@@ -202,7 +212,20 @@ static_assert(offsetof(CControl, tooltip_text) == 0x10);
 static_assert(offsetof(CControl, tooltip) == 0x3c - 0x1c);
 static_assert(offsetof(CControl, last_move_time) == 0x3c - 0x18);
 static_assert(offsetof(CControl, tooltip_x) == 0x3c - 0xc);
-static_assert(sizeof(CControl) == 0x3c);
+static_assert(sizeof(CControl) == 0x38);
+
+// CGroupControl: a control with children.
+struct CGroupControl : CControl, CScreenGroup {
+    using CControl::Element;  // both parts lead to the same element
+    using CControl::vbptr;
+    using CControl::vtable;
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
+    void SetEnabled(std::uint32_t enabled);
+    // </generated methods>
+};
+static_assert(sizeof(CGroupControl) == 0xb4);
 
 #pragma pack(pop)
 
@@ -266,8 +289,8 @@ inline constexpr std::uint8_t kCommand = 0x40;
 
 // Byte distance from the start of these parts to the pointer the methods
 // get ("this", the CScreenElement part).
-constexpr std::ptrdiff_t kGroupThis = sizeof(CScreenGroup);  // 0x80
-constexpr std::ptrdiff_t kControlThis = sizeof(CControl);    // 0x3c
+constexpr std::ptrdiff_t kGroupThis = 0x80;  // the part and its vtordisp
+constexpr std::ptrdiff_t kControlThis = 0x3c;
 
 inline CScreenElement* ElementOf(void* self) {
     return static_cast<CScreenElement*>(self);
@@ -284,6 +307,7 @@ inline CControl* ControlOf(void* self) {
 }  // namespace s3re::game::ui
 
 #include "game/ui/control_methods.h"
+#include "game/ui/group_control_methods.h"
 #include "game/ui/screen_element_methods.h"
 #include "game/ui/screen_group_methods.h"
 #include "game/ui/static_text_methods.h"

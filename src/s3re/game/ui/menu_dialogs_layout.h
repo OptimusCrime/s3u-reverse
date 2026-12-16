@@ -42,8 +42,7 @@ namespace s3re::game {
 #pragma pack(push, 1)
 
 // CGameSetupDialog: a new game's map, teams and rules.
-struct CGameSetupDialog {
-    ui::CDialog base;  // 0x0000
+struct CGameSetupDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::MenuSharedData* shared;  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
@@ -188,8 +187,7 @@ static_assert(offsetof(CGameSetupDialog, team_setups) == 0x3254);
 static_assert(sizeof(CGameSetupDialog) == 0x32e4);
 
 // CMapSelectDialog: the "other maps" dialog of the game setup.
-struct CMapSelectDialog {
-    ui::CDialog base;  // 0x0000
+struct CMapSelectDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::CTextButton tab_random;  // 0x00c8
@@ -209,7 +207,7 @@ struct CMapSelectDialog {
     ui::CListBox map_list;  // 0x04d8
     std::uint8_t unk0910[0x2c];
     ui::CScreenGroup random_page;  // 0x093c
-    std::uint8_t unk09bc[0x20];
+    std::uint8_t unk09b8[0x24];
     ui::CStaticText size_caption;  // 0x09dc
     CDropdown size_dropdown;  // 0x0a20
     std::uint8_t unk1088[0x24];
@@ -223,7 +221,7 @@ struct CMapSelectDialog {
     ui::CEditControl seed_edit;  // 0x1e90
     std::uint8_t unk1efc[0x24];
     ui::CScreenGroup saved_page;  // 0x1f20 the saved game's details
-    std::uint8_t unk1fa0[0x20];
+    std::uint8_t unk1f9c[0x24];
     ui::CStaticText saved_caption1;  // 0x1fc0
     ui::CStaticText saved_text1;  // 0x2004
     ui::CStaticText saved_caption2;  // 0x2048
@@ -291,8 +289,7 @@ static_assert(offsetof(CMapSelectDialog, random_chunk) == 0x2678);
 static_assert(sizeof(CMapSelectDialog) == 0x269c);
 
 // CGameLaunchDialog: the waiting room before a multiplayer game.
-struct CGameLaunchDialog {
-    ui::CDialog base;  // 0x0000
+struct CGameLaunchDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::MenuSharedData* shared;  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
@@ -369,8 +366,7 @@ static_assert(offsetof(CGameLaunchDialog, status_text) == 0xac8);
 static_assert(sizeof(CGameLaunchDialog) == 0xcfc);
 
 // CConnectionDialog: connection types, running games and their players.
-struct CConnectionDialog {
-    ui::CDialog base;  // 0x0000
+struct CConnectionDialog : ui::CDialog {
     s3re::game::MenuSharedData* shared;  // 0x00c0
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c4 constructor argument 2
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
@@ -410,8 +406,7 @@ struct CConnectionDialog {
 static_assert(sizeof(CConnectionDialog) == 0x224);
 
 // CLoadGameDialog: saved games and campaigns.
-struct CLoadGameDialog {
-    ui::CDialog base;  // 0x0000
+struct CLoadGameDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     watcom::VectorBase names;  // 0x00c8 of msvc6::String

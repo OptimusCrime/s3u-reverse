@@ -62,6 +62,7 @@
 // ~CStaticText 0x41c580) and the local strings (~string 0x401b60 or
 // _Tidy_free 0x401d20) as the map gives them. Ours the same in a __finally.
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -151,14 +152,14 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String
 constexpr std::uintptr_t kSprintf = 0x0061f27e;              // the CRT's sprintf
 
 // The handlers of the member functors.
-S3RE_CODE_CONSTANT std::uint32_t kOnTutorial = S3RE_CODE(0x004753c0, MainMenu_OnTutorialButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnCampaign = S3RE_CODE(0x00475a20, MainMenu_OnCampaignButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnOption = S3RE_CODE(0x00475640, MainMenu_OnOptionButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnHelp = S3RE_CODE(0x004763c0, MainMenu_OnHelpButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnCredits = S3RE_CODE(0x00476770, MainMenu_OnCredits);
-S3RE_CODE_CONSTANT std::uint32_t kOnSinglePlayer = S3RE_CODE(0x00475e40, MainMenu_OnSinglePlayerButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnLan = S3RE_CODE(0x00475e70, MainMenu_OnLanButton);
-S3RE_CODE_CONSTANT std::uint32_t kOn4760b0 = S3RE_CODE(0x004760b0, MainMenu_OnInternetButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnTutorial = S3RE_CODE(0x004753c0, CMainMenu_OnTutorialButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnCampaign = S3RE_CODE(0x00475a20, CMainMenu_OnCampaignButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnOption = S3RE_CODE(0x00475640, CMainMenu_OnOptionButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnHelp = S3RE_CODE(0x004763c0, CMainMenu_OnHelpButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnCredits = S3RE_CODE(0x00476770, CMainMenu_OnCredits);
+S3RE_CODE_CONSTANT std::uint32_t kOnSinglePlayer = S3RE_CODE(0x00475e40, CMainMenu_OnSinglePlayerButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnLan = S3RE_CODE(0x00475e70, CMainMenu_OnLanButton);
+S3RE_CODE_CONSTANT std::uint32_t kOn4760b0 = S3RE_CODE(0x004760b0, CMainMenu_OnInternetButton);
 S3RE_CODE_CONSTANT std::uint32_t kNoOp = S3RE_CODE(0x00582530, NoOp_ret4);  // NoOp_ret4
 
 constexpr std::size_t kElementVbPtr = 0x04;
@@ -166,27 +167,27 @@ constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
 constexpr std::size_t kBackground = 0xb4;
 constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kGraphicsData = 0xc4;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kTextField = 0x84c;  // CStaticText (the version)
+constexpr std::size_t kGraphicsData = offsetof(CMainMenu, graphics);
+constexpr std::size_t kDialogEnd = offsetof(CMainMenu, graphics);
+constexpr std::size_t kTextField = offsetof(CMainMenu, version_text);
 constexpr std::size_t kElement = 0x96c;
 constexpr std::int32_t kVtorDispBase = 0x968;
 constexpr std::size_t kButtonFunctor = 0x38;  // a button's functor pointer (+0x38 of the button)
 
 // The buttons (CTextButton, 0x94 bytes each).
-constexpr std::size_t kTutorialButton = 0xc8;
-constexpr std::size_t kButton15c = 0x15c;
-constexpr std::size_t kButton1f0 = 0x1f0;
-constexpr std::size_t kButton284 = 0x284;
-constexpr std::size_t kOptionButton = 0x318;  // the string button (checked by byte +0x189)
-constexpr std::size_t kSinglePlayerButton = 0x3ac;
-constexpr std::size_t kLanButton = 0x440;
-constexpr std::size_t kButton4d4 = 0x4d4;
-constexpr std::size_t kHelpButton = 0x568;
-constexpr std::size_t kButton5fc = 0x5fc;
-constexpr std::size_t kCreditsButton = 0x690;
-constexpr std::size_t kQuitButton = 0x724;
-constexpr std::size_t kButton7b8 = 0x7b8;
+constexpr std::size_t kTutorialButton = offsetof(CMainMenu, tutorial_button);
+constexpr std::size_t kButton15c = offsetof(CMainMenu, campaign_button);
+constexpr std::size_t kButton1f0 = offsetof(CMainMenu, mission_cd_button);
+constexpr std::size_t kButton284 = offsetof(CMainMenu, amazon_campaign_button);
+constexpr std::size_t kOptionButton = offsetof(CMainMenu, option_button);
+constexpr std::size_t kSinglePlayerButton = offsetof(CMainMenu, single_player_button);
+constexpr std::size_t kLanButton = offsetof(CMainMenu, lan_button);
+constexpr std::size_t kButton4d4 = offsetof(CMainMenu, internet_button);
+constexpr std::size_t kHelpButton = offsetof(CMainMenu, help_button);
+constexpr std::size_t kButton5fc = offsetof(CMainMenu, tips_button);
+constexpr std::size_t kCreditsButton = offsetof(CMainMenu, credits_button);
+constexpr std::size_t kQuitButton = offsetof(CMainMenu, quit_button);
+constexpr std::size_t kButton7b8 = offsetof(CMainMenu, load_game_button);
 constexpr std::size_t kButtons[] = {kTutorialButton, kButton15c,      kButton1f0, kButton284, kOptionButton,
                                     kSinglePlayerButton, kLanButton, kButton4d4, kHelpButton, kButton5fc,
                                     kCreditsButton, kQuitButton,     kButton7b8};
@@ -381,6 +382,7 @@ S3RE_HOOK(0x00474010, CMainMenu_Construct, MainMenuConstructFn, Original_CMainMe
 // handlers behind them and the version text.
 std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                               std::uint32_t drawThread, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CMainMenu*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -396,10 +398,10 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
-        Field(self, kGraphicsData) = graphicsData;
+        dialog->CDialog::Construct(screen, background, 0);
+        dialog->graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
         state = 1;
-        Field(self, kDrawThread) = drawThread;
+        dialog->draw_thread = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
 
         RECT rect{};
         const auto scale = [&](std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
@@ -421,7 +423,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         MakeEmpty(&frame.text);
         AssignThroughTemporaries(frame, &frame.text, texts::kBlah.c_str(), state, 6, 7, 8);
         state = 9;
-        CallThis(S3RE_CALL(kTextButton, CTextButton_Construct), self + kOptionButton, scale(20, 45, 63, 53),
+        CallThis(S3RE_CALL(kTextButton, CTextButton_Construct), &dialog->option_button, scale(20, 45, 63, 53),
                  &frame.text, 1, kButtonGfx, 1);
         state = 12;
         DestroyInline(&frame.text, state, 11);
@@ -439,7 +441,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         MakeEmpty(&frame.text2);
         AssignThroughTemporaries(frame, &frame.text2, texts::kEmpty.c_str(), state, 21, 22, 23);
         state = 24;
-        CallThis(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct), self + kTextField, scale(8, 143, 195, 149),
+        CallThis(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct), &dialog->version_text, scale(8, 143, 195, 149),
                  &frame.text2, kStaticTextFlags);
         state = 27;
         DestroyInline(&frame.text2, state, 26);
@@ -456,23 +458,22 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         StoreDialogVtables(self, vtables::kCMainMenu, vtables::kCMainMenu_group, vtables::kCMainMenu_element,
                            kVtorDispBase);
 
-        reinterpret_cast<ButtonFields*>(self + kOptionButton)
-            ->SetChecked(Config(kConfigByte189));  // the whole EAX, as the original
+        dialog->option_button.SetChecked(Config(kConfigByte189));  // the whole EAX, as the original
         SetOptionText(self, frame, state, ConfigFlag(kConfigByte189));
 
         // 0x474c4a: the background and the button graphics.
         if (Config(kConfigDword28) == 0) {
-            Field(self, kBackground) = Image(self, kPlainBackground);
+            dialog->background = Image(self, kPlainBackground);
         }
         if (ConfigFlag(kHasAmazons)) {
-            Field(self, kBackground) =
+            dialog->background =
                 Image(self, Config(kConfigDword28) == 0 ? kAmazonBackground : kAmazonBackground2);
             for (const std::size_t b : kButtons) {
                 reinterpret_cast<ui::CImageButton*>(self + b)->SetGfxFile(kAmazonGfx);
             }
         }
         if (ConfigFlag(kGfxGroup61)) {
-            Field(self, kBackground) =
+            dialog->background =
                 Image(self, Config(kConfigDword28) == 0 ? kGroup61Background : kGroup61Background2);
             for (const std::size_t b : kButtons) {
                 reinterpret_cast<ui::CImageButton*>(self + b)->SetGfxFile(kGroup61Gfx);
@@ -497,33 +498,32 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         functor(kButton15c, 0x8a8);  // the three campaign buttons share OnCampaignButton
         functor(kButton1f0, 0x8a8);
         functor(kButton284, 0x8a8);
-        Field(self, kButton7b8 + 0x44) = 22;  // the button's result
+        dialog->load_game_button.command_id = 22;  // the button's result
         functor(kQuitButton, 0x950);
-        Field(self, kQuitButton + 0x44) = 1;  // the quit button's result
+        dialog->quit_button.command_id = 1;  // the quit button's result
 
         if (ConfigFlag(kHasAmazons) && !ConfigFlag(kHasMissionCD)) {
-            reinterpret_cast<ui::CImageButton*>(self + kButton1f0)->SetImages(kAmazonGfx, 1, 1, kAnyVariant);
+            dialog->mission_cd_button.SetImages(kAmazonGfx, 1, 1, kAnyVariant);
         }
 
         // 0x475034: the children.
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-        group->AddChild(ElementOf(self, kTutorialButton));
-        group->AddChild(ElementOf(self, kButton15c));
-        const std::uintptr_t element1f0 = ElementOf(self, kButton1f0);
-        const bool show1f0 = ConfigFlag(kHasMissionCD) || ConfigFlag(kHasAmazons);
-        group->ShowChild(show1f0 ? 1u : 0u, element1f0);
+        dialog->AddChild(dialog->tutorial_button.Element());
+        dialog->AddChild(dialog->campaign_button.Element());
+        ui::CScreenElement* const missionCd = dialog->mission_cd_button.Element();
+        const bool showMissionCd = ConfigFlag(kHasMissionCD) || ConfigFlag(kHasAmazons);
+        dialog->ShowChild(showMissionCd ? 1u : 0u, missionCd);
         if (ConfigFlag(kHasAmazons)) {
-            group->AddChild(ElementOf(self, kButton284));
+            dialog->AddChild(dialog->amazon_campaign_button.Element());
         }
         if (ConfigFlag(kConfigByte15A)) {
-            group->AddChild(ElementOf(self, kButton5fc));
+            dialog->AddChild(dialog->tips_button.Element());
         }
         for (const std::size_t b : {kSinglePlayerButton, kLanButton, kButton4d4, kButton7b8, kHelpButton,
                                     kCreditsButton, kQuitButton, kOptionButton}) {
-            group->AddChild(ElementOf(self, b));
+            dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, b))));
         }
-        group->AddChild(self + kTextField);
-        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kQuitButton);
+        dialog->AddChild(&dialog->version_text);
+        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->quit_button));
 
         // 0x47524b: the version text, "Version %i.%2i" (C division).
         char version[1024];
@@ -545,7 +545,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         TidyInline(&frame.chars);
         TidyInline(&frame.copy);
         state = 26;
-        S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + kTextField), nullptr,
+        S3RE_CALL(kStaticSetText, CStaticText_SetText)(&dialog->version_text, nullptr,
                                                        frame.argument);  // takes it over
     } __finally {
         if (AbnormalTermination()) {

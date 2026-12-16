@@ -1202,7 +1202,7 @@ S3RE_HOOK_NAKED(0x0049a540, Menus_priv_CCreditsDialog_vf08_sub1a8_thunk, ThunkFn
 S3RE_THUNK_VTORDISP_ADJUST(Menus_priv_CCreditsDialog_vf09_sub1a8_thunk, 4, sub, 0xf0, CallAddress(S3RE_CALL(0x00429e10, s3re::game::CScreenGroup_HandleMessage_429e10)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049a550, Menus_priv_CCreditsDialog_vf09_sub1a8_thunk, ThunkFn, Original_Menus_priv_CCreditsDialog_vf09_sub1a8_thunk, Menus_priv_CCreditsDialog_vf09_sub1a8_thunk);
 // 0x0049a560: sub ecx,dword ptr [ecx-4]; jmp 00492790
-S3RE_THUNK_VTORDISP(Menus_priv_CCreditsDialog_vf10_sub1a8_thunk, 4, CallAddress(S3RE_CALL(0x00492790, s3re::game::CreditsDialog_Draw)));  // raw-ok
+S3RE_THUNK_VTORDISP(Menus_priv_CCreditsDialog_vf10_sub1a8_thunk, 4, CallAddress(S3RE_CALL(0x00492790, s3re::game::CCreditsDialog_Draw)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049a560, Menus_priv_CCreditsDialog_vf10_sub1a8_thunk, ThunkFn, Original_Menus_priv_CCreditsDialog_vf10_sub1a8_thunk, Menus_priv_CCreditsDialog_vf10_sub1a8_thunk);
 // 0x0049a570: sub ecx,dword ptr [ecx-4]; sub ecx,0E4h; jmp 00427B80
 S3RE_THUNK_VTORDISP_ADJUST(Menus_priv_CCreditsDialog_vf11_sub1a8_thunk, 4, sub, 0xe4, CallAddress(S3RE_CALL(0x00427b80, s3re::game::CDialog_FillBackground)));  // raw-ok
@@ -1217,7 +1217,7 @@ S3RE_HOOK_NAKED(0x0049a590, Menus_priv_CCreditsDialog_vf16_sub1a8_thunk, ThunkFn
 S3RE_THUNK_VTORDISP_ADJUST(Menus_priv_CCreditsDialog_vf17_sub1a8_thunk, 4, sub, 0xe4, CallAddress(S3RE_CALL(0x00427940, s3re::game::CDialog_OnKeyDown)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049a5a0, Menus_priv_CCreditsDialog_vf17_sub1a8_thunk, ThunkFn, Original_Menus_priv_CCreditsDialog_vf17_sub1a8_thunk, Menus_priv_CCreditsDialog_vf17_sub1a8_thunk);
 // 0x0049a5b0: sub ecx,dword ptr [ecx-4]; jmp 00492750
-S3RE_THUNK_VTORDISP(Menus_priv_CCreditsDialog_vf20_sub1a8_thunk, 4, CallAddress(S3RE_CALL(0x00492750, s3re::game::CreditsDialog_OnMessage20)));  // raw-ok
+S3RE_THUNK_VTORDISP(Menus_priv_CCreditsDialog_vf20_sub1a8_thunk, 4, CallAddress(S3RE_CALL(0x00492750, s3re::game::CCreditsDialog_OnMessage20)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049a5b0, Menus_priv_CCreditsDialog_vf20_sub1a8_thunk, ThunkFn, Original_Menus_priv_CCreditsDialog_vf20_sub1a8_thunk, Menus_priv_CCreditsDialog_vf20_sub1a8_thunk);
 // 0x0049a5c0: sub ecx,dword ptr [ecx-4]; sub ecx,0F0h; jmp 00429F10
 S3RE_THUNK_VTORDISP_ADJUST(Menus_priv_CCreditsDialog_vf21_sub1a8_thunk, 4, sub, 0xf0, CallAddress(S3RE_CALL(0x00429f10, s3re::game::CGroupControl_Tick)));  // raw-ok

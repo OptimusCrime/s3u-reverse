@@ -44,6 +44,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -74,7 +75,7 @@ std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);
 std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
-std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
+std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
 
@@ -218,9 +219,9 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
 }
 
 // With DirectPlay: the serial number check, then the menu's command.
-std::uint32_t StartNetwork(std::uintptr_t self, std::uint32_t command) {
-    const auto* menu = reinterpret_cast<const MainMenuNetwork*>(self);
-    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, MainMenu_CheckSerialNumber)(self, nullptr);
+std::uint32_t StartNetwork(CMainMenu* self, std::uint32_t command) {
+    const auto* menu = reinterpret_cast<const MainMenuNetwork*>(reinterpret_cast<std::uintptr_t>(self));
+    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, CMainMenu_CheckSerialNumber)(reinterpret_cast<CMainMenu*>(reinterpret_cast<std::uintptr_t>(self)), nullptr);
     if ((serial & 0xff) == 0) {
         return serial;
     }
@@ -252,7 +253,7 @@ std::uint32_t ReleaseMessage(String* message) {
 // Purpose: The main menu's LAN button: opens the network game screens when
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
-std::uint32_t __fastcall MainMenu_OnLanButton(std::uintptr_t self, void* /*edx*/, std::uint32_t /*sender*/) {
+std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
     if (ConfigFlag(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay))) {
         return StartNetwork(self, kCommandLan);
     }
@@ -264,7 +265,7 @@ std::uint32_t __fastcall MainMenu_OnLanButton(std::uintptr_t self, void* /*edx*/
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
-std::uint32_t __fastcall MainMenu_OnInternetButton(std::uintptr_t self, void* /*edx*/, std::uint32_t /*sender*/) {
+std::uint32_t __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
     const auto* menu = reinterpret_cast<const MainMenuNetwork*>(self);
     String message;
     if (!ConfigFlag(S3RE_CALL(kInternetAllowed, GameConfig_Byte39))) {
@@ -277,10 +278,10 @@ std::uint32_t __fastcall MainMenu_OnInternetButton(std::uintptr_t self, void* /*
     return Tidy(&message, 1);
 }
 
-using OnButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00475e70, MainMenu_OnLanButton, OnButtonFn, Original_MainMenu_OnLanButton, MainMenu_OnLanButton);
-S3RE_HOOK(0x004760b0, MainMenu_OnInternetButton, OnButtonFn, Original_MainMenu_OnInternetButton,
-          MainMenu_OnInternetButton);
+using OnButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uint32_t sender);
+S3RE_HOOK(0x00475e70, CMainMenu_OnLanButton, decltype(&CMainMenu_OnLanButton), Original_CMainMenu_OnLanButton, CMainMenu_OnLanButton);
+S3RE_HOOK(0x004760b0, CMainMenu_OnInternetButton, decltype(&CMainMenu_OnInternetButton), Original_CMainMenu_OnInternetButton,
+          CMainMenu_OnInternetButton);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -352,7 +353,7 @@ void Compare(test::Context& ctx, const char* name, OnButtonFn original, OnButton
             stubs.Install<2, kShowMessageBox>(show);
             stubs.Install<2, kPostCommand>();
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(self, nullptr, sender)); }, &stubs);
+                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
         };
         const scene::Result a = run(original);
         const scene::Result b = run(ours);
@@ -363,15 +364,15 @@ void Compare(test::Context& ctx, const char* name, OnButtonFn original, OnButton
 }
 
 // Wrong: the Internet button posts the LAN command.
-std::uint32_t __fastcall WrongOnInternetButton(std::uintptr_t self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall WrongOnInternetButton(CMainMenu* self, void*, std::uint32_t sender) {
     if (ConfigFlag(kInternetAllowed) && ConfigFlag(kHasDirectPlay)) {
         return StartNetwork(self, kCommandLan);
     }
-    return MainMenu_OnInternetButton(self, nullptr, sender);
+    return CMainMenu_OnInternetButton(self, nullptr, sender);
 }
 
 // Wrong: the LAN button shows the Internet text.
-std::uint32_t __fastcall WrongOnLanButton(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall WrongOnLanButton(CMainMenu* self, void*, std::uint32_t) {
     if (ConfigFlag(kHasDirectPlay)) {
         return StartNetwork(self, kCommandLan);
     }
@@ -384,16 +385,16 @@ std::uint32_t __fastcall WrongOnLanButton(std::uintptr_t self, void*, std::uint3
 }  // namespace
 
 S3RE_TEST(MainMenuNetwork_MatchOriginal) {
-    Compare(ctx, "MainMenu_OnLanButton", Original_MainMenu_OnLanButton, &MainMenu_OnLanButton, 1500);
-    Compare(ctx, "MainMenu_OnInternetButton", Original_MainMenu_OnInternetButton, &MainMenu_OnInternetButton, 1500);
+    Compare(ctx, "CMainMenu_OnLanButton", Original_CMainMenu_OnLanButton, &CMainMenu_OnLanButton, 1500);
+    Compare(ctx, "CMainMenu_OnInternetButton", Original_CMainMenu_OnInternetButton, &CMainMenu_OnInternetButton, 1500);
 }
 
 S3RE_TEST(MainMenuNetwork_ComparisonDetectsWrongImplementation) {
     test::Context lan(ctx.name(), 1, /*quiet=*/true);
-    Compare(lan, "MainMenu_OnLanButton", Original_MainMenu_OnLanButton, &WrongOnLanButton, 300);
+    Compare(lan, "CMainMenu_OnLanButton", Original_CMainMenu_OnLanButton, &WrongOnLanButton, 300);
     S3RE_EXPECT(lan.failures() > 0);
     test::Context internet(ctx.name(), 1, /*quiet=*/true);
-    Compare(internet, "MainMenu_OnInternetButton", Original_MainMenu_OnInternetButton, &WrongOnInternetButton, 300);
+    Compare(internet, "CMainMenu_OnInternetButton", Original_CMainMenu_OnInternetButton, &WrongOnInternetButton, 300);
     S3RE_EXPECT(internet.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -51,6 +51,7 @@
 // or _Tidy_free 0x401d20 as the map gives them. Ours the same in a
 // __finally.
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -140,23 +141,23 @@ constexpr std::uintptr_t kPlayBriefingAudio = 0x004977c0;  // Menus::PlayBriefin
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;      // GameConfig::SetCampaignId
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
-S3RE_CODE_CONSTANT std::uint32_t kOnStartMission = S3RE_CODE(0x00479a30, CampaignDialog_OnStartMission);      // CCampaignDialog::OnStartMission (functor target)
+S3RE_CODE_CONSTANT std::uint32_t kOnStartMission = S3RE_CODE(0x00479a30, CCampaignDialog_OnStartMission);      // CCampaignDialog::OnStartMission (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
 constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kGraphicsData = 0xc4;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
+constexpr std::size_t kGraphicsData = offsetof(CCampaignDialog, graphics);
+constexpr std::size_t kDialogEnd = offsetof(CCampaignDialog, graphics);
 constexpr std::size_t kMission = 0xc8;
-constexpr std::size_t kBriefingView = 0xd0;   // CTextView
-constexpr std::size_t kSecondView = 0x528;    // CTextView
-constexpr std::size_t kFrame = 0x97c;         // CStaticFrame
-constexpr std::size_t kStartButton = 0x9a4;   // CTextButton
+constexpr std::size_t kBriefingView = offsetof(CCampaignDialog, briefing_view);
+constexpr std::size_t kSecondView = offsetof(CCampaignDialog, goals_view);
+constexpr std::size_t kFrame = offsetof(CCampaignDialog, frame);
+constexpr std::size_t kStartButton = offsetof(CCampaignDialog, start_button);
 constexpr std::size_t kStartFunctorField = 0x9dc;  // its +0x38
-constexpr std::size_t kBackButton = 0xa38;    // CTextButton
-constexpr std::size_t kBackResult = 0xa7c;    // its +0x44
-constexpr std::size_t kFunctor = 0xad0;
+constexpr std::size_t kBackButton = offsetof(CCampaignDialog, back_button);
+constexpr std::size_t kBackResult = offsetof(CCampaignDialog, back_button.command_id);
+constexpr std::size_t kFunctor = offsetof(CCampaignDialog, start_functor);
 constexpr std::size_t kElement = 0xaec;
 constexpr std::int32_t kVtorDispBase = 0xae8;
 
@@ -351,6 +352,7 @@ S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, CampaignConstructFn, Original_C
 std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                     std::uint32_t drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CCampaignDialog*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -367,26 +369,26 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
-        Field(self, kDrawThread) = drawThread;
-        Field(self, kGraphicsData) = graphicsData;
+        dialog->CDialog::Construct(screen, background, 0);
+        dialog->draw_thread = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
+        dialog->graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
         state = 1;
-        Int(self, kMission) = mission;
+        dialog->mission = mission;
         RECT rect{};
         const auto scale = [&](std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
             return CallThis(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450), self, &rect, x, y, right, bottom);
         };
-        CallThis(S3RE_CALL(kTextViewConstruct, CTextView_Construct), self + kBriefingView, scale(21, 15, 175, 72), 1,
+        CallThis(S3RE_CALL(kTextViewConstruct, CTextView_Construct), &dialog->briefing_view, scale(21, 15, 175, 72), 1,
                  1);
         state = 2;
-        CallThis(S3RE_CALL(kTextViewConstruct, CTextView_Construct), self + kSecondView, scale(83, 83, 175, 135), 0, 1);
+        CallThis(S3RE_CALL(kTextViewConstruct, CTextView_Construct), &dialog->goals_view, scale(83, 83, 175, 135), 0, 1);
         state = 3;
-        CallThis(kFrameConstruct, self + kFrame, scale(20, 87, 80, 127), -1, -1);
+        CallThis(kFrameConstruct, &dialog->frame, scale(20, 87, 80, 127), -1, -1);
         state = 4;
-        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), self + kStartButton,
+        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), &dialog->start_button,
                  scale(170, 139, 195, 145), kStartText, 0, kButtonStyle, 1);
         state = 5;
-        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), self + kBackButton,
+        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), &dialog->back_button,
                  scale(140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
         state = 6;
         Field(self, kFunctor + 4) = static_cast<std::uint32_t>(self);
@@ -400,56 +402,55 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         Builder builder{self, frame, state, static_cast<std::uint8_t>(mission), graphicsSlot};
         // 0x478da1: the upper text view.
         {
-            const bool middle = IsMiddleGroup(Int(self, kMission));
+            const bool middle = IsMiddleGroup(dialog->mission);
             const std::uint32_t text = MissionText(self, (&g_missionBriefingTexts.get()[0])[mission], middle);
             if (middle) {
                 graphicsSlot = text;  // the original keeps the text in that slot
             }
             FillView(builder, kBriefingView, text, middle ? 7 : 12, middle);
         }
-        reinterpret_cast<ui::CTextView*>(self + kBriefingView)->ScrollTo(0);
+        dialog->briefing_view.ScrollTo(0);
         CallVirtual(ElementAt(self + kBriefingView + 4), kSlotShow, 1);
         // 0x47904a: the lower text view.
         {
-            const bool middle = IsMiddleGroup(Int(self, kMission));
+            const bool middle = IsMiddleGroup(dialog->mission);
             const std::uint32_t text = MissionText(self, (&g_missionSecondTexts.get()[0])[mission], middle);
             FillView(builder, kSecondView, text, middle ? 17 : 22, false);
         }
-        reinterpret_cast<ui::CTextView*>(self + kSecondView)->ScrollTo(0);
+        dialog->goals_view.ScrollTo(0);
         CallVirtual(ElementAt(self + kSecondView + 4), kSlotShow, 1);
 
         // 0x4792c3: the campaign's picture.
         {
-            const std::int32_t current = Int(self, kMission);
+            const std::int32_t current = dialog->mission;
             if (current >= kGroupSize && current < 2 * kGroupSize) {
-                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), self + kFrame, kFramePictureA,
+                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), &dialog->frame, kFramePictureA,
                          mission - kGroupSize);
             } else if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
-                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), self + kFrame, kFramePictureB,
+                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), &dialog->frame, kFramePictureB,
                          mission - 2 * kGroupSize);
             } else {
-                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), self + kFrame, kFramePictureOther, mission);
+                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), &dialog->frame, kFramePictureOther, mission);
             }
         }
-        Field(self, kBackResult) = 1;
-        Field(self, kStartFunctorField) = static_cast<std::uint32_t>(self + kFunctor);
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-        group->AddChild(ElementOf(self, kBriefingView));
-        group->AddChild(ElementOf(self, kSecondView));
-        group->AddChild(self + kFrame);
-        group->AddChild(ElementOf(self, kBackButton));
-        group->AddChild(ElementOf(self, kStartButton));
-        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + kStartButton);
-        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kBackButton);
+        dialog->back_button.command_id = 1;
+        dialog->start_button.click_functor = Arg(&dialog->start_functor);
+        dialog->AddChild(dialog->briefing_view.Element());
+        dialog->AddChild(dialog->goals_view.Element());
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(&dialog->frame));
+        dialog->AddChild(dialog->back_button.Element());
+        dialog->AddChild(dialog->start_button.Element());
+        dialog->SetDefaultButton(reinterpret_cast<std::uintptr_t>(&dialog->start_button));
+        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->back_button));
 
         // 0x4793cb: missions 0..23: the CD, then the spoken briefing.
         {
-            const std::int32_t current = Int(self, kMission);
+            const std::int32_t current = dialog->mission;
             if (current >= 0 && current < kGroupSize) {
                 const std::uint32_t cd =
                     g_config.get().CampaignMissionCD(current);
                 const auto* path = reinterpret_cast<const String*>(
-                    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->PromptForCD(&frame.chars, cd, 1));
+                    reinterpret_cast<menus::CDrawThread*>(dialog->draw_thread)->PromptForCD(&frame.chars, cd, 1));
                 state = 27;
                 const bool haveCD = HasPath(path);
                 state = 28;
@@ -458,7 +459,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
                 msvc6::String_Tidy(&frame.chars, nullptr, 1);
                 if (haveCD) {
                     const std::uint32_t kind =
-                        g_config.get().CampaignMissionCD(Int(self, kMission));
+                        g_config.get().CampaignMissionCD(dialog->mission);
                     const std::uint32_t index = static_cast<std::uint32_t>(
                         g_config.get().PathIndexForFileKind(kind));
                     const auto* folder = reinterpret_cast<const String*>(
@@ -466,7 +467,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
                     state = 29;
                     using ConcatFn = String*(__fastcall*)(String*, const String*, std::uint32_t);
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
-                        &frame.text, folder, reinterpret_cast<const char*>(AudioFile(Int(self, kMission))));
+                        &frame.text, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));
                     state = 30;
                     CallStd(S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio), file);
                     state = 31;
@@ -481,12 +482,12 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         }
         // 0x479569: missions 48..71.
         {
-            const std::int32_t current = Int(self, kMission);
+            const std::int32_t current = dialog->mission;
             if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
                 const std::uint32_t cd =
                     g_config.get().CampaignMissionCD(current);
                 const auto* path = reinterpret_cast<const String*>(
-                    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->PromptForCD(&frame.chars, cd, 1));
+                    reinterpret_cast<menus::CDrawThread*>(dialog->draw_thread)->PromptForCD(&frame.chars, cd, 1));
                 state = 33;
                 const bool haveCD = HasPath(path);
                 state = 34;
@@ -495,7 +496,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
                 TidyInline(&frame.chars);
                 if (haveCD) {
                     const std::uint32_t kind =
-                        g_config.get().CampaignMissionCD(Int(self, kMission));
+                        g_config.get().CampaignMissionCD(dialog->mission);
                     const std::uint32_t index = static_cast<std::uint32_t>(
                         g_config.get().PathIndexForFileKind(kind));
                     const auto* folder = reinterpret_cast<const String*>(
@@ -503,7 +504,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
                     state = 35;
                     using ConcatFn = String*(__fastcall*)(String*, const String*, std::uint32_t);
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
-                        &frame.chars, folder, reinterpret_cast<const char*>(AudioFile(Int(self, kMission))));
+                        &frame.chars, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));
                     state = 36;
                     CallStd(S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio), file);
                     state = 37;
@@ -519,14 +520,14 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         }
         // 0x479719: the missions of the group up to this one.
         {
-            const std::int32_t current = Int(self, kMission);
+            const std::int32_t current = dialog->mission;
             if (current < 2 * kGroupSize) {
-                for (std::int32_t i = 0; i <= Int(self, kMission) % 8; ++i) {
-                    g_config.get().SetCampaignId(Int(self, kMission) / 8 * 8 + i, 1);
+                for (std::int32_t i = 0; i <= dialog->mission % 8; ++i) {
+                    g_config.get().SetCampaignId(dialog->mission / 8 * 8 + i, 1);
                 }
             } else {
-                for (std::int32_t i = 0; i <= Int(self, kMission) % 12; ++i) {
-                    g_config.get().SetCampaignId(12 * ((Int(self, kMission) - 48) / 12 + 4) + i, 1);
+                for (std::int32_t i = 0; i <= dialog->mission % 12; ++i) {
+                    g_config.get().SetCampaignId(12 * ((dialog->mission - 48) / 12 + 4) + i, 1);
                 }
             }
         }

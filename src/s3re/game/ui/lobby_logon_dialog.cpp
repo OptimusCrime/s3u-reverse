@@ -305,11 +305,11 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     // 0x4391e9..0x439242: the check box; the caller's texts.
     const std::uintptr_t box = self + lgd::kRememberBox;
     reinterpret_cast<ui::CControl*>(box)->SetTooltipTextId(lgd::kTooltipId);
-    reinterpret_cast<ButtonFields*>(box)->SetChecked(g_config.get().Byte24());
+    reinterpret_cast<CButton*>(box)->SetChecked(g_config.get().Byte24());
     if (prefillByte != 0) {
         reinterpret_cast<ui::CEditControl*>(nameEdit)->SetText(Address(name));
         reinterpret_cast<ui::CEditControl*>(passwordEdit)->SetText(Address(password));
-        reinterpret_cast<ButtonFields*>(box)->SetChecked(remember);
+        reinterpret_cast<CButton*>(box)->SetChecked(remember);
     }
     reinterpret_cast<ui::CStaticText*>(self + lgd::kTitle)->SetFormat(lgd::kTitleFormat);
     reinterpret_cast<ui::CStaticText*>(self + lgd::kTitle)->SetFontType(lgd::kTitleFont);
@@ -326,15 +326,18 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
 
     // 0x43927f..0x439387: the children.
     auto* group = reinterpret_cast<ui::CScreenGroup*>(self + lgd::kGroupPart);
-    group->AddChild(self + lgd::kTitle);
-    group->AddChild(self + lgd::kNameCaption);
-    group->AddChild(Element(self, lgd::kNameEdit));
-    group->AddChild(self + lgd::kPasswordCaption);
-    group->AddChild(Element(self, lgd::kPasswordEdit));
-    group->AddChild(Element(self, lgd::kButton370));
-    group->AddChild(Element(self, lgd::kLogOnButton));
-    group->AddChild(Element(self, lgd::kButton404));
-    group->AddChild(Element(self, lgd::kRememberBox));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + lgd::kTitle)));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + lgd::kNameCaption)));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kNameEdit))));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + lgd::kPasswordCaption)));
+    group->AddChild(
+        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kPasswordEdit))));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kButton370))));
+    group->AddChild(
+        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kLogOnButton))));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kButton404))));
+    group->AddChild(
+        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kRememberBox))));
 
     // 0x43938c..0x4394fb: the focus, the default and cancel buttons, the
     // serial, the stored login.

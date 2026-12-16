@@ -23,23 +23,8 @@ namespace s3re::game::ui {
 
 #pragma pack(push, 1)
 
-// CGroupControl: a control with children. Its parts end with a displacement
-// correction (vtordisp) only in a plain CControl / CScreenGroup, so both are
-// shorter here.
-struct CGroupControl {
-    std::uint8_t control[0x38];  // 0x00 the CControl part
-    std::uint8_t group[0x7c];    // 0x38 the CScreenGroup part
-
-    // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
-    void SetEnabled(std::uint32_t enabled);
-    // </generated methods>
-};
-static_assert(sizeof(CGroupControl) == 0xb4);
-
 // CDialog: the base of the menu dialogs.
-struct CDialog {
-    CGroupControl base;            // 0x00
+struct CDialog : CGroupControl {
     std::uint32_t background;      // 0xb4 a GUI image, or a colour fill
     std::uint32_t default_button;  // 0xb8 clicked by Enter
     std::uint32_t cancel_button;   // 0xbc clicked by Escape
@@ -54,8 +39,7 @@ static_assert(offsetof(CDialog, default_button) == 0xb8);
 static_assert(sizeof(CDialog) == 0xc0);
 
 // CListBox: a list of texts with a scroll bar.
-struct CListBox {
-    CGroupControl base;              // 0x000
+struct CListBox : CGroupControl {
     std::uint32_t listener;          // 0x0b4 told about a selection
     std::uint8_t unk0b8[8];
     std::uint8_t scroll_bar[0x330];  // 0x0c0 the CVScrollBar and its callback
@@ -90,8 +74,7 @@ static_assert(offsetof(CListBox, selection) == 0x418);
 static_assert(offsetof(CListBox, items) + offsetof(watcom::PtrVector, length) == 0x434);
 
 // CTextView: several lines of text with a scroll bar.
-struct CTextView {
-    CGroupControl base;              // 0x000
+struct CTextView : CGroupControl {
     std::uint8_t unk0b4[0x0c];
     std::uint8_t scroll_bar[0x330];  // 0x0c0 the CVScrollBar and its callback
     RECT client;                     // 0x3f0
@@ -122,8 +105,7 @@ static_assert(offsetof(CTextView, text) == 0x410);
 static_assert(offsetof(CTextView, format) == 0x428);
 
 // CListView: a table with typed cells.
-struct CListView {
-    CGroupControl base;                // 0x000
+struct CListView : CGroupControl {
     std::uint32_t selection_listener;  // 0x0b4
     std::uint32_t activate_listener;   // 0x0b8
     std::uint32_t scroll_listener;     // 0x0bc
@@ -151,6 +133,7 @@ struct CListView {
     std::uint8_t headers_shown;        // 0x4f2
     std::uint8_t pad4f3;
     CScreenGroup header_group;         // 0x4f4
+    std::uint8_t header_element[0x04];  // 0x570 its displacement correction; the element follows
 
     // <generated methods: python tools/class_methods.py gen>
     void AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a, std::uint32_t listener);
@@ -197,8 +180,7 @@ static_assert(offsetof(CListView, client) == 0x4e0);
 static_assert(offsetof(CListView, header_group) == 0x4f4);
 
 // CEditControl: a line of text the player can edit.
-struct CEditControl {
-    std::uint8_t control[0x38];      // 0x00 the CControl part
+struct CEditControl : CControl {
     std::uint32_t change_functor;    // 0x38
     std::uint32_t reject_functor;    // 0x3c called for a character that is not allowed
     std::uint8_t flags[0x0c];        // 0x40 which characters and keys are allowed
@@ -222,8 +204,7 @@ static_assert(offsetof(CEditControl, text) == 0x4c);
 static_assert(offsetof(CEditControl, max_length) == 0x68);
 
 // CImageButton: a button drawn from the GUI images.
-struct CImageButton {
-    ButtonFields button;    // 0x00
+struct CImageButton : CButton {
     std::uint32_t file;     // 0x4c
     std::uint32_t normal;   // 0x50 frames, -1 = none
     std::uint32_t pressed;  // 0x54
@@ -238,8 +219,7 @@ struct CImageButton {
 static_assert(sizeof(CImageButton) == 0x5c);
 
 // CTextButton: an image button with a text on it.
-struct CTextButton {
-    CImageButton image_button;  // 0x00
+struct CTextButton : CImageButton {
     msvc6::String text;         // 0x5c
     std::uint32_t style;        // 0x6c
 
@@ -258,8 +238,7 @@ namespace s3re::game {
 
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)
-struct CDropdown {
-    ui::CGroupControl base;             // 0x000
+struct CDropdown : ui::CGroupControl {
     std::uint32_t listener;             // 0x0b4 told (dropdown, index) about a selection
     ui::CEditControl edit;              // 0x0b8 the field
     std::uint8_t edit_element[0x24];    // 0x124 its displacement correction and CScreenElement
@@ -294,7 +273,6 @@ std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::u
 
 }  // namespace s3re::game
 
-#include "game/ui/group_control_methods.h"
 #include "game/ui/dialog_methods.h"
 #include "game/ui/list_box_methods.h"
 #include "game/ui/text_view_methods.h"

@@ -129,7 +129,7 @@ constexpr std::size_t kIndices = offsetof(CLoadGameDialog, indices);
 constexpr std::size_t kCampaignTab = 0x11c;
 constexpr std::size_t kList = offsetof(CLoadGameDialog, list);
 constexpr std::size_t kLoadButton = offsetof(CLoadGameDialog, load_button);
-constexpr std::size_t kLoadButtonResult = offsetof(CLoadGameDialog, load_button.image_button.button.command_id);
+constexpr std::size_t kLoadButtonResult = offsetof(CLoadGameDialog, load_button.command_id);
 constexpr std::size_t kTitle = offsetof(CLoadGameDialog, title);
 constexpr std::size_t kSavedGamesButton = offsetof(CLoadGameDialog, saved_games_button);
 constexpr std::size_t kCampaignsButton = offsetof(CLoadGameDialog, campaigns_button);
@@ -208,7 +208,7 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT bounds = *reinterpret_cast<const RECT*>(scale(0, 0, 200, 150));
-        reinterpret_cast<ui::CDialog*>(self)->Construct(bounds, background, 0);
+        dialog->CDialog::Construct(bounds, background, 0);
         dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
         dialog->draw_thread =
             reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
@@ -248,27 +248,26 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         StoreFunctor(self, kTabFunctor, vtables::kLoadGameDefaultFunctor, kOnTabButton);
         StoreDialogVtables(self, vtables::kCLoadGameDialog, vtables::kCLoadGameDialog_group,
                            vtables::kCLoadGameDialog_element, kVtorDispBase);
-        dialog->load_button.image_button.button.command_id = 1;
+        dialog->load_button.command_id = 1;
 
         dialog->list.AddColumnWithTextId(kNameColumnText, 0, 200, 0, 0);
         dialog->list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
-        reinterpret_cast<ui::CControl*>(&dialog->list)->SetTooltipTextId(kListTooltip);
+        dialog->list.SetTooltipTextId(kListTooltip);
         dialog->list.selection_listener = Arg(&dialog->select_functor);
         CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
         dialog->title.SetFontType(7);
         dialog->title.SetFormat(0x25);
-        dialog->saved_games_button.image_button.button.click_functor = Arg(&dialog->tab_functor);
-        dialog->campaigns_button.image_button.button.click_functor = Arg(&dialog->tab_functor);
+        dialog->saved_games_button.click_functor = Arg(&dialog->tab_functor);
+        dialog->campaigns_button.click_functor = Arg(&dialog->tab_functor);
         const std::uint8_t campaign = dialog->campaign_tab;
-        dialog->saved_games_button.image_button.button.SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
-        dialog->campaigns_button.image_button.button.SetChecked(static_cast<std::uint32_t>(dialog->campaign_tab));
+        dialog->saved_games_button.SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
+        dialog->campaigns_button.SetChecked(static_cast<std::uint32_t>(dialog->campaign_tab));
 
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(&dialog->base.base.group);
-        group->AddChild(ElementOf(&dialog->saved_games_button));
-        group->AddChild(ElementOf(&dialog->campaigns_button));
-        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->title));
-        group->AddChild(ElementOf(&dialog->list));
-        group->AddChild(ElementOf(&dialog->load_button));
+        dialog->AddChild(dialog->saved_games_button.Element());
+        dialog->AddChild(dialog->campaigns_button.Element());
+        dialog->AddChild(&dialog->title);
+        dialog->AddChild(dialog->list.Element());
+        dialog->AddChild(dialog->load_button.Element());
         dialog->FillList();
     } __finally {
         if (AbnormalTermination()) {

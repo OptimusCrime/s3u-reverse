@@ -171,8 +171,8 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
     };
     auto pressedOrChecked = [&] {
         const std::uintptr_t button = self + ab::kButton;
-        return static_cast<std::uint8_t>(reinterpret_cast<const ButtonFields*>(button)->IsPressed()) != 0 ||
-               (reinterpret_cast<ButtonFields*>(button))->IsChecked() != 0;
+        return static_cast<std::uint8_t>(reinterpret_cast<const CButton*>(button)->IsPressed()) != 0 ||
+               (reinterpret_cast<CButton*>(button))->IsChecked() != 0;
     };
 
     bool restart = false;

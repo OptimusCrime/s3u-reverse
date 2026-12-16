@@ -232,8 +232,7 @@ std::uint32_t PlaceMember(std::uintptr_t self, std::int32_t delta, LONG left, LO
 // Purpose: Draws a control (its element part's DrawRect).
 std::uint32_t __fastcall CControl_Draw(ui::CControl* self, void*, std::uint32_t surface, std::uint32_t a,
                                        std::uint32_t b) {
-    return reinterpret_cast<ui::CScreenElement*>(
-               reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), -0x38)))
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), -0x38))
         ->DrawRect(surface, reinterpret_cast<const RECT*>(a), b);
 }
 
@@ -351,7 +350,7 @@ std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint3
     rect.top = static_cast<LONG>(y);
     rect.right = static_cast<LONG>(self->width + x);
     rect.bottom = static_cast<LONG>(y + height);
-    return reinterpret_cast<ui::CScreenElement*>(self->header)
+    return self->header
         ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
 }
 

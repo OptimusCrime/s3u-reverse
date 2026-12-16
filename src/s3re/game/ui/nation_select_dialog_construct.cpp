@@ -27,6 +27,7 @@
 // Unwinding: funcinfo 0x63c0db (93 states, below), conditional on bit 0 of
 // the flags for the element.
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -115,15 +116,15 @@ constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
 constexpr std::size_t kBackground = 0xb4;
 constexpr std::size_t kMode = 0xc0;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
+constexpr std::size_t kDialogEnd = offsetof(CNationSelectDialog, race_picture0);
 constexpr std::size_t kButtons[] = {0xc4, 0x134, 0x1a4};
 constexpr std::size_t kTextButtons[] = {0x214, 0x2a8, 0x33c};
 constexpr std::size_t kImageButtons[] = {0x3d0, 0x450, 0x4d0, 0x550, 0x5d0};
 constexpr std::size_t kMidButtons[] = {0x7e8, 0x858, 0x8c8};
 constexpr std::size_t kLowButtons[] = {0x9c0, 0xa30};
 constexpr std::size_t kCaptions[] = {0xaa0, 0xae4, 0xb28};
-constexpr std::size_t kCloseButton = 0xb6c;
-constexpr std::size_t kFlagBB0 = 0xbb0;
+constexpr std::size_t kCloseButton = offsetof(CNationSelectDialog, close_button);
+constexpr std::size_t kFlagBB0 = offsetof(CNationSelectDialog, close_button.command_id);
 constexpr std::size_t kElement = 0xbe0;
 constexpr std::int32_t kVtorDispBase = 0xbdc;
 
@@ -242,7 +243,7 @@ struct Context {
 
 
 void NewButton(Context& c, std::size_t field, const RECT& rect) {
-    reinterpret_cast<ButtonFields*>(c.self + field)->Construct(rect, 0, 1);
+    reinterpret_cast<CButton*>(c.self + field)->Construct(rect, 0, 1);
 }
 
 // M = string(string(text)) (text a C string; the allocator bytes `alloc`):
@@ -323,7 +324,8 @@ void AddChildren(Context& c, std::initializer_list<std::int32_t> children) {
     for (const std::int32_t child : children) {
         const std::uintptr_t target = child < 0 ? ElementOf(c.self, static_cast<std::size_t>(-child))
                                                 : c.self + static_cast<std::size_t>(child);
-        reinterpret_cast<ui::CScreenGroup*>(c.self + kGroupPart)->AddChild(target);
+        reinterpret_cast<ui::CScreenGroup*>(c.self + kGroupPart)
+            ->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(target)));
     }
 }
 
@@ -414,6 +416,7 @@ S3RE_HOOK(0x00476f10, CNationSelectDialog_Construct, NationSelectConstructFn,
 std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                         std::uint32_t, std::uint32_t mode,
                                                         std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CNationSelectDialog*>(self);
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
@@ -428,9 +431,9 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
             state = 0;
         }
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, 0, 0);
+        dialog->CDialog::Construct(screen, 0, 0);
         state = 1;
-        Field(self, kMode) = mode;
+        dialog->mode = mode;
 
         // 0x476f94: the buttons.
         NewButton(c, kButtons[0], c.ScaledValue(81, 24, 118, 118));
@@ -504,17 +507,17 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
         StoreDialogVtables(self, vtables::kCNationSelectDialog, vtables::kCNationSelectDialog_group,
                            vtables::kCNationSelectDialog_element, kVtorDispBase);
         state = 77;
-        Field(self, kFlagBB0) = 1;
+        dialog->close_button.command_id = 1;
 
         // 0x4780d3: the page.
-        if (Field(self, kMode) == 0) {
+        if (dialog->mode == 0) {
             SetUpMode0(c, graphicsData);
-        } else if (Field(self, kMode) == 1) {
+        } else if (dialog->mode == 1) {
             SetUpMode1(c, graphicsData);
-        } else if (Field(self, kMode) == 2) {
+        } else if (dialog->mode == 2) {
             SetUpMode2(c, graphicsData);
         }
-        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kCloseButton);
+        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->close_button));
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(self, f, state, flags);

@@ -505,7 +505,7 @@ std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, con
         Field<std::uint32_t>(self + 4) = vbtables::kCImageButton;
         reinterpret_cast<ui::CScreenElement*>(self + kImageButtonElement)->Construct();
     }
-    framework::UndoOnUnwind([&] { reinterpret_cast<ButtonFields*>(self)->Construct(*rect, toggle, 0); },
+    framework::UndoOnUnwind([&] { reinterpret_cast<CButton*>(self)->Construct(*rect, toggle, 0); },
                             [&] { DestroyBuiltElement(self + kImageButtonElement, mostDerived); });
     auto* button = reinterpret_cast<CImageButtonFields*>(self);
     button->file = file;
@@ -707,8 +707,8 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*
             label->unk38 = 0;
             label->format = font != 0 ? font : kStaticTextDefaultFormat;
             label->font_type = kStaticTextDefaultFontType;
-            label->element.vtable = vtables::kCStaticText;
-            label->element.flag1f = 1;
+            label->vtable = vtables::kCStaticText;
+            label->flag1f = 1;
             framework::UndoOnUnwind(
                 [&] {
                     const char* text = TextById(self, textId);
@@ -729,7 +729,7 @@ std::uintptr_t __fastcall CAnimatedButton_Construct(std::uintptr_t self, void*, 
         Field<std::uint32_t>(self + 4) = vbtables::kCAnimatedButton;
         reinterpret_cast<ui::CScreenElement*>(self + kAnimatedButtonElement)->Construct();
     }
-    framework::UndoOnUnwind([&] { reinterpret_cast<ButtonFields*>(self)->Construct(*rect, toggle, 0); },
+    framework::UndoOnUnwind([&] { reinterpret_cast<CButton*>(self)->Construct(*rect, toggle, 0); },
                             [&] { DestroyBuiltElement(self + kAnimatedButtonElement, mostDerived); });  // state 0
     auto* button = reinterpret_cast<CAnimatedButtonFields*>(self);
     button->current = 0;

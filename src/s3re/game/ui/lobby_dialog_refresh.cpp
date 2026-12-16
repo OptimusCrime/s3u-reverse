@@ -261,7 +261,7 @@ std::uint32_t __fastcall CLobbyDialog_Refresh(std::uintptr_t self, void*, std::u
     reinterpret_cast<CLobbyDialog*>(self)->FillGameList(self + rf::kGameList);
     reinterpret_cast<CLobbyDialog*>(self)->UpdatePrivateChatSlots();
     const Dword chats = Field<Dword>(self, rf::kPrivateChats);
-    reinterpret_cast<ButtonFields*>(self + rf::kPrivateButton)
+    reinterpret_cast<CButton*>(self + rf::kPrivateButton)
         ->SetChecked((chats & 0xffffff00u) | (chats != 0 ? 1u : 0u));
     Dword k = 0;
     for (; k < Field<Dword>(messages, rf::kVectorCount); ++k) {

@@ -31,6 +31,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -62,7 +63,7 @@ std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uin
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
+std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 // ui/ui_text_button_text.cpp
 std::uint32_t __fastcall CTextButton_SetText(ui::CTextButton* self, void*, const msvc6::String* text);
 
@@ -145,7 +146,7 @@ const char* Text(const MainMenuOption* menu, std::uint32_t id) {
 // Purpose: Toggles a configuration option (GameConfig byte +0x189) from a
 // main menu check button and tells the player about it in a message box,
 // relabelling the button.
-std::uint32_t __fastcall MainMenu_OnOptionButton(std::uintptr_t self, void* /*edx*/, std::uintptr_t /*sender*/) {
+std::uint32_t __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
     void* config = &g_config.get();
@@ -176,9 +177,9 @@ std::uint32_t __fastcall MainMenu_OnOptionButton(std::uintptr_t self, void* /*ed
     return Free(&label);
 }
 
-using OnOptionButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00475640, MainMenu_OnOptionButton, OnOptionButtonFn, Original_MainMenu_OnOptionButton,
-          MainMenu_OnOptionButton);
+using OnOptionButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+S3RE_HOOK(0x00475640, CMainMenu_OnOptionButton, decltype(&CMainMenu_OnOptionButton), Original_CMainMenu_OnOptionButton,
+          CMainMenu_OnOptionButton);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -248,18 +249,18 @@ void Compare(test::Context& ctx, OnOptionButtonFn ours, int cases) {
             stubs.Install<2, kShowMessageBox>(log);
             stubs.Install<1, kSetText>(log);
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(self, nullptr, sender)); }, &stubs);
+                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
         };
-        const scene::Result a = run(Original_MainMenu_OnOptionButton);
+        const scene::Result a = run(Original_CMainMenu_OnOptionButton);
         const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MainMenu_OnOptionButton", i)) {
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnOptionButton", i)) {
             break;
         }
     }
 }
 
 // Wrong: the set branch's label text for both values.
-std::uint32_t __fastcall WrongOnOptionButton(std::uintptr_t self, void*, std::uintptr_t) {
+std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintptr_t) {
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
     void* config = &g_config.get();
@@ -281,7 +282,7 @@ std::uint32_t __fastcall WrongOnOptionButton(std::uintptr_t self, void*, std::ui
 }  // namespace
 
 S3RE_TEST(MainMenuOption_MatchOriginal) {
-    Compare(ctx, &MainMenu_OnOptionButton, 1500);
+    Compare(ctx, &CMainMenu_OnOptionButton, 1500);
 }
 
 S3RE_TEST(MainMenuOption_ComparisonDetectsWrongImplementation) {

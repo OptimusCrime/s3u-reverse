@@ -24,6 +24,7 @@
 // (0x42a0a0 on +0xc4), 0 with the base built ~CScreenElement (0x4156b0 on
 // +0x1a8). Ours does the same in a __finally.
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -101,11 +102,11 @@ constexpr std::uintptr_t kCdAudioPlay = 0x00615ea0;        // Win32::CCDAudio::P
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kView = 0xc0;
+constexpr std::size_t kView = offsetof(CCreditsDialog, view);
 constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kButton = 0x134;
+constexpr std::size_t kButton = offsetof(CCreditsDialog, close_button);
 constexpr std::size_t kButtonVbPtr = kButton + 4;
-constexpr std::size_t kMode = 0x178;
+constexpr std::size_t kMode = offsetof(CCreditsDialog, close_button.command_id);
 constexpr std::size_t kElement = 0x1a8;
 constexpr std::int32_t kVtorDispBase = 0x1a4;
 constexpr std::uint32_t kModeValue = 1;          // probably CDialog's result mode
@@ -164,6 +165,7 @@ S3RE_HOOK(0x004923d0, CCreditsDialog_Construct, CreditsDialogConstructFn, Origin
 // closes it, and starts the credits music on the CD audio.
 std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                    std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CCreditsDialog*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -180,11 +182,11 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
                 ->GuiImagePointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)),
                                   kBackgroundImage)));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, *image, 0);
+        dialog->CDialog::Construct(screen, *image, 0);
         state = 1;
         Call0(S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct), self + kView);
         state = 2;
-        reinterpret_cast<ButtonFields*>(self + kButton)->Construct(screen, 0, 1);
+        dialog->close_button.Construct(screen, 0, 1);
         state = 3;
         Field(self, 0) = vtables::kCCreditsDialog;
         Field(self, kGroupPart) = vtables::kCCreditsDialog_group;
@@ -196,14 +198,14 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
             Call0(S3RE_CALL(kSurface, Dialog_Surface),
                   self + kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr)));
         Call1(S3RE_CALL(kViewInit, game::credits::Credits_CreditsView_Init), self + kView, surface);
-        Field(self, kMode) = kModeValue;
+        dialog->close_button.command_id = kModeValue;
         const std::uintptr_t button = self + kButton;
-        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(button);
-        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(button);
+        dialog->SetDefaultButton(button);
+        dialog->SetCancelButton(button);
         // 0x492536: the button's element (null for a null button).
         const std::uintptr_t buttonElement =
             button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));
-        reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(buttonElement);
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
         // 0x492556: the credits music.
         const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;
         const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
@@ -349,11 +351,11 @@ std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::ui
 
 }  // namespace
 
-S3RE_TEST(CreditsDialog_MatchOriginal) {
+S3RE_TEST(CCreditsDialog_MatchOriginal) {
     CompareAll(ctx, &CCreditsDialog_Construct, 400);
 }
 
-S3RE_TEST(CreditsDialog_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(CCreditsDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);

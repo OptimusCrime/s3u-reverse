@@ -99,7 +99,7 @@ std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
 
 void CheckAll(std::uintptr_t self, std::uint32_t check) {
     for (std::int32_t k = 0; k < ob::kBoxCount; ++k) {
-        reinterpret_cast<ButtonFields*>(self + ob::kFirstBox + ob::kBoxStride * k)->SetChecked(check);
+        reinterpret_cast<CButton*>(self + ob::kFirstBox + ob::kBoxStride * k)->SetChecked(check);
     }
 }
 

@@ -51,6 +51,7 @@
 // temporaries and the string, 1 ~CDialog 0x42a0a0 +0xc4, 0 with the base
 // built ~CScreenElement 0x4156b0 +0x73c. Ours the same in a __finally.
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -134,11 +135,11 @@ constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
 constexpr std::size_t kGraphicsData = 0xc0;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kTitle = 0xc4;      // CStaticText
-constexpr std::size_t kList = 0x108;      // CListView
-constexpr std::size_t kButton = 0x6c4;    // CButton (the whole screen)
-constexpr std::size_t kButtonResult = 0x708;  // its +0x44
+constexpr std::size_t kDialogEnd = offsetof(CGameStatsDialog, title);
+constexpr std::size_t kTitle = offsetof(CGameStatsDialog, title);
+constexpr std::size_t kList = offsetof(CGameStatsDialog, list);
+constexpr std::size_t kButton = offsetof(CGameStatsDialog, close_button);
+constexpr std::size_t kButtonResult = offsetof(CGameStatsDialog, close_button.command_id);
 constexpr std::size_t kElement = 0x73c;
 constexpr std::int32_t kVtorDispBase = 0x738;
 
@@ -264,6 +265,7 @@ S3RE_HOOK(0x00491820, CGameStatsDialog_Construct, GameStatsConstructFn, Original
 // player's value).
 std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                      std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CGameStatsDialog*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -279,9 +281,9 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
+        dialog->CDialog::Construct(screen, background, 0);
         state = 1;
-        Field(self, kGraphicsData) = graphicsData;
+        dialog->graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
 
         // 0x4918c1: the title's (empty) string.
         frame.text.allocator = 0;  // the original's unwritten frame byte (see the header)
@@ -293,7 +295,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         const auto scale = [&](std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
             return CallThis(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450), self, &rect, x, y, right, bottom);
         };
-        CallThis(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct), self + kTitle, scale(0, 6, 200, 14),
+        CallThis(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct), &dialog->title, scale(0, 6, 200, 14),
                  &frame.text, 0x24);
         state = 8;
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
@@ -301,24 +303,23 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         TidyInline(&frame.text);
 
         const std::int32_t listLineHeight = LineHeight(self);
-        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), self + kList, scale(4, 21, 196, 145), 4,
+        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), &dialog->list, scale(4, 21, 196, 145), 4,
                  listLineHeight, 1);
         state = 9;
         const RECT buttonRect = *reinterpret_cast<const RECT*>(scale(0, 0, 800, 600));
-        reinterpret_cast<ButtonFields*>(self + kButton)->Construct(buttonRect, 0, 1);
+        dialog->close_button.Construct(buttonRect, 0, 1);
         state = 10;
         StoreDialogVtables(self, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group,
                            vtables::kCGameStatsDialog_element, kVtorDispBase);
 
-        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFormat(0x25);
-        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFontType(9);
+        dialog->title.SetFormat(0x25);
+        dialog->title.SetFontType(9);
         const std::int32_t outcome = g_gameOutcome;
-        reinterpret_cast<ui::CStaticText*>(self + kTitle)
-            ->SetTextId(outcome == 1   ? kWonText
+        dialog->title.SetTextId(outcome == 1   ? kWonText
                         : outcome == 0 ? kLostText
                                        : kOtherText);
 
-        auto* list = reinterpret_cast<ui::CListView*>(self + kList);
+        auto* list = &dialog->list;
         list->AddColumn(0, 16, 0, 0);
         list->AddColumn(5, 16, 0, 0);
         list->AddColumn(5, 24, 0, 0);
@@ -378,13 +379,12 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         }
 
         CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
-        Field(self, kButtonResult) = 2;
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-        group->AddChild(self + kTitle);
-        group->AddChild(ElementOf(self, kList));
-        group->AddChild(ElementOf(self, kButton));
-        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + kButton);
-        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kButton);
+        dialog->close_button.command_id = 2;
+        dialog->AddChild(&dialog->title);
+        dialog->AddChild(dialog->list.Element());
+        dialog->AddChild(dialog->close_button.Element());
+        dialog->SetDefaultButton(reinterpret_cast<std::uintptr_t>(&dialog->close_button));
+        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->close_button));
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(self, frame, state, builtBase);

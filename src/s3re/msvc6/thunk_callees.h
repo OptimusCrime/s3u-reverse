@@ -17,7 +17,7 @@
 
 namespace s3re::game {
 struct ConsoleThreadFields;
-struct ScrollBarFields;
+struct CVScrollBar;
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -115,8 +115,8 @@ std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t 
 std::uint32_t __fastcall MenuDrawThread_OnKeyDown(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494210 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x4941c0 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnResultMessage(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
-std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x492790 game/ui/menu_dialog_members.cpp
-std::uint32_t __fastcall CreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x492750 game/ui/menu_dialog_members.cpp
+std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x492790 game/ui/menu_dialog_members.cpp
+std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x492750 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(std::uintptr_t self, void*, std::uint32_t shown);  // 0x486e60 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a, std::uint32_t b);  // 0x47a0c0 game/ui/map_preview_draw.cpp
 std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*, std::uint32_t flags);  // 0x49b980 game/ui/menu_dialog_destructors.cpp
@@ -142,7 +142,7 @@ std::uintptr_t __fastcall Win32_CWindowedApp_DeletingDestructor(void* self, void
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);  // 0x41a900 game/ui/controls.cpp
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*);  // 0x41f3a0 game/ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CVScrollBar_GetPosition(const s3re::game::ScrollBarFields* self, void*);  // 0x41e400 game/ui/ui_button_scroll.cpp
+std::uint32_t __fastcall CVScrollBar_GetPosition(const s3re::game::CVScrollBar* self, void*);  // 0x41e400 game/ui/ui_button_scroll.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void*);  // 0x5b65a0 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // 0x602190 game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);  // 0x5ba7b0 game/framework/directx_netsession.cpp

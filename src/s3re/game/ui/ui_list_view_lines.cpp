@@ -99,7 +99,7 @@ std::uintptr_t GroupElementOrNull(std::uint32_t group) { return group == 0 ? 0 :
 
 void ShowRow(ui::CListView* self, std::uint32_t shown, std::uintptr_t element) {
     (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
-        ->ShowChild(shown, static_cast<std::uint32_t>(element));
+        ->ShowChild(shown, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
 }
 
 std::uint32_t Group(std::uintptr_t line) { return Field<std::uint32_t>(line, off::kLineGroup); }

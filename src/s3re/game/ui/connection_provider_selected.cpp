@@ -159,8 +159,10 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
     const std::uintptr_t edit = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->address_edit));
     const std::uintptr_t element = edit == 0 ? 0 : ElementAt(edit + 4);
     const std::uint32_t flag = show ? 1u : 0u;
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(flag, element);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(flag, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->address_label)));
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
+        ->ShowChild(flag, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
+        ->ShowChild(flag, self->address_label);
 }
 
 // The current shortcut = a default one (states 6 / 5).

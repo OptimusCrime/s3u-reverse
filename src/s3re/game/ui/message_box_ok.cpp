@@ -14,6 +14,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -41,39 +42,22 @@ constexpr std::uintptr_t kEditGetText = 0x00418a10;  // CEditControl::GetText (o
 constexpr std::uintptr_t kEndDialog = 0x00416140;    // CScreenElement member (result, 0): ends the dialog (ours)
 constexpr std::uint32_t kResultOk = 1;
 
-#pragma pack(push, 1)
-struct MessageBoxFields {
-    std::uint8_t unk000[4];
-    const std::int32_t* vbptr;  // 0x04: vbtable, entry [1]: the CScreenElement part
-    std::uint8_t unk008[0xc0 - 0x08];
-    String* input;              // 0xc0: the caller's string for the input field's text
-    std::uint8_t unk0c4[0xd0 - 0xc4];
-    std::uintptr_t inputField;  // 0xd0: CEditControl, or 0 (no input field)
-};
-#pragma pack(pop)
-static_assert(offsetof(MessageBoxFields, vbptr) == 0x04);
-static_assert(offsetof(MessageBoxFields, input) == 0xc0);
-static_assert(offsetof(MessageBoxFields, inputField) == 0xd0);
-
 }  // namespace
 
 // Purpose: Closes the menu message box with "OK", handing the text typed
 // into its input field (if it has one) back to the caller.
-std::uint32_t __fastcall MessageBox_OnOk(std::uintptr_t self, void*, std::uint32_t) {
-    auto* box = reinterpret_cast<MessageBoxFields*>(self);
-    if (box->inputField != 0) {
+std::uint32_t __fastcall CMessageBox_OnOk(CMessageBox* self, void*, std::uint32_t) {
+    if (self->input_field != nullptr) {
         String text;
-        reinterpret_cast<ui::CEditControl*>(box->inputField)->GetText(&text);
-        msvc6::String_AssignSubstr(box->input, nullptr, &text, 0, msvc6::detail::Npos());
+        self->input_field->GetText(&text);
+        msvc6::String_AssignSubstr(self->text, nullptr, &text, 0, msvc6::detail::Npos());
         msvc6::String_Destroy(&text, nullptr);
     }
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1]);
-    return (element)->PostCommand(kResultOk, 0);
+    return self->Element()->PostCommand(kResultOk, 0);
 }
 
-using OnOkFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00492d40, MessageBox_OnOk, OnOkFn, Original_MessageBox_OnOk, MessageBox_OnOk);
+using OnOkFn = std::uint32_t(__fastcall*)(CMessageBox* self, void* edx, std::uint32_t sender);
+S3RE_HOOK(0x00492d40, CMessageBox_OnOk, decltype(&CMessageBox_OnOk), Original_CMessageBox_OnOk, CMessageBox_OnOk);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -144,34 +128,31 @@ void Compare(test::Context& ctx, OnOkFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            return scene::Norm(Original_MessageBox_OnOk(self, nullptr, sender));
+            return scene::Norm(Original_CMessageBox_OnOk(reinterpret_cast<CMessageBox*>(self), nullptr, sender));
         });
-        const scene::Result b = scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, sender)); });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MessageBox_OnOk", i)) {
+        const scene::Result b = scene::Run(initial, options, [&] { return scene::Norm(ours(reinterpret_cast<CMessageBox*>(self), nullptr, sender)); });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMessageBox_OnOk", i)) {
             return;
         }
     }
 }
 
 // Wrong: the text copied even when the buffer could be shared.
-std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void*, std::uint32_t) {
-    auto* box = reinterpret_cast<MessageBoxFields*>(self);
-    if (box->inputField != 0) {
+std::uint32_t __fastcall WrongOnOk(CMessageBox* self, void*, std::uint32_t) {
+    if (self->input_field != nullptr) {
         String text;
-        S3RE_CALL(kEditGetText, CEditControl_GetText)(reinterpret_cast<ui::CEditControl*>(box->inputField), nullptr,
+        S3RE_CALL(kEditGetText, CEditControl_GetText)(self->input_field, nullptr,
                                                       &text);
-        msvc6::String_AssignChars(box->input, nullptr, msvc6::detail::CStr(&text), text.len);
+        msvc6::String_AssignChars(self->text, nullptr, msvc6::detail::CStr(&text), text.len);
         msvc6::String_Destroy(&text, nullptr);
     }
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1]);
-    return (element)->PostCommand(kResultOk, 0);
+    return self->Element()->PostCommand(kResultOk, 0);
 }
 
 }  // namespace
 
 S3RE_TEST(MessageBoxOnOk_MatchOriginal) {
-    Compare(ctx, &MessageBox_OnOk, 1000);
+    Compare(ctx, &CMessageBox_OnOk, 1000);
 }
 
 S3RE_TEST(MessageBoxOnOk_ComparisonDetectsWrongImplementation) {

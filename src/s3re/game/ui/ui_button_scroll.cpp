@@ -157,13 +157,13 @@ void Notify(std::uint32_t functor, std::uintptr_t element, std::uint32_t value) 
     Slot<Thiscall2>(functor, 0)(functor, nullptr, static_cast<std::uint32_t>(element), value);
 }
 
-ButtonFields& ButtonOf(std::uintptr_t element) {
-    return *reinterpret_cast<ButtonFields*>(element - kButtonElement);
+CButton& ButtonOf(std::uintptr_t element) {
+    return *reinterpret_cast<CButton*>(element - kButtonElement);
 }
 
 // 0x41aa4f..0x41aa7f (and the same in OnLButtonUp / OnMouseLeave): a
 // pressed button is released: pressed = 0, the state functor, Invalidate.
-std::uint32_t Release(ButtonFields& button) {
+std::uint32_t Release(CButton& button) {
     button.pressed = 0;
     const auto object = reinterpret_cast<std::uintptr_t>(&button);
     if (button.state_functor != 0) {
@@ -185,13 +185,13 @@ void CloseIfNotCurrent(std::uintptr_t element) {
 }  // namespace
 
 // Purpose: Whether a button is being held down.
-std::uint32_t __fastcall CButton_IsPressed(const ButtonFields* self, void*) {
+std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*) {
     return self->pressed;
 }
 
 // Purpose: A button was clicked: toggles a toggle button, tells its click
 // listener and posts its command to the screen.
-std::uint32_t __fastcall CButton_Click(ButtonFields* self, void*) {
+std::uint32_t __fastcall CButton_Click(CButton* self, void*) {
     if (self->toggle != 0) {
         self->checked = self->checked == 0 ? 1 : 0;
     }
@@ -210,7 +210,7 @@ std::uint32_t __fastcall CButton_Click(ButtonFields* self, void*) {
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
-std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint32_t checked) {
+std::uint32_t __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked) {
     if (self->toggle == 0) {
         return self->toggle;
     }
@@ -223,7 +223,7 @@ std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint
 // Purpose: A button loses the focus: a held button is released without a
 // click.
 std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
-    ButtonFields& button = ButtonOf(self);
+    CButton& button = ButtonOf(self);
     const auto object = reinterpret_cast<std::uintptr_t>(&button);
     if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
@@ -234,7 +234,7 @@ std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
 // Purpose: The mouse button goes down on a button: it is pressed (unless
 // disabled).
 std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Message message) {
-    ButtonFields& button = ButtonOf(self);
+    CButton& button = ButtonOf(self);
     S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
     if (button.disabled != 0) {
         return 0;
@@ -251,7 +251,7 @@ std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Messa
 // Purpose: The mouse button is released over a button: a pressed button is
 // clicked and released.
 std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message) {
-    ButtonFields& button = ButtonOf(self);
+    CButton& button = ButtonOf(self);
     if (button.disabled != 0) {
         return 0;
     }
@@ -265,7 +265,7 @@ std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message
 // Purpose: The mouse leaves a button: a pressed button is released without
 // a click.
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message) {
-    ButtonFields& button = ButtonOf(self);
+    CButton& button = ButtonOf(self);
     S3RE_CALL(kControlOnMouseLeave, CControl_OnMouseLeave)(reinterpret_cast<ui::CControl*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
     if (button.pressed != 0) {
         Release(button);
@@ -276,7 +276,7 @@ std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Messag
 namespace {
 
 // The scroll functor with the new position, then Invalidate.
-std::uint32_t ScrollChanged(ScrollBarFields* bar, std::int32_t position) {
+std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
     const auto object = reinterpret_cast<std::uintptr_t>(bar);
     if (bar->scroll_functor != 0) {
         Notify(bar->scroll_functor, ElementOf(object), static_cast<std::uint32_t>(position));
@@ -287,7 +287,7 @@ std::uint32_t ScrollChanged(ScrollBarFields* bar, std::int32_t position) {
 }  // namespace
 
 // Purpose: Scrolls a scroll bar by some steps, kept inside its range.
-std::uint32_t __fastcall CVScrollBar_ScrollBy(ScrollBarFields* self, void*, std::int32_t delta) {
+std::uint32_t __fastcall CVScrollBar_ScrollBy(CVScrollBar* self, void*, std::int32_t delta) {
     if (delta > 0 && self->position >= self->range - self->page) {
         return static_cast<std::uint32_t>(delta);
     }
@@ -303,7 +303,7 @@ std::uint32_t __fastcall CVScrollBar_ScrollBy(ScrollBarFields* self, void*, std:
 }
 
 // Purpose: Moves a scroll bar to a position (no clamping).
-std::uint32_t __fastcall CVScrollBar_SetPosition(ScrollBarFields* self, void*, std::int32_t position) {
+std::uint32_t __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position) {
     if (self->position == position) {
         return static_cast<std::uint32_t>(position);  // (EAX is the caller's in the original; callers overwrite it)
     }
@@ -313,7 +313,7 @@ std::uint32_t __fastcall CVScrollBar_SetPosition(ScrollBarFields* self, void*, s
 
 // Purpose: Sets a scroll bar's position, range and page size (after the
 // list's contents changed).
-std::uint32_t __fastcall CVScrollBar_SetRange(ScrollBarFields* self, void*, std::int32_t position, std::int32_t range,
+std::uint32_t __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
                                               std::int32_t page) {
     if (self->range == range && self->position == position && self->page == page) {
         return static_cast<std::uint32_t>(range);
@@ -325,7 +325,7 @@ std::uint32_t __fastcall CVScrollBar_SetRange(ScrollBarFields* self, void*, std:
 }
 
 // Purpose: A scroll bar's position.
-std::uint32_t __fastcall CVScrollBar_GetPosition(const ScrollBarFields* self, void*) {
+std::uint32_t __fastcall CVScrollBar_GetPosition(const CVScrollBar* self, void*) {
     return static_cast<std::uint32_t>(self->position);
 }
 
@@ -372,15 +372,15 @@ std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, std::uint32_
 }
 
 
-using ButtonGetFn = std::uint32_t(__fastcall*)(const ButtonFields* self, void* edx);
-using ButtonClickFn = std::uint32_t(__fastcall*)(ButtonFields* self, void* edx);
-using ButtonSetFn = std::uint32_t(__fastcall*)(ButtonFields* self, void* edx, std::uint32_t value);
+using ButtonGetFn = std::uint32_t(__fastcall*)(const CButton* self, void* edx);
+using ButtonClickFn = std::uint32_t(__fastcall*)(CButton* self, void* edx);
+using ButtonSetFn = std::uint32_t(__fastcall*)(CButton* self, void* edx, std::uint32_t value);
 using ElementFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using ElementMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-using ScrollByFn = std::uint32_t(__fastcall*)(ScrollBarFields* self, void* edx, std::int32_t value);
-using ScrollRangeFn = std::uint32_t(__fastcall*)(ScrollBarFields* self, void* edx, std::int32_t position,
+using ScrollByFn = std::uint32_t(__fastcall*)(CVScrollBar* self, void* edx, std::int32_t value);
+using ScrollRangeFn = std::uint32_t(__fastcall*)(CVScrollBar* self, void* edx, std::int32_t position,
                                                  std::int32_t range, std::int32_t page);
-using ScrollGetFn = std::uint32_t(__fastcall*)(const ScrollBarFields* self, void* edx);
+using ScrollGetFn = std::uint32_t(__fastcall*)(const CVScrollBar* self, void* edx);
 using ArrowFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t button);
 using ElementArgFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using ElementDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::uint32_t a,
@@ -544,21 +544,21 @@ void SetUpButton(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     // The element part where the class puts it (+0x50), sometimes elsewhere.
     Virtual(buffer, kObject + 4, 0, kObject + (rng.Chance(3, 4) ? kButtonElement : 0x100));
-    buffer[kObject + offsetof(ButtonFields, disabled)] = SmallByte(rng);
-    buffer[kObject + offsetof(ButtonFields, toggle)] = SmallByte(rng);
-    buffer[kObject + offsetof(ButtonFields, pressed)] = SmallByte(rng);
-    buffer[kObject + offsetof(ButtonFields, checked)] = SmallByte(rng);
-    Functor(rng, buffer, kObject + offsetof(ButtonFields, click_functor), kFunctor1Table);
-    Functor(rng, buffer, kObject + offsetof(ButtonFields, press_functor), kFunctor1Table);
-    Functor(rng, buffer, kObject + offsetof(ButtonFields, state_functor), kFunctor1Table);
-    Put(buffer, kObject + offsetof(ButtonFields, command_id), rng.Chance(1, 3) ? 0 : rng.Next32());
+    buffer[kObject + offsetof(CButton, disabled)] = SmallByte(rng);
+    buffer[kObject + offsetof(CButton, toggle)] = SmallByte(rng);
+    buffer[kObject + offsetof(CButton, pressed)] = SmallByte(rng);
+    buffer[kObject + offsetof(CButton, checked)] = SmallByte(rng);
+    Functor(rng, buffer, kObject + offsetof(CButton, click_functor), kFunctor1Table);
+    Functor(rng, buffer, kObject + offsetof(CButton, press_functor), kFunctor1Table);
+    Functor(rng, buffer, kObject + offsetof(CButton, state_functor), kFunctor1Table);
+    Put(buffer, kObject + offsetof(CButton, command_id), rng.Chance(1, 3) ? 0 : rng.Next32());
 }
 
 void SetUpScrollBar(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     Virtual(buffer, kObject + 4, 0, kObject + 0x300);
-    Functor(rng, buffer, kObject + offsetof(ScrollBarFields, scroll_functor), kFunctor2Table);
-    auto* bar = reinterpret_cast<ScrollBarFields*>(buffer + kObject);
+    Functor(rng, buffer, kObject + offsetof(CVScrollBar, scroll_functor), kFunctor2Table);
+    auto* bar = reinterpret_cast<CVScrollBar*>(buffer + kObject);
     bar->range = rng.Range(0, 40);
     bar->page = rng.Range(0, 12);
     bar->position = rng.Range(-3, 40);
@@ -571,7 +571,7 @@ void SetUpScrollBar(test::Rng& rng, std::uint8_t* buffer) {
 void SetUpDropdown(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     Virtual(buffer, kObject + 4, 0, kObject + kDropdownElement);  // where the class puts it
-    Link(buffer, kObject + offsetof(CDropdown, base.group), kGroupTable);
+    Link(buffer, kObject + sizeof(ui::CControl), kGroupTable);
     Virtual(buffer, kObject + offsetof(CDropdown, list) + 4, 0x10, kElements);
     buffer[kObject + offsetof(CDropdown, open)] = SmallByte(rng);
     Put(buffer, kObject + offsetof(CDropdown, list_height), static_cast<std::uint32_t>(rng.Range(-5, 300)));
@@ -675,8 +675,8 @@ Members OriginalMembers() {
 
 bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     const Members o = OriginalMembers();
-    auto button = [](std::uintptr_t base) { return reinterpret_cast<ButtonFields*>(base + kObject); };
-    auto bar = [](std::uintptr_t base) { return reinterpret_cast<ScrollBarFields*>(base + kObject); };
+    auto button = [](std::uintptr_t base) { return reinterpret_cast<CButton*>(base + kObject); };
+    auto bar = [](std::uintptr_t base) { return reinterpret_cast<CVScrollBar*>(base + kObject); };
     auto dropdown = [](std::uintptr_t base) { return reinterpret_cast<CDropdown*>(base + kObject); };
     auto element = [](std::uintptr_t base) { return base + kObject + kButtonElement; };
     auto dropElement = [](std::uintptr_t base) { return base + kObject + kDropdownElement; };
@@ -746,7 +746,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // SetRange: sometimes all three unchanged.
     auto range = [&](std::uintptr_t b, std::uint64_t s, int k) {
         const bool same = test::Rng(s + 100).Chance(1, 3);
-        const ScrollBarFields& f = *bar(b);
+        const CVScrollBar& f = *bar(b);
         return same ? (k == 0 ? f.position : k == 1 ? f.range : f.page) : SmallArg(s, k);
     };
     ok = ok && CompareMember(
@@ -789,12 +789,12 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong versions for the harness check.
-std::uint32_t __fastcall WrongClick(ButtonFields* self, void* edx) {
+std::uint32_t __fastcall WrongClick(CButton* self, void* edx) {
     self->toggle = 0;  // never toggles
     return CButton_Click(self, edx);
 }
 std::uint32_t __fastcall WrongOnLButtonUp(std::uintptr_t self, void*, Message) {
-    ButtonFields& button = ButtonOf(self);
+    CButton& button = ButtonOf(self);
     if (button.disabled != 0) {
         return 0;
     }
@@ -803,7 +803,7 @@ std::uint32_t __fastcall WrongOnLButtonUp(std::uintptr_t self, void*, Message) {
     }
     return 1;
 }
-std::uint32_t __fastcall WrongScrollBy(ScrollBarFields* self, void* edx, std::int32_t delta) {
+std::uint32_t __fastcall WrongScrollBy(CVScrollBar* self, void* edx, std::int32_t delta) {
     return CVScrollBar_ScrollBy(self, edx, delta > 0 ? delta + 1 : delta);
 }
 std::uint32_t __fastcall WrongArrow(CDropdown* self, void* edx, std::uint32_t button) {

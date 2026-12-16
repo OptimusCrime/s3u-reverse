@@ -342,7 +342,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
+        dialog->CDialog::Construct(screen, background, 0);
         dialog->draw_thread =
             reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
         dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
@@ -465,34 +465,34 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         for (int i = 0; i < 5; ++i) {
             reinterpret_cast<ui::CControl*>(self + kImageButtons[i])->SetTooltipTextId(kImageTooltips[i]);
         }
-        dialog->cancel_button.image_button.button.click_functor = Arg(&dialog->cancel_functor);
-        dialog->start_button.image_button.button.click_functor = Arg(&dialog->start_functor);
-        dialog->warp_button.image_button.button.click_functor = Arg(&dialog->warp_functor);
+        dialog->cancel_button.click_functor = Arg(&dialog->cancel_functor);
+        dialog->start_button.click_functor = Arg(&dialog->start_functor);
+        dialog->warp_button.click_functor = Arg(&dialog->warp_functor);
         for (const std::size_t button : {kImageButtons[0], kImageButtons[1], kImageButtons[2], kImageButtons[3],
                                          kImageButtons[4], kCancelButton, kStartButton, kWarpButton}) {
             Field(self, button + kButtonHoverOn) = Arg(&dialog->hover_on_functor);
             Field(self, button + kButtonHoverOff) = Arg(&dialog->hover_off_functor);
         }
-        reinterpret_cast<ui::CControl*>(&dialog->warp_button)->SetTooltipTextId(0x90101);
+        dialog->warp_button.SetTooltipTextId(0x90101);
 
         // 0x48c383: the group's children.
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(&dialog->base.base.group);
-        group->AddChild(ElementOf(&dialog->player_list));
-        group->AddChild(ElementOf(&dialog->cancel_button));
-        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->map_text));
-        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->goods_text));
-        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->status_text));
+        dialog->AddChild(dialog->player_list.Element());
+        dialog->AddChild(dialog->cancel_button.Element());
+        dialog->AddChild(&dialog->map_text);
+        dialog->AddChild(&dialog->goods_text);
+        dialog->AddChild(&dialog->status_text);
         for (int i = 0; i < 4; ++i) {
-            group->AddChild(ElementOf(self, kImageButtons[i]));
+            dialog->AddChild(
+                reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kImageButtons[i]))));
         }
         const std::uintptr_t amazons = ElementOf(self, kImageButtons[4]);
         const std::uint32_t show =
             CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons), g_gameSettings.address()) & 0xff;
-        group->ShowChild(show, amazons);
-        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->objective_text));
+        dialog->ShowChild(show, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(amazons)));
+        dialog->AddChild(&dialog->objective_text);
         if (static_cast<std::uint8_t>(g_gameSettings.get().IsHost()) != 0 &&
             dialog->shared->online == 0) {
-            group->AddChild(ElementOf(&dialog->start_button));
+            dialog->AddChild(dialog->start_button.Element());
         }
         Field(self, kListIdleFunctor) = Arg(&dialog->idle_functor);
         dialog->UpdatePlayerList();

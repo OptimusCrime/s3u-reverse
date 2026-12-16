@@ -40,6 +40,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -67,7 +68,7 @@ namespace s3re::game {
 // framework/game_config.cpp
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
-std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
+std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/menu_thread_members.cpp
 // ui/prompt_for_cd.cpp
 // ui/ui_group_children.cpp
@@ -154,8 +155,8 @@ void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
     temporary.Tidy(1);
 }
 
-bool SerialOk(std::uintptr_t self) {
-    return S3RE_CALL_AS(kCheckSerialNumber, MainMenu_CheckSerialNumber, ByteFn)(self, nullptr) != 0;
+bool SerialOk(CMainMenu* self) {
+    return S3RE_CALL_AS(kCheckSerialNumber, CMainMenu_CheckSerialNumber, ByteFn)(reinterpret_cast<std::uintptr_t>(self), nullptr) != 0;
 }
 
 void Post(const MainMenuCampaign* menu, std::uint32_t command) {
@@ -165,8 +166,8 @@ void Post(const MainMenuCampaign* menu, std::uint32_t command) {
 }
 
 // The second and third buttons' CD path.
-void StartWithCd(std::uintptr_t self, String* cd, std::uint32_t which, std::uint32_t command) {
-    const auto* menu = reinterpret_cast<const MainMenuCampaign*>(self);
+void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t command) {
+    const auto* menu = reinterpret_cast<const MainMenuCampaign*>(reinterpret_cast<std::uintptr_t>(self));
     PromptInto(menu, cd, which);
     const char* empty = texts::kEmpty.c_str();
     const bool present = cd->CompareChars(0, cd->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
@@ -224,8 +225,8 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
     message.Tidy(1);
 }
 
-void HandleButton(std::uintptr_t self, std::uintptr_t sender, String* cd, const std::uint32_t* senderSlot) {
-    const auto* menu = reinterpret_cast<const MainMenuCampaign*>(self);
+void HandleButton(CMainMenu* self, std::uintptr_t sender, String* cd, const std::uint32_t* senderSlot) {
+    const auto* menu = reinterpret_cast<const MainMenuCampaign*>(reinterpret_cast<std::uintptr_t>(self));
     if (sender == ElementOf(menu->campaignButton, &menu->campaignVbptr)) {
         PromptInto(menu, cd, kCdCampaign);
         const bool present =
@@ -263,7 +264,7 @@ std::uint32_t ReleaseCd(String* cd) {
 // Purpose: Starts a campaign (the original, the mission CD's or the
 // Amazons') from the main menu after the CD and serial number checks, or
 // says that the mission CD is needed.
-std::uint32_t __fastcall MainMenu_OnCampaignButton(std::uintptr_t self, void* /*edx*/, std::uintptr_t sender) {
+std::uint32_t __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, std::uintptr_t sender) {
     String cd;
     cd.allocator = static_cast<std::uint8_t>(sender);  // the original's allocator byte is the argument slot's
     cd.Tidy(0);
@@ -278,9 +279,9 @@ std::uint32_t __fastcall MainMenu_OnCampaignButton(std::uintptr_t self, void* /*
     return ReleaseCd(&cd);
 }
 
-using OnCampaignButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00475a20, MainMenu_OnCampaignButton, OnCampaignButtonFn, Original_MainMenu_OnCampaignButton,
-          MainMenu_OnCampaignButton);
+using OnCampaignButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+S3RE_HOOK(0x00475a20, CMainMenu_OnCampaignButton, decltype(&CMainMenu_OnCampaignButton), Original_CMainMenu_OnCampaignButton,
+          CMainMenu_OnCampaignButton);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -374,21 +375,21 @@ void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
             stubs.Install<2, kShowMessageBox>(log);
             stubs.Install<2, kPostCommand>();
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(self, nullptr, sender)); }, &stubs);
+                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
         };
-        const scene::Result a = run(Original_MainMenu_OnCampaignButton);
+        const scene::Result a = run(Original_CMainMenu_OnCampaignButton);
         const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MainMenu_OnCampaignButton", i)) {
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnCampaignButton", i)) {
             break;
         }
     }
 }
 
 // Wrong: the Amazon campaign posts the mission CD's command.
-std::uint32_t __fastcall WrongOnCampaignButton(std::uintptr_t self, void*, std::uintptr_t sender) {
+std::uint32_t __fastcall WrongOnCampaignButton(CMainMenu* self, void*, std::uintptr_t sender) {
     const auto* menu = reinterpret_cast<const MainMenuCampaign*>(self);
     if (sender != ElementOf(menu->amazonsButton, &menu->amazonsVbptr)) {
-        return MainMenu_OnCampaignButton(self, nullptr, sender);
+        return CMainMenu_OnCampaignButton(self, nullptr, sender);
     }
     String cd;
     cd.allocator = static_cast<std::uint8_t>(sender);
@@ -400,7 +401,7 @@ std::uint32_t __fastcall WrongOnCampaignButton(std::uintptr_t self, void*, std::
 }  // namespace
 
 S3RE_TEST(MainMenuCampaign_MatchOriginal) {
-    Compare(ctx, &MainMenu_OnCampaignButton, 1500);
+    Compare(ctx, &CMainMenu_OnCampaignButton, 1500);
 }
 
 S3RE_TEST(MainMenuCampaign_ComparisonDetectsWrongImplementation) {

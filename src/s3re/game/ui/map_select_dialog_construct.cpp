@@ -565,12 +565,13 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     auto* group = reinterpret_cast<ui::CScreenGroup*>(self + msd::kGroupPart);
     for (const std::int32_t control : {msd::kOk, msd::kCancel, msd::kMapList, msd::kTabs[0], msd::kTabs[1],
                                        msd::kTabs[3], msd::kTabs[2]}) {
-        group->AddChild(Element(self, control));
+        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, control))));
     }
     if (static_cast<std::uint8_t>(showSavedTab) != 0) {
-        group->AddChild(Element(self, msd::kTabs[4]));
+        group->AddChild(
+            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, msd::kTabs[4]))));
     }
-    reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + msd::kCancel);
+    dialog->SetCancelButton(self + msd::kCancel);
     dialog->FillMapList();
     dialog->UpdateMapTypeTabs();
 

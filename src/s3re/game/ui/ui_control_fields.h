@@ -8,6 +8,7 @@
 // `this` points; the offsets in the comments are from there. The members
 // themselves are declared at the end.
 
+#include "game/ui/screen_element_layout.h"
 #include "game/class_types.h"
 #include <windows.h>
 
@@ -22,13 +23,8 @@ namespace s3re::game {
 
 #pragma pack(push, 1)
 
-// CButton's own fields (from the object's start; its CControl part first).
-struct ButtonFields {
-    std::uint32_t vtable;           // 0x00
-    std::uint32_t vbptr;            // 0x04
-    std::uint32_t unk08;
-    std::uint8_t disabled;          // 0x0c (CControl)
-    std::uint8_t control0d[0x38 - 0x0d];
+// CButton: a control that can be clicked.
+struct CButton : ui::CControl {
     std::uint32_t click_functor;    // 0x38 the listener notified on a click
     std::uint32_t press_functor;    // 0x3c called when the button is pressed
     std::uint32_t state_functor;    // 0x40 called when the pressed state ends
@@ -47,30 +43,23 @@ struct ButtonFields {
     std::uint32_t SetChecked(std::uint32_t checked);
     // </generated methods>
 };
-static_assert(offsetof(ButtonFields, disabled) == 0x0c);
-static_assert(offsetof(ButtonFields, press_functor) == 0x3c);
-static_assert(offsetof(ButtonFields, command_id) == 0x44);
-static_assert(offsetof(ButtonFields, pressed) == 0x49);
-static_assert(sizeof(ButtonFields) == 0x4c);
+static_assert(offsetof(CButton, press_functor) == 0x3c);
+static_assert(offsetof(CButton, command_id) == 0x44);
+static_assert(offsetof(CButton, pressed) == 0x49);
+static_assert(sizeof(CButton) == 0x4c);
 
-struct ScrollBarFields {
-    std::uint32_t vtable;           // 0x00
-    std::uint32_t vbptr;            // 0x04
-    std::uint8_t unk08[0xb4 - 0x08];
+struct CVScrollBar : ui::CGroupControl {
     std::uint32_t scroll_functor;   // 0xb4 slot 0 gets (element, position)
     std::uint8_t unkb8[0x2e0 - 0xb8];
     std::int32_t range;             // 0x2e0
     std::int32_t position;          // 0x2e4
     std::int32_t page;              // 0x2e8 the visible part
 };
-static_assert(offsetof(ScrollBarFields, scroll_functor) == 0xb4);
-static_assert(offsetof(ScrollBarFields, range) == 0x2e0);
-static_assert(offsetof(ScrollBarFields, page) == 0x2e8);
+static_assert(offsetof(CVScrollBar, scroll_functor) == 0xb4);
+static_assert(offsetof(CVScrollBar, range) == 0x2e0);
+static_assert(offsetof(CVScrollBar, page) == 0x2e8);
 
-struct CUpDown {
-    std::uint32_t vtable;                // 0x000
-    const std::int32_t* vbptr;           // 0x004 vbtable: [1] = offset of the CScreenElement part from +4
-    std::uint8_t unk008[0xb4 - 0x08];    // the rest of the CGroupControl part
+struct CUpDown : ui::CGroupControl {
     std::uint32_t listener;              // 0x0b4 value-changed callback object (slot 0 gets the element)
     std::uint8_t text[0x44];             // 0x0b8 CStaticText showing the value
     std::uint32_t upButtonVtable;        // 0x0fc CImageButton "up" (image 0x2000a)
@@ -137,11 +126,11 @@ struct StaticFrameFields {  // CStaticImage / CStaticFrame / CStaticColorIndexed
 #pragma pack(pop)
 
 // ui/ui_button_scroll.cpp
-std::uint32_t __fastcall CButton_IsPressed(const ButtonFields* self, void*);
-std::uint32_t __fastcall CButton_Click(ButtonFields* self, void*);
-std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint32_t checked);
-std::uint32_t __fastcall CVScrollBar_SetPosition(ScrollBarFields* self, void*, std::int32_t position);
-std::uint32_t __fastcall CVScrollBar_SetRange(ScrollBarFields* self, void*, std::int32_t position, std::int32_t range,
+std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*);
+std::uint32_t __fastcall CButton_Click(CButton* self, void*);
+std::uint32_t __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked);
+std::uint32_t __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
+std::uint32_t __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
                                               std::int32_t page);
 // ui/ui_updown.cpp
 std::uint32_t __fastcall CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);

@@ -313,11 +313,13 @@ void ShowHostButtons(CGameLaunchDialog* self) {
     const std::uintptr_t toggle = ElementOf(reinterpret_cast<std::uintptr_t>(self), kToggleControl);
     const std::uint32_t canToggle =
         reinterpret_cast<CLobbyManager*>(Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedLobbyManager))->CanToggleGameFlag() & 0xff;
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(canToggle, toggle);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
+        ->ShowChild(canToggle, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(toggle)));
     const std::uintptr_t start = ElementOf(reinterpret_cast<std::uintptr_t>(self), kStartControl);
     const std::uint32_t canStart =
         reinterpret_cast<CLobbyManager*>(Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedLobbyManager))->CanStartGame() & 0xff;
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(canStart, start);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
+        ->ShowChild(canStart, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(start)));
 }
 
 NetStatus ShowNetStatus(CGameLaunchDialog* self) {
@@ -585,8 +587,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*
     reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
         ->ShowChild(CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons),
                              reinterpret_cast<std::uintptr_t>(Settings())) &
-                        0xff,
-                    amazons);
+                        0xff, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(amazons)));
 
     bool refresh = true;
     if (self->in_lobby == 0) {

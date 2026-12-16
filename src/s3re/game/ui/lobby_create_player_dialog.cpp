@@ -231,13 +231,13 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     // 0x43c336..0x43c40c: the children, then the default and cancel buttons.
     auto* group = reinterpret_cast<ui::CScreenGroup*>(self + cpd::kGroupPart);
     for (const std::int32_t edit : cpd::kEdits) {
-        group->AddChild(Element(self, edit));
+        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, edit))));
     }
     for (const std::int32_t text : cpd::kTexts) {
-        group->AddChild(self + text);
+        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + text)));
     }
-    group->AddChild(Element(self, cpd::kOk));
-    group->AddChild(Element(self, cpd::kCancel));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cpd::kOk))));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cpd::kCancel))));
     reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + cpd::kOk);
     reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + cpd::kCancel);
     return self;

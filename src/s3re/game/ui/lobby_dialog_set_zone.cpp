@@ -121,10 +121,12 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::ui
     std::uintptr_t chatPanel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
     const bool chatShown = Contains(self, &chatPanel);
     auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + sz::kZoneGroup);
-    group->ShowChild(1u, Element(reinterpret_cast<std::uintptr_t>(self), sz::kAlwaysShown));
+    group->ShowChild(1u, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
+                             Element(reinterpret_cast<std::uintptr_t>(self), sz::kAlwaysShown))));
     for (std::size_t k = 0; k < 5; ++k) {
         group->ShowChild(zone == sz::kPanelZones[k] ? 1u : 0u,
-                         Element(reinterpret_cast<std::uintptr_t>(self), sz::kZonePanels[k]));
+                         reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
+                             Element(reinterpret_cast<std::uintptr_t>(self), sz::kZonePanels[k]))));
     }
     if (zone != sz::kZoneChat) {
         // 0x44808b..0x4481ea: the chat view cleared, the input emptied.

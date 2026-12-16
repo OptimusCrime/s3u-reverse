@@ -36,6 +36,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -181,7 +182,7 @@ bool CheckSerial(const MainMenuSerial* menu, String* serial) {
 // Purpose: Makes sure a valid serial number is configured, asking the player
 // for one (again and again until it is valid or cancelled); multiplayer and
 // the campaigns need it.
-std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void* /*edx*/) {
+std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*edx*/) {
     const auto* menu = reinterpret_cast<const MainMenuSerial*>(self);
     String serial;
     serial.allocator = 0;  // an uninitialized stack byte in the original (header)
@@ -198,9 +199,9 @@ std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void* /
     return (eax & 0xFFFFFF00u) | (result ? 1u : 0u);
 }
 
-using CheckSerialNumberFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x00476920, MainMenu_CheckSerialNumber, CheckSerialNumberFn, Original_MainMenu_CheckSerialNumber,
-          MainMenu_CheckSerialNumber);
+using CheckSerialNumberFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx);
+S3RE_HOOK(0x00476920, CMainMenu_CheckSerialNumber, decltype(&CMainMenu_CheckSerialNumber), Original_CMainMenu_CheckSerialNumber,
+          CMainMenu_CheckSerialNumber);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -289,18 +290,18 @@ void Compare(test::Context& ctx, CheckSerialNumberFn ours, int cases) {
             stubs.Install<2, kShowMessageBox>(log);
             stubs.Install<1, kStoreSerial>(log);
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(self, nullptr)); }, &stubs);
+                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr)); }, &stubs);
         };
-        const scene::Result a = run(Original_MainMenu_CheckSerialNumber);
+        const scene::Result a = run(Original_CMainMenu_CheckSerialNumber);
         const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MainMenu_CheckSerialNumber", i)) {
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_CheckSerialNumber", i)) {
             break;
         }
     }
 }
 
 // Wrong: a valid configured serial number still asks.
-std::uint32_t __fastcall WrongCheckSerialNumber(std::uintptr_t self, void*) {
+std::uint32_t __fastcall WrongCheckSerialNumber(CMainMenu* self, void*) {
     const auto* menu = reinterpret_cast<const MainMenuSerial*>(self);
     String serial;
     serial.allocator = 0;
@@ -317,7 +318,7 @@ std::uint32_t __fastcall WrongCheckSerialNumber(std::uintptr_t self, void*) {
 }  // namespace
 
 S3RE_TEST(MainMenuSerial_MatchOriginal) {
-    Compare(ctx, &MainMenu_CheckSerialNumber, 1500);
+    Compare(ctx, &CMainMenu_CheckSerialNumber, 1500);
 }
 
 S3RE_TEST(MainMenuSerial_ComparisonDetectsWrongImplementation) {

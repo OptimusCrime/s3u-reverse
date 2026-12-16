@@ -86,7 +86,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::String* result);
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
+std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);

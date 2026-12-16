@@ -130,7 +130,7 @@ std::uint32_t Invalidate(std::uintptr_t element) {
 }
 
 void SetScrollRange(std::uintptr_t view) {
-    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(view + off::kScrollBar), nullptr,
+    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<CVScrollBar*>(view + off::kScrollBar), nullptr,
                                                      Field<std::int32_t>(view, off::kFirstLine),
                                                      Field<std::int32_t>(view, off::kLines),
                                                      Field<std::int32_t>(view, off::kFitting));
@@ -157,7 +157,7 @@ std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
     const std::uintptr_t bar = reinterpret_cast<std::uintptr_t>(self) + off::kScrollBar;  // a member: never null
     const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarVbPtr);
     (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
-        ->ShowChild(showBar ? 1 : 0, static_cast<std::uint32_t>(barElement));
+        ->ShowChild(showBar ? 1 : 0, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(barElement)));
     self->Reflow();
     SetScrollRange(reinterpret_cast<std::uintptr_t>(self));
     return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
@@ -175,8 +175,7 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
     Field<std::int32_t>(view, off::kFitting) =
         (client.bottom - client.top - 1) / Field<std::int32_t>(view, off::kLineHeight);
     const RECT bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    reinterpret_cast<ui::CScreenElement*>(
-        reinterpret_cast<ui::CScreenElement*>(VirtualBase(view, off::kScrollBarVbPtr)))
+    reinterpret_cast<ui::CScreenElement*>(VirtualBase(view, off::kScrollBarVbPtr))
         ->SetRect(reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
     SetScrollRange(view);
     const std::uint32_t laidOut = reinterpret_cast<ui::CTextView*>(view)->UpdateLayout();

@@ -258,7 +258,7 @@ std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void*) {
 }
 
 // Purpose: Whether a toggle button is checked.
-std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*) {
+std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*) {
     return self->checked;
 }
 
@@ -413,7 +413,7 @@ std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
 }
 
 std::uint32_t ScrollAndRedraw(std::uintptr_t self, std::int32_t scrollBar, std::uint32_t line) {
-    S3RE_CALL(kScrollSetPosition, CVScrollBar_SetPosition)(reinterpret_cast<ScrollBarFields*>(self + scrollBar), nullptr,
+    S3RE_CALL(kScrollSetPosition, CVScrollBar_SetPosition)(reinterpret_cast<CVScrollBar*>(self + scrollBar), nullptr,
                                                            static_cast<std::int32_t>(line));
     return Invalidate(VirtualBase(self, 4));
 }
@@ -440,7 +440,7 @@ std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std
 
 // Purpose: Enables or disables a dropdown together with its drop list.
 std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled) {
-    reinterpret_cast<ui::CControl*>(self)->SetEnabled(enabled);
+    self->ui::CControl::SetEnabled(enabled);
     const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + off::kDropdownList;
     return Slot<Thiscall1>(list, 0)(list, nullptr, enabled);
 }
@@ -974,7 +974,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong implementations (one per harness check).
-std::uint32_t __fastcall WrongSetTextId(ButtonFields* self, void* edx, std::uint32_t id) {
+std::uint32_t __fastcall WrongSetTextId(CButton* self, void* edx, std::uint32_t id) {
     return CStaticText_SetTextId(reinterpret_cast<ui::CStaticText*>(self), edx, id + 1);
 }
 std::uint32_t __fastcall WrongInvoke(ui::CImageButton* self, void* edx, std::uint32_t a, std::uint32_t b) {
@@ -987,7 +987,7 @@ std::uint32_t __fastcall WrongClear(ui::CImageButton* self, void* edx) {
 std::uint32_t __fastcall WrongGetCell(ui::CImageButton* self, void* edx, std::uint32_t line, std::uint32_t column) {
     return CListView_GetCell(reinterpret_cast<ui::CListView*>(self), edx, column, line);
 }
-std::int32_t __fastcall WrongReleaseDC(ButtonFields* self, void* edx, std::uintptr_t surface, std::uint32_t dc) {
+std::int32_t __fastcall WrongReleaseDC(CButton* self, void* edx, std::uintptr_t surface, std::uint32_t dc) {
     using ReleaseFn = std::int32_t(__stdcall*)(std::uint32_t iface, std::uint32_t dc);
     const std::uint32_t iface = Field<std::uint32_t>(surface, off::kSurfaceInterface);
     const std::int32_t hr = Slot<ReleaseFn>(iface, kReleaseDCSlot)(iface, dc);  // no retry

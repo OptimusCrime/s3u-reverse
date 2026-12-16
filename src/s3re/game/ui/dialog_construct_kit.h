@@ -11,6 +11,7 @@
 // constructors (briefing_dialog_construct.cpp and others).
 
 #include "game/call.h"
+#include "game/ui/screen_element_layout.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -91,10 +92,10 @@ inline std::uintptr_t ElementOf(std::uintptr_t self, std::size_t offset) {
     return control + 4 + static_cast<std::size_t>(Displacement(control + 4));
 }
 
-// The same for a control of a typed dialog.
+// The same for a typed control that may be null.
 template <typename Control>
-inline std::uintptr_t ElementOf(const Control* control) {
-    return ElementOf(reinterpret_cast<std::uintptr_t>(control), 0);
+inline ui::CScreenElement* ElementOf(const Control* control) {
+    return control == nullptr ? nullptr : control->Element();
 }
 
 // The element of an object whose vbptr is at `vbptrAt` (no null check).

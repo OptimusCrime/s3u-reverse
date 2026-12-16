@@ -394,7 +394,7 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
 }
 
 void SetChecked(std::uintptr_t self, std::size_t box, bool checked) {
-    reinterpret_cast<ButtonFields*>(self + box)->SetChecked(static_cast<std::uint32_t>(checked ? 1 : 0));
+    reinterpret_cast<CButton*>(self + box)->SetChecked(static_cast<std::uint32_t>(checked ? 1 : 0));
 }
 
 }  // namespace
@@ -424,7 +424,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);
         self->timeout_dropdown.SetSelection(self->timeout_choice);
-        self->amazons_button.image_button.button.SetChecked(static_cast<std::uint32_t>(self->random_amazons));
+        self->amazons_button.SetChecked(static_cast<std::uint32_t>(self->random_amazons));
         CallThis(S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize), &f.items, 0u);
         f.items.words[5] = 0;
         FillVariants(self, f, state);
@@ -469,10 +469,10 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
 
         // 0x48a053: the check boxes.
         const bool c4 = self->ladder != 0;
-        self->goods_objective_button.image_button.button.SetChecked(static_cast<std::uint32_t>(self->goods_objective));
+        self->goods_objective_button.SetChecked(static_cast<std::uint32_t>(self->goods_objective));
         SetChecked(reinterpret_cast<std::uintptr_t>(self), kCheck115c, !c4 && self->goods_objective == 0);
         SetChecked(reinterpret_cast<std::uintptr_t>(self), kCheck11f0, self->ladder != 0 && self->by_clan == 0);
-        self->clan_button.image_button.button.SetChecked(static_cast<std::uint32_t>(self->by_clan));
+        self->clan_button.SetChecked(static_cast<std::uint32_t>(self->by_clan));
         self->updating = 0;
 
         // 0x48a0d0: the iterator and the list destroyed (inline).

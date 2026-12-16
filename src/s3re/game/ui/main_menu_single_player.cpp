@@ -9,6 +9,7 @@
 //   those belong to the LAN button's functor 0x475e70, which follows.)
 
 #include "game/call.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -23,7 +24,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/main_menu_serial.cpp
-std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
+std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -38,19 +39,19 @@ using SerialFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);  //
 
 // Purpose: Opens the single player menu from the main menu once the serial
 // number has been checked.
-std::uint32_t __fastcall MainMenu_OnSinglePlayerButton(std::uintptr_t self, void* /*edx*/,
+std::uint32_t __fastcall CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /*edx*/,
                                                       std::uintptr_t /*sender*/) {
-    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, MainMenu_CheckSerialNumber)(self, nullptr);
+    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, CMainMenu_CheckSerialNumber)(self, nullptr);
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }
-    const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(self + 4);
-    return (reinterpret_cast<ui::CScreenElement*>(self + 4 + vbptr[1]))->PostCommand(kCommandSinglePlayer, 0);
+    const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + 4);
+    return (reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self) + 4 + vbptr[1]))->PostCommand(kCommandSinglePlayer, 0);
 }
 
-using OnSinglePlayerButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00475e40, MainMenu_OnSinglePlayerButton, OnSinglePlayerButtonFn, Original_MainMenu_OnSinglePlayerButton,
-          MainMenu_OnSinglePlayerButton);
+using OnSinglePlayerButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+S3RE_HOOK(0x00475e40, CMainMenu_OnSinglePlayerButton, decltype(&CMainMenu_OnSinglePlayerButton), Original_CMainMenu_OnSinglePlayerButton,
+          CMainMenu_OnSinglePlayerButton);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -91,19 +92,19 @@ void Compare(test::Context& ctx, OnSinglePlayerButtonFn ours, int cases) {
             stubs.Install<0, kCheckSerialNumber>(serial);
             stubs.Install<2, kPostCommand>(value);
             return scene::Run(
-                initial, options, [&] { return f(self, nullptr, sender); }, &stubs);
+                initial, options, [&] { return f(reinterpret_cast<CMainMenu*>(self), nullptr, sender); }, &stubs);
         };
-        const scene::Result a = run(Original_MainMenu_OnSinglePlayerButton);
+        const scene::Result a = run(Original_CMainMenu_OnSinglePlayerButton);
         const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MainMenu_OnSinglePlayerButton", i)) {
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnSinglePlayerButton", i)) {
             break;
         }
     }
 }
 
 // Wrong: posts command 7 (the LAN button's).
-std::uint32_t __fastcall WrongOnSinglePlayerButton(std::uintptr_t self, void*, std::uintptr_t) {
-    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, MainMenu_CheckSerialNumber)(self, nullptr);
+std::uint32_t __fastcall WrongOnSinglePlayerButton(CMainMenu* self, void*, std::uintptr_t) {
+    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, CMainMenu_CheckSerialNumber)(self, nullptr);
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }
@@ -114,7 +115,7 @@ std::uint32_t __fastcall WrongOnSinglePlayerButton(std::uintptr_t self, void*, s
 }  // namespace
 
 S3RE_TEST(MainMenuSinglePlayer_MatchOriginal) {
-    Compare(ctx, &MainMenu_OnSinglePlayerButton, 1000);
+    Compare(ctx, &CMainMenu_OnSinglePlayerButton, 1000);
 }
 
 S3RE_TEST(MainMenuSinglePlayer_ComparisonDetectsWrongImplementation) {

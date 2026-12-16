@@ -182,7 +182,7 @@ std::uint32_t CallSlot0(std::uintptr_t object, int slot) {
 // Purpose: Starts the credits music when the credits screen opens (CD track
 // 12, or 10 with the configuration's graphics group 61 flag; probably the
 // edition's own credits track).
-std::uint32_t __fastcall CreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t,
                                                    std::uint32_t, std::uint32_t, std::uint32_t) {
     const std::uint32_t track =
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
@@ -194,7 +194,7 @@ std::uint32_t __fastcall CreditsDialog_OnMessage20(std::uintptr_t, void*, std::u
 
 // Purpose: Draws the credits screen and its scrolling text, and asks to be
 // drawn again.
-std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
                                             std::uint32_t c) {
     Call3(S3RE_CALL(kScreenGroupDraw, CScreenGroup_Draw), self - kCreditsGroupPart, a, b, c);
     Call0(S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw), self - kCreditsViewPart);
@@ -264,9 +264,9 @@ std::uint32_t __fastcall CGameSetupDialog_TeamRow(CGameSetupDialog*, void*, std:
     return team;
 }
 
-S3RE_HOOK(0x00492750, CreditsDialog_OnMessage20, MessageFn, Original_CreditsDialog_OnMessage20,
-          CreditsDialog_OnMessage20);
-S3RE_HOOK(0x00492790, CreditsDialog_Draw, Member3, Original_CreditsDialog_Draw, CreditsDialog_Draw);
+S3RE_HOOK(0x00492750, CCreditsDialog_OnMessage20, MessageFn, Original_CCreditsDialog_OnMessage20,
+          CCreditsDialog_OnMessage20);
+S3RE_HOOK(0x00492790, CCreditsDialog_Draw, Member3, Original_CCreditsDialog_Draw, CCreditsDialog_Draw);
 S3RE_HOOK(0x0048c550, CGameLaunchDialog_OnCancel, decltype(&CGameLaunchDialog_OnCancel), Original_CGameLaunchDialog_OnCancel,
           CGameLaunchDialog_OnCancel);
 S3RE_HOOK(0x0048c820, CGameLaunchDialog_OnWarp, decltype(&CGameLaunchDialog_OnWarp), Original_CGameLaunchDialog_OnWarp, CGameLaunchDialog_OnWarp);
@@ -321,8 +321,8 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Functions {
-    MessageFn onMessage20 = &CreditsDialog_OnMessage20;
-    Member3 draw = &CreditsDialog_Draw;
+    MessageFn onMessage20 = &CCreditsDialog_OnMessage20;
+    Member3 draw = &CCreditsDialog_Draw;
     Member1 onCancel = reinterpret_cast<Member1>(&CGameLaunchDialog_OnCancel);
     Member1 onWarp = reinterpret_cast<Member1>(&CGameLaunchDialog_OnWarp);
     Member1 onParentChanged = reinterpret_cast<Member1>(&CGameSetupDialog_OnParentChanged);
@@ -356,12 +356,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kReadControls, 0>()
         .This<kUpdateGameTypeOptions, 0>()
         .This<kUpdateControls, 0>();
-    Pair(ctx, "CCreditsDialog::OnMessage20", cases, Original_CreditsDialog_OnMessage20, f.onMessage20,
+    Pair(ctx, "CCreditsDialog::OnMessage20", cases, Original_CCreditsDialog_OnMessage20, f.onMessage20,
          [](MessageFn fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t m0 = r.Next32(), m1 = r.Next32(), m2 = r.Next32(), m3 = r.Next32(), m4 = r.Next32();
              return fn(base + kThis, nullptr, m0, m1, m2, m3, m4);
          });
-    Pair(ctx, "CCreditsDialog::Draw", cases, Original_CreditsDialog_Draw, f.draw,
+    Pair(ctx, "CCreditsDialog::Draw", cases, Original_CCreditsDialog_Draw, f.draw,
          [](Member3 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t a = r.Next32(), b = r.Next32(), c = r.Next32();
              return fn(base + kThis, nullptr, a, b, c);

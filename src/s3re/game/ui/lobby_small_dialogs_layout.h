@@ -30,8 +30,7 @@ namespace s3re::game {
 #pragma pack(push, 1)
 
 // CLogonDialog: name and password for the lobby.
-struct CLogonDialog {
-    ui::CDialog base;  // 0x0000
+struct CLogonDialog : ui::CDialog {
     s3re::game::MenuSharedData* shared;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     std::uint32_t draw_thread;  // 0x00c8 CDrawThread*
@@ -78,8 +77,7 @@ static_assert(offsetof(CLogonDialog, log_on_functor) == 0x530);
 static_assert(sizeof(CLogonDialog) == 0x594);
 
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
-struct CLogonStatusDialog {
-    ui::CDialog base;  // 0x0000
+struct CLogonStatusDialog : ui::CDialog {
     s3re::game::MenuSharedData* shared;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c8
@@ -112,8 +110,7 @@ static_assert(offsetof(CLogonStatusDialog, poll_functor) == 0x1f0);
 static_assert(sizeof(CLogonStatusDialog) == 0x224);
 
 // CDownloadDialog: downloads the patch files the lobby asks for.
-struct CDownloadDialog {
-    ui::CDialog base;  // 0x0000
+struct CDownloadDialog : ui::CDialog {
     std::uint32_t draw_thread;  // 0x00c0 CDrawThread*
     s3re::game::MenuSharedData* shared;  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
@@ -133,8 +130,7 @@ struct CDownloadDialog {
 static_assert(sizeof(CDownloadDialog) == 0x10c);
 
 // CCreatePlayerDialog: a new lobby player.
-struct CCreatePlayerDialog {
-    ui::CDialog base;  // 0x0000
+struct CCreatePlayerDialog : ui::CDialog {
     std::uint32_t owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::CEditControl name_edit;  // 0x00c8
@@ -168,8 +164,7 @@ static_assert(offsetof(CCreatePlayerDialog, ok_functor) == 0x470);
 static_assert(sizeof(CCreatePlayerDialog) == 0x48c);
 
 // CCreateGroupDialog: a new room.
-struct CCreateGroupDialog {
-    ui::CDialog base;  // 0x0000
+struct CCreateGroupDialog : ui::CDialog {
     std::uint32_t owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::CEditControl edit_a;  // 0x00c8

@@ -440,8 +440,11 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
         const std::uintptr_t vbptr = buttonElement + dld::kVbPtr;
         buttonElement = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
     }
-    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)->AddChild(buttonElement);
-    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)->AddChild(Field<std::uint32_t>(self, dld::kText));
+    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)
+        ->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
+    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)
+        ->AddChild(
+            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Field<std::uint32_t>(self, dld::kText))));
 }
 
 }  // namespace

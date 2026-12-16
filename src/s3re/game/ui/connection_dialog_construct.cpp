@@ -542,7 +542,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(
             CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &f.slot78, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
+        dialog->CDialog::Construct(screen, background, 0);
         dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
         dialog->draw_thread = reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(arg2));
         dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
@@ -616,7 +616,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         }
 
         // 0x47d37c: the children's settings.
-        dialog->cancel_button->image_button.button.command_id = 1;
+        dialog->cancel_button->command_id = 1;
         CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->address_edit) + 4), kSlotShow, 1u);
         CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->name_edit) + 4), kSlotShow, 1u);
         dialog->name_edit->SetMaxLength(kNameLength);
@@ -627,22 +627,22 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         dialog->game_list->listener = Arg(&dialog->game_functor);
         Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->game_list)), kListIdleFunctor) =
             Arg(&dialog->idle_functor);
-        dialog->search_button->image_button.button.click_functor = Arg(&dialog->search_functor);
-        dialog->new_game_button->image_button.button.click_functor = Arg(&dialog->new_game_functor);
-        dialog->join_button->image_button.button.click_functor = Arg(&dialog->join_functor);
+        dialog->search_button->click_functor = Arg(&dialog->search_functor);
+        dialog->new_game_button->click_functor = Arg(&dialog->new_game_functor);
+        dialog->join_button->click_functor = Arg(&dialog->join_functor);
 
         // 0x47d474: the group's children.
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(&dialog->base.base.group);
-        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->background));
-        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->title));
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(&dialog->background));
+        dialog->AddChild(&dialog->title);
         for (const std::size_t field : {kProviderList, kButtonA, kGameList, kPlayerList, kButtonB, kButtonC, kButtonD}) {
-            group->AddChild(ElementOrNull(Field(self, field)));
+            dialog->AddChild(
+                reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOrNull(Field(self, field)))));
         }
         for (const std::size_t field : {kStaticTexts[0], kStaticTexts[1], kStaticTexts[2], kStaticTexts[3],
                                         kStaticTexts[5]}) {
-            group->AddChild(Field(self, field));
+            dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Field(self, field))));
         }
-        group->AddChild(ElementOrNull(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->name_edit))));
+        dialog->AddChild(ElementOf(dialog->name_edit));
 
         PulseEvents(c, sharedData);
     } __finally {

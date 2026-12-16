@@ -244,9 +244,9 @@ std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, std::ui
                                              std::uint32_t) {
     auto* element = reinterpret_cast<ui::CScreenElement*>(self);
     const std::uint32_t y =
-        reinterpret_cast<ui::CScreenElement*>(element)->Rect()->top;
+        element->Rect()->top;
     const std::uint32_t x =
-        reinterpret_cast<ui::CScreenElement*>(element)->Rect()->left;
+        element->Rect()->left;
     return reinterpret_cast<framework::CSurface*>(surface)
         ->DDBltFast(x, y, reinterpret_cast<void*>(self->surface), nullptr, 0);
 }

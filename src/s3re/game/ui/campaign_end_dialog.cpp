@@ -21,6 +21,7 @@
 // (0x42a0a0 on +0xc4), 0 with the base built ~CScreenElement (0x4156b0 on
 // +0x158). Ours does the same in a __finally.
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
@@ -75,11 +76,11 @@ constexpr std::uintptr_t kGroupAddChild = 0x00416f10;     // CScreenGroup::AddCh
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kImage = 0xc0;
+constexpr std::size_t kImage = offsetof(CCampaignEndDialog, picture);
 constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kButton = 0xe4;
+constexpr std::size_t kButton = offsetof(CCampaignEndDialog, close_button);
 constexpr std::size_t kButtonVbPtr = kButton + 4;
-constexpr std::size_t kMode = 0x128;
+constexpr std::size_t kMode = offsetof(CCampaignEndDialog, close_button.command_id);
 constexpr std::size_t kElement = 0x158;
 constexpr std::int32_t kVtorDispBase = 0x154;
 constexpr std::uint32_t kModeValue = 2;  // probably CDialog's result mode
@@ -137,6 +138,7 @@ S3RE_HOOK(0x00476d60, CCampaignEndDialog_Construct, CampaignEndConstructFn, Orig
 // closes the dialog.
 std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void*, std::uint32_t, std::uint32_t,
                                                        std::int32_t picture, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CCampaignEndDialog*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -148,14 +150,14 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
             state = 0;
         }
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, 0, 0);
+        dialog->CDialog::Construct(screen, 0, 0);
         state = 1;
         S3RE_CALL(kImageConstruct, CStaticImage_Construct)(
-            reinterpret_cast<StaticFrameFields*>(self + kImage), nullptr,
+            reinterpret_cast<StaticFrameFields*>(&dialog->picture), nullptr,
             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&screen)),
             static_cast<std::uint32_t>(g_campaignEndPictures.get()[picture / kPictureStep]));
         state = 2;
-        reinterpret_cast<ButtonFields*>(self + kButton)->Construct(screen, 0, 1);
+        dialog->close_button.Construct(screen, 0, 1);
         state = 3;
         Field(self, 0) = vtables::kCCampaignEndDialog;
         Field(self, kGroupPart) = vtables::kCCampaignEndDialog_group;
@@ -163,15 +165,15 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
             vtables::kCCampaignEndDialog_element;
         const std::int32_t displacement = Displacement(self + kElementVbPtr);
         Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
-        Field(self, kMode) = kModeValue;
+        dialog->close_button.command_id = kModeValue;
         const std::uintptr_t button = self + kButton;
-        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(button);
-        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(button);
-        reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(self + kImage);
+        dialog->SetCancelButton(button);
+        dialog->SetDefaultButton(button);
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(&dialog->picture));
         // 0x476ead: the button's element (null for a null button).
         const std::uintptr_t buttonElement =
             button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));
-        reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(buttonElement);
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase);
@@ -311,11 +313,11 @@ std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::ui
 
 }  // namespace
 
-S3RE_TEST(CampaignEndDialog_MatchOriginal) {
+S3RE_TEST(CCampaignEndDialog_MatchOriginal) {
     CompareAll(ctx, &CCampaignEndDialog_Construct, 400);
 }
 
-S3RE_TEST(CampaignEndDialog_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(CCampaignEndDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);

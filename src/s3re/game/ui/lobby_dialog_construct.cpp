@@ -840,13 +840,13 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     static constexpr std::uint32_t kFilterBits[] = {0, 0, 2, 3, 4, 5, 6, 7, 8};
     for (std::size_t k = 0; k < std::size(kFilters); ++k) {
         const bool checked = ((dialog->option_mask >> kFilterBits[k]) & 1) != 0;
-        reinterpret_cast<ButtonFields*>(self + kFilters[k])->SetChecked(static_cast<std::uint32_t>(checked));
+        reinterpret_cast<CButton*>(self + kFilters[k])->SetChecked(static_cast<std::uint32_t>(checked));
     }
     for (std::size_t k = 0; k < std::size(kFilters); ++k) {
         reinterpret_cast<ui::CControl*>(self + kFilters[k])->SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
     }
-    reinterpret_cast<ui::CControl*>(&dialog->all_button)->SetTooltipTextId(0x9010bu);
-    reinterpret_cast<ui::CControl*>(&dialog->none_button)->SetTooltipTextId(0x9010cu);
+    dialog->all_button.SetTooltipTextId(0x9010bu);
+    dialog->none_button.SetTooltipTextId(0x9010cu);
     AddGameColumns(reinterpret_cast<std::uintptr_t>(&dialog->game_list));
     Enable(self, 0x46d8);
     SetAction(self, 0x4ccc, 0x5f20);
@@ -881,7 +881,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     }
     AddChild(self, kPrivatePage, self + 0x5d48);
     Enable(self, 0x52d0);
-    reinterpret_cast<ui::CControl*>(&dialog->group_list)->SetTooltipTextId(0x9010fu);
+    dialog->group_list.SetTooltipTextId(0x9010fu);
     Enable(self, 0x5738);
     for (const std::int32_t action : {0x5c58, 0x5bc4, 0x5cec}) {
         SetAction(self, action, 0x5f50);

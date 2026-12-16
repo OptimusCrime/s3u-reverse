@@ -82,7 +82,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
+std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 // ui/ui_image_draws.cpp
 std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip,
                                            std::uint32_t b);
@@ -216,7 +216,7 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint
                                          std::uint32_t) {
     const auto element = reinterpret_cast<std::uintptr_t>(self);
     const std::uint32_t allocator = surface;
-    const RECT& rect = self->element.rect;
+    const RECT& rect = self->rect;
     RECT box{rect.left + kTextInset, rect.top, rect.right - kTextInset, rect.bottom};
     IntersectRect(&box, &box, clip);
     const HDC dc = GetClippedDC(element, surface, *clip);
@@ -457,7 +457,7 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32
     std::int32_t y = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(HalfDifference(area->bottom - area->top, metrics.tmHeight)) +
         static_cast<std::uint32_t>(area->top));
-    if (static_cast<std::uint8_t>((reinterpret_cast<const ButtonFields*>(self + tbd::kButton))->IsPressed()) != 0 ||
+    if (static_cast<std::uint8_t>((reinterpret_cast<const CButton*>(self + tbd::kButton))->IsPressed()) != 0 ||
         S3RE_CALL_AS(kButtonIsChecked, CButton_IsChecked, ButtonFlagFn)(self + tbd::kButton, nullptr)) {
         x += kPressedShift;
         y += kPressedShift;

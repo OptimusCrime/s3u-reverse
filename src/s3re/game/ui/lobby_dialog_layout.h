@@ -27,25 +27,24 @@ namespace s3re::game {
 #pragma pack(push, 1)
 
 // CLobbyDialog (constructor 0x43e800).
-struct CLobbyDialog {
-    ui::CDialog base;  // 0x0000
+struct CLobbyDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* menu_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     s3re::game::MenuSharedData* shared;  // 0x00c8
     ui::CScreenGroup status_page;  // 0x00cc
-    std::uint8_t unk014c[0x20];
+    std::uint8_t unk0148[0x24];
     ui::CScreenGroup menu_page;  // 0x016c
-    std::uint8_t unk01ec[0x20];
+    std::uint8_t unk01e8[0x24];
     ui::CScreenGroup room_page;  // 0x020c
-    std::uint8_t unk028c[0x20];
+    std::uint8_t unk0288[0x24];
     ui::CScreenGroup chat_page;  // 0x02ac
-    std::uint8_t unk032c[0x20];
+    std::uint8_t unk0328[0x24];
     ui::CScreenGroup game_page;  // 0x034c
-    std::uint8_t unk03cc[0x20];
+    std::uint8_t unk03c8[0x24];
     ui::CScreenGroup private_page;  // 0x03ec
-    std::uint8_t unk046c[0x20];
+    std::uint8_t unk0468[0x24];
     ui::CScreenGroup spare_page;  // 0x048c gets no children
-    std::uint8_t unk050c[0x6c];
+    std::uint8_t unk0508[0x70];
     ui::CTextView message_view;  // 0x0578 the message of the day
     std::uint8_t unk09a4[0x2c];
     ui::CListView server_list;  // 0x09d0 the server numbers
@@ -60,15 +59,15 @@ struct CLobbyDialog {
     std::uint8_t unk2a34[0x13c];
     ui::CListView player_list;  // 0x2b70
     std::uint8_t unk30e4[0x148];
-    ButtonFields private_button;  // 0x322c
+    CButton private_button;  // 0x322c
     std::uint8_t unk3278[0x3c];
     ui::CStaticText title;  // 0x32b4
     std::uint8_t unk32f8[0x13e0];
     ui::CListView game_list;  // 0x46d8
     std::uint8_t unk4c4c[0x55c];
-    ButtonFields none_button;  // 0x51a8 clears every option
+    CButton none_button;  // 0x51a8 clears every option
     std::uint8_t unk51f4[0x34];
-    ButtonFields all_button;  // 0x5228 sets every option
+    CButton all_button;  // 0x5228 sets every option
     std::uint8_t unk5274[0x5c];
     ui::CListBox group_list;  // 0x52d0
     std::uint8_t unk5708[0x30];

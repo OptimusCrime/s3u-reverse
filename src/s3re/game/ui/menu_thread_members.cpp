@@ -773,7 +773,7 @@ std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self,
     CDrawThread* const thread = Thread(reinterpret_cast<std::uintptr_t>(self));
     ++thread->modal_depth;
     reinterpret_cast<ui::CScreenGroup*>(thread->current_screen + kScreenGroupPart)
-        ->PushModal(static_cast<std::uint32_t>(ElementOf(dialog)));
+        ->PushModal(reinterpret_cast<ui::CScreenElement*>(ElementOf(dialog)));
     const std::uint32_t result = CallSlot0(reinterpret_cast<std::uintptr_t>(self), 5);
     reinterpret_cast<ui::CScreenGroup*>(thread->current_screen + kScreenGroupPart)
         ->PopModal(static_cast<std::uint32_t>(ElementOf(dialog)));
@@ -788,7 +788,7 @@ std::uint32_t RunMessageBox(std::uintptr_t self, std::uint32_t box) {
     CDrawThread* const thread = Thread(self);
     thread->message_box = box;
     reinterpret_cast<ui::CScreenGroup*>(thread->current_screen + kScreenGroupPart)
-        ->PushModal(static_cast<std::uint32_t>(ElementOf(box)));
+        ->PushModal(reinterpret_cast<ui::CScreenElement*>(ElementOf(box)));
     const std::uint32_t result = CallSlot0(self, 5);
     thread->unk134 = 0;
     reinterpret_cast<ui::CScreenGroup*>(thread->current_screen + kScreenGroupPart)

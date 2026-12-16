@@ -261,7 +261,7 @@ void __fastcall CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint
 std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
     const std::uintptr_t scrollBar = reinterpret_cast<std::uintptr_t>(self) + off::kScrollBar;
     const std::int32_t elementTop = Field<LONG>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect) + 4);
-    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(scrollBar), nullptr,
+    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<CVScrollBar*>(scrollBar), nullptr,
                                                      self->top_line,
                                                      static_cast<std::int32_t>(self->lines.length),
                                                      self->fully_visible_lines);
@@ -291,7 +291,7 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
         const LONG bottom = rect().bottom;
         const RECT bar{right - kScrollBarWidth, y, right, bottom};
         auto* barElement = reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self) + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr));
-        reinterpret_cast<ui::CScreenElement*>(barElement)
+        barElement
             ->SetRect(
                 reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
         self->scroll_bar_shown = 1;
@@ -300,7 +300,8 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
     const std::uintptr_t barElement =
         scrollBar == 0 ? 0 : reinterpret_cast<std::uintptr_t>(self) + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
     return (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
-        ->ShowChild(self->scroll_bar_shown, static_cast<std::uint32_t>(barElement));
+        ->ShowChild(self->scroll_bar_shown,
+                    reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(barElement)));
 }
 
 // Purpose: Places the column headers of a list view left to right.

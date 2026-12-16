@@ -105,8 +105,8 @@ void* __fastcall CStaticText_Construct(void* self, void* /*edx*/, const RECT* re
     label->unk38 = 0;
     label->format = font != 0 ? font : kDefaultFormat;
     label->font_type = kDefaultFontType;
-    label->element.vtable = vtables::kCStaticText;
-    label->element.flag1f = 1;
+    label->vtable = vtables::kCStaticText;
+    label->flag1f = 1;
     return self;
 }
 
@@ -126,7 +126,7 @@ S3RE_HOOK(0x0041c810, CStaticText_SetText, decltype(&CStaticText_SetText), Origi
 namespace {
 using InvalidateFn = void(__fastcall*)(void* self, void* edx);
 void Invalidate(void* self) {
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(TextOf(self)->element.vtable);
+    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(TextOf(self)->vtable);
     reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(self, nullptr);
 }
 }  // namespace
@@ -352,7 +352,7 @@ void CompareSetText(test::Context& ctx, SetTextFn candidate, int cases) {
         auto run = [&](SetTextFn fn, std::uint8_t* label, String& outsideMember, String& outsideArg) {
             std::memcpy(label, initial, sizeof(initial));
             CStaticText* text = TextOf(label);
-            text->element.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fakeVtable));
+            text->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fakeVtable));
             String& member = text->text;
             msvc6::detail::Clear(&member);
             outsideMember = String{};

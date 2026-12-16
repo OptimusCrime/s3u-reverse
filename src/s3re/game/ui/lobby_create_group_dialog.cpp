@@ -264,12 +264,12 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
 
     // 0x43e1c7..0x43e29c: the children, the default and cancel buttons.
     auto* group = reinterpret_cast<ui::CScreenGroup*>(self + cgd::kGroupPart);
-    group->AddChild(Element(self, cgd::kEdits[0]));
-    group->AddChild(Element(self, cgd::kEdits[1]));
-    group->AddChild(self + cgd::kCaptions[0]);
-    group->AddChild(self + cgd::kCaptions[1]);
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cgd::kEdits[0]))));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cgd::kEdits[1]))));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + cgd::kCaptions[0])));
+    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + cgd::kCaptions[1])));
     for (const std::int32_t button : cgd::kButtons) {
-        group->AddChild(Element(self, button));
+        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, button))));
     }
     reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + cgd::kButtons[0]);
     reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + cgd::kButtons[1]);

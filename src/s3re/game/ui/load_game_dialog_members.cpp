@@ -44,7 +44,7 @@ namespace s3re::game {
 // ui/load_game_dialog_members.cpp
 std::uint32_t __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
+std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 
 namespace {
 
@@ -103,8 +103,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void
         return checked;
     }
     dialog->campaign_tab = sender == CampaignsElement(self) ? 1 : 0;
-    dialog->saved_games_button.image_button.button.SetChecked(dialog->campaign_tab == 0 ? 1 : 0);
-    dialog->campaigns_button.image_button.button.SetChecked(dialog->campaign_tab);
+    dialog->saved_games_button.SetChecked(dialog->campaign_tab == 0 ? 1 : 0);
+    dialog->campaigns_button.SetChecked(dialog->campaign_tab);
     return self->FillList();
 }
 

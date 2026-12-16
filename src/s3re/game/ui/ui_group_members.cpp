@@ -159,7 +159,7 @@ std::uint32_t FindChild(std::uintptr_t vector, std::uint32_t value) {
 
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show,
-                                               std::uint32_t child);
+                                               ui::CScreenElement* child);
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
@@ -173,7 +173,7 @@ std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Messag
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::uint32_t parent);
 
 using Thiscall0Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using ShowChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t show, std::uint32_t child);
+using ShowChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t show, ui::CScreenElement* child);
 using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx);
 using SetParentFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t parent);
@@ -246,21 +246,22 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
 // Purpose: Shows or hides an element in a container: adds it as a child
 // unless it is one already, or removes it.
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t show,
-                                               std::uint32_t child) {
+                                               ui::CScreenElement* child) {
+    const auto address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
     const auto& children = self->children;
     const auto vector = reinterpret_cast<std::uintptr_t>(&children);
     if (show != 0) {
         if (children.length != 0) {
-            if (const std::uint32_t found = FindChild(vector, child); found != 0) {
+            if (const std::uint32_t found = FindChild(vector, address); found != 0) {
                 return found;
             }
         }
-        return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kAddChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, child);
+        return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kAddChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, address);
     }
-    if (children.length == 0 || FindChild(vector, child) == 0) {
+    if (children.length == 0 || FindChild(vector, address) == 0) {
         return 0;
     }
-    return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kRemoveChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, child);
+    return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kRemoveChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, address);
 }
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
@@ -297,7 +298,7 @@ std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
     if (self->fixed_range == 0) {
         self->range = self->items.length;
     }
-    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(reinterpret_cast<std::uintptr_t>(self) + 0xc0), nullptr, 0,
+    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<CVScrollBar*>(reinterpret_cast<std::uintptr_t>(self) + 0xc0), nullptr, 0,
                                                      self->range, self->visible);
     return self->UpdateLayout();
 }
@@ -620,8 +621,8 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](bool original, std::uintptr_t self, std::uint64_t seed) {
             const std::uint32_t show = (seed & 1) != 0 ? 0 : static_cast<std::uint32_t>(seed >> 8);
             const std::uint32_t child = static_cast<std::uint32_t>(seed >> 32);
-            return original ? Original_CScreenGroup_ShowChild(test::AnyPointer(reinterpret_cast<ui::CScreenGroup*>(self)), nullptr, show, child)
-                            : ours.showChild(test::AnyPointer(self), nullptr, show, child);
+            return original ? Original_CScreenGroup_ShowChild(test::AnyPointer(self), nullptr, show, test::AnyPointer(child))
+                            : ours.showChild(test::AnyPointer(self), nullptr, show, test::AnyPointer(child));
         },
         NoStubs);
 
@@ -798,7 +799,7 @@ std::uint32_t __fastcall WrongUpdateLayout(std::uintptr_t self, void* edx) {
     return eax;
 }
 
-std::uint32_t __fastcall WrongShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show, std::uint32_t child) {
+std::uint32_t __fastcall WrongShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show, ui::CScreenElement* child) {
     return CScreenGroup_ShowChild(self, edx, show & 0xff, child);  // wrong: only the low byte of the flag
 }
 

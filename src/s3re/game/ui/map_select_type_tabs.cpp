@@ -76,15 +76,18 @@ S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, UpdateTabsFn, Original
 // random map and picks the background picture.
 std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*) {
     for (std::uint32_t type = 0; type < 5; ++type) {
-        reinterpret_cast<ButtonFields*>(reinterpret_cast<std::uintptr_t>(self) + kTabButtons[type])
+        reinterpret_cast<CButton*>(reinterpret_cast<std::uintptr_t>(self) + kTabButtons[type])
             ->SetChecked(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == type ? 1 : 0));
     }
     const std::uintptr_t random = ElementOf(reinterpret_cast<std::uintptr_t>(self), kRandomSettings);
     reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
-        ->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeRandom ? 1 : 0), random);
+        ->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeRandom ? 1 : 0),
+                    reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(random)));
     const std::uintptr_t saved = ElementOf(reinterpret_cast<std::uintptr_t>(self), kSavedGameInfo);
     reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
-        ->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeSavedMulti ? 1 : 0), saved);
+        ->ShowChild(
+            static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeSavedMulti ? 1 : 0),
+            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(saved)));
 
     std::uint32_t picture = 0;
     const std::uint32_t type = MapType(reinterpret_cast<std::uintptr_t>(self));
@@ -94,13 +97,13 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* se
         msvc6::String_AssignSubstr(name, nullptr, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
         const std::uint32_t at = CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer),
                                           static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), &picture, kPictureRandomOrSaved);
-        self->base.background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
-        return self->base.background;
+        self->background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
+        return self->background;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
     const std::uint32_t at =
         CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), &picture, id);
-    self->base.background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
+    self->background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
     return at;
 }
 
