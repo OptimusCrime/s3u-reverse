@@ -43,8 +43,6 @@ using namespace lobby;
 namespace cs {
 constexpr std::uint32_t kPlayers = 0x5dfc;         // WCValVector<CPlayer>
 constexpr std::uint32_t kSelectedId = 0x5e48;      // the selected player's id (-1: none)
-constexpr std::uint32_t kEntryId = 0x5e4c;         // the id of the entry at the index
-constexpr std::uint32_t kSelectedOffset = 0x5e50;  // the selected player's position relative to the index
 constexpr std::uint32_t kPlayerBytes = 0x54;       // sizeof(LobbyClient::CPlayer)
 constexpr std::uint32_t kFindSlot = 0xc;           // WCValVector: index of (value, occurrence, &index)
 constexpr Dword kNone = 0xffffffffu;
@@ -68,8 +66,8 @@ struct PlayerVector {
 PlayerVector& Players(std::uintptr_t self) { return Field<PlayerVector>(self, cs::kPlayers); }
 
 // The inlined index check (0x4449cc).
-std::int32_t CheckedIndex(std::uintptr_t self, std::int32_t index) {
-    PlayerVector& players = Players(self);
+std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
+    PlayerVector& players = Players(reinterpret_cast<std::uintptr_t>(self));
     const std::int32_t last = static_cast<std::int32_t>(players.length) - 1;
     if (index >= 0 && index <= last) {
         return index;
@@ -81,12 +79,12 @@ std::int32_t CheckedIndex(std::uintptr_t self, std::int32_t index) {
 
 // The selected player's position in the vector (-1: not found); EAX of
 // ~CPlayer into `eax`.
-std::int32_t FindSelected(std::uintptr_t self, Dword* eax) {
+std::int32_t FindSelected(CLobbyDialog* self, Dword* eax) {
     alignas(4) std::uint8_t player[cs::kPlayerBytes];
-    CallThis(cs::kPlayerWithId, Addr(player), Field<Dword>(self, cs::kSelectedId));
+    CallThis(cs::kPlayerWithId, Addr(player), self->selected);
     std::int32_t position = -1;
     __try {
-        PlayerVector& players = Players(self);
+        PlayerVector& players = Players(reinterpret_cast<std::uintptr_t>(self));
         Dword found = 0;
         if (players.length != 0) {
             using FindFn = Dword(__fastcall*)(std::uintptr_t, void*, Dword, Dword, Dword*);
@@ -122,14 +120,14 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, 
         self->selected = cs::kNone;
         return cs::kNone;
     }
-    const std::int32_t at = CheckedIndex(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(index));
+    const std::int32_t at = CheckedIndex(self, static_cast<std::int32_t>(index));
     self->first_shown =
         CallThis(fn::kGetMember4, Players(reinterpret_cast<std::uintptr_t>(self)).data + static_cast<Dword>(at) * cs::kPlayerBytes);
     if (self->selected == cs::kNone) {
         return cs::kNone;
     }
     Dword eax = 0;
-    const std::int32_t position = FindSelected(reinterpret_cast<std::uintptr_t>(self), &eax);
+    const std::int32_t position = FindSelected(self, &eax);
     self->shown_offset = position == -1 ? 0 : static_cast<Dword>(position) - index;
     return eax;
 }

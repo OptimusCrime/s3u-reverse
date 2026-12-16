@@ -34,6 +34,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -62,7 +63,6 @@ std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp
-std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row);
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
@@ -181,8 +181,8 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
 
 // The local player joins the row's player's team (leaving "ready" when the
 // team changes).
-std::uint32_t JoinTeamOfRow(std::uintptr_t self, std::uint32_t row) {
-    const std::uint32_t id = Call1(S3RE_CALL(kPlayerIdForRow, GameLaunchDialog_PlayerIdForRow), self, row);
+std::uint32_t JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
+    const std::uint32_t id = static_cast<std::uint32_t>(reinterpret_cast<CGameLaunchDialog*>(reinterpret_cast<std::uintptr_t>(self))->PlayerIdForRow(row));
     if (id == kNoPlayer) {
         return id;
     }
@@ -206,7 +206,7 @@ std::uint32_t JoinTeamOfRow(std::uintptr_t self, std::uint32_t row) {
 // local player asks to join that player's team, unless the game's settings
 // don't allow team changes (host, savegame, fixed teams: then a message
 // says so).
-std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(std::uintptr_t self, void* /*edx*/, std::uint32_t /*column*/,
+std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*edx*/, std::uint32_t /*column*/,
                                                       std::uint32_t row, std::uint32_t /*c*/) {
     const std::uint32_t party = reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty();
     if ((party & 0xff) == 0) {
@@ -234,9 +234,9 @@ std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(std::uintptr_t self, void*
     return JoinTeamOfRow(self, row);
 }
 
-using OnTeamCellFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t column,
+using OnTeamCellFn = std::uint32_t(__fastcall*)(CGameLaunchDialog* self, void* edx, std::uint32_t column,
                                                 std::uint32_t row, std::uint32_t c);
-S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell, OnTeamCellFn, Original_CGameLaunchDialog_OnTeamCell,
+S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell, decltype(&CGameLaunchDialog_OnTeamCell), Original_CGameLaunchDialog_OnTeamCell,
           CGameLaunchDialog_OnTeamCell);
 
 #if S3RE_WITH_TESTS
@@ -282,7 +282,7 @@ void Compare(test::Context& ctx, OnTeamCellFn ours, int cases) {
         }
         s[kTexts + length] = 0;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kThis));
         const std::uint32_t column = fill.Next32();
         const std::uint32_t row = fill.Next32();
         const std::uint32_t c = fill.Next32();
@@ -340,7 +340,7 @@ void Compare(test::Context& ctx, OnTeamCellFn ours, int cases) {
 }
 
 // Wrong: the ready flag is cleared even when the team stays the same.
-std::uint32_t __fastcall WrongOnTeamCell(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t row,
+std::uint32_t __fastcall WrongOnTeamCell(CGameLaunchDialog* self, void*, std::uint32_t column, std::uint32_t row,
                                          std::uint32_t c) {
     const std::uint32_t party = Call0(kFirstSetupHasParty, Settings());
     const auto* dialog = reinterpret_cast<const LaunchDialogTeam*>(self);
@@ -352,7 +352,7 @@ std::uint32_t __fastcall WrongOnTeamCell(std::uintptr_t self, void*, std::uint32
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, dialog->sharedData))));
     lock.Unlock();
-    const std::uint32_t id = Call1(kPlayerIdForRow, self, row);
+    const std::uint32_t id = Call1(kPlayerIdForRow, reinterpret_cast<std::uintptr_t>(self), row);
     if (id == kNoPlayer) {
         return id;
     }

@@ -61,6 +61,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -144,7 +145,6 @@ constexpr std::uintptr_t kFindClose = 0x00621273;        // _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // strftime
 
-constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kMapList = 0x4d8;
 constexpr std::size_t kFileNames = 0x257c;
 constexpr std::size_t kShownNames = 0x2598;
@@ -287,21 +287,21 @@ void Append(std::uintptr_t self, std::size_t vector, const String* s) {
 }
 
 // EH states 4..9 (a map folder) and 10..13 (saved games).
-void BuildPattern(std::uintptr_t self, String* pattern) {
+void BuildPattern(CMapSelectDialog* self, String* pattern) {
     String a;
     String b;
     String c;
-    if (Field(self, kMapType) != kTypeSavedMulti) {
+    if (static_cast<std::uint32_t>(self->map_type) != kTypeSavedMulti) {
         Concat(&a, &g_gameFolder.get(), texts::kMapFolder.c_str());
         UseThenFree(&a, [&] {
-            Concat(&b, &a, Str(self, kFolder));
+            Concat(&b, &a, Str(reinterpret_cast<std::uintptr_t>(self), kFolder));
             UseThenFree(&b, [&] {
                 Concat(&c, &b, texts::kMapFilePattern.c_str());
                 UseThenFree(&c, [&] { pattern->AssignSubstr(&c, 0u, msvc6::detail::Npos()); });
             });
         });
     } else {
-        Concat(&a, &g_gameFolder.get(), Str(self, kFolder));
+        Concat(&a, &g_gameFolder.get(), Str(reinterpret_cast<std::uintptr_t>(self), kFolder));
         UseThenFree(&a, [&] {
             Concat(&b, &a, texts::kSaveFilePattern.c_str());
             UseThenFree(&b, [&] {
@@ -338,16 +338,16 @@ void FindFiles(Locals& l) {
 }
 
 // EH states 25..26.
-void AddMaps(std::uintptr_t self, Locals& l) {
+void AddMaps(CMapSelectDialog* self, Locals& l) {
     const std::uintptr_t found = reinterpret_cast<std::uintptr_t>(&l.found);
     for (std::uint32_t i = 0; i < l.found.words[5]; ++i) {
-        Append(self, kFileNames, StringAt(found, i));
+        Append(reinterpret_cast<std::uintptr_t>(self), kFileNames, StringAt(found, i));
         const std::uint32_t length = StringAt(found, i)->len;
         const std::uint8_t allocator = 0;
         String shown;
         shown.FromSubstr(StringAt(found, i), 0u,
                  length - kExtensionLength, &allocator);
-        UseThenFree(&shown, [&] { Append(self, kShownNames, &shown); });
+        UseThenFree(&shown, [&] { Append(reinterpret_cast<std::uintptr_t>(self), kShownNames, &shown); });
     }
 }
 
@@ -372,19 +372,19 @@ bool NamedAfterItsGame(std::uintptr_t found, std::uint32_t i, std::uint32_t guid
 }
 
 // EH states 38..41.
-void AddSave(std::uintptr_t self, Locals& l, std::uint32_t i, std::uint32_t mapName) {
+void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, std::uint32_t mapName) {
     const std::uint32_t time = mapName + kSaveTime;
     const std::uint32_t tm = CallCdecl(kLocaltime, time);
     CallCdecl(kStrftime, l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
     CallThis(S3RE_CALL(kLongInsertAt, watcom::WordVectorInsertAt), &l.times, l.times.words[5], time);
-    Append(self, kFileNames, StringAt(reinterpret_cast<std::uintptr_t>(&l.found), i));
+    Append(reinterpret_cast<std::uintptr_t>(self), kFileNames, StringAt(reinterpret_cast<std::uintptr_t>(&l.found), i));
     String shown;
-    WithTextString(&shown, l.date, [&] { Append(self, kShownNames, &shown); });
+    WithTextString(&shown, l.date, [&] { Append(reinterpret_cast<std::uintptr_t>(self), kShownNames, &shown); });
     Destroy(&shown);
 }
 
 // EH states 27..30 around the open.
-void AddSaves(std::uintptr_t self, Locals& l) {
+void AddSaves(CMapSelectDialog* self, Locals& l) {
     const std::uintptr_t found = reinterpret_cast<std::uintptr_t>(&l.found);
     for (std::uint32_t i = 0; i < l.found.words[5]; ++i) {
         const String* entry = StringAt(found, i);
@@ -416,47 +416,47 @@ void AddSaves(std::uintptr_t self, Locals& l) {
     }
 }
 
-void FillListBox(std::uintptr_t self) {
-    const std::uintptr_t list = self + kMapList;
+void FillListBox(CMapSelectDialog* self) {
+    const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + kMapList;
     reinterpret_cast<ui::CListBox*>(list)->Clear();
-    for (std::uint32_t i = 0; i < Field(self, kShownNames + kVectorCount); ++i) {
-        CallThis(S3RE_CALL(kListAddItem, CListBox_AddItem), list, StringAt(self + kShownNames, i), 0u);
+    for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
+        CallThis(S3RE_CALL(kListAddItem, CListBox_AddItem), list, StringAt(reinterpret_cast<std::uintptr_t>(self) + kShownNames, i), 0u);
     }
     reinterpret_cast<ui::CTextView*>(list)->ScrollTo(0u);
 }
 
-void Body(std::uintptr_t self, Locals& l) {
-    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->SetCursor(kBusyCursor);
+void Body(CMapSelectDialog* self, Locals& l) {
+    reinterpret_cast<menus::CDrawThread*>(self->owner)->SetCursor(kBusyCursor);
     BuildPattern(self, &l.pattern);
-    CallThis(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), self + kFileNames, 0u);
-    Field(self, kFileNames + kVectorCount) = 0;
-    CallThis(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), self + kShownNames, 0u);
-    Field(self, kShownNames + kVectorCount) = 0;
-    if (Field(self, kMapType) != kTypeRandom) {
+    CallThis(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), reinterpret_cast<std::uintptr_t>(self) + kFileNames, 0u);
+    self->file_names.length = 0;
+    CallThis(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), reinterpret_cast<std::uintptr_t>(self) + kShownNames, 0u);
+    self->shown_names.length = 0;
+    if (static_cast<std::uint32_t>(self->map_type) != kTypeRandom) {
         const std::uint8_t allocator = 0;
         String empty;
         empty.FromText(texts::kEmpty.c_str(), &allocator);
         UndoOnUnwind(
             [&] {
-                reinterpret_cast<msvc6::String*>(Str(self, kSelectedName))
+                reinterpret_cast<msvc6::String*>(Str(reinterpret_cast<std::uintptr_t>(self), kSelectedName))
                     ->AssignSubstr(&empty, 0u, msvc6::detail::Npos());
             },
             [&] { TidyFree(&empty); });  // EH state 14
         empty.Tidy(1u);
         FindFiles(l);
-        if (Field(self, kMapType) != kTypeSavedMulti) {
+        if (static_cast<std::uint32_t>(self->map_type) != kTypeSavedMulti) {
             AddMaps(self, l);
         } else {
             AddSaves(self, l);
         }
     }
     FillListBox(self);
-    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->SetCursor(kNormalCursor);
+    reinterpret_cast<menus::CDrawThread*>(self->owner)->SetCursor(kNormalCursor);
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void* edx);
 using FillMapListFn = decltype(&CMapSelectDialog_FillMapList);
 
 S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, FillMapListFn, Original_CMapSelectDialog_FillMapList,
@@ -464,7 +464,7 @@ S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, FillMapListFn, Original_CMap
 
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).
-std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
     static_assert(offsetof(Locals, found) == sizeof(String));
     Locals l;
     std::uint32_t result = 0;
@@ -652,7 +652,7 @@ void Compare(test::Context& ctx, FillMapListFn ours, int cases) {
                                          g_versionNumber.get() + 1};
         scene::Put32(kTestNameChunk + kSaveVersion, static_cast<std::uint32_t>(versions[fill.Below(4)]));
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kTestThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
@@ -678,7 +678,7 @@ void Compare(test::Context& ctx, FillMapListFn ours, int cases) {
 
 // Wrong: an extra logged step after the original work.
 std::uint32_t __fastcall WrongFillMapList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CMapSelectDialog_FillMapList(self, edx);
+    const std::uint32_t result = CMapSelectDialog_FillMapList(reinterpret_cast<CMapSelectDialog*>(self), edx);
     scene::Log({0xbadu});
     return result;
 }
@@ -691,7 +691,7 @@ S3RE_TEST(MapSelectFillList_MatchOriginal) {
 
 S3RE_TEST(MapSelectFillList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongFillMapList, 100);
+    Compare(probe, reinterpret_cast<FillMapListFn>(&WrongFillMapList), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

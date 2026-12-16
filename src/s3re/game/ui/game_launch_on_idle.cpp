@@ -72,6 +72,7 @@
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "test/difftest.h"
@@ -118,15 +119,12 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/game_launch_lobby_check.cpp
-std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t self, void*);
 // ui/game_launch_player_list.cpp
-std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void*);
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);
 // ui/game_settings_load.cpp
 // ui/menu_dialog_members.cpp
-std::uint32_t __fastcall GameLaunchDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_group_members.cpp
@@ -173,7 +171,6 @@ constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;       // const char* + s
 
 // The dialog.
 constexpr std::size_t kGroup = 0x38;
-constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kSharedData = 0xc4;
 constexpr std::size_t kGraphics = 0xc8;
 constexpr std::size_t kLocalGame = 0xcc;  // probably: no net status (UpdatePlayerList shows "Player")
@@ -311,34 +308,34 @@ struct NetStatus {
 
 // The host of a lobby game sees the game flag toggle and the start button
 // only while the lobby manager allows them.
-void ShowHostButtons(std::uintptr_t self) {
-    if ((Settings()->IsHost() & 0xff) == 0 || Byte(Shared(self), kSharedLobbyGame) == 0) {
+void ShowHostButtons(CGameLaunchDialog* self) {
+    if ((Settings()->IsHost() & 0xff) == 0 || Byte(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedLobbyGame) == 0) {
         return;
     }
-    const std::uintptr_t toggle = ElementOf(self, kToggleControl);
+    const std::uintptr_t toggle = ElementOf(reinterpret_cast<std::uintptr_t>(self), kToggleControl);
     const std::uint32_t canToggle =
-        reinterpret_cast<CLobbyManager*>(Field(Shared(self), kSharedLobbyManager))->CanToggleGameFlag() & 0xff;
-    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(canToggle, toggle);
-    const std::uintptr_t start = ElementOf(self, kStartControl);
+        reinterpret_cast<CLobbyManager*>(Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedLobbyManager))->CanToggleGameFlag() & 0xff;
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(canToggle, toggle);
+    const std::uintptr_t start = ElementOf(reinterpret_cast<std::uintptr_t>(self), kStartControl);
     const std::uint32_t canStart =
-        reinterpret_cast<CLobbyManager*>(Field(Shared(self), kSharedLobbyManager))->CanStartGame() & 0xff;
-    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(canStart, start);
+        reinterpret_cast<CLobbyManager*>(Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedLobbyManager))->CanStartGame() & 0xff;
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(canStart, start);
 }
 
-NetStatus ShowNetStatus(std::uintptr_t self) {
+NetStatus ShowNetStatus(CGameLaunchDialog* self) {
     framework::CLock lock{};
-    Lock(self, &lock);
+    Lock(reinterpret_cast<std::uintptr_t>(self), &lock);
     NetStatus status;
     __try {
         ShowHostButtons(self);
-        const std::uint32_t shared = Shared(self);
+        const std::uint32_t shared = Shared(reinterpret_cast<std::uintptr_t>(self));
         status.requestedState = Int(shared, kSharedRequestedState);
         status.errorFlag = Byte(shared, kSharedErrorFlag);
         status.errorCode = Field(shared, kSharedErrorCode);
-        const char* text = TextOf(self, Field(shared, kSharedStatusText));
+        const char* text = TextOf(reinterpret_cast<std::uintptr_t>(self), Field(shared, kSharedStatusText));
         String argument{};
         AssignText(&argument, status.errorFlag, text);  // the allocator byte is the flag's frame byte
-        SetLabel(self, kStatusText, argument);
+        SetLabel(reinterpret_cast<std::uintptr_t>(self), kStatusText, argument);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
             lock.Unlock();
@@ -366,16 +363,16 @@ std::uint32_t ErrorTextId(std::uint32_t code) {
     }
 }
 
-void ShowTextMessage(std::uintptr_t self, std::uint32_t id) {
-    const char* text = TextOf(self, id);
+void ShowTextMessage(CGameLaunchDialog* self, std::uint32_t id) {
+    const char* text = TextOf(reinterpret_cast<std::uintptr_t>(self), id);
     String box{};
     AssignText(&box, 0, text);
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &box, kButtonsOk);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->draw_thread, &box, kButtonsOk);
     EraseAndFree(&box);
 }
 
 // 0x48eb87: "DirectPlay error: " + the code's name, kept in `message`.
-void ShowDirectPlayError(std::uintptr_t self, std::uint32_t code, String* message) {
+void ShowDirectPlayError(CGameLaunchDialog* self, std::uint32_t code, String* message) {
     String name{};
     String joined{};
     const String* text = S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&name, code);
@@ -384,10 +381,10 @@ void ShowDirectPlayError(std::uintptr_t self, std::uint32_t code, String* messag
     message->AssignSubstr(full, 0u, msvc6::detail::Npos());
     EraseAndFree(&joined);
     EraseAndFree(&name);
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), message, kButtonsOk);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->draw_thread, message, kButtonsOk);
 }
 
-void ReportError(std::uintptr_t self, std::uint32_t code, String* message) {
+void ReportError(CGameLaunchDialog* self, std::uint32_t code, String* message) {
     if (code == kUserCancelled) {
         return;
     }
@@ -402,18 +399,18 @@ void ReportError(std::uintptr_t self, std::uint32_t code, String* message) {
 // 0x48ec27: under the lock the error is acknowledged: the flag cleared, the
 // net state set to the requested one (the screen closed below state 4) and
 // the shared event pulsed.
-void AcknowledgeError(std::uintptr_t self) {
+void AcknowledgeError(CGameLaunchDialog* self) {
     framework::CLock lock{};
-    Lock(self, &lock);
+    Lock(reinterpret_cast<std::uintptr_t>(self), &lock);
     __try {
-        Byte(Shared(self), kSharedErrorFlag) = 0;
+        Byte(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedErrorFlag) = 0;
         CallCdecl(S3RE_CALL(kDebugLog, Hooked_DebugLog), texts::kDlgErrorLog.c_str(),
-                  Field(Shared(self), kSharedNetState), Field(Shared(self), kSharedRequestedState));
-        Field(Shared(self), kSharedNetState) = Field(Shared(self), kSharedRequestedState);
-        if (Int(Shared(self), kSharedRequestedState) < kStateSetup) {
-            CallThis(S3RE_CALL(kOnCancel, GameLaunchDialog_OnCancel), self, ElementOf(self, 0));
+                  Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedNetState), Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedRequestedState));
+        Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedNetState) = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedRequestedState);
+        if (Int(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedRequestedState) < kStateSetup) {
+            reinterpret_cast<CGameLaunchDialog*>(reinterpret_cast<std::uintptr_t>(self))->OnCancel(ElementOf(reinterpret_cast<std::uintptr_t>(self), 0));
         }
-        const std::uint32_t object = Field(Shared(self), kSharedEvent);
+        const std::uint32_t object = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedEvent);
         String location{};
         bool built = false;
         if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
@@ -439,26 +436,26 @@ void AcknowledgeError(std::uintptr_t self) {
 // --- 0x48ed37: the labels -----------------------------------------------
 
 // 0x48edc2: "<map text> <name>_<size>_<symmetry>".
-void ShowRandomMapLabel(std::uintptr_t self) {
+void ShowRandomMapLabel(CGameLaunchDialog* self) {
     String map{};
     const auto* name =
         reinterpret_cast<const String*>(Settings()->MapName(&map));
     const char* chars = name->ptr != nullptr ? name->ptr : &g_stringNullBuffer.get()[0];
     const std::uint32_t symmetry = Settings()->RandomMapSymmetry();
-    const char* symmetryText = TextOf(self, (&g_randomMapSymmetryTexts.get()[0])[symmetry]);
+    const char* symmetryText = TextOf(reinterpret_cast<std::uintptr_t>(self), (&g_randomMapSymmetryTexts.get()[0])[symmetry]);
     const std::uint32_t size = Settings()->RandomMapSize();
-    const char* title = TextOf(self, kTextMap);
+    const char* title = TextOf(reinterpret_cast<std::uintptr_t>(self), kTextMap);
     char buffer[kLabelBufferSize];
     CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size,
               symmetryText);
     EraseAndFree(&map);
     String argument{};
     AssignText(&argument, 0, buffer);
-    SetLabel(self, kMapLabel, argument);
+    SetLabel(reinterpret_cast<std::uintptr_t>(self), kMapLabel, argument);
 }
 
 // 0x48eeff: "<map text> <map name>".
-void ShowNamedMapLabel(std::uintptr_t self) {
+void ShowNamedMapLabel(CGameLaunchDialog* self) {
     String map{};
     String title{};
     String spaced{};
@@ -466,18 +463,18 @@ void ShowNamedMapLabel(std::uintptr_t self) {
     String argument{};
     const auto* name =
         reinterpret_cast<const String*>(Settings()->MapName(&map));
-    title.FromChars(TextOf(self, kTextMap), kAll);
+    title.FromChars(TextOf(reinterpret_cast<std::uintptr_t>(self), kTextMap), kAll);
     const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
     const String* text = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&joined, left, name);
     BuildArgument(&argument, text, Build::kSubstrConstructor);
-    SetLabel(self, kMapLabel, argument);
+    SetLabel(reinterpret_cast<std::uintptr_t>(self), kMapLabel, argument);
     EraseAndFree(&joined);
     EraseAndFree(&spaced);
     EraseAndFree(&title);
     EraseAndFree(&map);
 }
 
-void ShowMapLabel(std::uintptr_t self) {
+void ShowMapLabel(CGameLaunchDialog* self) {
     String map{};
     const auto* name =
         reinterpret_cast<const String*>(Settings()->MapName(&map));
@@ -517,18 +514,18 @@ void ShowTitledLabel(std::uintptr_t self, std::size_t control, std::uint32_t tit
 }
 
 // 0x48f02a: the start goods.
-void ShowGoodsLabel(std::uintptr_t self) {
+void ShowGoodsLabel(CGameLaunchDialog* self) {
     const std::uint32_t goods = Settings()->StartGoods();
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(), kInvalidGoodsLine);
         return;
     }
-    ShowTitledLabel(self, kGoodsLabel, kTextGoods, kGoodsTexts[goods], Build::kSubstrConstructor, false);
+    ShowTitledLabel(reinterpret_cast<std::uintptr_t>(self), kGoodsLabel, kTextGoods, kGoodsTexts[goods], Build::kSubstrConstructor, false);
 }
 
 // 0x48f6be: "<objective> <goods objective> (<minutes> min)".
-void ShowTimedObjectiveLabel(std::uintptr_t self) {
+void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     char minutes[kNumberBufferSize];
     CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), minutes, texts::kIntFormat.c_str(),
               Settings()->NgoTimeout());
@@ -539,15 +536,15 @@ void ShowTimedObjectiveLabel(std::uintptr_t self) {
     String counted{};
     String closed{};
     String argument{};
-    title.FromChars(TextOf(self, kTextObjective), kAll);
+    title.FromChars(TextOf(reinterpret_cast<std::uintptr_t>(self), kTextObjective), kAll);
     const String* a = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
-    const char* value = TextOf(self, kTextGoodsObjective);
+    const char* value = TextOf(reinterpret_cast<std::uintptr_t>(self), kTextGoodsObjective);
     const String* b = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&joined, a, value);
     const String* c = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&opened, b, texts::kOpenParenthesis.c_str());
     const String* d = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&counted, c, minutes);
     const String* e = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&closed, d, texts::kMinutesClose.c_str());
     BuildArgument(&argument, e, Build::kTidyAssign);
-    SetLabel(self, kObjectiveLabel, argument);
+    SetLabel(reinterpret_cast<std::uintptr_t>(self), kObjectiveLabel, argument);
     EraseAndFree(&closed);
     EraseAndFree(&counted);
     EraseAndFree(&opened);
@@ -557,21 +554,21 @@ void ShowTimedObjectiveLabel(std::uintptr_t self) {
 }
 
 // 0x48f487: the game's objective.
-void ShowObjectiveLabel(std::uintptr_t self) {
+void ShowObjectiveLabel(CGameLaunchDialog* self) {
     if (SettingSet(kByClan)) {
-        ShowTitledLabel(self, kObjectiveLabel, kTextObjective, kTextByClan, Build::kSubstrConstructor, false);
+        ShowTitledLabel(reinterpret_cast<std::uintptr_t>(self), kObjectiveLabel, kTextObjective, kTextByClan, Build::kSubstrConstructor, false);
     } else if (SettingSet(kOption2A)) {
-        ShowTitledLabel(self, kObjectiveLabel, kTextObjective, kTextOption2A, Build::kTidyAssign, false);
+        ShowTitledLabel(reinterpret_cast<std::uintptr_t>(self), kObjectiveLabel, kTextObjective, kTextOption2A, Build::kTidyAssign, false);
     } else if (SettingSet(kGoodsObjective)) {
         ShowTimedObjectiveLabel(self);
     } else {
-        ShowTitledLabel(self, kObjectiveLabel, kTextObjective, kTextOtherObjective, Build::kTidyAssign, true);
+        ShowTitledLabel(reinterpret_cast<std::uintptr_t>(self), kObjectiveLabel, kTextObjective, kTextOtherObjective, Build::kTidyAssign, true);
     }
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void* edx, std::uint32_t unused);
+std::uint32_t __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uint32_t unused);
 using OnIdleFn = decltype(&CGameLaunchDialog_OnIdle);
 
 S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, OnIdleFn, Original_CGameLaunchDialog_OnIdle,
@@ -581,20 +578,20 @@ S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, OnIdleFn, Original_CGameLaunchDi
 // reports net errors (closing the screen when the connection is gone),
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
-std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uint32_t) {
     String message{};
     message.allocator = 0;
     message.Tidy(0u);
-    CallThis(S3RE_CALL(kCheckLobbyConnection, CGameLaunchDialog_CheckLobbyConnection), self);
-    const std::uintptr_t amazons = ElementOf(self, kAmazonsControl);
-    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)
+    self->CheckLobbyConnection();
+    const std::uintptr_t amazons = ElementOf(reinterpret_cast<std::uintptr_t>(self), kAmazonsControl);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
         ->ShowChild(CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons),
                              reinterpret_cast<std::uintptr_t>(Settings())) &
                         0xff,
                     amazons);
 
     bool refresh = true;
-    if (Byte(self, kLocalGame) == 0) {
+    if (self->in_lobby == 0) {
         const NetStatus status = ShowNetStatus(self);
         if (status.errorFlag != 0) {
             ReportError(self, status.errorCode, &message);
@@ -608,7 +605,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void*, st
         ShowMapLabel(self);
         ShowGoodsLabel(self);
         ShowObjectiveLabel(self);
-        CallThis(S3RE_CALL(kUpdatePlayerList, CGameLaunchDialog_UpdatePlayerList), self);
+        self->UpdatePlayerList();
     }
 
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
@@ -788,7 +785,7 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
         s[kTestErrorText] = 2;
         scene::PutText(fill, kTestErrorText + 1);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kTestThis));
         const std::uint32_t unused = fill.Next32();
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -808,7 +805,7 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
 
 // Wrong: the error is never acknowledged (the shared error flag set again).
 std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    const std::uint32_t result = CGameLaunchDialog_OnIdle(self, edx, unused);
+    const std::uint32_t result = CGameLaunchDialog_OnIdle(reinterpret_cast<CGameLaunchDialog*>(self), edx, unused);
     Byte(Shared(self), kSharedErrorFlag) = 1;
     return result;
 }
@@ -821,7 +818,7 @@ S3RE_TEST(GameLaunchOnIdle_MatchOriginal) {
 
 S3RE_TEST(GameLaunchOnIdle_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnIdle, 100);
+    Compare(probe, reinterpret_cast<OnIdleFn>(&WrongOnIdle), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

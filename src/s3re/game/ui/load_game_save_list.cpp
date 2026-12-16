@@ -60,6 +60,7 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 
@@ -135,10 +136,7 @@ constexpr std::uintptr_t kListAddRow = 0x004240f0;       // CListView::AddLine (
 constexpr std::uintptr_t kListSetCell = 0x004245c0;      // CListView::SetCellText (ours)
 constexpr std::uintptr_t kListScrollTo = 0x00425110;     // CListView::ScrollTo (ours)
 
-constexpr std::size_t kGraphics = 0xc4;
-constexpr std::size_t kNames = 0xc8;     // WCValVector<string>
 constexpr std::size_t kHeaders = 0xe4;   // WCValOrderedVector<GameChunkDescription>
-constexpr std::size_t kListView = 0x120;
 
 constexpr std::uint32_t kMapFileBytes = 0x134;  // the original's frame space for the local CMapFile
 constexpr std::uint32_t kFindDataBytes = 0x118; // sizeof(_finddata_t)
@@ -238,15 +236,15 @@ std::uint32_t WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy c
     return CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), &s, 1u);
 }
 
-std::uintptr_t Header(std::uintptr_t self, std::uint32_t i) {
-    auto* headers = reinterpret_cast<VectorBase*>(self + kHeaders);
+std::uintptr_t Header(CLoadGameDialog* self, std::uint32_t i) {
+    auto* headers = &self->chunks;
     const std::uint32_t index = CallThis(S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex), headers, i);
     return static_cast<std::uintptr_t>(headers->data) + index * kHeaderBytes;
 }
 
 // The inlined check: in range nothing is called.
-std::uintptr_t HeaderInlined(std::uintptr_t self, std::uint32_t i) {
-    auto* headers = reinterpret_cast<VectorBase*>(self + kHeaders);
+std::uintptr_t HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
+    auto* headers = &self->chunks;
     const std::int32_t index = static_cast<std::int32_t>(i);
     if (index >= 0 && index <= static_cast<std::int32_t>(headers->length) - 1) {
         return static_cast<std::uintptr_t>(headers->data) + i * kHeaderBytes;
@@ -255,7 +253,7 @@ std::uintptr_t HeaderInlined(std::uintptr_t self, std::uint32_t i) {
 }
 
 // One save file: its header chunk and its name kept when the version fits.
-void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder, const char* fileName) {
+void ReadSave(CLoadGameDialog* self, std::uintptr_t mapFile, const String* folder, const char* fileName) {
     // The path temporary (folder + name): ~string while the file is opened
     // (state 9), _Tidy_free while erased (state 10).
     String path{};
@@ -272,9 +270,9 @@ void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder,
     if (chunk != 0) {
         const std::int32_t version = Int(chunk, kHeaderVersion);
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
-            auto* headers = reinterpret_cast<VectorBase*>(self + kHeaders);
+            auto* headers = &self->chunks;
             CallThis(S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt), headers, headers->length, chunk);
-            auto* names = reinterpret_cast<VectorBase*>(self + kNames);
+            auto* names = &self->names;
             WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
                 CallThis(S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt), names, names->length, name);
             });
@@ -283,15 +281,15 @@ void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder,
     reinterpret_cast<fileformats::CMapFile*>(mapFile)->Close();
 }
 
-void SetCell(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
+void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
              msg::CopyBy copy) {
     WithInlineString(text, held, copy, [&](String* cell) {
-        reinterpret_cast<ui::CListView*>(self + kListView)->SetCellText(row, column, cell);
+        self->list.SetCellText(row, column, cell);
     });
 }
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
-void FormatMission(std::uintptr_t self, std::uint32_t row, char* buffer) {
+void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     for (std::size_t c = 0; c < sizeof(kCampaigns) / sizeof(kCampaigns[0]); ++c) {
         const Campaign& campaign = kCampaigns[c];
         if (c == kInlinedCheckCampaign) {
@@ -300,7 +298,7 @@ void FormatMission(std::uintptr_t self, std::uint32_t row, char* buffer) {
             }
             const std::uintptr_t header = HeaderInlined(self, row);
             const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                Field(self, kGraphics), campaign.text, msg::kAnyRace);
+                                                self->graphics, campaign.text, msg::kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
                       Int(header, kHeaderMission) - campaign.first + 1, name);
             return;
@@ -308,7 +306,7 @@ void FormatMission(std::uintptr_t self, std::uint32_t row, char* buffer) {
         if (Int(Header(self, row), kHeaderMission) < campaign.end) {
             const std::uintptr_t header = Header(self, row);
             const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                Field(self, kGraphics), campaign.text, msg::kAnyRace);
+                                                self->graphics, campaign.text, msg::kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
                       Int(header, kHeaderMission) - campaign.first + 1, name);
             return;
@@ -316,8 +314,8 @@ void FormatMission(std::uintptr_t self, std::uint32_t row, char* buffer) {
     }
 }
 
-void FillRow(std::uintptr_t self, std::uint32_t row, char* buffer) {
-    reinterpret_cast<ui::CListView*>(self + kListView)->AddLine(kAppendRow, 0u);
+void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
+    self->list.AddLine(kAppendRow, 0u);
     const std::uint32_t when = CallCdecl(kLocalTime, Header(self, row) + kHeaderTime);
     CallCdecl(kStrftime, buffer, kTextBytes, texts::kDateFormat.c_str(), when);
     SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
@@ -329,7 +327,7 @@ void FillRow(std::uintptr_t self, std::uint32_t row, char* buffer) {
     if (Int(Header(self, row), kHeaderMission) == kMission98) {
         const char* text =
             reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                   Field(self, kGraphics), kTextMission98, msg::kAnyRace));
+                                                   self->graphics, kTextMission98, msg::kAnyRace));
         SetCell(self, row, 1, text, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
         return;
     }
@@ -339,7 +337,7 @@ void FillRow(std::uintptr_t self, std::uint32_t row, char* buffer) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
 using FillSaveGameListFn = decltype(&CLoadGameDialog_FillSaveGameList);
 
 S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, FillSaveGameListFn,
@@ -348,7 +346,7 @@ S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, FillSaveGameListFn,
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
-std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     String folder{};
     String pattern{};
     String joinedFolder{};
@@ -369,10 +367,10 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
             EraseThenTidy(&joinedPattern);
             reinterpret_cast<fileformats::CMapFile*>(mapFileAt)->Construct(0u);
             __try {
-                auto* names = reinterpret_cast<VectorBase*>(self + kNames);
+                auto* names = &self->names;
                 CallThis(S3RE_CALL(kNamesResize, watcom::StringVector_Resize), names, 0u);
                 names->length = 0;
-                auto* headers = reinterpret_cast<VectorBase*>(self + kHeaders);
+                auto* headers = &self->chunks;
                 CallThis(S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize), headers, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
@@ -384,7 +382,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
                     } while (CallCdecl(kFindNext, handle, findData) == 0);
                     CallCdecl(S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose), handle);
                 }
-                auto* list = reinterpret_cast<ui::CListView*>(self + kListView);
+                auto* list = &self->list;
                 list->Clear();
                 list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
                 list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
@@ -554,7 +552,7 @@ void Compare(test::Context& ctx, FillSaveGameListFn ours, int cases) {
         }
         s[kTestText + length] = 0;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CLoadGameDialog*>(scene::SceneAt(kTestThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
@@ -578,7 +576,7 @@ void Compare(test::Context& ctx, FillSaveGameListFn ours, int cases) {
 
 // Wrong: an extra logged step after the original work.
 std::uint32_t __fastcall WrongFillSaveGameList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CLoadGameDialog_FillSaveGameList(self, edx);
+    const std::uint32_t result = CLoadGameDialog_FillSaveGameList(reinterpret_cast<CLoadGameDialog*>(self), edx);
     scene::Log({0xbadu});
     return result;
 }
@@ -591,7 +589,7 @@ S3RE_TEST(LoadGameSaveList_MatchOriginal) {
 
 S3RE_TEST(LoadGameSaveList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongFillSaveGameList, 100);
+    Compare(probe, reinterpret_cast<FillSaveGameListFn>(&WrongFillSaveGameList), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

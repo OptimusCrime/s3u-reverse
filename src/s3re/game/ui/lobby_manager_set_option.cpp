@@ -101,14 +101,14 @@ Dword Find(std::uintptr_t options, std::uintptr_t group, Dword mode, Dword* posi
     return CallThis(Field<Dword>(Field<Dword>(options, 0), so::kFindSlot), options, group, mode, Addr(position));
 }
 
-std::uintptr_t Element(std::uintptr_t self, Dword index) {
-    const Dword slot = CallThis(so::kSlot, self + so::kOptions, index);
-    return Field<Dword>(self, so::kOptionsData) + slot * kGroupBytes;
+std::uintptr_t Element(CLobbyManager* self, Dword index) {
+    const Dword slot = CallThis(so::kSlot, reinterpret_cast<std::uintptr_t>(self) + so::kOptions, index);
+    return Field<Dword>(reinterpret_cast<std::uintptr_t>(self), so::kOptionsData) + slot * kGroupBytes;
 }
 
 // 0x456e40..0x45700c.
-void RemoveOption(std::uintptr_t self, Dword type) {
-    const std::uintptr_t options = self + so::kOptions;
+void RemoveOption(CLobbyManager* self, Dword type) {
+    const std::uintptr_t options = reinterpret_cast<std::uintptr_t>(self) + so::kOptions;
     Dword contains;
     {
         TypeGroup group(type, Strings::kFromChars);
@@ -122,18 +122,18 @@ void RemoveOption(std::uintptr_t self, Dword type) {
         TypeGroup group(type, Strings::kFromChars);
         index = CallThis(so::kIndexOf, options, group.get());
     }
-    reinterpret_cast<CLobbyManager*>(self)->ReleaseGroup(Element(self, index));
+    reinterpret_cast<CLobbyManager*>(reinterpret_cast<std::uintptr_t>(self))->ReleaseGroup(Element(self, index));
     CallThis(so::kRemoveAt, options, index);
 }
 
 // 0x4564d9..0x456e3b.
-void AddOption(std::uintptr_t self, Dword type) {
-    const std::uintptr_t options = self + so::kOptions;
+void AddOption(CLobbyManager* self, Dword type) {
+    const std::uintptr_t options = reinterpret_cast<std::uintptr_t>(self) + so::kOptions;
     bool found;
     {
         TypeGroup group(type, Strings::kBuilt);
         Dword position = 0;
-        found = Field<Dword>(self, so::kOptionsCount) != 0 &&
+        found = self->zone_groups.length != 0 &&
                 Find(options, group.get(), so::kFindExisting, &position) != 0;
     }
     if (found) {
@@ -142,7 +142,7 @@ void AddOption(std::uintptr_t self, Dword type) {
     {
         TypeGroup group(type, Strings::kBuilt);
         Dword position = 0;
-        if (Field<Dword>(self, so::kOptionsCount) != 0) {
+        if (self->zone_groups.length != 0) {
             Find(options, group.get(), so::kFindInsertAt, &position);
         }
         CallThis(so::kInsertAt, options, position, group.get());
@@ -151,7 +151,7 @@ void AddOption(std::uintptr_t self, Dword type) {
     {
         TypeGroup group(type, Strings::kBuilt);
         Dword position = 0;
-        index = Field<Dword>(self, so::kOptionsCount) != 0 &&
+        index = self->zone_groups.length != 0 &&
                         Find(options, group.get(), so::kFindPosition, &position) != 0
                     ? position
                     : so::kNotFound;
@@ -160,7 +160,7 @@ void AddOption(std::uintptr_t self, Dword type) {
     BuildEmpty(&name, EmptyStart::kDefault);
     {
         TypeGroup group(type, Strings::kBuilt);
-        reinterpret_cast<CLobbyManager*>(self)->SetGroup(Element(self, index), group.get(), Addr(&name));
+        reinterpret_cast<CLobbyManager*>(reinterpret_cast<std::uintptr_t>(self))->SetGroup(Element(self, index), group.get(), Addr(&name));
     }
     EraseAndTidy(&name);
 }
@@ -177,9 +177,9 @@ S3RE_HOOK(0x004564a0, CLobbyManager_SetOption, SetOptionFn, Original_CLobbyManag
 // option's group (type 30 + option) in the manager's list of option groups.
 std::uint32_t __fastcall CLobbyManager_SetOption(CLobbyManager* self, void*, Dword on, Dword type) {
     if (on == 0) {
-        RemoveOption(reinterpret_cast<std::uintptr_t>(self), type);
+        RemoveOption(self, type);
     } else {
-        AddOption(reinterpret_cast<std::uintptr_t>(self), type);
+        AddOption(self, type);
     }
     return 0;
 }

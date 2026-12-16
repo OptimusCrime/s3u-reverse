@@ -73,12 +73,9 @@ S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_
 constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand
 
 constexpr std::size_t kShared = 0xc0;
-constexpr std::size_t kGraphics = 0xc4;
-constexpr std::size_t kDrawThread = 0xc8;
 constexpr std::size_t kAskLogOn = 0xcc;    // the question 0x9010d is pending
 constexpr std::size_t kLogOnNow = 0xcd;    // a log on (or a name change) is pending
 constexpr std::size_t kElementVbPtr = 4;
-constexpr std::size_t kNameEdit = 0x1bc;    // an embedded CEditControl
 constexpr std::size_t kLogOnButton = 0x2dc;
 constexpr std::size_t kSharedLoggedOn = 0x15c;  // probably "logged on already"
 constexpr std::size_t kSharedName = 0x13c;      // std::string
@@ -88,25 +85,25 @@ constexpr std::uint32_t kMessageBoxQuestion = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCommandNameChanged = 2;  // PostCommand's command
 
-std::uint32_t AskLogOn(std::uintptr_t self) {
+std::uint32_t AskLogOn(CLogonDialog* self) {
     std::uint32_t answer = 0;
     ui::message::MessageForm form;
     form.mode = kMessageBoxQuestion;
     form.answer = &answer;
     std::uint32_t eax =
-        ui::message::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), kTextAskLogOn, kAnyRace, 0, form);
+        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
-        eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), self, ElementOf(self, kLogOnButton));
+        eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), ElementOf(reinterpret_cast<std::uintptr_t>(self), kLogOnButton));
     }
     return eax;
 }
 
 // Under the lock (0x439df7..0x439ed1).
-void StoreName(std::uintptr_t self) {
+void StoreName(CLogonDialog* self) {
     String text;
-    reinterpret_cast<ui::CEditControl*>(self + kNameEdit)->GetText(&text);
+    self->name_edit.GetText(&text);
     __try {
-        msvc6::String_AssignSubstr(reinterpret_cast<String*>(Field(self, kShared) + kSharedName), nullptr, &text, 0,
+        msvc6::String_AssignSubstr(reinterpret_cast<String*>(self->shared + kSharedName), nullptr, &text, 0,
                                    g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
@@ -121,16 +118,16 @@ void StoreName(std::uintptr_t self) {
         }
     }
     text.Tidy(1u);
-    reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kElementVbPtr))->PostCommand(kCommandNameChanged, 0u);
+    reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr))->PostCommand(kCommandNameChanged, 0u);
 }
 
-std::uint32_t LogOnNow(std::uintptr_t self) {
-    if (Byte(Field(self, kShared), kSharedLoggedOn) == 0) {
-        const std::uintptr_t element = self != 0 ? ElementAt(self + kElementVbPtr) : 0;
-        return CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), self, element);
+std::uint32_t LogOnNow(CLogonDialog* self) {
+    if (Byte(self->shared, kSharedLoggedOn) == 0) {
+        const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self) != 0 ? ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr) : 0;
+        return CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), element);
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
     __try {
         StoreName(self);
     } __finally {
@@ -152,12 +149,12 @@ S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, OnPollFn, Original_CLogonDialog_OnPol
 // handler asked for that, and logs on (or, when already logged on, stores
 // the new player name) when one was requested.
 std::uint32_t __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uint32_t) {
-    if (Byte(reinterpret_cast<std::uintptr_t>(self), kAskLogOn) != 0) {
-        AskLogOn(reinterpret_cast<std::uintptr_t>(self));
+    if (self->unk_cc != 0) {
+        AskLogOn(self);
     }
     std::uint32_t eax = 0;
-    if (Byte(reinterpret_cast<std::uintptr_t>(self), kLogOnNow) != 0) {
-        eax = LogOnNow(reinterpret_cast<std::uintptr_t>(self));
+    if (self->prefill != 0) {
+        eax = LogOnNow(self);
     }
     *&self->prefill = 0;
     *&self->unk_cc = 0;
@@ -292,9 +289,9 @@ std::uint32_t __fastcall WrongOnPoll(std::uintptr_t self, void*, std::uint32_t) 
     *reinterpret_cast<std::uint8_t*>(self + kLogOnNow) = 0;
     *reinterpret_cast<std::uint8_t*>(self + kAskLogOn) = 0;
     if (ask) {
-        AskLogOn(self);
+        AskLogOn(reinterpret_cast<CLogonDialog*>(self));
     }
-    return now ? LogOnNow(self) : 0;
+    return now ? LogOnNow(reinterpret_cast<CLogonDialog*>(self)) : 0;
 }
 
 }  // namespace

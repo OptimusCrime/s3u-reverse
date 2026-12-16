@@ -44,6 +44,7 @@
 #include "game/globals.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -76,13 +77,9 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/game_settings_counts.cpp
 // ui/game_settings_lifetime.cpp
 // ui/game_setup_choose_map.cpp
-std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void*, std::uintptr_t sender);
 // ui/game_setup_read_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
 // ui/game_setup_type_options.cpp
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void*);
 // ui/game_setup_update_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
@@ -133,15 +130,6 @@ using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
                                              std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
 
 #pragma pack(push, 1)
-// The CGameLaunchDialog fields its button functors read.
-struct GameLaunchDialogFields {
-    std::uint8_t unk000[0xc4];
-    std::uint32_t shared_data;  // +0xc4 CMenuSharedData*
-    std::uint8_t unk0c8[4];
-    std::uint8_t lobby_game;    // +0xcc set for a game of the online lobby
-};
-static_assert(offsetof(GameLaunchDialogFields, shared_data) == 0xc4);
-static_assert(offsetof(GameLaunchDialogFields, lobby_game) == 0xcc);
 
 // The CMenuSharedData field OnWarp reads.
 struct MenuSharedDataFields {
@@ -150,12 +138,6 @@ struct MenuSharedDataFields {
 };
 static_assert(offsetof(MenuSharedDataFields, lobby_manager) == 0x164);
 
-// The CGameSetupDialog flag OnTeamListChanged reads.
-struct GameSetupDialogFields {
-    std::uint8_t unk000[0x3250];
-    std::uint8_t updating;  // +0x3250 set while the controls are being filled
-};
-static_assert(offsetof(GameSetupDialogFields, updating) == 0x3250);
 #pragma pack(pop)
 
 template <typename T>
@@ -222,25 +204,25 @@ std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uin
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
 // resets the lobby game's settings) and closes the screen.
-std::uint32_t __fastcall GameLaunchDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t) {
-    const GameLaunchDialogFields* const dialog = As<GameLaunchDialogFields>(self);
-    if (dialog->lobby_game == 0) {
-        reinterpret_cast<MenuSharedData*>(dialog->shared_data)->RequestLeaveSession();
+std::uint32_t __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, std::uint32_t) {
+    const CGameLaunchDialog* const dialog = As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self));
+    if (dialog->in_lobby == 0) {
+        reinterpret_cast<MenuSharedData*>(dialog->shared)->RequestLeaveSession();
     } else {
         g_gameSettings.get().Reset();
     }
-    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4))->PostCommand(kResultBack, 0);
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self) + 4))->PostCommand(kResultBack, 0);
 }
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
 // manager the game's team layout (probably to advertise the game).
-std::uint32_t __fastcall GameLaunchDialog_OnWarp(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::uint32_t) {
     const std::uint32_t hosts =
         g_gameSettings.get().FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
-    const std::uint32_t sharedData = As<GameLaunchDialogFields>(self)->shared_data;
+    const std::uint32_t sharedData = As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self))->shared;
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData))));
     std::uint32_t result = 0;
@@ -256,44 +238,44 @@ std::uint32_t __fastcall GameLaunchDialog_OnWarp(std::uintptr_t self, void*, std
 }
 
 // Purpose: When the game setup screen is shown, opens its map choice.
-std::uint32_t __fastcall GameSetupDialog_OnParentChanged(std::uintptr_t self, void*, std::uint32_t shown) {
+std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(std::uintptr_t self, void*, std::uint32_t shown) {
     if (static_cast<std::uint8_t>(shown) == 0) {
         return 0;  // AL = 0; the rest of EAX is the caller's in the original
     }
     const std::uintptr_t dialog = self - kSetupSlot26Part;
     const std::uintptr_t sender = dialog == 0 ? 0 : VirtualBase(dialog + 4);
-    return Call1(S3RE_CALL(kOnChooseMap, CGameSetupDialog_OnChooseMap), dialog, static_cast<std::uint32_t>(sender));
+    return reinterpret_cast<CGameSetupDialog*>(dialog)->OnChooseMap(static_cast<std::uint32_t>(sender));
 }
 
 // Purpose: The team list changed: reads the controls and refreshes the
 // allowed game settings (not while the screen fills them itself).
-std::uint32_t __fastcall GameSetupDialog_OnTeamListChanged(std::uintptr_t self, void*, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, void*, std::uint32_t, std::uint32_t,
                                                            std::uint32_t) {
-    const std::uint8_t updating = As<GameSetupDialogFields>(self)->updating;
+    const std::uint8_t updating = As<CGameSetupDialog>(reinterpret_cast<std::uintptr_t>(self))->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    Call0(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
-    Call0(S3RE_CALL(kUpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions), self);
-    return Call0(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
+    self->ReadControls();
+    self->UpdateGameTypeOptions();
+    return self->UpdateControls();
 }
 
 // Purpose: The team list's row of a team (the identity).
-std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uint32_t team) {
+std::uint32_t __fastcall CGameSetupDialog_TeamRow(CGameSetupDialog*, void*, std::uint32_t team) {
     return team;
 }
 
 S3RE_HOOK(0x00492750, CreditsDialog_OnMessage20, MessageFn, Original_CreditsDialog_OnMessage20,
           CreditsDialog_OnMessage20);
 S3RE_HOOK(0x00492790, CreditsDialog_Draw, Member3, Original_CreditsDialog_Draw, CreditsDialog_Draw);
-S3RE_HOOK(0x0048c550, GameLaunchDialog_OnCancel, Member1, Original_GameLaunchDialog_OnCancel,
-          GameLaunchDialog_OnCancel);
-S3RE_HOOK(0x0048c820, GameLaunchDialog_OnWarp, Member1, Original_GameLaunchDialog_OnWarp, GameLaunchDialog_OnWarp);
-S3RE_HOOK(0x00486e60, GameSetupDialog_OnParentChanged, Member1, Original_GameSetupDialog_OnParentChanged,
-          GameSetupDialog_OnParentChanged);
-S3RE_HOOK(0x004882b0, GameSetupDialog_OnTeamListChanged, Member3, Original_GameSetupDialog_OnTeamListChanged,
-          GameSetupDialog_OnTeamListChanged);
-S3RE_HOOK(0x00488ab0, GameSetupDialog_TeamRow, Member1, Original_GameSetupDialog_TeamRow, GameSetupDialog_TeamRow);
+S3RE_HOOK(0x0048c550, CGameLaunchDialog_OnCancel, decltype(&CGameLaunchDialog_OnCancel), Original_CGameLaunchDialog_OnCancel,
+          CGameLaunchDialog_OnCancel);
+S3RE_HOOK(0x0048c820, CGameLaunchDialog_OnWarp, decltype(&CGameLaunchDialog_OnWarp), Original_CGameLaunchDialog_OnWarp, CGameLaunchDialog_OnWarp);
+S3RE_HOOK(0x00486e60, CGameSetupDialog_OnParentChanged, Member1, Original_CGameSetupDialog_OnParentChanged,
+          CGameSetupDialog_OnParentChanged);
+S3RE_HOOK(0x004882b0, CGameSetupDialog_OnTeamListChanged, decltype(&CGameSetupDialog_OnTeamListChanged), Original_CGameSetupDialog_OnTeamListChanged,
+          CGameSetupDialog_OnTeamListChanged);
+S3RE_HOOK(0x00488ab0, CGameSetupDialog_TeamRow, decltype(&CGameSetupDialog_TeamRow), Original_CGameSetupDialog_TeamRow, CGameSetupDialog_TeamRow);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -342,10 +324,10 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 struct Functions {
     MessageFn onMessage20 = &CreditsDialog_OnMessage20;
     Member3 draw = &CreditsDialog_Draw;
-    Member1 onCancel = &GameLaunchDialog_OnCancel;
-    Member1 onWarp = &GameLaunchDialog_OnWarp;
-    Member1 onParentChanged = &GameSetupDialog_OnParentChanged;
-    Member3 onTeamListChanged = &GameSetupDialog_OnTeamListChanged;
+    Member1 onCancel = reinterpret_cast<Member1>(&CGameLaunchDialog_OnCancel);
+    Member1 onWarp = reinterpret_cast<Member1>(&CGameLaunchDialog_OnWarp);
+    Member1 onParentChanged = reinterpret_cast<Member1>(&CGameSetupDialog_OnParentChanged);
+    Member3 onTeamListChanged = reinterpret_cast<Member3>(&CGameSetupDialog_OnTeamListChanged);
 };
 
 template <typename Fn, typename CallFn>
@@ -386,9 +368,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              return fn(base + kThis, nullptr, a, b, c);
          });
     const auto m1 = [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); };
-    Pair(ctx, "CGameLaunchDialog::OnCancel", cases, Original_GameLaunchDialog_OnCancel, f.onCancel, m1);
-    Pair(ctx, "CGameLaunchDialog::OnWarp", cases, Original_GameLaunchDialog_OnWarp, f.onWarp, m1);
-    Pair(ctx, "CGameSetupDialog::OnParentChanged", cases, Original_GameSetupDialog_OnParentChanged,
+    Pair(ctx, "CGameLaunchDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CGameLaunchDialog_OnCancel), f.onCancel, m1);
+    Pair(ctx, "CGameLaunchDialog::OnWarp", cases, reinterpret_cast<Member1>(Original_CGameLaunchDialog_OnWarp), f.onWarp, m1);
+    Pair(ctx, "CGameSetupDialog::OnParentChanged", cases, reinterpret_cast<Member1>(Original_CGameSetupDialog_OnParentChanged),
          f.onParentChanged,
          [](Member1 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t shown = r.Chance(1, 3) ? r.Next32() & 0xffffff00u : r.Next32();
@@ -396,7 +378,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
          },
          0xff);
     // The dialog at 0x100: its flag +0x3250 at 0x3350.
-    Pair(ctx, "CGameSetupDialog::OnTeamListChanged", cases, Original_GameSetupDialog_OnTeamListChanged,
+    Pair(ctx, "CGameSetupDialog::OnTeamListChanged", cases, reinterpret_cast<Member3>(Original_CGameSetupDialog_OnTeamListChanged),
          f.onTeamListChanged,
          [](Member3 fn, std::uintptr_t base, test::Rng& r) {
              auto* flag = reinterpret_cast<std::uint8_t*>(base + 0x100 + 0x3250);
@@ -405,8 +387,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              return fn(base + 0x100, nullptr, a, b, c);
          },
          0xff);
-    Pair(ctx, "CGameSetupDialog::TeamRow", cases, Original_GameSetupDialog_TeamRow,
-         Member1{&GameSetupDialog_TeamRow}, m1);
+    Pair(ctx, "CGameSetupDialog::TeamRow", cases, reinterpret_cast<Member1>(Original_CGameSetupDialog_TeamRow),
+         reinterpret_cast<Member1>(&CGameSetupDialog_TeamRow), m1);
 }
 
 // Deliberately wrong versions for the self-check.
@@ -421,7 +403,7 @@ std::uint32_t __fastcall WrongDraw(std::uintptr_t self, void*, std::uint32_t a, 
     return CallSlot0(VirtualBase(self - kCreditsVbptrPart), kInvalidateSlot);
 }
 std::uint32_t __fastcall WrongOnCancel(std::uintptr_t self, void*, std::uint32_t) {
-    Call0(kRequestLeaveSession, As<GameLaunchDialogFields>(self)->shared_data);
+    Call0(kRequestLeaveSession, As<CGameLaunchDialog>(self)->shared);
     return Call2(kPostCommand, VirtualBase(self + 4), kResultBack, 0);
 }
 std::uint32_t __fastcall WrongOnWarp(std::uintptr_t self, void*, std::uint32_t) {
@@ -429,7 +411,7 @@ std::uint32_t __fastcall WrongOnWarp(std::uintptr_t self, void*, std::uint32_t) 
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
-    const std::uint32_t sharedData = As<GameLaunchDialogFields>(self)->shared_data;
+    const std::uint32_t sharedData = As<CGameLaunchDialog>(self)->shared;
     const std::uint32_t kind = Call0(kTeamLayoutKind, g_gameSettings.address());  // outside the lock
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, sharedData))));

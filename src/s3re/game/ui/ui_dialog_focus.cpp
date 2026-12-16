@@ -120,13 +120,13 @@ namespace {
 
 // Tab: the focus to the next (or previous) child that takes it
 // (0x427989..0x427b74).
-void MoveFocus(std::uintptr_t self, bool backwards) {
-    const std::uintptr_t children = self + dialog::kChildren;
+void MoveFocus(ui::CGroupControl* self, bool backwards) {
+    const std::uintptr_t children = reinterpret_cast<std::uintptr_t>(self) + dialog::kChildren;
     auto& length = Field<std::uint32_t>(children, off::kVectorLength);
     if (length == 0) {
         return;
     }
-    std::uint32_t& focus = Field<std::uint32_t>(self, dialog::kFocus);
+    std::uint32_t& focus = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dialog::kFocus);
     std::uint32_t start = 0xffffffffu;
     if (focus != 0 && length > 0) {
         std::uint32_t found = 0;
@@ -158,8 +158,8 @@ void MoveFocus(std::uintptr_t self, bool backwards) {
     Slot<Thiscall1>(next, kSetFocusSlot)(next, nullptr, 0);
 }
 
-void ClickIfSet(std::uintptr_t self, std::int32_t button) {
-    const std::uintptr_t control = Field<std::uint32_t>(self, button);
+void ClickIfSet(ui::CGroupControl* self, std::int32_t button) {
+    const std::uintptr_t control = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), button);
     if (control != 0) {
         CallAt<Thiscall0>(kButtonClick)(control, nullptr);
     }
@@ -173,13 +173,13 @@ void ClickIfSet(std::uintptr_t self, std::int32_t button) {
 std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, DialogKeyMessage message) {
     switch (message.key) {
     case kKeyTab:
-        MoveFocus(self, (message.flags & 1) != 0);
+        MoveFocus(reinterpret_cast<ui::CGroupControl*>(self), (message.flags & 1) != 0);
         return 1;
     case kKeyEnter:
-        ClickIfSet(self, dialog::kDefaultButton);
+        ClickIfSet(reinterpret_cast<ui::CGroupControl*>(self), dialog::kDefaultButton);
         return 1;
     case kKeyEscape:
-        ClickIfSet(self, dialog::kCancelButton);
+        ClickIfSet(reinterpret_cast<ui::CGroupControl*>(self), dialog::kCancelButton);
         return 1;
     default:
         return 0;

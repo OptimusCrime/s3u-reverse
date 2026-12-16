@@ -164,9 +164,9 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
     return *reinterpret_cast<T*>(self + offset);
 }
 
-std::uintptr_t Element(std::uintptr_t self) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + ed::kVbPtr);
-    return self + ed::kVbPtr + vbtable[1];
+std::uintptr_t Element(ui::CEditControl* self) {
+    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + ed::kVbPtr);
+    return reinterpret_cast<std::uintptr_t>(self) + ed::kVbPtr + vbtable[1];
 }
 
 // A temporary wstring's destructor as inlined: release the buffer (count
@@ -276,16 +276,16 @@ void RemoveBeforeCursor(WString* text, std::uint32_t& cursor) {
     cursor = cursor - 1;
 }
 
-void NotifyChange(std::uintptr_t self) {
-    if (const std::uint32_t functor = Field<std::uint32_t>(self, ed::kOnChange); functor != 0) {
+void NotifyChange(ui::CEditControl* self) {
+    if (const std::uint32_t functor = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), ed::kOnChange); functor != 0) {
         const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(functor);
         reinterpret_cast<FunctorFn>(vtable[0])(functor, nullptr, Element(self));
     }
 }
 
 // ScrollToCursor and Invalidate; Invalidate's EAX.
-std::uint32_t Refresh(std::uintptr_t self) {
-    reinterpret_cast<ui::CEditControl*>(reinterpret_cast<ui::CEditControl*>(self + ed::kControl))->ScrollToCursor();
+std::uint32_t Refresh(ui::CEditControl* self) {
+    reinterpret_cast<ui::CEditControl*>(reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + ed::kControl))->ScrollToCursor();
     const std::uintptr_t element = Element(self);
     const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(element);
     return reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(element, nullptr);
@@ -459,7 +459,7 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     source.Tidy(1);
 
     (reinterpret_cast<ui::CControl*>(self + edd::kControl))->Draw(surface, reinterpret_cast<std::uint32_t>(area), b);
-    const std::uintptr_t element = Element(self);
+    const std::uintptr_t element = Element(reinterpret_cast<ui::CEditControl*>(self));
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont, areaByte);
@@ -552,12 +552,12 @@ std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, KeyM
         } else {
             break;
         }
-        NotifyChange(self);
+        NotifyChange(reinterpret_cast<ui::CEditControl*>(self));
         break;
     default:
         return static_cast<std::uint32_t>(key - kKeyEnd) & 0xffffff00u;
     }
-    return (Refresh(self) & 0xffffff00u) | 1;
+    return (Refresh(reinterpret_cast<ui::CEditControl*>(self)) & 0xffffff00u) | 1;
 }
 
 // Purpose: Types a character into the edit control at the cursor (if the
@@ -589,7 +589,7 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, KeyMess
                 if (text->len < Field<std::uint32_t>(self, ed::kMaxLength)) {
                     InsertAtCursor(text, cursor, c);
                 }
-                NotifyChange(self);
+                NotifyChange(reinterpret_cast<ui::CEditControl*>(self));
             }
         } else {
             if (static_cast<std::uint8_t>(message.key) != kBackspace) {
@@ -598,11 +598,11 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, KeyMess
             if (static_cast<std::int32_t>(cursor) > 0) {
                 RemoveBeforeCursor(text, cursor);
                 handled = 1;
-                NotifyChange(self);
+                NotifyChange(reinterpret_cast<ui::CEditControl*>(self));
             }
         }
     }
-    return (Refresh(self) & 0xffffff00u) | handled;
+    return (Refresh(reinterpret_cast<ui::CEditControl*>(self)) & 0xffffff00u) | handled;
 }
 
 using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, KeyMessage message);

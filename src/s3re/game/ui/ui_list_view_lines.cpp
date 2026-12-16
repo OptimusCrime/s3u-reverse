@@ -97,8 +97,8 @@ std::uintptr_t GroupElement(std::uint32_t group) { return VirtualBase(group, off
 
 std::uintptr_t GroupElementOrNull(std::uint32_t group) { return group == 0 ? 0 : GroupElement(group); }
 
-void ShowRow(std::uintptr_t self, std::uint32_t shown, std::uintptr_t element) {
-    (reinterpret_cast<ui::CScreenGroup*>(self + off::kRowsGroup))
+void ShowRow(ui::CListView* self, std::uint32_t shown, std::uintptr_t element) {
+    (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
         ->ShowChild(shown, static_cast<std::uint32_t>(element));
 }
 
@@ -126,7 +126,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
     for (std::uint32_t line = 0; line < (topLine < LineCount(reinterpret_cast<std::uintptr_t>(self)) ? topLine : LineCount(reinterpret_cast<std::uintptr_t>(self))); ++line) {
         Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY) = r.top;
         CallAt(kElementSetRect)(GroupElement(Group(LineChecked(reinterpret_cast<std::uintptr_t>(self), line))), nullptr, Address(&r));
-        ShowRow(reinterpret_cast<std::uintptr_t>(self), 0, GroupElementOrNull(Group(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line))));
+        ShowRow(self, 0, GroupElementOrNull(Group(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line))));
     }
 
     std::uint32_t line = topLine;
@@ -140,7 +140,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
             Field<LONG>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY) = r.top;
             CallAt(kElementSetRect)(GroupElement(Group(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line))), nullptr, Address(&r));
             const bool hidden = Field<std::uint8_t>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHidden) != 0;
-            ShowRow(reinterpret_cast<std::uintptr_t>(self), hidden ? 0 : 1, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
+            ShowRow(self, hidden ? 0 : 1, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
             ++visible;
             ++line;
             if (r.bottom > client.bottom) {
@@ -149,7 +149,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
         }
     }
     for (; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line) {
-        ShowRow(reinterpret_cast<std::uintptr_t>(self), 0, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
+        ShowRow(self, 0, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
     }
 
     const LONG bottom = client.bottom;

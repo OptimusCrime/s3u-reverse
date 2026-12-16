@@ -34,6 +34,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_setup_inline_index.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -51,11 +52,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/game_setup_read_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
 // ui/game_setup_type_options.cpp
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void*);
 // ui/game_setup_update_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
 
 namespace {
@@ -73,7 +71,6 @@ constexpr std::uintptr_t kGetLineCount = 0x00424580;           // CListView::Get
 
 constexpr std::size_t kPlayersPerTeam = 0x24f8;  // the up-down sending "players per team"
 constexpr std::size_t kSecondUpDown = 0x2780;    // the other up-down
-constexpr std::size_t kTeamList = 0x2a08;        // CListView
 constexpr std::size_t kDefaultA = 0x31d0;
 constexpr std::size_t kDefaultB = 0x31d4;
 constexpr std::size_t kTeamFlag = 0x31b7;
@@ -92,11 +89,11 @@ std::uint32_t& At(PtrVector* v, std::int32_t index) {
 }
 
 // One line of the players-per-team update (0x487daf..0x48810b).
-void UpdateTeamRow(std::uintptr_t self, std::int32_t row) {
-    PtrVector* a = Vector(self, kVectorA);
-    PtrVector* b = Vector(self, kVectorB);
-    At(a, row) = Field(self, kDefaultA);
-    const bool flag = Byte(self, kTeamFlag) != 0;
+void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
+    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
+    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
+    At(a, row) = self->humans_default;
+    const bool flag = self->single_player != 0;
     if (row == 0) {
         if (flag) {
             // 0x487dd8: B[0] = A[0] - 1, at least 0.
@@ -137,25 +134,25 @@ void UpdateTeamRow(std::uintptr_t self, std::int32_t row) {
 }
 
 // One line of the second up-down's update (0x488165..0x488274).
-void UpdateSecondRow(std::uintptr_t self, std::int32_t row) {
-    PtrVector* b = Vector(self, kVectorB);
+void UpdateSecondRow(CGameSetupDialog* self, std::int32_t row) {
+    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
     if (row == 0) {
-        const std::uint32_t own = Field(self, kDefaultB);
-        const std::uint32_t limit = Field(self, kDefaultA) - 1;
+        const std::uint32_t own = self->computers_default;
+        const std::uint32_t limit = self->humans_default - 1;
         const std::uint32_t value = AsInt(own) < AsInt(limit) ? own : limit;
         InlineAt(b, 0, Grow::kResizeClamp) = value;
         return;
     }
-    InlineAt(b, row, Grow::kResize) = Field(self, kDefaultB);
+    InlineAt(b, row, Grow::kResize) = self->computers_default;
 }
 
-std::int32_t LineCount(std::uintptr_t self) {
-    return AsInt(reinterpret_cast<ui::CListView*>(self + kTeamList)->GetLineCount());
+std::int32_t LineCount(CGameSetupDialog* self) {
+    return AsInt(self->team_list.GetLineCount());
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(std::uintptr_t self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, void* edx, std::uint32_t sender);
 using OnPlayersPerTeamChangedFn = decltype(&CGameSetupDialog_OnPlayersPerTeamChanged);
 
 S3RE_HOOK(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged, OnPlayersPerTeamChangedFn,
@@ -165,23 +162,23 @@ S3RE_HOOK(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged, OnPlayersPerTeam
 // the game setup dialog changed: every team's size and its second value
 // are set from it, then the allowed game settings and the controls are
 // refreshed.
-std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(std::uintptr_t self, void*, std::uint32_t sender) {
-    const std::uint8_t updating = Byte(self, kUpdating);
+std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, void*, std::uint32_t sender) {
+    const std::uint8_t updating = self->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
-    if (sender == static_cast<std::uint32_t>(ElementOf(self, kPlayersPerTeam))) {
+    self->ReadControls();
+    if (sender == static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self), kPlayersPerTeam))) {
         for (std::int32_t row = 0; row < LineCount(self); ++row) {
             UpdateTeamRow(self, row);
         }
-    } else if (sender == static_cast<std::uint32_t>(ElementOf(self, kSecondUpDown))) {
+    } else if (sender == static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self), kSecondUpDown))) {
         for (std::int32_t row = 0; row < LineCount(self); ++row) {
             UpdateSecondRow(self, row);
         }
     }
-    CallThis(S3RE_CALL(kUpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions), self);
-    return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
+    self->UpdateGameTypeOptions();
+    return self->UpdateControls();
 }
 
 #if S3RE_WITH_TESTS
@@ -260,7 +257,7 @@ void Compare(test::Context& ctx, OnPlayersPerTeamChangedFn ours, int cases) {
             elements[k] = scene::SceneAt(kElements + 0x40 * k);
         }
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
         const std::uint32_t pick = fill.Below(5);
         const std::uint32_t sender = pick < 2 ? elements[0] : pick < 4 ? elements[1] : fill.Next32();
         const std::uint32_t lines = fill.Below(6);
@@ -283,7 +280,7 @@ void Compare(test::Context& ctx, OnPlayersPerTeamChangedFn ours, int cases) {
 
 // Wrong: with the flag clear, row 0's B keeps max instead of min.
 std::uint32_t __fastcall WrongOnPlayersPerTeamChanged(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    const std::uint32_t result = CGameSetupDialog_OnPlayersPerTeamChanged(self, edx, sender);
+    const std::uint32_t result = CGameSetupDialog_OnPlayersPerTeamChanged(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
     PtrVector* b = Vector(self, kVectorB);
     if (Byte(self, kUpdating) == 0 && Byte(self, kTeamFlag) == 0 &&
         sender == static_cast<std::uint32_t>(ElementOf(self, kPlayersPerTeam)) && b->length != 0 &&
@@ -301,7 +298,7 @@ S3RE_TEST(GameSetupPlayersPerTeam_MatchOriginal) {
 
 S3RE_TEST(GameSetupPlayersPerTeam_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnPlayersPerTeamChanged, 500);
+    Compare(probe, reinterpret_cast<OnPlayersPerTeamChangedFn>(&WrongOnPlayersPerTeamChanged), 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

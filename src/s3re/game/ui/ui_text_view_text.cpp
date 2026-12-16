@@ -69,23 +69,23 @@ std::int32_t WrappedSub(std::int32_t a, std::int32_t b) {
 }
 
 // Reflow and the scroll bar's range.
-void ReflowAndRange(std::uintptr_t self) {
-    reinterpret_cast<ui::CTextView*>(self)->Reflow();
-    CallAt<Thiscall3>(kScrollBarSetRange)(self + text_view::kScrollBar, nullptr,
-                                          Field<std::uint32_t>(self, text_view::kFirstLine),
-                                          Field<std::uint32_t>(self, text_view::kLineCount),
-                                          Field<std::uint32_t>(self, text_view::kShownLines));
+void ReflowAndRange(ui::CTextView* self) {
+    reinterpret_cast<ui::CTextView*>(reinterpret_cast<std::uintptr_t>(self))->Reflow();
+    CallAt<Thiscall3>(kScrollBarSetRange)(reinterpret_cast<std::uintptr_t>(self) + text_view::kScrollBar, nullptr,
+                                          static_cast<std::uint32_t>(self->first_line),
+                                          static_cast<std::uint32_t>(self->line_count),
+                                          static_cast<std::uint32_t>(self->visible_lines));
 }
 
 // ScrollTo(max(0, count - shown + 4)).
-void ScrollToEnd(std::uintptr_t self) {
+void ScrollToEnd(ui::CTextView* self) {
     const std::int32_t target =
-        Wrapped(WrappedSub(Get(self, text_view::kLineCount), Get(self, text_view::kShownLines)), kScrollExtra);
-    CallAt(kScrollTo)(self, nullptr, target < 0 ? 0u : static_cast<std::uint32_t>(target));
+        Wrapped(WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kShownLines)), kScrollExtra);
+    CallAt(kScrollTo)(reinterpret_cast<std::uintptr_t>(self), nullptr, target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
-bool PastShownLines(std::uintptr_t self) {
-    return Get(self, text_view::kLineCount) >= Wrapped(Get(self, text_view::kFirstLine), Get(self, text_view::kShownLines));
+bool PastShownLines(ui::CTextView* self) {
+    return Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount) >= Wrapped(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kShownLines));
 }
 
 }  // namespace
@@ -98,10 +98,10 @@ using AppendLineFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx, 
 // its end when that is out of view.
 std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const String* text) {
     msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, msvc6::detail::Npos());
-    ReflowAndRange(reinterpret_cast<std::uintptr_t>(self));
+    ReflowAndRange(self);
     if (WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), kEndMargin) < Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) ||
-        PastShownLines(reinterpret_cast<std::uintptr_t>(self))) {
-        ScrollToEnd(reinterpret_cast<std::uintptr_t>(self));
+        PastShownLines(self)) {
+        ScrollToEnd(self);
     }
     return self->UpdateLayout();
 }
@@ -119,11 +119,11 @@ std::uint32_t __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const 
     msvc6::String_AssignSubstr(&text, nullptr, &withSeparator, 0, msvc6::detail::Npos());
     msvc6::String_Destroy(&withSeparator, nullptr);
     msvc6::String_Destroy(&joined, nullptr);
-    ReflowAndRange(reinterpret_cast<std::uintptr_t>(self));
+    ReflowAndRange(self);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
         if (WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine)) < kEndMargin ||
-            PastShownLines(reinterpret_cast<std::uintptr_t>(self))) {
-            ScrollToEnd(reinterpret_cast<std::uintptr_t>(self));
+            PastShownLines(self)) {
+            ScrollToEnd(self);
         }
     }
     return self->UpdateLayout();

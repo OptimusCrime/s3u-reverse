@@ -119,7 +119,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kAnswerChat = S3RE_CODE(0x005dd670, LobbyClien
 constexpr std::uintptr_t kOpenChat = 0x0044aba0;         // LobbyDialog_OpenPrivateChat
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
 
-constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kSharedData = 0xc8;
 constexpr std::size_t kSharedClient = 0x160;
 constexpr std::size_t kPlayers = 0x5dfc;   // WCValOrderedVector<CPlayer>
@@ -154,8 +153,8 @@ void TidyFree(String* s) { s->TidyFree(); }
 void Destroy(String* s) { s->Destroy(); }
 
 // Takes the first request out of the vector (0x445422..0x4454a7).
-void TakeFirst(std::uintptr_t self, ChatRequest* request) {
-    WatcomVector& v = Vector(self, kRequests);
+void TakeFirst(CLobbyDialog* self, ChatRequest* request) {
+    WatcomVector& v = Vector(reinterpret_cast<std::uintptr_t>(self), kRequests);
     *request = Requests(v)[CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyRecord12Vector_FixIndex), &v, 0u)];
     if (v.length == 0) {
         CallThis(S3RE_CALL(kVectorError, NoOp), &v);
@@ -171,12 +170,12 @@ void TakeFirst(std::uintptr_t self, ChatRequest* request) {
 }
 
 // The requester's index in the player vector (-1: not there).
-std::uint32_t FindPlayer(std::uintptr_t self, std::uint32_t id) {
+std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
     alignas(4) std::uint8_t player[kPlayerBytes];
     reinterpret_cast<lobby::Player*>(player)->ConstructWithId(id);
     std::uint32_t index = 0xffffffffu;
     __try {
-        WatcomVector& players = Vector(self, kPlayers);
+        WatcomVector& players = Vector(reinterpret_cast<std::uintptr_t>(self), kPlayers);
         std::uint32_t found = 0;
         if (players.length != 0 &&
             CallVirtual(reinterpret_cast<std::uintptr_t>(&players), kFindSlot / 4, player, 1u, &found) != 0) {
@@ -192,8 +191,8 @@ std::uint32_t FindPlayer(std::uintptr_t self, std::uint32_t id) {
 }
 
 // message = name + " will mit Dir reden. Ok?" (0x445509..0x4455ce).
-void BuildQuestion(std::uintptr_t self, String* message, std::uint32_t index) {
-    WatcomVector& players = Vector(self, kPlayers);
+void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
+    WatcomVector& players = Vector(reinterpret_cast<std::uintptr_t>(self), kPlayers);
     const std::uint32_t at = CallThis(S3RE_CALL(kPlayerIndex, watcom::LobbyPlayerVector_FixIndex), &players, index);
     String name;
     CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), players.data + at * kPlayerBytes, &name);
@@ -231,15 +230,15 @@ void BuildQuestion(std::uintptr_t self, String* message, std::uint32_t index) {
 }
 
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
-void Answer(std::uintptr_t self, std::uint32_t id, bool yes) {
+void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
         reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructWithId(id);
         __try {
             CallThis(S3RE_CALL(kAnswerChat, LobbyClient_CLobbyClient_AnswerPrivateChat),
-                     Field(Field(self, kSharedData), kSharedClient), chat, yes ? 1u : 0u);
+                     Field(self->shared, kSharedClient), chat, yes ? 1u : 0u);
         } __finally {
             if (AbnormalTermination()) {
                 reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
@@ -275,13 +274,13 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, vo
     message.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&message, nullptr, 0);
     __try {
-        TakeFirst(reinterpret_cast<std::uintptr_t>(self), &request);
+        TakeFirst(self, &request);
         const std::uint32_t index =
-            FindPlayer(reinterpret_cast<std::uintptr_t>(self), CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request));
-        BuildQuestion(reinterpret_cast<std::uintptr_t>(self), &message, index);
+            FindPlayer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request));
+        BuildQuestion(self, &message, index);
         const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
-                                              Field(reinterpret_cast<std::uintptr_t>(self), kDrawThread), &message, kAskYesNo);
-        Answer(reinterpret_cast<std::uintptr_t>(self), CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), answer == kAnswerYes);
+                                              self->menu_thread, &message, kAskYesNo);
+        Answer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), answer == kAnswerYes);
         if (answer == kAnswerYes) {
             CallThis(S3RE_CALL(kOpenChat, game::ui::LobbyDialog_OpenPrivateChat), self,
                      CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), kAnswerYes);

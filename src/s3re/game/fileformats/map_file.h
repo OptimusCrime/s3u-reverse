@@ -118,6 +118,16 @@ struct ChunkHeader {
 };
 static_assert(sizeof(ChunkHeader) == 8);
 
+// Chunk 5: what the random map generator starts from.
+struct RandomMapChunk {
+    ChunkHeader header;
+    std::uint32_t map_size;  // +0x08
+    std::uint32_t field0c;   // +0x0c the map dialog's second dropdown
+    std::uint32_t symmetry;  // +0x10
+    std::uint32_t seed;      // +0x14
+};
+static_assert(sizeof(RandomMapChunk) == 0x18);
+
 #pragma pack(pop)
 
 // Open modes (CMapFile::Open, CMapFileStream::Open).

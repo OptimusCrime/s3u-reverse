@@ -27,6 +27,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -72,43 +73,10 @@ constexpr std::uint32_t kMinSize = 32;
 constexpr std::uint32_t kAreaShift = 14;
 constexpr std::uint32_t kMaxValue2664 = 20;
 
-#pragma pack(push, 1)
-struct RandomMapChunk {
-    std::uint16_t id;          // 0x00: 5
-    std::uint16_t index;       // 0x02: 0
-    std::uint32_t size;        // 0x04: 0x18
-    std::uint32_t mapSize;     // 0x08
-    std::int32_t selection2;   // 0x0c: combo +0x10f0
-    std::int32_t selection3;   // 0x10: combo +0x17c0
-    std::int32_t seed;         // 0x14: the edit control's number
-};
-static_assert(sizeof(RandomMapChunk) == 0x18);
 
-struct MapSelectFields {
-    std::uint8_t unk0000[0xa20];
-    std::uint8_t sizeCombo[0x10f0 - 0xa20];    // 0x0a20
-    std::uint8_t combo2[0x17c0 - 0x10f0];      // 0x10f0
-    std::uint8_t combo3[0x1e90 - 0x17c0];      // 0x17c0
-    std::uint8_t seedEdit[0x261c - 0x1e90];    // 0x1e90: CEditControl
-    String directory;                          // 0x261c
-    String name;                               // 0x262c
-    std::uint8_t unk263c[0x2650 - 0x263c];
-    std::uintptr_t map;                        // 0x2650: Dirk::CMapFile*
-    std::uintptr_t map2654;                    // 0x2654: handed out instead when +0x2690 is set
-    std::uint8_t setupChunk[8];                // 0x2658: chunk 1
-    std::uint32_t mapType;                     // 0x2660
-    std::uint32_t value2664;                   // 0x2664
-    std::uint8_t unk2668[0x2678 - 0x2668];
-    RandomMapChunk randomMap;                  // 0x2678
-    std::uint8_t useMap2654;                   // 0x2690
-};
 #pragma pack(pop)
-static_assert(offsetof(MapSelectFields, directory) == 0x261c);
-static_assert(offsetof(MapSelectFields, map) == 0x2650);
-static_assert(offsetof(MapSelectFields, randomMap) == 0x2678);
-static_assert(offsetof(MapSelectFields, useMap2654) == 0x2690);
 
-std::int32_t Selection(std::uint8_t* combo) {
+std::int32_t Selection(CDropdown* combo) {
     return S3RE_CALL_AS(kGetSelection, msvc6::AdjustorThunk_422110, GetSelectionFn)(reinterpret_cast<std::uintptr_t>(combo),
                                                                                  nullptr);
 }
@@ -118,46 +86,45 @@ std::int32_t Selection(std::uint8_t* combo) {
 // Purpose: Hands the map chosen in the map selection dialog (directory,
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
-std::uint32_t __fastcall MapSelectDialog_GetSelectedMap(std::uintptr_t self, void*, String* directory, String* name,
+std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
                                                         std::uint8_t* isType1, std::uintptr_t* map) {
-    auto* dialog = reinterpret_cast<MapSelectFields*>(self);
-    if (dialog->useMap2654 != 0) {
+    auto* dialog = reinterpret_cast<CMapSelectDialog*>(self);
+    if (dialog->use_map2654 != 0) {
         *map = dialog->map2654;
         dialog->map2654 = 0;
-        return dialog->useMap2654;  // AL as the original's (header)
+        return dialog->use_map2654;  // AL as the original's (header)
     }
     msvc6::String_AssignSubstr(directory, nullptr, &dialog->directory, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(name, nullptr, &dialog->name, 0, msvc6::detail::Npos());
-    if (dialog->mapType == kMapTypeRandom) {
-        RandomMapChunk& chunk = dialog->randomMap;
-        chunk.id = kRandomMapChunk;
-        chunk.index = 0;
-        chunk.size = kRandomMapChunkSize;
-        chunk.mapSize = static_cast<std::uint32_t>(Selection(dialog->sizeCombo) + kSizeBase) << kSizeShift;
-        chunk.selection2 = Selection(dialog->combo2);
-        chunk.selection3 = Selection(dialog->combo3);
+    msvc6::String_AssignSubstr(name, nullptr, &dialog->map_name, 0, msvc6::detail::Npos());
+    if (dialog->chunk_map_type == kMapTypeRandom) {
+        fileformats::RandomMapChunk& chunk = dialog->random_chunk;
+        chunk.header.key = kRandomMapChunk;  // index 0
+        chunk.header.size = kRandomMapChunkSize;
+        chunk.map_size = static_cast<std::uint32_t>(Selection(&dialog->size_dropdown) + kSizeBase) << kSizeShift;
+        chunk.field0c = Selection(&dialog->detail_dropdown);
+        chunk.symmetry = Selection(&dialog->symmetry_dropdown);
         String text;
-        reinterpret_cast<ui::CEditControl*>(dialog->seedEdit)->GetText(&text);
+        dialog->seed_edit.GetText(&text);
         chunk.seed = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&text));
         msvc6::String_Destroy(&text, nullptr);
-        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map))
+        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map_file))
             ->AddChunk(kRandomMapChunk, 0, reinterpret_cast<const std::uint8_t*>(&chunk));
-        const std::uint32_t edge = chunk.mapSize - kMinSize;
+        const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
-        dialog->value2664 = value < kMaxValue2664 ? value : kMaxValue2664;
-        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map))
-            ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(dialog->setupChunk));
+        dialog->unk2664 = value < kMaxValue2664 ? value : kMaxValue2664;
+        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map_file))
+            ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(dialog->setup_chunk));
     }
-    *isType1 = dialog->mapType == kMapTypeTyped1 ? 1 : 0;
-    *map = dialog->map;
-    dialog->map = 0;
+    *isType1 = dialog->chunk_map_type == kMapTypeTyped1 ? 1 : 0;
+    *map = dialog->map_file;
+    dialog->map_file = 0;
     return reinterpret_cast<std::uintptr_t>(map);
 }
 
 using GetSelectedMapFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, String* directory, String* name,
                                                     std::uint8_t* isType1, std::uintptr_t* map);
-S3RE_HOOK(0x00481e90, MapSelectDialog_GetSelectedMap, GetSelectedMapFn, Original_MapSelectDialog_GetSelectedMap,
-          MapSelectDialog_GetSelectedMap);
+S3RE_HOOK(0x00481e90, CMapSelectDialog_GetSelectedMap, decltype(&CMapSelectDialog_GetSelectedMap), Original_CMapSelectDialog_GetSelectedMap,
+          CMapSelectDialog_GetSelectedMap);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -245,12 +212,12 @@ void Compare(test::Context& ctx, GetSelectedMapFn ours, int cases) {
         const bool onlyAl = initial[kThis + 0x2690] != 0;
         auto Eax = [&](std::uint32_t eax) { return onlyAl ? eax & 0xffu : scene::Norm(eax); };
         const scene::Result a = scene::Run(initial, options, [&] {
-            return Eax(Original_MapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map));
+            return Eax(Original_CMapSelectDialog_GetSelectedMap(reinterpret_cast<CMapSelectDialog*>(self), nullptr, directory, name, isType1, map));
         });
         const scene::Result b = scene::Run(initial, options, [&] {
             return Eax(ours(self, nullptr, directory, name, isType1, map));
         });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MapSelectDialog_GetSelectedMap", i)) {
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMapSelectDialog_GetSelectedMap", i)) {
             return;
         }
     }
@@ -259,10 +226,10 @@ void Compare(test::Context& ctx, GetSelectedMapFn ours, int cases) {
 // Wrong: the limit of +0x2664 at 19.
 std::uint32_t __fastcall WrongGetSelectedMap(std::uintptr_t self, void*, String* directory, String* name,
                                              std::uint8_t* isType1, std::uintptr_t* map) {
-    const std::uint32_t eax = MapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map);
-    auto* dialog = reinterpret_cast<MapSelectFields*>(self);
-    if (dialog->value2664 == kMaxValue2664) {
-        dialog->value2664 = kMaxValue2664 - 1;
+    const std::uint32_t eax = CMapSelectDialog_GetSelectedMap(reinterpret_cast<CMapSelectDialog*>(self), nullptr, directory, name, isType1, map);
+    auto* dialog = reinterpret_cast<CMapSelectDialog*>(self);
+    if (dialog->unk2664 == kMaxValue2664) {
+        dialog->unk2664 = kMaxValue2664 - 1;
     }
     return eax;
 }
@@ -270,7 +237,7 @@ std::uint32_t __fastcall WrongGetSelectedMap(std::uintptr_t self, void*, String*
 }  // namespace
 
 S3RE_TEST(MapSelectResult_MatchOriginal) {
-    Compare(ctx, &MapSelectDialog_GetSelectedMap, 1500);
+    Compare(ctx, reinterpret_cast<GetSelectedMapFn>(&CMapSelectDialog_GetSelectedMap), 1500);
 }
 
 S3RE_TEST(MapSelectResult_ComparisonDetectsWrongImplementation) {

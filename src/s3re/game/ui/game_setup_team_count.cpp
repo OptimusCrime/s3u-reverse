@@ -31,6 +31,7 @@
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -59,11 +60,8 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/game_setup_read_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
 // ui/game_setup_type_options.cpp
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void*);
 // ui/game_setup_update_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 
 namespace {
 
@@ -77,25 +75,7 @@ constexpr std::uintptr_t kInsertAt = 0x00428d10;               // watcom::PtrVec
 constexpr std::uintptr_t kVectorError = 0x0059f200;            // NoOp (the library's error hook)
 
 #pragma pack(push, 1)
-struct SetupTeamFields {
-    std::uint8_t unk0000[0x31c8];
-    std::int32_t teamCount;  // +0x31c8
-    std::int32_t firstNew;   // +0x31cc the first team index the loop appends for
-    std::uint32_t valueA;    // +0x31d0 appended to A
-    std::uint32_t valueB;    // +0x31d4 appended to B
-    std::uint8_t unk31d8[0x10];
-    PtrVector teamsA;        // +0x31e8
-    std::uint32_t stepA;     // +0x3200 A's growth step
-    PtrVector teamsB;        // +0x3204
-    std::uint32_t stepB;     // +0x321c B's growth step
-    std::uint8_t unk3220[0x30];
-    std::uint8_t updating;   // +0x3250
-};
 #pragma pack(pop)
-static_assert(offsetof(SetupTeamFields, teamsA) == 0x31e8);
-static_assert(offsetof(SetupTeamFields, teamsB) == 0x3204);
-static_assert(offsetof(SetupTeamFields, stepB) == 0x321c);
-static_assert(offsetof(SetupTeamFields, updating) == 0x3250);
 
 std::uintptr_t Entry(const PtrVector* v, std::int32_t index) {
     return reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(index) * 4u;
@@ -177,7 +157,7 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(std::uintptr_t self, void* edx, std::uint32_t a);
+std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uint32_t a);
 using OnTeamCountChangedFn = decltype(&CGameSetupDialog_OnTeamCountChanged);
 
 S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
@@ -186,21 +166,21 @@ S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
 // Purpose: The team count of the game setup dialog changed: the per-team
 // lists get one entry per team (new teams with the default values), then
 // the allowed game settings and the controls are refreshed.
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(std::uintptr_t self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<SetupTeamFields*>(self);
+std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void*, std::uint32_t) {
+    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
     if (dialog->updating != 0) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original
     }
-    CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
-    ResizeA(&dialog->teamsA, static_cast<std::uint32_t>(dialog->teamCount));
-    ResizeInline(&dialog->teamsB, static_cast<std::uint32_t>(dialog->teamCount));
-    for (std::int32_t i = dialog->firstNew; i < dialog->teamCount; ++i) {
-        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->teamsA, dialog->teamsA.length,
-                 &dialog->valueA);
-        AppendInline(&dialog->teamsB, dialog->stepB, dialog->valueB);
+    self->ReadControls();
+    ResizeA(&dialog->humans_per_team, static_cast<std::uint32_t>(dialog->team_count));
+    ResizeInline(&dialog->computers_per_team, static_cast<std::uint32_t>(dialog->team_count));
+    for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
+        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->humans_per_team, dialog->humans_per_team.length,
+                 &dialog->humans_default);
+        AppendInline(&dialog->computers_per_team, dialog->computers_grow, dialog->computers_default);
     }
-    CallThis(S3RE_CALL(kUpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions), self);
-    return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
+    self->UpdateGameTypeOptions();
+    return self->UpdateControls();
 }
 
 #if S3RE_WITH_TESTS
@@ -256,7 +236,7 @@ void Compare(test::Context& ctx, OnTeamCountChangedFn ours, int cases) {
         PutVector(fill, kThis + 0x31e8, kBlockA, false);
         PutVector(fill, kThis + 0x3204, kBlockB, true);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
         const std::uint32_t a = fill.Next32();
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -275,11 +255,11 @@ void Compare(test::Context& ctx, OnTeamCountChangedFn ours, int cases) {
 
 // Wrong: B's new entries get A's default value.
 std::uint32_t __fastcall WrongOnTeamCountChanged(std::uintptr_t self, void* edx, std::uint32_t a) {
-    auto* dialog = reinterpret_cast<SetupTeamFields*>(self);
-    const std::uint32_t saved = dialog->valueB;
-    dialog->valueB = dialog->valueA;
-    const std::uint32_t result = CGameSetupDialog_OnTeamCountChanged(self, edx, a);
-    dialog->valueB = saved;
+    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+    const std::uint32_t saved = dialog->computers_default;
+    dialog->computers_default = dialog->humans_default;
+    const std::uint32_t result = CGameSetupDialog_OnTeamCountChanged(reinterpret_cast<CGameSetupDialog*>(self), edx, a);
+    dialog->computers_default = saved;
     return result;
 }
 
@@ -291,7 +271,7 @@ S3RE_TEST(GameSetupTeamCount_MatchOriginal) {
 
 S3RE_TEST(GameSetupTeamCount_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnTeamCountChanged, 400);
+    Compare(probe, reinterpret_cast<OnTeamCountChangedFn>(&WrongOnTeamCountChanged), 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

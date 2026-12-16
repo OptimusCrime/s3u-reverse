@@ -66,7 +66,7 @@ void __fastcall DestroyStringMember14_411980(void* self, void*);  // 0x411980 ga
 std::uint32_t __fastcall CScreen_Destroy(std::uintptr_t self, void*);  // 0x42a750 game/ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*);  // 0x421fc0 game/ui/ui_list_destructors.cpp
 std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*);  // 0x42b380 game/ui/ui_list_destructors.cpp
-std::uint32_t __fastcall LoadGameDialog_Destroy(std::uintptr_t self, void*);  // 0x49b650 game/ui/menu_dialog_destructors.cpp
+std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*);  // 0x49b650 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CStaticText_Destroy(void* self, void*);  // 0x41c580 game/ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*);  // 0x41dea0 game/ui/ui_text_control_constructors.cpp
 std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void*);  // 0x4275e0 game/ui/ui_group_members.cpp
@@ -92,13 +92,13 @@ std::uint32_t __fastcall CampaignEndDialog_Destroy(std::uintptr_t self, void*); 
 std::uint32_t __fastcall CreditsDialog_Destroy(std::uintptr_t self, void*);  // 0x492620 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall MessageBox_Destroy(std::uintptr_t self, void*);  // 0x492c50 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall MainMenu_Destroy(std::uintptr_t self, void*);  // 0x49a7e0 game/ui/menu_dialog_destructors_large.cpp
-std::uint32_t __fastcall GameSetupDialog_Destroy(std::uintptr_t self, void*);  // 0x486950 game/ui/menu_dialog_destructors_large.cpp
+std::uint32_t __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*);  // 0x486950 game/ui/menu_dialog_destructors_large.cpp
 std::uint32_t __fastcall NationSelectDialog_Destroy(std::uintptr_t self, void*);  // 0x49ad10 game/ui/menu_dialog_destructors_large.cpp
 std::uint32_t __fastcall BriefingDialog_Destroy(std::uintptr_t self, void*);  // 0x49b1c0 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CampaignDialog_Destroy(std::uintptr_t self, void*);  // 0x4797e0 game/ui/menu_dialog_destructors_large.cpp
-std::uint32_t __fastcall MapSelectDialog_Destroy(std::uintptr_t self, void*);  // 0x4816f0 game/ui/menu_dialog_destructors_large.cpp
+std::uint32_t __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*);  // 0x4816f0 game/ui/menu_dialog_destructors_large.cpp
 std::uint32_t __fastcall GameStatsDialog_Destroy(std::uintptr_t self, void*);  // 0x492270 game/ui/menu_dialog_destructors.cpp
-std::uint32_t __fastcall GameLaunchDialog_Destroy(std::uintptr_t self, void*);  // 0x49bcf0 game/ui/menu_dialog_destructors_large.cpp
+std::uint32_t __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void*);  // 0x49bcf0 game/ui/menu_dialog_destructors_large.cpp
 std::uint32_t __fastcall CEventFile_Destroy(std::uintptr_t self, void*);  // 0x49dab0 game/net/net_help_types.cpp
 std::uint32_t __fastcall CTextSurface_Destroy(void* self, void*);  // 0x4a7860 game/graphics/text_surface.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void*);  // 0x5b5d30 game/framework/win32_windows.cpp

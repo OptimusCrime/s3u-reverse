@@ -1400,7 +1400,7 @@ S3RE_HOOK_NAKED(0x0049ac70, Menus_priv_CGameSetupDialog_vf23_sub32e4_thunk, Thun
 S3RE_THUNK_VTORDISP_ADJUST(Menus_priv_CGameSetupDialog_vf24_sub32e4_thunk, 4, sub, 0x322c, CallAddress(S3RE_CALL(0x00429f90, s3re::game::CGroupControl_OnMouseLeave)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049ac80, Menus_priv_CGameSetupDialog_vf24_sub32e4_thunk, ThunkFn, Original_Menus_priv_CGameSetupDialog_vf24_sub32e4_thunk, Menus_priv_CGameSetupDialog_vf24_sub32e4_thunk);
 // 0x0049ac90: sub ecx,dword ptr [ecx-4]; jmp 00486E60
-S3RE_THUNK_VTORDISP(Menus_priv_CGameSetupDialog_vf26_sub32e4_thunk, 4, CallAddress(S3RE_CALL(0x00486e60, s3re::game::GameSetupDialog_OnParentChanged)));  // raw-ok
+S3RE_THUNK_VTORDISP(Menus_priv_CGameSetupDialog_vf26_sub32e4_thunk, 4, CallAddress(S3RE_CALL(0x00486e60, s3re::game::CGameSetupDialog_OnParentChanged)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049ac90, Menus_priv_CGameSetupDialog_vf26_sub32e4_thunk, ThunkFn, Original_Menus_priv_CGameSetupDialog_vf26_sub32e4_thunk, Menus_priv_CGameSetupDialog_vf26_sub32e4_thunk);
 // 0x0049aca0: sub ecx,dword ptr [ecx-4]; sub ecx,322Ch; jmp 0042A000
 S3RE_THUNK_VTORDISP_ADJUST(Menus_priv_CGameSetupDialog_vf27_sub32e4_thunk, 4, sub, 0x322c, CallAddress(S3RE_CALL(0x0042a000, s3re::game::CGroupControl_OnShow)));  // raw-ok
@@ -1637,7 +1637,7 @@ S3RE_HOOK_NAKED(0x0049b950, Menus_priv_CLoadGameDialog_vf27_sub914_thunk, ThunkF
 S3RE_THUNK_VTORDISP_ADJUST(Menus_priv_CLoadGameDialog_vf28_sub914_thunk, 4, sub, 0x85c, CallAddress(S3RE_CALL(0x0042a030, s3re::game::CScreenGroup_OnMoved_42a030)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049b960, Menus_priv_CLoadGameDialog_vf28_sub914_thunk, ThunkFn, Original_Menus_priv_CLoadGameDialog_vf28_sub914_thunk, Menus_priv_CLoadGameDialog_vf28_sub914_thunk);
 // 0x0049b970: sub ecx,dword ptr [ecx-4]; jmp 0049B980
-S3RE_THUNK_VTORDISP(Menus_priv_CConnectionDialog_vf00_sub224_thunk, 4, CallAddress(S3RE_CALL(0x0049b980, s3re::game::ConnectionDialog_ScalarDeletingDestructor)));  // raw-ok
+S3RE_THUNK_VTORDISP(Menus_priv_CConnectionDialog_vf00_sub224_thunk, 4, CallAddress(S3RE_CALL(0x0049b980, s3re::game::CConnectionDialog_ScalarDeletingDestructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049b970, Menus_priv_CConnectionDialog_vf00_sub224_thunk, ThunkFn, Original_Menus_priv_CConnectionDialog_vf00_sub224_thunk, Menus_priv_CConnectionDialog_vf00_sub224_thunk);
 // 0x0049b9c0: sub ecx,dword ptr [ecx-4]; jmp 0049B9D0
 S3RE_THUNK_VTORDISP(Menus_priv_CMapSelectDialog_vf00_sub269c_thunk, 4, CallAddress(S3RE_CALL(0x0049b9d0, s3re::msvc6::ScalarDeletingDestructor_49b9d0)));  // raw-ok

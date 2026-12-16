@@ -65,6 +65,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -170,10 +171,7 @@ constexpr std::uintptr_t kSetImages = 0x0041acc0;           // CImageButton::Set
 constexpr std::uintptr_t kSetFrame = 0x0041d9c0;            // CStaticFrame::SetFrame
 constexpr std::uintptr_t kWideDestroy = 0x00409a50;         // the chat line's std::wstring destructor (unwinding)
 
-constexpr std::size_t kSharedData = 0xc4;
 constexpr std::size_t kGraphics = 0xc8;
-constexpr std::size_t kNoLocalRows = 0xcc;
-constexpr std::size_t kFlagCd = 0xcd;
 constexpr std::size_t kShowColour = 0xce;
 constexpr std::size_t kPlayerList = 0xd0;
 constexpr std::size_t kFunctorA = 0xcc8;
@@ -304,7 +302,7 @@ void WithString(String* s, bool built, F&& call) {
 
 // A cell set to `text` through the inlined string(const char*) idiom
 // (states 4..8 for the first site, the same five per site after it).
-void SetText(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, bool freeInline) {
+void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, const char* text, bool freeInline) {
     String cell;
     cell.allocator = 0;
     cell.Tidy(0u);
@@ -312,7 +310,7 @@ void SetText(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const
         WithString(&cell, false, [&] { BuildText(&cell, text); });
     }
     WithString(&cell, true, [&] {
-        reinterpret_cast<ui::CListView*>(self + kPlayerList)->SetCellText(row, column, &cell);
+        self->player_list.SetCellText(row, column, &cell);
     });
     WithString(&cell, false,
                [&] { cell.Erase(0u, msvc6::detail::Npos()); });
@@ -330,10 +328,10 @@ const char* GameText(std::uintptr_t self, std::uint32_t id) {
 
 // The original asks for the kind again before each comparison (0x48fd26,
 // 0x49006d, 0x49019d, 0x4902f5).
-void SetNameCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
+void SetNameCell(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     if (Of(l, kKind) == kHuman) {
-        if (Byte(self, kNoLocalRows) != 0) {
-            SetText(self, row, kName, GameText(self, kTextPlayer), false);
+        if (self->in_lobby != 0) {
+            SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextPlayer), false);
             return;
         }
         const auto* name = reinterpret_cast<String*>(
@@ -354,7 +352,7 @@ void SetNameCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
             const std::uint32_t shown =
                 CallThis(S3RE_CALL(kGroupGetText, LobbyClient_CGroup_GetText), l.player, &l.temp);
             WithString(&l.temp, true, [&] {  // state 16
-                CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), self + kPlayerList, row,
+                CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), reinterpret_cast<std::uintptr_t>(self) + kPlayerList, row,
                          static_cast<std::uint32_t>(kName), shown);
             });
             WithString(&l.temp, false, [&] {
@@ -363,17 +361,17 @@ void SetNameCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
             l.temp.Tidy(1u);
         }
     } else if (Of(l, kKind) == kComputer) {
-        SetText(self, row, kName, GameText(self, kTextComputer), false);
+        SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextComputer), false);
     } else if (Of(l, kKind) == kFree) {
-        SetText(self, row, kName, GameText(self, kTextFree), true);
+        SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextFree), true);
     } else if (Of(l, kKind) == kClosed) {
-        SetText(self, row, kName, GameText(self, kTextClosed), false);
+        SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextClosed), false);
     } else {
         SetText(self, row, kName, texts::kInvalidPlayerType.c_str(), false);
     }
 }
 
-void SetRaceCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
+void SetRaceCell(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     std::uint32_t id = kTextRaceOther;
     for (std::uint32_t race = 0; race < 4; ++race) {
         if (Of(l, kRace) == race) {
@@ -381,20 +379,20 @@ void SetRaceCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
             break;
         }
     }
-    SetText(self, row, kRaceColumn, GameText(self, id), false);
+    SetText(self, row, kRaceColumn, GameText(reinterpret_cast<std::uintptr_t>(self), id), false);
 }
 
-void SetFunctors(std::uintptr_t self, std::uint32_t row, std::uint32_t column) {
-    Field(reinterpret_cast<ui::CListView*>(self + kPlayerList)->GetCellImageButton(row, column), kButtonFunctorA) =
-        static_cast<std::uint32_t>(self + kFunctorA);
-    Field(reinterpret_cast<ui::CListView*>(self + kPlayerList)->GetCellImageButton(row, column), kButtonFunctorB) =
-        static_cast<std::uint32_t>(self + kFunctorB);
+void SetFunctors(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column) {
+    Field(self->player_list.GetCellImageButton(row, column), kButtonFunctorA) =
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kFunctorA);
+    Field(self->player_list.GetCellImageButton(row, column), kButtonFunctorB) =
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kFunctorB);
 }
 
-void SetOtherCells(std::uintptr_t self, Locals& l, std::uint32_t row) {
-    auto* list = reinterpret_cast<ui::CListView*>(self + kPlayerList);
+void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
+    auto* list = &self->player_list;
     std::uint32_t colour = kNone;
-    if (Byte(self, kShowColour) != 0) {
+    if (self->show_colour != 0) {
         colour = Of(l, kColour);
     }
     if (colour == kNone) {
@@ -443,14 +441,14 @@ void SetOtherCells(std::uintptr_t self, Locals& l, std::uint32_t row) {
     if (Of(l, kPlayerId) == local) {
         Byte(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), kEditFlag44) = 0;
         CallVirtual(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), 0, 1u);
-        if (Byte(self, kFlagCd) == 0) {
+        if (self->hover == 0) {
             CallVirtual(list->GetCell(row, static_cast<std::uint32_t>(kChat)), 3, 0u);
         }
     } else {
         CallVirtual(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), 0, 0u);
     }
 
-    if (Byte(self, kNoLocalRows) != 0) {
+    if (self->in_lobby != 0) {
         return;
     }
     list->SetCellImage(row, static_cast<std::uint32_t>(kReady),
@@ -468,8 +466,8 @@ void SetOtherCells(std::uintptr_t self, Locals& l, std::uint32_t row) {
     SetFunctors(self, row, kSlot);
 }
 
-void RebuildRows(std::uintptr_t self, Locals& l) {
-    auto* list = reinterpret_cast<ui::CListView*>(self + kPlayerList);
+void RebuildRows(CGameLaunchDialog* self, Locals& l) {
+    auto* list = &self->player_list;
     const std::int32_t wanted =
         static_cast<std::int32_t>(reinterpret_cast<GameSettings*>(Settings())->TeamCount() +
                                   reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace() - 1);
@@ -486,20 +484,20 @@ void RebuildRows(std::uintptr_t self, Locals& l) {
             list->AddLine(kSeparatorHeight, 1u);
             ++team;
         }
-        const std::uintptr_t element = ElementAt(self + 4);
+        const std::uintptr_t element = ElementAt(reinterpret_cast<std::uintptr_t>(self) + 4);
         std::int32_t height =
             static_cast<std::int32_t>(CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), element, 1u));
         if (height < kMinLineHeight) {
             height = kMinLineHeight;
         } else {
             height = static_cast<std::int32_t>(
-                CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), ElementAt(self + 4), 1u));
+                CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), ElementAt(reinterpret_cast<std::uintptr_t>(self) + 4), 1u));
         }
         list->AddLine(height, 0u);
     }
 }
 
-void Fill(std::uintptr_t self, Locals& l) {
+void Fill(CGameLaunchDialog* self, Locals& l) {
     RebuildRows(self, l);
     std::uint32_t row = 0;
     std::uint32_t team = 0;
@@ -517,12 +515,12 @@ void Fill(std::uintptr_t self, Locals& l) {
         SetOtherCells(self, l, row);
         ++row;
     }
-    Byte(self, kShowColour) = Byte(self, kShowColour) == 0 ? 1 : 0;
+    self->show_colour = self->show_colour == 0 ? 1 : 0;
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
 using UpdatePlayerListFn = decltype(&CGameLaunchDialog_UpdatePlayerList);
 
 S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, UpdatePlayerListFn,
@@ -531,7 +529,7 @@ S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, UpdatePlayerListFn,
 // Purpose: Refreshes the game launch screen's player list: one row per
 // player slot (grouped by team) with name or slot state, race, colour,
 // connection quality, chat line and the host's buttons.
-std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
     Locals l;
     std::memset(static_cast<void*>(&l), 0, sizeof(l));
     std::uint32_t result = 0;
@@ -547,7 +545,7 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
         l.empty.allocator = 0;
         l.empty.Tidy(0u);
         constructed = 3;
-        l.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
+        l.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
         constructed = 4;
         if ((reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty() & 0xff) != 0) {
             Fill(self, l);
@@ -762,7 +760,7 @@ void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
     for (int i = 0; i < cases && failures < 3; ++i) {
         test::Rng fill(ctx.rng().Next64());
         std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
+        fill.Fill(reinterpret_cast<CGameLaunchDialog*>(s), scene::kSceneBytes);
         dt::SceneVbPtr(kTestThis + 4, kTestVbTable, static_cast<std::int32_t>(kTestElement - (kTestThis + 4)));
         scene::Put32(kTestEdit, scene::ThisVtableAddress());
         dt::SceneVbPtr(kTestEdit + 4, kTestEditVbTable, static_cast<std::int32_t>(kTestEditElement - (kTestEdit + 4)));
@@ -783,7 +781,7 @@ void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
         std::memcpy(scene::ScenePtr(kTestNameText + 1), "Name", 5);
         s[kTestWideText + 1] = static_cast<std::uint8_t>(fill.Chance(1, 2) ? 0 : 1 + fill.Below(3));
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kTestThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(80)) : -1;
@@ -802,7 +800,7 @@ void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
 
 // Wrong: the colour toggle is not flipped back.
 std::uint32_t __fastcall WrongUpdatePlayerList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameLaunchDialog_UpdatePlayerList(self, edx);
+    const std::uint32_t result = CGameLaunchDialog_UpdatePlayerList(reinterpret_cast<CGameLaunchDialog*>(self), edx);
     Byte(self, kShowColour) = 1;
     return result;
 }
@@ -815,7 +813,7 @@ S3RE_TEST(GameLaunchPlayerList_MatchOriginal) {
 
 S3RE_TEST(GameLaunchPlayerList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongUpdatePlayerList, 100);
+    Compare(probe, reinterpret_cast<UpdatePlayerListFn>(&WrongUpdatePlayerList), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -84,8 +84,8 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
     return *reinterpret_cast<T*>(self + offset);
 }
 
-std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
-    return self + vbptr + (*reinterpret_cast<const std::int32_t* const*>(self + vbptr))[1];
+std::uintptr_t VirtualBase(ui::CControl* self, std::int32_t vbptr) {
+    return reinterpret_cast<std::uintptr_t>(self) + vbptr + (*reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + vbptr))[1];
 }
 
 template <typename Fn>
@@ -153,11 +153,11 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, M
     Field<std::int32_t>(self, sb::kPosition) = position;
     if (const std::uintptr_t listener = Field<std::uint32_t>(self, sb::kListener); listener != 0) {
         // The element's null test is dead (it is this scroll bar's own).
-        const std::uintptr_t element = self + sb::kVbPtr - 4 == 0 ? 0 : VirtualBase(self, sb::kVbPtr);
+        const std::uintptr_t element = self + sb::kVbPtr - 4 == 0 ? 0 : VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr);
         Slot<Thiscall2>(listener, 0)(listener, nullptr, static_cast<std::uint32_t>(element),
                                      static_cast<std::uint32_t>(position));
     }
-    return WithAlOne(Invalidate(VirtualBase(self, sb::kVbPtr)));
+    return WithAlOne(Invalidate(VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr)));
 }
 
 // Purpose: Animates a button: steps its frames and switches between the
@@ -216,7 +216,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }
     }
-    return WithAlOne(Invalidate(VirtualBase(self, ab::kVbPtr)));
+    return WithAlOne(Invalidate(VirtualBase(reinterpret_cast<ui::CControl*>(self), ab::kVbPtr)));
 }
 
 S3RE_HOOK(0x0041e470, CVScrollBar_OnLButtonDown, OnLButtonDownFn, Original_CVScrollBar_OnLButtonDown,

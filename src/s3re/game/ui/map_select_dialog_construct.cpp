@@ -71,6 +71,7 @@
 // throw expected in practice is the out-of-memory ASSERT, which the game
 // treats as fatal).
 
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -568,8 +569,8 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
         group->AddChild(Element(self, msd::kTabs[4]));
     }
     reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + msd::kCancel);
-    CallThis(msd::kFillMapList, self);
-    CallThis(msd::kUpdateMapTypeTabs, self);
+    reinterpret_cast<CMapSelectDialog*>(self)->FillMapList();
+    reinterpret_cast<CMapSelectDialog*>(self)->UpdateMapTypeTabs();
 
     // 0x481634..0x4816a9: the local list destroyed (inline).
     items.words[0] = vtables::kWCBareVectorBase_String;

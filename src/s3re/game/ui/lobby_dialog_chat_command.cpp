@@ -46,7 +46,6 @@ constexpr std::uint32_t kIgnoreButton = 0x3468;
 constexpr std::uint32_t kButtonVbPtr = 4;
 constexpr std::uint32_t kChatEdit = 0x2a5c;
 constexpr std::uint32_t kEditVbPtr = 0x2a60;
-constexpr std::uint32_t kPlayerList = 0x2b70;
 constexpr std::uint32_t kDialogVbPtr = 4;
 constexpr std::uint32_t kFocusSlot = 0xc;  // virtual slot 3 of the edit's base
 constexpr Dword kNoLine = 0xffffffffu;
@@ -75,7 +74,7 @@ void AssignText(String* text, const char* chars) {
 }  // namespace
 
 namespace {
-void ChatCommandBody(std::uintptr_t self, Dword sender, String* text);
+void ChatCommandBody(CLobbyDialog* self, Dword sender, String* text);
 }  // namespace
 
 std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, Dword sender);
@@ -90,7 +89,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, vo
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
-    framework::UndoOnUnwind([&] { ChatCommandBody(reinterpret_cast<std::uintptr_t>(self), sender, &text); },  // state 0
+    framework::UndoOnUnwind([&] { ChatCommandBody(self, sender, &text); },  // state 0
                             [&] { Destroy(&text); });
     framework::UndoOnUnwind([&] { msvc6::String_Erase(&text, nullptr, 0, msvc6::detail::Npos()); },  // state 4
                             [&] { msvc6::String_TidyFree(&text, nullptr); });
@@ -101,23 +100,23 @@ std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, vo
 namespace {
 
 // The body under state 0: the text chosen and put into the chat edit.
-void ChatCommandBody(std::uintptr_t self, Dword sender, String* textPtr) {
+void ChatCommandBody(CLobbyDialog* self, Dword sender, String* textPtr) {
     String& text = *textPtr;
     bool send = false;
-    if (VirtualBase(self + cc::kHelpButton + cc::kButtonVbPtr) == sender) {
+    if (VirtualBase(reinterpret_cast<std::uintptr_t>(self) + cc::kHelpButton + cc::kButtonVbPtr) == sender) {
         AssignText(&text, texts::kChatHelp.c_str());
         send = true;
-    } else if (VirtualBase(self + cc::kWhisperButton + cc::kButtonVbPtr) == sender) {
+    } else if (VirtualBase(reinterpret_cast<std::uintptr_t>(self) + cc::kWhisperButton + cc::kButtonVbPtr) == sender) {
         AssignText(&text, texts::kChatWhisper.c_str());
-    } else if (VirtualBase(self + cc::kIgnoreButton + cc::kButtonVbPtr) == sender) {
+    } else if (VirtualBase(reinterpret_cast<std::uintptr_t>(self) + cc::kIgnoreButton + cc::kButtonVbPtr) == sender) {
         AssignText(&text, texts::kChatIgnore.c_str());
     }
-    reinterpret_cast<ui::CEditControl*>(self + cc::kChatEdit)->SetText(Addr(&text));
-    reinterpret_cast<ui::CListView*>(self + cc::kPlayerList)->SelectLine(cc::kNoLine, 1);
-    const std::uintptr_t base = VirtualBase(self + cc::kEditVbPtr);
+    reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + cc::kChatEdit)->SetText(Addr(&text));
+    self->player_list.SelectLine(cc::kNoLine, 1);
+    const std::uintptr_t base = VirtualBase(reinterpret_cast<std::uintptr_t>(self) + cc::kEditVbPtr);
     CallThis(Field<Dword>(Field<Dword>(base, 0), cc::kFocusSlot), base, 0);
     if (send) {
-        CallThis(cc::kOnSendChat, self, self != 0 ? VirtualBase(self + cc::kDialogVbPtr) : 0);
+        CallThis(cc::kOnSendChat, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) != 0 ? VirtualBase(reinterpret_cast<std::uintptr_t>(self) + cc::kDialogVbPtr) : 0);
     }
 }
 

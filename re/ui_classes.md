@@ -545,7 +545,7 @@ OnRoomListCell, 0x443d10 OnEditActivated, 0x4440d0 OnChatPlayerCell, 0x4447a0 On
 OnGroupListCell, 0x445f90 OnMoveSelectionButton, 0x4465e0 OnIdle; CMainMenu 0x475e70 OnLanButton,
 0x4760b0 OnInternetButton; CConnectionDialog 0x47df70 OnSearchGames, 0x47efd0 OnNewGame;
 CMapSelectDialog 0x482c10 OnCancel, 0x482c30 OnOk, 0x482fb0 OnTabButton, 0x4833a0 OnMapSelected;
-CGameSetupDialog 0x487030 OnTeamCountChanged, 0x4871f0 OnLadderButton, 0x487d50
+CGameSetupDialog 0x487030 OnTeamCountChanged, 0x4871f0 OnGameTypeButton, 0x487d50
 OnPlayersPerTeamChanged, 0x4882e0 OnCancel; CGameLaunchDialog 0x48c530 / 0x48c540 OnHoverOn /
 OnHoverOff, 0x48d930 OnReadyCell (the Ready column), 0x48d9e0 OnTeamCell (column 3), 0x48ddf0
 OnRaceButton. Rows 0x47ecc0, 0x482d00, 0x486ea0 and 0x48d620 used to cover more than one function

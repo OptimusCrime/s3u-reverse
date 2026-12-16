@@ -1,4 +1,4 @@
-// Menus::priv::CGameSetupDialog::OnLadderButton (0x004871f0;
+// Menus::priv::CGameSetupDialog::OnGameTypeButton (0x004871f0;
 // Dirk\netdialogs.cpp; a start Ghidra missed, wip/b1-part3:
 // re/extra_functions.tsv). thiscall (sender) ret 4: the functor of four
 // buttons of the game setup dialog (the team setup choices).
@@ -8,7 +8,7 @@
 // the null check on the control's address):
 // - +0x115c: setup 2 / variant 4 (+0x31b8 / +0x31bc), +0x31e2 = 0,
 //   ApplyTeamSetup 0x48a150; then the other comparisons still run;
-// - +0x13ac (the ladder button): value = the minutes +0x31e4 as "%i"
+// - +0x13ac (the goods objective's button): value = the minutes +0x31e4 as "%i"
 //   (sprintf 0x61f27e; the string built inline: _Tidy(false),
 //   string(const char*) 0x407a50, string(x, 0, -1) 0x4078a0,
 //   assign_substr(x, 0, npos) 0x401d60, the temporaries _Tidy(true)); the
@@ -41,6 +41,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_setup_inline_index.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -70,11 +71,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
 // ui/game_setup_apply_teams.cpp
-std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void*);
 // ui/game_setup_read_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
 // ui/game_setup_update_controls.cpp
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t b,
@@ -97,19 +95,12 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextA
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
 
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kGraphics = 0xc8;
 constexpr std::size_t kFixedSetupButton = 0x115c;  // setup 2 / variant 4 at once
-constexpr std::size_t kLadderButton = 0x13ac;
-constexpr std::size_t kTeamsButton = 0x11f0;       // setup 1 / variant 0
-constexpr std::size_t kEvenTeamsButton = 0x1284;
-constexpr std::size_t kTeamSetup = 0x31b8;
-constexpr std::size_t kTeamVariant = 0x31bc;
-constexpr std::size_t kFlagC4 = 0x31c4;
-constexpr std::size_t kFlagC5 = 0x31c5;
+constexpr std::size_t kGoodsObjectiveButton = 0x13ac;
+constexpr std::size_t kDuelButton = 0x11f0;       // setup 1 / variant 0
+constexpr std::size_t kClanButton = 0x1284;
 constexpr std::size_t kTeamCount = 0x31c8;
-constexpr std::size_t kFlagE2 = 0x31e2;
-constexpr std::size_t kLadderMinutes = 0x31e4;  // probably the ladder game's time limit
+constexpr std::size_t kNgoMinutes = 0x31e4;  // the goods objective's time-out
 constexpr std::size_t kVectorA = 0x31e8;
 constexpr std::size_t kVectorB = 0x3204;
 constexpr std::size_t kUpdating = 0x3250;
@@ -117,8 +108,8 @@ constexpr std::size_t kUpdating = 0x3250;
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
 constexpr std::uint32_t kVariantPairs = 4;  // the variant chosen for two equal teams
-constexpr std::uint32_t kTextLadderQuestion = 0x90174;  // raw-ok: a text id
-constexpr std::uint32_t kTextLadderRange = 0x90175;     // raw-ok: a text id
+constexpr std::uint32_t kTextNgoQuestion = 0x90174;  // raw-ok: a text id
+constexpr std::uint32_t kTextNgoRange = 0x90175;     // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copy
 constexpr std::uint32_t kAskValue = 5;            // ShowMessageBox3's kind: probably a value input
@@ -171,9 +162,9 @@ void StartEmpty(String* s) {
 
 // A game text in a message box (the question with the value, or a plain
 // message): built, shown, erased and freed with the original's states.
-void ShowText(std::uintptr_t self, std::uint32_t textId, String* value) {
+void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
     const char* text = reinterpret_cast<const char*>(
-        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphics))->TextAddress(textId, kAnyRace));
+        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(textId, kAnyRace));
     String message;
     StartEmpty(&message);
     __try {
@@ -187,10 +178,10 @@ void ShowText(std::uintptr_t self, std::uint32_t textId, String* value) {
     }
     __try {
         if (value != nullptr) {
-            CallThis(S3RE_CALL(kShowMessageBox3, MenuDrawThread_ShowMessageBox3), Field(self, kDrawThread), &message,
+            CallThis(S3RE_CALL(kShowMessageBox3, MenuDrawThread_ShowMessageBox3), self->draw_thread, &message,
                      value, kAskValue);
         } else {
-            CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &message,
+            CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->draw_thread, &message,
                      kMessageBoxOk);
         }
     } __finally {
@@ -208,50 +199,50 @@ void ShowText(std::uintptr_t self, std::uint32_t textId, String* value) {
     msvc6::String_Tidy(&message, nullptr, 1);
 }
 
-void SetSetup(std::uintptr_t self, std::uint32_t setup, std::uint32_t variant) {
-    Field(self, kTeamSetup) = setup;
-    Field(self, kTeamVariant) = variant;
+void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
+    self->team_setup = setup;
+    self->team_variant = variant;
 }
 
-// The ladder's team setup (0x487510..0x4875b6).
-void ChooseLadderTeams(std::uintptr_t self) {
-    if (Field(self, kTeamCount) != kPairTeams) {
+// The goods objective's team setup (0x487510..0x4875b6).
+void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
+    if (static_cast<std::uint32_t>(self->team_count) != kPairTeams) {
         SetSetup(self, kSetupFixed, 0);
         return;
     }
-    PtrVector* a = Vector(self, kVectorA);
+    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
     const std::uint32_t* first = &At(a, 0);
     const std::uint32_t second = At(a, 1);  // the first entry is read after this check, as in the original
     if (*first != second) {
         SetSetup(self, kSetupFixed, 0);
         return;
     }
-    PtrVector* b = Vector(self, kVectorB);
+    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
     At(b, 0) = 0;
     At(b, 1) = 0;
     SetSetup(self, kSetupFixed, kVariantPairs);
 }
 
-// The ladder button (0x487294..0x48762a), while `value` is live.
-void AskLadderMinutes(std::uintptr_t self, String* value) {
-    ShowText(self, kTextLadderQuestion, value);
+// The goods objective's button (0x487294..0x48762a), while `value` is live.
+void AskNgoMinutes(CGameSetupDialog* self, String* value) {
+    ShowText(self, kTextNgoQuestion, value);
     const char* digits = value->ptr != nullptr ? value->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
     const std::uint32_t minutes = CallCdecl(S3RE_CALL(kAtoi, msvc6::Crt_atoi), digits);
-    Field(self, kLadderMinutes) = minutes;
+    self->ngo_minutes = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
-        Field(self, kLadderMinutes) = kDefaultMinutes;
-        ShowText(self, kTextLadderRange, nullptr);
+        self->ngo_minutes = kDefaultMinutes;
+        ShowText(self, kTextNgoRange, nullptr);
     }
-    ChooseLadderTeams(self);
-    CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
-    Byte(self, kFlagC4) = 0;
-    Byte(self, kFlagC5) = 0;
-    Byte(self, kFlagE2) = 1;
+    ChooseGoodsObjectiveTeams(self);
+    reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->ApplyTeamSetup();
+    self->ladder = 0;
+    self->by_clan = 0;
+    self->goods_objective = 1;
 }
 
-void OnLadder(std::uintptr_t self) {
+void OnGoodsObjective(CGameSetupDialog* self) {
     char number[kFormatBytes];
-    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), number, texts::kIntFormat.c_str(), Field(self, kLadderMinutes));
+    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), number, texts::kIntFormat.c_str(), self->ngo_minutes);
     String value;
     StartEmpty(&value);
     __try {
@@ -262,7 +253,7 @@ void OnLadder(std::uintptr_t self) {
         }
     }
     __try {
-        AskLadderMinutes(self, &value);
+        AskNgoMinutes(self, &value);
     } __finally {
         if (AbnormalTermination()) {
             value.Destroy();
@@ -279,17 +270,17 @@ void OnLadder(std::uintptr_t self) {
 }
 
 // Two equal teams of at least two players (0x4876b3..0x487851).
-void OnEvenTeams(std::uintptr_t self) {
-    if (Field(self, kTeamCount) != kPairTeams) {
+void OnEvenTeams(CGameSetupDialog* self) {
+    if (static_cast<std::uint32_t>(self->team_count) != kPairTeams) {
         SetSetup(self, kSetupFixed, 0);
     } else {
-        PtrVector* a = Vector(self, kVectorA);
+        PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
         const std::uint32_t* first = &At(a, 0);
         bool pairs = false;
         const std::uint32_t second = InlineAt(a, 1, Grow::kResizeClamp);  // read before the first, as in the original
         if (*first == second &&
             static_cast<std::int32_t>(InlineAt(a, 0, Grow::kResizeClamp)) >= kMinPairSize) {
-            PtrVector* b = Vector(self, kVectorB);
+            PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
             InlineAt(b, 0, Grow::kResizeClamp) = 0;
             InlineAt(b, 1, Grow::kResizeClamp) = 0;
             SetSetup(self, kSetupFixed, kVariantPairs);
@@ -299,10 +290,10 @@ void OnEvenTeams(std::uintptr_t self) {
             SetSetup(self, kSetupFixed, 0);
         }
     }
-    CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
-    Byte(self, kFlagC4) = 1;
-    Byte(self, kFlagC5) = 1;
-    Byte(self, kFlagE2) = 0;
+    reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->ApplyTeamSetup();
+    self->ladder = 1;
+    self->by_clan = 1;
+    self->goods_objective = 0;
 }
 
 bool IsSender(std::uintptr_t self, std::size_t control, std::uint32_t sender) {
@@ -311,37 +302,37 @@ bool IsSender(std::uintptr_t self, std::size_t control, std::uint32_t sender) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnLadderButton(std::uintptr_t self, void* edx, std::uint32_t sender);
-using OnLadderButtonFn = decltype(&CGameSetupDialog_OnLadderButton);
+std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void* edx, std::uint32_t sender);
+using OnGameTypeButtonFn = decltype(&CGameSetupDialog_OnGameTypeButton);
 
-S3RE_HOOK(0x004871f0, CGameSetupDialog_OnLadderButton, OnLadderButtonFn, Original_CGameSetupDialog_OnLadderButton,
-          CGameSetupDialog_OnLadderButton);
+S3RE_HOOK(0x004871f0, CGameSetupDialog_OnGameTypeButton, OnGameTypeButtonFn, Original_CGameSetupDialog_OnGameTypeButton,
+          CGameSetupDialog_OnGameTypeButton);
 
 // Purpose: One of the team setup buttons of the game setup dialog: sets
-// the chosen setup; the ladder button first asks for the ladder game's
+// the chosen setup; the goods objective's button first asks for its
 // minutes (15..120), even teams only become pairs when both teams are
 // equal.
-std::uint32_t __fastcall CGameSetupDialog_OnLadderButton(std::uintptr_t self, void*, std::uint32_t sender) {
-    const std::uint8_t updating = Byte(self, kUpdating);
+std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void*, std::uint32_t sender) {
+    const std::uint8_t updating = self->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
-    if (IsSender(self, kFixedSetupButton, sender)) {
+    self->ReadControls();
+    if (IsSender(reinterpret_cast<std::uintptr_t>(self), kFixedSetupButton, sender)) {
         SetSetup(self, kSetupFixed, kVariantPairs);
-        Byte(self, kFlagE2) = 0;
-        CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
+        self->goods_objective = 0;
+        self->ApplyTeamSetup();
     }
-    if (IsSender(self, kLadderButton, sender)) {
-        OnLadder(self);
-    } else if (IsSender(self, kTeamsButton, sender)) {
+    if (IsSender(reinterpret_cast<std::uintptr_t>(self), kGoodsObjectiveButton, sender)) {
+        OnGoodsObjective(self);
+    } else if (IsSender(reinterpret_cast<std::uintptr_t>(self), kDuelButton, sender)) {
         SetSetup(self, kSetupTeams, 0);
-        Byte(self, kFlagE2) = 0;
-        CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
-    } else if (IsSender(self, kEvenTeamsButton, sender)) {
+        self->goods_objective = 0;
+        self->ApplyTeamSetup();
+    } else if (IsSender(reinterpret_cast<std::uintptr_t>(self), kClanButton, sender)) {
         OnEvenTeams(self);
     }
-    return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
+    return self->UpdateControls();
 }
 
 #if S3RE_WITH_TESTS
@@ -385,7 +376,7 @@ void PutVector(test::Rng& fill, std::size_t at, std::size_t block) {
     }
 }
 
-void Compare(test::Context& ctx, OnLadderButtonFn ours, int cases) {
+void Compare(test::Context& ctx, OnGameTypeButtonFn ours, int cases) {
     dt::Stubs stubs;
     stubs.This<kReadControls, 0>().This<kApplyTeamSetup, 0>().This<kUpdateControls, 0>();
     stubs.This<kTextAddress, 2>().This<kShowMessageBox, 2>().This<kShowMessageBox3, 3>();
@@ -414,7 +405,7 @@ void Compare(test::Context& ctx, OnLadderButtonFn ours, int cases) {
         fill.Fill(s, scene::kSceneBytes);
         s[kThis + kUpdating] = fill.Chance(1, 8) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
         scene::Put32(kThis + kTeamCount, fill.Chance(3, 4) ? kPairTeams : fill.Below(4));
-        scene::Put32(kThis + kLadderMinutes, fill.Chance(1, 4) ? fill.Next32() : fill.Below(200));
+        scene::Put32(kThis + kNgoMinutes, fill.Chance(1, 4) ? fill.Next32() : fill.Below(200));
         PutVector(fill, kThis + kVectorA, kBlockA);
         PutVector(fill, kThis + kVectorB, kBlockB);
         if (fill.Chance(1, 2)) {
@@ -425,7 +416,7 @@ void Compare(test::Context& ctx, OnLadderButtonFn ours, int cases) {
             s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
         }
         s[kText + length] = 0;
-        const std::size_t controls[] = {kFixedSetupButton, kLadderButton, kTeamsButton, kEvenTeamsButton};
+        const std::size_t controls[] = {kFixedSetupButton, kGoodsObjectiveButton, kDuelButton, kClanButton};
         std::uint32_t elements[4];
         for (int k = 0; k < 4; ++k) {
             const std::size_t table = kVbTables + 8 * k;
@@ -435,18 +426,18 @@ void Compare(test::Context& ctx, OnLadderButtonFn ours, int cases) {
             elements[k] = scene::SceneAt(kElements + 0x40 * k);
         }
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
         const std::uint32_t sender = fill.Chance(1, 8) ? fill.Next32() : elements[fill.Below(4)];
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 6) ? static_cast<int>(fill.Below(6)) : -1;
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(8)) : -1;
         const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CGameSetupDialog_OnLadderButton(self, nullptr, sender);
+            return Original_CGameSetupDialog_OnGameTypeButton(self, nullptr, sender);
         });
         const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, sender); });
         const std::uint32_t mask = s[kThis + kUpdating] != 0 ? 0xffu : 0xffffffffu;
-        if (!scene::Same(ctx, r1, r2, mask, "OnLadderButton", i)) {
+        if (!scene::Same(ctx, r1, r2, mask, "OnGameTypeButton", i)) {
             dt::ReportLogDifference(ctx, r1, r2);
             break;
         }
@@ -455,25 +446,25 @@ void Compare(test::Context& ctx, OnLadderButtonFn ours, int cases) {
     dt::Ctl().stringArgs.clear();
 }
 
-// Wrong: the ladder's minutes are clamped to 15..120 instead of reset to 60.
-std::uint32_t __fastcall WrongOnLadderButton(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    const std::uint32_t result = CGameSetupDialog_OnLadderButton(self, edx, sender);
-    if (Byte(self, kUpdating) == 0 && IsSender(self, kLadderButton, sender) &&
-        Field(self, kLadderMinutes) == kDefaultMinutes) {
-        Field(self, kLadderMinutes) = kMaxMinutes;
+// Wrong: the minutes are clamped to 15..120 instead of reset to 60.
+std::uint32_t __fastcall WrongOnGameTypeButton(std::uintptr_t self, void* edx, std::uint32_t sender) {
+    const std::uint32_t result = CGameSetupDialog_OnGameTypeButton(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
+    if (Byte(self, kUpdating) == 0 && IsSender(self, kGoodsObjectiveButton, sender) &&
+        Field(self, kNgoMinutes) == kDefaultMinutes) {
+        Field(self, kNgoMinutes) = kMaxMinutes;
     }
     return result;
 }
 
 }  // namespace
 
-S3RE_TEST(GameSetupLadderButton_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_OnLadderButton, 4000);
+S3RE_TEST(GameSetupTypeButton_MatchOriginal) {
+    Compare(ctx, &CGameSetupDialog_OnGameTypeButton, 4000);
 }
 
-S3RE_TEST(GameSetupLadderButton_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(GameSetupTypeButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnLadderButton, 600);
+    Compare(probe, reinterpret_cast<OnGameTypeButtonFn>(&WrongOnGameTypeButton), 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

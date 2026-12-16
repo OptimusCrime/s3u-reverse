@@ -56,7 +56,6 @@ constexpr std::int32_t kChatPanel = 0x2ac;    // the panel of zone 3 (its vbptr 
 constexpr std::int32_t kAlwaysShown = 0x16c;
 constexpr std::int32_t kZonePanels[] = {0xcc, 0x20c, 0x2ac, 0x34c, 0x3ec};  // zones 1, 2, 3, 4, 6
 constexpr std::uint32_t kPanelZones[] = {1, 2, 3, 4, 6};
-constexpr std::int32_t kChatView = 0x2608;    // CTextView
 constexpr std::int32_t kChatEdit = 0x2a5c;    // CEditControl (its vbptr at +4)
 constexpr std::int32_t kButtonRooms = 0xfb0;
 constexpr std::int32_t kButtonGroups = 0x1044;
@@ -72,7 +71,6 @@ S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup
 S3RE_CODE_CONSTANT std::uint32_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear
 S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);  // CEditControl::SetText(const string&)
 S3RE_CODE_CONSTANT std::uint32_t kSetButtonPressed = S3RE_CODE(0x00447ec0, Lobby_SetButtonPressed);  // Lobby_SetButtonPressed (stdcall)
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace sz
 
@@ -105,12 +103,12 @@ std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
 }
 
 // Whether `*element` is in the dialog's element container.
-bool Contains(std::uintptr_t self, std::uintptr_t* element) {
+bool Contains(CLobbyDialog* self, std::uintptr_t* element) {
     std::uint32_t found = 0;
-    if (Field<std::uint32_t>(self, sz::kElementCount) == 0) {
+    if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), sz::kElementCount) == 0) {
         return false;
     }
-    return CallVirtual(self + sz::kElements, sz::kSlotFind, reinterpret_cast<std::uintptr_t>(element), 0u,
+    return CallVirtual(reinterpret_cast<std::uintptr_t>(self) + sz::kElements, sz::kSlotFind, reinterpret_cast<std::uintptr_t>(element), 0u,
                        reinterpret_cast<std::uintptr_t>(&found)) != 0;
 }
 
@@ -121,7 +119,7 @@ bool Contains(std::uintptr_t self, std::uintptr_t* element) {
 // outside the chat zone and presses the matching tab button.
 std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
     std::uintptr_t chatPanel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
-    const bool chatShown = Contains(reinterpret_cast<std::uintptr_t>(self), &chatPanel);
+    const bool chatShown = Contains(self, &chatPanel);
     auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + sz::kZoneGroup);
     group->ShowChild(1u, Element(reinterpret_cast<std::uintptr_t>(self), sz::kAlwaysShown));
     for (std::size_t k = 0; k < 5; ++k) {
@@ -159,7 +157,7 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::ui
         // 0x448251..0x4482af: when the chat panel is (now) in the container,
         // the chat input's element gets slot 3 (0).
         std::uintptr_t panel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
-        if (Contains(reinterpret_cast<std::uintptr_t>(self), &panel)) {
+        if (Contains(self, &panel)) {
             CallVirtual(Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatEdit), sz::kSlotFocus, 0u);
         }
     }

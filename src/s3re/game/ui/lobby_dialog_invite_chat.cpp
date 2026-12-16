@@ -46,7 +46,6 @@ namespace {
 using namespace lobby;
 
 namespace pc {
-constexpr std::uint32_t kMenuThread = 0xc0;
 constexpr std::uint32_t kSharedData = 0xc8;
 constexpr std::uint32_t kSharedClient = 0x160;
 constexpr std::uint32_t kSharedManager = 0x164;
@@ -91,10 +90,10 @@ struct Lock {
     Lock& operator=(const Lock&) = delete;
 };
 
-void ShowBox(std::uintptr_t self, const char* text, TextTemp temp, Dword kind) {
+void ShowBox(CLobbyDialog* self, const char* text, TextTemp temp, Dword kind) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    reinterpret_cast<menus::CDrawThread*>(Field<Dword>(self, pc::kMenuThread))->ShowMessageBox(Addr(&message), kind);
+    reinterpret_cast<menus::CDrawThread*>(self->menu_thread)->ShowMessageBox(Addr(&message), kind);
     EraseAndTidy(&message);
 }
 
@@ -106,20 +105,20 @@ bool IsOwnPlayer(const std::uint8_t* own, Dword selected) {
     return same;
 }
 
-void StartChat(std::uintptr_t self, Dword selected) {
-    const std::uintptr_t shared = Field<Dword>(self, pc::kSharedData);
+void StartChat(CLobbyDialog* self, Dword selected) {
+    const std::uintptr_t shared = self->shared;
     Lock lock(shared);
     alignas(4) std::uint8_t player[pc::kPlayerBytes];
-    CallThis(pc::kPlayerWithId, Addr(player), Field<Dword>(self, pc::kSelectedPlayer));
+    CallThis(pc::kPlayerWithId, Addr(player), self->selected);
     alignas(4) std::uint8_t group[kGroupBytes];
     const Dword got =
-        reinterpret_cast<CLobbyManager*>(Field<Dword>(Field<Dword>(self, pc::kSharedData), pc::kSharedManager))
+        reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, pc::kSharedManager))
             ->GetStateGroup(Addr(group), 0);
-    CallThis(pc::kOpenPrivateChat, Field<Dword>(Field<Dword>(self, pc::kSharedData), pc::kSharedClient), got,
+    CallThis(pc::kOpenPrivateChat, Field<Dword>(self->shared, pc::kSharedClient), got,
              Addr(player), 0);
     CallThis(fn::kGroupDestroy, Addr(group));
     CallThis(pc::kPlayerDestroy, Addr(player));
-    CallThis(pc::kAddChatSlot, self, Field<Dword>(self, pc::kSelectedPlayer), 0);
+    CallThis(pc::kAddChatSlot, reinterpret_cast<std::uintptr_t>(self), self->selected, 0);
     lock.Release();
     (void)selected;
 }
@@ -149,9 +148,9 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, vo
     }
     const Dword selected = self->selected;
     if (selected == pc::kNone) {
-        ShowBox(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyPickChatPartner.c_str(), TextTemp::kAssignCopy, pc::kBoxOk);
+        ShowBox(self, texts::kLobbyPickChatPartner.c_str(), TextTemp::kAssignCopy, pc::kBoxOk);
     } else if (IsOwnPlayer(own, selected)) {
-        ShowBox(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyChatWithYourself.c_str(), TextTemp::kAssign, pc::kBoxQuestion);
+        ShowBox(self, texts::kLobbyChatWithYourself.c_str(), TextTemp::kAssign, pc::kBoxQuestion);
     } else {
         bool open = false;
         for (int k = 0; k < pc::kSlots; ++k) {
@@ -161,7 +160,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, vo
             }
         }
         if (!open && Field<Dword>(reinterpret_cast<std::uintptr_t>(self), pc::kSlotIds + 4 * (pc::kSlots - 1)) != pc::kNone) {
-            StartChat(reinterpret_cast<std::uintptr_t>(self), selected);
+            StartChat(self, selected);
         }
     }
     return CallThis(pc::kPlayerDestroy, Addr(own));

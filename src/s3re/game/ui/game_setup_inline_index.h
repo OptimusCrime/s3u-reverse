@@ -2,7 +2,7 @@
 
 // The index check of the Watcom pointer vector as the game setup dialog's
 // handlers have it inlined (CGameSetupDialog::OnPlayersPerTeamChanged
-// 0x487d50, OnLadderButton 0x4871f0): it behaves like
+// 0x487d50, OnGameTypeButton 0x4871f0): it behaves like
 // PtrVector::IndexCheck 0x428ee0 (watcom/ptr_vector.h) but grows an empty
 // vector with one of two resize functions, and when that fails uses index 0
 // without the "length changed" call.

@@ -47,6 +47,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -178,16 +179,16 @@ bool IsEmptyText(const String* s) {
     return s->CompareText(texts::kEmpty.c_str()) == 0;
 }
 
-std::int32_t CampaignNumber(std::uintptr_t self, std::int32_t index) {
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(self + kIndices)->Index(index);
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(self, kIndices + kVectorData)))[at];
+std::int32_t CampaignNumber(CLoadGameDialog* self, std::int32_t index) {
+    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(self) + kIndices)->Index(index);
+    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(self->indices.data))[at];
 }
 
 std::uintptr_t ElementOfDialog(std::uintptr_t self) { return ElementAt(self + 4); }
 
 }  // namespace
 
-std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void* edx, std::uint32_t sender,
+std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void* edx, std::uint32_t sender,
                                                        std::int32_t index);
 using OnEntryChosenFn = decltype(&CLoadGameDialog_OnEntryChosen);
 
@@ -197,7 +198,7 @@ S3RE_HOOK(0x0047a860, CLoadGameDialog_OnEntryChosen, OnEntryChosenFn, Original_C
 // Purpose: Reacts to a double click (probably) in the load game list: asks
 // for the right CD, then starts the chosen campaign or loads the chosen
 // savegame, with a message box when the savegame can't be loaded.
-std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void*, std::uint32_t,
+std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::uint32_t,
                                                        std::int32_t index) {
     Frame frame;
     volatile int state = -1;
@@ -205,10 +206,10 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
         frame.chosen.allocator = static_cast<std::uint8_t>(index);
         msvc6::String_Tidy(&frame.chosen, nullptr, 0);
         state = 0;
-        const std::uintptr_t drawThread = Field(self, kDrawThread);
+        const std::uintptr_t drawThread = self->draw_thread;
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().FirstSetupHasParty()) == 0) {
-            if (Byte(self, kCampaignTab) != 0) {
+            if (self->campaign_tab != 0) {
                 if (index != kNoEntry) {
                     // 0x47a8c6: the CD of the campaign (3, 4 or 5).
                     std::uint32_t cd = 0;
@@ -230,7 +231,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
                         if (!IsEmptyText(&frame.chosen)) {
                             const std::int32_t number = CampaignNumber(self, index);
-                            reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(self))
+                            reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(reinterpret_cast<std::uintptr_t>(self)))
                                 ->PostCommand(kStartCampaign, number);
                         }
                     }
@@ -247,9 +248,9 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                 msvc6::String_Tidy(&frame.temp, nullptr, 1);
                 if (haveCD) {
                     const std::uint32_t at = CallThis(
-                        S3RE_CALL(kStringIndexCheck, WCValOrderedVector_String_IndexCheck), self + kNames, index);
+                        S3RE_CALL(kStringIndexCheck, WCValOrderedVector_String_IndexCheck), reinterpret_cast<std::uintptr_t>(self) + kNames, index);
                     const auto* name = reinterpret_cast<const String*>(
-                        static_cast<std::uintptr_t>(Field(self, kNames + kVectorData)) + at * sizeof(String));
+                        static_cast<std::uintptr_t>(self->names.data) + at * sizeof(String));
                     msvc6::String_ConcatChars(&frame.a, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
                     state = 9;
                     S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&frame.temp, &frame.a, name);
@@ -264,7 +265,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                     state = 0;
                     msvc6::String_Tidy(&frame.a, nullptr, 1);
                     if (loaded == 0) {
-                        reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(self))->PostCommand(kGameLoaded, 0);
+                        reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(reinterpret_cast<std::uintptr_t>(self)))->PostCommand(kGameLoaded, 0);
                     } else if (loaded == 1 || loaded == 2) {
                         // 0x47abc9 / 0x47ac90: the error message.
                         const bool first = loaded == 1;
@@ -272,7 +273,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                         String* const textCopy = first ? &frame.b : &frame.a;   // string(chars)
                         String* const textCopy2 = first ? &frame.a : &frame.b;  // string(string(chars))
                         const std::uint32_t text =
-                            reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))
+                            reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
                                 ->TextAddress(first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
                         frame.temp.allocator = static_cast<std::uint8_t>(index);
                         msvc6::String_Tidy(&frame.temp, nullptr, 0);
@@ -437,7 +438,7 @@ void Compare(test::Context& ctx, OnEntryChosenFn ours, int cases) {
         test::Rng fill(ctx.rng().Next64());
         Prepare(fill);
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CLoadGameDialog*>(scene::SceneAt(kThis));
         const std::uint32_t sender = fill.Next32();
         const std::int32_t index = fill.Chance(1, 6) ? -1 : static_cast<std::int32_t>(fill.Next32());
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(8)) : -1;
@@ -467,7 +468,7 @@ std::uint32_t __fastcall WrongOnEntryChosen(std::uintptr_t self, void* edx, std:
     if (Byte(self, kCampaignTab) == 0 && index != kNoEntry) {
         Byte(self, kCampaignTab + 1) ^= 1;
     }
-    return CLoadGameDialog_OnEntryChosen(self, edx, sender, index);
+    return CLoadGameDialog_OnEntryChosen(reinterpret_cast<CLoadGameDialog*>(self), edx, sender, index);
 }
 
 }  // namespace
@@ -478,7 +479,7 @@ S3RE_TEST(LoadGameOnEntryChosen_MatchOriginal) {
 
 S3RE_TEST(LoadGameOnEntryChosen_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnEntryChosen, 100);
+    Compare(probe, reinterpret_cast<OnEntryChosenFn>(&WrongOnEntryChosen), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

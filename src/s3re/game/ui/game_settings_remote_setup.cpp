@@ -196,16 +196,6 @@ struct MapInfoChunk {
 };
 static_assert(sizeof(MapInfoChunk) == 0x20);
 
-// Chunk 5 of a random map (0x18 bytes).
-struct RandomMapChunk {
-    fileformats::ChunkHeader header;
-    std::uint32_t map_size;  // +0x08
-    std::uint32_t field0c;   // +0x0c
-    std::uint32_t symmetry;  // +0x10
-    std::uint32_t seed;      // +0x14
-};
-static_assert(sizeof(RandomMapChunk) == 0x18);
-#pragma pack(pop)
 
 template <typename R = std::uint32_t, typename F, typename... Args>
 R CallThis(F address, const void* self, Args... args) {
@@ -360,9 +350,9 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
         info.start_positions = kMaxStartPositions;
     }
     CallThis<void>(S3RE_CALL(kAddChunk, CMapFile_AddChunk), self->map_file, kChunkMapInfo, 0, AddressOf(&info));
-    RandomMapChunk chunk{};
+    fileformats::RandomMapChunk chunk{};
     chunk.header.key = kChunkRandomMap;
-    chunk.header.size = sizeof(RandomMapChunk);
+    chunk.header.size = sizeof(fileformats::RandomMapChunk);
     chunk.map_size = mapSize;
     chunk.field0c = field0c;
     chunk.symmetry = symmetry;

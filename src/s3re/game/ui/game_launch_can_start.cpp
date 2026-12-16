@@ -32,6 +32,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -81,8 +82,6 @@ constexpr std::uintptr_t kPlayerValue58 = 0x0049f4e0;       // Dirk::CPlayer::Va
 constexpr std::uintptr_t kPlayerFlag54 = 0x0049f600;        // Dirk::CPlayer::Flag54 (ours): ready
 constexpr std::uintptr_t kPlayerDword5C = 0x0049f350;       // GetMemberDword5C (ours): the slot is filled
 
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kGraphics = 0xc8;
 constexpr std::size_t kLobbyGame = 0xcc;  // byte: a lobby game
 
 constexpr std::uint32_t kVectorCapacity = 10;
@@ -95,15 +94,15 @@ constexpr std::uint32_t kTextSlotsOpen = 0x900b0;        // raw-ok
 
 std::uintptr_t Settings() { return g_gameSettings.address(); }
 
-void ShowText(std::uintptr_t self, std::uint32_t textId, msg::HeldBy held) {
+void ShowText(CGameLaunchDialog* self, std::uint32_t textId, msg::HeldBy held) {
     msg::MessageForm form;
     form.held = held;
     form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), textId, msg::kAnyRace, 0, form);
+    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, 0, form);
 }
 
 // The checks on every player (see the header); false after a message.
-bool CheckPlayers(std::uintptr_t self, std::uintptr_t player) {
+bool CheckPlayers(CGameLaunchDialog* self, std::uintptr_t player) {
     bool ok = true;
     std::int32_t i = 0;
     do {
@@ -129,7 +128,7 @@ bool CheckPlayers(std::uintptr_t self, std::uintptr_t player) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void* edx);
 using CanStartGameFn = decltype(&CGameLaunchDialog_CanStartGame);
 
 S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
@@ -138,7 +137,7 @@ S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
 // Purpose: Before a multiplayer game starts, checks that every player is
 // synchronized, ready and that all slots are filled; tells the host what is
 // missing in a message box.
-std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void*) {
     VectorBase unused;
     CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &unused, kVectorCapacity, kVectorGrow);
     unused.vtable = vtables::kWCValSortedVector_int;
@@ -151,7 +150,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
             if ((reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty() & 0xff) == 0) {
                 ok = false;
             }
-            if (Byte(self, kLobbyGame) == 0 && ok) {
+            if (self->in_lobby == 0 && ok) {
                 ok = CheckPlayers(self, playerAt);
             }
         } __finally {
@@ -223,7 +222,7 @@ void Compare(test::Context& ctx, CanStartGameFn ours, CanStartGameFn original, i
         }
         s[kText + length] = 0;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(40)) : -1;
@@ -240,7 +239,7 @@ void Compare(test::Context& ctx, CanStartGameFn ours, CanStartGameFn original, i
 
 // Wrong: AL inverted.
 std::uint32_t __fastcall WrongCanStartGame(std::uintptr_t self, void* edx) {
-    return CGameLaunchDialog_CanStartGame(self, edx) ^ 1u;
+    return CGameLaunchDialog_CanStartGame(reinterpret_cast<CGameLaunchDialog*>(self), edx) ^ 1u;
 }
 
 }  // namespace
@@ -251,7 +250,7 @@ S3RE_TEST(GameLaunchCanStart_MatchOriginal) {
 
 S3RE_TEST(GameLaunchCanStart_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongCanStartGame, Original_CGameLaunchDialog_CanStartGame, 100);
+    Compare(probe, reinterpret_cast<CanStartGameFn>(&WrongCanStartGame), reinterpret_cast<CanStartGameFn>(Original_CGameLaunchDialog_CanStartGame), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -26,6 +26,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -44,7 +45,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/map_select_open.cpp
-std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, void*);
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
@@ -60,8 +60,6 @@ constexpr std::uintptr_t kIndexCheck = 0x00428c80;    // WCValOrderedVector<Stri
 constexpr std::uintptr_t kOpenSelected = 0x00483760;  // CMapSelectDialog::OpenSelectedMap
 constexpr std::uintptr_t kStringTidy = 0x00402170;    // string::_Tidy
 
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kGraphics = 0xc4;
 constexpr std::size_t kMapNames = 0x257c;  // WCValOrderedVector<String>
 constexpr std::size_t kVectorData = 8;
 constexpr std::size_t kMapName = 0x262c;  // std::string
@@ -75,13 +73,13 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;
 String* MapName(std::uintptr_t self) { return reinterpret_cast<String*>(self + kMapName); }
 
 // The name = "" through a temporary; EAX = its _Tidy(true).
-std::uint32_t ClearName(std::uintptr_t self, std::uint8_t allocator) {
+std::uint32_t ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
     String empty;
     ui::message::StartEmpty(&empty, allocator);
     msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(),
                               static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str())));
     __try {
-        msvc6::String_AssignSubstr(MapName(self), nullptr, &empty, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(MapName(reinterpret_cast<std::uintptr_t>(self)), nullptr, &empty, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
             ui::message::TidyFree(&empty);
@@ -90,14 +88,14 @@ std::uint32_t ClearName(std::uintptr_t self, std::uint8_t allocator) {
     return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &empty, 1u);
 }
 
-std::uint32_t Refuse(std::uintptr_t self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
-    ui::message::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), textId, kAnyRace, allocator, form);
+std::uint32_t Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
+    ui::message::ShowTextMessage(self->graphics, self->owner, textId, kAnyRace, allocator, form);
     return ClearName(self, allocator);
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(std::uintptr_t self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void* edx, std::uint32_t a,
                                                         std::uint32_t index);
 using OnMapSelectedFn = decltype(&CMapSelectDialog_OnMapSelected);
 
@@ -107,17 +105,17 @@ S3RE_HOOK(0x004833a0, CMapSelectDialog_OnMapSelected, OnMapSelectedFn, Original_
 // Purpose: A map chosen in the map select dialog's list: remembers its name
 // and opens it; when it can't be used a message says why and the choice is
 // cleared.
-std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(std::uintptr_t self, void*, std::uint32_t, std::uint32_t index) {
+std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, std::uint32_t, std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     if (index == kNoMap) {
         ClearName(self, allocator);
     } else {
         const std::uint32_t at =
-            CallThis(S3RE_CALL(kIndexCheck, WCValOrderedVector_String_IndexCheck), self + kMapNames, index);
-        const auto* names = reinterpret_cast<const String*>(Field(self, kMapNames + kVectorData));
-        msvc6::String_AssignSubstr(MapName(self), nullptr, &names[at], 0, g_stringNpos.get());
+            CallThis(S3RE_CALL(kIndexCheck, WCValOrderedVector_String_IndexCheck), reinterpret_cast<std::uintptr_t>(self) + kMapNames, index);
+        const auto* names = reinterpret_cast<const String*>(self->file_names.data);
+        msvc6::String_AssignSubstr(MapName(reinterpret_cast<std::uintptr_t>(self)), nullptr, &names[at], 0, g_stringNpos.get());
     }
-    const std::uint32_t result = CallThis(S3RE_CALL(kOpenSelected, CMapSelectDialog_OpenSelectedMap), self);
+    const std::uint32_t result = self->OpenSelectedMap();
     if (result == kOpenUnreadable) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
@@ -201,7 +199,7 @@ void Compare(test::Context& ctx, OnMapSelectedFn ours, int cases) {
         }
         s[kText + length] = 0;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kThis));
         const std::uint32_t a = fill.Next32();
         const std::uint32_t index = fill.Chance(1, 3) ? kNoMap : fill.Chance(1, 2) ? fill.Below(kNameCount) : fill.Next32();
         scene::RunOptions options;
@@ -225,7 +223,7 @@ void Compare(test::Context& ctx, OnMapSelectedFn ours, int cases) {
 std::uint32_t __fastcall WrongOnMapSelected(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t index) {
     String saved;
     std::memcpy(&saved, MapName(self), sizeof(saved));
-    const std::uint32_t result = CMapSelectDialog_OnMapSelected(self, edx, a, index);
+    const std::uint32_t result = CMapSelectDialog_OnMapSelected(reinterpret_cast<CMapSelectDialog*>(self), edx, a, index);
     if (MapName(self)->len == 0 && saved.len != 0) {
         MapName(self)->len = 1;
     }
@@ -240,7 +238,7 @@ S3RE_TEST(MapSelectMapSelected_MatchOriginal) {
 
 S3RE_TEST(MapSelectMapSelected_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnMapSelected, 600);
+    Compare(probe, reinterpret_cast<OnMapSelectedFn>(&WrongOnMapSelected), 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

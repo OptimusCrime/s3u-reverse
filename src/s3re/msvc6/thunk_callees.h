@@ -117,9 +117,9 @@ std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void
 std::uint32_t __fastcall MenuDrawThread_OnResultMessage(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
 std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x492790 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x492750 game/ui/menu_dialog_members.cpp
-std::uint32_t __fastcall GameSetupDialog_OnParentChanged(std::uintptr_t self, void*, std::uint32_t shown);  // 0x486e60 game/ui/menu_dialog_members.cpp
+std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(std::uintptr_t self, void*, std::uint32_t shown);  // 0x486e60 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a, std::uint32_t b);  // 0x47a0c0 game/ui/map_preview_draw.cpp
-std::uint32_t __fastcall ConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*, std::uint32_t flags);  // 0x49b980 game/ui/menu_dialog_destructors.cpp
+std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*, std::uint32_t flags);  // 0x49b980 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a, std::uint32_t b);  // 0x484260 game/ui/map_preview_draw.cpp
 std::uint32_t __fastcall DirectX_CGameApp_OnStart(void* self, void*);  // 0x5b5510 game/framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameApp_OnExit(void* self, void*);  // 0x5b5530 game/framework/directx_game_app.cpp

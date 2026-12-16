@@ -129,7 +129,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String
 
 constexpr std::size_t kDrawer = 0x44;
 constexpr std::size_t kScreenVbPtr = 0x58;
-constexpr std::size_t kDialogArgument = 0xf0;
 constexpr std::size_t kResources = 0xf4;
 constexpr std::size_t kMenuState = 0x104;
 constexpr std::size_t kVideoOrigin = 0x108;
@@ -415,13 +414,13 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
             std::uint32_t dialog = 0;
             if (frame.allocation != 0) {
                 dialog = reinterpret_cast<CLogonDialog*>(frame.allocation)
-                             ->Construct(Field(reinterpret_cast<std::uintptr_t>(self), kResources), reinterpret_cast<std::uintptr_t>(self), Field(reinterpret_cast<std::uintptr_t>(self), kDialogArgument), 0,
+                             ->Construct(self->resources, reinterpret_cast<std::uintptr_t>(self), self->unk0f0, 0,
                                          static_cast<std::uint32_t>(online), &frame.login, &frame.password,
                                          static_cast<std::uint32_t>(extra), 1);
             }
             state = 2;
             SetActualScreen(reinterpret_cast<std::uintptr_t>(self), kStateLogon, dialog);
-        } else if (Field(reinterpret_cast<std::uintptr_t>(self), kMenuState) != kStateCampaignGame) {
+        } else if (self->menuState != kStateCampaignGame) {
             SetActualScreen(reinterpret_cast<std::uintptr_t>(self), kStateNotCampaign, 0);
         } else {
             const std::int32_t mission = Mission(reinterpret_cast<std::uintptr_t>(self));
@@ -433,7 +432,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
                 std::uint32_t menu = 0;
                 if (frame.allocation != 0) {
                     menu = CallThis(S3RE_CALL(kMainMenuConstruct, CMainMenu_Construct), frame.allocation,
-                                    Field(reinterpret_cast<std::uintptr_t>(self), kResources), self, 1);
+                                    self->resources, self, 1);
                 }
                 state = 2;
                 SetActualScreen(reinterpret_cast<std::uintptr_t>(self), kStateMainMenu, menu);

@@ -23,6 +23,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -49,7 +50,6 @@ constexpr std::uintptr_t kGuiImage = 0x005fac70;    // CGraphicsData::GuiImagePo
 
 constexpr std::size_t kGroup = 0x38;
 constexpr std::size_t kPicture = 0xb4;
-constexpr std::size_t kGraphicsData = 0xc4;
 constexpr std::size_t kTabButtons[] = {0xc8, 0x15c, 0x1f0, 0x284, 0x318};
 constexpr std::size_t kRandomSettings = 0x93c;  // vbptr at +4
 constexpr std::size_t kSavedGameInfo = 0x1f20;  // vbptr at +4
@@ -65,7 +65,7 @@ std::uint32_t MapType(std::uintptr_t self) { return Field(self, kMapType); }
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void* edx);
 using UpdateTabsFn = decltype(&CMapSelectDialog_UpdateMapTypeTabs);
 
 S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, UpdateTabsFn, Original_CMapSelectDialog_UpdateMapTypeTabs,
@@ -74,33 +74,33 @@ S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, UpdateTabsFn, Original
 // Purpose: Shows the map selection dialog's current map type: checks its
 // tab, shows the random-map settings or the saved-game info, names the
 // random map and picks the background picture.
-std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*) {
     for (std::uint32_t type = 0; type < 5; ++type) {
-        reinterpret_cast<ButtonFields*>(self + kTabButtons[type])
-            ->SetChecked(static_cast<std::uint32_t>(MapType(self) == type ? 1 : 0));
+        reinterpret_cast<ButtonFields*>(reinterpret_cast<std::uintptr_t>(self) + kTabButtons[type])
+            ->SetChecked(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == type ? 1 : 0));
     }
-    const std::uintptr_t random = ElementOf(self, kRandomSettings);
-    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)
-        ->ShowChild(static_cast<std::uint32_t>(MapType(self) == kTypeRandom ? 1 : 0), random);
-    const std::uintptr_t saved = ElementOf(self, kSavedGameInfo);
-    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)
-        ->ShowChild(static_cast<std::uint32_t>(MapType(self) == kTypeSavedMulti ? 1 : 0), saved);
+    const std::uintptr_t random = ElementOf(reinterpret_cast<std::uintptr_t>(self), kRandomSettings);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
+        ->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeRandom ? 1 : 0), random);
+    const std::uintptr_t saved = ElementOf(reinterpret_cast<std::uintptr_t>(self), kSavedGameInfo);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
+        ->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeSavedMulti ? 1 : 0), saved);
 
     std::uint32_t picture = 0;
-    const std::uint32_t type = MapType(self);
+    const std::uint32_t type = MapType(reinterpret_cast<std::uintptr_t>(self));
     if (type == kTypeRandom) {
         // 0x482df7
-        auto* name = reinterpret_cast<msvc6::String*>(self + kMapName);
+        auto* name = &self->map_name;
         msvc6::String_AssignSubstr(name, nullptr, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
         const std::uint32_t at = CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer),
-                                          Field(self, kGraphicsData), &picture, kPictureRandomOrSaved);
-        Field(self, kPicture) = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
-        return Field(self, kPicture);
+                                          self->graphics, &picture, kPictureRandomOrSaved);
+        self->base.background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
+        return self->base.background;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
     const std::uint32_t at =
-        CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), Field(self, kGraphicsData), &picture, id);
-    Field(self, kPicture) = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
+        CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), self->graphics, &picture, id);
+    self->base.background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
     return at;
 }
 
@@ -157,7 +157,7 @@ void Compare(test::Context& ctx, UpdateTabsFn ours, int cases) {
                     if (countByte != nullptr) {
                         *countByte = count;
                     }
-                    const std::uint32_t eax = fn(self, nullptr);
+                    const std::uint32_t eax = fn(reinterpret_cast<CMapSelectDialog*>(self), nullptr);
                     // The name's buffer (the shared global one or a new one) by contents.
                     const auto* name = reinterpret_cast<const msvc6::String*>(scene::SceneAt(kThis + kMapName));
                     const std::uint32_t words[3] = {dt::StringContents(scene::SceneAt(kThis + kMapName)),
@@ -184,7 +184,7 @@ void Compare(test::Context& ctx, UpdateTabsFn ours, int cases) {
 
 // Wrong: the saved-game info shown for the random maps as well.
 std::uint32_t __fastcall WrongUpdateTabs(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CMapSelectDialog_UpdateMapTypeTabs(self, edx);
+    const std::uint32_t result = CMapSelectDialog_UpdateMapTypeTabs(reinterpret_cast<CMapSelectDialog*>(self), edx);
     if (MapType(self) == kTypeRandom) {
         CallThis(kShowChild, self + kGroup, 1u, ElementOf(self, kSavedGameInfo));
     }
@@ -199,7 +199,7 @@ S3RE_TEST(MapSelectTypeTabs_MatchOriginal) {
 
 S3RE_TEST(MapSelectTypeTabs_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongUpdateTabs, 200);
+    Compare(probe, reinterpret_cast<UpdateTabsFn>(&WrongUpdateTabs), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

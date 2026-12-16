@@ -42,6 +42,7 @@
 // Known differences: the original's EH state around the timer link's
 // constructor (0x473270, which cannot throw) is not reproduced.
 
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/call.h"
@@ -112,8 +113,6 @@ std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t 
 std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                      std::uint32_t mostDerived);
 // ui/load_game_dialog_construct.cpp
-std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                                    std::uint32_t drawThread, std::uint32_t mostDerived);
 // ui/main_menu_construct.cpp
 std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                               std::uint32_t drawThread, std::uint32_t mostDerived);
@@ -260,7 +259,7 @@ std::uint32_t FirstScreen(CDrawThread* thread) {
         });
     case kStateLoadGame:
         return NewObject(kLoadGameBytes, [&](std::uint32_t block) {
-            return S3RE_CALL(kLoadGameConstruct, CLoadGameDialog_Construct)(block, nullptr, graphics,
+            return reinterpret_cast<CLoadGameDialog*>(block)->Construct(graphics,
                                                                             static_cast<std::uint32_t>(self), 1);
         });
     default:

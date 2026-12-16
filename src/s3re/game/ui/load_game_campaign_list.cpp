@@ -29,6 +29,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -81,13 +82,9 @@ constexpr std::uintptr_t kMissionUnlocked = 0x00413ee0; // GameConfig::HasCampai
 S3RE_CODE_CONSTANT std::uintptr_t kVectorInsert = S3RE_CODE(0x00428d10, WordVectorInsertAt);    // watcom::PtrVector::insertAt (ours)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;         // the CRT's sprintf
 
-constexpr std::size_t kGraphics = 0xc4;
 constexpr std::size_t kMissionVector = 0x100;
 constexpr std::size_t kVectorData = 0x108;
-constexpr std::size_t kVectorField10c = 0x10c;
 constexpr std::size_t kVectorField110 = 0x110;
-constexpr std::size_t kVectorCount = 0x114;
-constexpr std::size_t kListView = 0x120;
 
 constexpr std::uint32_t kColumnTitle = 0x900e6;  // raw-ok: a text id
 constexpr std::uint32_t kColumnWidth = 400;
@@ -112,25 +109,25 @@ constexpr Campaign kCampaigns[] = {
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
 
-void ClearMissionVector(std::uintptr_t self) {
-    const std::int32_t field110 = Int(self, kVectorField110);
+void ClearMissionVector(CLoadGameDialog* self) {
+    const std::int32_t field110 = Int(reinterpret_cast<std::uintptr_t>(self), kVectorField110);
     const std::int32_t kept = field110 >= 0 ? 0 : field110;
-    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), Field(self, kVectorData));
-    Int(self, kVectorField110) = kept;
-    Field(self, kVectorData) = 0;
-    Field(self, kVectorField10c) = 0;
-    Field(self, kVectorCount) = 0;
+    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), self->indices.data);
+    Int(reinterpret_cast<std::uintptr_t>(self), kVectorField110) = kept;
+    self->indices.data = 0;
+    self->indices.capacity = 0;
+    self->indices.length = 0;
 }
 
-void AddMission(std::uintptr_t self, std::int32_t row, std::int32_t* mission) {
-    reinterpret_cast<ui::CListView*>(self + kListView)->AddLine(kAppendRow, 0u);
-    CallThis(S3RE_CALL(kVectorInsert, watcom::WordVectorInsertAt), self + kMissionVector, Field(self, kVectorCount),
+void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) {
+    self->list.AddLine(kAppendRow, 0u);
+    CallThis(S3RE_CALL(kVectorInsert, watcom::WordVectorInsertAt), reinterpret_cast<std::uintptr_t>(self) + kMissionVector, self->indices.length,
              mission);
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
     for (const Campaign& c : kCampaigns) {
         if (*mission < c.end) {
             const std::uint32_t name = CallThis(S3RE_CALL(ui::message::kTextAddress, CGraphicsData_TextAddress),
-                                                Field(self, kGraphics), c.text, kAnyRace);
+                                                self->graphics, c.text, kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), label, texts::kMissionLabelFormat.c_str(),
                       *mission - c.first + 1, name);
             break;
@@ -147,7 +144,7 @@ void AddMission(std::uintptr_t self, std::int32_t row, std::int32_t* mission) {
         }
     }
     __try {
-        reinterpret_cast<ui::CListView*>(self + kListView)->SetCellText(row, 0u, &text);
+        self->list.SetCellText(row, 0u, &text);
     } __finally {
         if (AbnormalTermination()) {
             text.Destroy();
@@ -165,7 +162,7 @@ void AddMission(std::uintptr_t self, std::int32_t row, std::int32_t* mission) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void* edx);
 using FillCampaignListFn = decltype(&CLoadGameDialog_FillCampaignList);
 
 S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
@@ -173,11 +170,10 @@ S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
 
 // Purpose: Fills the load dialog's list with the campaign missions the
 // player has unlocked, labelled "number. campaign".
-std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void*) {
     std::int32_t missions = kMissionsBase;
-    reinterpret_cast<ui::CListView*>(self + kListView)->Clear();
-    reinterpret_cast<ui::CListView*>(self + kListView)
-        ->AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
+    self->list.Clear();
+    self->list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
     ClearMissionVector(self);
     if ((g_config.get().HasMissionCD() & 0xff) != 0) {
         missions = kMissionsWithCd;
@@ -252,7 +248,7 @@ void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn ori
         }
         s[kText + length] = 0;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CLoadGameDialog*>(scene::SceneAt(kThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
@@ -275,7 +271,7 @@ void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn ori
 
 // Wrong: an extra logged step after the original work.
 std::uint32_t __fastcall WrongFillCampaignList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CLoadGameDialog_FillCampaignList(self, edx);
+    const std::uint32_t result = CLoadGameDialog_FillCampaignList(reinterpret_cast<CLoadGameDialog*>(self), edx);
     scene::Log({0xbadu});
     return result;
 }
@@ -288,7 +284,7 @@ S3RE_TEST(LoadGameCampaignList_MatchOriginal) {
 
 S3RE_TEST(LoadGameCampaignList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongFillCampaignList, Original_CLoadGameDialog_FillCampaignList, 100);
+    Compare(probe, reinterpret_cast<FillCampaignListFn>(&WrongFillCampaignList), reinterpret_cast<FillCampaignListFn>(Original_CLoadGameDialog_FillCampaignList), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

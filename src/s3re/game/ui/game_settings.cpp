@@ -84,22 +84,12 @@ msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, 
 // Random-map chunk 5 of the settings' map file (tooling/random_map_start.cpp
 // builds it like the map dialog).
 constexpr std::uint32_t kRandomMapChunk = 5;
-#pragma pack(push, 1)
-struct RandomMapChunk {
-    fileformats::ChunkHeader header;
-    std::uint32_t map_size;  // +0x08
-    std::uint32_t field0c;   // +0x0c the map dialog's second combo
-    std::uint32_t symmetry;  // +0x10
-    std::uint32_t seed;      // +0x14
-};
-#pragma pack(pop)
-static_assert(sizeof(RandomMapChunk) == 0x18);
 
 
 // A field of chunk 5, or 0 without the chunk.
-template <std::uint32_t RandomMapChunk::*Field>
+template <std::uint32_t fileformats::RandomMapChunk::*Field>
 std::uint32_t RandomMapValue(const GameSettings* self) {
-    const auto* chunk = reinterpret_cast<const RandomMapChunk*>(
+    const auto* chunk = reinterpret_cast<const fileformats::RandomMapChunk*>(
         self->map_file->GetChunk(kRandomMapChunk, 0));
     if (chunk == nullptr) {
         return 0;
@@ -112,13 +102,13 @@ std::uint32_t RandomMapValue(const GameSettings* self) {
 // Purpose: The size of the random map being started (0 for a map file), for
 // the game launch dialog.
 std::uint32_t __fastcall GameSettings_RandomMapSize(const GameSettings* self, void*) {
-    return RandomMapValue<&RandomMapChunk::map_size>(self);
+    return RandomMapValue<&fileformats::RandomMapChunk::map_size>(self);
 }
 
 // Purpose: The symmetry of the random map being started (0 for a map file),
 // for the game launch dialog.
 std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const GameSettings* self, void*) {
-    return RandomMapValue<&RandomMapChunk::symmetry>(self);
+    return RandomMapValue<&fileformats::RandomMapChunk::symmetry>(self);
 }
 
 using SetupDeletingDestructorFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t flags);
@@ -271,11 +261,11 @@ void CompareRandomMap(test::Context& ctx, SettingsGetterFn original, SettingsGet
         test::Rng& rng = ctx.rng();
         const bool withChunk = rng.Chance(3, 4);
         const bool otherChunk = rng.Chance(1, 2);
-        RandomMapChunk chunk{};
+        fileformats::RandomMapChunk chunk{};
         rng.Fill(&chunk, sizeof(chunk));
         chunk.header.key = kRandomMapChunk;
         chunk.header.size = sizeof(chunk);
-        RandomMapChunk other = chunk;
+        fileformats::RandomMapChunk other = chunk;
         other.header.key = 1;
         auto build = [&]() {
             fileformats::CMapFile* file = mapfile_test::NewMapFile();
@@ -311,7 +301,7 @@ void CompareRandomMap(test::Context& ctx, SettingsGetterFn original, SettingsGet
 
 // Wrong: reads the dialog's second combo instead of the symmetry.
 std::uint32_t __fastcall WrongRandomMapSymmetry(const GameSettings* self, void*) {
-    return RandomMapValue<&RandomMapChunk::field0c>(self);
+    return RandomMapValue<&fileformats::RandomMapChunk::field0c>(self);
 }
 
 // The deleting destructor on two player setups built alike (the original

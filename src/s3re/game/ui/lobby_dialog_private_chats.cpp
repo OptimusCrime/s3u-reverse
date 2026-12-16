@@ -69,12 +69,12 @@ S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditContr
 Dword& SlotId(std::uintptr_t self, int k) { return Field<Dword>(self, chats::kSlotIds + 4 * k); }
 
 // The chat's index in the vector, or -1.
-std::int32_t FindChat(std::uintptr_t self, Dword id) {
+std::int32_t FindChat(CLobbyDialog* self, Dword id) {
     alignas(4) std::uint8_t key[chats::kChatBytes];
     CallThis(fn2::kChatConstruct, Addr(key), id);
     std::int32_t index = 0;
     std::int32_t found = -1;
-    const std::uintptr_t vector = self + chats::kVector;
+    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + chats::kVector;
     if (Field<Dword>(vector, chats::kVectorLength) != 0) {
         using FindFn = Dword(__fastcall*)(std::uintptr_t, void*, Dword, Dword, Dword);
         const auto find = reinterpret_cast<FindFn>(Field<const Dword*>(vector, 0)[chats::kSlotFind]);
@@ -87,29 +87,29 @@ std::int32_t FindChat(std::uintptr_t self, Dword id) {
 }
 
 // target.SetText(source.GetText()), the temporary destroyed inline.
-void CopyText(std::uintptr_t self, std::uint32_t getText, std::uint32_t source, std::uint32_t setText,
+void CopyText(CLobbyDialog* self, std::uint32_t getText, std::uint32_t source, std::uint32_t setText,
               std::uint32_t target) {
     String text;
-    const Dword got = CallThis(getText, self + source, Addr(&text));
-    CallThis(setText, self + target, got);
+    const Dword got = CallThis(getText, reinterpret_cast<std::uintptr_t>(self) + source, Addr(&text));
+    CallThis(setText, reinterpret_cast<std::uintptr_t>(self) + target, got);
     EraseAndTidy(&text);
 }
 
-void ClearIfFlagged(std::uintptr_t self, int k, std::int32_t index) {
-    const std::uintptr_t vector = self + chats::kVector;
+void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
+    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + chats::kVector;
     const Dword fixed = CallThis(fn2::kFixIndex, vector, static_cast<Dword>(index));
     const std::uintptr_t chat = Field<Dword>(vector, chats::kVectorData) + fixed * chats::kChatBytes;
     if ((CallThis(fn2::kChatIsFlag174, chat) & 0xff) == 0) {
         return;
     }
-    std::uint8_t& flag = Field<std::uint8_t>(self, chats::kSlotFlags + k);
+    std::uint8_t& flag = Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), chats::kSlotFlags + k);
     if (flag == 0) {
         return;
     }
     flag = 0;
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    reinterpret_cast<ui::CTextView*>(self + chats::kTextViews[k])->SetText(&empty);
+    reinterpret_cast<ui::CTextView*>(reinterpret_cast<std::uintptr_t>(self) + chats::kTextViews[k])->SetText(&empty);
     EraseAndTidy(&empty);
 }
 
@@ -127,17 +127,17 @@ S3RE_HOOK(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots, UpdateSlotsFn,
 // has its text cleared once.
 void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void*) {
     for (int k = 0; k < chats::kSlots; ++k) {
-        const std::int32_t index = FindChat(reinterpret_cast<std::uintptr_t>(self), SlotId(reinterpret_cast<std::uintptr_t>(self), k));
+        const std::int32_t index = FindChat(self, SlotId(reinterpret_cast<std::uintptr_t>(self), k));
         if (index == -1) {
             if (k + 1 < chats::kSlots) {
                 SlotId(reinterpret_cast<std::uintptr_t>(self), k) = SlotId(reinterpret_cast<std::uintptr_t>(self), k + 1);
-                CopyText(reinterpret_cast<std::uintptr_t>(self), fn2::kViewGetText, chats::kTextViews[k + 1], fn2::kViewSetText, chats::kTextViews[k]);
-                CopyText(reinterpret_cast<std::uintptr_t>(self), fn2::kEditGetText, chats::kEdits[k + 1], fn2::kEditSetText, chats::kEdits[k]);
+                CopyText(self, fn2::kViewGetText, chats::kTextViews[k + 1], fn2::kViewSetText, chats::kTextViews[k]);
+                CopyText(self, fn2::kEditGetText, chats::kEdits[k + 1], fn2::kEditSetText, chats::kEdits[k]);
                 SlotId(reinterpret_cast<std::uintptr_t>(self), k + 1) = chats::kNoChat;
             }
             continue;
         }
-        ClearIfFlagged(reinterpret_cast<std::uintptr_t>(self), k, index);
+        ClearIfFlagged(self, k, index);
     }
 }
 

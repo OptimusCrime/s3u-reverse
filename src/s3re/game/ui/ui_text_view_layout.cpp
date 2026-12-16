@@ -105,12 +105,12 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
     return *reinterpret_cast<T*>(self + offset);
 }
 
-std::int32_t Displacement(std::uintptr_t self, std::int32_t vbptr) {
-    return (*reinterpret_cast<const std::int32_t* const*>(self + vbptr))[1];
+std::int32_t Displacement(ui::CTextView* self, std::int32_t vbptr) {
+    return (*reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + vbptr))[1];
 }
 
 std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
-    return self + vbptr + Displacement(self, vbptr);
+    return self + vbptr + Displacement(reinterpret_cast<ui::CTextView*>(self), vbptr);
 }
 
 template <typename Fn>
@@ -146,7 +146,7 @@ using OnLButtonDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* ed
 // (the bar only when the text is longer than the view) and rewraps the text.
 std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
     auto rect = [&]() -> const RECT& {
-        return Field<RECT>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(reinterpret_cast<std::uintptr_t>(self), 4), offsetof(ui::CScreenElement, rect));
+        return Field<RECT>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect));
     };
     const bool showBar = self->line_count > self->visible_lines;
     RECT& client = self->client;

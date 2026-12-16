@@ -56,16 +56,12 @@ using namespace lobby;
 
 namespace dlg {
 constexpr std::uint32_t kElementVbPtr = 0x4;
-constexpr std::uint32_t kMenuThread = 0xc0;   // Menus::CDrawThread*
-constexpr std::uint32_t kGraphics = 0xc4;     // CGraphicsData*
 constexpr std::uint32_t kSharedData = 0xc8;   // CMenuSharedData*
 constexpr std::uint32_t kSharedManager = 0x164;
 constexpr std::uint32_t kSlotIds = 0x5e70;
 constexpr std::uint32_t kSlotFlags = 0x5e7c;
 constexpr int kSlots = 3;
 constexpr std::uint32_t kMessages = 0x5e80;   // WCValOrderedVector of 12-byte records
-constexpr std::uint32_t kMessagesLength = 0x5e94;
-constexpr std::uint32_t kConnectionLost = 0x5ea4;
 }  // namespace dlg
 
 namespace fn3 {
@@ -92,22 +88,22 @@ constexpr Dword kAnyLanguage = 0xffffffffu;
 constexpr Dword kMessageBoxOk = 1;
 constexpr Dword kCommandLeave = 1;  // PostCommand(1, 0)
 
-void ShowMessage(std::uintptr_t self, const char* text, TextTemp temp) {
+void ShowMessage(CLobbyDialog* self, const char* text, TextTemp temp) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    reinterpret_cast<menus::CDrawThread*>(Field<Dword>(self, dlg::kMenuThread))
+    reinterpret_cast<menus::CDrawThread*>(self->menu_thread)
         ->ShowMessageBox(Addr(&message), kMessageBoxOk);
     EraseAndTidy(&message);
 }
 
-std::uintptr_t Element(std::uintptr_t self) {
-    const std::uintptr_t vbptr = self + dlg::kElementVbPtr;
+std::uintptr_t Element(CLobbyDialog* self) {
+    const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + dlg::kElementVbPtr;
     return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
 }
 
-bool TakeMessage(std::uintptr_t self, Dword message) {
+bool TakeMessage(CLobbyDialog* self, Dword message) {
     alignas(4) std::uint8_t lock[0x10];
-    const std::uintptr_t shared = Field<Dword>(self, dlg::kSharedData);
+    const std::uintptr_t shared = self->shared;
     CallThis(fn3::kLockConstruct, Addr(lock), CallThis(fn3::kGetLock, shared));
     Dword taken = 0;
     __try {
@@ -137,14 +133,14 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
     alignas(4) std::uint8_t message[12];
     CallThis(fn3::kMessageConstruct, Addr(message));
     std::uint8_t result = 1;
-    while (TakeMessage(reinterpret_cast<std::uintptr_t>(self), Addr(message))) {
+    while (TakeMessage(self, Addr(message))) {
         const Dword kind = reinterpret_cast<DirkPlayer*>(message)->NetPlayer();
         if (kind == kKindGroupRequest) {
             const Dword value = CallThis(fn::kGetMember4, Addr(message));
             if (value == kValueWrongPassword) {
-                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
+                ShowMessage(self, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
             } else if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
-                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(self, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
             }
         } else if (kind == kKindMessage) {
             if (CallThis(fn::kGetMember4, Addr(message)) == 0) {
@@ -153,9 +149,9 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
         } else if (kind == kKindPrivateChat) {
             const Dword value = CallThis(fn::kGetMember4, Addr(message));
             if (value == kValueChatRefused) {
-                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
+                ShowMessage(self, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
             } else if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
-                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(self, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
             } else {
                 for (int k = 0; k < dlg::kSlots; ++k) {
                     if (CallThis(fn::kGetMember8, Addr(message)) == Field<Dword>(reinterpret_cast<std::uintptr_t>(self), dlg::kSlotIds + 4 * k)) {
@@ -168,10 +164,10 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
             if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
                 const Dword text = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
                                        ->TextAddress(kConnectionLostText, kAnyLanguage);
-                ShowMessage(reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
-                Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), dlg::kConnectionLost) = 1;
+                ShowMessage(self, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
+                self->leaving = 1;
                 result = 0;
-                reinterpret_cast<ui::CScreenElement*>(Element(reinterpret_cast<std::uintptr_t>(self)))
+                reinterpret_cast<ui::CScreenElement*>(Element(self))
                     ->PostCommand(kCommandLeave, 0);
             }
         }

@@ -31,6 +31,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -59,7 +60,6 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // ui/game_launch_can_start.cpp
-std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void*);
 // ui/game_settings_load.cpp
 // ui/game_settings_players.cpp
 // ui/prompt_for_cd.cpp
@@ -86,7 +86,6 @@ constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock (
 constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand (ours)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kShared = 0xc4;
 constexpr std::size_t kLobbyGame = 0xcc;        // byte: a lobby game
 constexpr std::size_t kSharedNetState = 0x0c;   // CMenuSharedData: the requested net state
@@ -137,7 +136,7 @@ bool DiffersFrom(const String& s, const char* text) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void* edx, std::uint32_t sender);
 using StartGameFn = decltype(&CGameLaunchDialog_OnStartGame);
 
 S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, StartGameFn, Original_CGameLaunchDialog_OnStartGame,
@@ -146,8 +145,8 @@ S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, StartGameFn, Original_CGame
 // Purpose: The game launch dialog's start button: when every player is
 // ready, asks for the CD the game needs (the Amazons add-on's when an
 // Amazon may play) and starts the game unless the player cancels.
-std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void*, std::uint32_t) {
-    const std::uint32_t canStart = CallThis(S3RE_CALL(kCanStartGame, CGameLaunchDialog_CanStartGame), self);
+std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, std::uint32_t) {
+    const std::uint32_t canStart = self->CanStartGame();
     if ((canStart & 0xff) == 0) {
         return canStart;
     }
@@ -155,7 +154,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), cd);
     String answer;
     const auto* prompted = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(CallThis(
-        S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD), Field(self, kDrawThread), &answer, cd, kPromptRetry)));
+        S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD), self->draw_thread, &answer, cd, kPromptRetry)));
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
     __try {
         msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());
@@ -168,13 +167,13 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void
     if (!go) {
         return released;
     }
-    if (Byte(self, kLobbyGame) != 0) {
-        return reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kElementVbPtr))
+    if (self->in_lobby != 0) {
+        return reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr))
             ->PostCommand(kCommandStartGame, 0u);
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
-    Field(Field(self, kShared), kSharedNetState) = kNetStateStartGame;
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+    Field(self->shared, kSharedNetState) = kNetStateStartGame;
     return lock.Unlock();
 }
 
@@ -249,7 +248,7 @@ void Compare(test::Context& ctx, StartGameFn ours, StartGameFn original, int cas
         scene::Put32(kThis + kElementVbPtr, scene::SceneAt(kVbTable));
         scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(kElement - (kThis + kElementVbPtr)));
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kThis));
         const std::uint32_t sender = fill.Next32();
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -276,7 +275,7 @@ std::uint32_t __fastcall WrongOnStartGame(std::uintptr_t self, void* edx, std::u
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), kCdGame);
         return 0;
     }
-    return CGameLaunchDialog_OnStartGame(self, edx, sender);
+    return CGameLaunchDialog_OnStartGame(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);
 }
 
 }  // namespace
@@ -287,7 +286,7 @@ S3RE_TEST(GameLaunchStartGame_MatchOriginal) {
 
 S3RE_TEST(GameLaunchStartGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnStartGame, Original_CGameLaunchDialog_OnStartGame, 300);
+    Compare(probe, reinterpret_cast<StartGameFn>(&WrongOnStartGame), reinterpret_cast<StartGameFn>(Original_CGameLaunchDialog_OnStartGame), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

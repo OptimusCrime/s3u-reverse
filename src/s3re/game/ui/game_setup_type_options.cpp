@@ -21,6 +21,7 @@
 // with resize 0x437fe0, the two P[1] with 0x429a00.
 
 #include "game/call.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -41,7 +42,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/game_setup_apply_teams.cpp
-std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void*);
 
 namespace {
 
@@ -88,7 +88,7 @@ std::int32_t EntryInlined(watcom::VectorBase* vector, std::int32_t index, watcom
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void* edx);
 using UpdateGameTypeOptionsFn = decltype(&CGameSetupDialog_UpdateGameTypeOptions);
 
 S3RE_HOOK(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions, UpdateGameTypeOptionsFn,
@@ -96,30 +96,30 @@ S3RE_HOOK(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions, UpdateGameTypeOpti
 
 // Purpose: Checks which game types the chosen map's team setup allows and
 // sets the game type flags again where they are still possible.
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void*) {
-    const bool hadTeams = Byte(self, kFlagLadderTeams) != 0;
-    const bool hadLadder = Byte(self, kFlagLadder) != 0;
-    const bool hadCoop = Byte(self, kFlagCoop) != 0;
+std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void*) {
+    const bool hadTeams = self->by_clan != 0;
+    const bool hadLadder = self->ladder != 0;
+    const bool hadCoop = self->goods_objective != 0;
     bool optionA = true;
     bool optionB = true;
     bool optionC = true;
-    Dword(self, kSetupKind) = kProbeKind;
-    Dword(self, kSetupIndex) = kProbeIndex;
-    S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup)(self, nullptr);
-    if (Byte(self, kFlagCoop) != 0) {
+    self->team_setup = kProbeKind;
+    self->team_variant = kProbeIndex;
+    self->ApplyTeamSetup();
+    if (self->goods_objective != 0) {
         optionA = false;
         optionB = false;
     }
-    if (Byte(self, kFlagLadder) != 0) {
+    if (self->ladder != 0) {
         optionC = false;
     }
-    if (static_cast<std::int32_t>(Dword(self, kTeamCount)) != kTwoTeams) {
+    if (static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count)) != kTwoTeams) {
         optionA = false;
         optionB = false;
         optionC = false;
     } else {
-        watcom::VectorBase* players = Vector(self, kPlayersPerTeam);
-        watcom::VectorBase* computers = Vector(self, kComputersPerTeam);
+        watcom::VectorBase* players = Vector(reinterpret_cast<std::uintptr_t>(self), kPlayersPerTeam);
+        watcom::VectorBase* computers = Vector(reinterpret_cast<std::uintptr_t>(self), kComputersPerTeam);
         const std::int32_t* first = EntryChecked(players, 0);
         const std::int32_t* second = EntryChecked(players, 1);
         if (*first != *second) {
@@ -145,15 +145,15 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t s
     if (hadLadder) {
         if (!hadTeams) {
             if (optionA) {
-                Byte(self, kFlagLadder) = 1;
+                self->ladder = 1;
             }
         } else if (optionB) {
-            Byte(self, kFlagLadder) = 1;
-            Byte(self, kFlagLadderTeams) = 1;
+            self->ladder = 1;
+            self->by_clan = 1;
         }
     }
     if (hadCoop && optionC) {
-        Byte(self, kFlagCoop) = 1;
+        self->goods_objective = 1;
     }
     return 0;
 }
@@ -221,7 +221,7 @@ void Compare(test::Context& ctx, UpdateGameTypeOptionsFn ours, int cases) {
             scene::Put32(kBlocks + 0x44, 0);
         }
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         const auto setup = [] { scene::ThisSlot(4, 1); };
@@ -243,7 +243,7 @@ void Compare(test::Context& ctx, UpdateGameTypeOptionsFn ours, int cases) {
 
 // Wrong: option B also needs P[1] < 3.
 std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_UpdateGameTypeOptions(self, edx);
+    const std::uint32_t result = CGameSetupDialog_UpdateGameTypeOptions(reinterpret_cast<CGameSetupDialog*>(self), edx);
     auto* players = Vector(self, kPlayersPerTeam);
     if (Byte(self, kFlagLadderTeams) != 0 && players->length > 1 &&
         *reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(players->data + 4)) >= 3) {
@@ -260,7 +260,7 @@ S3RE_TEST(UpdateGameTypeOptions_MatchOriginal) {
 
 S3RE_TEST(UpdateGameTypeOptions_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongUpdate, 1000);
+    Compare(probe, reinterpret_cast<UpdateGameTypeOptionsFn>(&WrongUpdate), 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

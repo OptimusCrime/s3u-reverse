@@ -111,7 +111,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Stop(void* self, void*);
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/menu_dialog_destructors_large.cpp
-std::uint32_t __fastcall ConnectionDialog_Destroy(std::uintptr_t self, void*);
+std::uint32_t __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 // ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);
@@ -331,7 +331,7 @@ std::uint32_t __fastcall BriefingDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys the load game dialog's controls and lists.
-std::uint32_t __fastcall LoadGameDialog_Destroy(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*) {
     for (const std::uintptr_t element : {self - 0x58, self - 0xec}) {  // the two text buttons
         reinterpret_cast<msvc6::String*>(element - 0x18)->Destroy();
         Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
@@ -354,10 +354,10 @@ std::uint32_t __fastcall LoadGameDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys (and with flag bit 0 frees) a network connection dialog.
-std::uint32_t __fastcall ConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*,
+std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*,
                                                                    std::uint32_t flags) {
     const std::uintptr_t object = element - kConnectionElementPart;
-    Call0(S3RE_CALL(kConnectionDialogDestroy, ConnectionDialog_Destroy), element);
+    Call0(S3RE_CALL(kConnectionDialogDestroy, CConnectionDialog_Destroy), element);
     reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
     if ((flags & 1) != 0) {
         GameDelete(static_cast<std::uint32_t>(object));
@@ -372,9 +372,9 @@ S3RE_HOOK(0x00492270, GameStatsDialog_Destroy, Member0, Original_GameStatsDialog
 S3RE_HOOK(0x0049a1d0, CampaignEndDialog_Destroy, Member0, Original_CampaignEndDialog_Destroy,
           CampaignEndDialog_Destroy);
 S3RE_HOOK(0x0049b1c0, BriefingDialog_Destroy, Member0, Original_BriefingDialog_Destroy, BriefingDialog_Destroy);
-S3RE_HOOK(0x0049b650, LoadGameDialog_Destroy, Member0, Original_LoadGameDialog_Destroy, LoadGameDialog_Destroy);
-S3RE_HOOK(0x0049b980, ConnectionDialog_ScalarDeletingDestructor, Member1,
-          Original_ConnectionDialog_ScalarDeletingDestructor, ConnectionDialog_ScalarDeletingDestructor);
+S3RE_HOOK(0x0049b650, CLoadGameDialog_Destroy, Member0, Original_CLoadGameDialog_Destroy, CLoadGameDialog_Destroy);
+S3RE_HOOK(0x0049b980, CConnectionDialog_ScalarDeletingDestructor, Member1,
+          Original_CConnectionDialog_ScalarDeletingDestructor, CConnectionDialog_ScalarDeletingDestructor);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -434,8 +434,8 @@ struct Functions {
     Member0 credits = &CreditsDialog_Destroy;
     Member0 stats = &GameStatsDialog_Destroy;
     Member0 briefing = &BriefingDialog_Destroy;
-    Member0 loadGame = &LoadGameDialog_Destroy;
-    Member1 connection = &ConnectionDialog_ScalarDeletingDestructor;
+    Member0 loadGame = &CLoadGameDialog_Destroy;
+    Member1 connection = &CConnectionDialog_ScalarDeletingDestructor;
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
@@ -476,11 +476,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     pair("~CCampaignEndDialog", Original_CampaignEndDialog_Destroy, Member0{&CampaignEndDialog_Destroy},
          0xffffffffu);
     pair("~CBriefingDialog", Original_BriefingDialog_Destroy, f.briefing, 0xffffffffu);
-    pair("~CLoadGameDialog", Original_LoadGameDialog_Destroy, f.loadGame, 0xffffffffu);
+    pair("~CLoadGameDialog", Original_CLoadGameDialog_Destroy, f.loadGame, 0xffffffffu);
     kit::Compare(
         ctx, "CConnectionDialog deleting", cases, Setup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return Original_ConnectionDialog_ScalarDeletingDestructor(base + kThis, nullptr, r.Below(4));
+            return Original_CConnectionDialog_ScalarDeletingDestructor(base + kThis, nullptr, r.Below(4));
         },
         [&](std::uintptr_t base, test::Rng& r) { return f.connection(base + kThis, nullptr, r.Below(4)); });
 }
@@ -519,7 +519,7 @@ std::uint32_t __fastcall WrongStats(std::uintptr_t self, void*) {
     return DestroyGroupControl(self - 0x684);
 }
 std::uint32_t __fastcall WrongLoadGame(std::uintptr_t self, void* edx) {
-    LoadGameDialog_Destroy(self, edx);
+    CLoadGameDialog_Destroy(self, edx);
     return Dword(self - 0x814) = vtables::kWCVectorBase_String;  // a wrong vtable left behind
 }
 std::uint32_t __fastcall WrongConnection(std::uintptr_t element, void*, std::uint32_t flags) {

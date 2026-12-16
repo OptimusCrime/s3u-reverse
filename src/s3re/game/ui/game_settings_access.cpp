@@ -137,16 +137,6 @@ void __fastcall GameSettings_RequestSlotInfos(GameSettings* self, void*) {
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
 constexpr std::uint32_t kRandomMapChunkType = 5;
-#pragma pack(push, 1)
-struct RandomMapChunkValues {
-    fileformats::ChunkHeader header;
-    std::uint32_t map_size;  // +0x08
-    std::uint32_t field0c;   // +0x0c
-    std::uint32_t symmetry;  // +0x10
-    std::uint32_t seed;      // +0x14
-};
-#pragma pack(pop)
-static_assert(sizeof(RandomMapChunkValues) == 0x18);
 
 
 // Purpose: Gives the network session the random map's parameters (size,
@@ -154,7 +144,7 @@ static_assert(sizeof(RandomMapChunkValues) == 0x18);
 void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, std::uint32_t* mapSize,
                                              std::uint32_t* field0c, std::uint32_t* symmetry,
                                              std::uint32_t* mapSeed, std::uint32_t* settingsSeed) {
-    const auto* chunk = reinterpret_cast<const RandomMapChunkValues*>(
+    const auto* chunk = reinterpret_cast<const fileformats::RandomMapChunk*>(
         self->map_file->GetChunk(kRandomMapChunkType, 0));
     if (chunk != nullptr) {
         *mapSize = chunk->map_size;
@@ -349,7 +339,7 @@ void CompareRandomMapParams(test::Context& ctx, RandomMapParamsFn candidate, int
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         const bool withChunk = rng.Chance(3, 4);
-        RandomMapChunkValues chunk{};
+        fileformats::RandomMapChunk chunk{};
         rng.Fill(&chunk, sizeof(chunk));
         chunk.header.key = kRandomMapChunkType;
         chunk.header.size = sizeof(chunk);

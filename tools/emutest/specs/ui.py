@@ -5688,14 +5688,14 @@ def md_bool(rng, pool):
 SPECS += [
     md_spec("CreditsDialog_OnMessage20", 0x00492750, [WORLD_BASE + 0x400], [anything] * 5),
     md_spec("CreditsDialog_Draw", 0x00492790, [WORLD_BASE + 0x400], [anything] * 3),
-    md_spec("GameLaunchDialog_OnCancel", 0x0048c550, [WORLD_BASE], [anything]),
-    md_spec("GameLaunchDialog_OnWarp", 0x0048c820, [WORLD_BASE], [anything]),
-    md_spec("GameSetupDialog_OnParentChanged", 0x00486e60, [WORLD_BASE + 0x3400, WORLD_BASE + 0x3400, 0x32e4],
+    md_spec("CGameLaunchDialog_OnCancel", 0x0048c550, [WORLD_BASE], [anything]),
+    md_spec("CGameLaunchDialog_OnWarp", 0x0048c820, [WORLD_BASE], [anything]),
+    md_spec("CGameSetupDialog_OnParentChanged", 0x00486e60, [WORLD_BASE + 0x3400, WORLD_BASE + 0x3400, 0x32e4],
             [md_bool], eax_mask=0xFF),
     # cover_until: padding up to the functor 0x4882e0 (not a known start).
-    md_spec("GameSetupDialog_OnTeamListChanged", 0x004882b0, [WORLD_BASE], [anything] * 3, eax_mask=0xFF,
+    md_spec("CGameSetupDialog_OnTeamListChanged", 0x004882b0, [WORLD_BASE], [anything] * 3, eax_mask=0xFF,
             cover_until=0x004882d2),
-    md_spec("GameSetupDialog_TeamRow", 0x00488ab0, [WORLD_BASE], [anything]),
+    md_spec("CGameSetupDialog_TeamRow", 0x00488ab0, [WORLD_BASE], [anything]),
 ]
 
 
@@ -5747,8 +5747,8 @@ SPECS += [
     dd_spec("GameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
     dd_spec("CampaignEndDialog_Destroy", 0x0049a1d0, exempt_blocks=(0x49a238,)),
     dd_spec("BriefingDialog_Destroy", 0x0049b1c0),
-    dd_spec("LoadGameDialog_Destroy", 0x0049b650),
-    dd_spec("ConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
+    dd_spec("CLoadGameDialog_Destroy", 0x0049b650),
+    dd_spec("CConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
 # -- lobbydialogs-r15: the lobby manager's small members
 # (lobby_manager_members.cpp). The manager at world 0: suspended flag +8,
@@ -6064,11 +6064,11 @@ def dl_spec(name, address, **kwargs):
 
 SPECS += [
     dl_spec("CampaignDialog_Destroy", 0x004797e0, exempt_blocks=(0x4799fd,)),
-    dl_spec("MapSelectDialog_Destroy", 0x004816f0),
-    dl_spec("GameSetupDialog_Destroy", 0x00486950),
+    dl_spec("CMapSelectDialog_Destroy", 0x004816f0),
+    dl_spec("CGameSetupDialog_Destroy", 0x00486950),
     dl_spec("MainMenu_Destroy", 0x0049a7e0),
     dl_spec("NationSelectDialog_Destroy", 0x0049ad10),
-    dl_spec("GameLaunchDialog_Destroy", 0x0049bcf0),
+    dl_spec("CGameLaunchDialog_Destroy", 0x0049bcf0),
 ]
 
 
@@ -6087,7 +6087,7 @@ def lvf_presets(rng, pool, args):
 SPECS += [
     Spec("CListViewFunctor_Invoke", 0x00499120, "fastcall", [one_of(WORLD_BASE), anything, anything, anything, anything],
          presets=lvf_presets, callees={0x0041abd0: (3, "thiscall", "probe")}),
-    Spec("LoadGameDialog_FillList", 0x0047a7b0, "fastcall", [one_of(WORLD_BASE), anything],
+    Spec("CLoadGameDialog_FillList", 0x0047a7b0, "fastcall", [one_of(WORLD_BASE), anything],
          presets=lambda rng, pool, args: [(0x11c, rng.choice([0, 1, rng.randrange(256)]), 1)],
          callees={0x0047ad90: (0, "thiscall", "probe"), 0x0047b1d0: (0, "thiscall", "probe")}),
 ]
@@ -6125,7 +6125,7 @@ def conn_world(rng, pool, args):
 CONN_CALLEES = dict(DL_CALLEES)
 CONN_CALLEES.update({0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
                      0x0059f200: net_probe(), 0x00610de0: WIN32_THROWERS[0x00610de0]})
-SPECS += [Spec("ConnectionDialog_Destroy", 0x0047d7a0, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything],
+SPECS += [Spec("CConnectionDialog_Destroy", 0x0047d7a0, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything],
                presets=conn_world, globals=empty_text, callees=CONN_CALLEES, virtuals={0: 1},
                exempt_blocks=(0x47da62, 0x47db55))]
 
@@ -6406,7 +6406,7 @@ def dict_value_presets(rng, pool, args):
 
 
 SPECS += [
-    Spec("LoadGameDialog_OnTabButton", 0x0047a7d0, "fastcall",
+    Spec("CLoadGameDialog_OnTabButton", 0x0047a7d0, "fastcall",
          [one_of(WORLD_BASE), anything,
           lambda rng, pool: rng.choice([WORLD_BASE + 0x88c, WORLD_BASE + 0x88c, rng.getrandbits(32)])],
          presets=ltab_presets, exempt_blocks=(0x0047a805,),
@@ -8749,7 +8749,7 @@ SPECS += [
 ]
 
 
-# -- b2-part1: CGameSetupDialog::OnLadderButton (game_setup_ladder_button.cpp).
+# -- b2-part1: CGameSetupDialog::OnGameTypeButton (game_setup_type_button.cpp).
 # As OnTeamCountChanged (the updating flag, vectors A / B, team count
 # 0..5), plus the four buttons' vbptrs (+0x1160, +0x13b0, +0x11f4, +0x1288)
 # leading to elements at 0x8000 + 0x40 k, the sender one of them or
@@ -8828,7 +8828,7 @@ P1L_CALLEES = {
 }
 
 SPECS += [
-    Spec("CGameSetupDialog_OnLadderButton", 0x004871f0, "thiscall",
+    Spec("CGameSetupDialog_OnGameTypeButton", 0x004871f0, "thiscall",
          [lambda rng, pool: rng.choice([WORLD_BASE + sf_element(k) for k in range(4)] * 2 + [rng.getrandbits(32)])],
          presets=p1l_world, globals=null_string_count, callees=P1L_CALLEES, virtuals={0x4: 1}, new_fails=0.25,
          eax_mask=0xFF, case_scale=3,

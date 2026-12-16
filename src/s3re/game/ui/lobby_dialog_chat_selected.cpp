@@ -97,14 +97,14 @@ void DestroyInline(String* s) {
 void Destroy(String* s) { s->Destroy(); }
 
 // "/whisper " + name + ":" into the chat edit control (0x4447f4..0x44494e).
-void PutWhisper(std::uintptr_t self, String* name) {
+void PutWhisper(CLobbyDialog* self, String* name) {
     String left;
     S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft)(&left, texts::kChatWhisper.c_str(), name);
     __try {
         String line;
         S3RE_CALL(kConcatRight, msvc6::String_ConcatChars)(&line, &left, texts::kColon.c_str());
         __try {
-            CallThis(S3RE_CALL(kSetText, CEditControl_SetText), self + kChatEdit, &line);
+            CallThis(S3RE_CALL(kSetText, CEditControl_SetText), reinterpret_cast<std::uintptr_t>(self) + kChatEdit, &line);
         } __finally {
             if (AbnormalTermination()) {
                 Destroy(&line);
@@ -141,7 +141,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
     String name;
     CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), player, &name);
     __try {
-        PutWhisper(reinterpret_cast<std::uintptr_t>(self), &name);
+        PutWhisper(self, &name);
     } __finally {
         if (AbnormalTermination()) {
             Destroy(&name);
@@ -257,7 +257,7 @@ std::uint32_t __fastcall WrongOnChatPlayerSelected(std::uintptr_t self, void*, s
     const std::uint32_t at = CallThis(kIndexCheck, self + kPlayers, index);
     String name;
     CallThis(kGetName, Field(self, kPlayers + 8) + at * kPlayerBytes, &name);
-    PutWhisper(self, &name);
+    PutWhisper(reinterpret_cast<CLobbyDialog*>(self), &name);
     DestroyInline(&name);
     CallThis(kSelectLine, self + kPlayerList, 0u, 1u);
     return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);

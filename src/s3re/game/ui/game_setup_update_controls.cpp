@@ -43,6 +43,7 @@
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -85,7 +86,6 @@ namespace s3re::game {
 void NoOp();
 // graphics/graphics_helpers.cpp
 // ui/menu_dialog_members.cpp
-std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uint32_t team);
 // ui/string_dict_iter_value.cpp
 msvc6::String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, msvc6::String* result);
 // ui/ui_dialog_setters.cpp
@@ -132,48 +132,34 @@ constexpr std::uintptr_t kAddLine = 0x004240f0;         // CListView::AddLine
 constexpr std::uintptr_t kSetCellFrame = 0x00424ab0;    // CListView::SetCellFrame
 constexpr std::uintptr_t kSetCellUpDown = 0x00424c70;   // CListView::SetCellUpDown
 constexpr std::uintptr_t kGetCellUpDown = 0x00425030;   // CListView::GetCellUpDown
-constexpr std::uintptr_t kTeamRow = 0x00488ab0;         // CGameSetupDialog::TeamRow
 
 // The dialog.
 constexpr std::size_t kGraphics = 0xc8;
-constexpr std::size_t kEditName = 0x154;
 constexpr std::size_t kStaticDescription = 0x2ec;
 constexpr std::size_t kStaticTitle = 0x374;
 constexpr std::size_t kDropdownA = 0x400;
-constexpr std::size_t kDropdownB = 0xad0;
-constexpr std::size_t kCheckOption = 0x1318;
 constexpr std::size_t kCheck115c = 0x115c;
 constexpr std::size_t kCheck11f0 = 0x11f0;
-constexpr std::size_t kCheck1284 = 0x1284;
-constexpr std::size_t kCheck13ac = 0x13ac;
 constexpr std::size_t kTeamSetupDropdown = 0x14c8;
 constexpr std::size_t kVariantDropdown = 0x1b58;
 constexpr std::size_t kTeamCountUpDown = 0x2270;
 constexpr std::size_t kUpDownA = 0x24f8;
 constexpr std::size_t kUpDownB = 0x2780;
-constexpr std::size_t kTeamList = 0x2a08;
 constexpr std::size_t kLocked = 0x31b4;         // settings fixed (by the map or the host)
 constexpr std::size_t kLockedB5 = 0x31b5;
 constexpr std::size_t kLockedB6 = 0x31b6;
 constexpr std::size_t kTeamFlag = 0x31b7;
 constexpr std::size_t kTeamSetup = 0x31b8;
-constexpr std::size_t kTeamVariant = 0x31bc;
 constexpr std::size_t kTeamMax = 0x31c0;
 constexpr std::size_t kFlagC4 = 0x31c4;
 constexpr std::size_t kFlagC5 = 0x31c5;
 constexpr std::size_t kTeamCount = 0x31c8;
 constexpr std::size_t kShownTeamCount = 0x31cc;
-constexpr std::size_t kValueA = 0x31d0;
-constexpr std::size_t kValueB = 0x31d4;
-constexpr std::size_t kSelectionA = 0x31d8;
-constexpr std::size_t kSelectionB = 0x31dc;
-constexpr std::size_t kOption = 0x31e0;
 constexpr std::size_t kFlagE2 = 0x31e2;
 constexpr std::size_t kVectorA = 0x31e8;
 constexpr std::size_t kVectorB = 0x3204;
 constexpr std::size_t kDescription = 0x3230;
 constexpr std::size_t kName = 0x3240;
-constexpr std::size_t kUpdating = 0x3250;
 constexpr std::size_t kPartySetupNames = 0x3254;
 constexpr std::size_t kPartySetups = 0x32c8;
 
@@ -254,8 +240,8 @@ void EmptyTidy(String* s) {
     msvc6::String_Tidy(s, nullptr, 0);
 }
 
-std::uint32_t Text(std::uintptr_t self, std::uint32_t id) {
-    return reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphics))->TextAddress(id, kAll);
+std::uint32_t Text(CGameSetupDialog* self, std::uint32_t id) {
+    return reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(id, kAll);
 }
 
 // Slot 0 of a control: enables or disables it.
@@ -265,7 +251,7 @@ void Enable(std::uintptr_t control, bool enable) {
 
 // 0x488e83 and the like: the text `id` appended to the list (through
 // t1c and two temporaries; states s .. s + 4).
-void AppendText(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_t id, int s, String* first,
+void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint32_t id, int s, String* first,
                 String* second) {
     const std::uint32_t text = Text(self, id);
     EmptyTidy(&f.t1c);
@@ -289,10 +275,10 @@ void AppendText(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_
 }
 
 // 0x488e65: the list of the team setup's variants.
-void FillVariants(std::uintptr_t self, Frame& f, volatile int& state) {
-    const std::uint32_t setup = Field(self, kTeamSetup);
+void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
+    const std::uint32_t setup = self->team_setup;
     if (setup == 0) {
-        if (Field(self, kPartySetups) == 0) {
+        if (self->team_setup_count == 0) {
             AppendText(self, f, state, kTextFreeSetup, 2, &f.t3c, &f.t2c);
             return;
         }
@@ -321,8 +307,8 @@ void FillVariants(std::uintptr_t self, Frame& f, volatile int& state) {
     }
 }
 
-std::uint32_t Row(std::uintptr_t self, std::int32_t team) {
-    return CallThis(S3RE_CALL(kTeamRow, GameSetupDialog_TeamRow), self, team);
+std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) {
+    return reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->TeamRow(team);
 }
 
 std::uint32_t VectorAt(std::uintptr_t self, std::size_t vector, std::int32_t index) {
@@ -338,28 +324,28 @@ const std::uint32_t* EntryAddress(std::uintptr_t self, std::size_t vector, std::
 }
 
 // 0x48988d / 0x489a80: one team's cells.
-void FillTeamRow(std::uintptr_t self, std::int32_t team, bool addLine) {
-    auto* list = reinterpret_cast<ui::CListView*>(self + kTeamList);
+void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
+    auto* list = &self->team_list;
     if (addLine) {
         list->AddLine(kLineHeight, 0u);
     }
     list->SetCellFrame(Row(self, team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
-    const std::uint32_t a = VectorAt(self, kVectorA, team);
-    list->SetCellUpDown(Row(self, team), 1u, 1u, Field(self, kTeamMax), a);
-    Enable(list->GetCellUpDown(Row(self, team), 1u), Byte(self, kLockedB5) == 0);
+    const std::uint32_t a = VectorAt(reinterpret_cast<std::uintptr_t>(self), kVectorA, team);
+    list->SetCellUpDown(Row(self, team), 1u, 1u, self->max_players, a);
+    Enable(list->GetCellUpDown(Row(self, team), 1u), self->humans_locked == 0);
 
     // Column 2: B[i] within (A[i] .. A[i]) or (0 .. A[i]); the first team's
     // bounds one less.
-    const bool flag = Byte(self, kTeamFlag) != 0;
+    const bool flag = self->single_player != 0;
     const std::uint32_t less = team == 0 ? 1 : 0;
-    const std::uint32_t* b = EntryAddress(self, kVectorB, team);
-    const std::uint32_t* highAt = EntryAddress(self, kVectorA, team);
-    const std::uint32_t* lowAt = flag ? EntryAddress(self, kVectorA, team) : nullptr;
+    const std::uint32_t* b = EntryAddress(reinterpret_cast<std::uintptr_t>(self), kVectorB, team);
+    const std::uint32_t* highAt = EntryAddress(reinterpret_cast<std::uintptr_t>(self), kVectorA, team);
+    const std::uint32_t* lowAt = flag ? EntryAddress(reinterpret_cast<std::uintptr_t>(self), kVectorA, team) : nullptr;
     const std::uint32_t bValue = *b;
     const std::uint32_t high = *highAt - less;
     const std::uint32_t low = flag ? *lowAt - less : 0;
     list->SetCellUpDown(Row(self, team), 2u, low, high, bValue);
-    Enable(list->GetCellUpDown(Row(self, team), 2u), Byte(self, kLockedB6) == 0);
+    Enable(list->GetCellUpDown(Row(self, team), 2u), self->computers_locked == 0);
 }
 
 // 0x489e7f / 0x489eb4: a static text set from a string (argument built in
@@ -368,8 +354,8 @@ void SetStatic(std::uintptr_t control, const String& text) {
     S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(control), nullptr, text);
 }
 
-void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {
-    const bool locked = Byte(self, kLocked) != 0;
+void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
+    const bool locked = self->teams_locked != 0;
     const std::uint32_t text = Text(self, locked ? kTextTitleLocked : kTextTitle);
     f.argument = &f.argumentStorage;
     EmptyTidy(f.argument);
@@ -404,7 +390,7 @@ void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {
         }
     }
     state = 1;
-    SetStatic(self + kStaticTitle, *f.argument);
+    SetStatic(reinterpret_cast<std::uintptr_t>(self) + kStaticTitle, *f.argument);
 }
 
 void SetChecked(std::uintptr_t self, std::size_t box, bool checked) {
@@ -413,7 +399,7 @@ void SetChecked(std::uintptr_t self, std::size_t box, bool checked) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void* edx);
 using UpdateControlsFn = decltype(&CGameSetupDialog_UpdateControls);
 
 S3RE_HOOK(0x00488dc0, CGameSetupDialog_UpdateControls, UpdateControlsFn, Original_CGameSetupDialog_UpdateControls,
@@ -423,7 +409,7 @@ S3RE_HOOK(0x00488dc0, CGameSetupDialog_UpdateControls, UpdateControlsFn, Origina
 // team setup and its variants, the team count and team sizes, the per-team
 // table, the texts and the check boxes; controls the map or the host fixed
 // are disabled.
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void*) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
@@ -432,63 +418,62 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
                  kListGrow);
         f.items.words[0] = vtables::kWCValOrderedVector_String;
         state = 0;
-        CallThis(S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600), &f.iter, self + kPartySetupNames);
+        CallThis(S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600), &f.iter, reinterpret_cast<std::uintptr_t>(self) + kPartySetupNames);
         f.iter.words[0] = vtables::kStringDictIter;
         state = 1;
-        Byte(self, kUpdating) = 1;
-        reinterpret_cast<CDropdown*>(self + kDropdownA)->SetSelection(Field(self, kSelectionA));
-        reinterpret_cast<CDropdown*>(self + kDropdownB)->SetSelection(Field(self, kSelectionB));
-        reinterpret_cast<ButtonFields*>(self + kCheckOption)
-            ->SetChecked(static_cast<std::uint32_t>(Byte(self, kOption)));
+        self->updating = 1;
+        self->goods_dropdown.SetSelection(self->goods_choice);
+        self->timeout_dropdown.SetSelection(self->timeout_choice);
+        self->amazons_button.image_button.button.SetChecked(static_cast<std::uint32_t>(self->random_amazons));
         CallThis(S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize), &f.items, 0u);
         f.items.words[5] = 0;
         FillVariants(self, f, state);
 
         // 0x48973e: the dropdowns and up-downs.
-        const bool locked = Byte(self, kLocked) != 0;
-        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), self + kVariantDropdown, &f.items);
-        Enable(self + kDropdownA, !locked);
-        reinterpret_cast<CDropdown*>(self + kTeamSetupDropdown)->SetSelection(Field(self, kTeamSetup));
-        Enable(self + kTeamSetupDropdown, Byte(self, kLocked) == 0);
-        reinterpret_cast<CDropdown*>(self + kVariantDropdown)->SetSelection(Field(self, kTeamVariant));
-        Enable(self + kVariantDropdown, Byte(self, kLocked) == 0);
-        reinterpret_cast<CUpDown*>(self + kTeamCountUpDown)->SetValue(Field(self, kTeamCount));
-        Enable(self + kTeamCountUpDown, Byte(self, kLockedB5) == 0);
-        const std::int32_t count = Int(self, kTeamCount);
-        const auto rounded = static_cast<std::int32_t>(Field(self, kTeamCount) + Field(self, kTeamMax) - 1u);
+        const bool locked = self->teams_locked != 0;
+        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), reinterpret_cast<std::uintptr_t>(self) + kVariantDropdown, &f.items);
+        Enable(reinterpret_cast<std::uintptr_t>(self) + kDropdownA, !locked);
+        self->team_setup_dropdown.SetSelection(self->team_setup);
+        Enable(reinterpret_cast<std::uintptr_t>(self) + kTeamSetupDropdown, self->teams_locked == 0);
+        self->team_variant_dropdown.SetSelection(self->team_variant);
+        Enable(reinterpret_cast<std::uintptr_t>(self) + kVariantDropdown, self->teams_locked == 0);
+        self->team_count_updown.SetValue(static_cast<std::uint32_t>(self->team_count));
+        Enable(reinterpret_cast<std::uintptr_t>(self) + kTeamCountUpDown, self->humans_locked == 0);
+        const std::int32_t count = Int(reinterpret_cast<std::uintptr_t>(self), kTeamCount);
+        const auto rounded = static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count) + self->max_players - 1u);
         const std::int32_t perTeam = rounded / count;  // idiv
-        reinterpret_cast<CUpDown*>(self + kUpDownA)->SetRange(1u, static_cast<std::uint32_t>(perTeam));
-        reinterpret_cast<CUpDown*>(self + kUpDownA)->SetValue(Field(self, kValueA));
-        Enable(self + kUpDownA, Byte(self, kLockedB5) == 0);
-        reinterpret_cast<CUpDown*>(self + kUpDownB)->SetRange(0u, Field(self, kValueA));
-        reinterpret_cast<CUpDown*>(self + kUpDownB)->SetValue(Field(self, kValueB));
-        Enable(self + kUpDownB, Byte(self, kLockedB6) == 0);
-        reinterpret_cast<ui::CEditControl*>(self + kEditName)->SetText(self + kName);
+        self->humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
+        self->humans_updown.SetValue(self->humans_default);
+        Enable(reinterpret_cast<std::uintptr_t>(self) + kUpDownA, self->humans_locked == 0);
+        self->computers_updown.SetRange(0u, self->humans_default);
+        self->computers_updown.SetValue(self->computers_default);
+        Enable(reinterpret_cast<std::uintptr_t>(self) + kUpDownB, self->computers_locked == 0);
+        self->name_edit.SetText(reinterpret_cast<std::uintptr_t>(self) + kName);
 
         // 0x48985a: the team list.
-        const bool rebuild = Field(self, kTeamCount) != Field(self, kShownTeamCount);
+        const bool rebuild = static_cast<std::uint32_t>(self->team_count) != static_cast<std::uint32_t>(self->shown_team_count);
         if (rebuild) {
-            Field(self, kShownTeamCount) = Field(self, kTeamCount);
-            reinterpret_cast<ui::CListView*>(self + kTeamList)->RemoveAllLines();
+            self->shown_team_count = static_cast<std::uint32_t>(self->team_count);
+            self->team_list.RemoveAllLines();
         }
-        for (std::int32_t team = 0; team < Int(self, kTeamCount); ++team) {
+        for (std::int32_t team = 0; team < Int(reinterpret_cast<std::uintptr_t>(self), kTeamCount); ++team) {
             FillTeamRow(self, team, rebuild);
         }
 
         // 0x489e7f: the texts.
         f.argument = &f.argumentStorage;
         EmptyTidy(f.argument);
-        msvc6::String_AssignSubstr(f.argument, nullptr, reinterpret_cast<String*>(self + kDescription), 0, kAll);
-        SetStatic(self + kStaticDescription, *f.argument);
+        msvc6::String_AssignSubstr(f.argument, nullptr, &self->map_name, 0, kAll);
+        SetStatic(reinterpret_cast<std::uintptr_t>(self) + kStaticDescription, *f.argument);
         SetTitle(self, f, state);
 
         // 0x48a053: the check boxes.
-        const bool c4 = Byte(self, kFlagC4) != 0;
-        reinterpret_cast<ButtonFields*>(self + kCheck13ac)->SetChecked(static_cast<std::uint32_t>(Byte(self, kFlagE2)));
-        SetChecked(self, kCheck115c, !c4 && Byte(self, kFlagE2) == 0);
-        SetChecked(self, kCheck11f0, Byte(self, kFlagC4) != 0 && Byte(self, kFlagC5) == 0);
-        reinterpret_cast<ButtonFields*>(self + kCheck1284)->SetChecked(static_cast<std::uint32_t>(Byte(self, kFlagC5)));
-        Byte(self, kUpdating) = 0;
+        const bool c4 = self->ladder != 0;
+        self->goods_objective_button.image_button.button.SetChecked(static_cast<std::uint32_t>(self->goods_objective));
+        SetChecked(reinterpret_cast<std::uintptr_t>(self), kCheck115c, !c4 && self->goods_objective == 0);
+        SetChecked(reinterpret_cast<std::uintptr_t>(self), kCheck11f0, self->ladder != 0 && self->by_clan == 0);
+        self->clan_button.image_button.button.SetChecked(static_cast<std::uint32_t>(self->by_clan));
+        self->updating = 0;
 
         // 0x48a0d0: the iterator and the list destroyed (inline).
         f.iter.words[0] = vtables::kWCIterExcept;
@@ -654,7 +639,7 @@ void Compare(test::Context& ctx, UpdateControlsFn ours, int cases) {
         }
         scene::PutRandomString(fill, kThis + kDescription, 0x3c00);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(60)) : -1;
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -676,11 +661,11 @@ void Compare(test::Context& ctx, UpdateControlsFn ours, int cases) {
 std::uint32_t __fastcall WrongUpdateControls(std::uintptr_t self, void* edx) {
     if (Int(self, kTeamCount) > 0 && Byte(self, kTeamFlag) != 0) {
         Byte(self, kTeamFlag) = 0;
-        CGameSetupDialog_UpdateControls(self, edx);
+        CGameSetupDialog_UpdateControls(reinterpret_cast<CGameSetupDialog*>(self), edx);
         Byte(self, kTeamFlag) = 1;
         return 0;
     }
-    return CGameSetupDialog_UpdateControls(self, edx);
+    return CGameSetupDialog_UpdateControls(reinterpret_cast<CGameSetupDialog*>(self), edx);
 }
 
 }  // namespace
@@ -691,7 +676,7 @@ S3RE_TEST(GameSetupUpdateControls_MatchOriginal) {
 
 S3RE_TEST(GameSetupUpdateControls_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongUpdateControls, 300);
+    Compare(probe, reinterpret_cast<UpdateControlsFn>(&WrongUpdateControls), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

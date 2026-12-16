@@ -38,6 +38,7 @@
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
@@ -90,7 +91,6 @@ constexpr std::uintptr_t kChatLine = 0x0049f620;         // Dirk::CPlayer::ChatL
 constexpr std::uintptr_t kTypeChatKey = 0x0049f750;      // Dirk::CPlayer::TypeChatKey
 
 constexpr std::size_t kSharedData = 0xc4;
-constexpr std::size_t kPlayerList = 0xd0;
 constexpr std::size_t kSharedNetState = 0x08;
 constexpr std::uint32_t kNetStateLaunch = 4;
 constexpr std::uint32_t kNetStateLaunchReady = 5;
@@ -149,7 +149,7 @@ const std::uint16_t* TextOrEmpty(const WString& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void* edx, std::uint32_t column,
+std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void* edx, std::uint32_t column,
                                                       std::uint32_t row, std::uint32_t cell);
 using ChatCellFn = decltype(&CGameLaunchDialog_OnChatCell);
 
@@ -159,7 +159,7 @@ S3RE_HOOK(0x0048d620, CGameLaunchDialog_OnChatCell, ChatCellFn, Original_CGameLa
 // Purpose: The player typed into the chat cell of the game launch list:
 // sends the new characters (or a backspace, or a clear) as chat keys of
 // the local player and puts the resulting chat line back into the cell.
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*, std::uint32_t,
+std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void*, std::uint32_t,
                                                       std::uint32_t row, std::uint32_t cell) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
@@ -180,13 +180,13 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*
             frame.typed.Tidy(1);
             return 0;
         }
-        frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
-        const std::uint32_t netState = Field(Field(self, kSharedData), kSharedNetState);
+        frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+        const std::uint32_t netState = Field(self->shared, kSharedNetState);
         frame.lock.Unlock();
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.
             auto* edit = reinterpret_cast<ui::CEditControl*>(
-                reinterpret_cast<ui::CListView*>(self + kPlayerList)->GetCellEdit(row, cell));
+                self->player_list.GetCellEdit(row, cell));
             const auto* text = reinterpret_cast<const WString*>(
                 edit->GetTextW(&frame.temp));
             state = 2;
@@ -319,7 +319,7 @@ void Compare(test::Context& ctx, ChatCellFn ours, int cases) {
         scene::Put32(kThis + kSharedData, scene::SceneAt(kShared));
         scene::Put32(kShared + kSharedNetState, fill.Chance(4, 5) ? 4 + fill.Below(2) : fill.Below(8));
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kThis));
         const std::uint32_t column = fill.Next32();
         const std::uint32_t row = fill.Below(20);
         const std::uint32_t cell = fill.Next32();
@@ -347,7 +347,7 @@ std::uint32_t __fastcall WrongChatCell(std::uintptr_t self, void* edx, std::uint
     {
         dt::Stubs skip;
         skip.Custom(kTypeChatKey, reinterpret_cast<const void*>(&TypeChatKeyStub));
-        result = CGameLaunchDialog_OnChatCell(self, edx, column, row, cell + 1);
+        result = CGameLaunchDialog_OnChatCell(reinterpret_cast<CGameLaunchDialog*>(self), edx, column, row, cell + 1);
     }
     return result;
 }
@@ -360,7 +360,7 @@ S3RE_TEST(GameLaunchChatCell_MatchOriginal) {
 
 S3RE_TEST(GameLaunchChatCell_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongChatCell, 300);
+    Compare(probe, reinterpret_cast<ChatCellFn>(&WrongChatCell), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

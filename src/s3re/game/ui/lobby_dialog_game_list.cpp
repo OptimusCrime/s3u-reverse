@@ -55,7 +55,6 @@ namespace {
 using namespace lobby;
 
 namespace gl {
-constexpr std::uint32_t kGraphics = 0xc4;
 constexpr std::uint32_t kSharedData = 0xc8;
 constexpr std::uint32_t kSharedManager = 0x164;
 constexpr std::uint32_t kGames = 0x5dc4;      // WCValOrderedVector<LobbyClient::CGroup>
@@ -115,7 +114,7 @@ void SetCell(std::uintptr_t list, Dword line, Dword column, const char* text, Te
     EraseAndTidy(&cell);
 }
 
-void FormatName(std::uintptr_t self, std::uintptr_t games, Dword k, char* buffer) {
+void FormatName(CLobbyDialog* self, std::uintptr_t games, Dword k, char* buffer) {
     const auto sprintf = reinterpret_cast<SprintfFn>(gl::kSprintf);
     const std::uintptr_t game = Game(games, k);
     const bool sameVersion =
@@ -126,7 +125,7 @@ void FormatName(std::uintptr_t self, std::uintptr_t games, Dword k, char* buffer
         if ((CallThis(gl::kGroupValue70, Game(games, k)) & 1) != 0) {
             CallThis(gl::kGroupName, Game(games, k), Addr(&name));
             const char* text = PtrOrEmpty(name);
-            const Dword extra = reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, gl::kGraphics))
+            const Dword extra = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
                                     ->TextAddress(gl::kTextFull, kAllChars);
             sprintf(buffer, texts::kTwoStrings.c_str(), text, reinterpret_cast<const char*>(extra));
         } else {
@@ -145,9 +144,9 @@ void FormatName(std::uintptr_t self, std::uintptr_t games, Dword k, char* buffer
     EraseAndTidy(&name);
 }
 
-void FillGame(std::uintptr_t self, std::uintptr_t list, Dword k) {
+void FillGame(CLobbyDialog* self, std::uintptr_t list, Dword k) {
     const auto sprintf = reinterpret_cast<SprintfFn>(gl::kSprintf);
-    const std::uintptr_t games = self + gl::kGames;
+    const std::uintptr_t games = reinterpret_cast<std::uintptr_t>(self) + gl::kGames;
     alignas(4) std::uint8_t description[gl::kDescriptionBytes];
     {
         const std::uintptr_t sizeOf = Game(games, k);
@@ -192,14 +191,14 @@ void FillGame(std::uintptr_t self, std::uintptr_t list, Dword k) {
     reinterpret_cast<framework::CLMGeneric*>(description)->Destroy();
 }
 
-void FillNoGames(std::uintptr_t self, std::uintptr_t list) {
+void FillNoGames(CLobbyDialog* self, std::uintptr_t list) {
     alignas(4) std::uint8_t group[kGroupBytes];
-    auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(Field<Dword>(self, gl::kSharedData), gl::kSharedManager));
+    auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, gl::kSharedManager));
     const Dword got = manager->GetStateGroup(Addr(group), 0);
     const bool flag = (CallThis(gl::kGroupByte28, got) & 0xff) != 0;
     CallThis(fn::kGroupDestroy, Addr(group));
     reinterpret_cast<ui::CListView*>(list)->AddLine(gl::kNoLine, 0);
-    const Dword text = reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, gl::kGraphics))
+    const Dword text = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
                            ->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
     SetCell(list, 0, 0, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kConstruct);
 }
@@ -218,10 +217,10 @@ std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, st
     auto top = static_cast<std::int32_t>(CallThis(gl::kTopLine, list));
     reinterpret_cast<ui::CListView*>(list)->RemoveAllLines();
     if (self->games.length == 0) {
-        FillNoGames(reinterpret_cast<std::uintptr_t>(self), list);
+        FillNoGames(self, list);
     } else {
         for (Dword k = 0; k < self->games.length; ++k) {
-            FillGame(reinterpret_cast<std::uintptr_t>(self), list, k);
+            FillGame(self, list, k);
         }
     }
     const auto visible = static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetFullyVisibleLineCount());

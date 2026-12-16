@@ -52,6 +52,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -79,7 +80,6 @@ std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/load_game_dialog_members.cpp
-std::uint32_t __fastcall LoadGameDialog_FillList(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
@@ -118,7 +118,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_Se
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;       // CScreenGroup::AddChild
 constexpr std::uintptr_t kFillList = 0x0047a7b0;            // CLoadGameDialog::FillList
 S3RE_CODE_CONSTANT std::uint32_t kOnEntryChosen = S3RE_CODE(0x0047a860, CLoadGameDialog_OnEntryChosen);        // CLoadGameDialog::OnEntryChosen (functor target)
-S3RE_CODE_CONSTANT std::uint32_t kOnTabButton = S3RE_CODE(0x0047a7d0, LoadGameDialog_OnTabButton);          // CLoadGameDialog::OnTabButton (functor target)
+S3RE_CODE_CONSTANT std::uint32_t kOnTabButton = S3RE_CODE(0x0047a7d0, CLoadGameDialog_OnTabButton);          // CLoadGameDialog::OnTabButton (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -275,7 +275,7 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         group->AddChild(self + kTitle);
         group->AddChild(ElementOf(self, kList));
         group->AddChild(ElementOf(self, kLoadButton));
-        CallThis(S3RE_CALL(kFillList, LoadGameDialog_FillList), self);
+        reinterpret_cast<CLoadGameDialog*>(self)->FillList();
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase, kUnwindMap);

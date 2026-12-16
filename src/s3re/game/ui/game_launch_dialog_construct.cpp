@@ -74,6 +74,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -102,7 +103,6 @@ std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/game_launch_player_list.cpp
-std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void*);
 // ui/game_settings_access.cpp
 std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*);
 std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);
@@ -157,9 +157,9 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true)
 
 // The functors' members.
-S3RE_CODE_CONSTANT std::uint32_t kOnCancel = S3RE_CODE(0x0048c550, GameLaunchDialog_OnCancel);
+S3RE_CODE_CONSTANT std::uint32_t kOnCancel = S3RE_CODE(0x0048c550, CGameLaunchDialog_OnCancel);
 S3RE_CODE_CONSTANT std::uint32_t kOnStartGame = S3RE_CODE(0x0048c590, CGameLaunchDialog_OnStartGame);
-S3RE_CODE_CONSTANT std::uint32_t kOnWarp = S3RE_CODE(0x0048c820, GameLaunchDialog_OnWarp);
+S3RE_CODE_CONSTANT std::uint32_t kOnWarp = S3RE_CODE(0x0048c820, CGameLaunchDialog_OnWarp);
 S3RE_CODE_CONSTANT std::uint32_t kOnIdle = S3RE_CODE(0x0048e180, CGameLaunchDialog_OnIdle);
 S3RE_CODE_CONSTANT std::uint32_t kOnReadyCell = S3RE_CODE(0x0048d930, CGameLaunchDialog_OnReadyCell);
 S3RE_CODE_CONSTANT std::uint32_t kOnChatCell = S3RE_CODE(0x0048d620, CGameLaunchDialog_OnChatCell);
@@ -498,7 +498,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             group->AddChild(ElementOf(self, kStartButton));
         }
         Field(self, kListIdleFunctor) = static_cast<std::uint32_t>(self + kFunctorIdle);
-        CallThis(S3RE_CALL(kUpdatePlayerList, CGameLaunchDialog_UpdatePlayerList), self);
+        reinterpret_cast<CGameLaunchDialog*>(self)->UpdatePlayerList();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(self, frame, state, builtBase);

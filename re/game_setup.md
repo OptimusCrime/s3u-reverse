@@ -14,9 +14,9 @@ thiscall on the global `GameSettings` 0x7a7a18 (`game_settings_layout.h`),
 
 | arg | stored at | meaning | free-game dialog (0x488300) | `-map` start |
 |----:|-----------|---------|-----------------------------|--------------|
-| 1 | +0x29 | single player: CLogicThread::ProcessEvents allows F12 fast-forward (+882 steps, 0x525cd2) only when 0 (0x4318d0) | `this+0x31b7 == 0` | 0 |
-| 2 | +0x2a | flag (checkbox 0x11f0 or 0x1284) | +0x31c4 | 0 |
-| 3 | +0x2b | flag (checkbox 0x1284) | +0x31c5 | 0 |
+| 1 | +0x29 | multiplayer: CLogicThread::ProcessEvents allows F12 fast-forward (+882 steps, 0x525cd2) only when 0 (0x4318d0) | `this+0x31b7 == 0` | 0 |
+| 2 | +0x2a | a ladder game (checkbox 0x11f0 or 0x1284) | +0x31c4 | 0 |
+| 3 | +0x2b | teams by clan (checkbox 0x1284) | +0x31c5 | 0 |
 | 4 | (loop) | **players per party**: Watcom `WCValVector<int>` (+8 data, +0x14 count) | +0x31e8 (grid column 1) | from chunk 3 of the map file (0x4a67c0) |
 | 5 | (loop) | **computer players per party** (same type) | +0x3204 (grid column 2) | the same as arg 4, minus one (you) in party 0 |
 | 6 | +0x84 | the `Dirk::CMapFile` | +0x31b0 | the `-map` file |

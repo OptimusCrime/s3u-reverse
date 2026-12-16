@@ -48,6 +48,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -111,11 +112,8 @@ constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;      // CConnectionShort
 S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);      // Win32::ThrowWin32Error
 
 constexpr std::size_t kShared = 0xc0;
-constexpr std::size_t kDrawThread = 0xc4;
-constexpr std::size_t kGraphics = 0xc8;
 constexpr std::size_t kGroup = 0x38;          // the dialog's CScreenGroup part
 constexpr std::size_t kAddressEdit = 0x154;   // CEditControl*
-constexpr std::size_t kAddressLabel = 0x168;  // CScreenElement* (probably the address's label)
 constexpr std::size_t kEventHandle = 8;       // CEvent::hHandle
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
@@ -128,8 +126,8 @@ constexpr std::size_t kShortcutBytes = 0x40;
 
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
-MenuSharedData& Shared(std::uintptr_t self) {
-    return *reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Field(self, kShared)));
+MenuSharedData& Shared(CConnectionDialog* self) {
+    return *reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self->shared));
 }
 
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator[](index)
@@ -163,12 +161,12 @@ bool IsTcpIp(std::uintptr_t shortcut) {
 }
 
 // The address controls shown for TCP/IP, hidden otherwise (0x47dd8f).
-void ShowAddressControls(std::uintptr_t self, bool show) {
-    const std::uintptr_t edit = Field(self, kAddressEdit);
+void ShowAddressControls(CConnectionDialog* self, bool show) {
+    const std::uintptr_t edit = self->address_edit;
     const std::uintptr_t element = edit == 0 ? 0 : ElementAt(edit + 4);
     const std::uint32_t flag = show ? 1u : 0u;
-    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(flag, element);
-    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(flag, Field(self, kAddressLabel));
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(flag, element);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(flag, self->address_label);
 }
 
 // The current shortcut = a default one (states 6 / 5).
@@ -255,7 +253,7 @@ void PulseNetThread(MenuSharedData& shared) {
 }
 
 // The part under the lock (0x47dcca..0x47df40).
-void SelectProvider(std::uintptr_t self, std::int32_t index) {
+void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = Shared(self);
     const std::uint32_t checked = CallThis(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck),
                                            Addr(&shared.shortcuts), static_cast<std::uint32_t>(index));
@@ -278,16 +276,16 @@ void SelectProvider(std::uintptr_t self, std::int32_t index) {
 // connection type is picked, shows the IP address field only for TCP/IP and
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
-std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(std::uintptr_t self, void* /*edx*/,
+std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
                                                               std::uint32_t /*sender*/, std::int32_t index) {
     if (Shared(self).busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        return ui::message::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), kTextBusy, kAnyRace, 0,
+        return ui::message::ShowTextMessage(self->graphics, self->unkc4, kTextBusy, kAnyRace, 0,
                                             form);
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
     __try {
         SelectProvider(self, index);
     } __finally {
@@ -298,9 +296,9 @@ std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(std::uintptr_t sel
     return lock.Unlock();
 }
 
-using ProviderSelectedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender,
+using ProviderSelectedFn = std::uint32_t(__fastcall*)(CConnectionDialog* self, void* edx, std::uint32_t sender,
                                                       std::int32_t index);
-S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected, ProviderSelectedFn,
+S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected, decltype(&CConnectionDialog_OnProviderSelected),
           Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
 
 #if S3RE_WITH_TESTS
@@ -385,7 +383,7 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
         }
         s[kText + length] = 0;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CConnectionDialog*>(scene::SceneAt(kThis));
         const std::uint32_t sender = fill.Next32();
         const auto index = static_cast<std::int32_t>(fill.Below(8)) - 2;
         scene::RunOptions options;
@@ -411,7 +409,7 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
 }
 
 // Wrong: the address controls are always shown.
-std::uint32_t __fastcall WrongOnProviderSelected(std::uintptr_t self, void* edx, std::uint32_t sender,
+std::uint32_t __fastcall WrongOnProviderSelected(CConnectionDialog* self, void* edx, std::uint32_t sender,
                                                  std::int32_t index) {
     const std::uint32_t result = CConnectionDialog_OnProviderSelected(self, edx, sender, index);
     ShowAddressControls(self, true);

@@ -73,7 +73,6 @@ using namespace lobby;
 
 namespace si {
 constexpr std::uint32_t kTextView = 0x578;  // CTextView (the message of the day)
-constexpr std::uint32_t kListView = 0x9d0;  // CListView (the server numbers)
 constexpr std::uint32_t kBanner = 0x5e54;   // CImageDescription {id, second, string name}
 constexpr std::uint32_t kBannerName = 0x5e5c;
 constexpr std::uint32_t kDownload = 0x5e6c;  // CFTPThread* (the banner download)
@@ -126,7 +125,7 @@ struct ServerInfoArgs {
 static_assert(sizeof(ServerInfoArgs) == 0x58);
 static_assert(offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
 
-void SetCells(std::uintptr_t self, const ServerInfoArgs& a) {
+void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
     const bool known = a.stats[0] != 0;
     char buffer[256];
@@ -142,14 +141,13 @@ void SetCells(std::uintptr_t self, const ServerInfoArgs& a) {
         // every "-") with string(allocator).
         String text;
         BuildText(&text, buffer, known && k < 4 ? EmptyStart::kTidy : EmptyStart::kDefault, TextTemp::kConstruct);
-        reinterpret_cast<ui::CListView*>(self + si::kListView)
-            ->SetCellText(si::kCells[k].line, si::kCells[k].column, &text);
+        self->server_list.SetCellText(si::kCells[k].line, si::kCells[k].column, &text);
         EraseAndTidy(&text);
     }
 }
 
-void ShowMessageOfTheDay(std::uintptr_t self, ServerInfoArgs& a) {
-    const std::uintptr_t view = self + si::kTextView;
+void ShowMessageOfTheDay(CLobbyDialog* self, ServerInfoArgs& a) {
+    const std::uintptr_t view = reinterpret_cast<std::uintptr_t>(self) + si::kTextView;
     const std::uintptr_t lines = Addr(a.lines);
     reinterpret_cast<ui::CTextView*>(view)->Clear();
     const bool emptyTitle =
@@ -175,18 +173,18 @@ void ShowMessageOfTheDay(std::uintptr_t self, ServerInfoArgs& a) {
 
 const char* TextOrEmpty(const char* text) { return text != nullptr ? text : reinterpret_cast<const char*>(g_stringNullBuffer.get()); }
 
-void StartBannerDownload(std::uintptr_t self, ServerInfoArgs& a) {
-    const std::uintptr_t shown = self + si::kBanner;
+void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
+    const std::uintptr_t shown = reinterpret_cast<std::uintptr_t>(self) + si::kBanner;
     using LogFn = void(__cdecl*)(const char*, ...);
     S3RE_CALL_AS(si::kDebugLog, Hooked_DebugLog, LogFn)(
         texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr),
-        Field<Dword>(shown, 0), Field<Dword>(shown, 4), TextOrEmpty(Field<String>(self, si::kBannerName).ptr));
-    if (Field<Dword>(self, si::kDownload) != 0) {
+        Field<Dword>(shown, 0), Field<Dword>(shown, 4), TextOrEmpty(self->banner_name.ptr));
+    if (self->download != 0) {
         return;
     }
     void* memory = S3RE_CALL(si::kOperatorNew, msvc6::Crt_OperatorNew)(si::kThreadBytes);
     const Dword thread = memory != nullptr ? CallThis(si::kFtpThread, Addr(memory), Addr(&a.banner.name), 0, 1, 1) : 0;
-    Field<Dword>(self, si::kDownload) = thread;
+    self->download = thread;
     if (thread == 0) {
         S3RE_CALL(si::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
@@ -196,7 +194,7 @@ void StartBannerDownload(std::uintptr_t self, ServerInfoArgs& a) {
         const std::uintptr_t vbptr = app + si::kAppVirtualBase;
         app = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
     }
-    CallThis(si::kStartThread, Field<Dword>(self, si::kDownload), app);
+    CallThis(si::kStartThread, self->download, app);
     CallThis(si::kAssignBanner, shown, Addr(&a.banner));
 }
 
@@ -212,7 +210,7 @@ S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CL
 // (probably players and games), the message of the day, and starts the
 // download of a new banner picture.
 std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, ServerInfoArgs args) {
-    SetCells(reinterpret_cast<std::uintptr_t>(self), args);
+    SetCells(self, args);
     if ((args.received & 0xff) == 0) {
         self->message_view.Clear();
         String loading;
@@ -220,11 +218,11 @@ std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, 
         self->message_view.AppendLine(&loading, 1);
         Destroy(&loading);
     } else if ((args.showMotd & 0xff) != 0) {
-        ShowMessageOfTheDay(reinterpret_cast<std::uintptr_t>(self), args);
+        ShowMessageOfTheDay(self, args);
     }
     if (args.banner.id != 0 &&
         (CallThis(si::kImageEquals, Addr(&args.banner), reinterpret_cast<std::uintptr_t>(self) + si::kBanner) & 0xff) == 0) {
-        StartBannerDownload(reinterpret_cast<std::uintptr_t>(self), args);
+        StartBannerDownload(self, args);
     }
     CallThis(si::kVectorDestroy, Addr(args.lines));
     Destroy(&args.banner.name);

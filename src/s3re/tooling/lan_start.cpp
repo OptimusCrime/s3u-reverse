@@ -145,7 +145,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kOnReadyCell = S3RE_CODE(0x0048d930, CGameLaun
 // reads it): per team row (TeamRow(i)) the players up-down in column 1, the
 // computers among them in column 2; the team count +0x31cc. NewGame makes
 // a team's last `computers` players computer players.
-S3RE_CODE_CONSTANT std::uintptr_t kTeamRow = S3RE_CODE(0x00488ab0, GameSetupDialog_TeamRow);        // CGameSetupDialog::TeamRow(i)
+S3RE_CODE_CONSTANT std::uintptr_t kTeamRow = S3RE_CODE(0x00488ab0, CGameSetupDialog_TeamRow);        // CGameSetupDialog::TeamRow(i)
 S3RE_CODE_CONSTANT std::uintptr_t kGetCellUpDown = S3RE_CODE(0x00425030, CListView_GetCellUpDown);  // CListView::GetCellUpDown(line, column)
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);  // CUpDown::GetValue
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownSetValue = S3RE_CODE(0x00422b90, CUpDown_SetValue);  // CUpDown::SetValue(v) (clamped)
@@ -153,7 +153,7 @@ constexpr std::uint32_t kSetupTeamList = 0x2a08;
 constexpr std::uint32_t kSetupTeamCount = 0x31cc;
 constexpr std::uint32_t kColumnPlayers = 1;
 constexpr std::uint32_t kColumnComputers = 2;
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerIdForRow = S3RE_CODE(0x004916d0, GameLaunchDialog_PlayerIdForRow);      // CGameLaunchDialog::PlayerIdForRow(row)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerIdForRow = S3RE_CODE(0x004916d0, CGameLaunchDialog_PlayerIdForRow);      // CGameLaunchDialog::PlayerIdForRow(row)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerSetup = S3RE_CODE(0x004351e0, GameSettings_PlayerSetup);         // GameSettings::PlayerSetup(index) -> Dirk::CPlayer*
 S3RE_CODE_CONSTANT std::uintptr_t kLocalPlayerId = S3RE_CODE(0x00434cb0, GameSettings_LocalPlayerId);       // GameSettings::LocalPlayerId
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerCount = S3RE_CODE(0x0049f540, DirkPlayer_RequestedRace);         // folded getter +0x6c: the player count on GameSettings

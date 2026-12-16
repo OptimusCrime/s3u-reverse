@@ -20,6 +20,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -37,11 +38,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/map_select_fill_list.cpp
-std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*);
 // ui/map_select_open.cpp
-std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, void*);
 // ui/map_select_type_tabs.cpp
-std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void*);
 
 namespace {
 
@@ -68,9 +66,9 @@ constexpr std::uint32_t kTypeSavedMulti = 4;
 
 String* Directory(std::uintptr_t self) { return reinterpret_cast<String*>(self + kDirectory); }
 
-void SetDirectory(std::uintptr_t self, const String& name, std::uint32_t type) {
-    msvc6::String_AssignSubstr(Directory(self), nullptr, &name, 0, g_stringNpos.get());
-    *reinterpret_cast<std::uint32_t*>(self + kMapType) = type;
+void SetDirectory(CMapSelectDialog* self, const String& name, std::uint32_t type) {
+    msvc6::String_AssignSubstr(Directory(reinterpret_cast<std::uintptr_t>(self)), nullptr, &name, 0, g_stringNpos.get());
+    *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) + kMapType) = type;
 }
 
 bool Is(std::uintptr_t self, std::uint32_t sender, std::size_t tab) {
@@ -79,7 +77,7 @@ bool Is(std::uintptr_t self, std::uint32_t sender, std::size_t tab) {
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_OnTabButton(std::uintptr_t self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void* edx, std::uint32_t sender);
 using OnTabButtonFn = decltype(&CMapSelectDialog_OnTabButton);
 
 S3RE_HOOK(0x00482fb0, CMapSelectDialog_OnTabButton, OnTabButtonFn, Original_CMapSelectDialog_OnTabButton,
@@ -88,27 +86,27 @@ S3RE_HOOK(0x00482fb0, CMapSelectDialog_OnTabButton, OnTabButtonFn, Original_CMap
 // Purpose: A map type tab of the map select dialog (single player, multi
 // player, user maps, saved multi player games): switches the directory the
 // map list shows, refills the list and opens the selected map.
-std::uint32_t __fastcall CMapSelectDialog_OnTabButton(std::uintptr_t self, void*, std::uint32_t sender) {
-    if (Byte(self, kInHandler) != 0) {
-        return Byte(self, kInHandler);
+std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void*, std::uint32_t sender) {
+    if (self->unk263c != 0) {
+        return self->unk263c;
     }
-    *reinterpret_cast<std::uint8_t*>(self + kInHandler) = 1;
-    if (Is(self, sender, kTabSingle)) {
+    *&self->unk263c = 1;
+    if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabSingle)) {
         SetDirectory(self, g_mapDirSingle.get(), kTypeSingle);
-    } else if (Is(self, sender, kTabMulti)) {
+    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabMulti)) {
         SetDirectory(self, g_mapDirMulti.get(), kTypeMulti);
-    } else if (Is(self, sender, kTabUser)) {
+    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabUser)) {
         SetDirectory(self, g_mapDirUser.get(), kTypeUser);
-    } else if (Is(self, sender, kTabNone)) {
-        reinterpret_cast<msvc6::String*>(Directory(self))->AssignTextOrEmpty(texts::kEmpty.c_str());
-        *reinterpret_cast<std::uint32_t*>(self + kMapType) = kTypeNone;
-    } else if (Is(self, sender, kTabSavedMulti)) {
+    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabNone)) {
+        reinterpret_cast<msvc6::String*>(Directory(reinterpret_cast<std::uintptr_t>(self)))->AssignTextOrEmpty(texts::kEmpty.c_str());
+        *&self->map_type = kTypeNone;
+    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabSavedMulti)) {
         SetDirectory(self, g_mapDirSavedMulti.get(), kTypeSavedMulti);
     }
-    CallThis(S3RE_CALL(kUpdateTabs, CMapSelectDialog_UpdateMapTypeTabs), self);
-    CallThis(S3RE_CALL(kFillMapList, CMapSelectDialog_FillMapList), self);
-    const std::uint32_t result = CallThis(S3RE_CALL(kOpenSelected, CMapSelectDialog_OpenSelectedMap), self);
-    *reinterpret_cast<std::uint8_t*>(self + kInHandler) = 0;
+    self->UpdateMapTypeTabs();
+    self->FillMapList();
+    const std::uint32_t result = self->OpenSelectedMap();
+    *&self->unk263c = 0;
     return result;
 }
 
@@ -183,7 +181,7 @@ void Compare(test::Context& ctx, OnTabButtonFn ours, int cases) {
             elements[k] = scene::SceneAt(kElements + 0x40 * k);
         }
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kThis));
         const std::uint32_t sender = fill.Chance(1, 8) ? fill.Next32() : elements[fill.Below(5)];
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -236,7 +234,7 @@ std::uint32_t __fastcall WrongOnTabButton(std::uintptr_t self, void* edx, std::u
         !Is(self, sender, kTabMulti)) {
         sender = static_cast<std::uint32_t>(ElementOf(self, kTabMulti));
     }
-    return CMapSelectDialog_OnTabButton(self, edx, sender);
+    return CMapSelectDialog_OnTabButton(reinterpret_cast<CMapSelectDialog*>(self), edx, sender);
 }
 
 }  // namespace
@@ -247,7 +245,7 @@ S3RE_TEST(MapSelectTabButton_MatchOriginal) {
 
 S3RE_TEST(MapSelectTabButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnTabButton, 600);
+    Compare(probe, reinterpret_cast<OnTabButtonFn>(&WrongOnTabButton), 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

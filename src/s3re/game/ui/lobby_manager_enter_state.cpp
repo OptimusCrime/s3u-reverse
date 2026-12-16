@@ -64,11 +64,6 @@ constexpr std::uint32_t kSlotState6 = 0x824;
 constexpr std::uint32_t kGroupB7c = 0xb7c;
 constexpr std::uint32_t kLastChatGroup = 0xc98;
 constexpr std::uint32_t kLastChatName = 0xdb4;
-constexpr std::uint32_t kGameValid = 0x820;
-constexpr std::uint32_t kOptionMask = 0x6e4;
-constexpr std::uint32_t kSelectionA = 0xe00;
-constexpr std::uint32_t kSelectionB = 0xf28;
-constexpr std::uint32_t kSelectionFlag = 0xf2c;
 constexpr std::int32_t kInvalidZoneLine = 181;
 
 S3RE_CODE_CONSTANT std::uint32_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);  // CLobbyManager::SetGroup(slot, group, name)
@@ -104,7 +99,7 @@ struct NewGroupCase {
 };
 
 // slot = CGroup(type, 0, &first, &second, 0, CGroupEntry(), 0, 0) with `name`.
-void SetNewGroup(std::uintptr_t self, const NewGroupCase& c) {
+void SetNewGroup(CLobbyManager* self, const NewGroupCase& c) {
     String name, second, first;
     MakeEmpty(&name, c.name);
     MakeEmpty(&second, c.second);
@@ -114,7 +109,7 @@ void SetNewGroup(std::uintptr_t self, const NewGroupCase& c) {
     const Dword entryAt = CallThis(fn::kEntryConstruct, Addr(entry));
     alignas(4) std::uint8_t group[kGroupBytes];
     CallThis(fn::kGroupFull, Addr(group), c.type, 0, Addr(&first), Addr(&second), 0, entryAt, 0, 0);
-    reinterpret_cast<CLobbyManager*>(self)->SetGroup(self + c.slot, Addr(group), Addr(&name));
+    reinterpret_cast<CLobbyManager*>(reinterpret_cast<std::uintptr_t>(self))->SetGroup(reinterpret_cast<std::uintptr_t>(self) + c.slot, Addr(group), Addr(&name));
     CallThis(fn::kGroupDestroy, Addr(group));
     EndString(reinterpret_cast<String*>(entry + kEntryHost), c.entryHost);
     EndString(&first, c.first_);
@@ -122,10 +117,10 @@ void SetNewGroup(std::uintptr_t self, const NewGroupCase& c) {
     EndString(&name, c.name_);
 }
 
-void ResetSelection(std::uintptr_t self) {
-    Field<Dword>(self, es::kSelectionA) = es::kBack;
-    Field<Dword>(self, es::kSelectionB) = es::kBack;
-    Field<std::uint8_t>(self, es::kSelectionFlag) = 1;
+void ResetSelection(CLobbyManager* self) {
+    self->selected_index = es::kBack;
+    self->selected_key = es::kBack;
+    self->selection_changed = 1;
 }
 
 }  // namespace
@@ -169,12 +164,12 @@ std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void*, Dw
     }
     switch (current) {
     case 1:
-        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {1, es::kSlotState1, Make::kTidy, Make::kTidy, Make::kTidy, End::kErase, End::kErase,
+        SetNewGroup(self, {1, es::kSlotState1, Make::kTidy, Make::kTidy, Make::kTidy, End::kErase, End::kErase,
                            End::kErase, End::kErase});
-        ResetSelection(reinterpret_cast<std::uintptr_t>(self));
+        ResetSelection(self);
         break;
     case 2: {
-        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {2, es::kSlotState2, Make::kTidy, Make::kTidy, Make::kDefault, End::kDestructor,
+        SetNewGroup(self, {2, es::kSlotState2, Make::kTidy, Make::kTidy, Make::kDefault, End::kDestructor,
                            End::kErase, End::kErase, End::kErase});
         String empty;
         MakeEmpty(&empty, Make::kDefault);
@@ -197,7 +192,7 @@ std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void*, Dw
         }
         break;
     case 4:
-        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {3, es::kSlotState4, Make::kDefault, Make::kDefault, Make::kDefault, End::kDestructor,
+        SetNewGroup(self, {3, es::kSlotState4, Make::kDefault, Make::kDefault, Make::kDefault, End::kDestructor,
                            End::kErase, End::kErase, End::kErase});
         self->SetOptionMask(self->option_mask);
         break;
@@ -212,8 +207,8 @@ std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void*, Dw
         break;
     }
     case 6:
-        ResetSelection(reinterpret_cast<std::uintptr_t>(self));
-        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {4, es::kSlotState6, Make::kFromChars, Make::kFromChars, Make::kFromChars,
+        ResetSelection(self);
+        SetNewGroup(self, {4, es::kSlotState6, Make::kFromChars, Make::kFromChars, Make::kFromChars,
                            End::kDestructor, End::kErase, End::kDestructor, End::kDestructor});
         break;
     default:

@@ -593,7 +593,7 @@ set(S3RE_SOURCES
     game/ui/game_setup_choose_map.cpp
     game/ui/game_setup_team_count.cpp
     game/ui/game_setup_players_per_team.cpp
-    game/ui/game_setup_ladder_button.cpp
+    game/ui/game_setup_type_button.cpp
     game/ui/map_select_fill_list.cpp
     game/ui/map_select_open.cpp
     game/ui/map_select_dialog_construct.cpp

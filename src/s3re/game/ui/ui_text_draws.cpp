@@ -132,9 +132,9 @@ constexpr std::int32_t kWholeText = -1;                 // DrawTextA's length: u
 
 
 // The virtual base: `this` + delta + vbtable[1], the vbptr at `this` + delta.
-std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t delta) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + delta);
-    return self + delta + vbtable[1];
+std::uintptr_t VirtualBase(ui::CStaticText* self, std::int32_t delta) {
+    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + delta);
+    return reinterpret_cast<std::uintptr_t>(self) + delta + vbtable[1];
 }
 
 template <typename T>
@@ -265,7 +265,7 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint
 // text from the first visible line on, clipped to its client area.
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
                                        std::uint32_t b) {
-    const std::uintptr_t element = VirtualBase(self, tvd::kVbPtr);
+    const std::uintptr_t element = VirtualBase(reinterpret_cast<ui::CStaticText*>(self), tvd::kVbPtr);
     RECT clipped;
     const RECT box = *reinterpret_cast<ui::CScreenElement*>(element)->IntersectRects(
         &clipped, &Field<RECT>(self, tvd::kClientRect), clip);
@@ -346,7 +346,7 @@ std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t 
     const std::uint32_t first = Field<std::uint8_t>(self, lbd::kAlwaysFromTop) != 0
                                     ? 0
                                     : Field<std::uint32_t>(self, lbd::kFirstVisible);
-    const std::uintptr_t element = VirtualBase(self, lbd::kVbPtr);
+    const std::uintptr_t element = VirtualBase(reinterpret_cast<ui::CStaticText*>(self), lbd::kVbPtr);
     RECT clipped;
     const RECT box = *reinterpret_cast<ui::CScreenElement*>(element)->IntersectRects(
         &clipped, &Field<RECT>(self, lbd::kItemRect), clip);
@@ -436,7 +436,7 @@ std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
 std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* area,
                                          std::uint32_t b) {
     S3RE_CALL(kImageButtonDraw, CImageButton_Draw)(self + tbd::kImageButton, nullptr, surface, area, b);
-    const std::uintptr_t element = VirtualBase(self, tbd::kVbPtr);
+    const std::uintptr_t element = VirtualBase(reinterpret_cast<ui::CStaticText*>(self), tbd::kVbPtr);
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonBkMode, 0);

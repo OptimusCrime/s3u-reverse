@@ -151,8 +151,8 @@ std::uintptr_t Settings() {
     return g_gameSettings.address();
 }
 
-DirkPlayer* Setup(std::uintptr_t self) {
-    return As<DirkPlayer>(self);
+DirkPlayer* Setup(DirkPlayer* self) {
+    return As<DirkPlayer>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 }  // namespace
@@ -233,39 +233,39 @@ std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*) {
 
 // Purpose: The setup's network player object.
 std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*) {
-    return Setup(reinterpret_cast<std::uintptr_t>(self))->net_player;
+    return Setup(self)->net_player;
 }
 
 // Purpose: A byte of the setup the launch dialog and the draw thread test.
 std::uint32_t __fastcall DirkPlayer_Byte60(DirkPlayer* self, void*) {
-    return Setup(reinterpret_cast<std::uintptr_t>(self))->byte60;
+    return Setup(self)->byte60;
 }
 
 // Purpose: A value of the setup the launch dialog reads (+0x58).
 std::uint32_t __fastcall DirkPlayer_Value58(DirkPlayer* self, void*) {
-    return Setup(reinterpret_cast<std::uintptr_t>(self))->value58;
+    return Setup(self)->value58;
 }
 
 // Purpose: The race the player asked for (-1: none).
 std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*) {
-    return Setup(reinterpret_cast<std::uintptr_t>(self))->race6c;
+    return Setup(self)->race6c;
 }
 
 // Purpose: The flag +0x54 of the local player; other players count as set.
 std::uint32_t __fastcall DirkPlayer_Flag54(DirkPlayer* self, void*) {
-    const DirkPlayer* const setup = Setup(reinterpret_cast<std::uintptr_t>(self));
+    const DirkPlayer* const setup = Setup(self);
     return setup->type == kLocalPlayerType ? setup->flag54 : 1;
 }
 
 // Purpose: Sets the flag +0x54 and sends the setup to the others.
 std::uint32_t __fastcall DirkPlayer_SetFlag54(DirkPlayer* self, void*, std::uint32_t flag) {
-    Setup(reinterpret_cast<std::uintptr_t>(self))->flag54 = static_cast<std::uint8_t>(flag);
+    Setup(self)->flag54 = static_cast<std::uint8_t>(flag);
     return self->SendSetup();
 }
 
 // Purpose: Changes the value +0x58 and sends the setup to the others.
 std::uint32_t __fastcall DirkPlayer_SetValue58(DirkPlayer* self, void*, std::uint32_t value) {
-    DirkPlayer* const setup = Setup(reinterpret_cast<std::uintptr_t>(self));
+    DirkPlayer* const setup = Setup(self);
     if (setup->value58 == value) {
         return value;
     }
@@ -276,7 +276,7 @@ std::uint32_t __fastcall DirkPlayer_SetValue58(DirkPlayer* self, void*, std::uin
 // Purpose: Changes the player's race (unless a race request blocks it) and
 // asks for fresh slot infos in a network game.
 std::uint32_t __fastcall DirkPlayer_SetRace(DirkPlayer* self, void*, std::uint32_t race) {
-    DirkPlayer* const setup = Setup(reinterpret_cast<std::uintptr_t>(self));
+    DirkPlayer* const setup = Setup(self);
     if (setup->race == race || setup->race6c == kNoRequest) {
         return race;
     }
@@ -297,7 +297,7 @@ std::uint32_t __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
 // Purpose: Records the race the player asks for; the host applies it at
 // once. Sends the setup to the others.
 std::uint32_t __fastcall DirkPlayer_SetRequestedRace(DirkPlayer* self, void*, std::uint32_t race) {
-    DirkPlayer* const setup = Setup(reinterpret_cast<std::uintptr_t>(self));
+    DirkPlayer* const setup = Setup(self);
     setup->race6c = race;
     if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsHost() & 0xff) != 0) {
         self->SetRace(setup->race6c);
@@ -308,7 +308,7 @@ std::uint32_t __fastcall DirkPlayer_SetRequestedRace(DirkPlayer* self, void*, st
 // Purpose: Records the party (team) the player asks for, or drops the
 // request when it is the current one; the host resolves the requests.
 std::uint32_t __fastcall DirkPlayer_RequestParty(DirkPlayer* self, void*, std::uint32_t party) {
-    DirkPlayer* const setup = Setup(reinterpret_cast<std::uintptr_t>(self));
+    DirkPlayer* const setup = Setup(self);
     if (party == setup->party) {
         setup->party70 = kNoRequest;
         setup->request74 = 0;
@@ -324,7 +324,7 @@ std::uint32_t __fastcall DirkPlayer_RequestParty(DirkPlayer* self, void*, std::u
 
 // Purpose: Records the round-trip time of a ping (sent at `sent`).
 std::uint32_t __fastcall DirkPlayer_AddPing(DirkPlayer* self, void*, std::uint32_t sent) {
-    DirkPlayer* const setup = Setup(reinterpret_cast<std::uintptr_t>(self));
+    DirkPlayer* const setup = Setup(self);
     const std::uint32_t now = g_importTimeGetTime.get()();
     setup->ping_times[setup->ping_next] = static_cast<std::int32_t>(now - sent);
     setup->ping_next = (setup->ping_next + 1) % kPingSlots;
@@ -336,7 +336,7 @@ std::uint32_t __fastcall DirkPlayer_AddPing(DirkPlayer* self, void*, std::uint32
 // Purpose: The connection quality shown for a player: 0..7 bars from the
 // average ping.
 std::uint32_t __fastcall DirkPlayer_PingBars(DirkPlayer* self, void*) {
-    const DirkPlayer* const setup = Setup(reinterpret_cast<std::uintptr_t>(self));
+    const DirkPlayer* const setup = Setup(self);
     const std::int32_t count = static_cast<std::int32_t>(setup->ping_count);
     if (count <= 0) {
         return 0;
@@ -570,30 +570,30 @@ std::uint32_t __fastcall WrongReadEvent(std::uintptr_t self, void* edx) {
 // Wrong: the ring index wraps at 9.
 std::uint32_t __fastcall WrongAddPing(std::uintptr_t self, void* edx, std::uint32_t sent) {
     const std::uint32_t result = DirkPlayer_AddPing(reinterpret_cast<DirkPlayer*>(self), edx, sent);
-    if (Setup(self)->ping_next == 9) {
-        Setup(self)->ping_next = 0;
+    if (Setup(reinterpret_cast<DirkPlayer*>(self))->ping_next == 9) {
+        Setup(reinterpret_cast<DirkPlayer*>(self))->ping_next = 0;
     }
     return result;
 }
 // Wrong: one bar more for averages below 300 ms.
 std::uint32_t __fastcall WrongPingBars(std::uintptr_t self, void* edx) {
     const std::uint32_t bars = DirkPlayer_PingBars(reinterpret_cast<DirkPlayer*>(self), edx);
-    return bars == 0 && Setup(self)->ping_count != 0 ? 1 : bars;
+    return bars == 0 && Setup(reinterpret_cast<DirkPlayer*>(self))->ping_count != 0 ? 1 : bars;
 }
 // Wrong: the race request's -1 not checked.
 std::uint32_t __fastcall WrongSetRace(std::uintptr_t self, void*, std::uint32_t race) {
-    if (Setup(self)->race == race) {
+    if (Setup(reinterpret_cast<DirkPlayer*>(self))->race == race) {
         return race;
     }
-    Setup(self)->race = race;
+    Setup(reinterpret_cast<DirkPlayer*>(self))->race = race;
     return Call0(kRefreshSlots, self);
 }
 // Wrong: the stamp not cleared without a request.
 std::uint32_t __fastcall WrongRequestParty(std::uintptr_t self, void* edx, std::uint32_t party) {
-    const std::uint32_t stamp = Setup(self)->request74;
+    const std::uint32_t stamp = Setup(reinterpret_cast<DirkPlayer*>(self))->request74;
     const std::uint32_t result = DirkPlayer_RequestParty(reinterpret_cast<DirkPlayer*>(self), edx, party);
-    if (Setup(self)->party70 == kNoRequest) {
-        Setup(self)->request74 = stamp;
+    if (Setup(reinterpret_cast<DirkPlayer*>(self))->party70 == kNoRequest) {
+        Setup(reinterpret_cast<DirkPlayer*>(self))->request74 = stamp;
     }
     return result;
 }

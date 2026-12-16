@@ -384,23 +384,23 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
                 continue;
             }
             // 0x4974e7
-            GameDebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked)));
-            if (which == kAmazonsCD && Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked) == 0 &&
+            GameDebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(self->unk148));
+            if (which == kAmazonsCD && self->unk148 == 0 &&
                 static_cast<std::uint8_t>(embeddedCheck) != 0) {
                 GameDebugLog(texts::kCdCheck2, which, 0);
                 const String& marker = g_amazonsCdMarker.get();
                 const char* markerText = marker.ptr != nullptr ? marker.ptr : &g_stringNullBuffer.get()[0];
                 found = CallStd(S3RE_CALL(kProtectCD, ProtectCD_RunEmbeddedCheck), markerText, kProtectCookie) != 0;
                 const std::uint32_t foundFlag = found ? 1u : 0u;
-                GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked)),
+                GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(self->unk148),
                              foundFlag);
                 if (found) {
-                    Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked) = 1;
+                    self->unk148 = 1;
                 } else if (AskWithText(reinterpret_cast<std::uintptr_t>(self), kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
                                        state, 13)) {
                     cancelled = true;
                 }
-                GameDebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked)),
+                GameDebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(self->unk148),
                              foundFlag);
             }
             if (found) {

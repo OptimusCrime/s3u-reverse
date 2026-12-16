@@ -91,7 +91,6 @@ S3RE_CODE_CONSTANT std::uint32_t kSetRect = S3RE_CODE(0x004156e0, CScreenElement
 }  // namespace cols
 
 namespace chat {
-constexpr std::int32_t kZoneGroup = 0x2ac;     // CScreenGroup
 constexpr std::int32_t kChatView = 0x2608;
 constexpr std::int32_t kChatEdit = 0x2a5c;
 constexpr std::int32_t kPart2aec = 0x2aec;
@@ -136,12 +135,12 @@ std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
 }
 
 // One part's rectangle (0x44c259..0x44c40c).
-void PlacePart(std::uintptr_t self, std::int32_t part, std::int32_t left, std::int32_t top, std::int32_t right,
+void PlacePart(CLobbyDialog* self, std::int32_t part, std::int32_t left, std::int32_t top, std::int32_t right,
                std::int32_t bottom) {
     std::uint8_t rect[16];
-    const std::uint32_t scaled = CallThis(cols::kScaleRect, self, reinterpret_cast<std::uintptr_t>(rect), left, top,
+    const std::uint32_t scaled = CallThis(cols::kScaleRect, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(rect), left, top,
                                           right, bottom);
-    CallThis(cols::kSetRect, Element(self, part), scaled);
+    CallThis(cols::kSetRect, Element(reinterpret_cast<std::uintptr_t>(self), part), scaled);
 }
 
 }  // namespace
@@ -169,9 +168,9 @@ std::uint32_t __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
             const std::int32_t left = column == 0 ? cols::kLeft : width * column + cols::kLeft + cols::kGap;
             const std::int32_t right = width * (column + 1) + cols::kLeft;
             const std::int32_t barLeft = right - cols::kBarWidth;
-            PlacePart(reinterpret_cast<std::uintptr_t>(self), cols::kParts[column][0], left, cols::kTop, right, cols::kBottom);
-            PlacePart(reinterpret_cast<std::uintptr_t>(self), cols::kParts[column][1], left, cols::kBottom, barLeft, cols::kBarBottom);
-            PlacePart(reinterpret_cast<std::uintptr_t>(self), cols::kParts[column][2], barLeft, cols::kBottom, right, cols::kBarBottom);
+            PlacePart(self, cols::kParts[column][0], left, cols::kTop, right, cols::kBottom);
+            PlacePart(self, cols::kParts[column][1], left, cols::kBottom, barLeft, cols::kBarBottom);
+            PlacePart(self, cols::kParts[column][2], barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
     return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + cols::kOuterGroup)
@@ -187,12 +186,12 @@ S3RE_HOOK(0x0044c020, CLobbyDialog_LayoutColumns, decltype(&CLobbyDialog_LayoutC
 namespace {
 
 // A plain element's rectangle (no virtual base).
-void PlaceElement(std::uintptr_t self, std::int32_t element, std::int32_t left, std::int32_t top,
+void PlaceElement(CLobbyDialog* self, std::int32_t element, std::int32_t left, std::int32_t top,
                   std::int32_t right, std::int32_t bottom) {
     std::uint8_t rect[16];
-    const std::uint32_t scaled = CallThis(cols::kScaleRect, self, reinterpret_cast<std::uintptr_t>(rect), left, top,
+    const std::uint32_t scaled = CallThis(cols::kScaleRect, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(rect), left, top,
                                           right, bottom);
-    CallThis(cols::kSetRect, self + element, scaled);
+    CallThis(cols::kSetRect, reinterpret_cast<std::uintptr_t>(self) + element, scaled);
 }
 
 }  // namespace
@@ -229,8 +228,8 @@ std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) 
         top = size + 4;
         show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kList));
         show(1, reinterpret_cast<std::uintptr_t>(self) + chat::kPlain32f8);
-        PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kList, 30, 15, 195, static_cast<std::int32_t>(size + 15));
-        PlaceElement(reinterpret_cast<std::uintptr_t>(self), chat::kPlain32f8, 30, static_cast<std::int32_t>(size + 15), 195,
+        PlacePart(self, chat::kList, 30, 15, 195, static_cast<std::int32_t>(size + 15));
+        PlaceElement(self, chat::kPlain32f8, 30, static_cast<std::int32_t>(size + 15), 195,
                      static_cast<std::int32_t>(top + 15));
     }
 
@@ -238,22 +237,22 @@ std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) 
     const std::int32_t y = static_cast<std::int32_t>(top + 15);
     const std::int32_t bottom = self->private_chats.length != 0 ? 70 : 135;
     const std::int32_t bar = bottom - 6;
-    PlaceElement(reinterpret_cast<std::uintptr_t>(self), chat::kPlain331c, 145, y, 150, bottom);
-    PlaceElement(reinterpret_cast<std::uintptr_t>(self), chat::kPlain32b4, 30, 5, 195, 11);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kChatView, 30, y, 145, bar);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kChatEdit, 30, bar, 139, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kPart2aec, 139, bar, 145, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kPart2b70, 150, y, 195, bar);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kButtons[0], 150, bar, 165, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kButtons[1], 165, bar, 180, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kButtons[2], 180, bar, 195, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kHidden[0], 189, bar, 195, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kHidden[1], 169, bar, 175, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kHidden[2], 189, bar, 185, bottom);
-    PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kPart2574, 165, 139, 195, 145);
+    PlaceElement(self, chat::kPlain331c, 145, y, 150, bottom);
+    PlaceElement(self, chat::kPlain32b4, 30, 5, 195, 11);
+    PlacePart(self, chat::kChatView, 30, y, 145, bar);
+    PlacePart(self, chat::kChatEdit, 30, bar, 139, bottom);
+    PlacePart(self, chat::kPart2aec, 139, bar, 145, bottom);
+    PlacePart(self, chat::kPart2b70, 150, y, 195, bar);
+    PlacePart(self, chat::kButtons[0], 150, bar, 165, bottom);
+    PlacePart(self, chat::kButtons[1], 165, bar, 180, bottom);
+    PlacePart(self, chat::kButtons[2], 180, bar, 195, bottom);
+    PlacePart(self, chat::kHidden[0], 189, bar, 195, bottom);
+    PlacePart(self, chat::kHidden[1], 169, bar, 175, bottom);
+    PlacePart(self, chat::kHidden[2], 189, bar, 185, bottom);
+    PlacePart(self, chat::kPart2574, 165, 139, 195, 145);
 
     self->LayoutColumns();
-    const std::uint32_t button = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), chat::kDefaultButton);
+    const std::uint32_t button = self->default_send_button;
     if (button == 0) {
         return 0;
     }
@@ -356,7 +355,7 @@ int CompareLayout(test::Context& ctx, LayoutColumnsFn ours, int cases) {
 std::uint32_t __fastcall WrongLayout(CLobbyDialog* self, void* edx) {
     const std::uint32_t result = CLobbyDialog_LayoutColumns(self, edx);
     if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), cols::kListIds[0]) != cols::kNoList) {
-        PlacePart(reinterpret_cast<std::uintptr_t>(self), cols::kParts[1][2], 1, 2, 3, 4);
+        PlacePart(self, cols::kParts[1][2], 1, 2, 3, 4);
     }
     return result;
 }
@@ -439,7 +438,7 @@ int CompareChatZone(test::Context& ctx, LayoutChatZoneFn ours, int cases) {
 // Wrong: one more rectangle for +0x331c.
 std::uint32_t __fastcall WrongChatZone(CLobbyDialog* self, void* edx) {
     const std::uint32_t result = CLobbyDialog_LayoutChatZone(self, edx);
-    PlaceElement(reinterpret_cast<std::uintptr_t>(self), chat::kPlain331c, 1, 2, 3, 4);
+    PlaceElement(self, chat::kPlain331c, 1, 2, 3, 4);
     return result;
 }
 

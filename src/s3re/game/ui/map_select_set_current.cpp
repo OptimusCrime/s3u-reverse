@@ -33,6 +33,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -57,11 +58,8 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/map_select_fill_list.cpp
-std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*);
 // ui/map_select_open.cpp
-std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, void*);
 // ui/map_select_type_tabs.cpp
-std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void*);
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
 // ui/ui_list_selection.cpp
@@ -79,21 +77,10 @@ constexpr std::uintptr_t kUpdateTabs = 0x00482d00;      // CMapSelectDialog::Upd
 constexpr std::uintptr_t kSelectString = 0x0041f4f0;    // CListBox::SelectString (ours)
 constexpr std::uintptr_t kOpenSelected = 0x00483760;    // CMapSelectDialog::OpenSelectedMap (original)
 
-constexpr std::size_t kDropdownA = 0xa20;
-constexpr std::size_t kDropdownB = 0x10f0;
-constexpr std::size_t kDropdownC = 0x17c0;
-constexpr std::size_t kMapList = 0x4d8;
-constexpr std::size_t kEdit = 0x1e90;
-constexpr std::size_t kMapType = 0x2618;
 constexpr std::size_t kDirectory = 0x261c;  // std::string
 constexpr std::size_t kName = 0x262c;       // std::string
-constexpr std::size_t kBusy = 0x263c;
-constexpr std::size_t kMap = 0x2654;
 constexpr std::size_t kChunk = 0x2678;      // 24 bytes: the map's chunk 5
 constexpr std::size_t kChunkA = 0x2680;
-constexpr std::size_t kChunkB = 0x2684;
-constexpr std::size_t kChunkC = 0x2688;
-constexpr std::size_t kChunkNumber = 0x268c;
 constexpr std::size_t kChunkBytes = 24;
 constexpr std::uint32_t kChunkId = 5;
 constexpr std::uint32_t kChunkABase = 0x180;
@@ -161,7 +148,7 @@ void Unwind(Frame& frame, int state) {
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, void* edx, const String* directory,
+std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
                                                         const String* name, std::uintptr_t map);
 using SetCurrentMapFn = decltype(&CMapSelectDialog_SetCurrentMap);
 
@@ -171,23 +158,23 @@ S3RE_HOOK(0x00481ae0, CMapSelectDialog_SetCurrentMap, SetCurrentMapFn, Original_
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
-std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, void*, const String* directory,
+std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String* directory,
                                                         const String* name, std::uintptr_t map) {
-    *reinterpret_cast<std::uint8_t*>(self + kBusy) = 1;  // raw-ok: the dialog's busy flag
-    Dword(self, kMapType) = MapType(directory);
-    msvc6::String_AssignSubstr(StringAt(self, kDirectory), nullptr, directory, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(StringAt(self, kName), nullptr, name, 0, msvc6::detail::Npos());
-    Dword(self, kMap) = static_cast<std::uint32_t>(map);
+    *&self->unk263c = 1;  // raw-ok: the dialog's busy flag
+    self->map_type = MapType(directory);
+    msvc6::String_AssignSubstr(StringAt(reinterpret_cast<std::uintptr_t>(self), kDirectory), nullptr, directory, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(StringAt(reinterpret_cast<std::uintptr_t>(self), kName), nullptr, name, 0, msvc6::detail::Npos());
+    self->map2654 = static_cast<std::uint32_t>(map);
     const auto chunk = static_cast<std::uintptr_t>(
         reinterpret_cast<std::uint32_t>((reinterpret_cast<game::fileformats::CMapFile*>(map))->GetChunk(kChunkId, 0)));
     if (chunk != 0) {
-        std::memcpy(reinterpret_cast<void*>(self + kChunk), reinterpret_cast<const void*>(chunk), kChunkBytes);
+        std::memcpy(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(self) + kChunk), reinterpret_cast<const void*>(chunk), kChunkBytes);
     }
     char number[16];
-    std::snprintf(number, sizeof(number), "%u", Dword(self, kChunkNumber));
-    reinterpret_cast<CDropdown*>(self + kDropdownA)->SetSelection((Dword(self, kChunkA) - kChunkABase) >> kChunkAShift);
-    reinterpret_cast<CDropdown*>(self + kDropdownB)->SetSelection(Dword(self, kChunkB));
-    reinterpret_cast<CDropdown*>(self + kDropdownC)->SetSelection(Dword(self, kChunkC));
+    std::snprintf(number, sizeof(number), "%u", self->random_chunk.seed);
+    self->size_dropdown.SetSelection((self->random_chunk.map_size - kChunkABase) >> kChunkAShift);
+    self->detail_dropdown.SetSelection(self->random_chunk.field0c);
+    self->symmetry_dropdown.SetSelection(self->random_chunk.symmetry);
 
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
@@ -208,8 +195,7 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
         msvc6::String_Tidy(&frame.copy, nullptr, 1);
         msvc6::String_Tidy(&frame.text, nullptr, 1);
         state = 3;
-        reinterpret_cast<ui::CEditControl*>(self + kEdit)
-            ->SetText(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.result)));
+        self->seed_edit.SetText(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.result)));
         state = 4;
         msvc6::String_Destroy(&frame.result, nullptr);  // the inlined erase() and _Tidy(true)
         state = -1;
@@ -218,12 +204,11 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
             Unwind(frame, state);
         }
     }
-    S3RE_CALL(kFillMapList, CMapSelectDialog_FillMapList)(self, nullptr);
-    S3RE_CALL(kUpdateTabs, CMapSelectDialog_UpdateMapTypeTabs)(self, nullptr);
-    reinterpret_cast<ui::CListBox*>(self + kMapList)
-        ->SelectString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(StringAt(self, kName))), 1);
-    S3RE_CALL(kOpenSelected, CMapSelectDialog_OpenSelectedMap)(self, nullptr);
-    *reinterpret_cast<std::uint8_t*>(self + kBusy) = 0;  // raw-ok: the dialog's busy flag
+    self->FillMapList();
+    self->UpdateMapTypeTabs();
+    self->map_list.SelectString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(StringAt(reinterpret_cast<std::uintptr_t>(self), kName))), 1);
+    self->OpenSelectedMap();
+    *&self->unk263c = 0;  // raw-ok: the dialog's busy flag
     return 0;
 }
 
@@ -351,7 +336,7 @@ void Compare(test::Context& ctx, SetCurrentMapFn ours, int cases) {
         scene::PutRandomString(fill, kThis + kDirectory, kOldDirBuffer);
         scene::PutRandomString(fill, kThis + kName, kOldNameBuffer);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kThis));
         const auto* dir = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(scene::SceneAt(kDirArg)));
         const auto* name = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(scene::SceneAt(kNameArg)));
         const std::uintptr_t map = scene::SceneAt(kMapAt);
@@ -379,7 +364,7 @@ void Compare(test::Context& ctx, SetCurrentMapFn ours, int cases) {
 // Wrong: the first dropdown without the base.
 std::uint32_t __fastcall WrongSetCurrentMap(std::uintptr_t self, void* edx, const String* directory,
                                             const String* name, std::uintptr_t map) {
-    const std::uint32_t result = CMapSelectDialog_SetCurrentMap(self, edx, directory, name, map);
+    const std::uint32_t result = CMapSelectDialog_SetCurrentMap(reinterpret_cast<CMapSelectDialog*>(self), edx, directory, name, map);
     Dword(self, kChunkA) += 1;
     return result;
 }
@@ -392,7 +377,7 @@ S3RE_TEST(MapSelectSetCurrentMap_MatchOriginal) {
 
 S3RE_TEST(MapSelectSetCurrentMap_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongSetCurrentMap, 100);
+    Compare(probe, reinterpret_cast<SetCurrentMapFn>(&WrongSetCurrentMap), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

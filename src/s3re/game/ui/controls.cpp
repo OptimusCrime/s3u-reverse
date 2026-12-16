@@ -550,8 +550,8 @@ namespace {
 
 // The group's stacks from `first` on (built in order, each destroyed again
 // when a later part throws: EH states 2..4), then its vtables and rect.
-void ConstructStacksAndPlace(std::uintptr_t self, const RECT* rect, int first) {
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(self);
+void ConstructStacksAndPlace(MessageQueue* self, const RECT* rect, int first) {
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self));
     const struct {
         std::uint8_t* stack;
         std::uintptr_t base;
@@ -561,8 +561,8 @@ void ConstructStacksAndPlace(std::uintptr_t self, const RECT* rect, int first) {
                   {group->unk4c, kElementListBase, vtables::kWCStack_CScreenElementP, kElementStackDestroy},
                   {group->unk64, kBoolListBase, vtables::kWCStack_bool, kBoolStackDestroy}};
     if (first == 3) {
-        StoreVtables(self, vtables::kCScreenGroup, vtables::kCScreenGroup_element, kGroupElement);
-        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4))
+        StoreVtables(reinterpret_cast<std::uintptr_t>(self), vtables::kCScreenGroup, vtables::kCScreenGroup_element, kGroupElement);
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self) + 4))
             ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)));
         return;
     }
@@ -579,8 +579,8 @@ void ConstructStacksAndPlace(std::uintptr_t self, const RECT* rect, int first) {
 
 // Everything after the virtual base: the children vector (destroyed again
 // when a later part throws, EH state 1), the stacks, vtables and rect.
-void ConstructGroupParts(std::uintptr_t self, const RECT* rect) {
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(self);
+void ConstructGroupParts(MessageQueue* self, const RECT* rect) {
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self));
     group->only_inside = 1;
     S3RE_CALL(kChildVectorBase, watcom::BareVectorConstructor_428e70)(
         reinterpret_cast<watcom::VectorBase*>(reinterpret_cast<std::uintptr_t>(&group->children)), nullptr,
@@ -610,7 +610,7 @@ std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, con
         reinterpret_cast<ui::CScreenElement*>(self + kGroupElement)
             ->ConstructRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)));
     }
-    framework::UndoOnUnwind([&] { ConstructGroupParts(self, rect); },
+    framework::UndoOnUnwind([&] { ConstructGroupParts(reinterpret_cast<MessageQueue*>(self), rect); },
                             [&] { DestroyBuiltElement(self + kGroupElement, mostDerived); });  // state 0
     reinterpret_cast<ui::CScreenGroup*>(self)->children.unknown04 = kGroupVectorUnk04;
     return self;
@@ -620,40 +620,40 @@ namespace {
 
 // The part both CTextButton constructors share: the image button (frames
 // 0 / 1 / none) and the empty text.
-CTextButtonFields* ConstructTextButtonBase(std::uintptr_t self, const RECT* rect, std::uint32_t toggle,
+CTextButtonFields* ConstructTextButtonBase(MessageQueue* self, const RECT* rect, std::uint32_t toggle,
                                            std::uint32_t file, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        Field<std::uint32_t>(self + 4) = vbtables::kCTextButton;
-        reinterpret_cast<ui::CScreenElement*>(self + kTextButtonElement)->Construct();
+        Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + 4) = vbtables::kCTextButton;
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self) + kTextButtonElement)->Construct();
     }
     framework::UndoOnUnwind(
         [&] {
-            reinterpret_cast<ui::CImageButton*>(self)->Construct(rect, toggle, file, 0, kTextButtonPressedFrame,
+            reinterpret_cast<ui::CImageButton*>(reinterpret_cast<std::uintptr_t>(self))->Construct(rect, toggle, file, 0, kTextButtonPressedFrame,
                                                                  kNoFrame, 0);
         },
-        [&] { DestroyBuiltElement(self + kTextButtonElement, mostDerived); });  // state 0
-    auto* button = reinterpret_cast<CTextButtonFields*>(self);
+        [&] { DestroyBuiltElement(reinterpret_cast<std::uintptr_t>(self) + kTextButtonElement, mostDerived); });  // state 0
+    auto* button = reinterpret_cast<CTextButtonFields*>(reinterpret_cast<std::uintptr_t>(self));
     EmptyString(button->text, mostDerived);
     return button;
 }
 
-void StoreTextButtonVtables(std::uintptr_t self) {
-    reinterpret_cast<CTextButtonFields*>(self)->style = kTextButtonStyle;
-    StoreVtables(self, vtables::kCTextButton, vtables::kCTextButton_element, kTextButtonElement);
+void StoreTextButtonVtables(MessageQueue* self) {
+    reinterpret_cast<CTextButtonFields*>(reinterpret_cast<std::uintptr_t>(self))->style = kTextButtonStyle;
+    StoreVtables(reinterpret_cast<std::uintptr_t>(self), vtables::kCTextButton, vtables::kCTextButton_element, kTextButtonElement);
 }
 
 // The rest of a text button's constructor (`body`), with the image button
 // part (state 1) and the virtual base (state 0) destroyed again when it
 // throws.
 template <typename Body>
-void TextButtonRest(std::uintptr_t self, std::uint32_t mostDerived, Body body) {
+void TextButtonRest(MessageQueue* self, std::uint32_t mostDerived, Body body) {
     framework::UndoOnUnwind(
         [&] {
             framework::UndoOnUnwind(body, [&] {
-                S3RE_CALL_AS(kImageButtonDestroyThunk, msvc6::AdjustorThunk_41b630, Thiscall0)(self + kImageButtonElement, nullptr);
+                S3RE_CALL_AS(kImageButtonDestroyThunk, msvc6::AdjustorThunk_41b630, Thiscall0)(reinterpret_cast<std::uintptr_t>(self) + kImageButtonElement, nullptr);
             });
         },
-        [&] { DestroyBuiltElement(self + kTextButtonElement, mostDerived); });
+        [&] { DestroyBuiltElement(reinterpret_cast<std::uintptr_t>(self) + kTextButtonElement, mostDerived); });
 }
 
 }  // namespace
@@ -662,10 +662,10 @@ void TextButtonRest(std::uintptr_t self, std::uint32_t mostDerived, Body body) {
 std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, const RECT* rect,
                                                 const msvc6::String* text, std::uint32_t toggle, std::uint32_t file,
                                                 std::uint32_t mostDerived) {
-    CTextButtonFields* button = ConstructTextButtonBase(self, rect, toggle, file, mostDerived);
-    TextButtonRest(self, mostDerived, [&] {
+    CTextButtonFields* button = ConstructTextButtonBase(reinterpret_cast<MessageQueue*>(self), rect, toggle, file, mostDerived);
+    TextButtonRest(reinterpret_cast<MessageQueue*>(self), mostDerived, [&] {
         msvc6::String_AssignSubstr(&button->text, nullptr, text, 0, msvc6::detail::Npos());
-        StoreTextButtonVtables(self);
+        StoreTextButtonVtables(reinterpret_cast<MessageQueue*>(self));
     });
     return self;
 }
@@ -674,9 +674,9 @@ std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, cons
 std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived) {
-    CTextButtonFields* button = ConstructTextButtonBase(self, rect, toggle, file, mostDerived);
-    TextButtonRest(self, mostDerived, [&] {
-        StoreTextButtonVtables(self);
+    CTextButtonFields* button = ConstructTextButtonBase(reinterpret_cast<MessageQueue*>(self), rect, toggle, file, mostDerived);
+    TextButtonRest(reinterpret_cast<MessageQueue*>(self), mostDerived, [&] {
+        StoreTextButtonVtables(reinterpret_cast<MessageQueue*>(self));
         framework::UndoOnUnwind(
             [&] {
                 const char* text = TextById(VirtualBase(self + 4), textId);

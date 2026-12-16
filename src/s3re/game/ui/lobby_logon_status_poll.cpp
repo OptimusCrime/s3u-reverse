@@ -111,15 +111,12 @@ namespace poll {
 constexpr std::int32_t kVbPtr = 0x4;
 constexpr std::int32_t kShared = 0xc0;      // CMenuSharedData*
 constexpr std::int32_t kGraphics = 0xc4;    // CGraphicsData*
-constexpr std::int32_t kDrawThread = 0xc8;  // CDrawThread*
 constexpr std::int32_t kState = 0xcc;
 constexpr std::int32_t kStartTime = 0xd0;   // timeGetTime at the start
 constexpr std::int32_t kServers = 0xd4;     // WCValOrderedVector<String> (16-byte elements)
 constexpr std::int32_t kNewPlayer = 0xf0;   // byte
-constexpr std::int32_t kRemember = 0xf1;    // byte
 constexpr std::int32_t kName = 0xf4;        // String
 constexpr std::int32_t kPassword = 0x104;   // String
-constexpr std::int32_t kStatusText = 0x114;  // CStaticText
 // CMenuSharedData's.
 constexpr std::int32_t kSharedClient = 0x160;     // LobbyClient::CLobbyClient*
 constexpr std::int32_t kSharedServers = 0x284;    // WCValVector<String>
@@ -216,8 +213,8 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-std::uintptr_t Client(std::uintptr_t self) {
-    return Field<std::uintptr_t>(Field<std::uintptr_t>(self, poll::kShared), poll::kSharedClient);
+std::uintptr_t Client(CLogonStatusDialog* self) {
+    return Field<std::uintptr_t>(static_cast<std::uintptr_t>(self->shared), poll::kSharedClient);
 }
 
 // The function's locals that live through it.
@@ -253,8 +250,8 @@ void AssignTextViaTemporaries(String* out, const char* text) {
 
 // Shows `message` in a message box of `kind`, then destroys it. Returns
 // the answer.
-std::uint32_t ShowAndDestroy(std::uintptr_t self, String* message, std::uint32_t kind) {
-    const std::uint32_t answer = reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, poll::kDrawThread))
+std::uint32_t ShowAndDestroy(CLogonStatusDialog* self, String* message, std::uint32_t kind) {
+    const std::uint32_t answer = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(self->draw_thread))
                                      ->ShowMessageBox(Address(message), kind);
     msvc6::String_Erase(message, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(message, nullptr, 1);
@@ -262,19 +259,19 @@ std::uint32_t ShowAndDestroy(std::uintptr_t self, String* message, std::uint32_t
 }
 
 // A message box with text `id`. Returns the answer.
-std::uint32_t ShowMessage(std::uintptr_t self, std::uint32_t id, std::uint32_t kind) {
-    const char* text = Text(self, id);
+std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
+    const char* text = Text(reinterpret_cast<std::uintptr_t>(self), id);
     String message;
     AssignTextViaTemporaries(&message, text);
     return ShowAndDestroy(self, &message, kind);
 }
 
 // The status text shows text `id` (a string by value).
-void SetStatusText(std::uintptr_t self, std::uint32_t id) {
-    const char* text = Text(self, id);
+void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) {
+    const char* text = Text(reinterpret_cast<std::uintptr_t>(self), id);
     String argument;
     AssignTextViaTemporaries(&argument, text);
-    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + poll::kStatusText), nullptr,
+    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(&self->status_text, nullptr,
                                                            argument);
 }
 
@@ -316,25 +313,25 @@ bool IsLogonCode(std::uint32_t code) {
 // --- the states ---
 
 // 0x43ae41..0x43af55: the log-on timed out.
-void CheckTimeout(std::uintptr_t self) {
-    const std::int32_t state = Field<std::int32_t>(self, poll::kState);
+void CheckTimeout(CLogonStatusDialog* self) {
+    const std::int32_t state = static_cast<std::int32_t>(self->state);
     if (state != poll::kListingServers && state != poll::kConnecting && state != poll::kLoggingOn) {
         return;
     }
-    const std::uint32_t elapsed = g_importTimeGetTime.get()() - Field<std::uint32_t>(self, poll::kStartTime);
+    const std::uint32_t elapsed = g_importTimeGetTime.get()() - self->state_time;
     if (elapsed <= S3RE_CALL(callee::kWaitTime, App_WaitTime)(poll::kWaitKind)) {
         return;
     }
     ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
-    if (Field<std::int32_t>(self, poll::kState) == poll::kConnecting) {
+    if (static_cast<std::int32_t>(self->state) == poll::kConnecting) {
         reinterpret_cast<lobby::LobbyClient*>(Client(self))->Logout();
     }
-    Close(self);
+    Close(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // 0x43b128..0x43b1bf: the download the lobby offered was accepted.
-void AcceptDownload(std::uintptr_t self, Locals* locals, std::uint32_t download) {
-    const std::uintptr_t shared = Field<std::uintptr_t>(self, poll::kShared);
+void AcceptDownload(CLogonStatusDialog* self, Locals* locals, std::uint32_t download) {
+    const std::uintptr_t shared = static_cast<std::uintptr_t>(self->shared);
     for (const auto [offset, local] : {std::pair{poll::kSharedServers, &locals->servers},
                                        std::pair{poll::kSharedFiles, &locals->files}}) {
         const std::uintptr_t target = shared + offset;
@@ -349,11 +346,11 @@ void AcceptDownload(std::uintptr_t self, Locals* locals, std::uint32_t download)
         CallThis(callee::kIdsAssign, ids, Address(&locals->ids));
     }
     Field<std::uint32_t>(shared, poll::kSharedDownload) = download;
-    reinterpret_cast<CLogonStatusDialog*>(self)->RunDownloadDialog();
+    reinterpret_cast<CLogonStatusDialog*>(reinterpret_cast<std::uintptr_t>(self))->RunDownloadDialog();
 }
 
 // 0x43af6c..0x43b1cd: the try block of state 1.
-void LogOn(std::uintptr_t self, Locals* locals) {
+void LogOn(CLogonStatusDialog* self, Locals* locals) {
     std::uint32_t download = 0;  // uninitialized in the original (Login sets it)
     const std::uint32_t dword28 = g_config.get().Dword28();
     using LoginFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::int32_t, std::uint32_t, std::uint32_t,
@@ -365,28 +362,28 @@ void LogOn(std::uintptr_t self, Locals* locals) {
         return;
     }
     if (download == 0) {
-        Field<std::int32_t>(self, poll::kState) = poll::kListingServers;
+        self->state = poll::kListingServers;
         SetStatusText(self, poll::kTextLoggedOn);
         return;
     }
     if (ShowMessage(self, poll::kTextDownload, poll::kBoxYesNo) == poll::kAnswerYes) {
         AcceptDownload(self, locals, download);
     } else {
-        Close(self);
+        Close(reinterpret_cast<std::uintptr_t>(self));
     }
 }
 
 // 0x43b1d2..0x43b484: state 1's catch block.
-void LogOnFailed(std::uintptr_t self, const Caught& caught) {
+void LogOnFailed(CLogonStatusDialog* self, const Caught& caught) {
     msvc6::DeleteCaughtException(caught.error);
     const std::uint32_t id = caught.code == poll::kErrorCode10  ? poll::kTextError10
                              : caught.code == poll::kErrorCode6 ? poll::kTextError6
                                                                 : poll::kTextError7;
     ShowMessage(self, id, poll::kBoxOk);
-    Close(self);
+    Close(reinterpret_cast<std::uintptr_t>(self));
 }
 
-void TryLogOn(std::uintptr_t self, Locals* locals) {
+void TryLogOn(CLogonStatusDialog* self, Locals* locals) {
     Caught caught;
     msvc6::SavedException saved;
     saved.saved = false;
@@ -403,11 +400,11 @@ void TryLogOn(std::uintptr_t self, Locals* locals) {
 
 // SetTexts(serial number, name, password); the serial string is destroyed
 // when it throws (the original's unwind state 0x24).
-void SetTextsWithSerial(std::uintptr_t self, String* serial, const String* serialNumber) {
+void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* serialNumber) {
     bool done = false;
     __try {
-        CallThis(callee::kSetTexts, Client(self), Address(serialNumber), static_cast<std::uint32_t>(self + poll::kName),
-                 static_cast<std::uint32_t>(self + poll::kPassword));
+        CallThis(callee::kSetTexts, Client(self), Address(serialNumber), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + poll::kName),
+                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + poll::kPassword));
         done = true;
     } __finally {
         if (!done) {
@@ -417,22 +414,22 @@ void SetTextsWithSerial(std::uintptr_t self, String* serial, const String* seria
 }
 
 // 0x43b49c..0x43b5f2: the try block of state 2.
-void ListServers(std::uintptr_t self) {
+void ListServers(CLogonStatusDialog* self) {
     VectorBase names;
     VectorBase* result = S3RE_CALL(callee::kGetServerNames, LobbyClient_GetLobbyServerNames)(
         reinterpret_cast<void*>(Client(self)), nullptr, reinterpret_cast<watcom::VectorBase*>(&names),
         poll::kServerListWait);
-    const std::uintptr_t servers = self + poll::kServers;
+    const std::uintptr_t servers = reinterpret_cast<std::uintptr_t>(self) + poll::kServers;
     if (servers != reinterpret_cast<std::uintptr_t>(result)) {
         CallThis(callee::kStringsResize, servers, 0u);
         CallThis(callee::kStringsAssign, servers, Address(result));
     }
     names.vtable = vtables::kWCSortedVectorBase_String;
     CallThis(callee::kBareStringsDestruct, reinterpret_cast<std::uintptr_t>(&names));
-    if (Field<VectorBase>(self, poll::kServers).length == 0) {
+    if (Field<VectorBase>(reinterpret_cast<std::uintptr_t>(self), poll::kServers).length == 0) {
         return;
     }
-    Field<std::int32_t>(self, poll::kState) = poll::kConnecting;
+    self->state = poll::kConnecting;
     String serial;
     const auto* serialNumber = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
         CallThis(callee::kSerialNumber, static_cast<std::uintptr_t>(g_config.address()), Address(&serial))));
@@ -442,7 +439,7 @@ void ListServers(std::uintptr_t self) {
     SetStatusText(self, poll::kTextServersListed);
 }
 
-void TryListServers(std::uintptr_t self) {
+void TryListServers(CLogonStatusDialog* self) {
     Caught caught;
     __try {
         ListServers(self);
@@ -453,25 +450,25 @@ void TryListServers(std::uintptr_t self) {
         if (caught.code == poll::kErrorCodeServerList) {
             msvc6::DeleteCaughtException(caught.error);
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
-            Close(self);
+            Close(reinterpret_cast<std::uintptr_t>(self));
         }
     }
 }
 
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
-void Connect(std::uintptr_t self) {
-    auto* servers = &Field<VectorBase>(self, poll::kServers);
+void Connect(CLogonStatusDialog* self) {
+    auto* servers = &Field<VectorBase>(reinterpret_cast<std::uintptr_t>(self), poll::kServers);
     const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
         reinterpret_cast<watcom::VectorBase*>(servers), nullptr, 0);
     const std::uint32_t server = servers->data + index * poll::kServerSize;
-    const std::uint8_t newPlayer = Field<std::uint8_t>(self, poll::kNewPlayer);
+    const std::uint8_t newPlayer = self->new_player;
     const std::uint32_t result = CallThis(callee::kConnect, Client(self), server, newPlayer,
-                                          Field<std::uint8_t>(self, poll::kRemember));
+                                          self->remember);
     std::uint32_t id = 0;
     switch (result) {
     case 0: {
-        Field<std::int32_t>(self, poll::kState) = poll::kConnected;
-        const std::uintptr_t vbptr = self + poll::kVbPtr;
+        self->state = poll::kConnected;
+        const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + poll::kVbPtr;
         auto* element = reinterpret_cast<ui::CScreenElement*>(vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4));
         element->PostCommand(poll::kConnectedCommand, 0u);
         SetStatusText(self, poll::kTextConnected);
@@ -485,8 +482,8 @@ void Connect(std::uintptr_t self) {
         break;
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
-        CallThis(callee::kClearSerial, self);
-        Close(self);
+        CallThis(callee::kClearSerial, reinterpret_cast<std::uintptr_t>(self));
+        Close(reinterpret_cast<std::uintptr_t>(self));
         return;
     case 7: id = poll::kTextResult7; break;
     case 9: id = poll::kTextResult9; break;
@@ -496,25 +493,25 @@ void Connect(std::uintptr_t self) {
     default: {
         GameDebugLog(texts::kLogonResult, result);
         String message;
-        message.FromChars(Text(self, poll::kTextOtherResult), poll::kAllChars);
+        message.FromChars(Text(reinterpret_cast<std::uintptr_t>(self), poll::kTextOtherResult), poll::kAllChars);
         ShowAndDestroy(self, &message, poll::kBoxOk);
-        Close(self);
+        Close(reinterpret_cast<std::uintptr_t>(self));
         return;
     }
     }
     ShowMessage(self, id, poll::kBoxOk);
-    Close(self);
+    Close(reinterpret_cast<std::uintptr_t>(self));
 }
 
-void PollStates(std::uintptr_t self, Locals* locals) {
+void PollStates(CLogonStatusDialog* self, Locals* locals) {
     CheckTimeout(self);
-    if (Field<std::int32_t>(self, poll::kState) == poll::kLoggingOn) {
+    if (static_cast<std::int32_t>(self->state) == poll::kLoggingOn) {
         TryLogOn(self, locals);
     }
-    if (Field<std::int32_t>(self, poll::kState) == poll::kListingServers) {
+    if (static_cast<std::int32_t>(self->state) == poll::kListingServers) {
         TryListServers(self);
     }
-    if (Field<std::int32_t>(self, poll::kState) == poll::kConnecting) {
+    if (static_cast<std::int32_t>(self->state) == poll::kConnecting) {
         Connect(self);
     }
 }
@@ -549,7 +546,7 @@ std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, voi
     bool done = false;
     std::uint32_t eax = 0;
     __try {
-        PollStates(reinterpret_cast<std::uintptr_t>(self), &locals);
+        PollStates(self, &locals);
         done = true;
         eax = DestroyLocals(&locals);
     } __finally {

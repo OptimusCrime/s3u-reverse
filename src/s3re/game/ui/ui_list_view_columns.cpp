@@ -109,9 +109,9 @@ void DestroyCaption(String* caption) {
 }
 
 // From the temporary column to the column's listener.
-std::uint32_t InsertColumn(std::uintptr_t self, String* caption, std::uint32_t type, std::uint32_t width,
+std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
-    const std::uint32_t index = ColumnCount(self);
+    const std::uint32_t index = ColumnCount(reinterpret_cast<std::uintptr_t>(self));
     ColumnTemporary temporary;
     using ConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t index,
                                                    const String* caption, std::uint32_t type, std::uint32_t width,
@@ -119,24 +119,24 @@ std::uint32_t InsertColumn(std::uintptr_t self, String* caption, std::uint32_t t
     const std::uint32_t column =
         CallAt<ConstructFn>(kColumnConstruct)(Address(&temporary), nullptr, index, caption, type, width, a);
     S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(
-        reinterpret_cast<watcom::VectorBase*>(ColumnsOf(self)), nullptr, ColumnCount(self), column);
+        reinterpret_cast<watcom::VectorBase*>(ColumnsOf(reinterpret_cast<std::uintptr_t>(self))), nullptr, ColumnCount(reinterpret_cast<std::uintptr_t>(self)), column);
     reinterpret_cast<ListColumn*>(&temporary)->Destroy();
     return index;
 }
 
 // From the listener on (the common tail).
-void FinishColumn(std::uintptr_t self, std::uint32_t index, std::uint32_t listener) {
-    Field<std::uint32_t>(ColumnChecked(self, index), off::kColumnListener) = listener;
-    for (std::uint32_t line = 0; line < LineCount(self); ++line) {
-        reinterpret_cast<ui::CListView*>(self)->CreateCell(line, index);
+void FinishColumn(ui::CListView* self, std::uint32_t index, std::uint32_t listener) {
+    Field<std::uint32_t>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), index), off::kColumnListener) = listener;
+    for (std::uint32_t line = 0; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line) {
+        reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->CreateCell(line, index);
     }
-    if (Field<std::uint8_t>(self, off::kHeadersShown) != 0) {
-        const auto header = Field<std::uint32_t>(ColumnBare(self, index), off::kColumnHeader);
-        const std::uintptr_t group = self + kHeaderGroup;
+    if (self->headers_shown != 0) {
+        const auto header = Field<std::uint32_t>(ColumnBare(reinterpret_cast<std::uintptr_t>(self), index), off::kColumnHeader);
+        const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + kHeaderGroup;
         Slot<Thiscall1>(group, kAddChildSlot)(group, nullptr, header);
     }
-    reinterpret_cast<ui::CListView*>(self)->LayoutColumns();
-    reinterpret_cast<ui::CListView*>(self)->LayoutCells();
+    reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->LayoutColumns();
+    reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->LayoutCells();
 }
 
 }  // namespace
@@ -154,9 +154,9 @@ void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t ty
     msvc6::String_AssignSubstr(&caption, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&empty, nullptr, 1);
-    const std::uint32_t index = InsertColumn(reinterpret_cast<std::uintptr_t>(self), &caption, type, width, a);
+    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
     DestroyCaption(&caption);
-    FinishColumn(reinterpret_cast<std::uintptr_t>(self), index, listener);
+    FinishColumn(self, index, listener);
 }
 
 // Purpose: Appends a column with a caption (a text id) to a list view.
@@ -174,8 +174,8 @@ void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::u
     } else {
         AssignText(&caption, texts::kEmpty.c_str());
     }
-    const std::uint32_t index = InsertColumn(reinterpret_cast<std::uintptr_t>(self), &caption, type, width, a);
-    FinishColumn(reinterpret_cast<std::uintptr_t>(self), index, listener);
+    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
+    FinishColumn(self, index, listener);
     DestroyCaption(&caption);
 }
 

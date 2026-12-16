@@ -18,6 +18,7 @@
 
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -41,7 +42,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/load_game_dialog_members.cpp
-std::uint32_t __fastcall LoadGameDialog_FillList(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*);
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 
@@ -59,51 +60,40 @@ constexpr std::uintptr_t kButtonSetChecked = 0x0041aa20;  // CButton::SetChecked
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
 #pragma pack(push, 1)
-struct LoadGameDialogFields {
-    std::uint8_t unk000[0x11c];
-    std::uint8_t campaignTab;  // 0x11c: the campaign tab is active
-    std::uint8_t unk11d[0x7b4 - 0x11d];
-    std::uint8_t savedGamesButton[0x848 - 0x7b4];  // 0x7b4: CButton "Saved Games"
-    std::uint8_t campaignsButton[4];               // 0x848: CButton "Campaigns"
-    const std::int32_t* campaignsVbptr;            // 0x84c: its vbtable (entry [1]: the CScreenElement base)
-};
 #pragma pack(pop)
-static_assert(offsetof(LoadGameDialogFields, campaignTab) == 0x11c);
-static_assert(offsetof(LoadGameDialogFields, savedGamesButton) == 0x7b4);
-static_assert(offsetof(LoadGameDialogFields, campaignsButton) == 0x848);
-static_assert(offsetof(LoadGameDialogFields, campaignsVbptr) == 0x84c);
 
 }  // namespace
 
 // Purpose: Fills the load game dialog's list with the campaigns or the
 // savegames, whichever tab is active.
-std::uint32_t __fastcall LoadGameDialog_FillList(std::uintptr_t self, void*) {
-    const auto* dialog = reinterpret_cast<const LoadGameDialogFields*>(self);
-    const std::uintptr_t fill = dialog->campaignTab != 0 ? kFillCampaignList : kFillSaveGameList;
-    return reinterpret_cast<Member0>(fill)(self, nullptr);
+std::uint32_t __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*) {
+    const auto* dialog = reinterpret_cast<const CLoadGameDialog*>(self);
+    const std::uintptr_t fill = dialog->campaign_tab != 0 ? kFillCampaignList : kFillSaveGameList;
+    return reinterpret_cast<Member0>(fill)(reinterpret_cast<std::uintptr_t>(self), nullptr);
 }
 
-S3RE_HOOK(0x0047a7b0, LoadGameDialog_FillList, Member0, Original_LoadGameDialog_FillList, LoadGameDialog_FillList);
+S3RE_HOOK(0x0047a7b0, CLoadGameDialog_FillList, decltype(&CLoadGameDialog_FillList), Original_CLoadGameDialog_FillList, CLoadGameDialog_FillList);
 
 namespace {
 
 // The CScreenElement virtual base of the Campaigns button (null for a null
 // button, which cannot happen: the original's check of the member address).
-std::uintptr_t CampaignsElement(std::uintptr_t self) {
-    auto* dialog = reinterpret_cast<LoadGameDialogFields*>(self);
-    const auto button = reinterpret_cast<std::uintptr_t>(dialog->campaignsButton);
+std::uintptr_t CampaignsElement(CLoadGameDialog* self) {
+    auto* dialog = reinterpret_cast<CLoadGameDialog*>(reinterpret_cast<std::uintptr_t>(self));
+    const auto button = reinterpret_cast<std::uintptr_t>(&dialog->campaigns_button);
     if (button == 0) {
         return 0;
     }
-    return reinterpret_cast<std::uintptr_t>(&dialog->campaignsVbptr) + dialog->campaignsVbptr[1];
+    const std::uintptr_t vbptr = button + 4;  // its vbtable entry [1]: the CScreenElement base
+    return vbptr + (*reinterpret_cast<const std::int32_t* const*>(vbptr))[1];
 }
 
 }  // namespace
 
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.
-std::uint32_t __fastcall LoadGameDialog_OnTabButton(std::uintptr_t self, void*, std::uintptr_t sender) {
-    auto* dialog = reinterpret_cast<LoadGameDialogFields*>(self);
+std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, std::uintptr_t sender) {
+    auto* dialog = reinterpret_cast<CLoadGameDialog*>(self);
     const std::uintptr_t button = reinterpret_cast<std::uintptr_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
         reinterpret_cast<void*>(sender), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
@@ -112,14 +102,14 @@ std::uint32_t __fastcall LoadGameDialog_OnTabButton(std::uintptr_t self, void*, 
     if (static_cast<std::uint8_t>(checked) == 0) {
         return checked;
     }
-    dialog->campaignTab = sender == CampaignsElement(self) ? 1 : 0;
-    reinterpret_cast<ButtonFields*>(dialog->savedGamesButton)->SetChecked(dialog->campaignTab == 0 ? 1 : 0);
-    reinterpret_cast<ButtonFields*>(dialog->campaignsButton)->SetChecked(dialog->campaignTab);
-    return S3RE_CALL(kFillList, LoadGameDialog_FillList)(self, nullptr);
+    dialog->campaign_tab = sender == CampaignsElement(self) ? 1 : 0;
+    dialog->saved_games_button.image_button.button.SetChecked(dialog->campaign_tab == 0 ? 1 : 0);
+    dialog->campaigns_button.image_button.button.SetChecked(dialog->campaign_tab);
+    return self->FillList();
 }
 
-S3RE_HOOK(0x0047a7d0, LoadGameDialog_OnTabButton, Member1, Original_LoadGameDialog_OnTabButton,
-          LoadGameDialog_OnTabButton);
+S3RE_HOOK(0x0047a7d0, CLoadGameDialog_OnTabButton, decltype(&CLoadGameDialog_OnTabButton), Original_CLoadGameDialog_OnTabButton,
+          CLoadGameDialog_OnTabButton);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -141,13 +131,13 @@ void Compare(test::Context& ctx, Member0 ours, int cases) {
     stubs.This<kFillCampaignList, 0>().This<kFillSaveGameList, 0>();
     kit::Compare(
         ctx, "FillList", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) { return Original_LoadGameDialog_FillList(base + kit::kThis, nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return Original_CLoadGameDialog_FillList(reinterpret_cast<CLoadGameDialog*>(base + kit::kThis), nullptr); },
         [&](std::uintptr_t base, test::Rng&) { return ours(base + kit::kThis, nullptr); });
 }
 
 // Wrong: the flag's lowest bit only.
 std::uint32_t __fastcall WrongFillList(std::uintptr_t self, void*) {
-    const std::uintptr_t fill = (reinterpret_cast<const LoadGameDialogFields*>(self)->campaignTab & 1) != 0
+    const std::uintptr_t fill = (reinterpret_cast<const CLoadGameDialog*>(self)->campaign_tab & 1) != 0
                                     ? kFillCampaignList
                                     : kFillSaveGameList;
     return reinterpret_cast<Member0>(fill)(self, nullptr);
@@ -198,7 +188,7 @@ void CompareTab(test::Context& ctx, Member1 ours, int cases) {
     kit::Compare(
         ctx, "OnTabButton", cases, SetupTab,
         [&](std::uintptr_t base, test::Rng& args) {
-            return Original_LoadGameDialog_OnTabButton(base + kit::kThis, nullptr, TabSender(base, args));
+            return Original_CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(base + kit::kThis), nullptr, TabSender(base, args));
         },
         [&](std::uintptr_t base, test::Rng& args) { return ours(base + kit::kThis, nullptr, TabSender(base, args)); },
         0xffffffffu, [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {
@@ -211,16 +201,16 @@ void CompareTab(test::Context& ctx, Member1 ours, int cases) {
 
 // Wrong: the tab flag inverted.
 std::uint32_t __fastcall WrongOnTabButton(std::uintptr_t self, void*, std::uintptr_t sender) {
-    const std::uint32_t eax = LoadGameDialog_OnTabButton(self, nullptr, sender);
-    reinterpret_cast<LoadGameDialogFields*>(self)->campaignTab ^= 1;
+    const std::uint32_t eax = CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(self), nullptr, sender);
+    reinterpret_cast<CLoadGameDialog*>(self)->campaign_tab ^= 1;
     return eax;
 }
 
 }  // namespace
 
 S3RE_TEST(LoadGameDialogMembers_MatchOriginal) {
-    Compare(ctx, &LoadGameDialog_FillList, 200);
-    CompareTab(ctx, &LoadGameDialog_OnTabButton, 400);
+    Compare(ctx, reinterpret_cast<Member0>(&CLoadGameDialog_FillList), 200);
+    CompareTab(ctx, reinterpret_cast<Member1>(&CLoadGameDialog_OnTabButton), 400);
 }
 
 S3RE_TEST(LoadGameDialogMembers_TabComparisonDetectsWrongImplementation) {

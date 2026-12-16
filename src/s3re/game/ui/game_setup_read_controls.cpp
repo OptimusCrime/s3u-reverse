@@ -38,6 +38,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -69,7 +70,6 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/menu_dialog_members.cpp
-std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uint32_t team);
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_list_selection.cpp
@@ -102,49 +102,11 @@ constexpr std::size_t kCheck1318 = 0x1318;
 constexpr std::size_t kCheck13ac = 0x13ac;
 constexpr std::size_t kDropdown14c8 = 0x14c8;
 constexpr std::size_t kDropdown1b58 = 0x1b58;
-constexpr std::size_t kTeamCountUpDown = 0x2270;
-constexpr std::size_t kUpDown24f8 = 0x24f8;
-constexpr std::size_t kUpDown2780 = 0x2780;
-constexpr std::size_t kTeamList = 0x2a08;  // CListView
 constexpr std::uint32_t kColumnA = 1;
 constexpr std::uint32_t kColumnB = 2;
 
 #pragma pack(push, 1)
-struct SetupSettingsFields {
-    std::uint8_t unk0000[0x31b8];
-    std::uint32_t dropdown14c8;  // +0x31b8
-    std::uint32_t dropdown1b58;  // +0x31bc
-    std::uint8_t unk31c0[4];
-    std::uint8_t eitherChecked;  // +0x31c4 +0x11f0 or +0x1284 checked
-    std::uint8_t checked1284;    // +0x31c5
-    std::uint8_t unk31c6[2];
-    std::uint32_t teamCount;     // +0x31c8 the team count up-down
-    std::int32_t teamRows;       // +0x31cc the rows the per-team loop reads
-    std::uint32_t upDown24f8;    // +0x31d0
-    std::uint32_t upDown2780;    // +0x31d4
-    std::uint32_t dropdown400;   // +0x31d8
-    std::uint32_t dropdownAd0;   // +0x31dc
-    std::uint8_t checked1318;    // +0x31e0
-    std::uint8_t unk31e1;
-    std::uint8_t checked13ac;    // +0x31e2
-    std::uint8_t unk31e3[5];
-    PtrVector teamsA;            // +0x31e8
-    std::uint32_t stepA;         // +0x3200 A's growth step
-    PtrVector teamsB;            // +0x3204
-    std::uint32_t stepB;         // +0x321c B's growth step
-    std::uint8_t unk3220[0x20];
-    String gameName;             // +0x3240
-};
 #pragma pack(pop)
-static_assert(offsetof(SetupSettingsFields, dropdown14c8) == 0x31b8);
-static_assert(offsetof(SetupSettingsFields, eitherChecked) == 0x31c4);
-static_assert(offsetof(SetupSettingsFields, teamCount) == 0x31c8);
-static_assert(offsetof(SetupSettingsFields, dropdown400) == 0x31d8);
-static_assert(offsetof(SetupSettingsFields, checked13ac) == 0x31e2);
-static_assert(offsetof(SetupSettingsFields, teamsA) == 0x31e8);
-static_assert(offsetof(SetupSettingsFields, teamsB) == 0x3204);
-static_assert(offsetof(SetupSettingsFields, stepB) == 0x321c);
-static_assert(offsetof(SetupSettingsFields, gameName) == 0x3240);
 
 std::uintptr_t Entry(const PtrVector* v, std::int32_t index) {
     return reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(index) * 4u;
@@ -205,14 +167,14 @@ void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) 
 // 0x679188): an exception in the assign (state 0) destroys the local
 // (~string 0x401b60), one in the inlined erase (state 1) frees it
 // (_Tidy(true) 0x401d20).
-void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
+void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
     String text;
     std::memset(&text, 0, sizeof(text));
     volatile int state = -1;
     __try {
-        const std::uint32_t got = CallThis(S3RE_CALL(kGetText, CEditControl_GetText), self + kNameEdit, &text);
+        const std::uint32_t got = CallThis(S3RE_CALL(kGetText, CEditControl_GetText), reinterpret_cast<std::uintptr_t>(self) + kNameEdit, &text);
         state = 0;
-        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &dialog->gameName, got, 0u,
+        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &dialog->game_name, got, 0u,
                  msvc6::detail::Npos());
         state = 1;
         msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
@@ -229,16 +191,16 @@ void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
     }
 }
 
-std::uint32_t CellValue(std::uintptr_t self, std::int32_t team, std::uint32_t column) {
-    const std::uint32_t row = CallThis(S3RE_CALL(kTeamRow, GameSetupDialog_TeamRow), self, team);
+std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {
+    const std::uint32_t row = reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->TeamRow(team);
     auto* cell =
-        reinterpret_cast<CUpDown*>(reinterpret_cast<ui::CListView*>(self + kTeamList)->GetCellUpDown(row, column));
+        reinterpret_cast<CUpDown*>(self->team_list.GetCellUpDown(row, column));
     return static_cast<std::uint32_t>(cell->GetValue());
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
 using ReadControlsFn = decltype(&CGameSetupDialog_ReadControls);
 
 S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CGameSetupDialog_ReadControls,
@@ -247,39 +209,39 @@ S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CG
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*) {
-    auto* dialog = reinterpret_cast<SetupSettingsFields*>(self);
-    dialog->dropdown400 = CallThis(kGetSelectionThunk, self + kDropdown400);
-    dialog->dropdownAd0 = CallThis(kGetSelectionThunk, self + kDropdownAd0);
-    dialog->checked1318 =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheck1318));
-    dialog->checked13ac =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheck13ac));
-    dialog->dropdown14c8 = CallThis(kGetSelectionThunk, self + kDropdown14c8);
-    dialog->dropdown1b58 = CallThis(kGetSelectionThunk, self + kDropdown1b58);
-    dialog->teamCount = static_cast<std::uint32_t>(reinterpret_cast<CUpDown*>(self + kTeamCountUpDown)->GetValue());
-    dialog->upDown24f8 = static_cast<std::uint32_t>(reinterpret_cast<CUpDown*>(self + kUpDown24f8)->GetValue());
-    dialog->upDown2780 = static_cast<std::uint32_t>(reinterpret_cast<CUpDown*>(self + kUpDown2780)->GetValue());
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
+    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+    dialog->goods_choice = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdown400);
+    dialog->timeout_choice = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdownAd0);
+    dialog->random_amazons =
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheck1318));
+    dialog->goods_objective =
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheck13ac));
+    dialog->team_setup = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdown14c8);
+    dialog->team_variant = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdown1b58);
+    dialog->team_count = static_cast<std::uint32_t>(self->team_count_updown.GetValue());
+    dialog->humans_default = static_cast<std::uint32_t>(self->humans_updown.GetValue());
+    dialog->computers_default = static_cast<std::uint32_t>(self->computers_updown.GetValue());
 
     ReadGameName(self, dialog);
 
     // The per-team values (0x488c0c).
-    dialog->teamsA.Resize(0u);
-    dialog->teamsA.length = 0;
-    ClearInline(&dialog->teamsB);
-    for (std::int32_t team = 0; team < dialog->teamRows; ++team) {
+    dialog->humans_per_team.Resize(0u);
+    dialog->humans_per_team.length = 0;
+    ClearInline(&dialog->computers_per_team);
+    for (std::int32_t team = 0; team < dialog->shown_team_count; ++team) {
         std::uint32_t valueA = CellValue(self, team, kColumnA);
-        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->teamsA, dialog->teamsA.length, &valueA);
-        AppendInline(&dialog->teamsB, dialog->stepB, CellValue(self, team, kColumnB));
+        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->humans_per_team, dialog->humans_per_team.length, &valueA);
+        AppendInline(&dialog->computers_per_team, dialog->computers_grow, CellValue(self, team, kColumnB));
     }
 
     // The two check boxes (0x488d63).
     const bool either =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheckEither1)) != 0 ||
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheckEither2)) != 0;
-    dialog->eitherChecked = either ? 1 : 0;
-    const std::uint32_t result = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheckEither2);
-    dialog->checked1284 = static_cast<std::uint8_t>(result);
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheckEither1)) != 0 ||
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheckEither2)) != 0;
+    dialog->ladder = either ? 1 : 0;
+    const std::uint32_t result = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheckEither2);
+    dialog->by_clan = static_cast<std::uint8_t>(result);
     return result;
 }
 
@@ -354,7 +316,7 @@ void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
         PutVector(fill, kThis + 0x3204, kBlockB);
         std::memset(s + kThis + 0x3240, 0, sizeof(String));  // the game name: empty
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 5) ? static_cast<int>(fill.Below(4)) : -1;
@@ -374,9 +336,9 @@ void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
 
 // Wrong: +0x31c4 from the second check box only.
 std::uint32_t __fastcall WrongReadControls(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_ReadControls(self, edx);
-    auto* dialog = reinterpret_cast<SetupSettingsFields*>(self);
-    dialog->eitherChecked = dialog->checked1284;
+    const std::uint32_t result = CGameSetupDialog_ReadControls(reinterpret_cast<CGameSetupDialog*>(self), edx);
+    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+    dialog->ladder = dialog->by_clan;
     return result;
 }
 
@@ -388,7 +350,7 @@ S3RE_TEST(GameSetupReadControls_MatchOriginal) {
 
 S3RE_TEST(GameSetupReadControls_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReadControls, 400);
+    Compare(probe, reinterpret_cast<ReadControlsFn>(&WrongReadControls), 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

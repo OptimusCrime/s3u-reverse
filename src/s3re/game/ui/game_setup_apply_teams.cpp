@@ -37,6 +37,7 @@
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -75,19 +76,12 @@ using watcom::PtrVector;
 constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;  // Dirk::CMapFile::ReadPartySetup
 constexpr std::uintptr_t kInsertAt = 0x00428d10;        // watcom::PtrVector::insertAt
 
-constexpr std::size_t kMapOwner = 0x31b0;
 constexpr std::size_t kMapTeamsLocked = 0x31b4;
-constexpr std::size_t kFlagB5 = 0x31b5;
 constexpr std::size_t kFlagB6 = 0x31b6;
 constexpr std::size_t kTeamFlag = 0x31b7;
 constexpr std::size_t kTeamSetup = 0x31b8;
 constexpr std::size_t kTeamVariant = 0x31bc;
-constexpr std::size_t kFlagC4 = 0x31c4;
-constexpr std::size_t kFlagC5 = 0x31c5;
 constexpr std::size_t kTeamCount = 0x31c8;
-constexpr std::size_t kFirstA = 0x31d0;
-constexpr std::size_t kFirstB = 0x31d4;
-constexpr std::size_t kFlagE2 = 0x31e2;
 constexpr std::size_t kVectorA = 0x31e8;
 constexpr std::size_t kVectorB = 0x3204;
 constexpr std::size_t kMapFile = 0x32c8;
@@ -117,14 +111,14 @@ void Insert(PtrVector* v, std::uint32_t index, std::uint32_t value) {
 void Append(PtrVector* v, std::uint32_t value) { Insert(v, v->length, value); }
 
 // The fixed setups' rebuild: A = `count` times `kind`, B = `count` zeros.
-void Rebuild(std::uintptr_t self, std::uint32_t kind, std::uint32_t count) {
-    Byte(self, kFlagB5) = 0;
-    Byte(self, kFlagB6) = 0;
-    Field(self, kFirstA) = kind;
-    Field(self, kFirstB) = 0;
-    Field(self, kTeamCount) = count;
-    PtrVector* a = Vector(self, kVectorA);
-    PtrVector* b = Vector(self, kVectorB);
+void Rebuild(CGameSetupDialog* self, std::uint32_t kind, std::uint32_t count) {
+    self->humans_locked = 0;
+    self->computers_locked = 0;
+    self->humans_default = kind;
+    self->computers_default = 0;
+    self->team_count = count;
+    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
+    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
     Reset(a);
     Insert(a, 0, kind);
     Append(a, kind);
@@ -145,47 +139,47 @@ void EmptyInline(PtrVector* v) {
 
 // The map's or the chosen setup's teams; false when +0x31c4 is already set
 // (the 0x48a834 exit).
-bool SetUpTeams(std::uintptr_t self, bool& fromMap) {
-    const std::uint32_t setup = Field(self, kTeamSetup);
-    const std::uint32_t variant = Field(self, kTeamVariant);
-    PtrVector* a = Vector(self, kVectorA);
-    PtrVector* b = Vector(self, kVectorB);
-    if (setup == kSetupFree && Field(self, kMapFile) != 0) {
+bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
+    const std::uint32_t setup = self->team_setup;
+    const std::uint32_t variant = self->team_variant;
+    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
+    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
+    if (setup == kSetupFree && self->team_setup_count != 0) {
         // 0x48a175: the map's party setup.
-        if (Byte(self, kMapTeamsLocked) == 0) {
-            Byte(self, kFlagB5) = 0;
-            Byte(self, kFlagB6) = Byte(self, kTeamFlag);
+        if (self->teams_locked == 0) {
+            self->humans_locked = 0;
+            self->computers_locked = self->single_player;
         } else {
-            Byte(self, kFlagB5) = 1;
-            Byte(self, kFlagB6) = 1;
+            self->humans_locked = 1;
+            self->computers_locked = 1;
         }
-        Byte(self, kFlagC4) = 0;
-        Byte(self, kFlagC5) = 0;
-        Byte(self, kFlagE2) = 0;
-        CallThis(S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup), Field(self, kMapOwner), variant, a, b,
-                 self + kFlagB6);
-        Field(self, kTeamCount) = a->length;
-        Field(self, kFirstA) = At(a, 0);
-        Field(self, kFirstB) = At(b, 0);
+        self->ladder = 0;
+        self->by_clan = 0;
+        self->goods_objective = 0;
+        CallThis(S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup), self->map_file, variant, a, b,
+                 reinterpret_cast<std::uintptr_t>(self) + kFlagB6);
+        self->team_count = a->length;
+        self->humans_default = At(a, 0);
+        self->computers_default = At(b, 0);
         fromMap = true;
         return true;
     }
     if (setup == kSetupFree || (setup == kSetupTeams && variant == 0)) {
         // 0x48a241: two free teams.
         Rebuild(self, 1, 2);
-        if (Byte(self, kTeamFlag) == 0) {
-            Byte(self, kFlagC4) = 1;
+        if (self->single_player == 0) {
+            self->ladder = 1;
             return false;
         }
         return true;
     }
     if (setup == kSetupTeams && variant == 3) {
         // 0x48a2fc: one team.
-        Byte(self, kFlagB5) = 0;
-        Byte(self, kFlagB6) = 0;
-        Field(self, kFirstA) = 1;
-        Field(self, kFirstB) = 0;
-        Field(self, kTeamCount) = 1;
+        self->humans_locked = 0;
+        self->computers_locked = 0;
+        self->humans_default = 1;
+        self->computers_default = 0;
+        self->team_count = 1;
         Reset(a);
         Reset(b);
         Append(a, 1);
@@ -194,16 +188,16 @@ bool SetUpTeams(std::uintptr_t self, bool& fromMap) {
     }
     if (setup == kSetupTeams && static_cast<std::int32_t>(variant) >= 1) {
         // 0x48a381: as many teams as set (2 when none).
-        Byte(self, kFlagB5) = 0;
-        Byte(self, kFlagB6) = 0;
-        Field(self, kFirstA) = 1;
-        Field(self, kFirstB) = 0;
+        self->humans_locked = 0;
+        self->computers_locked = 0;
+        self->humans_default = 1;
+        self->computers_default = 0;
         Reset(a);
         Reset(b);
-        if (Field(self, kTeamCount) == 0) {
-            Field(self, kTeamCount) = 2;
+        if (self->team_count == 0) {
+            self->team_count = 2;
         }
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(Field(self, kTeamCount)); ++i) {
+        for (std::int32_t i = 0; i < static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count)); ++i) {
             Append(a, 1);
             Append(b, 0);
         }
@@ -216,11 +210,11 @@ bool SetUpTeams(std::uintptr_t self, bool& fromMap) {
     }
     if (setup == kSetupFixed && variant == 3) {
         // 0x48a64b: three teams of kind 2.
-        Byte(self, kFlagB5) = 0;
-        Byte(self, kFlagB6) = 0;
-        Field(self, kFirstA) = 2;
-        Field(self, kFirstB) = 0;
-        Field(self, kTeamCount) = 3;
+        self->humans_locked = 0;
+        self->computers_locked = 0;
+        self->humans_default = 2;
+        self->computers_default = 0;
+        self->team_count = 3;
         Reset(a);
         Insert(a, 0, 2);
         Append(a, 2);
@@ -232,14 +226,14 @@ bool SetUpTeams(std::uintptr_t self, bool& fromMap) {
         return true;
     }
     // 0x48a822
-    Byte(self, kFlagB5) = 0;
-    Byte(self, kFlagB6) = 0;
+    self->humans_locked = 0;
+    self->computers_locked = 0;
     return true;
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void* edx);
 using ApplyTeamsFn = decltype(&CGameSetupDialog_ApplyTeamSetup);
 
 S3RE_HOOK(0x0048a150, CGameSetupDialog_ApplyTeamSetup, ApplyTeamsFn, Original_CGameSetupDialog_ApplyTeamSetup,
@@ -248,22 +242,22 @@ S3RE_HOOK(0x0048a150, CGameSetupDialog_ApplyTeamSetup, ApplyTeamsFn, Original_CG
 // Purpose: Turns the chosen team setup of the game setup dialog (from the
 // map, free, or one of the fixed setups) into the per-team lists the
 // dialog shows and the game starts with.
-std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
     bool fromMap = false;
     const bool clearC4 = SetUpTeams(self, fromMap);
     if (!fromMap) {
         if (clearC4) {
-            Byte(self, kFlagC4) = 0;
+            self->ladder = 0;
         }
-        Byte(self, kFlagC5) = 0;
-        Byte(self, kFlagE2) = 0;
+        self->by_clan = 0;
+        self->goods_objective = 0;
     }
     // 0x48a840
-    if (Byte(self, kTeamFlag) == 0) {
+    if (self->single_player == 0) {
         return 0;
     }
-    PtrVector* a = Vector(self, kVectorA);
-    PtrVector* b = Vector(self, kVectorB);
+    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
+    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
     std::uint32_t first = 0;
     if (static_cast<std::int32_t>(watcom::PtrVector_At(a, 0) - 1) >= 0) {
         first = watcom::PtrVector_At(a, 0) - 1;
@@ -326,7 +320,7 @@ void Compare(test::Context& ctx, ApplyTeamsFn ours, int cases) {
         PutVector(fill, kThis + kVectorA, kBlockA, true);
         PutVector(fill, kThis + kVectorB, kBlockB, false);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 6) ? static_cast<int>(fill.Below(4)) : -1;
@@ -342,7 +336,7 @@ void Compare(test::Context& ctx, ApplyTeamsFn ours, int cases) {
 
 // Wrong: B[0] is A[0] itself.
 std::uint32_t __fastcall WrongApplyTeams(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_ApplyTeamSetup(self, edx);
+    const std::uint32_t result = CGameSetupDialog_ApplyTeamSetup(reinterpret_cast<CGameSetupDialog*>(self), edx);
     PtrVector* a = Vector(self, kVectorA);
     PtrVector* b = Vector(self, kVectorB);
     if (Byte(self, kTeamFlag) != 0 && a->length != 0 && b->length != 0 && a->data != nullptr && b->data != nullptr) {
@@ -359,7 +353,7 @@ S3RE_TEST(GameSetupApplyTeams_MatchOriginal) {
 
 S3RE_TEST(GameSetupApplyTeams_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongApplyTeams, 400);
+    Compare(probe, reinterpret_cast<ApplyTeamsFn>(&WrongApplyTeams), 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

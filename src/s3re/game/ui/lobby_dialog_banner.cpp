@@ -183,7 +183,7 @@ Dword Unlock(std::uintptr_t surface, Dword bits) {
 }
 
 // The try block (states 2..4).
-void LoadIntoSurface(std::uintptr_t self, Frame& f) {
+void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
     msvc6::String_ConcatChars(&f.path, &g_gameFolder.get(), texts::kBannerFile.c_str());
     f.pathBuilt = true;
     CallThis(fn::kMakeBmpFromFile, Addr(f.decoder), Addr(msvc6::detail::CStr(&f.path)), Addr(f.bmp), kBannerBpp);
@@ -191,7 +191,7 @@ void LoadIntoSurface(std::uintptr_t self, Frame& f) {
     msvc6::String_Erase(&f.path, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&f.path, nullptr, 1);
 
-    const std::uintptr_t surface = CallThis(fn::kGetSurface, self + dialog::kBannerSurface);
+    const std::uintptr_t surface = CallThis(fn::kGetSurface, reinterpret_cast<std::uintptr_t>(self) + dialog::kBannerSurface);
     alignas(4) std::uint8_t desc[0x6c];  // DDSURFACEDESC; Lock fills it
     reinterpret_cast<framework::CSurface*>(surface)->Lock(0, desc, 0);
     CopyPixels(Addr(f.bmp), desc);
@@ -202,15 +202,15 @@ void LoadIntoSurface(std::uintptr_t self, Frame& f) {
 }
 
 // The catch block.
-void OnTextException(std::uintptr_t self, std::uint8_t* caught) {
+void OnTextException(CLobbyDialog* self, std::uint8_t* caught) {
     const int code = *reinterpret_cast<const std::int32_t*>(caught + kTextExceptionCode);
     if (code == kCodeResetsPair[0] || code == kCodeResetsPair[1] || code == kCodeResetsPair[2]) {
         alignas(4) std::uint8_t pair[0x18];
         CallThis(fn::kLobbyPairInit, Addr(pair));
-        Ref<Dword>(self + dialog::kLobbyPairA) = *reinterpret_cast<const Dword*>(pair);
-        Ref<Dword>(self + dialog::kLobbyPairB) = *reinterpret_cast<const Dword*>(pair + 4);
+        Ref<Dword>(reinterpret_cast<std::uintptr_t>(self) + dialog::kLobbyPairA) = *reinterpret_cast<const Dword*>(pair);
+        Ref<Dword>(reinterpret_cast<std::uintptr_t>(self) + dialog::kLobbyPairB) = *reinterpret_cast<const Dword*>(pair + 4);
         auto* const text = reinterpret_cast<String*>(pair + 8);
-        msvc6::String_AssignSubstr(&Ref<String>(self + dialog::kLobbyPairText), nullptr, text, 0,
+        msvc6::String_AssignSubstr(&Ref<String>(reinterpret_cast<std::uintptr_t>(self) + dialog::kLobbyPairText), nullptr, text, 0,
                                    msvc6::detail::Npos());
         msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(text, nullptr, 1);
@@ -219,7 +219,7 @@ void OnTextException(std::uintptr_t self, std::uint8_t* caught) {
 }
 
 // The try block with a filter that only builds the catch object.
-void LoadWithCopy(std::uintptr_t self, Frame& f, CaughtText* caught) {
+void LoadWithCopy(CLobbyDialog* self, Frame& f, CaughtText* caught) {
     __try {
         LoadIntoSurface(self, f);
     } __except (CopyTextException(GetExceptionInformation(), caught)) {
@@ -229,7 +229,7 @@ void LoadWithCopy(std::uintptr_t self, Frame& f, CaughtText* caught) {
 // try { } catch (CTextException e): a C++ catch (...) of our compiler, so
 // that its runtime destroys the thrown object after the catch block, as the
 // original's does; other exceptions are rethrown.
-void TryLoad(std::uintptr_t self, Frame& f) {
+void TryLoad(CLobbyDialog* self, Frame& f) {
     CaughtText caught;
     try {
         LoadWithCopy(self, f, &caught);
@@ -245,7 +245,7 @@ void TryLoad(std::uintptr_t self, Frame& f) {
     }
 }
 
-void LoadBanner(std::uintptr_t self, Frame& f) {
+void LoadBanner(CLobbyDialog* self, Frame& f) {
     __try {
         CallThis(fn::kAnyBmpConstruct, Addr(f.bmp));
         f.bmpBuilt = true;
@@ -278,7 +278,7 @@ S3RE_HOOK(0x004489d0, CLobbyDialog_LoadBanner, LoadBannerFn, Original_CLobbyDial
 // next lobby visit downloads it again).
 void __fastcall CLobbyDialog_LoadBanner(CLobbyDialog* self, void*) {
     Frame f;
-    LoadBanner(reinterpret_cast<std::uintptr_t>(self), f);
+    LoadBanner(self, f);
 }
 
 #if S3RE_WITH_TESTS

@@ -36,6 +36,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -90,8 +91,6 @@ constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
 constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy(true)
 
 constexpr std::size_t kSharedData = 0xc0;
-constexpr std::size_t kDrawThread = 0xc4;
-constexpr std::size_t kGraphicsData = 0xc8;
 constexpr std::size_t kGameList = 0x200;       // a Watcom vector of 0x60-byte records, buffer at +8
 constexpr std::size_t kSharedEvent = 0x00;     // an object whose +8 is an event handle
 constexpr std::size_t kSharedNetState = 0x0c;
@@ -176,9 +175,9 @@ void ReleaseInline(const String& s) {
     }
 }
 
-void ShowBusyMessage(std::uintptr_t self, Frame& frame, volatile int& state, std::uint8_t allocator) {
+void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state, std::uint8_t allocator) {
     const std::uint32_t text =
-        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(kTextBusy, kAnyVariant);
+        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(kTextBusy, kAnyVariant);
     frame.message.allocator = allocator;
     msvc6::String_Tidy(&frame.message, nullptr, 0);
     state = 0;
@@ -197,7 +196,7 @@ void ShowBusyMessage(std::uintptr_t self, Frame& frame, volatile int& state, std
         msvc6::String_Tidy(&frame.first, nullptr, 1);
     }
     state = 3;
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &frame.message,
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->unkc4, &frame.message,
              kButtonsOk);
     state = 4;
     frame.message.Erase(0, msvc6::detail::Npos());
@@ -239,7 +238,7 @@ void PulseOrThrow(std::uint32_t shared, Frame& frame, volatile int& state, std::
 
 }  // namespace
 
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(std::uintptr_t self, void* edx, std::uint32_t unused,
+std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void* edx, std::uint32_t unused,
                                                           std::uint32_t index);
 using GameSelectedFn = decltype(&CConnectionDialog_OnGameSelected);
 
@@ -250,34 +249,34 @@ S3RE_HOOK(0x0047ecc0, CConnectionDialog_OnGameSelected, GameSelectedFn, Original
 // games: remembers it as the game to join (or none) in the shared menu
 // data and wakes the network thread; while the network side is busy only
 // a message is shown.
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(std::uintptr_t self, void*, std::uint32_t,
+std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void*, std::uint32_t,
                                                           std::uint32_t index) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     __try {
-        const std::uint32_t shared = Field(self, kSharedData);
+        const std::uint32_t shared = self->shared;
         if (Byte(shared, kSharedBusy) != 0) {
             ShowBusyMessage(self, frame, state, static_cast<std::uint8_t>(index));
         } else {
             frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared))));
             state = 5;
             if (index != kNoGame) {
-                const std::uintptr_t list = self + kGameList;
+                const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + kGameList;
                 const std::uint32_t at =
                     CallThis(S3RE_CALL(kIndexCheck, watcom::NetDialogsVector_FixIndex), list, index);
                 const std::uint32_t record = Field(list, 8) + at * kGameRecordBytes;
-                const std::uint32_t target = Field(self, kSharedData) + kSharedGame;
+                const std::uint32_t target = self->shared + kSharedGame;
                 std::memmove(reinterpret_cast<void*>(static_cast<std::uintptr_t>(target)),
                              reinterpret_cast<const void*>(static_cast<std::uintptr_t>(record)), kGameRecordPlain);
                 msvc6::String_AssignSubstr(reinterpret_cast<String*>(target + kGameRecordPlain), nullptr,
                                            reinterpret_cast<const String*>(record + kGameRecordPlain), 0,
                                            msvc6::detail::Npos());
-                Field(Field(self, kSharedData), kSharedNetState) = kNetStateGameChosen;
-            } else if (Field(Field(self, kSharedData), kSharedNetState) == kNetStateGameChosen) {
-                Field(Field(self, kSharedData), kSharedNetState) = kNetStateConnected;
+                Field(self->shared, kSharedNetState) = kNetStateGameChosen;
+            } else if (Field(self->shared, kSharedNetState) == kNetStateGameChosen) {
+                Field(self->shared, kSharedNetState) = kNetStateConnected;
             }
-            PulseOrThrow(Field(self, kSharedData), frame, state, index);
+            PulseOrThrow(self->shared, frame, state, index);
             state = -1;
             frame.lock.Unlock();
         }
@@ -372,7 +371,7 @@ void Compare(test::Context& ctx, GameSelectedFn ours, int cases) {
             }
             scene::PutText(fill, kTextAt);
             std::memcpy(initial, s, sizeof(initial));
-            const std::uint32_t self = scene::SceneAt(kThis);
+            auto* self = reinterpret_cast<CConnectionDialog*>(scene::SceneAt(kThis));
             const std::uint32_t unused = fill.Next32();
             const std::uint32_t index = fill.Chance(1, 3) ? kNoGame : fill.Next32();
             const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(8)) : -1;
@@ -400,7 +399,7 @@ std::uint32_t __fastcall WrongGameSelected(std::uintptr_t self, void* edx, std::
     const std::uint32_t shared = Field(self, kSharedData);
     const std::uint32_t before = Field(shared, kSharedNetState);
     const bool busy = Byte(shared, kSharedBusy) != 0;
-    const std::uint32_t result = CConnectionDialog_OnGameSelected(self, edx, unused, index);
+    const std::uint32_t result = CConnectionDialog_OnGameSelected(reinterpret_cast<CConnectionDialog*>(self), edx, unused, index);
     if (!busy && index == kNoGame) {
         Field(shared, kSharedNetState) = before;
     }
@@ -415,7 +414,7 @@ S3RE_TEST(ConnectionGameSelected_MatchOriginal) {
 
 S3RE_TEST(ConnectionGameSelected_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongGameSelected, 300);
+    Compare(probe, reinterpret_cast<GameSelectedFn>(&WrongGameSelected), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

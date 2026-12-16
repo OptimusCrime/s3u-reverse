@@ -35,6 +35,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -219,7 +220,7 @@ void EmptyString(String* target, const std::uint8_t* allocator) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void* edx);
 using CheckLobbyConnectionFn = decltype(&CGameLaunchDialog_CheckLobbyConnection);
 
 S3RE_HOOK(0x00490f30, CGameLaunchDialog_CheckLobbyConnection, CheckLobbyConnectionFn,
@@ -229,20 +230,20 @@ S3RE_HOOK(0x00490f30, CGameLaunchDialog_CheckLobbyConnection, CheckLobbyConnecti
 // that the lobby server connection was lost: tells the player, leaves the
 // lobby and the session, forgets the stored lobby login and ends the
 // screen.
-std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     __try {
         Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), Addr(frame.setup));
-        frame.lock1.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
+        frame.lock1.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(reinterpret_cast<std::uintptr_t>(self), kShared)))));
         state = 0;
-        if (*reinterpret_cast<const std::uint8_t*>(Field(self, kShared) + kSharedLobbyGame) == 0) {
+        if (*reinterpret_cast<const std::uint8_t*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared) + kSharedLobbyGame) == 0) {
             __leave;
         }
         for (;;) {  // 0x490f85
             const std::uint32_t found = Call1(S3RE_CALL(kNextSetup, game::ui::CLobbyManager_TakeStatusMessage),
-                                              Field(Field(self, kShared), kSharedLobby), Addr(frame.setup)) &
+                                              Field(Field(reinterpret_cast<std::uintptr_t>(self), kShared), kSharedLobby), Addr(frame.setup)) &
                                         0xff;
             if (found == 0) {
                 __leave;
@@ -254,22 +255,22 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         }
         // 0x490fbe: the message.
         const auto* lost = reinterpret_cast<const char*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphics))
+            static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field(reinterpret_cast<std::uintptr_t>(self), kGraphics))
                                             ->TextAddress(kLobbyLostText, kTextAnyLanguage)));
         EmptyString(&frame.message, &allocator);
         state = 1;
         BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);
         state = 4;
-        reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->ShowMessageBox(Addr(&frame.message), 1);
+        reinterpret_cast<menus::CDrawThread*>(Field(reinterpret_cast<std::uintptr_t>(self), kDrawThread))->ShowMessageBox(Addr(&frame.message), 1);
         state = 5;
         msvc6::String_Erase(&frame.message, nullptr, 0, msvc6::detail::Npos());
         state = 0;
         msvc6::String_Tidy(&frame.message, nullptr, 1);
         // 0x4910ad: leave the lobby.
-        frame.lock2.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
+        frame.lock2.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(reinterpret_cast<std::uintptr_t>(self), kShared)))));
         state = 6;
-        reinterpret_cast<MenuSharedData*>(Field(self, kShared))->DisconnectFromLobby();
-        reinterpret_cast<MenuSharedData*>(Field(self, kShared))->RequestLeaveSession();
+        reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->DisconnectFromLobby();
+        reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->RequestLeaveSession();
         EmptyString(&frame.name, &allocator);
         state = 7;
         BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 8);
@@ -288,7 +289,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         msvc6::String_Erase(&frame.name, nullptr, 0, msvc6::detail::Npos());
         state = 6;
         msvc6::String_Tidy(&frame.name, nullptr, 1);
-        const std::uintptr_t vbptr = self + kElementVbPtr;
+        const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr;
         const auto displacement = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptr, 0)))[1];
         reinterpret_cast<ui::CScreenElement*>(vbptr + static_cast<std::intptr_t>(displacement))
             ->PostCommand(kCommandLobbyLost, 0);
@@ -448,7 +449,7 @@ void Compare(test::Context& ctx, CheckLobbyConnectionFn ours, int cases) {
         scene::Put32(kSharedAt + kSharedLobby, scene::SceneAt(kLobbyAt));
         scene::PutText(fill, kText);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kThis));
         const int throwAt = fill.Chance(1, 3) ? static_cast<int>(fill.Below(16)) : -1;
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -474,7 +475,7 @@ void Compare(test::Context& ctx, CheckLobbyConnectionFn ours, int cases) {
 // Wrong: the second CLock left out (its ~CLock still runs).
 std::uint32_t __fastcall WrongCheck(std::uintptr_t self, void* edx) {
     g_skipLock2 = true;
-    const std::uint32_t result = CGameLaunchDialog_CheckLobbyConnection(self, edx);
+    const std::uint32_t result = CGameLaunchDialog_CheckLobbyConnection(reinterpret_cast<CGameLaunchDialog*>(self), edx);
     g_skipLock2 = false;
     return result;
 }
@@ -487,7 +488,7 @@ S3RE_TEST(CheckLobbyConnection_MatchOriginal) {
 
 S3RE_TEST(CheckLobbyConnection_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongCheck, 300);
+    Compare(probe, reinterpret_cast<CheckLobbyConnectionFn>(&WrongCheck), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

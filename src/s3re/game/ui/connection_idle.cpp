@@ -58,6 +58,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -158,14 +159,7 @@ constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText 
 
 constexpr std::size_t kGroup = 0x38;
 constexpr std::size_t kSharedData = 0xc0;
-constexpr std::size_t kDrawThread = 0xc4;
-constexpr std::size_t kGraphicsData = 0xc8;
-constexpr std::size_t kConnectionList = 0x144;
-constexpr std::size_t kGameList = 0x148;
-constexpr std::size_t kPlayerList = 0x14c;
 constexpr std::size_t kAddressControl = 0x154;  // a control pointer (vbptr at its +4)
-constexpr std::size_t kAddressExtra = 0x168;
-constexpr std::size_t kStatusText = 0x16c;
 constexpr std::size_t kSessions = 0x200;
 
 constexpr std::size_t kSharedEvent = 0x00;  // an object whose +8 is an event handle
@@ -289,7 +283,7 @@ void EraseAndFree(String* s) {
 
 
 // 0x47e2fc: the connection error, then the flag cleared and the event pulsed.
-void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_t code) {
+void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t code) {
     if (code != kUserCancelled && code != kIgnoredError) {
         const String* text =
             S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&f.err, code);
@@ -304,15 +298,15 @@ void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32
         f.err.Erase(0, msvc6::detail::Npos());
         state = 1;
         msvc6::String_Tidy(&f.err, nullptr, 1);
-        CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &f.message,
+        CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->unkc4, &f.message,
                  kButtonsOk);
     }
     // 0x47e3b1
-    Lock(self, &f.lockA);
+    Lock(reinterpret_cast<std::uintptr_t>(self), &f.lockA);
     state = 6;
-    Byte(Shared(self), kSharedErrorFlag) = 0;
-    Field(Shared(self), kSharedNetState) = Field(Shared(self), kSharedRequestedState);
-    const std::uint32_t object = Field(Shared(self), kSharedEvent);
+    Byte(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedErrorFlag) = 0;
+    Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedNetState) = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedRequestedState);
+    const std::uint32_t object = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedEvent);
     if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
         0) {
         f.cat.FromChars(texts::kEmpty.c_str(), kAll);
@@ -353,51 +347,51 @@ std::uint32_t Find(std::uint32_t vector, std::uint32_t value, std::uint32_t coun
 }
 
 // 0x47e4b3: an empty connection list filled.
-void FillConnections(std::uintptr_t self, Frame& f) {
-    for (std::uint32_t i = 0; i < Field(Shared(self), kSharedShortcuts + kVectorCount); ++i) {
+void FillConnections(CConnectionDialog* self, Frame& f) {
+    for (std::uint32_t i = 0; i < Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedShortcuts + kVectorCount); ++i) {
         const std::uint32_t name =
-            CallThis(S3RE_CALL(kShortName, DirectX_CConnectionShortcut_GetShortName), ShortcutAt(Shared(self), i));
-        reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->AddItem(name, kScrollTo);
+            CallThis(S3RE_CALL(kShortName, DirectX_CConnectionShortcut_GetShortName), ShortcutAt(Shared(reinterpret_cast<std::uintptr_t>(self)), i));
+        reinterpret_cast<ui::CListBox*>(self->provider_list)->AddItem(name, kScrollTo);
     }
     const std::uint32_t provider = CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
-                                            Shared(self) + kSharedProvider);
+                                            Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedProvider);
     if (IsTcpIp(provider)) {
         // 0x47e524: the address controls, then the first TCP/IP shortcut.
-        std::uint32_t element = Field(self, kAddressControl);
+        std::uint32_t element = self->address_edit;
         if (element != 0) {
             element += 4 + static_cast<std::uint32_t>(Displacement(element + 4));
         }
-        CallVirtual(self + kGroup, kShowSlot, element);
-        CallVirtual(self + kGroup, kShowSlot, Field(self, kAddressExtra));
-        reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->SetSelection(kNone, kSelect);
-        for (std::uint32_t j = 0; j < Field(Shared(self), kSharedShortcuts + kVectorCount); ++j) {
+        CallVirtual(reinterpret_cast<std::uintptr_t>(self) + kGroup, kShowSlot, element);
+        CallVirtual(reinterpret_cast<std::uintptr_t>(self) + kGroup, kShowSlot, self->address_label);
+        reinterpret_cast<ui::CListBox*>(self->provider_list)->SetSelection(kNone, kSelect);
+        for (std::uint32_t j = 0; j < Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedShortcuts + kVectorCount); ++j) {
             if (IsTcpIp(CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
-                                 ShortcutAt(Shared(self), j)))) {
-                reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->SetSelection(j, kSelect);
+                                 ShortcutAt(Shared(reinterpret_cast<std::uintptr_t>(self)), j)))) {
+                reinterpret_cast<ui::CListBox*>(self->provider_list)->SetSelection(j, kSelect);
                 return;
             }
         }
         return;
     }
     // 0x47e5b1
-    const std::uint32_t shared = Shared(self);
+    const std::uint32_t shared = Shared(reinterpret_cast<std::uintptr_t>(self));
     const std::uint32_t index =
         Find(shared + kSharedShortcuts, shared + kSharedProvider, Field(shared, kSharedShortcuts + kVectorCount), f);
-    reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->SetSelection(index, kSelect);
+    reinterpret_cast<ui::CListBox*>(self->provider_list)->SetSelection(index, kSelect);
 }
 
-std::uint32_t SessionAt(std::uintptr_t self, std::uint32_t k) {
-    const std::uintptr_t sessions = self + kSessions;
+std::uint32_t SessionAt(CConnectionDialog* self, std::uint32_t k) {
+    const std::uintptr_t sessions = reinterpret_cast<std::uintptr_t>(self) + kSessions;
     const std::uint32_t at = CallThis(S3RE_CALL(kSessionIndex, watcom::NetDialogsVector_FixIndex), sessions, k);
     return Field(sessions, kVectorBuffer) + at * kSessionBytes;
 }
 
-std::uint32_t Description(std::uintptr_t self, std::uint32_t k) {
+std::uint32_t Description(CConnectionDialog* self, std::uint32_t k) {
     return CallThis(S3RE_CALL(kReturnThis, ReturnThis), SessionAt(self, k));
 }
 
 // 0x47e70f: " " + the "other build" note appended.
-void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
+void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     Empty(&f.err);
     state = 25;
     const std::uint8_t allocator = 0;
@@ -410,7 +404,7 @@ void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
     msvc6::String_Tidy(&f.tE8, nullptr, 1);
     state = 28;
     const auto* text = reinterpret_cast<const char*>(
-        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(kTextOtherBuild, kAnyVariant));
+        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(kTextOtherBuild, kAnyVariant));
     const String* joined = S3RE_CALL(kConcatCstr2, msvc6::String_ConcatChars2)(&f.t98, &f.err, text);
     state = 29;
     f.line.AppendSubstr(joined, 0, msvc6::detail::Npos());
@@ -423,7 +417,7 @@ void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
 }
 
 // 0x47e83c: " (" + major + "." + minor + ")" appended.
-void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_t k) {
+void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t k) {
     const std::uint32_t minorSession = SessionAt(self, k);
     const std::uint32_t majorSession = SessionAt(self, k);
     Empty(&f.cat);
@@ -471,14 +465,14 @@ void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint
 }
 
 // 0x47e5f4: the session copy and the game list.
-void FillGames(std::uintptr_t self, Frame& f, volatile int& state) {
-    const std::uintptr_t sessions = self + kSessions;
-    const std::uint32_t source = Shared(self) + kSharedSessions;
+void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
+    const std::uintptr_t sessions = reinterpret_cast<std::uintptr_t>(self) + kSessions;
+    const std::uint32_t source = Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedSessions;
     if (sessions != source) {
         CallThis(S3RE_CALL(kSessionsResize, RunningSessionVector_Resize), sessions, 0u);
         CallThis(S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign), sessions, source);
     }
-    reinterpret_cast<ui::CListBox*>(Field(self, kGameList))->Clear();
+    reinterpret_cast<ui::CListBox*>(self->game_list)->Clear();
     for (std::uint32_t k = 0; k < Field(sessions, kVectorCount); ++k) {
         f.flag = k;
         const auto* name = reinterpret_cast<const String*>(
@@ -498,26 +492,26 @@ void FillGames(std::uintptr_t self, Frame& f, volatile int& state) {
         } else {
             AppendVersion(self, f, state, k);
         }
-        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), Field(self, kGameList), &f.line, kScrollTo);
+        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), self->game_list, &f.line, kScrollTo);
     }
     // 0x47eab7
     const std::uint32_t index =
-        Find(static_cast<std::uint32_t>(sessions), Shared(self) + kSharedGame, Field(sessions, kVectorCount), f);
-    reinterpret_cast<ui::CListBox*>(Field(self, kGameList))->SetSelection(index, kSelect);
+        Find(static_cast<std::uint32_t>(sessions), Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedGame, Field(sessions, kVectorCount), f);
+    reinterpret_cast<ui::CListBox*>(self->game_list)->SetSelection(index, kSelect);
 }
 
 // 0x47eafb: the players and the status text.
-void FillPlayers(std::uintptr_t self, Frame& f, volatile int& state) {
-    reinterpret_cast<ui::CListBox*>(Field(self, kPlayerList))->Clear();
-    for (std::uint32_t p = 0; p < Field(Shared(self), kSharedPlayers + kVectorCount); ++p) {
-        const std::uint32_t vector = Shared(self) + kSharedPlayers;
+void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
+    reinterpret_cast<ui::CListBox*>(self->player_list)->Clear();
+    for (std::uint32_t p = 0; p < Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedPlayers + kVectorCount); ++p) {
+        const std::uint32_t vector = Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedPlayers;
         const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(vector)->Index(p);
         auto* player = reinterpret_cast<framework::CPlayer*>(Field(Field(vector, kVectorBuffer) + at * 4, 0));
         const std::uint32_t name = player->GetName();
-        reinterpret_cast<ui::CListBox*>(Field(self, kPlayerList))->AddItem(name, kScrollTo);
+        reinterpret_cast<ui::CListBox*>(self->player_list)->AddItem(name, kScrollTo);
     }
-    const std::uint32_t text = reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))
-                                   ->TextAddress(Field(Shared(self), kSharedStatusText), kAnyVariant);
+    const std::uint32_t text = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
+                                   ->TextAddress(Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedStatusText), kAnyVariant);
     f.argument = &f.argumentStorage;
     Empty(f.argument);
     state = 32;
@@ -535,7 +529,7 @@ void FillPlayers(std::uintptr_t self, Frame& f, volatile int& state) {
     }
     // The callee owns the argument: state 9 before the call.
     state = 9;
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(Field(self, kStatusText)), nullptr,
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self->status_text), nullptr,
                                                    *f.argument);
 }
 
@@ -553,7 +547,7 @@ void ReleaseInline(const String& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void* edx, std::uint32_t unused);
+std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void* edx, std::uint32_t unused);
 using OnIdleFn = decltype(&CConnectionDialog_OnIdle);
 
 S3RE_HOOK(0x0047e270, CConnectionDialog_OnIdle, OnIdleFn, Original_CConnectionDialog_OnIdle, CConnectionDialog_OnIdle);
@@ -562,7 +556,7 @@ S3RE_HOOK(0x0047e270, CConnectionDialog_OnIdle, OnIdleFn, Original_CConnectionDi
 // open: reports a DirectPlay error, fills the list of connection types
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
-std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void*, std::uint32_t) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
@@ -571,18 +565,18 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, st
         state = 0;
         Empty(&f.line);
         state = 1;
-        Lock(self, &f.lockA);
-        const bool failed = Byte(Shared(self), kSharedErrorFlag) != 0;
-        const std::uint32_t code = Field(Shared(self), kSharedErrorCode);
+        Lock(reinterpret_cast<std::uintptr_t>(self), &f.lockA);
+        const bool failed = Byte(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedErrorFlag) != 0;
+        const std::uint32_t code = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedErrorCode);
         f.lockA.Unlock();
         if (failed) {
             ReportError(self, f, state, code);
         }
         // 0x47e482
-        Lock(self, &f.lockB);
+        Lock(reinterpret_cast<std::uintptr_t>(self), &f.lockB);
         state = 9;
-        const std::uint32_t items = reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->GetItems();
-        if (Field(items, kItemCount) == 0 && Int(Shared(self), kSharedRequestedState) >= 1) {
+        const std::uint32_t items = reinterpret_cast<ui::CListBox*>(self->provider_list)->GetItems();
+        if (Field(items, kItemCount) == 0 && Int(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedRequestedState) >= 1) {
             FillConnections(self, f);
         }
         FillGames(self, f, state);
@@ -785,7 +779,7 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
         }
         scene::PutText(fill, kTextAt);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CConnectionDialog*>(scene::SceneAt(kThis));
         const std::uint32_t unused = fill.Next32();
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(30)) : -1;
         scene::RunOptions options;
@@ -809,7 +803,7 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
 // Wrong: the error flag never cleared.
 std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
     const std::uint8_t before = Byte(Shared(self), kSharedErrorFlag);
-    const std::uint32_t result = CConnectionDialog_OnIdle(self, edx, unused);
+    const std::uint32_t result = CConnectionDialog_OnIdle(reinterpret_cast<CConnectionDialog*>(self), edx, unused);
     Byte(Shared(self), kSharedErrorFlag) = before;
     return result;
 }
@@ -822,7 +816,7 @@ S3RE_TEST(ConnectionOnIdle_MatchOriginal) {
 
 S3RE_TEST(ConnectionOnIdle_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnIdle, 200);
+    Compare(probe, reinterpret_cast<OnIdleFn>(&WrongOnIdle), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

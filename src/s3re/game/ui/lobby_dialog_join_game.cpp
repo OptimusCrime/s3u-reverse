@@ -62,8 +62,6 @@ using namespace lobby;
 
 namespace jg {
 constexpr std::uint32_t kElementVbPtr = 0x4;
-constexpr std::uint32_t kMenuThread = 0xc0;
-constexpr std::uint32_t kGraphics = 0xc4;
 constexpr std::uint32_t kSharedData = 0xc8;
 constexpr std::uint32_t kSharedBusy = 0x14;     // byte
 constexpr std::uint32_t kSharedClient = 0x160;  // CLobbyClient*
@@ -108,29 +106,29 @@ constexpr Dword kCdNormal = 0xf;
 constexpr Dword kCdAmazons = 0x10;
 constexpr Dword kCommandJoined = 9;        // PostCommand(9, 0)
 
-void ShowTextMessage(std::uintptr_t self, Dword id) {
+void ShowTextMessage(CLobbyDialog* self, Dword id) {
     const Dword text =
-        reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, jg::kGraphics))->TextAddress(id, kAnyLanguage);
+        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(id, kAnyLanguage);
     String message;
     BuildText(&message, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), EmptyStart::kTidy,
               TextTemp::kConstruct);
-    reinterpret_cast<menus::CDrawThread*>(Field<Dword>(self, jg::kMenuThread))->ShowMessageBox(Addr(&message), 1);
+    reinterpret_cast<menus::CDrawThread*>(self->menu_thread)->ShowMessageBox(Addr(&message), 1);
     EraseAndTidy(&message);
 }
 
-bool OwnPlayerHasNoId(std::uintptr_t self) {
+bool OwnPlayerHasNoId(CLobbyDialog* self) {
     alignas(4) std::uint8_t player[jg::kPlayerBytes];
-    const std::uintptr_t shared = Field<Dword>(self, jg::kSharedData);
+    const std::uintptr_t shared = self->shared;
     const Dword made = CallThis(fn4::kGetOwnPlayer, Field<Dword>(shared, jg::kSharedClient), Addr(player));
     const bool none = CallThis(fn::kGetMember8, made) == 0;
     CallThis(fn4::kPlayerDestroy, Addr(player));
     return none;
 }
 
-void Join(std::uintptr_t self, std::uintptr_t game) {
+void Join(CLobbyDialog* self, std::uintptr_t game) {
     const Dword cd = (CallThis(fn4::kGameFlags, game) & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal;
     String answer;
-    const Dword got = CallThis(fn4::kPromptForCD, Field<Dword>(self, jg::kMenuThread), Addr(&answer), cd, 1);
+    const Dword got = CallThis(fn4::kPromptForCD, self->menu_thread, Addr(&answer), cd, 1);
     const bool given = CallThis(fn4::kCompareText, got, texts::kEmpty.address()) != 0;
     EraseAndTidy(&answer);
     if (!given) {
@@ -138,9 +136,9 @@ void Join(std::uintptr_t self, std::uintptr_t game) {
     }
     String text;
     BuildText(&text, texts::kEmpty.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
-    reinterpret_cast<MenuSharedData*>(Field<Dword>(self, jg::kSharedData))->RequestJoinLobbyGame(game, &text);
+    reinterpret_cast<MenuSharedData*>(self->shared)->RequestJoinLobbyGame(game, &text);
     EraseAndTidy(&text);
-    const std::uintptr_t vbptr = self + jg::kElementVbPtr;
+    const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + jg::kElementVbPtr;
     reinterpret_cast<ui::CScreenElement*>(vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4))
         ->PostCommand(kCommandJoined, 0);
 }
@@ -180,20 +178,20 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dwor
             reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(g))->RequestedRace() == g_buildInfo.get()[1]) {
             if ((CallThis(fn4::kGameFlags, g) & kAmazonsGame) != 0 &&
                 (g_config.get().HasAmazons() & 0xff) == 0) {
-                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextNeedsAmazons);
+                ShowTextMessage(self, kTextNeedsAmazons);
             } else if ((CallThis(fn4::kGroupFlag80, g) & 0xff) != 0) {
-                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextGameFull);
+                ShowTextMessage(self, kTextGameFull);
             } else if (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(g))->StartGoods() ==
                            kStartGoodsNeedingId &&
-                       OwnPlayerHasNoId(reinterpret_cast<std::uintptr_t>(self))) {
-                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextNeedsPlayerId);
+                       OwnPlayerHasNoId(self)) {
+                ShowTextMessage(self, kTextNeedsPlayerId);
             } else if (busy) {
-                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextBusy);
+                ShowTextMessage(self, kTextBusy);
             } else {
-                Join(reinterpret_cast<std::uintptr_t>(self), g);
+                Join(self, g);
             }
         } else {
-            ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextWrongVersion);
+            ShowTextMessage(self, kTextWrongVersion);
         }
     }
     return CallThis(fn::kGroupDestroy, Addr(game));

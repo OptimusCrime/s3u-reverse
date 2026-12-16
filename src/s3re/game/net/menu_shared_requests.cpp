@@ -326,14 +326,14 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     return 0;
 }
 
-std::uint32_t RequestOpenConnection(std::uintptr_t self, std::uint32_t providerIndex, const String* address) {
-    MenuSharedData& shared = Shared(self);
+std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t providerIndex, const String* address) {
+    MenuSharedData& shared = Shared(reinterpret_cast<std::uintptr_t>(self));
     OpenFrame f;
     f.pulse.flags = 0;
     std::memset(f.local, 0, sizeof(f.local));  // the original's frame leftovers (see the header)
     volatile int state = -1;
     __try {
-        reinterpret_cast<MenuSharedData*>(self)->Lock();
+        reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uintptr_t>(self))->Lock();
         const std::uint32_t checked = Call1(kIndexCheck, Addr(&shared.shortcuts), providerIndex);
         if (IsTcpIp(shared.shortcuts.data + (checked << 6))) {
             String name;
@@ -365,7 +365,7 @@ std::uint32_t RequestOpenConnection(std::uintptr_t self, std::uint32_t providerI
             UnwindOpen(f, state);
         }
     }
-    return reinterpret_cast<MenuSharedData*>(self)->Unlock();
+    return reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uintptr_t>(self))->Unlock();
 }
 
 // ---------------------------------------------------------------------------
@@ -430,14 +430,14 @@ void BuildEmptyArgument(CreateFrame& f, String* argument, volatile int& state) {
     msvc6::String_Tidy(&f.pulse.text, nullptr, 1);
 }
 
-std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, const String* password) {
-    MenuSharedData& shared = Shared(self);
+std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName, const String* password) {
+    MenuSharedData& shared = Shared(reinterpret_cast<std::uintptr_t>(self));
     CreateFrame f;
     f.pulse.flags = 0;
     f.argument = nullptr;
     volatile int state = -1;
     __try {
-        reinterpret_cast<MenuSharedData*>(self)->Lock();
+        reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uintptr_t>(self))->Lock();
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
         if (IsTcpIp(Addr(shared.shortcut))) {
             String name;
@@ -460,7 +460,7 @@ std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, 
             UnwindCreate(f, state);
         }
     }
-    return reinterpret_cast<MenuSharedData*>(self)->Unlock();
+    return reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uintptr_t>(self))->Unlock();
 }
 
 // ---------------------------------------------------------------------------
@@ -510,13 +510,13 @@ void UnwindJoin(JoinFrame& f, int state) {
     }
 }
 
-std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, const String* password) {
-    MenuSharedData& shared = Shared(self);
+std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, const String* password) {
+    MenuSharedData& shared = Shared(reinterpret_cast<std::uintptr_t>(self));
     JoinFrame f;
     f.pulse.flags = 0;
     volatile int state = -1;
     __try {
-        reinterpret_cast<MenuSharedData*>(self)->Lock();
+        reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uintptr_t>(self))->Lock();
         if (shared.net_state != static_cast<std::int32_t>(MenuNetState::kNone) &&
             shared.net_state != static_cast<std::int32_t>(MenuNetState::kIdle)) {
             __leave;
@@ -566,7 +566,7 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
             UnwindJoin(f, state);
         }
     }
-    return reinterpret_cast<MenuSharedData*>(self)->Unlock();
+    return reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uintptr_t>(self))->Unlock();
 }
 
 }  // namespace
@@ -597,21 +597,21 @@ S3RE_HOOK(0x00467e00, CMenuSharedData_RequestJoinLobbyGame, decltype(&CMenuShare
 // forgetting any chosen session.
 std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
                                                                const String* address) {
-    return RequestOpenConnection(reinterpret_cast<std::uintptr_t>(self), providerIndex, address);
+    return RequestOpenConnection(self, providerIndex, address);
 }
 
 // Purpose: Asks the menu net thread to host a new multiplayer game with
 // the given game and player names (over TCP/IP: on this machine).
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const String* gameName,
                                                               const String* password) {
-    return RequestCreateSession(reinterpret_cast<std::uintptr_t>(self), gameName, password);
+    return RequestCreateSession(self, gameName, password);
 }
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
 std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, std::uintptr_t game,
                                                               const String* password) {
-    return RequestJoinLobbyGame(reinterpret_cast<std::uintptr_t>(self), game, password);
+    return RequestJoinLobbyGame(self, game, password);
 }
 
 // For the emulator's self-test (specs/self_test.py): RequestOpenConnection

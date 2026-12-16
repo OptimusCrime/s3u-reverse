@@ -147,14 +147,14 @@ std::uintptr_t Edit(std::uintptr_t self) { return self + kChatEdit; }
 void GetText(std::uintptr_t self, String* out) { reinterpret_cast<ui::CEditControl*>(Edit(self))->GetText(out); }
 
 // The edit gets its text + ": " (parts 2..4).
-void AppendColon(std::uintptr_t self, bool inlineDestroy) {
+void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
     String text;
-    GetText(self, &text);
+    GetText(reinterpret_cast<std::uintptr_t>(self), &text);
     auto body = [&] {
         String line;
         S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&line, &text,
                                                            reinterpret_cast<const char*>(texts::kColonSpace.address()));
-        auto set = [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(self), &line); };
+        auto set = [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(reinterpret_cast<std::uintptr_t>(self)), &line); };
         if (inlineDestroy) {
             LiveThenInline(&line, set);
         } else {
@@ -169,14 +169,14 @@ void AppendColon(std::uintptr_t self, bool inlineDestroy) {
 }
 
 // Part 1: text + " " + name.
-void AppendName(std::uintptr_t self, std::uint32_t index) {
+void AppendName(CLobbyDialog* self, std::uint32_t index) {
     const std::uint32_t at =
-        CallThis(S3RE_CALL(kPlayerIndex, watcom::LobbyPlayerVector_FixIndex), self + kPlayers, index);
+        CallThis(S3RE_CALL(kPlayerIndex, watcom::LobbyPlayerVector_FixIndex), reinterpret_cast<std::uintptr_t>(self) + kPlayers, index);
     String name;
-    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), Field(self, kPlayers + 8) + at * kPlayerBytes, &name);
+    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), Field(reinterpret_cast<std::uintptr_t>(self), kPlayers + 8) + at * kPlayerBytes, &name);
     LiveThenInline(&name, [&] {
         String text;
-        GetText(self, &text);
+        GetText(reinterpret_cast<std::uintptr_t>(self), &text);
         LiveThenInline(&text, [&] {
             String spaced;
             S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &text,
@@ -184,17 +184,17 @@ void AppendName(std::uintptr_t self, std::uint32_t index) {
             LiveThenInline(&spaced, [&] {
                 String line;
                 S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&line, &spaced, &name);
-                LiveThenInline(&line, [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(self), &line); });
+                LiveThenInline(&line, [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(reinterpret_cast<std::uintptr_t>(self)), &line); });
             });
         });
     });
 }
 
 // Part 2: the first 9 characters upper-cased compare equal to "/WHISPER ".
-bool StartsWithWhisper(std::uintptr_t self, const std::uint8_t* allocator) {
+bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
     bool equal = false;
     String text;
-    GetText(self, &text);
+    GetText(reinterpret_cast<std::uintptr_t>(self), &text);
     LiveThenInline(&text, [&] {
         String head;
         msvc6::String_FromSubstr(&head, nullptr, &text, 0, kWhisperLength, allocator);
@@ -211,10 +211,10 @@ bool StartsWithWhisper(std::uintptr_t self, const std::uint8_t* allocator) {
 }
 
 // Parts 3 and 4: the first `length` characters upper-cased equal `prefix`.
-bool StartsWith(std::uintptr_t self, std::uint32_t length, std::uintptr_t prefix) {
+bool StartsWith(CLobbyDialog* self, std::uint32_t length, std::uintptr_t prefix) {
     std::uint8_t equal = 0;
     String text;
-    GetText(self, &text);
+    GetText(reinterpret_cast<std::uintptr_t>(self), &text);
     LiveThenDestroy(&text, [&] {
         String head;
         if (length == kWLength) {
@@ -252,16 +252,16 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*
     if (index == kNone) {
         return index;
     }
-    AppendName(reinterpret_cast<std::uintptr_t>(self), index);
+    AppendName(self, index);
     const std::uint32_t argumentSlot = a;  // the copy's allocator byte is the low byte of `a`
-    if (StartsWithWhisper(reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
-        AppendColon(reinterpret_cast<std::uintptr_t>(self), true);
+    if (StartsWithWhisper(self, reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
+        AppendColon(self, true);
     }
-    if (StartsWith(reinterpret_cast<std::uintptr_t>(self), kWLength, texts::kWCommand.address())) {
-        AppendColon(reinterpret_cast<std::uintptr_t>(self), false);
+    if (StartsWith(self, kWLength, texts::kWCommand.address())) {
+        AppendColon(self, false);
     }
-    if (StartsWith(reinterpret_cast<std::uintptr_t>(self), kMsgLength, texts::kMsgCommand.address())) {
-        AppendColon(reinterpret_cast<std::uintptr_t>(self), false);
+    if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
+        AppendColon(self, false);
     }
     self->player_list.SelectLine(kNoLine, 1u);
     return CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr), kFocusSlot / 4, 0u);
@@ -398,13 +398,13 @@ std::uint32_t __fastcall WrongOnChatPlayerCell(std::uintptr_t self, void*, std::
     if (index == kNone) {
         return index;
     }
-    AppendName(self, index);
+    AppendName(reinterpret_cast<CLobbyDialog*>(self), index);
     const std::uint32_t argumentSlot = a;
-    if (StartsWithWhisper(self, reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
-        AppendColon(self, true);
+    if (StartsWithWhisper(reinterpret_cast<CLobbyDialog*>(self), reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
+        AppendColon(reinterpret_cast<CLobbyDialog*>(self), true);
     }
-    if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
-        AppendColon(self, false);
+    if (StartsWith(reinterpret_cast<CLobbyDialog*>(self), kMsgLength, texts::kMsgCommand.address())) {
+        AppendColon(reinterpret_cast<CLobbyDialog*>(self), false);
     }
     CallThis(kSelectLine, self + kPlayerList, kNoLine, 1u);
     return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);

@@ -24,6 +24,7 @@
 #include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -87,7 +88,7 @@ void DestroyVector(watcom::VectorBase* vector) {
 // Purpose: Finds the player shown in a given row of the game launch
 // dialog's player list (-1 for a team row), for the cell handlers that
 // remove a player, close a slot or chat.
-std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row) {
+std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, void*, std::uint32_t row) {
     GameSettings* settings = &g_gameSettings;
     watcom::VectorBase ids;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
@@ -129,8 +130,8 @@ std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, s
 }
 
 using PlayerIdForRowFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t row);
-S3RE_HOOK(0x004916d0, GameLaunchDialog_PlayerIdForRow, PlayerIdForRowFn, Original_GameLaunchDialog_PlayerIdForRow,
-          GameLaunchDialog_PlayerIdForRow);
+S3RE_HOOK(0x004916d0, CGameLaunchDialog_PlayerIdForRow, decltype(&CGameLaunchDialog_PlayerIdForRow), Original_CGameLaunchDialog_PlayerIdForRow,
+          CGameLaunchDialog_PlayerIdForRow);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -295,7 +296,7 @@ void Compare(test::Context& ctx, PlayerIdForRowFn ours, int cases) {
             g_log = nullptr;
             return result;
         };
-        const Result a = run(Original_GameLaunchDialog_PlayerIdForRow);
+        const Result a = run(reinterpret_cast<PlayerIdForRowFn>(Original_CGameLaunchDialog_PlayerIdForRow));
         const Result b = run(ours);
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT_EQ(a.log.size(), b.log.size()) ||
             !S3RE_EXPECT(a.log == b.log)) {
@@ -307,14 +308,14 @@ void Compare(test::Context& ctx, PlayerIdForRowFn ours, int cases) {
 
 // Wrong: a team row counted as the team's first player.
 std::int32_t __fastcall WrongPlayerIdForRow(std::uintptr_t self, void*, std::uint32_t row) {
-    const std::int32_t id = GameLaunchDialog_PlayerIdForRow(self, nullptr, row);
-    return id == kNoPlayer && row != 0 ? GameLaunchDialog_PlayerIdForRow(self, nullptr, row + 1) : id;
+    const std::int32_t id = CGameLaunchDialog_PlayerIdForRow(reinterpret_cast<CGameLaunchDialog*>(self), nullptr, row);
+    return id == kNoPlayer && row != 0 ? CGameLaunchDialog_PlayerIdForRow(reinterpret_cast<CGameLaunchDialog*>(self), nullptr, row + 1) : id;
 }
 
 }  // namespace
 
 S3RE_TEST(GameLaunchPlayerRow_MatchOriginal) {
-    Compare(ctx, &GameLaunchDialog_PlayerIdForRow, 2000);
+    Compare(ctx, reinterpret_cast<PlayerIdForRowFn>(&CGameLaunchDialog_PlayerIdForRow), 2000);
 }
 
 S3RE_TEST(GameLaunchPlayerRow_ComparisonDetectsWrongImplementation) {
