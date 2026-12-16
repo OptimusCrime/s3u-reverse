@@ -405,8 +405,10 @@ void CompareProtocolLists(test::Context& ctx, const Ops& candidate, int cases) {
         }
         std::vector<test::StubCall> callsB = stubs.Take();
         g_destroyLog = nullptr;
-        Relativize(bufferA.data(), ra);
-        Relativize(bufferB.data(), rb);
+        if (ra != rb) {  // equal: the stub's random value, which may look like an address in one of the buffers
+            Relativize(bufferA.data(), ra);
+            Relativize(bufferB.data(), rb);
+        }
         for (int side = 0; side < 2; ++side) {
             std::uint8_t* base = side == 0 ? bufferA.data() : bufferB.data();
             for (test::StubCall& c : side == 0 ? callsA : callsB) {

@@ -85,7 +85,8 @@ inline std::uint32_t StringContents(std::uint32_t address) {
 }
 
 inline std::uint32_t LogCall(std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int count) {
-    std::vector<std::uint32_t> words = {id, N(self)};
+    // (0x44c450 is a static function: what is in ECX doesn't matter)
+    std::vector<std::uint32_t> words = {id, id == kScaleBy4 ? 0 : N(self)};
     // No iterator stays alive below: reading an argument may fault (a case
     // whose allocation failed), and a debug iterator left registered in the
     // map would crash its next clear().

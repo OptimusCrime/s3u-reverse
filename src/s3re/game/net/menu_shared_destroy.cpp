@@ -112,9 +112,9 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     }
     reinterpret_cast<framework::CLock*>(&lock)->Unlock();
 
-    DestroyVector(&self->uints2bc, kUintVectorVtable, kUintVectorDestroy);
-    DestroyVector(&self->strings2a0, kStringVector2a0Vtable, kStringVectorDestroy);
-    DestroyVector(&self->strings284, kStringVector284Vtable, kStringVectorDestroy);
+    DestroyVector(&self->patch_versions, kUintVectorVtable, kUintVectorDestroy);
+    DestroyVector(&self->patch_files, kStringVector2a0Vtable, kStringVectorDestroy);
+    DestroyVector(&self->patch_servers, kStringVector284Vtable, kStringVectorDestroy);
     reinterpret_cast<lobby::Group*>(self->lobby_group)->Destroy();
     DestroyString(&self->password);
     DestroyString(&self->player_name);

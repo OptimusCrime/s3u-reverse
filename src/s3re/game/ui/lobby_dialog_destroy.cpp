@@ -318,7 +318,7 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     // Step 6.
     dialog->messages.vtable = vtables::kWCOrderedVectorBase_CStatusMessage;
     Call0(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_44e240), At(dialog->messages));
-    dialog->banner_name.Destroy();
+    dialog->banner_image.name.Destroy();
     EraseString(dialog->group_name);
     dialog->private_chats.vtable = vtables::kWCOrderedVectorBase_CPrivateChat;
     Call0(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90), At(dialog->private_chats));

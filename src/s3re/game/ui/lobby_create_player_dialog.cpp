@@ -41,6 +41,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -55,17 +56,101 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-// ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
-                                                 std::uint32_t mostDerived);
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
+
+namespace {
+
+namespace cpd {
+S3RE_CODE_CONSTANT std::uint32_t kOnConfirm = S3RE_CODE(0x0043c670, CCreatePlayerDialog_OnConfirm);         // CCreatePlayerDialog::OnConfirm (the functor's member)
+constexpr std::uint32_t kTextIds[] = {0x9006d, 0x9006e, 0x9006f};
+constexpr std::uint32_t kBackground = 0x2001b;
+constexpr std::uint32_t kTextFlags = 0x24;
+constexpr std::uint32_t kOkText = 0x9006b;      // raw-ok: text id
+constexpr std::uint32_t kCancelText = 0x9006c;  // raw-ok: text id
+constexpr std::uint32_t kButtonStyle = 0x20001;
+constexpr std::uint32_t kMaxLength = 32;
+constexpr std::uint32_t kAllChars = 0xffffffffu;
+}  // namespace cpd
+
+}  // namespace
+
+// Purpose: Builds the lobby's "create player" dialog: three labelled input
+// lines (name, password and its repetition), OK (runs OnConfirm) and
+// Cancel.
+std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
+                                                        std::uint32_t owner, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CCreatePlayerDialog*>(self);
+    if (mostDerived != 0) {
+        build::StartMostDerived(dialog, vbtables::kCCreatePlayerDialog, vbtables::kCCreatePlayerDialog_group);
+    }
+    // 0x43bfe6..0x43c033: the dialog base with its background.
+    RECT local{};
+    const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), cpd::kBackground);
+    dialog->ui::CDialog::Construct(*build::ScaledRect(&local, 50, 40, 150, 90), background, 0);
+    dialog->owner = owner;
+    dialog->graphics = build::As<gfx::CGraphicsData>(graphics);
+
+    ui::WithElement<ui::CEditControl>* const edits[] = {&dialog->name_edit, &dialog->password_edit,
+                                                        &dialog->repeat_edit};
+    ui::CStaticText* const captions[] = {&dialog->name_caption, &dialog->password_caption, &dialog->repeat_caption};
+    static constexpr std::uint32_t kTops[] = {45, 53, 61};
+    // 0x43c03c..0x43c15c: the three edit lines (an empty string by value each).
+    for (int k = 0; k < 3; ++k) {
+        msvc6::String text{};  // the allocator byte: see the header
+        text.FromChars(texts::kEmpty.c_str(), cpd::kAllChars);
+        build::ConstructEdit(edits[k], *build::ScaledRect(&local, 87, kTops[k], 145, kTops[k] + 6), text);
+    }
+    // 0x43c161..0x43c1e0: the captions.
+    for (int k = 0; k < 3; ++k) {
+        captions[k]->ConstructTextId(build::ScaledRect(&local, 55, kTops[k], 85, kTops[k] + 6), cpd::kTextIds[k],
+                                     cpd::kTextFlags);
+    }
+    // 0x43c1e5..0x43c247: OK and Cancel.
+    dialog->ok_button.ConstructTextId(build::ScaledRect(&local, 120, 79, 145, 85), cpd::kOkText, 0, cpd::kButtonStyle,
+                                      1);
+    dialog->cancel_button.ConstructTextId(build::ScaledRect(&local, 90, 79, 115, 85), cpd::kCancelText, 0,
+                                          cpd::kButtonStyle, 1);
+
+    // 0x43c24c..0x43c2a6: the functor, the vtables, the OK button's action.
+    dialog->ok_functor.Bind(vtables::kCCreatePlayerDialog_okFunctor, dialog, cpd::kOnConfirm);
+    StoreOwnVtables(dialog, vtables::kCCreatePlayerDialog, vtables::kCCreatePlayerDialog_group,
+                        vtables::kCCreatePlayerDialog_element);
+    dialog->ok_button.click_functor = &dialog->ok_functor;
+    dialog->cancel_button.command_id = 1;
+
+    // 0x43c2ac..0x43c333: the edits' flags and lengths.
+    for (auto* const edit : edits) {
+        edit->ascii_only = 1;
+        if (edit != &dialog->name_edit) {
+            edit->password = 1;
+        }
+        edit->SetMaxLength(cpd::kMaxLength);
+        edit->Element()->Virtual().SetFlag1F(1);
+    }
+
+    // 0x43c336..0x43c40c: the children, then the default and cancel buttons.
+    for (auto* const edit : edits) {
+        dialog->AddChild(edit->Element());
+    }
+    for (ui::CStaticText* const caption : captions) {
+        dialog->AddChild(caption);
+    }
+    dialog->AddChild(dialog->ok_button.Element());
+    dialog->AddChild(dialog->cancel_button.Element());
+    dialog->SetDefaultButton(build::Address(&dialog->ok_button));
+    dialog->SetCancelButton(build::Address(&dialog->cancel_button));
+    return self;
+}
+
+using CreatePlayerConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
+                                                            std::uint32_t owner, std::uint32_t mostDerived);
+
+S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, CreatePlayerConstructFn, Original_CCreatePlayerDialog_Construct,
+          CCreatePlayerDialog_Construct);
+
+#if S3RE_WITH_TESTS
+// ---- tests (game/ui/member_test_kit.h): every callee a recording stub;
+// the by-value rectangles and strings recorded by value.
 
 namespace {
 
@@ -82,166 +167,24 @@ S3RE_CODE_CONSTANT std::uint32_t kSetMaxLength = S3RE_CODE(0x00418e50, CEditCont
 S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
 S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
 S3RE_CODE_CONSTANT std::uint32_t kSetCancelButton = S3RE_CODE(0x00427930, CDialog_SetCancelButton);   // CDialog::SetCancelButton
-S3RE_CODE_CONSTANT std::uint32_t kOnConfirm = S3RE_CODE(0x0043c670, CCreatePlayerDialog_OnConfirm);         // CCreatePlayerDialog::OnConfirm (the functor's member)
-
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kEdits[] = {0xc8, 0x158, 0x1e8};
-constexpr std::int32_t kTexts[] = {0x278, 0x2bc, 0x300};
-constexpr std::uint32_t kTextIds[] = {0x9006d, 0x9006e, 0x9006f};
 constexpr std::int32_t kOk = 0x344;
 constexpr std::int32_t kCancel = 0x3d8;
 constexpr std::int32_t kElement = 0x48c;    // the virtual base
 constexpr std::int32_t kVtorDispBase = 0x488;
 constexpr std::int32_t kVbPtr = 4;          // the controls' vbptr
-constexpr std::int32_t kEditFlagA = 0x45;   // edit +0x45 / +0x47 (bytes)
-constexpr std::int32_t kEditFlagB = 0x47;
-constexpr std::int32_t kSlotEnable = 6;     // the element's virtual slot 6 (1): probably enable/show
-constexpr std::uint32_t kBackground = 0x2001b;
-constexpr std::uint32_t kTextFlags = 0x24;
-constexpr std::uint32_t kOkText = 0x9006b;      // raw-ok: text id
-constexpr std::uint32_t kCancelText = 0x9006c;  // raw-ok: text id
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kMaxLength = 32;
-constexpr std::uint32_t kAllChars = 0xffffffffu;
 }  // namespace cpd
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 template <typename... Args>
 std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
-
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
-// The element (virtual base through the vbptr at +4) of the control at
-// `offset` (0 for a null control).
-std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
-    const std::uintptr_t part = self + offset;
-    if (part == 0) {
-        return 0;
-    }
-    const std::uintptr_t vbptr = part + cpd::kVbPtr;
-    return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
+    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
 struct Rect {
     std::uint32_t left, top, right, bottom;
 };
-
-// ScaleBy4 into `local`; the result's rectangle (as the original copies it).
-Rect Scaled(std::uintptr_t self, Rect* local, std::int32_t l, std::int32_t t, std::int32_t r, std::int32_t b) {
-    const std::uint32_t result = CallThis(cpd::kScaleRect, self, Address(local), l, t, r, b);
-    return *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(result));
-}
-
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, msvc6::String text,
-                                          std::uint32_t mostDerived);
-
-}  // namespace
-
-// Purpose: Builds the lobby's "create player" dialog: three labelled input
-// lines (probably name, password and its repetition), OK (runs OnConfirm)
-// and Cancel.
-std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
-                                                        std::uint32_t owner, std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CCreatePlayerDialog*>(self);
-    if (mostDerived != 0) {
-        dialog->vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreatePlayerDialog));
-        dialog->ui::CScreenGroup::vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreatePlayerDialog_group));
-        reinterpret_cast<ui::CScreenElement*>(self + cpd::kElement)->Construct();
-    }
-    // 0x43bfe6..0x43c033: the dialog base with its background.
-    std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image =
-        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), cpd::kBackground);
-    Rect local{};
-    const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
-    S3RE_CALL_AS(cpd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
-                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
-    dialog->owner = owner;
-    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
-
-    // 0x43c03c..0x43c15c: the three edit lines (an empty string by value each).
-    static constexpr std::int32_t kEditTops[] = {45, 53, 61};
-    for (int k = 0; k < 3; ++k) {
-        msvc6::String text;
-        std::memset(&text, 0, sizeof(text));  // the allocator byte: see the header
-        CallThis(cpd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
-                 cpd::kAllChars);
-        const Rect rect = Scaled(self, &local, 87, kEditTops[k], 145, kEditTops[k] + 6);
-        S3RE_CALL_AS(cpd::kEditConstruct, CEditControl_Construct, EditFn)(self + cpd::kEdits[k], nullptr, rect, text,
-                                                                          1);
-    }
-    // 0x43c161..0x43c1e0: the captions.
-    for (int k = 0; k < 3; ++k) {
-        const std::uint32_t rect = CallThis(cpd::kScaleRect, self, Address(&local), 55, kEditTops[k], 85,
-                                            kEditTops[k] + 6);
-        CallThis(cpd::kTextConstruct, self + cpd::kTexts[k], rect, cpd::kTextIds[k], cpd::kTextFlags);
-    }
-    // 0x43c1e5..0x43c247: OK and Cancel.
-    std::uint32_t rect = CallThis(cpd::kScaleRect, self, Address(&local), 120, 79, 145, 85);
-    CallThis(cpd::kButtonConstruct, Address(&dialog->ok_button), rect, cpd::kOkText, 0u, cpd::kButtonStyle, 1u);
-    rect = CallThis(cpd::kScaleRect, self, Address(&local), 90, 79, 115, 85);
-    CallThis(cpd::kButtonConstruct, Address(&dialog->cancel_button), rect, cpd::kCancelText, 0u, cpd::kButtonStyle, 1u);
-
-    // 0x43c24c..0x43c2a6: the functor, the vtables, the OK button's action.
-    dialog->ok_functor.Bind(vtables::kCCreatePlayerDialog_okFunctor, dialog, cpd::kOnConfirm);
-    ui::dialog::StoreDialogVtables(self, vtables::kCCreatePlayerDialog, vtables::kCCreatePlayerDialog_group,
-                                   vtables::kCCreatePlayerDialog_element, cpd::kVtorDispBase);
-    dialog->ok_button.click_functor = reinterpret_cast<ui::CFunctor*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->ok_functor))));
-    dialog->cancel_button.command_id = 1;
-
-    // 0x43c2ac..0x43c333: the edits' flags, lengths and slot 6.
-    for (int k = 0; k < 3; ++k) {
-        const std::uintptr_t edit = self + cpd::kEdits[k];
-        Field<std::uint8_t>(edit, cpd::kEditFlagA) = 1;
-        if (k != 0) {
-            Field<std::uint8_t>(edit, cpd::kEditFlagB) = 1;
-        }
-        reinterpret_cast<ui::CEditControl*>(edit)->SetMaxLength(cpd::kMaxLength);
-        const std::uintptr_t vbptr = edit + cpd::kVbPtr;
-        const std::uintptr_t element = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-        const auto* vtable = reinterpret_cast<const std::uint32_t*>(Field<std::uintptr_t>(element, 0));
-        reinterpret_cast<std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t)>(
-            vtable[cpd::kSlotEnable])(element, nullptr, 1);
-    }
-
-    // 0x43c336..0x43c40c: the children, then the default and cancel buttons.
-    for (const std::int32_t edit : cpd::kEdits) {
-        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, edit))));
-    }
-    for (const std::int32_t text : cpd::kTexts) {
-        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + text)));
-    }
-    dialog->AddChild(dialog->ok_button.Element());
-    dialog->AddChild(dialog->cancel_button.Element());
-    dialog->SetDefaultButton(Address(&dialog->ok_button));
-    dialog->SetCancelButton(Address(&dialog->cancel_button));
-    return self;
-}
-
-using CreatePlayerConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                                            std::uint32_t owner, std::uint32_t mostDerived);
-
-S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, CreatePlayerConstructFn, Original_CCreatePlayerDialog_Construct,
-          CCreatePlayerDialog_Construct);
-
-#if S3RE_WITH_TESTS
-// ---- tests (game/ui/member_test_kit.h): every callee a recording stub;
-// the by-value rectangles and strings recorded by value.
-
-namespace {
 
 using kit::kThis;
 
@@ -254,10 +197,10 @@ std::uint32_t __fastcall FakeGuiImage(std::uint32_t self, void*, std::uint32_t o
     return out;
 }
 
-std::uint32_t __fastcall FakeScale(std::uint32_t self, void*, std::uint32_t out, std::uint32_t l, std::uint32_t t,
+std::uint32_t __fastcall FakeScale(std::uint32_t, void*, std::uint32_t out, std::uint32_t l, std::uint32_t t,
                                    std::uint32_t r, std::uint32_t b) {
     const std::uint32_t args[5] = {kit::OnStack(out) ? kit::kStackTag : out, l, t, r, b};
-    kit::Record(cpd::kScaleRect, self, args, 5, false);
+    kit::Record(cpd::kScaleRect, 0, args, 5, false);
     auto* rect = reinterpret_cast<Rect*>(out);
     *rect = Rect{l * 4, t * 4, r * 4 + 1, b * 4 + 2};
     return out;

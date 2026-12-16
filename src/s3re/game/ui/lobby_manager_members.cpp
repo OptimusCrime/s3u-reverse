@@ -635,7 +635,7 @@ std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, vo
     if (eax != 0) {
         return eax;
     }
-    g_config.get().SetLobbyPair148(self->banner_id, self->banner_second);
+    g_config.get().SetLobbyPair148(self->banner_image.id, self->banner_image.second);
     if (self->download != nullptr) {
         self->download->Delete();
     }

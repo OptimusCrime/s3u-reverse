@@ -101,13 +101,6 @@ constexpr std::uint32_t kBannerBpp = 32;
 constexpr std::uint32_t kRedMask565 = 0xf800;
 constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);  // DDERR_SURFACELOST
 
-// An empty banner entry {id, second, name}, as Lobby::Init_5ebfb0 makes it.
-struct BannerEntry {
-    Dword id;
-    Dword second;
-    String name;
-};
-
 // The catch clause's type (".?AVCTextException@@") and code values.
 constexpr char kTextExceptionName[] = ".?AVCTextException@@";
 constexpr int kCodeResetsPair[] = {4, 3, 5};
@@ -192,11 +185,11 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
 void OnTextException(CLobbyDialog* self, thirdparty::CTextException* caught) {
     const int code = caught->code;
     if (code == kCodeResetsPair[0] || code == kCodeResetsPair[1] || code == kCodeResetsPair[2]) {
-        BannerEntry none;
+        lobby::ImageDescription none;  // an empty one
         S3RE_CALL(fn::kLobbyPairInit, Lobby_Init_5ebfb0)(&none, nullptr);
-        self->banner_id = none.id;
-        self->banner_second = none.second;
-        msvc6::String_AssignSubstr(&self->banner_name, nullptr, &none.name, 0, msvc6::detail::Npos());
+        self->banner_image.id = none.id;
+        self->banner_image.second = none.second;
+        msvc6::String_AssignSubstr(&self->banner_image.name, nullptr, &none.name, 0, msvc6::detail::Npos());
         msvc6::String_Erase(&none.name, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&none.name, nullptr, 1);
     }
@@ -359,9 +352,9 @@ struct DialogState {
 DialogState Snapshot() {
     DialogState s;
     const auto* const dialog = reinterpret_cast<const CLobbyDialog*>(g_dialog);
-    s.pairA = dialog->banner_id;
-    s.pairB = dialog->banner_second;
-    const String* text = &dialog->banner_name;
+    s.pairA = dialog->banner_image.id;
+    s.pairB = dialog->banner_image.second;
+    const String* text = &dialog->banner_image.name;
     s.textLen = text->len;
     s.textBuffer = text->ptr != nullptr;
     if (text->ptr != nullptr) {
@@ -387,7 +380,7 @@ int Compare(test::Context& ctx, LoadBannerFn ours, int cases) {
         std::memcpy(initial + kSurface + offsetof(framework::CSimpleSurface, surface), &comAddress, 4);
         fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
         // The pair's string: empty, or a heap-less text in the dialog buffer.
-        auto* const text = &reinterpret_cast<CLobbyDialog*>(g_dialogInitial)->banner_name;
+        auto* const text = &reinterpret_cast<CLobbyDialog*>(g_dialogInitial)->banner_image.name;
         text->ptr = nullptr;
         text->len = 0;
         text->res = 0;
@@ -421,9 +414,9 @@ int Compare(test::Context& ctx, LoadBannerFn ours, int cases) {
 // Wrong: the pair's first dword is not reset.
 void __fastcall WrongLoadBanner(std::uintptr_t self, void* edx) {
     auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
-    const Dword a = dialog->banner_id;
+    const Dword a = dialog->banner_image.id;
     CLobbyDialog_LoadBanner(dialog, edx);
-    dialog->banner_id = a;
+    dialog->banner_image.id = a;
 }
 
 }  // namespace

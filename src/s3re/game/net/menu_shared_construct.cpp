@@ -165,10 +165,10 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->lobby_manager = reinterpret_cast<CLobbyManager*>(static_cast<std::uintptr_t>(lobbyManager));
     self->lobby_client = reinterpret_cast<lobby::LobbyClient*>(static_cast<std::uintptr_t>(lobbyClient));
     reinterpret_cast<lobby::Group*>(self->lobby_group)->Construct();
-    ConstructStepVector(&self->strings284, kStringVectorConstruct, kStringVector284Vtable);
-    ConstructStepVector(&self->strings2a0, kStringVectorConstruct, kStringVector2a0Vtable);
-    CallThis(kUintVectorConstruct, &self->uints2bc, kInitialCapacity, kGrowStep);
-    SetVtable(&self->uints2bc, kUintVectorVtable);
+    ConstructStepVector(&self->patch_servers, kStringVectorConstruct, kStringVector284Vtable);
+    ConstructStepVector(&self->patch_files, kStringVectorConstruct, kStringVector2a0Vtable);
+    CallThis(kUintVectorConstruct, &self->patch_versions, kInitialCapacity, kGrowStep);
+    SetVtable(&self->patch_versions, kUintVectorVtable);
 
     self->net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(NewEvent()));
     CheckAndCreate(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_to_event)), texts::kLpNetToEvent.c_str(), kLineNetToEvent);

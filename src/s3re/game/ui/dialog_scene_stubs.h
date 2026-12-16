@@ -77,9 +77,10 @@ inline std::uint32_t __fastcall ImageStub(void* self, void*, std::uint32_t* out,
     *out = scene::Current().rng.Next32();
     return scene::Address(out);
 }
-inline std::uint32_t __fastcall ScaleStub(void* self, void*, Rect* out, std::uint32_t l, std::uint32_t t,
+// (a static function: `this` isn't passed by every caller, nor read)
+inline std::uint32_t __fastcall ScaleStub(void*, void*, Rect* out, std::uint32_t l, std::uint32_t t,
                                           std::uint32_t r, std::uint32_t b) {
-    scene::Log({kIdScale, NormP(self), NormP(out), l, t, r, b});
+    scene::Log({kIdScale, NormP(out), l, t, r, b});
     *out = Rect{l * 4, t * 4, r * 4 + 1, b * 4 + 2};
     return scene::Address(out);
 }

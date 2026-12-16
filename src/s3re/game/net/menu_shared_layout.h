@@ -68,10 +68,10 @@ struct MenuSharedData {
     s3re::game::lobby::LobbyClient* lobby_client;        // +0x160 (constructor argument)
     s3re::game::CLobbyManager* lobby_manager;       // +0x164 (constructor argument)
     std::uint8_t lobby_group[0x11c];   // +0x168 LobbyClient::CGroup
-    watcom::VectorBase strings284;     // +0x284 WCValOrderedVector<String>
-    watcom::VectorBase strings2a0;     // +0x2a0 WCValOrderedVector<String>
-    watcom::VectorBase uints2bc;       // +0x2bc WCValOrderedVector<unsigned int>
-    std::uint32_t unk2d8;              // +0x2d8
+    watcom::VectorBase patch_servers;     // +0x284 WCValOrderedVector<String> the FTP servers of the patch
+    watcom::VectorBase patch_files;     // +0x2a0 WCValOrderedVector<String>
+    watcom::VectorBase patch_versions;       // +0x2bc WCValOrderedVector<unsigned int> one per file
+    std::uint32_t patch_offered;              // +0x2d8 CLobbyClient::GetPatchInfos' last result
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t BeginNetOperation(std::uint32_t keep);
@@ -102,8 +102,8 @@ static_assert(offsetof(MenuSharedData, session) == 0xcc);
 static_assert(offsetof(MenuSharedData, game_name) == 0x12c);
 static_assert(offsetof(MenuSharedData, online) == 0x15c);
 static_assert(offsetof(MenuSharedData, lobby_group) == 0x168);
-static_assert(offsetof(MenuSharedData, strings284) == 0x284);
-static_assert(offsetof(MenuSharedData, uints2bc) == 0x2bc);
+static_assert(offsetof(MenuSharedData, patch_servers) == 0x284);
+static_assert(offsetof(MenuSharedData, patch_versions) == 0x2bc);
 static_assert(sizeof(MenuSharedData) == 0x2dc, "operator new(0x2dc) in CConsoleThread::EnterMenus");
 
 // DirectX::CConnectionShortcut and DirectX::CRunningSession (a

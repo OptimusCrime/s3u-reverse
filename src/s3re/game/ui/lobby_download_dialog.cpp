@@ -48,6 +48,11 @@
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/dialog_builder.h"
+#include "game/net/menu_shared_lock.h"
+#include "game/net/ftp_thread_layout.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/framework/app_thread.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -70,7 +75,9 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*,
+                                                          std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
@@ -78,10 +85,21 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
+void NoOp();  // ai/ai_constant_slots.cpp
+// framework/win32_thread_members.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
+// net/ftp_thread_construct.cpp
+std::uint32_t __fastcall CFTPThread_ConstructFiles(std::uint32_t self, void* edx, const msvc6::String* url,
+                                                   std::uint32_t files, std::uint32_t sizes, std::uint32_t owner,
+                                                   std::uint32_t mostDerived);
+std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);  // ui/ui_control_destructors.cpp
 }  // namespace s3re::game
+
+namespace s3re::watcom {
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // watcom/string_vector.cpp
+std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*,
+                                                         std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game::ui {
 
@@ -90,52 +108,18 @@ namespace {
 using msvc6::String;
 
 namespace dld {
-S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
-S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
-S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
-constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);           // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
+constexpr std::uint32_t kFtpThreadBytes = 0xd8;  // the CFTPThread with its CThread virtual base
 S3RE_CODE_CONSTANT std::uint32_t kDialogDestruct = S3RE_CODE(0x0042a0a0, CDialog_Destroy);    // CDialog::~CDialog (unwinding)
-S3RE_CODE_CONSTANT std::uint32_t kElementDestruct = S3RE_CODE(0x004156b0, CScreenElement_Destroy);   // CScreenElement::~CScreenElement (unwinding)
-constexpr std::int32_t kUnwoundDialog = 0xc4;             // what the unwinding destroys as the CDialog
 S3RE_CODE_CONSTANT std::uint32_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);         // the Watcom containers' (empty) error hook
 S3RE_CODE_CONSTANT std::uint32_t kResize44e340 = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);      // WCValVector<String>::resize (no length clamp)
 S3RE_CODE_CONSTANT std::uint32_t kResize40a580 = S3RE_CODE(0x0040a580, StringVector_Resize);      // WCValVector<String>::resize (clamps the length)
-S3RE_CODE_CONSTANT std::uint32_t kStringCopy = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);        // std::string(x, pos, n)
 S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x0044e300, ScalarDeletingDestructor_44e300);     // String's scalar deleting destructor (flags)
 S3RE_CODE_CONSTANT std::uint32_t kFtpThreadConstruct = S3RE_CODE(0x00464a10, CFTPThread_ConstructFiles);  // CFTPThread::CFTPThread
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall name, file; line)
 S3RE_CODE_CONSTANT std::uint32_t kThreadStart = S3RE_CODE(0x0060f390, Win32_CMessagedThread_Start);       // Win32::CMessagedThread::Start(parent)
-S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
-S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
-S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
 S3RE_CODE_CONSTANT std::uint32_t kMember43d1e0 = S3RE_CODE(0x0043d1e0, CDownloadDialog_OnPoll);      // functor member (+0xd8)
 S3RE_CODE_CONSTANT std::uint32_t kMember43d1a0 = S3RE_CODE(0x0043d1a0, CDownloadDialog_Cancel);      // functor member (+0xf0)
-
-constexpr std::int32_t kElementVbPtr = 0x4;
-constexpr std::int32_t kSharedData = 0xc4;
-constexpr std::int32_t kThread = 0xcc;
-constexpr std::int32_t kText = 0xd0;
-constexpr std::int32_t kButton = 0xd4;
-constexpr std::int32_t kFunctorD8 = 0xd8;
-constexpr std::int32_t kFunctorF0 = 0xf0;
-constexpr std::int32_t kElement = 0x10c;  // the virtual base
-constexpr std::int32_t kVtorDispBase = 0x108;
-constexpr std::int32_t kSharedServers = 0x284;  // CMenuSharedData: WCValOrderedVector<String> FTP servers
-constexpr std::int32_t kSharedFiles = 0x2a0;    // ... the patch files
-constexpr std::int32_t kSharedUnk2bc = 0x2bc;   // ... passed to the FTP thread
-constexpr std::int32_t kButtonAction8 = 0x8;
-constexpr std::int32_t kButtonAction38 = 0x38;
-constexpr std::int32_t kVbPtr = 4;              // the button's vbptr
-
 constexpr std::uint32_t kBackground = 0x20010;
-constexpr std::uint32_t kFtpThreadBytes = 0xd8;
-constexpr std::uint32_t kButtonBytes = 0x94;
-constexpr std::uint32_t kTextBytes = 0x44;
-constexpr std::uint32_t kStringBytes = 16;
 constexpr std::int32_t kOutOfMemoryLine = 0x2a0;
 constexpr std::uint32_t kButtonTextId = 0x90073;  // raw-ok: text id
 constexpr std::uint32_t kTextId = 0x90074;        // raw-ok: text id
@@ -145,33 +129,9 @@ constexpr std::uint32_t kTextFormat = 0x10;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 }  // namespace dld
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
+void ErrorHook(watcom::VectorBase* v) { S3RE_CALL_AS(dld::kErrorHook, NoOp, void(__fastcall*)(watcom::VectorBase*))(v); }
 
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-struct Rect {
-    std::uint32_t left, top, right, bottom;
-};
-
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-
-void ErrorHook(watcom::VectorBase* v) { CallThis(dld::kErrorHook, Address(v)); }
-
-// The vector's virtual slot 1 (0): its "length changed" call.
-void LengthChanged(watcom::VectorBase* v) {
-    using Fn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t);
-    reinterpret_cast<const Fn*>(static_cast<std::uintptr_t>(v->vtable))[1](v, nullptr, 0);
-}
+String* Strings(watcom::VectorBase* v) { return build::As<String>(v->data); }
 
 // The inlined resize(1) of the third operator[] (0x43cdfc..0x43cec6): a
 // block of one string; the first min(filled, 1) strings copied (0x408cc0),
@@ -179,23 +139,20 @@ void LengthChanged(watcom::VectorBase* v) {
 // when operator new fails (after the error hook).
 bool ResizeToOne(watcom::VectorBase* v) {
     const std::int32_t keep = v->filled < 1 ? v->filled : 1;
-    const std::uint32_t block = Address(msvc6::GameOperatorNew(dld::kStringBytes));
-    if (block == 0) {
+    auto* const block = static_cast<String*>(msvc6::GameOperatorNew(sizeof(String)));
+    if (block == nullptr) {
         ErrorHook(v);
         return false;
     }
     for (std::int32_t k = 0; k < keep; ++k) {
-        const std::uint32_t to = block + static_cast<std::uint32_t>(k) * dld::kStringBytes;
-        if (to != 0) {
-            CallThis(dld::kStringCopy, to, v->data + static_cast<std::uint32_t>(k) * dld::kStringBytes, 0u,
-                     dld::kAllChars);
-        }
+        block[k].FromSubstrDefault(&Strings(v)[k], 0, dld::kAllChars);
     }
     for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
-        CallThis(dld::kStringDestroy, v->data + static_cast<std::uint32_t>(k) * dld::kStringBytes, 0u);
+        S3RE_CALL(dld::kStringDestroy, msvc6::ScalarDeletingDestructor_44e300)(
+            reinterpret_cast<std::uintptr_t>(&Strings(v)[k]), nullptr, 0);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v->data)));
-    v->data = block;
+    msvc6::GameOperatorDelete(Strings(v));
+    v->data = build::Address(block);
     v->filled = keep;
     v->capacity = 1;
     return true;
@@ -211,7 +168,7 @@ enum class Resize { Call44e340, Call40a580, Inline };
 // The three copies differ only in their resize (the second clamps the
 // length to 1 after it; the length is 0 there, so that is dead). Returns
 // the element's address (the data pointer read last).
-std::uint32_t StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
+String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
     const std::uint32_t length = v->length;
     const std::int32_t last = static_cast<std::int32_t>(length - 1);
     std::int32_t at = index;
@@ -226,9 +183,9 @@ std::uint32_t StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize)
             bool grown = true;
             if (v->capacity == 0) {
                 switch (resize) {
-                case Resize::Call44e340: grown = CallThis(dld::kResize44e340, Address(v), 1u) != 0; break;
+                case Resize::Call44e340: grown = S3RE_CALL(dld::kResize44e340, watcom::LobbyStringVector_Resize_44e340)(v, nullptr, 1) != 0; break;
                 case Resize::Call40a580:
-                    grown = CallThis(dld::kResize40a580, Address(v), 1u) != 0;
+                    grown = S3RE_CALL(dld::kResize40a580, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(v), nullptr, 1) != 0;
                     if (grown && v->length > 1) {
                         v->length = 1;
                     }
@@ -242,110 +199,64 @@ std::uint32_t StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize)
                 }
             }
             if (grown) {
-                LengthChanged(v);
+                v->Virtual().LengthChanged(0);
                 v->length = 1;
             }
         }
     }
-    return v->data + static_cast<std::uint32_t>(at) * dld::kStringBytes;
+    return &Strings(v)[at];
 }
 
-const char* CStr(std::uint32_t element) {
-    const String* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(element));
-    return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get();
-}
-
-watcom::VectorBase* SharedVector(std::uintptr_t self, std::int32_t offset) {
-    return &Field<watcom::VectorBase>(Field<std::uintptr_t>(self, dld::kSharedData), offset);
-}
+const char* CStr(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
 // operator new(bytes), then `construct(block)` unless it is null; the block
 // is freed when the constructor throws (the original's unwind states).
-template <typename Construct>
-std::uint32_t NewObject(std::uint32_t bytes, Construct construct) {
+template <typename Object, typename Construct>
+Object* NewObject(std::uint32_t bytes, Construct construct) {
     void* const block = msvc6::GameOperatorNew(bytes);
     if (block == nullptr) {
-        return 0;
+        return nullptr;
     }
-    std::uint32_t object = 0;
+    Object* object = nullptr;
     bool built = false;
     __try {
-        object = construct(Address(block));
+        object = build::As<Object>(construct(static_cast<Object*>(block)));
         built = true;
     } __finally {
-        if (!built) {  // an exception: unwind states 5 / 6
+        if (!built) {  // an exception: unwind states 3 / 5 / 6
             msvc6::GameOperatorDelete(block);
         }
     }
     return object;
 }
 
-std::uint32_t ConstructFtpThread(std::uint32_t block, std::uint32_t server, std::uint32_t files,
-                                 std::uint32_t unk2bc) {
-    return CallThis(dld::kFtpThreadConstruct, block, server, files, unk2bc, 0u, 1u);
-}
-
 // 0x43cc1f..0x43cf77: under the shared data's lock: the log lines and the
 // FTP thread.
-void StartDownloadLocked(std::uintptr_t self);
-
-void StartDownload(std::uintptr_t self) {
-    std::uint32_t lock = 0;
-    CallThis(dld::kLockConstruct, Address(&lock), CallThis(dld::kGetLock, Field<std::uintptr_t>(self, dld::kSharedData)));
-    __try {
-        StartDownloadLocked(self);
-    } __finally {
-        if (AbnormalTermination()) {  // unwind state 2
-            reinterpret_cast<framework::CLock*>(&lock)->Unlock();
-        }
-    }
-    reinterpret_cast<framework::CLock*>(&lock)->Unlock();
-}
-
-void StartDownloadLocked(std::uintptr_t self) {
-    auto* const dialog = reinterpret_cast<CDownloadDialog*>(self);
-    for (std::uint32_t i = 0; i < SharedVector(self, dld::kSharedServers)->length; ++i) {
-        watcom::VectorBase* servers = SharedVector(self, dld::kSharedServers);
+void StartDownloadLocked(CDownloadDialog* dialog) {
+    MenuSharedData* const& shared = dialog->shared;
+    for (std::uint32_t i = 0; i < shared->patch_servers.length; ++i) {
         GameDebugLog(texts::kPatchUsingFtpServer,
-                     CStr(StringAt(servers, static_cast<std::int32_t>(i), Resize::Call44e340)));
+                     CStr(StringAt(&shared->patch_servers, static_cast<std::int32_t>(i), Resize::Call44e340)));
     }
-    for (std::uint32_t i = 0; i < SharedVector(self, dld::kSharedFiles)->length; ++i) {
-        watcom::VectorBase* files = SharedVector(self, dld::kSharedFiles);
+    for (std::uint32_t i = 0; i < shared->patch_files.length; ++i) {
         GameDebugLog(texts::kPatchDownloadingPatchfile,
-                     CStr(StringAt(files, static_cast<std::int32_t>(i), Resize::Call40a580)));
+                     CStr(StringAt(&shared->patch_files, static_cast<std::int32_t>(i), Resize::Call40a580)));
     }
-    void* const block = msvc6::GameOperatorNew(dld::kFtpThreadBytes);
-    std::uint32_t thread = 0;
-    if (block != nullptr) {
-        __try {
-            // (servers[0] is taken inside the original's state 3 too.)
-            watcom::VectorBase* servers = SharedVector(self, dld::kSharedServers);
-            const std::uint32_t server = StringAt(servers, 0, Resize::Inline);
-            const std::uintptr_t shared = Field<std::uintptr_t>(self, dld::kSharedData);
-            thread = ConstructFtpThread(Address(block), server, static_cast<std::uint32_t>(shared + dld::kSharedFiles),
-                                        static_cast<std::uint32_t>(shared + dld::kSharedUnk2bc));
-        } __finally {
-            if (AbnormalTermination()) {  // unwind state 3
-                msvc6::GameOperatorDelete(block);
-            }
-        }
-    }
-    dialog->thread = reinterpret_cast<menus::CFTPThread*>(static_cast<std::uintptr_t>(thread));
-    if (thread == 0) {
+    dialog->thread = NewObject<menus::CFTPThread>(dld::kFtpThreadBytes, [shared](menus::CFTPThread* block) {
+        const String* const server = StringAt(&shared->patch_servers, 0, Resize::Inline);
+        return S3RE_CALL(dld::kFtpThreadConstruct, CFTPThread_ConstructFiles)(
+            build::Address(block), nullptr, server, build::Address(&shared->patch_files),
+            build::Address(&shared->patch_versions), 0, 1);
+    });
+    if (dialog->thread == nullptr) {
         S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
                                                                   dld::kOutOfMemoryLine);
     }
-    // The application's CThread base (its virtual base), or null.
-    std::uintptr_t parent = reinterpret_cast<std::uintptr_t>(g_app.get());
-    if (parent != 0) {
-        const std::uintptr_t vbptr = parent + 4;
-        parent = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-    }
-    CallThis(dld::kThreadStart, Field<std::uintptr_t>(self, dld::kThread), static_cast<std::uint32_t>(parent));
+    S3RE_CALL(dld::kThreadStart, Win32_CMessagedThread_Start)(dialog->thread, nullptr, framework::AppThread());
 }
 
-void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData,
-                    bool* dialogBuilt);
+void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, std::uint32_t drawThread,
+                    MenuSharedData* shared, bool* dialogBuilt);
 
 }  // namespace
 
@@ -357,21 +268,24 @@ std::uintptr_t __fastcall CDownloadDialog_Construct(std::uintptr_t self, void*, 
     auto* const dialog = reinterpret_cast<CDownloadDialog*>(self);
     const bool elementBuilt = mostDerived != 0;
     if (elementBuilt) {
-        dialog->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCDownloadDialog));
-        dialog->ui::CScreenGroup::vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCDownloadDialog_group));
-        reinterpret_cast<ui::CScreenElement*>(self + dld::kElement)->Construct();
+        build::StartMostDerived(dialog, vbtables::kCDownloadDialog, vbtables::kCDownloadDialog_group);
     }
     bool dialogBuilt = false;
     __try {
-        ConstructParts(self, graphics, drawThread, sharedData, &dialogBuilt);
+        ConstructParts(dialog, build::As<gfx::CGraphicsData>(graphics), drawThread,
+                       build::As<MenuSharedData>(sharedData), &dialogBuilt);
     } __finally {
         if (AbnormalTermination()) {  // unwind states 1 and 0
             if (dialogBuilt) {
-                CallThis(dld::kDialogDestruct, self + dld::kUnwoundDialog);
+                // (a destructor gets the place of its class's own element)
+                S3RE_CALL(dld::kDialogDestruct, CDialog_Destroy)(
+                    reinterpret_cast<std::uintptr_t>(&static_cast<ui::WithElement<ui::CDialog>*>(
+                                                          static_cast<ui::CDialog*>(dialog))
+                                                          ->own_element),
+                    nullptr);
             }
             if (elementBuilt) {
-                reinterpret_cast<ui::CScreenElement*>(self + dld::kElement)->Destroy();
+                static_cast<ui::WithElement<CDownloadDialog>*>(dialog)->own_element.Destroy();
             }
         }
     }
@@ -380,64 +294,43 @@ std::uintptr_t __fastcall CDownloadDialog_Construct(std::uintptr_t self, void*, 
 
 namespace {
 
-void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData,
-                    bool* dialogBuilt) {
-    auto* const dialog = reinterpret_cast<CDownloadDialog*>(self);
+void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, std::uint32_t drawThread,
+                    MenuSharedData* shared, bool* dialogBuilt) {
     // 0x43cb25..0x43cb72: the dialog base with its background.
-    std::uint32_t background = 0;  // the original's: a local
-    const std::uint32_t image =
-        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), dld::kBackground);
-    Rect local{};
-    const std::uint32_t scaled = CallThis(dld::kScaleRect, self, Address(&local), 50, 40, 150, 90);
-    S3RE_CALL_AS(dld::kDialogConstruct, CDialog_Construct, DialogFn)(
-        self, nullptr, *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(scaled)),
-        *reinterpret_cast<const std::uint32_t*>(image), 0);
+    RECT local{};
+    const std::uint32_t background = build::GuiImage(graphics, dld::kBackground);
+    dialog->ui::CDialog::Construct(*build::ScaledRect(&local, 50, 40, 150, 90), background, 0);
     *dialogBuilt = true;
     // 0x43cb77..0x43cc1c: the fields, the functors, the vtables.
-    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
+    dialog->graphics = graphics;
     dialog->draw_thread = drawThread;
-    dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
-    dialog->thread = 0;
+    dialog->shared = shared;
+    dialog->thread = nullptr;
     dialog->text = nullptr;
     dialog->button = nullptr;
     dialog->poll_functor.Bind(vtables::kCDownloadDialog_functor, dialog, dld::kMember43d1e0);
     dialog->cancel_functor.Bind(vtables::kCDownloadDialog_functor, dialog, dld::kMember43d1a0);
-    dialog->vtable = vtables::kCDownloadDialog;
-    dialog->ui::CScreenGroup::vtable = vtables::kCDownloadDialog_ScreenGroup;
-    const std::int32_t displacement = Field<std::int32_t>(Field<std::uintptr_t>(self, dld::kElementVbPtr), 4);
-    Field<std::uint32_t>(self, dld::kElementVbPtr + displacement) = vtables::kCDownloadDialog_ScreenElement;
-    const std::int32_t displacement2 = Field<std::int32_t>(Field<std::uintptr_t>(self, dld::kElementVbPtr), 4);
-    Field<std::int32_t>(self, displacement2) = displacement2 - dld::kVtorDispBase;
+    StoreOwnVtables(dialog, vtables::kCDownloadDialog, vtables::kCDownloadDialog_ScreenGroup,
+                        vtables::kCDownloadDialog_ScreenElement);
 
-    StartDownload(self);
+    WithSharedLock(dialog->shared, [&] { StartDownloadLocked(dialog); });
 
     // 0x43cf7c..0x43d026: the button and the text (heap objects).
-    const std::uint32_t button = NewObject(dld::kButtonBytes, [self, &local](std::uint32_t block) {
-        const std::uint32_t rect = CallThis(dld::kScaleRect, self, Address(&local), 120, 79, 145, 85);
-        return CallThis(dld::kButtonConstruct, block, rect, dld::kButtonTextId, 0u, dld::kButtonStyle, 1u);
+    dialog->button =
+        NewObject<ui::CTextButton>(sizeof(ui::WithElement<ui::CTextButton>), [&local](ui::CTextButton* block) {
+            return block->ConstructTextId(build::ScaledRect(&local, 120, 79, 145, 85), dld::kButtonTextId, 0,
+                                          dld::kButtonStyle, 1);
+        });
+    dialog->text = NewObject<ui::CStaticText>(sizeof(ui::CStaticText), [&local](ui::CStaticText* block) {
+        return block->ConstructTextId(build::ScaledRect(&local, 55, 45, 145, 75), dld::kTextId, dld::kTextFlags);
     });
-    dialog->button = reinterpret_cast<s3re::game::ui::CTextButton*>(static_cast<std::uintptr_t>(button));
-    const std::uint32_t text = NewObject(dld::kTextBytes, [self, &local](std::uint32_t block) {
-        const std::uint32_t rect = CallThis(dld::kScaleRect, self, Address(&local), 55, 45, 145, 75);
-        return CallThis(dld::kTextConstruct, block, rect, dld::kTextId, dld::kTextFlags);
-    });
-    dialog->text = reinterpret_cast<s3re::game::ui::CStaticText*>(static_cast<std::uintptr_t>(text));
-    reinterpret_cast<ui::CStaticText*>(text)->SetFormat(dld::kTextFormat);
+    dialog->text->SetFormat(dld::kTextFormat);
 
     // 0x43d02b..0x43d071: the button's actions; the children.
-    Field<std::uint32_t>(Field<std::uintptr_t>(self, dld::kButton), dld::kButtonAction8) =
-        static_cast<std::uint32_t>(self + dld::kFunctorD8);
-    Field<std::uint32_t>(Field<std::uintptr_t>(self, dld::kButton), dld::kButtonAction38) =
-        static_cast<std::uint32_t>(self + dld::kFunctorF0);
-    std::uintptr_t buttonElement = Field<std::uintptr_t>(self, dld::kButton);
-    if (buttonElement != 0) {
-        const std::uintptr_t vbptr = buttonElement + dld::kVbPtr;
-        buttonElement = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-    }
-    dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
-    dialog->AddChild(
-        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Field<std::uint32_t>(self, dld::kText))));
+    dialog->button->timer_functor = &dialog->poll_functor;
+    dialog->button->click_functor = &dialog->cancel_functor;
+    dialog->AddChild(build::ElementOf(dialog->button));
+    dialog->AddChild(dialog->text);
 }
 
 }  // namespace
@@ -456,6 +349,22 @@ S3RE_HOOK(0x0043cad0, CDownloadDialog_Construct, DownloadConstructFn, Original_C
 // thread start are stubs (the constructor sometimes throws).
 
 namespace {
+
+namespace dld {
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);           // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
+S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kElementDestruct = S3RE_CODE(0x004156b0, CScreenElement_Destroy);   // CScreenElement::~CScreenElement (unwinding)
+constexpr std::int32_t kElementVbPtr = 0x4;
+constexpr std::int32_t kVtorDispBase = 0x108;
+constexpr std::int32_t kSharedServers = 0x284;  // CMenuSharedData: WCValOrderedVector<String> FTP servers
+constexpr std::int32_t kSharedFiles = 0x2a0;    // ... the patch files
+constexpr std::uint32_t kButtonBytes = 0x94;
+constexpr std::uint32_t kTextBytes = 0x44;
+constexpr std::uint32_t kStringBytes = 16;
+}  // namespace dld
+
+using build::Address;
 
 namespace scene = test::scene;
 namespace ds = dialog_stubs;

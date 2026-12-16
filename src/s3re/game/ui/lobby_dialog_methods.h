@@ -26,7 +26,7 @@ std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(s3re::game::CLobbyDialog* s
 namespace s3re::game::ui {
 
 std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(s3re::game::CLobbyDialog* self, void* edx);
-std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphicsArgument, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
 std::uint32_t __fastcall CLobbyDialog_CreateGroup(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t unused);
 std::uint32_t __fastcall CLobbyDialog_FillGameList(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CListView* list);
 std::uint32_t __fastcall CLobbyDialog_FillGroupList(std::uintptr_t self, void* edx, s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
@@ -58,8 +58,8 @@ namespace s3re::game {
 __forceinline std::uint32_t CLobbyDialog::CloseDownloadDialog() {
     return S3RE_CALL(0x00448960, s3re::game::ui::CLobbyDialog_CloseDownloadDialog)(this, nullptr);
 }
-__forceinline std::uintptr_t CLobbyDialog::Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0043e800, s3re::game::ui::CLobbyDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphics, owner, shared, mostDerived);
+__forceinline std::uintptr_t CLobbyDialog::Construct(std::uintptr_t graphicsArgument, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived) {
+    return S3RE_CALL(0x0043e800, s3re::game::ui::CLobbyDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphicsArgument, owner, shared, mostDerived);
 }
 __forceinline std::uint32_t CLobbyDialog::CreateGroup(std::uint32_t unused) {
     return S3RE_CALL(0x00442fb0, s3re::game::ui::CLobbyDialog_CreateGroup)(this, nullptr, unused);

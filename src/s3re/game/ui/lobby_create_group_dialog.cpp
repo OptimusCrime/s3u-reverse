@@ -44,6 +44,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -61,16 +62,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-// ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
-                                                 std::uint32_t mostDerived);
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
 namespace {
@@ -78,82 +69,22 @@ namespace {
 using msvc6::String;
 
 namespace cgd {
-S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
-S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
-S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
-constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
-constexpr std::uint32_t kEditConstruct = 0x00418820;     // CEditControl::CEditControl(rect, string, mostDerived)
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);       // CGraphicsData::TextAddress(id, n)
-S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);     // CStaticText::CStaticText(&rect, const string&, flags)
-S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-S3RE_CODE_CONSTANT std::uint32_t kSetMaxLength = S3RE_CODE(0x00418e50, CEditControl_SetMaxLength);      // CEditControl::SetMaxLength
-S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
-S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
-S3RE_CODE_CONSTANT std::uint32_t kSetCancelButton = S3RE_CODE(0x00427930, CDialog_SetCancelButton);   // CDialog::SetCancelButton
 S3RE_CODE_CONSTANT std::uint32_t kMember43e510 = S3RE_CODE(0x0043e510, CCreateGroupDialog_OnConfirm);      // functor member (+0x500; probably OK)
 S3RE_CODE_CONSTANT std::uint32_t kMember43e770 = S3RE_CODE(0x0043e770, CCreateGroupDialog_OnThirdButton);      // functor member (+0x518)
-
-constexpr std::int32_t kElementVbPtr = 0x4;
-constexpr std::int32_t kGroupPart = 0x38;
-constexpr std::int32_t kGraphics = 0xc4;
-constexpr std::int32_t kEdits[] = {0xc8, 0x158, 0x1e8};
-constexpr std::int32_t kCaptions[] = {0x278, 0x2bc, 0x300};
 constexpr std::uint32_t kCaptionIds[] = {0x90024, 0x90025, 0x90026};
 constexpr std::uint32_t kMaxLengths[] = {20, 50, 30};
-constexpr std::int32_t kButtons[] = {0x344, 0x3d8, 0x46c};
 constexpr std::uint32_t kButtonIds[] = {0x90021, 0x90022, 0x90023};
-constexpr std::int32_t kElement = 0x534;  // the virtual base
-constexpr std::int32_t kVtorDispBase = 0x530;
-constexpr std::int32_t kVbPtr = 4;        // the controls' vbptr
-constexpr std::int32_t kEditFlag = 0x45;    // the first edit's +0x45 = 1
-constexpr std::int32_t kSlotEnable = 6;     // element slot 6 (1): probably enable/show
-
 constexpr std::uint32_t kBackground = 0x2001a;
 constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 }  // namespace cgd
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-struct Rect {
-    std::uint32_t left, top, right, bottom;
-};
-
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, String text,
-                                          std::uint32_t mostDerived);
-
-Rect Scaled(std::uintptr_t self, Rect* local, std::int32_t l, std::int32_t t, std::int32_t r, std::int32_t b) {
-    const std::uint32_t result = CallThis(cgd::kScaleRect, self, Address(local), l, t, r, b);
-    return *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(result));
-}
-
-// The element (virtual base through the vbptr at +4) of the control at `offset`.
-std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
-    const std::uintptr_t vbptr = self + offset + cgd::kVbPtr;
-    return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-}
-
 // 0x43db92..0x43e013 (per caption): the text in a local string (allocator
 // byte `allocator`), the caption built from it, the local destroyed.
-void ConstructCaption(std::uintptr_t self, int k, std::uint8_t allocator, Rect* local) {
-    const auto text = reinterpret_cast<const char*>(
-        static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, cgd::kGraphics))
-                                        ->TextAddress(cgd::kCaptionIds[k], cgd::kAllChars)));
+void ConstructCaption(CCreateGroupDialog* dialog, ui::CStaticText* control, int k, std::uint8_t allocator,
+                      RECT* local) {
+    const char* const text = build::As<const char>(dialog->graphics->TextAddress(cgd::kCaptionIds[k], cgd::kAllChars));
     String caption;
     caption.allocator = allocator;
     msvc6::String_Tidy(&caption, nullptr, 0);
@@ -175,81 +106,70 @@ void ConstructCaption(std::uintptr_t self, int k, std::uint8_t allocator, Rect* 
         }
         msvc6::detail::Clear(&first);
     }
-    const std::int32_t top = 45 + 8 * k;
-    const std::uint32_t rect = CallThis(cgd::kScaleRect, self, Address(local), 55, top, 85, top + 6);
-    CallThis(cgd::kTextConstruct, self + cgd::kCaptions[k], rect, Address(&caption), cgd::kTextFlags);
+    const std::uint32_t top = 45 + 8 * static_cast<std::uint32_t>(k);
+    control->Construct(build::ScaledRect(local, 55, top, 85, top + 6), &caption, cgd::kTextFlags);
     msvc6::String_Destroy(&caption, nullptr);
 }
 
 }  // namespace
 
-// Purpose: Builds the lobby's "create group" dialog: three labelled input
-// lines (the group's name and description, and its password on the
-// larger view) and three
-// buttons (OK runs 0x43e510).
+// Purpose: Builds the lobby's "create group" dialog: input lines for the
+// group's name and description (and its password on the larger view) and
+// three buttons: OK, Cancel and the one that switches to the larger view.
 std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                        std::uint32_t owner, std::uint32_t mostDerived) {
     auto* const dialog = reinterpret_cast<CCreateGroupDialog*>(self);
     if (mostDerived != 0) {
-        dialog->vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreateGroupDialog));
-        dialog->ui::CScreenGroup::vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreateGroupDialog_group));
-        reinterpret_cast<ui::CScreenElement*>(self + cgd::kElement)->Construct();
+        build::StartMostDerived(dialog, vbtables::kCCreateGroupDialog, vbtables::kCCreateGroupDialog_group);
     }
     // 0x43d9f5..0x43da45: the dialog base with its background.
-    std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image =
-        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), cgd::kBackground);
-    Rect local{};
-    const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
-    S3RE_CALL_AS(cgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
-                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
+    RECT local{};
+    const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), cgd::kBackground);
+    dialog->ui::CDialog::Construct(*build::ScaledRect(&local, 50, 40, 150, 90), background, 0);
     dialog->owner = owner;
-    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
+    dialog->graphics = build::As<gfx::CGraphicsData>(graphics);
 
+    ui::WithElement<ui::CEditControl>* const edits[] = {&dialog->name_edit, &dialog->description_edit,
+                                                        &dialog->password_edit};
+    ui::CStaticText* const captions[] = {&dialog->name_caption, &dialog->description_caption,
+                                         &dialog->password_caption};
+    ui::WithElement<ui::CTextButton>* const buttons[] = {&dialog->ok_button, &dialog->cancel_button,
+                                                         &dialog->third_button};
     // 0x43da4e..0x43db8d: the three edit lines (an empty string by value each).
-    for (int k = 0; k < 3; ++k) {
+    for (std::uint32_t k = 0; k < 3; ++k) {
         String text;
-        CallThis(cgd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
-                 cgd::kAllChars);
-        const std::int32_t top = 45 + 8 * k;
-        const Rect rect = Scaled(self, &local, 87, top, 145, top + 6);
-        S3RE_CALL_AS(cgd::kEditConstruct, CEditControl_Construct, EditFn)(self + cgd::kEdits[k], nullptr, rect, text,
-                                                                          1);
+        text.FromChars(texts::kEmpty.c_str(), cgd::kAllChars);
+        const std::uint32_t top = 45 + 8 * k;
+        build::ConstructEdit(edits[k], *build::ScaledRect(&local, 87, top, 145, top + 6), text);
     }
     // 0x43db92..0x43e013: the captions. Their strings' allocator byte is
     // the low byte of the mostDerived argument's slot, which by then holds
     // a stack address (stored there by 0x43dad2 / 0x43db38); ours 0.
     const std::uint8_t allocator = 0;
     for (int k = 0; k < 3; ++k) {
-        ConstructCaption(self, k, allocator, &local);
+        ConstructCaption(dialog, captions[k], k, allocator, &local);
     }
     // 0x43e018..0x43e0b3: the buttons.
-    static constexpr std::int32_t kLefts[] = {120, 90, 55};
+    static constexpr std::uint32_t kLefts[] = {120, 90, 55};
     for (int k = 0; k < 3; ++k) {
-        const std::uint32_t rect = CallThis(cgd::kScaleRect, self, Address(&local), kLefts[k], 79, kLefts[k] + 25, 85);
-        CallThis(cgd::kButtonConstruct, self + cgd::kButtons[k], rect, cgd::kButtonIds[k], 0u, cgd::kButtonStyle, 1u);
+        buttons[k]->ConstructTextId(build::ScaledRect(&local, kLefts[k], 79, kLefts[k] + 25, 85), cgd::kButtonIds[k], 0,
+                                    cgd::kButtonStyle, 1);
     }
 
     // 0x43e0b8..0x43e14b: the functors, the vtables, the actions.
     dialog->ok_functor.Bind(vtables::kCCreateGroupDialog_functor, dialog, cgd::kMember43e510);
     dialog->third_functor.Bind(vtables::kCCreateGroupDialog_functor, dialog, cgd::kMember43e770);
-    ui::dialog::StoreDialogVtables(self, vtables::kCCreateGroupDialog, vtables::kCCreateGroupDialog_group,
-                                   vtables::kCCreateGroupDialog_element, cgd::kVtorDispBase);
+    StoreOwnVtables(dialog, vtables::kCCreateGroupDialog, vtables::kCCreateGroupDialog_group,
+                        vtables::kCCreateGroupDialog_element);
     dialog->third_button.click_functor = &dialog->third_functor;
     dialog->ok_button.click_functor = &dialog->ok_functor;
     dialog->cancel_button.command_id = 1;
-    Field<std::uint8_t>(self, cgd::kEdits[0] + cgd::kEditFlag) = 1;
+    dialog->name_edit.ascii_only = 1;
 
-    // 0x43e152..0x43e1c4: the edits' lengths and slot 6.
+    // 0x43e152..0x43e1c4: the edits' lengths.
     for (int k = 0; k < 3; ++k) {
-        reinterpret_cast<ui::CEditControl*>(self + cgd::kEdits[k])->SetMaxLength(cgd::kMaxLengths[k]);
-        const std::uintptr_t element = Element(self, cgd::kEdits[k]);
-        const auto* vtable = reinterpret_cast<const std::uint32_t*>(Field<std::uintptr_t>(element, 0));
-        reinterpret_cast<std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t)>(
-            vtable[cgd::kSlotEnable])(element, nullptr, 1);
+        edits[k]->SetMaxLength(cgd::kMaxLengths[k]);
+        edits[k]->Element()->Virtual().SetFlag1F(1);
     }
 
     // 0x43e1c7..0x43e29c: the children, the default and cancel buttons.
@@ -257,11 +177,11 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     dialog->AddChild(dialog->description_edit.Element());
     dialog->AddChild(&dialog->name_caption);
     dialog->AddChild(&dialog->description_caption);
-    for (const std::int32_t button : cgd::kButtons) {
-        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, button))));
+    for (auto* const button : buttons) {
+        dialog->AddChild(button->Element());
     }
-    dialog->SetDefaultButton(Address(&dialog->ok_button));
-    dialog->SetCancelButton(Address(&dialog->cancel_button));
+    dialog->SetDefaultButton(build::Address(&dialog->ok_button));
+    dialog->SetCancelButton(build::Address(&dialog->cancel_button));
     return self;
 }
 
@@ -276,6 +196,24 @@ S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, CreateGroupConstructFn, Orig
 // (dialog_scene_stubs.h); the string members are ours, on the scene heap.
 
 namespace {
+
+namespace cgd {
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
+constexpr std::int32_t kElementVbPtr = 0x4;
+constexpr std::int32_t kGroupPart = 0x38;
+constexpr std::int32_t kEdits[] = {0xc8, 0x158, 0x1e8};
+constexpr std::int32_t kCaptions[] = {0x278, 0x2bc, 0x300};
+constexpr std::int32_t kButtons[] = {0x344, 0x3d8, 0x46c};
+constexpr std::int32_t kVtorDispBase = 0x530;
+constexpr std::int32_t kVbPtr = 4;        // the controls' vbptr
+constexpr std::int32_t kSlotEnable = 6;     // element slot 6 (1): probably enable/show
+}  // namespace cgd
+
+template <typename... Args>
+std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
+    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
+}
 
 namespace scene = test::scene;
 namespace ds = dialog_stubs;

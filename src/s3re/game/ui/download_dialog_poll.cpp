@@ -33,6 +33,8 @@
 // stack bytes in the original (0 in ours), never read; the argument's
 // padding bytes are the original's leftover sprintf arguments (never read).
 
+#include "game/net/ftp_thread_layout.h"
+#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -97,7 +99,6 @@ constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText(
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
 constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
 constexpr std::uintptr_t kConcatLeft = 0x0043d8e0;      // operator+(const char*, const string&) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
 constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kShowFlag = 1;
@@ -129,51 +130,24 @@ constexpr std::uint32_t kErrorExtended = 0x80072ee3;          // ERROR_INTERNET_
 constexpr std::uint32_t kErrorFtpDropped = 0x80072f4f;        // ERROR_FTP_DROPPED
 constexpr std::uint32_t kErrorModNotFound = 0x8007007e;       // ERROR_MOD_NOT_FOUND
 
-#pragma pack(push, 1)
-struct DownloadDialog {
-    std::uint8_t unk000[4];
-    std::uintptr_t vbptr;        // 0x04
-    std::uint8_t unk008[0xb8];
-    std::uintptr_t drawThread;   // 0xc0
-    std::uintptr_t sharedData;   // 0xc4 CMenuSharedData
-    std::uintptr_t graphics;     // 0xc8 CGraphicsData
-    std::uintptr_t ftp;          // 0xcc the FTP thread
-    std::uintptr_t progressText; // 0xd0 CStaticText*
-};
-struct SharedDataFields {
-    std::uint8_t unk000[0x2d8];
-    std::int32_t value2d8;  // 0x2d8 printed after text 0x90076 (probably the download's size)
-};
-#pragma pack(pop)
-static_assert(offsetof(DownloadDialog, drawThread) == 0xc0);
-static_assert(offsetof(DownloadDialog, progressText) == 0xd0);
-static_assert(offsetof(SharedDataFields, value2d8) == 0x2d8);
-
-template <typename R, typename F, typename... Args>
-R CallThis(F address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
-const void* Ptr(std::uintptr_t p) { return reinterpret_cast<const void*>(p); }
-
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 void Empty(String* s) {
     s->allocator = kAllocator;
     Tidy(s, 0);
 }
-const char* Text(const DownloadDialog* dialog, std::uint32_t id) {
-    return CallThis<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Ptr(dialog->graphics), id,
-                                 kAllVariants);
+const char* Text(CDownloadDialog* dialog, std::uint32_t id) {
+    return ui::build::As<const char>(dialog->graphics->TextAddress(id, kAllVariants));
 }
-std::uint32_t Error(const DownloadDialog* dialog) {
-    return CallThis<std::uint32_t>(S3RE_CALL(kFtpError, GetMemberDword90), Ptr(dialog->ftp));
+std::uintptr_t Thread(const CDownloadDialog* dialog) { return reinterpret_cast<std::uintptr_t>(dialog->thread); }
+std::uint32_t Error(CDownloadDialog* dialog) {
+    return S3RE_CALL(kFtpError, GetMemberDword90)(dialog->thread, nullptr);
 }
 
-void SetProgressLine(DownloadDialog* dialog) {
+void SetProgressLine(CDownloadDialog* dialog) {
     const char* unit = Text(dialog, kTextUnit);
-    const std::int32_t total = reinterpret_cast<const SharedDataFields*>(dialog->sharedData)->value2d8;
+    const std::uint32_t total = dialog->shared->patch_offered;  // probably the download's size
     const char* of = Text(dialog, kTextOf);
-    const std::uint32_t position = CallThis<std::uint32_t>(S3RE_CALL(kFtpPosition, Menu_FtpPosition), Ptr(dialog->ftp));
+    const std::uint32_t position = S3RE_CALL(kFtpPosition, Menu_FtpPosition)(Thread(dialog), nullptr);
     const char* progress = Text(dialog, kTextProgress);
     char line[kLineBytes];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
@@ -189,7 +163,7 @@ void SetProgressLine(DownloadDialog* dialog) {
     argument.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(dialog->progressText), nullptr, argument);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(dialog->text, nullptr, argument);
 }
 
 // The text `id` into `message` through a local made with assign(s, n).
@@ -220,7 +194,7 @@ void EraseAndTidy(String* s) {
 }
 
 // The error message for the FTP thread's error code into `message`.
-void BuildErrorMessage(DownloadDialog* dialog, String* message) {
+void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
     struct ByChars {
         std::uint32_t code;
         std::uint32_t text;
@@ -245,7 +219,7 @@ void BuildErrorMessage(DownloadDialog* dialog, String* message) {
         constructed = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {
         String response;
-        String* text = CallThis<String*>(S3RE_CALL(kFtpResponse, Menu_FtpResponseText), Ptr(dialog->ftp), &response);
+        String* text = S3RE_CALL(kFtpResponse, Menu_FtpResponseText)(Thread(dialog), nullptr, &response);
         const char* prefix = Text(dialog, kTextResponse);
         String joined;
         S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft2)(&joined, prefix, text);
@@ -259,7 +233,7 @@ void BuildErrorMessage(DownloadDialog* dialog, String* message) {
         constructed = kTextModuleNotFound;
     } else {
         String response;
-        String* text = CallThis<String*>(S3RE_CALL(kFtpResponse, Menu_FtpResponseText), Ptr(dialog->ftp), &response);
+        String* text = S3RE_CALL(kFtpResponse, Menu_FtpResponseText)(Thread(dialog), nullptr, &response);
         message->AssignSubstr(static_cast<const String*>(text), 0u, msvc6::detail::Npos());
         EraseAndTidy(&response);
         return;
@@ -272,37 +246,31 @@ void BuildErrorMessage(DownloadDialog* dialog, String* message) {
     }
 }
 
-std::uintptr_t Element(const DownloadDialog* dialog) {
-    const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
-    return reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-}
-
 }  // namespace
 
 // Purpose: Updates the lobby's update-download dialog: shows the progress
 // and, when the download has ended, closes the dialog (on an error after
 // showing a message for it).
-std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<DownloadDialog*>(self);
+std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, std::uint32_t) {
     String message;
     Empty(&message);
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<MenuSharedData*>(dialog->sharedData)->GetLock());
+    lock.Lock(dialog->shared->GetLock());
     SetProgressLine(dialog);
-    if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(S3RE_CALL(kFtpEnded, Menu_FtpByte8C), Ptr(dialog->ftp))) !=
-        0) {
+    if (static_cast<std::uint8_t>(S3RE_CALL(kFtpEnded, Menu_FtpByte8C)(Thread(dialog), nullptr)) != 0) {
         if (Error(dialog) == 0) {
-            reinterpret_cast<ui::CScreenElement*>(Element(dialog))->PostCommand(kDoneCommand, 0u);
+            dialog->Element()->PostCommand(kDoneCommand, 0u);
         } else {
             BuildErrorMessage(dialog, &message);
-            CallThis<std::uint32_t>(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Ptr(dialog->drawThread),
-                                    static_cast<const String*>(&message), kShowFlag);
-            reinterpret_cast<ui::CScreenElement*>(Element(dialog))->PostCommand(kFailedCommand, 0u);
+            ui::build::As<menus::CDrawThread>(dialog->draw_thread)
+                ->ShowMessageBox(ui::build::Address(&message), kShowFlag);
+            dialog->Element()->PostCommand(kFailedCommand, 0u);
         }
     }
     lock.Unlock();
     message.Erase(0u, msvc6::detail::Npos());
-    return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &message, 1u);
+    message.Tidy(1);
+    return 0;  // the original leaves _Tidy's EAX; the only caller, CControl::OnTimer, ignores it
 }
 
 using PollFn = std::uint32_t(__fastcall*)(CDownloadDialog* self, void* edx, std::uint32_t sender);
@@ -457,7 +425,7 @@ void Compare(test::Context& ctx, PollFn ours, int cases) {
         const scene::Result a = scene::Run(
             initial, options, [&] { return scene::Norm(Original_CDownloadDialog_OnPoll(self, nullptr, 0)); });
         const scene::Result b = scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, 0)); });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CDownloadDialog_OnPoll", i)) {
+        if (!scene::Same(ctx, a, b, 0, "CDownloadDialog_OnPoll", i)) {
             return;
         }
     }

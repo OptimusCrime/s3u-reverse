@@ -108,9 +108,7 @@ struct CLobbyDialog : ui::CDialog {
     std::uint32_t selected;  // 0x5e48
     std::uint32_t first_shown;  // 0x5e4c
     std::uint32_t shown_offset;  // 0x5e50
-    std::uint32_t banner_id;  // 0x5e54 the banner: {id, second, name}
-    std::uint32_t banner_second;  // 0x5e58
-    msvc6::String banner_name;  // 0x5e5c
+    s3re::game::lobby::ImageDescription banner_image;  // 0x5e54 the banner shown or being downloaded
     s3re::game::menus::CFTPThread* download;  // 0x5e6c the banner download
     std::uint32_t slot_ids[3];  // 0x5e70 of the private chats shown
     std::uint8_t slot_flags[4];  // 0x5e7c
@@ -145,7 +143,7 @@ struct CLobbyDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CloseDownloadDialog();
-    std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
+    std::uintptr_t Construct(std::uintptr_t graphicsArgument, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
     std::uint32_t CreateGroup(std::uint32_t unused);
     std::uint32_t Destroy();
     std::uint32_t FillGameList(s3re::game::ui::CListView* list);

@@ -6642,7 +6642,8 @@ def download_set_text(machine, ecx, args):
 
 
 SPECS += [
-    Spec("CDownloadDialog_OnPoll", 0x0043d1e0, "thiscall", [anything], presets=download_presets,
+    # EAX is what _Tidy leaves; the only caller (CControl::OnTimer 0x4183c0) sets AL itself.
+    Spec("CDownloadDialog_OnPoll", 0x0043d1e0, "thiscall", [anything], presets=download_presets, eax_mask=0,
          callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "this"),
                   0x0060da20: (0, "thiscall", "probe"),
                   0x005faaa0: (2, "thiscall", lambda h: 0 if h % 6 == 0 else WORLD_BASE + 0x3000),

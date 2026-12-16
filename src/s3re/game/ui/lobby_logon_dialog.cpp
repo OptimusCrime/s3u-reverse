@@ -60,6 +60,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
+#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -78,13 +79,8 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-// ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
-                                                 std::uint32_t mostDerived);
+msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
+std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);   // ui/lobby_serial_prompt.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -94,46 +90,13 @@ namespace {
 using msvc6::String;
 
 namespace lgd {
-S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
-S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
-constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-S3RE_CODE_CONSTANT std::uint32_t kTidy = S3RE_CODE(0x00402170, String_Tidy);              // std::string::_Tidy(built)
-S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
-S3RE_CODE_CONSTANT std::uint32_t kConfigLoginName = S3RE_CODE(0x00412120, GameConfig_String14);   // GameConfig::String14 (the lobby login name)
 S3RE_CODE_CONSTANT std::uint32_t kStringFromSubstr = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);  // std::string(x, pos, n)
-S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
-constexpr std::uint32_t kEditConstruct = 0x00418820;     // CEditControl::CEditControl(rect, string, mostDerived)
-S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-S3RE_CODE_CONSTANT std::uint32_t kSetMaxLength = S3RE_CODE(0x00418e50, CEditControl_SetMaxLength);      // CEditControl::SetMaxLength
-S3RE_CODE_CONSTANT std::uint32_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);        // CControl::SetTooltipTextId
-S3RE_CODE_CONSTANT std::uint32_t kConfigRemember = S3RE_CODE(0x00412270, GameConfig_Byte24);    // GameConfig::Byte24 (remember the login)
-S3RE_CODE_CONSTANT std::uint32_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);        // CButton::SetChecked
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);       // CEditControl::SetText(const string*)
-S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
-S3RE_CODE_CONSTANT std::uint32_t kSetFontType = S3RE_CODE(0x0041ca60, CStaticText_SetFontType);       // CStaticText::SetFontType
-S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
-S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
-S3RE_CODE_CONSTANT std::uint32_t kSetCancelButton = S3RE_CODE(0x00427930, CDialog_SetCancelButton);   // CDialog::SetCancelButton
 S3RE_CODE_CONSTANT std::uint32_t kAskSerial = S3RE_CODE(0x00439540, Lobby_AskSerial);         // Lobby_AskSerial (string by value)
 S3RE_CODE_CONSTANT std::uint32_t kForgetLogin = S3RE_CODE(0x004399d0, Lobby_ForgetLogin);       // Lobby_ForgetLogin
 S3RE_CODE_CONSTANT std::uint32_t kLogOn = S3RE_CODE(0x0043a130, CLogonDialog_LogOn);             // CLogonDialog::LogOn (functor member)
 S3RE_CODE_CONSTANT std::uint32_t kMember439f30 = S3RE_CODE(0x00439f30, CLogonDialog_OnCancel);      // functor member (+0x548)
 S3RE_CODE_CONSTANT std::uint32_t kShowMessage90159 = S3RE_CODE(0x00439f40, Lobby_ShowMessage90159);  // Lobby_ShowMessage90159 (functor member, +0x560)
 S3RE_CODE_CONSTANT std::uint32_t kMember439c20 = S3RE_CODE(0x00439c20, CLogonDialog_OnPoll);      // functor member (+0x578)
-
-constexpr std::int32_t kElementVbPtr = 0x4;
-constexpr std::int32_t kNameEdit = 0x1bc;
-constexpr std::int32_t kPasswordEdit = 0x24c;
-constexpr std::int32_t kLogOnButton = 0x2dc;
-constexpr std::int32_t kButton370 = 0x370;
-constexpr std::int32_t kButton404 = 0x404;
-constexpr std::int32_t kRememberBox = 0x498;
-constexpr std::int32_t kElement = 0x594;  // the virtual base
-constexpr std::int32_t kVtorDispBase = 0x590;
-constexpr std::int32_t kVbPtr = 4;        // the controls' vbptr
-constexpr std::int32_t kSlotEnable = 6;   // element slot 6 (1): probably enable/show
-constexpr std::int32_t kSlotFocus = 3;    // element slot 3 (0): probably the focus
-
 constexpr std::uint32_t kBackground = 0x20013;
 constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kButtonStyle = 0x20001;
@@ -144,61 +107,23 @@ constexpr std::uint32_t kTitleFont = 7;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 }  // namespace lgd
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-struct Rect {
-    std::uint32_t left, top, right, bottom;
-};
-
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, String text,
-                                          std::uint32_t mostDerived);
-
-// The element (virtual base through the vbptr at +4) of the control at `offset`.
-std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
-    const std::uintptr_t vbptr = self + offset + lgd::kVbPtr;
-    return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-}
-
-void CallElementSlot(std::uintptr_t element, int slot, std::uint32_t value) {
-    const auto* vtable = reinterpret_cast<const std::uint32_t*>(Field<std::uintptr_t>(element, 0));
-    reinterpret_cast<std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t)>(vtable[slot])(element, nullptr,
-                                                                                                    value);
-}
-
 // 0x438f1f..0x438fb5: the two edit lines, the first with the config's
 // login name, the second empty.
-void ConstructEdits(std::uintptr_t self) {
-    auto* const dialog = reinterpret_cast<CLogonDialog*>(self);
+void ConstructEdits(CLogonDialog* dialog) {
     String text;
-    const std::uint32_t loginName = g_config.get().String14();
-    CallThis(lgd::kStringFromSubstr, Address(&text), loginName, 0u, lgd::kAllChars);
-    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(Address(&dialog->name_edit), nullptr,
-                                                                      Rect{348, 200, 472, 224}, text, 1);
-    CallThis(lgd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
-             lgd::kAllChars);
-    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(Address(&dialog->password_edit), nullptr,
-                                                                      Rect{348, 234, 580, 258}, text, 1);
+    S3RE_CALL(lgd::kStringFromSubstr, msvc6::String_FromSubstrDefault)(
+        &text, nullptr, build::As<const String>(g_config.get().String14()), 0, lgd::kAllChars);
+    build::ConstructEdit(&dialog->name_edit, RECT{348, 200, 472, 224}, text);
+    text.FromChars(texts::kEmpty.c_str(), lgd::kAllChars);
+    build::ConstructEdit(&dialog->password_edit, RECT{348, 234, 580, 258}, text);
 }
 
 // 0x4393b8..0x4394f4: a serial asked for and destroyed at once (the
 // destructor inlined: _Split, erase(0, npos), _Tidy(true): the steps of
 // ~string 0x401b60).
-void AskSerialAndDrop(std::uintptr_t self) {
+void AskSerialAndDrop(CLogonDialog* dialog) {
     String serial;
-    CallThis(lgd::kAskSerial, self, Address(&serial));
+    S3RE_CALL(lgd::kAskSerial, Lobby_AskSerial)(build::Address(dialog), nullptr, &serial);
     msvc6::String_Destroy(&serial, nullptr);
 }
 
@@ -214,17 +139,11 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
                                                  std::uint32_t mostDerived) {
     auto* const dialog = reinterpret_cast<CLogonDialog*>(self);
     if (mostDerived != 0) {
-        dialog->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLogonDialog));
-        dialog->ui::CScreenGroup::vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLogonDialog_group));
-        reinterpret_cast<ui::CScreenElement*>(self + lgd::kElement)->Construct();
+        build::StartMostDerived(dialog, vbtables::kCLogonDialog, vbtables::kCLogonDialog_group);
     }
     // 0x438dc5..0x438dfa: the dialog base, full screen, with its background.
-    std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image =
-        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), lgd::kBackground);
-    S3RE_CALL_AS(lgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
-                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
+    const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), lgd::kBackground);
+    dialog->ui::CDialog::Construct(RECT{0, 0, 800, 600}, background, 0);
     const auto prefillByte = static_cast<std::uint8_t>(prefill);
     dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
         static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
@@ -240,33 +159,29 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     dialog->password.Tidy(0u);
 
     // 0x438e62..0x438f1a: the title and the two captions.
-    Rect rect{220, 150, 580, 200};
-    CallThis(lgd::kTextConstruct, Address(&dialog->title), Address(&rect), 0x900a5u, lgd::kTextFlags);
-    rect = Rect{220, 200, 340, 224};
-    CallThis(lgd::kTextConstruct, Address(&dialog->name_caption), Address(&rect), 0x900a3u, lgd::kTextFlags);
-    rect = Rect{220, 234, 340, 258};
-    CallThis(lgd::kTextConstruct, Address(&dialog->password_caption), Address(&rect), 0x900a4u, lgd::kTextFlags);
-    ConstructEdits(self);
+    RECT rect{220, 150, 580, 200};
+    dialog->title.ConstructTextId(&rect, 0x900a5u, lgd::kTextFlags);
+    rect = RECT{220, 200, 340, 224};
+    dialog->name_caption.ConstructTextId(&rect, 0x900a3u, lgd::kTextFlags);
+    rect = RECT{220, 234, 340, 258};
+    dialog->password_caption.ConstructTextId(&rect, 0x900a4u, lgd::kTextFlags);
+    ConstructEdits(dialog);
     // 0x438fba..0x4390c1: the buttons and the check box.
-    rect = Rect{220, 270, 320, 294};
-    CallThis(lgd::kButtonConstruct, Address(&dialog->log_on_button), Address(&rect), 0x900a0u, 0u, lgd::kButtonStyle,
-             1u);
-    rect = Rect{480, 270, 580, 294};
-    CallThis(lgd::kButtonConstruct, Address(&dialog->button370), Address(&rect), 0x900a1u, 0u, lgd::kButtonStyle, 1u);
-    rect = Rect{372, 270, 472, 294};
-    CallThis(lgd::kButtonConstruct, Address(&dialog->cancel_button), Address(&rect), 0x900a2u, 0u, lgd::kButtonStyle,
-             1u);
-    rect = Rect{480, 200, 580, 224};
-    CallThis(lgd::kButtonConstruct, Address(&dialog->remember_box), Address(&rect), 0x9013cu, 1u, lgd::kButtonStyle,
-             1u);
+    rect = RECT{220, 270, 320, 294};
+    dialog->log_on_button.ConstructTextId(&rect, 0x900a0u, 0u, lgd::kButtonStyle, 1u);
+    rect = RECT{480, 270, 580, 294};
+    dialog->button370.ConstructTextId(&rect, 0x900a1u, 0u, lgd::kButtonStyle, 1u);
+    rect = RECT{372, 270, 472, 294};
+    dialog->cancel_button.ConstructTextId(&rect, 0x900a2u, 0u, lgd::kButtonStyle, 1u);
+    rect = RECT{480, 200, 580, 224};
+    dialog->remember_box.ConstructTextId(&rect, 0x9013cu, 1u, lgd::kButtonStyle, 1u);
 
     // 0x4390c6..0x439181: the functors and the vtables.
     dialog->log_on_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kLogOn);
     dialog->cancel_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kMember439f30);
     dialog->edit_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kShowMessage90159);
     dialog->poll_functor.Bind(vtables::kCLogonDialog_functor578, dialog, lgd::kMember439c20);
-    ui::dialog::StoreDialogVtables(self, vtables::kCLogonDialog, vtables::kCLogonDialog_group,
-                                   vtables::kCLogonDialog_element, lgd::kVtorDispBase);
+    StoreOwnVtables(dialog, vtables::kCLogonDialog, vtables::kCLogonDialog_group, vtables::kCLogonDialog_element);
 
     // 0x439184..0x4391e6: the edits' flags and lengths.
     dialog->name_edit.ascii_only = 1;
@@ -281,8 +196,8 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     dialog->remember_box.SetTooltipTextId(lgd::kTooltipId);
     dialog->remember_box.SetChecked(g_config.get().Byte24());
     if (prefillByte != 0) {
-        dialog->name_edit.SetText(Address(name));
-        dialog->password_edit.SetText(Address(password));
+        dialog->name_edit.SetText(build::Address(name));
+        dialog->password_edit.SetText(build::Address(password));
         dialog->remember_box.SetChecked(remember);
     }
     dialog->title.SetFormat(lgd::kTitleFormat);
@@ -310,10 +225,10 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     // 0x43938c..0x4394fb: the focus, the default and cancel buttons, the
     // serial, the stored login.
     dialog->name_edit.Element()->Virtual().SetFocus(nullptr);
-    dialog->SetDefaultButton(Address(&dialog->button370));
-    dialog->SetCancelButton(Address(&dialog->cancel_button));
-    AskSerialAndDrop(self);
-    CallThis(lgd::kForgetLogin, self, 0u);
+    dialog->SetDefaultButton(build::Address(&dialog->button370));
+    dialog->SetCancelButton(build::Address(&dialog->cancel_button));
+    AskSerialAndDrop(dialog);
+    S3RE_CALL(lgd::kForgetLogin, Lobby_ForgetLogin)(self, nullptr, 0);
     return self;
 }
 
@@ -331,6 +246,31 @@ S3RE_HOOK(0x00438d70, CLogonDialog_Construct, LogonConstructFn, Original_CLogonD
 // (dialog_scene_stubs.h); the string members are ours, on the scene heap.
 
 namespace {
+
+namespace lgd {
+S3RE_CODE_CONSTANT std::uint32_t kConfigLoginName = S3RE_CODE(0x00412120, GameConfig_String14);   // GameConfig::String14 (the lobby login name)
+S3RE_CODE_CONSTANT std::uint32_t kConfigRemember = S3RE_CODE(0x00412270, GameConfig_Byte24);    // GameConfig::Byte24 (remember the login)
+S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
+constexpr std::int32_t kElementVbPtr = 0x4;
+constexpr std::int32_t kNameEdit = 0x1bc;
+constexpr std::int32_t kPasswordEdit = 0x24c;
+constexpr std::int32_t kLogOnButton = 0x2dc;
+constexpr std::int32_t kButton370 = 0x370;
+constexpr std::int32_t kButton404 = 0x404;
+constexpr std::int32_t kRememberBox = 0x498;
+constexpr std::int32_t kVtorDispBase = 0x590;
+constexpr std::int32_t kVbPtr = 4;        // the controls' vbptr
+constexpr std::int32_t kSlotEnable = 6;   // element slot 6 (1): probably enable/show
+constexpr std::int32_t kSlotFocus = 3;    // element slot 3 (0): probably the focus
+}  // namespace lgd
+
+using build::Address;
+
+template <typename... Args>
+std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
+    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
+}
 
 namespace scene = test::scene;
 namespace ds = dialog_stubs;

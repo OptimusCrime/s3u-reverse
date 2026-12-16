@@ -52,6 +52,8 @@
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/ui/dialog_builder.h"
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -69,6 +71,11 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// watcom/bare_vectors.cpp
+VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_control_constructors.cpp
@@ -85,37 +92,10 @@ namespace {
 using msvc6::String;
 
 namespace lsd {
-S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
-S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
-S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
-constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
 S3RE_CODE_CONSTANT std::uint32_t kBareVector = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);        // WCBareVectorBase<String>(capacity)
-S3RE_CODE_CONSTANT std::uint32_t kTidy = S3RE_CODE(0x00402170, String_Tidy);              // std::string::_Tidy(built)
-S3RE_CODE_CONSTANT std::uint32_t kAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);      // std::string::assign(x, pos, n)
-S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
-S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
-S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);           // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kConnectToLobby = S3RE_CODE(0x004676e0, CMenuSharedData_ConnectToLobby);    // CMenuSharedData::ConnectToLobby
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);       // CGraphicsData::TextAddress(id, n)
 constexpr std::uint32_t kStaticSetText = 0x0041c810;     // CStaticText::SetText(string by value)
 S3RE_CODE_CONSTANT std::uint32_t kOnPoll = S3RE_CODE(0x0043adb0, CLogonStatusDialog_OnPoll);            // CLogonStatusDialog::OnPoll (the poll functor's member)
 S3RE_CODE_CONSTANT std::uint32_t kCloseOne = S3RE_CODE(0x0043ada0, CLogonStatusDialog_OnCancel);          // Close(1) (the Cancel functor's member)
-
-constexpr std::int32_t kElementVbPtr = 0x4;
-constexpr std::int32_t kSharedData = 0xc0;
-constexpr std::int32_t kGraphics = 0xc4;
-constexpr std::int32_t kNewPlayer = 0xf0;
-constexpr std::int32_t kName = 0xf4;
-constexpr std::int32_t kCancel = 0x158;
-constexpr std::int32_t kElement = 0x224;       // the virtual base
-constexpr std::int32_t kVtorDispBase = 0x220;
-constexpr std::int32_t kSharedLogonName = 0x13c;  // CMenuSharedData: the name to log on with
-constexpr std::int32_t kVbPtr = 4;             // the button's vbptr
-
 constexpr std::uint32_t kBackground = 0x20010;
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
@@ -129,52 +109,12 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 constexpr std::int32_t kStateConnecting = 1;
 }  // namespace lsd
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-struct Rect {
-    std::uint32_t left, top, right, bottom;
-};
-
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-
 std::uint32_t Now() { return g_importTimeGetTime.get()(); }
 
-// The element (virtual base through the vbptr at +4) of the control at `offset`.
-std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
-    const std::uintptr_t vbptr = self + offset + lsd::kVbPtr;
-    return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-}
-
-// 0x43a5f5..0x43a642: the dialog base with its background.
-void ConstructDialogBase(std::uintptr_t self, std::uintptr_t graphics) {
-    std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image =
-        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), lsd::kBackground);
-    Rect local{};
-    const std::uint32_t scaled = CallThis(lsd::kScaleRect, self, Address(&local), 50, 40, 150, 90);
-    const Rect rect = *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(scaled));
-    S3RE_CALL_AS(lsd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, rect,
-                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
-}
-
 // 0x43a939..0x43aa0f: the status text shows text 0x90061.
-void ShowConnectingText(std::uintptr_t self) {
-    auto* const dialog = reinterpret_cast<CLogonStatusDialog*>(self);
-    const auto text = reinterpret_cast<const char*>(
-        static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, lsd::kGraphics))
-                                        ->TextAddress(lsd::kConnectingTextId, lsd::kAllChars)));
+void ShowConnectingText(CLogonStatusDialog* dialog) {
+    const char* const text =
+        build::As<const char>(dialog->graphics->TextAddress(lsd::kConnectingTextId, lsd::kAllChars));
     String argument;
     argument.allocator = 0;  // the low byte of its stack address in the original; never read
     msvc6::detail::Clear(&argument);
@@ -197,22 +137,21 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
                                                        std::uint32_t mostDerived) {
     auto* const dialog = reinterpret_cast<CLogonStatusDialog*>(self);
     if (mostDerived != 0) {
-        dialog->vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLogonStatusDialog));
-        dialog->ui::CScreenGroup::vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLogonStatusDialog_group));
-        reinterpret_cast<ui::CScreenElement*>(self + lsd::kElement)->Construct();
+        build::StartMostDerived(dialog, vbtables::kCLogonStatusDialog, vbtables::kCLogonStatusDialog_group);
     }
-    ConstructDialogBase(self, graphics);
-    dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
-    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
-    dialog->draw_thread = reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
+    // 0x43a5f5..0x43a642: the dialog base with its background.
+    RECT local{};
+    const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), lsd::kBackground);
+    dialog->ui::CDialog::Construct(*build::ScaledRect(&local, 50, 40, 150, 90), background, 0);
+    dialog->shared = build::As<MenuSharedData>(sharedData);
+    dialog->graphics = build::As<gfx::CGraphicsData>(graphics);
+    dialog->draw_thread = build::As<menus::CDrawThread>(drawThread);
     dialog->state = 0;
     dialog->state_time = Now();
 
     // 0x43a675..0x43a694: the sorted string vector.
-    CallThis(lsd::kBareVector, Address(&dialog->servers), lsd::kVectorCapacity);
+    S3RE_CALL(lsd::kBareVector, watcom::BareVectorConstructor_428c10)(
+        reinterpret_cast<watcom::VectorBase*>(&dialog->servers), nullptr, lsd::kVectorCapacity);
     dialog->servers.length = 0;
     dialog->servers_grow = lsd::kVectorGrow;
     dialog->servers.vtable = vtables::kWCValSortedVector_String;
@@ -232,22 +171,17 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
     passwordCopy.AssignSubstr(password, 0u, lsd::kAllChars);
 
     // 0x43a6fd..0x43a760: the status text and the Cancel button.
-    Rect local{};
-    std::uint32_t rect = CallThis(lsd::kScaleRect, self, Address(&local), 55, 45, 145, 75);
-    CallThis(lsd::kTextConstruct, Address(&dialog->status_text), rect, lsd::kStatusTextId, lsd::kTextFlags);
-    rect = CallThis(lsd::kScaleRect, self, Address(&local), 120, 79, 145, 85);
-    CallThis(lsd::kButtonConstruct, Address(&dialog->cancel_button), rect, lsd::kCancelTextId, 0u, lsd::kButtonStyle,
-             1u);
+    dialog->status_text.ConstructTextId(build::ScaledRect(&local, 55, 45, 145, 75), lsd::kStatusTextId,
+                                        lsd::kTextFlags);
+    dialog->cancel_button.ConstructTextId(build::ScaledRect(&local, 120, 79, 145, 85), lsd::kCancelTextId, 0,
+                                          lsd::kButtonStyle, 1);
 
     // 0x43a765..0x43a7f3: the two functors, the vtables, the actions.
     dialog->poll_functor.Bind(vtables::kCLogonStatusDialog_functor, dialog, lsd::kOnPoll);
     dialog->cancel_functor.Bind(vtables::kCLogonStatusDialog_functor, dialog, lsd::kCloseOne);
-    ui::dialog::StoreDialogVtables(self, vtables::kCLogonStatusDialog, vtables::kCLogonStatusDialog_group,
-                                   vtables::kCLogonStatusDialog_element, lsd::kVtorDispBase);
-    dialog->cancel_button.click_functor = reinterpret_cast<ui::CFunctor*>(static_cast<std::uintptr_t>(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->cancel_functor))));
-    dialog->cancel_button.timer_functor = reinterpret_cast<CFunctor*>(static_cast<std::uintptr_t>(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->poll_functor))));
+    StoreOwnVtables(dialog, vtables::kCLogonStatusDialog, vtables::kCLogonStatusDialog_group, vtables::kCLogonStatusDialog_element);
+    dialog->cancel_button.click_functor = &dialog->cancel_functor;
+    dialog->cancel_button.timer_functor = &dialog->poll_functor;
 
     // 0x43a7f9..0x43a823: the text's format; the children.
     dialog->status_text.SetFormat(lsd::kTextFormat);
@@ -256,23 +190,14 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
 
     // 0x43a828..0x43a934: under the shared data's lock: the log-on name,
     // the connection, state 1 with its time.
-    const std::uintptr_t shared = Field<std::uintptr_t>(self, lsd::kSharedData);
-    std::uint32_t lock = 0;
-    CallThis(lsd::kLockConstruct, Address(&lock), CallThis(lsd::kGetLock, shared));
-    __try {
-        msvc6::String_AssignSubstr(&Field<String>(shared, lsd::kSharedLogonName), nullptr, &nameCopy, 0,
-                                   g_stringNpos.get());
-        reinterpret_cast<MenuSharedData*>(Field<std::uintptr_t>(self, lsd::kSharedData))->ConnectToLobby();
+    WithSharedLock(dialog->shared, [&] {
+        msvc6::String_AssignSubstr(&dialog->shared->player_name, nullptr, &nameCopy, 0, g_stringNpos.get());
+        dialog->shared->ConnectToLobby();
         dialog->state = lsd::kStateConnecting;
         dialog->state_time = Now();
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 7
-            reinterpret_cast<framework::CLock*>(&lock)->Unlock();
-        }
-    }
-    reinterpret_cast<framework::CLock*>(&lock)->Unlock();
+    });
 
-    ShowConnectingText(self);
+    ShowConnectingText(dialog);
     return self;
 }
 
@@ -290,6 +215,40 @@ S3RE_HOOK(0x0043a5a0, CLogonStatusDialog_Construct, LogonStatusConstructFn, Orig
 // logging stub except the string members (ours, on the scene heap).
 
 namespace {
+
+namespace lsd {
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
+constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
+S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
+S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);           // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
+S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kConnectToLobby = S3RE_CODE(0x004676e0, CMenuSharedData_ConnectToLobby);    // CMenuSharedData::ConnectToLobby
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);       // CGraphicsData::TextAddress(id, n)
+constexpr std::int32_t kElementVbPtr = 0x4;
+constexpr std::int32_t kNewPlayer = 0xf0;
+constexpr std::int32_t kName = 0xf4;
+constexpr std::int32_t kCancel = 0x158;
+constexpr std::int32_t kVtorDispBase = 0x220;
+constexpr std::int32_t kSharedLogonName = 0x13c;  // CMenuSharedData: the name to log on with
+constexpr std::int32_t kVbPtr = 4;             // the button's vbptr
+}  // namespace lsd
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
+    return *reinterpret_cast<T*>(self + offset);
+}
+
+using build::Address;
+
+struct Rect {
+    std::uint32_t left, top, right, bottom;
+};
 
 namespace scene = test::scene;
 
@@ -334,9 +293,9 @@ std::uint32_t __fastcall ImageStub(void* self, void*, std::uint32_t* out, std::u
     scene::Put32(kImageAt, scene::Current().rng.Next32());
     return scene::SceneAt(kImageAt);
 }
-std::uint32_t __fastcall ScaleStub(void* self, void*, Rect* out, std::uint32_t l, std::uint32_t t, std::uint32_t r,
+std::uint32_t __fastcall ScaleStub(void*, void*, Rect* out, std::uint32_t l, std::uint32_t t, std::uint32_t r,
                                    std::uint32_t b) {
-    scene::Log({kIdScale, NormP(self), NormP(out), l, t, r, b});
+    scene::Log({kIdScale, NormP(out), l, t, r, b});
     *out = Rect{l * 4, t * 4, r * 4 + 1, b * 4 + 2};
     return Address(out);
 }

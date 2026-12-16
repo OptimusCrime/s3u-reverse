@@ -149,6 +149,14 @@ struct GroupRecord {
 };
 static_assert(sizeof(GroupRecord) == 0x48);
 
+// CImageDescription: a picture the lobby server offers (its banner).
+struct ImageDescription {
+    std::uint32_t id;       // +0x00 0 = none
+    std::uint32_t second;   // +0x04 probably its version
+    msvc6::String name;     // +0x08 the file on the FTP server
+};
+static_assert(sizeof(ImageDescription) == 0x18);
+
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238).
 struct Group {
     std::uint32_t vtable;             // +0x00

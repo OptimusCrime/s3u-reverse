@@ -54,6 +54,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/menus_layout.h"
 #include "watcom/ptr_vector.h"
+#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -87,6 +88,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/wait_times.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
+std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win32_exception_copies.cpp
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void*, std::uint32_t a0, std::uint32_t a1,
                                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
@@ -100,7 +102,23 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*, std::uint32_t n);  // lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, std::uint32_t from);
+std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);  // vector_copies.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
+std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*);
+// bare_vectors.cpp
+VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+VectorBase* __fastcall VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game::ui {
+// ui/lobby_dialog_members.cpp
+std::uint32_t __fastcall Lobby_ClearSerial(std::uintptr_t, void*);
 
 namespace {
 
@@ -108,23 +126,7 @@ using msvc6::String;
 using watcom::VectorBase;
 
 namespace poll {
-// The dialog's fields.
-constexpr std::int32_t kVbPtr = 0x4;
-constexpr std::int32_t kShared = 0xc0;      // CMenuSharedData*
-constexpr std::int32_t kGraphics = 0xc4;    // CGraphicsData*
-constexpr std::int32_t kState = 0xcc;
-constexpr std::int32_t kStartTime = 0xd0;   // timeGetTime at the start
-constexpr std::int32_t kServers = 0xd4;     // WCValOrderedVector<String> (16-byte elements)
-constexpr std::int32_t kNewPlayer = 0xf0;   // byte
-constexpr std::int32_t kName = 0xf4;        // String
-constexpr std::int32_t kPassword = 0x104;   // String
-// CMenuSharedData's.
-constexpr std::int32_t kSharedClient = 0x160;     // LobbyClient::CLobbyClient*
-constexpr std::int32_t kSharedServers = 0x284;    // WCValVector<String>
-constexpr std::int32_t kSharedFiles = 0x2a0;      // WCValVector<String>
-constexpr std::int32_t kSharedIds = 0x2bc;        // vector<unsigned int>
-constexpr std::int32_t kSharedDownload = 0x2d8;   // Login's result
-
+// CLogonStatusDialog::state.
 enum State : std::int32_t { kLoggingOn = 1, kListingServers = 2, kConnecting = 3, kConnected = 4 };
 
 constexpr std::uint32_t kWaitKind = 8;           // App::WaitTime(8): the log-on timeout
@@ -136,9 +138,7 @@ constexpr std::uint32_t kBoxYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCloseCommand = 1;
 constexpr std::uint32_t kConnectedCommand = 2;
-constexpr std::uint32_t kServerSize = 16;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
-
 // Text ids (CGraphicsData::TextAddress).
 constexpr std::uint32_t kTextTimeout = 0x90062;  // raw-ok: a text id
 constexpr std::uint32_t kTextLoggedOn = 0x90061;  // raw-ok: a text id
@@ -157,7 +157,6 @@ constexpr std::uint32_t kTextResult10 = 0x900ee;  // raw-ok: a text id
 constexpr std::uint32_t kTextResult11 = 0x900f3;  // raw-ok: a text id
 constexpr std::uint32_t kTextResult12 = 0x90139;  // raw-ok: a text id
 constexpr std::uint32_t kTextOtherResult = 0x9006a;  // raw-ok: a text id
-
 // CLobbyClientError codes the catch blocks handle.
 constexpr std::uint32_t kErrorCode10 = 10;
 constexpr std::uint32_t kErrorCode6 = 6;
@@ -168,68 +167,38 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 namespace callee {
 S3RE_CODE_CONSTANT std::uint32_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
 S3RE_CODE_CONSTANT std::uint32_t kUIntVectorConstruct = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);    // WCVectorBase<unsigned int>(capacity, grow)
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);                // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);          // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);           // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uint32_t kUIntVectorDestruct = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);     // ~WCValOrderedVector<unsigned int>
 S3RE_CODE_CONSTANT std::uint32_t kFilesDestruct = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);          // ~WCValOrderedVector<String>
 S3RE_CODE_CONSTANT std::uint32_t kServersDestruct = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);        // ~WCValSortedVector<String>
 constexpr std::uint32_t kWaitTime = 0x0040d0e0;               // App::WaitTime (fastcall)
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);            // CGraphicsData::TextAddress(id, n)
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);         // CDrawThread::ShowMessageBox(&text, kind)
-S3RE_CODE_CONSTANT std::uint32_t kLogout = S3RE_CODE(0x005dd380, LobbyClient_CLobbyClient_Logout);                 // CLobbyClient::Logout
-S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);                  // CLogonStatusDialog::Close(command)
-S3RE_CODE_CONSTANT std::uint32_t kDword28 = S3RE_CODE(0x004120a0, GameConfig_Dword28);                // GameConfig::Dword28
-constexpr std::uint32_t kLogin = 0x005dcc70;                  // CLobbyClient::GetPatchInfos
 constexpr std::uint32_t kStaticSetText = 0x0041c810;          // CStaticText::SetText(string by value)
 S3RE_CODE_CONSTANT std::uint32_t kStringsResize = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);          // WCValVector<String>::resize
 S3RE_CODE_CONSTANT std::uint32_t kStringsAssign = S3RE_CODE(0x0044cf10, LobbyStringVector_Assign_44cf10);          // WCValVector<String>::operator=
-S3RE_CODE_CONSTANT std::uint32_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);              // PtrVector::resize
 S3RE_CODE_CONSTANT std::uint32_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);              // DwordVector_Assign
-S3RE_CODE_CONSTANT std::uint32_t kRunDownloadDialog = S3RE_CODE(0x0043bed0, CLogonStatusDialog_RunDownloadDialog);      // CLogonStatusDialog::RunDownloadDialog
 constexpr std::uint32_t kGetServerNames = 0x005dccb0;         // CLobbyClient::GetLobbyServerNames(result, wait)
 S3RE_CODE_CONSTANT std::uint32_t kBareStringsDestruct = S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50);    // ~WCBareVectorBase<String>
-S3RE_CODE_CONSTANT std::uint32_t kSerialNumber = S3RE_CODE(0x00411a90, GameConfig_SerialNumber);           // GameConfig::SerialNumber(result)
-S3RE_CODE_CONSTANT std::uint32_t kSetTexts = S3RE_CODE(0x005dce50, LobbyClient_CLobbyClient_SetTexts);               // CLobbyClient::SetTexts(a, b, c)
 constexpr std::uint32_t kIndexCheck = 0x00428c80;             // WCValOrderedVector<String>::IndexCheck
 S3RE_CODE_CONSTANT std::uint32_t kConnect = S3RE_CODE(0x005dd090, LobbyClient_CLobbyClient_LogonToServer);                // Lobby_sub_5dd090(server, newPlayer, remember)
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);            // CScreenElement::PostCommand
 S3RE_CODE_CONSTANT std::uint32_t kClearSerial = S3RE_CODE(0x0043abc0, Lobby_ClearSerial);            // Lobby_ClearSerial
 S3RE_CODE_CONSTANT std::uint32_t kErrorCode = S3RE_CODE(0x00613900, GetMemberDword18);              // GetMemberDword18 (the error's code)
-S3RE_CODE_CONSTANT std::uint32_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);        // std::string(const char*, n)
 }  // namespace callee
 
 constexpr char kCLobbyClientErrorPointerName[] = ".PAVCLobbyClientError@LobbyClient@@";
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
+using build::Address;
 
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-std::uintptr_t Client(CLogonStatusDialog* self) {
-    return Field<std::uintptr_t>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self->shared)), poll::kSharedClient);
-}
+lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 
 // The function's locals that live through it.
 struct Locals {
     VectorBase servers;
     VectorBase files;
     VectorBase ids;
-    std::uint32_t lock;  // Win32::CLock
+    framework::CLock lock;
 };
 
-const char* Text(std::uintptr_t self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(
-        static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, poll::kGraphics))
-                                        ->TextAddress(id, poll::kAllChars)));
+const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
+    return build::As<const char>(self->graphics->TextAddress(id, poll::kAllChars));
 }
 
 // `out` (constructed empty) = the text, through two temporaries.
@@ -261,7 +230,7 @@ std::uint32_t ShowAndDestroy(CLogonStatusDialog* self, String* message, std::uin
 
 // A message box with text `id`. Returns the answer.
 std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
-    const char* text = Text(reinterpret_cast<std::uintptr_t>(self), id);
+    const char* text = Text(self, id);
     String message;
     AssignTextViaTemporaries(&message, text);
     return ShowAndDestroy(self, &message, kind);
@@ -269,14 +238,16 @@ std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint3
 
 // The status text shows text `id` (a string by value).
 void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) {
-    const char* text = Text(reinterpret_cast<std::uintptr_t>(self), id);
+    const char* text = Text(self, id);
     String argument;
     AssignTextViaTemporaries(&argument, text);
     S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(&self->status_text, nullptr,
                                                            argument);
 }
 
-void Close(std::uintptr_t self) { reinterpret_cast<CLogonStatusDialog*>(self)->Close(poll::kCloseCommand); }
+std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
+
+void Close(CLogonStatusDialog* self) { self->Close(poll::kCloseCommand); }
 
 // --- the catch blocks ---
 
@@ -286,7 +257,7 @@ struct Caught {
 };
 
 std::uint32_t ErrorCode(void* error) {
-    return CallThis(callee::kErrorCode, reinterpret_cast<std::uintptr_t>(error));
+    return S3RE_CALL(callee::kErrorCode, GetMemberDword18)(error, nullptr);
 }
 
 // catch (CLobbyClientError*). The error's code is read in the catch block
@@ -315,7 +286,7 @@ bool IsLogonCode(std::uint32_t code) {
 
 // 0x43ae41..0x43af55: the log-on timed out.
 void CheckTimeout(CLogonStatusDialog* self) {
-    const std::int32_t state = static_cast<std::int32_t>(self->state);
+    const std::int32_t state = State(self);
     if (state != poll::kListingServers && state != poll::kConnecting && state != poll::kLoggingOn) {
         return;
     }
@@ -324,41 +295,40 @@ void CheckTimeout(CLogonStatusDialog* self) {
         return;
     }
     ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
-    if (static_cast<std::int32_t>(self->state) == poll::kConnecting) {
-        reinterpret_cast<lobby::LobbyClient*>(Client(self))->Logout();
+    if (State(self) == poll::kConnecting) {
+        Client(self)->Logout();
     }
-    Close(reinterpret_cast<std::uintptr_t>(self));
+    Close(self);
+}
+
+// The inlined operator= of a string vector.
+void AssignStrings(VectorBase* target, VectorBase* source) {
+    if (target != source) {
+        S3RE_CALL(callee::kStringsResize, watcom::LobbyStringVector_Resize_44e340)(target, nullptr, 0);
+        S3RE_CALL(callee::kStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(target, nullptr, Address(source));
+    }
 }
 
 // 0x43b128..0x43b1bf: the download the lobby offered was accepted.
 void AcceptDownload(CLogonStatusDialog* self, Locals* locals, std::uint32_t download) {
-    const std::uintptr_t shared = static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-    for (const auto [offset, local] : {std::pair{poll::kSharedServers, &locals->servers},
-                                       std::pair{poll::kSharedFiles, &locals->files}}) {
-        const std::uintptr_t target = shared + offset;
-        if (target != reinterpret_cast<std::uintptr_t>(local)) {
-            CallThis(callee::kStringsResize, target, 0u);
-            CallThis(callee::kStringsAssign, target, Address(local));
-        }
+    MenuSharedData* const shared = self->shared;
+    AssignStrings(&shared->patch_servers, &locals->servers);
+    AssignStrings(&shared->patch_files, &locals->files);
+    if (&shared->patch_versions != &locals->ids) {
+        reinterpret_cast<watcom::PtrVector*>(&shared->patch_versions)->ResizeClampLength(0);
+        S3RE_CALL(callee::kIdsAssign, watcom::DwordVector_Assign)(&shared->patch_versions, nullptr, &locals->ids);
     }
-    const std::uintptr_t ids = shared + poll::kSharedIds;
-    if (ids != reinterpret_cast<std::uintptr_t>(&locals->ids)) {
-        reinterpret_cast<watcom::PtrVector*>(ids)->ResizeClampLength(0u);
-        CallThis(callee::kIdsAssign, ids, Address(&locals->ids));
-    }
-    Field<std::uint32_t>(shared, poll::kSharedDownload) = download;
-    reinterpret_cast<CLogonStatusDialog*>(reinterpret_cast<std::uintptr_t>(self))->RunDownloadDialog();
+    shared->patch_offered = download;
+    self->RunDownloadDialog();
 }
 
 // 0x43af6c..0x43b1cd: the try block of state 1.
 void LogOn(CLogonStatusDialog* self, Locals* locals) {
     std::uint32_t download = 0;  // uninitialized in the original (Login sets it)
     const std::uint32_t dword28 = g_config.get().Dword28();
-    using LoginFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::int32_t, std::uint32_t, std::uint32_t,
-                                               VectorBase*, VectorBase*, VectorBase*, std::uint32_t*);
-    const std::uint32_t ok = S3RE_CALL_AS(callee::kLogin, LobbyClient_CLobbyClient_GetPatchInfos, LoginFn)(
-        Client(self), nullptr, g_versionNumber.get(), g_gfxGroupSet.get(), dword28, &locals->servers, &locals->files,
-        &locals->ids, &download);
+    const std::uint32_t ok = Client(self)->GetPatchInfos(
+        static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(), dword28, Address(&locals->servers),
+        Address(&locals->files), Address(&locals->ids), Address(&download));
     if ((ok & 0xff) == 0) {
         return;
     }
@@ -370,7 +340,7 @@ void LogOn(CLogonStatusDialog* self, Locals* locals) {
     if (ShowMessage(self, poll::kTextDownload, poll::kBoxYesNo) == poll::kAnswerYes) {
         AcceptDownload(self, locals, download);
     } else {
-        Close(reinterpret_cast<std::uintptr_t>(self));
+        Close(self);
     }
 }
 
@@ -381,7 +351,7 @@ void LogOnFailed(CLogonStatusDialog* self, const Caught& caught) {
                              : caught.code == poll::kErrorCode6 ? poll::kTextError6
                                                                 : poll::kTextError7;
     ShowMessage(self, id, poll::kBoxOk);
-    Close(reinterpret_cast<std::uintptr_t>(self));
+    Close(self);
 }
 
 void TryLogOn(CLogonStatusDialog* self, Locals* locals) {
@@ -404,8 +374,7 @@ void TryLogOn(CLogonStatusDialog* self, Locals* locals) {
 void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* serialNumber) {
     bool done = false;
     __try {
-        CallThis(callee::kSetTexts, Client(self), Address(serialNumber), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + poll::kName),
-                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + poll::kPassword));
+        Client(self)->SetTexts(serialNumber, &self->name, &self->password);
         done = true;
     } __finally {
         if (!done) {
@@ -418,22 +387,16 @@ void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* 
 void ListServers(CLogonStatusDialog* self) {
     VectorBase names;
     VectorBase* result = S3RE_CALL(callee::kGetServerNames, LobbyClient_GetLobbyServerNames)(
-        reinterpret_cast<void*>(Client(self)), nullptr, reinterpret_cast<watcom::VectorBase*>(&names),
-        poll::kServerListWait);
-    const std::uintptr_t servers = reinterpret_cast<std::uintptr_t>(self) + poll::kServers;
-    if (servers != reinterpret_cast<std::uintptr_t>(result)) {
-        CallThis(callee::kStringsResize, servers, 0u);
-        CallThis(callee::kStringsAssign, servers, Address(result));
-    }
+        Client(self), nullptr, &names, poll::kServerListWait);
+    AssignStrings(reinterpret_cast<VectorBase*>(&self->servers), result);
     names.vtable = vtables::kWCSortedVectorBase_String;
-    CallThis(callee::kBareStringsDestruct, reinterpret_cast<std::uintptr_t>(&names));
-    if (Field<VectorBase>(reinterpret_cast<std::uintptr_t>(self), poll::kServers).length == 0) {
+    S3RE_CALL(callee::kBareStringsDestruct, watcom::StringVectorDestructor_44cf50)(&names, nullptr);
+    if (self->servers.length == 0) {
         return;
     }
     self->state = poll::kConnecting;
     String serial;
-    const auto* serialNumber = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_config.get().SerialNumber(&serial)))));
+    const auto* serialNumber = reinterpret_cast<const String*>(g_config.get().SerialNumber(&serial));
     SetTextsWithSerial(self, &serial, serialNumber);
     msvc6::String_Erase(&serial, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(&serial, nullptr, 1);
@@ -451,27 +414,29 @@ void TryListServers(CLogonStatusDialog* self) {
         if (caught.code == poll::kErrorCodeServerList) {
             msvc6::DeleteCaughtException(caught.error);
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
-            Close(reinterpret_cast<std::uintptr_t>(self));
+            Close(self);
         }
     }
 }
 
+// CLobbyClient::LogonToServer is entered at an assembly thunk, so it is
+// called by address.
+using LogonToServerFn = std::uint32_t(__fastcall*)(lobby::LobbyClient*, void*, const String* server,
+                                                   std::uint32_t newPlayer, std::uint32_t remember);
+
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
-    auto* servers = &Field<VectorBase>(reinterpret_cast<std::uintptr_t>(self), poll::kServers);
     const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
-        reinterpret_cast<watcom::VectorBase*>(servers), nullptr, 0);
-    const std::uint32_t server = servers->data + index * poll::kServerSize;
+        reinterpret_cast<VectorBase*>(&self->servers), nullptr, 0);
+    const String* const server = reinterpret_cast<const String*>(self->servers.data) + index;
     const std::uint8_t newPlayer = self->new_player;
-    const std::uint32_t result = CallThis(callee::kConnect, Client(self), server, newPlayer,
-                                          self->remember);
+    const std::uint32_t result = reinterpret_cast<LogonToServerFn>(callee::kConnect)(Client(self), nullptr, server, newPlayer,
+                                                                             self->remember);
     std::uint32_t id = 0;
     switch (result) {
     case 0: {
         self->state = poll::kConnected;
-        const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + poll::kVbPtr;
-        auto* element = reinterpret_cast<ui::CScreenElement*>(vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4));
-        element->PostCommand(poll::kConnectedCommand, 0u);
+        self->Element()->PostCommand(poll::kConnectedCommand, 0u);
         SetStatusText(self, poll::kTextConnected);
         return;
     }
@@ -483,8 +448,8 @@ void Connect(CLogonStatusDialog* self) {
         break;
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
-        CallThis(callee::kClearSerial, reinterpret_cast<std::uintptr_t>(self));
-        Close(reinterpret_cast<std::uintptr_t>(self));
+        S3RE_CALL(callee::kClearSerial, Lobby_ClearSerial)(reinterpret_cast<std::uintptr_t>(self), nullptr);
+        Close(self);
         return;
     case 7: id = poll::kTextResult7; break;
     case 9: id = poll::kTextResult9; break;
@@ -494,35 +459,35 @@ void Connect(CLogonStatusDialog* self) {
     default: {
         GameDebugLog(texts::kLogonResult, result);
         String message;
-        message.FromChars(Text(reinterpret_cast<std::uintptr_t>(self), poll::kTextOtherResult), poll::kAllChars);
+        message.FromChars(Text(self, poll::kTextOtherResult), poll::kAllChars);
         ShowAndDestroy(self, &message, poll::kBoxOk);
-        Close(reinterpret_cast<std::uintptr_t>(self));
+        Close(self);
         return;
     }
     }
     ShowMessage(self, id, poll::kBoxOk);
-    Close(reinterpret_cast<std::uintptr_t>(self));
+    Close(self);
 }
 
 void PollStates(CLogonStatusDialog* self, Locals* locals) {
     CheckTimeout(self);
-    if (static_cast<std::int32_t>(self->state) == poll::kLoggingOn) {
+    if (State(self) == poll::kLoggingOn) {
         TryLogOn(self, locals);
     }
-    if (static_cast<std::int32_t>(self->state) == poll::kListingServers) {
+    if (State(self) == poll::kListingServers) {
         TryListServers(self);
     }
-    if (static_cast<std::int32_t>(self->state) == poll::kConnecting) {
+    if (State(self) == poll::kConnecting) {
         Connect(self);
     }
 }
 
 // 0x43be82..0x43beb6 (and the unwinding): the locals destroyed.
 std::uint32_t DestroyLocals(Locals* locals) {
-    reinterpret_cast<framework::CLock*>(&locals->lock)->Unlock();
-    CallThis(callee::kUIntVectorDestruct, reinterpret_cast<std::uintptr_t>(&locals->ids));
-    CallThis(callee::kFilesDestruct, reinterpret_cast<std::uintptr_t>(&locals->files));
-    return CallThis(callee::kServersDestruct, reinterpret_cast<std::uintptr_t>(&locals->servers));
+    locals->lock.Unlock();
+    S3RE_CALL(callee::kUIntVectorDestruct, watcom::VectorDestructor_44caa0)(&locals->ids, nullptr);
+    S3RE_CALL(callee::kFilesDestruct, watcom::StringVectorDestructor_409d50)(&locals->files, nullptr);
+    return S3RE_CALL(callee::kServersDestruct, watcom::StringVectorDestructor_44c980)(&locals->servers, nullptr);
 }
 
 }  // namespace
@@ -533,17 +498,16 @@ std::uint32_t DestroyLocals(Locals* locals) {
 // takes too long.
 std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::uint32_t /*unused*/) {
     Locals locals;
-    CallThis(callee::kStringVectorConstruct, reinterpret_cast<std::uintptr_t>(&locals.servers), poll::kVectorCapacity,
-             poll::kVectorGrow);
+    S3RE_CALL(callee::kStringVectorConstruct, watcom::VectorConstructor_414510)(&locals.servers, nullptr, poll::kVectorCapacity,
+                                              poll::kVectorGrow);
     locals.servers.vtable = vtables::kWCValSortedVector_String;
-    CallThis(callee::kStringVectorConstruct, reinterpret_cast<std::uintptr_t>(&locals.files), poll::kVectorCapacity,
-             poll::kVectorGrow);
+    S3RE_CALL(callee::kStringVectorConstruct, watcom::VectorConstructor_414510)(&locals.files, nullptr, poll::kVectorCapacity,
+                                              poll::kVectorGrow);
     locals.files.vtable = vtables::kWCValOrderedVector_String;
-    CallThis(callee::kUIntVectorConstruct, reinterpret_cast<std::uintptr_t>(&locals.ids), poll::kVectorCapacity,
-             poll::kVectorGrow);
+    S3RE_CALL(callee::kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(&locals.ids, nullptr, poll::kVectorCapacity,
+                                              poll::kVectorGrow);
     locals.ids.vtable = vtables::kUIntVector;
-    const std::uint32_t section = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared->GetLock()));
-    CallThis(callee::kLockConstruct, reinterpret_cast<std::uintptr_t>(&locals.lock), section);
+    locals.lock.Lock(self->shared->GetLock());
     bool done = false;
     std::uint32_t eax = 0;
     __try {
@@ -568,6 +532,33 @@ S3RE_HOOK(0x0043adb0, CLogonStatusDialog_OnPoll, decltype(&CLogonStatusDialog_On
 // members and the error's code getter is a logging stub.
 
 namespace {
+
+namespace callee {
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);                // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);          // Win32::CLock::CLock(section)
+S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);           // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);            // CGraphicsData::TextAddress(id, n)
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);         // CDrawThread::ShowMessageBox(&text, kind)
+S3RE_CODE_CONSTANT std::uint32_t kLogout = S3RE_CODE(0x005dd380, LobbyClient_CLobbyClient_Logout);                 // CLobbyClient::Logout
+S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);                  // CLogonStatusDialog::Close(command)
+S3RE_CODE_CONSTANT std::uint32_t kDword28 = S3RE_CODE(0x004120a0, GameConfig_Dword28);                // GameConfig::Dword28
+constexpr std::uint32_t kLogin = 0x005dcc70;                  // CLobbyClient::GetPatchInfos
+S3RE_CODE_CONSTANT std::uint32_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);              // PtrVector::resize
+S3RE_CODE_CONSTANT std::uint32_t kRunDownloadDialog = S3RE_CODE(0x0043bed0, CLogonStatusDialog_RunDownloadDialog);      // CLogonStatusDialog::RunDownloadDialog
+S3RE_CODE_CONSTANT std::uint32_t kSerialNumber = S3RE_CODE(0x00411a90, GameConfig_SerialNumber);           // GameConfig::SerialNumber(result)
+S3RE_CODE_CONSTANT std::uint32_t kSetTexts = S3RE_CODE(0x005dce50, LobbyClient_CLobbyClient_SetTexts);               // CLobbyClient::SetTexts(a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);            // CScreenElement::PostCommand
+}  // namespace callee
+
+namespace poll {
+// The dialog's fields.
+constexpr std::int32_t kVbPtr = 0x4;
+constexpr std::int32_t kShared = 0xc0;      // CMenuSharedData*
+constexpr std::int32_t kState = 0xcc;
+constexpr std::int32_t kStartTime = 0xd0;   // timeGetTime at the start
+constexpr std::int32_t kServers = 0xd4;     // WCValOrderedVector<String> (16-byte elements)
+constexpr std::int32_t kNewPlayer = 0xf0;   // byte
+}  // namespace poll
 
 namespace scene = test::scene;
 namespace ds = dialog_stubs;
@@ -789,7 +780,7 @@ void PollCompare(test::Context& ctx, OnPollFn ours, int cases) {
 // Wrong: a swallowed server-list error is deleted too.
 std::uint32_t __fastcall WrongOnPoll(CLogonStatusDialog* self, void* edx, std::uint32_t unused) {
     if (g_case.throwAt == 2 && !g_case.throwOther && g_case.errorCode != poll::kErrorCodeServerList &&
-        Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), poll::kState) == poll::kListingServers) {
+        State(self) == poll::kListingServers) {
         g_case.errorCode = poll::kErrorCodeServerList;
     }
     return CLogonStatusDialog_OnPoll(self, edx, unused);

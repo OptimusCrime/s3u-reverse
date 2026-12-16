@@ -225,7 +225,7 @@ struct CMapSelectDialog : ui::CDialog {
     std::uint8_t unk2691[0x7];
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
+    std::uintptr_t Construct(std::uintptr_t graphicsArgument, std::uint32_t owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
     std::uint32_t FillMapList();
