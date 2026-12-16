@@ -63,7 +63,7 @@ namespace s3re::game {
 
 using msvc6::String;
 
-void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
+s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);

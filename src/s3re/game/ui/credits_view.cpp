@@ -82,7 +82,7 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void*, const char*
 // ui/credits_view.cpp
 std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void*, const char* file, void* dc,
                                                   std::int32_t width, std::int32_t height);
-void* __fastcall Credits_FileData_Construct(FileData* self, void*, const char* name);
+s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void*, const char* name);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
@@ -132,12 +132,12 @@ std::int32_t Check(CSurface* surface, std::int32_t hr, const char* where) {
 }  // namespace
 
 using ViewFn = void(__fastcall*)(CreditsView* self, void* edx);
-using FileDataConstructFn = void*(__fastcall*)(FileData* self, void* edx, const char* name);
+using FileDataConstructFn = s3re::game::credits::FileData*(__fastcall*)(FileData* self, void* edx, const char* name);
 using LoadFn = std::uint32_t(__fastcall*)(CreditsText* self, void* edx, const char* file, void* dc, std::int32_t width,
                                           std::int32_t height);
 
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* edx);
-void* __fastcall Credits_FileData_Construct(FileData* self, void* edx, const char* name);
+s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* edx, const char* name);
 std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
                                                   std::int32_t width, std::int32_t height);
 
@@ -309,7 +309,7 @@ void FreeOwner(FileData* owner) {
 }  // namespace
 
 // Purpose: Reads a whole file into memory (the credits text).
-void* __fastcall Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
+s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
     CrtFile* const file = S3RE_CALL_AS(kFopen, msvc6::HostCrt_Fopen, FopenFn)(name, texts::kReadMode.c_str());
     __try {
         if (file == nullptr) {

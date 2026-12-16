@@ -75,7 +75,7 @@ void NoOp();
 // framework/directx_netsession.cpp
 bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectionShortcut* self, void*,
                                                            const game::framework::CConnectionShortcut* other);
-void* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*,
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*,
                                                     const game::framework::CConnectionShortcut* other);
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp

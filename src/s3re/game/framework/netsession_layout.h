@@ -38,7 +38,8 @@ struct CGameNetSession {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    void* Construct(std::uint32_t value);
+    std::uint32_t Connect(const s3re::game::framework::CConnectionShortcut* shortcut);
+    s3re::game::framework::CGameNetSession* Construct(std::uint32_t value);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t name);
     void DPClose();
     std::uint32_t Destroy();

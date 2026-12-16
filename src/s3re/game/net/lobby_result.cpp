@@ -72,7 +72,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
+s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self,
                                                                    void*);  // game/net/lobby_client_records.cpp

@@ -67,7 +67,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby message
 // block's members (framework/framework_small.cpp, net/protocol_messages.cpp).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
                                                          std::uint32_t messageId);
 }  // namespace s3re::game
 
@@ -100,7 +100,7 @@ std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void* edx, std::
 std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void* edx, std::uint32_t from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
-std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result);
+s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
 
 S3RE_HOOK(0x00472e60, SkipNewNode_472e60, NewNodeFn, Original_SkipNewNode_472e60, SkipNewNode_472e60);
@@ -288,7 +288,7 @@ std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uin
 // Purpose: The value at the network request table iterator's position, a
 // copy of its vector of requests (an empty vector when the iterator is not
 // on an entry).
-std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, s3re::watcom::VectorBase* result) {
+s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, s3re::watcom::VectorBase* result) {
     const std::uint32_t node = PointerTo<const SkipListIterBase>(self)->current;
     auto* const out = result;
     if (node == 0) {
@@ -304,7 +304,7 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, s3re::w
         out->length = out->data != 0 ? empty.length : 0;
         empty.vtable = vt::kWCVectorBase_voidp;
         S3RE_CALL(kVoidVectorDestroy, VectorDestructor_462eb0)(&empty, nullptr);
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
+        return result;
     }
     const auto* const value = &SkipNode<RequestVectorPair>::FromLinks(node)->pair.value;
     S3RE_CALL(kVoidVectorConstruct, VectorConstructor_468330)(out, nullptr, 0, 0);
@@ -312,7 +312,7 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, s3re::w
     S3RE_CALL(kPtrVectorAssign, VectorBaseCopy_4732f0)(out, nullptr, value);
     out->grow = value->grow;
     out->length = out->data != 0 ? value->length : 0;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
+    return result;
 }
 
 #if S3RE_WITH_TESTS
@@ -639,8 +639,8 @@ bool CompareIterValue(test::Context& ctx, OneArgFn ours, int cases) {
         VectorBase initial;
         ctx.rng().Fill(&initial, sizeof(initial));
         VectorBase a = initial, b = initial;
-        const std::uint32_t ea = Original_SkipIterValue_472ef0(reinterpret_cast<std::uint32_t>(iterator), nullptr,
-                                                               reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(&a)));
+        const std::uint32_t ea = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_SkipIterValue_472ef0(reinterpret_cast<std::uint32_t>(iterator), nullptr,
+                                                               reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(&a)))));
         const std::uint32_t eb = ours(reinterpret_cast<std::uint32_t>(iterator), nullptr,
                                       static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(&b)))));
         if (!S3RE_EXPECT(ea == reinterpret_cast<std::uint32_t>(&a) && eb == reinterpret_cast<std::uint32_t>(&b)) ||

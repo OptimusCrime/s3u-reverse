@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CScreen_Construct(s3re::game::ui::CScreen* self, void* edx, std::uint32_t mostDerived);
+s3re::game::ui::CScreen* __fastcall CScreen_Construct(s3re::game::ui::CScreen* self, void* edx, std::uint32_t mostDerived);
 std::uint32_t __fastcall CScreen_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreen_HandleMessage(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
@@ -24,7 +24,7 @@ std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*
 
 namespace s3re::game::ui {
 
-__forceinline std::uintptr_t CScreen::Construct(std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CScreen* CScreen::Construct(std::uint32_t mostDerived) {
     return S3RE_CALL(0x00417d10, s3re::game::CScreen_Construct)(this, nullptr, mostDerived);
 }
 __forceinline std::uint32_t CScreen::Destroy() {

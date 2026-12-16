@@ -194,7 +194,7 @@ void AssignDefaultChat(void* chat) {
     std::uint8_t local[kChatBytes];
     reinterpret_cast<lobby::PrivateChat*>(local)->Construct();
     __try {
-        (reinterpret_cast<lobby::PrivateChat*>(chat))->Assign(Word(local));
+        (reinterpret_cast<lobby::PrivateChat*>(chat))->Assign(reinterpret_cast<const lobby::PrivateChat*>(local));
     } __finally {
         reinterpret_cast<lobby::PrivateChat*>(local)->Destroy();
     }
@@ -209,7 +209,8 @@ void FindChat(ChatVector* chats, std::uint32_t key, void* chat) {
         const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(chats->vtable));
         if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(chats, nullptr, key, kFindModeIndex, &index) != 0) {
             (reinterpret_cast<lobby::PrivateChat*>(chat))
-                ->Assign(chats->data + static_cast<std::uint32_t>(index) * kChatBytes);
+                ->Assign(reinterpret_cast<const s3re::game::lobby::PrivateChat*>(
+                    chats->data + static_cast<std::uint32_t>(index) * kChatBytes));
             return;
         }
     }
@@ -427,7 +428,8 @@ void RemoveChatAt(ChatVector* chats, std::int32_t index) {
         S3RE_CALL_AS(kErrorHook, NoOp, This0Fn)(chats, nullptr);
     }
     for (; at < static_cast<std::int32_t>(chats->length - 1); ++at) {
-        (reinterpret_cast<lobby::PrivateChat*>(ChatAt(chats, at)))->Assign(Word(ChatAt(chats, at + 1)));
+        (reinterpret_cast<lobby::PrivateChat*>(ChatAt(chats, at)))
+            ->Assign(static_cast<const s3re::game::lobby::PrivateChat*>(ChatAt(chats, at + 1)));
     }
     void* const lastChat = ChatAt(chats, static_cast<std::int32_t>(chats->length - 1));
     const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(*static_cast<std::uint32_t*>(lastChat)));

@@ -100,9 +100,9 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
                                               std::uint32_t d);
 // graphics/graphics_helpers.cpp
 // ui/controls.cpp
-std::uintptr_t __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
+s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
+s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/screen_element.cpp
@@ -366,17 +366,17 @@ void SetOptionText(CMainMenu* dialog, Frame& frame, volatile int& state, bool on
 
 }  // namespace
 
-std::uintptr_t __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void* edx, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void* edx, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 using MainMenuConstructFn = decltype(&CMainMenu_Construct);
 
-S3RE_HOOK(0x00474010, CMainMenu_Construct, MainMenuConstructFn, Original_CMainMenu_Construct, CMainMenu_Construct);
+S3RE_HOOK(0x00474010, CMainMenu_Construct, decltype(&CMainMenu_Construct), Original_CMainMenu_Construct, CMainMenu_Construct);
 
 // Purpose: Builds the game's main menu: the column of menu buttons
 // (tutorial, campaigns, single player, LAN, options, help, credits, quit and
 // others; the Amazon add-on or another graphics set re-skins them), the
 // handlers behind them and the version text.
-std::uintptr_t __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     Frame frame;
     volatile int state = -1;
@@ -540,7 +540,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGr
             UnwindFrame(dialog, frame, state, builtBase);
         }
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 #if S3RE_WITH_TESTS
@@ -657,7 +657,7 @@ void Compare(test::Context& ctx, MainMenuConstructFn ours, int cases) {
         const auto run = [&](MainMenuConstructFn fn) {
             g_versionNumber = version;
             return dt::RunCase(initial, options, throwAt,
-                               [&] { return static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CMainMenu*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), most)); });
+                               [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CMainMenu*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), most))); });
         };
         const scene::Result a = run(Original_CMainMenu_Construct);
         const scene::Result b = run(ours);
@@ -674,7 +674,7 @@ void Compare(test::Context& ctx, MainMenuConstructFn ours, int cases) {
 // Wrong: the quit button's result 2.
 std::uintptr_t __fastcall WrongConstruct(CMainMenu* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    const std::uintptr_t result = CMainMenu_Construct(self, edx, graphicsData, drawThread, mostDerived);
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CMainMenu_Construct(self, edx, graphicsData, drawThread, mostDerived));
     reinterpret_cast<CMainMenu*>(self)->quit_button.command_id = 2;
     return result;
 }
@@ -687,7 +687,7 @@ S3RE_TEST(MainMenuConstruct_MatchOriginal) {
 
 S3RE_TEST(MainMenuConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
+    Compare(probe, test::AnyFunction(&WrongConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

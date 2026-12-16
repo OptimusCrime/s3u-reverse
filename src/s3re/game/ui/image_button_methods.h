@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void* edx, const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
+s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void* edx, const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
 std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
@@ -21,7 +21,7 @@ std::uint32_t __fastcall CImageButton_SetImages(s3re::game::ui::CImageButton* se
 
 namespace s3re::game::ui {
 
-__forceinline std::uintptr_t CImageButton::Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CImageButton* CImageButton::Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041abe0, s3re::game::CImageButton_Construct)(this, nullptr, rect, toggle, file, normal, pressed, hover, mostDerived);
 }
 __forceinline std::uint32_t CImageButton::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {

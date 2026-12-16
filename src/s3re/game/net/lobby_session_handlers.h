@@ -39,7 +39,7 @@ std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* s
 }  // namespace s3re::watcom
 namespace s3re::game {
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);  // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void*, std::uint32_t id, std::uint32_t unk28,
+s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void*, std::uint32_t id, std::uint32_t unk28,
                                                           std::uint32_t name, std::uint32_t text,
                                                           std::uint32_t unk2c, std::uint32_t entry,
                                                           std::uint32_t data,

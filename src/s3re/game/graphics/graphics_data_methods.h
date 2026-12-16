@@ -13,7 +13,7 @@ namespace s3re::game {
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
 void __fastcall CGraphicsData_Close(s3re::game::gfx::CGraphicsData* self, void* edx);
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
-void* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
+s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
 void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void __fastcall CGraphicsData_Destroy(void* self, void* edx);
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
@@ -45,7 +45,7 @@ __forceinline void CGraphicsData::Close() {
 __forceinline std::uint32_t CGraphicsData::ColorIndexedAnimationPointer(std::uint32_t out, std::uint32_t id) {
     return S3RE_CALL(0x005fab50, s3re::game::CGraphicsData_ColorIndexedAnimationPointer)(this, nullptr, out, id);
 }
-__forceinline void* CGraphicsData::Construct() {
+__forceinline s3re::game::gfx::CGraphicsData* CGraphicsData::Construct() {
     return S3RE_CALL(0x005f67c0, s3re::game::CGraphicsData_Construct)(this, nullptr);
 }
 __forceinline void* CGraphicsData::DeletingDestroy(std::uint32_t flags) {

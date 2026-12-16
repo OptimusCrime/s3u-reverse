@@ -55,7 +55,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
                                                       std::uint32_t key);  // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
                                            const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 

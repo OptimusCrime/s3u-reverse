@@ -36,7 +36,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
+s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 
 std::uint32_t __fastcall Win32_CFile_Open(void* self, void* edx, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
@@ -48,7 +48,7 @@ std::uint32_t __fastcall Win32_CFile_Write(void* self, void* edx, const void* bu
 std::uint32_t __fastcall Win32_CFile_Seek(void* self, void* edx, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method);
 std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* edx, std::uint32_t* high);
-void* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
+s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* edx);
 void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);

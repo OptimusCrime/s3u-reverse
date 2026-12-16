@@ -284,11 +284,11 @@ std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);
 std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* /*edx*/);  // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_Close(framework::CGameNetSession* self, void*);  // framework/directx_netsession_game.cpp
 void __fastcall DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self, void*);         // framework/directx_netsession_game.cpp
-void* __fastcall DirectX_CConnectionShortcut_Assign(
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(
     framework::CConnectionShortcut* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
-void* __fastcall DirectX_CRemotePlayer_Construct(
+s3re::game::framework::CPlayer* __fastcall DirectX_CRemotePlayer_Construct(
     s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const framework::DirectPlayName* name);  // framework/directx_play_players.cpp
-void* __fastcall DirectX_CLocalPlayer_Construct(s3re::game::framework::CPlayer* self, void*);                // framework/directx_play_players.cpp
+s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_Construct(s3re::game::framework::CPlayer* self, void*);                // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Destroy(void* self, void*);  // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);      // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);
@@ -310,13 +310,13 @@ std::uint32_t __fastcall DirectX_CGameRemotePlayer_Destroy(s3re::game::framework
 std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(void* self, void*);  // framework/directx_play_players.cpp
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* /*edx*/,
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* /*edx*/,
                                               s3re::game::framework::SessionDescription* desc);                // framework/string_members.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);  // net/net_small.cpp
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
                                              std::uint32_t other);                     // net/menu_net_thread.cpp
-void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* /*edx*/, s3re::game::framework::CRunningSession* x);  // framework/string_members.cpp
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* /*edx*/, s3re::game::framework::CRunningSession* x);  // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* /*edx*/);               // framework/string_members.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
@@ -725,7 +725,7 @@ int UnwindThen(Target unwind, void* self) {
 
 // Purpose: the game's DirectPlay session object (empty player index and
 // connection list, no connection chosen).
-void* __fastcall DirectX_CGameNetSession_Construct(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t value) {
+s3re::game::framework::CGameNetSession* __fastcall DirectX_CGameNetSession_Construct(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t value) {
     self->play.Construct();
     watcom::ConstructVector(&self->playerIndex, kIndexCapacity, kListGrow, sizeof(PlayerIndex),
                             vtables::kWCBareVectorBase_NetPlayerIndex, vtables::kNetPlayerIndexVector);
@@ -1270,7 +1270,7 @@ std::uint32_t __fastcall DirectX_CGameRemotePlayer_DestroyPlayer(void* self, voi
 }
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
-using Ctor1Fn = void*(__fastcall*)(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t a);
+using Ctor1Fn = s3re::game::framework::CGameNetSession*(__fastcall*)(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t a);
 using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using ScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using Member0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -2021,7 +2021,7 @@ void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
 
 // Purpose: the connection record of a TCP/IP connection to a host (an
 // Internet game): its DirectPlay address built by the lobby interface.
-void* __fastcall DirectX_CTCPConnectionShortcut_Construct(CConnectionShortcut* self, void*, msvc6::String host) {
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(CConnectionShortcut* self, void*, msvc6::String host) {
     ConstructTcpGuarded(self, &host);
     // The by-value host destroyed (inlined: split, erase, freed).
     msvc6::String_Destroy(&host, nullptr);
@@ -2084,7 +2084,7 @@ S3RE_HOOK(0x005bbd10, DirectX_CGameNetSession_GetSessionDesc, decltype(&DirectX_
           Original_DirectX_CGameNetSession_GetSessionDesc, DirectX_CGameNetSession_GetSessionDesc);
 S3RE_HOOK(0x005bbed0, DirectX_CGameNetSession_FindSession, decltype(&DirectX_CGameNetSession_FindSession),
           Original_DirectX_CGameNetSession_FindSession, DirectX_CGameNetSession_FindSession);
-using TcpShortcutFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, msvc6::String host);
+using TcpShortcutFn = s3re::game::framework::CConnectionShortcut*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, msvc6::String host);
 S3RE_HOOK(0x005bacb0, DirectX_CTCPConnectionShortcut_Construct, TcpShortcutFn,
           Original_DirectX_CTCPConnectionShortcut_Construct, DirectX_CTCPConnectionShortcut_Construct);
 using CollectSessionFn = std::uint32_t(__stdcall*)(const void* desc, std::uint32_t* timeout, std::uint32_t flags,

@@ -116,7 +116,7 @@ void ConstructCaption(CCreateGroupDialog* dialog, ui::CStaticText* control, int 
 // Purpose: Builds the lobby's "create group" dialog: input lines for the
 // group's name and description (and its password on the larger view) and
 // three buttons: OK, Cancel and the one that switches to the larger view.
-std::uintptr_t __fastcall CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                        std::uint32_t owner, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCCreateGroupDialog, vbtables::kCCreateGroupDialog_group);
@@ -181,10 +181,10 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(CCreateGroupDialog* dialo
     }
     dialog->SetDefaultButton(build::Address(&dialog->ok_button));
     dialog->SetCancelButton(build::Address(&dialog->cancel_button));
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
-using CreateGroupConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics,
+using CreateGroupConstructFn = s3re::game::CCreateGroupDialog*(__fastcall*)(s3re::game::CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                            std::uint32_t owner, std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, CreateGroupConstructFn, Original_CCreateGroupDialog_Construct,
@@ -258,8 +258,8 @@ void ConstructCompare(test::Context& ctx, CreateGroupConstructFn ours, int cases
         options.seed = fill.Next64();
         auto run = [&](CreateGroupConstructFn fn) {
             return scene::Run(initial, options, [&] {
-                return ds::Norm(static_cast<std::uint32_t>(
-                    fn(reinterpret_cast<s3re::game::CCreateGroupDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), owner, mostDerived)));
+                return ds::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+                    fn(reinterpret_cast<s3re::game::CCreateGroupDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), owner, mostDerived))));
             });
         };
         const scene::Result a = run(Original_CCreateGroupDialog_Construct);
@@ -287,7 +287,7 @@ S3RE_TEST(LobbyCreateGroupDialog_MatchOriginal) {
 
 S3RE_TEST(LobbyCreateGroupDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ConstructCompare(probe, &WrongConstruct, 300);
+    ConstructCompare(probe, test::AnyFunction(&WrongConstruct), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

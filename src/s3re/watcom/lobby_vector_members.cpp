@@ -91,14 +91,14 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby records'
 // members in net/ and the CSocketAddress record's in framework/.
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, std::uint32_t other);
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
+s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* edx);
-void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
+s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
 void NoOp();  // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
@@ -753,7 +753,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp) {
 std::uint32_t __fastcall WrongRemove(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     CallVirtual(Element(self, static_cast<std::int32_t>(self->length) - 1, kGroupSize), kSlotDeletingDestructor, 0);
     for (std::int32_t i = static_cast<std::int32_t>(index); i < static_cast<std::int32_t>(self->length) - 1; ++i) {
-        (reinterpret_cast<game::lobby::Group*>(Element(self, i, kGroupSize)))->Assign(Element(self, i + 1, kGroupSize));
+        (reinterpret_cast<game::lobby::Group*>(Element(self, i, kGroupSize)))->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(Element(self, i + 1, kGroupSize)));
     }
     self->length -= 1;
     self->filled -= 1;

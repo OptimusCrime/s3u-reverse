@@ -25,7 +25,7 @@ struct CMouseSurface : framework::CSurface {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Clear();
-    std::uint32_t Construct();
+    s3re::game::gfx::CMouseSurface* Construct();
     std::uint32_t Create(void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
     std::uint32_t Destroy();
     std::uint32_t Hide();

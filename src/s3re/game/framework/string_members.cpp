@@ -205,12 +205,12 @@ void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* edx);
 void __fastcall SetStringMember14_412130(void* self, void* edx, const String* x);
 void __fastcall SetStringMember10_4181f0(void* self, void* edx, const String* x);
 void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);
-void* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::CRunningSession* x);
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::CRunningSession* x);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
 void* __fastcall CDirectDrawDevice_Construct(void* self, void* edx, const void* guid, const char* description,
                                              const char* name);
-void* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
+s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
 
 // ---------------------------------------------------------------------------
 // Destructors
@@ -342,7 +342,7 @@ S3RE_HOOK(0x005be000, DirectX_CRunningSession_Assign, decltype(&DirectX_CRunning
 
 // Purpose: Copies a network session description (operator=): the 80-byte
 // DirectPlay record and the session name string.
-void* __fastcall DirectX_CRunningSession_Assign(CRunningSession* to, void* /*edx*/, s3re::game::framework::CRunningSession* x) {
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(CRunningSession* to, void* /*edx*/, s3re::game::framework::CRunningSession* x) {
     const CRunningSession* const from = x;
     to->desc = from->desc;
     AssignMember(&to->name, &from->name);
@@ -369,7 +369,7 @@ void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* /*edx*/, const void
 // Constructors
 // ---------------------------------------------------------------------------
 
-using SessionDescConstructFn = void*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
+using SessionDescConstructFn = s3re::game::framework::CRunningSession*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
 
 S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionDescConstructFn,
           Original_DirectX_CRunningSession_ConstructFromDescription, DirectX_CRunningSession_ConstructFromDescription);
@@ -377,7 +377,7 @@ S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionD
 // Purpose: Builds a network session description from a DirectPlay one
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
-void* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, s3re::game::framework::SessionDescription* desc) {
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, s3re::game::framework::SessionDescription* desc) {
     const auto low = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(desc));
     String* name = &session->name;
     name->allocator = low;
@@ -437,7 +437,7 @@ void* __fastcall CDirectDrawDevice_Construct(void* self, void* /*edx*/, const vo
     return self;
 }
 
-using RegistryValueInfoConstructFn = void*(__fastcall*)(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name,
+using RegistryValueInfoConstructFn = s3re::game::framework::CRegistryValueInfo*(__fastcall*)(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name,
                                                         std::uint32_t value);
 
 S3RE_HOOK(0x006161e0, CRegistryValueInfo_Construct, RegistryValueInfoConstructFn,
@@ -446,7 +446,7 @@ S3RE_HOOK(0x006161e0, CRegistryValueInfo_Construct, RegistryValueInfoConstructFn
 // Purpose: Constructor of Win32::CRegistryValueInfo (a registry value's name
 // and a number, probably its type or size), used when the game lists
 // registry values.
-void* __fastcall CRegistryValueInfo_Construct(CRegistryValueInfo* info, void* /*edx*/, String name,
+s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(CRegistryValueInfo* info, void* /*edx*/, String name,
                                               std::uint32_t value) {
     String* member = &info->name;
     member->allocator = static_cast<std::uint8_t>(value);

@@ -75,16 +75,15 @@ struct Player {
     std::uint32_t unk50;         // +0x50
 
     // With typed arguments (game/net/lobby_group_access.h).
-    std::uint32_t Assign(const Player* other);
     std::uint32_t GetId() const;
     std::uint32_t GetClan() const;
     bool IsSame(const Player* other) const;
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Assign(std::uint32_t other);
+    s3re::game::lobby::Player* Assign(const s3re::game::lobby::Player* other);
     std::uint32_t Construct();
     std::uint32_t ConstructWithId(std::uint32_t id);
-    std::uint32_t Copy(std::uint32_t other);
+    s3re::game::lobby::Player* Copy(const s3re::game::lobby::Player* other);
     std::uint32_t Destroy();
     std::uint32_t GetAddress();
     std::uint32_t GetName(std::uint32_t result);
@@ -181,8 +180,6 @@ struct Group {
     watcom::VectorBase images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
 
     // With typed arguments.
-    std::uint32_t Assign(const Group* other);
-    std::uint32_t Copy(const Group* other);
     const Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name,
                                const msvc6::String* text, std::uint32_t flags, const GroupRecord* entry,
                                std::uint32_t data, std::uint32_t size);
@@ -198,12 +195,12 @@ struct Group {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddVisibleGroup(std::uint32_t group);
-    std::uint32_t Assign(std::uint32_t other);
+    s3re::game::lobby::Group* Assign(const s3re::game::lobby::Group* other);
     std::uint32_t AssignTextIds(std::uint32_t other);
     std::uint32_t Clear();
-    std::uint32_t Construct();
-    std::uint32_t ConstructFull(std::uint32_t id, std::uint32_t unk28, std::uint32_t name, std::uint32_t text, std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data, std::uint32_t size);
-    std::uint32_t Copy(std::uint32_t other);
+    s3re::game::lobby::Group* Construct();
+    s3re::game::lobby::Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, std::uint32_t name, std::uint32_t text, std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data, std::uint32_t size);
+    s3re::game::lobby::Group* Copy(const s3re::game::lobby::Group* other);
     std::uint32_t Destroy();
     s3re::msvc6::String* GetAddressText(s3re::msvc6::String* result);
     std::uint32_t GetFlag80();
@@ -247,7 +244,7 @@ struct ChatMessage {
     std::uint32_t GetMember8() const;
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct();
+    s3re::game::lobby::ChatMessage* Construct();
     std::uint32_t ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
     std::uint32_t Destroy();
     std::uint32_t Equal(std::uint32_t other);
@@ -268,11 +265,11 @@ struct PrivateChat {
     std::uint32_t unk178;  // +0x178
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Assign(std::uint32_t other);
+    s3re::game::lobby::PrivateChat* Assign(const s3re::game::lobby::PrivateChat* other);
     std::uint32_t Construct();
     std::uint32_t ConstructFrom(std::uint32_t group, std::uint32_t partner, std::uint32_t value178, std::uint32_t flag175);
     std::uint32_t ConstructWithId(std::uint32_t id);
-    std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t Copy(const s3re::game::lobby::PrivateChat* other);
     std::uint32_t Destroy();
     std::uint32_t Equal(std::uint32_t other);
     std::uint32_t GetPartner();
@@ -313,7 +310,7 @@ struct LobbyClient {
     std::uint32_t CreateGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     std::uint32_t Destroy();
     std::uint32_t Forward_5cba60(std::uint32_t a0);
-    std::uint32_t GetGroups(s3re::game::lobby::GroupVector* result);
+    s3re::game::lobby::GroupVector* GetGroups(s3re::game::lobby::GroupVector* result);
     s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
     std::uint32_t GetPrivateChats(std::uint32_t result);
@@ -329,7 +326,7 @@ struct LobbyClient {
     std::uint32_t SendGameStatus(const s3re::game::lobby::Group* game, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     std::uint32_t SendPrivateChatMessage(std::uint32_t a0, std::uint32_t a1);
     void SetTexts(const s3re::msvc6::String* a, const s3re::msvc6::String* b, const s3re::msvc6::String* c);
-    std::uint32_t TakeChatMessages(s3re::game::lobby::ChatMessageVector* result);
+    s3re::game::lobby::ChatMessageVector* TakeChatMessages(s3re::game::lobby::ChatMessageVector* result);
     std::uint32_t TakeStatusMessage(std::uint32_t message);
     std::uint32_t UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t changes, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, std::uint32_t flags, std::uint32_t a6, const s3re::game::lobby::GroupRecord* info, std::uint32_t data, std::uint32_t size);
     // </generated methods>
@@ -394,9 +391,9 @@ struct LobbySession {
     std::uint32_t CreateGroup(std::uint32_t group, std::uint32_t parent);
     std::uint32_t Destroy();
     std::uint32_t GetMember11c();
-    std::uint32_t GetOwnPlayer(s3re::game::lobby::Player* result);
+    s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);
-    std::uint32_t GetPrivateChatPartner(s3re::game::lobby::Player* result, std::uint32_t id);
+    s3re::game::lobby::Player* GetPrivateChatPartner(s3re::game::lobby::Player* result, std::uint32_t id);
     std::uint32_t GetPrivateChats(std::uint32_t result);
     std::uint32_t GetTextMessage(std::uint32_t id, std::uint32_t text, std::uint32_t arguments);
     std::uint32_t IsConnectionLost();

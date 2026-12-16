@@ -77,13 +77,13 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
+s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);        // game/framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void*,
+s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void*,
                                               std::uint32_t value);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall StatusList_NewLink(void* self, void*,
                                             std::uint32_t value);  // watcom/lobby_containers.cpp
@@ -211,10 +211,10 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
     }
     const std::uint32_t list = Address(&session->statusList);
     if (reason != 0) {
-        const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
+        const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
             &f.status, nullptr, kServerCategory, reason == 1 ? 2 : 5, 0);
         const std::uint32_t link =
-            S3RE_CALL(kStatusNewLink, watcom::StatusList_NewLink)(AsPointer(list), nullptr, message);
+            S3RE_CALL(kStatusNewLink, watcom::StatusList_NewLink)(AsPointer(list), nullptr, Address(message));
         if (link != 0) {
             S3RE_CALL(kListInsert, WCIsvList_Insert)(AsPointer(list), nullptr, link);
             ListWord(list, kListLast) = link;
@@ -222,9 +222,9 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
             S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(list, nullptr);
         }
     } else {
-        const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
-            &f.status, nullptr, kServerCategory, 7, 0);
-        AppendInline(f, list, message, kLinkServer);
+        const std::uint32_t message = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
+            &f.status, nullptr, kServerCategory, 7, 0)));
+        AppendInline(f, list, Address(reinterpret_cast<const void*>(message)), kLinkServer);
     }
     session->connectionLost = 1;
     session->connectionArg = 0;
@@ -246,7 +246,8 @@ void RemoveChat(Frame& f, LobbySession* session) {
     }
     for (std::int32_t k = index; k < static_cast<std::int32_t>(chats->length - 1); ++k) {
         const std::uint32_t element = chats->data + static_cast<std::uint32_t>(k) * kPrivateChatBytes;
-        (reinterpret_cast<lobby::PrivateChat*>(AsPointer(element)))->Assign(element + kPrivateChatBytes);
+        (reinterpret_cast<lobby::PrivateChat*>(AsPointer(element)))
+            ->Assign(reinterpret_cast<const s3re::game::lobby::PrivateChat*>(element + kPrivateChatBytes));
     }
     const std::uint32_t last = chats->data + (chats->length - 1) * kPrivateChatBytes;
     const auto* const vtable = static_cast<const std::uint32_t*>(AsPointer(ListWord(last, 0)));
@@ -258,9 +259,10 @@ void RemoveChat(Frame& f, LobbySession* session) {
 
 void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
                 std::uint32_t reason) {
-    const std::uint32_t partner = session->GetPrivateChatPartner(reinterpret_cast<lobby::Player*>(f.partner), address);
+    const std::uint32_t partner = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+        session->GetPrivateChatPartner(reinterpret_cast<lobby::Player*>(f.partner), address)));
     f.stage = kPartner;
-    (reinterpret_cast<lobby::Player*>(f.player))->Assign(partner);
+    (reinterpret_cast<lobby::Player*>(f.player))->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(partner));
     f.stage = kPlayer;
     reinterpret_cast<lobby::Player*>(f.partner)->Destroy();
     if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, Lobby_HasField4_5da3a0)(f.player, nullptr)) == 0) {
@@ -276,10 +278,10 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
         return;
     }
     const std::uint32_t list = Address(&session->statusList);
-    const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
+    const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
         &f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
         S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
-    AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
+    AppendInline(f, list, Address(message), reason == 0 ? kLinkChat : kLinkChatCoded);
     reinterpret_cast<lobby::PrivateChat*>(f.chat)->ConstructWithId(
         S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
     f.stage = kRemoveLocalChat;

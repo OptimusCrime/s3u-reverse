@@ -324,7 +324,7 @@ using DeletingFn = void*(__fastcall*)(std::uintptr_t self, void* edx, std::uint3
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
-void* __fastcall Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     const auto* other = otherPtr;
     self->key = other->key;
     if (self->protocol != 0) {

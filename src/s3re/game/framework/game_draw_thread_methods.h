@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
+s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(s3re::game::framework::CGameDrawThread* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(s3re::game::framework::CGameDrawThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(s3re::game::framework::CGameDrawThread* self, void* edx);
@@ -22,7 +22,7 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_Step(s3re::game::framework::CGa
 
 namespace s3re::game::framework {
 
-__forceinline void* CGameDrawThread::Construct() {
+__forceinline s3re::game::framework::CGameDrawThread* CGameDrawThread::Construct() {
     return S3RE_CALL(0x005b6530, s3re::game::DirectX_CGameDrawThread_Construct)(this, nullptr);
 }
 __forceinline std::uint32_t CGameDrawThread::OnActivate(std::uint32_t active) {

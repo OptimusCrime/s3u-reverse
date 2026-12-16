@@ -96,7 +96,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* /*edx*/);  // framework/win32_mapping.cpp
 
 // win32_classes.cpp
-void* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
+s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
 
 namespace {
 
@@ -242,7 +242,7 @@ std::uint32_t __fastcall Win32_CFile_Write(void* self, void* edx, const void* bu
 std::uint32_t __fastcall Win32_CFile_Seek(void* self, void* edx, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method);
 std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* edx, std::uint32_t* high);
-void* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
+s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* edx);
 void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
@@ -332,12 +332,12 @@ std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* /*edx*/, std::uin
     return result;
 }
 
-S3RE_HOOK(0x0061a3a0, Win32_CFileMapping_Construct, MappingConstructFn, Original_Win32_CFileMapping_Construct,
+S3RE_HOOK(0x0061a3a0, Win32_CFileMapping_Construct, decltype(&Win32_CFileMapping_Construct), Original_Win32_CFileMapping_Construct,
           Win32_CFileMapping_Construct);
 
 // Purpose: constructor of a file mapping (no mapping object yet, an empty
 // list of views).
-void* __fastcall Win32_CFileMapping_Construct(CFileMapping* mapping, void* /*edx*/) {
+s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFileMapping* mapping, void* /*edx*/) {
     Win32_CWin32Handle_Construct(reinterpret_cast<s3re::game::framework::CWin32Handle*>(mapping), nullptr, 0, 0);
     mapping->file = 0;
     WCPtrOrderedVector* const views = &mapping->views;

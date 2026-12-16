@@ -68,7 +68,7 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
 // Purpose: Starts the lobby screen for a player: remembers the player's name
 // and a config value, then enters the lobby state (or, offline, only marks
 // the state).
-std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
+s3re::game::CLobbyManager* __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
                                              std::uint32_t value, std::uint32_t offline) {
     // 0x450e7d..0x450f39: the name, an inlined assign(*playerName, 0, npos).
     msvc6::String_AssignSubstr(&self->player_name, nullptr, playerName, 0,
@@ -76,7 +76,7 @@ std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const m
     self->language = value;
     if (static_cast<std::uint8_t>(offline) != 0) {
         self->state = start::kStateLobby;  // 0x4510d9
-        return reinterpret_cast<std::uintptr_t>(self);
+        return self;
     }
     // 0x450f59..0x451022: an empty text (from "" through two empty temporaries).
     msvc6::String text;
@@ -102,7 +102,7 @@ std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const m
         }
     }
     msvc6::String_Tidy(&text, nullptr, 1);
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 using StartFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, const msvc6::String* playerName,
@@ -203,9 +203,9 @@ int CompareStart(test::Context& ctx, StartFn ours, int cases) {
             };
         };
         if (self) {
-            ok &= kit::Compare(ctx, "StartSelf", cases, SelfSetup, run(Original_CLobbyManager_Start), run(ours));
+            ok &= kit::Compare(ctx, "StartSelf", cases, SelfSetup, run(test::AnyFunction(Original_CLobbyManager_Start)), run(ours));
         } else {
-            ok &= kit::Compare(ctx, "Start", cases, StartSetup, run(Original_CLobbyManager_Start), run(ours));
+            ok &= kit::Compare(ctx, "Start", cases, StartSetup, run(test::AnyFunction(Original_CLobbyManager_Start)), run(ours));
         }
     }
     test::UnpatchJump(kChangeStateId);
@@ -216,7 +216,7 @@ int CompareStart(test::Context& ctx, StartFn ours, int cases) {
 std::uint32_t __fastcall WrongStart(CLobbyManager* self, void* edx, const msvc6::String* playerName,
                                     std::uint32_t value, std::uint32_t offline) {
     if (static_cast<std::uint8_t>(offline) != 0) {
-        return CLobbyManager_Start(self, edx, playerName, value, offline);
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(CLobbyManager_Start(self, edx, playerName, value, offline)));
     }
     CLobbyManager_Start(self, edx, playerName, value, 1);
     self->state += 1;
@@ -226,7 +226,7 @@ std::uint32_t __fastcall WrongStart(CLobbyManager* self, void* edx, const msvc6:
 }  // namespace
 
 S3RE_TEST(LobbyManagerStart_MatchOriginal) {
-    CompareStart(ctx, &CLobbyManager_Start, 3000);
+    CompareStart(ctx, test::AnyFunction(&CLobbyManager_Start), 3000);
 }
 
 S3RE_TEST(LobbyManagerStart_ComparisonDetectsWrongImplementation) {

@@ -80,7 +80,7 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(void* self, void* edx, 
                                                         std::uint32_t x, std::uint32_t y, std::uint32_t value);
 void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t radius);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_Construct(s3re::game::ai::BlackBoardNote* self, void* edx);
+s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_Construct(s3re::game::ai::BlackBoardNote* self, void* edx);
 void __fastcall BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self, void* edx);
 void* __fastcall BLACK_BOARD_NOTE_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void* __fastcall RequestNote_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
@@ -247,9 +247,9 @@ S3RE_HOOK(0x005801b0, BLACK_BOARD_NOTE_Construct, decltype(&BLACK_BOARD_NOTE_Con
           BLACK_BOARD_NOTE_Construct);
 
 // Purpose: The base notes' constructor (only the vtable).
-std::uint32_t __fastcall BLACK_BOARD_NOTE_Construct(BlackBoardNote* self, void* /*edx*/) {
+s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_Construct(BlackBoardNote* self, void* /*edx*/) {
     self->vtable = vtables::kBlackBoardNote;
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 S3RE_HOOK(0x00565590, BLACK_BOARD_NOTE_Destroy, VoidThisFn, Original_BLACK_BOARD_NOTE_Destroy,

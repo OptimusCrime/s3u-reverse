@@ -373,15 +373,13 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     LobbyClient* const client = self->client;
     {
         GroupVector temporary;
-        const Dword got = client->GetGroups(&temporary);
-        AssignVector(groups, reinterpret_cast<const GroupVector*>(static_cast<std::uintptr_t>(got)));
+        AssignVector(groups, client->GetGroups(&temporary));
         temporary.vtable = up::kGroupVectorBaseVtable;
         CallThis(up::kGroupsBareDestroy, Addr(&temporary));
     }
     {
         ChatMessageVector temporary;
-        const Dword got = client->TakeChatMessages(&temporary);
-        AssignVector(messages, reinterpret_cast<const ChatMessageVector*>(static_cast<std::uintptr_t>(got)));
+        AssignVector(messages, client->TakeChatMessages(&temporary));
         temporary.vtable = up::kMessageVectorBaseVtable;
         CallThis(up::kMessagesBareDestroy, Addr(&temporary));
     }

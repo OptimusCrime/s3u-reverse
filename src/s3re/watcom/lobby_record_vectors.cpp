@@ -108,13 +108,13 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby records'
 // members in net/lobby_player_records.cpp, lobby_group.cpp,
 // lobby_private_chat.cpp and lobby_client_records.cpp.
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(game::lobby::Player* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Copy(game::lobby::Group* self, void* edx, std::uint32_t other);
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(game::lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
+s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
+s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, std::uint32_t other);
+s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CGroup_Less(game::lobby::Group* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t other);
 }  // namespace s3re::game
 
@@ -209,9 +209,9 @@ void CopyConstructString(msvc6::String* to, const msvc6::String* from, std::uint
 // The elements' copy constructors, their assignments and their destructors
 // as the vectors use them. `allocator` is the leftover value an inlined
 // string copy takes its allocator byte from.
-void CopyConstruct(Player* to, const Player* from, std::uint32_t /*allocator*/) { to->Copy(Word(from)); }
-void CopyConstruct(Group* to, const Group* from, std::uint32_t /*allocator*/) { to->Copy(Word(from)); }
-void CopyConstruct(PrivateChat* to, const PrivateChat* from, std::uint32_t /*allocator*/) { to->Copy(Word(from)); }
+void CopyConstruct(Player* to, const Player* from, std::uint32_t /*allocator*/) { to->Copy(from); }
+void CopyConstruct(Group* to, const Group* from, std::uint32_t /*allocator*/) { to->Copy(from); }
+void CopyConstruct(PrivateChat* to, const PrivateChat* from, std::uint32_t /*allocator*/) { to->Copy(from); }
 void CopyConstruct(ChatMessage* to, const ChatMessage* from, std::uint32_t allocator) {
     to->unk04 = from->unk04;
     to->unk08 = from->unk08;
@@ -225,7 +225,7 @@ void CopyConstruct(ImageDescription* to, const ImageDescription* from, std::uint
     S3RE_CALL(kImageDescriptionCopy, LobbyImageDescription_Copy)(Word(to), nullptr, from);
 }
 
-void AssignElement(Group* to, const Group* from) { to->Assign(Word(from)); }
+void AssignElement(Group* to, const Group* from) { to->Assign(from); }
 void AssignElement(StatusMessage* to, const StatusMessage* from) { *to = *from; }
 
 struct ElementVirtuals {

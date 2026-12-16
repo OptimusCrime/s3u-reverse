@@ -61,8 +61,8 @@ namespace s3re::game {
 void NoOp();  // ai/ai_constant_slots.cpp
 
 // win32_classes.cpp
-void* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
-void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
+s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
 
 namespace {
 
@@ -139,16 +139,16 @@ std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void* edx, std::uint32_t a);
-std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
 std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* edx);
-std::uint32_t __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
+s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
 std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
-std::uint32_t __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
+s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 S3RE_HOOK(0x0049d980, Net_DeletePointee_49d980, ObjFn, Original_Net_DeletePointee_49d980, Net_DeletePointee_49d980);
 
@@ -200,12 +200,12 @@ S3RE_HOOK(0x00600e00, Lobby_CMemoryBlock_Construct, decltype(&Lobby_CMemoryBlock
           Lobby_CMemoryBlock_Construct);
 
 // Purpose: Constructor of an empty memory block of the online lobby code.
-std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(CMemoryBlock* block, void* /*edx*/) {
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(CMemoryBlock* block, void* /*edx*/) {
     block->data = nullptr;
     block->reserved = 0;
     block->used = 0;
     block->vtable = vtables::kCMemoryBlock;
-    return reinterpret_cast<std::uint32_t>(block);
+    return block;
 }
 
 S3RE_HOOK(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0, ObjFn, Original_Lobby_ZeroSixDwords_5ec1e0,
@@ -239,23 +239,23 @@ S3RE_HOOK(0x006195c0, Win32_CFile_Construct, decltype(&Win32_CFile_Construct), O
 
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
-std::uint32_t __fastcall Win32_CFile_Construct(CWin32Handle* self, void* /*edx*/) {
+s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(CWin32Handle* self, void* /*edx*/) {
     Win32_CWin32Handle_Construct(self, nullptr, 0, 0);
     self->vtable = vtables::kCFile;
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, decltype(&DirectX_CRunningSession_ConstructEmpty), Original_DirectX_CRunningSession_ConstructEmpty, DirectX_CRunningSession_ConstructEmpty);
 
 // Purpose: Empties a network-session record (probably the constructor of a
 // container with an allocator byte at +0x50).
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(CRunningSession* session, void* /*edx*/) {
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(CRunningSession* session, void* /*edx*/) {
     session->name.allocator = TopByte(session);
     session->name.ptr = nullptr;
     session->name.len = 0;
     session->name.res = 0;
     session->desc.size = 0;
-    return reinterpret_cast<std::uint32_t>(session);
+    return session;
 }
 
 S3RE_HOOK(0x005ebfb0, Lobby_Init_5ebfb0, ObjFn, Original_Lobby_Init_5ebfb0, Lobby_Init_5ebfb0);
@@ -315,7 +315,7 @@ S3RE_HOOK(0x0060df70, Win32_CThread_Construct, decltype(&Win32_CThread_Construct
 // Purpose: Constructor of the framework's thread class (the base of the
 // game's logic, draw and network threads); the thread itself is started
 // later.
-std::uint32_t __fastcall Win32_CThread_Construct(CThread* thread, void* /*edx*/, std::uint32_t a, std::uint32_t b) {
+s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thread, void* /*edx*/, std::uint32_t a, std::uint32_t b) {
     Win32_CWaitable_Construct(reinterpret_cast<s3re::game::framework::CWaitable*>(thread), nullptr, 0, 0);
     thread->threadId = 0;
     thread->unk1c = a;
@@ -324,7 +324,7 @@ std::uint32_t __fastcall Win32_CThread_Construct(CThread* thread, void* /*edx*/,
     thread->unk24 = 0;
     thread->waitable.vtable = vtables::kCThread;
     thread->waitable.handle.vtable = vtables::kCThread_sub4;
-    return reinterpret_cast<std::uint32_t>(thread);
+    return thread;
 }
 
 // ---------------------------------------------------------------------------
@@ -502,13 +502,13 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
 }
 
 std::uint32_t __fastcall WrongThread(CThread* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    const std::uint32_t r = Win32_CThread_Construct(self, edx, a, b);
+    const std::uint32_t r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Win32_CThread_Construct(self, edx, a, b)));
     self->state = 0;  // wrong: not marked as "1"
     return r;
 }
 
 std::uint32_t __fastcall WrongNetInit(CRunningSession* self, void* edx) {
-    const std::uint32_t r = DirectX_CRunningSession_ConstructEmpty(self, edx);
+    const std::uint32_t r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(DirectX_CRunningSession_ConstructEmpty(self, edx)));
     self->name.allocator = static_cast<std::uint8_t>(TopByte(self) ^ 0x5a);  // wrong: not the top byte of ECX
     return r;
 }

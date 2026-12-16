@@ -65,7 +65,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);  // game/net/lobby_group.cpp
+s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);             // game/framework/folded_getters.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
@@ -257,14 +257,15 @@ void Command::FindLocalGroup() {
         const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
         if (reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, Pointer(group_), kFindGroupMode, index) !=
             0) {
-            reinterpret_cast<lobby::Group*>(local)->Assign(groups->data + *index * kGroupBytes);
+            reinterpret_cast<lobby::Group*>(local)->Assign(
+                reinterpret_cast<const s3re::game::lobby::Group*>(groups->data + *index * kGroupBytes));
             return;
         }
     }
     std::uint8_t* const empty = frame_ + kEmptyGroupAt;
     reinterpret_cast<lobby::Group*>(empty)->Construct();
     c_.Push(kGroupDestroy, empty);
-    reinterpret_cast<lobby::Group*>(local)->Assign(Address(empty));
+    reinterpret_cast<lobby::Group*>(local)->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(empty));
     c_.Pop();
     reinterpret_cast<lobby::Group*>(empty)->Destroy();
 }

@@ -89,7 +89,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // game/framework/win32_throwers.cpp
@@ -559,7 +559,8 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
             msvc6::String_Tidy(&f.text, nullptr, 1);
         }
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
-        reinterpret_cast<lobby::Group*>(shared.lobby_group)->Assign(static_cast<std::uint32_t>(game));
+        reinterpret_cast<lobby::Group*>(shared.lobby_group)
+            ->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(game));
         PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
     } __finally {
         if (AbnormalTermination()) {

@@ -288,15 +288,15 @@ std::uint32_t __fastcall CGameSetupDialog_OnCancel(CGameSetupDialog* self, void*
 
 // Purpose: The launch screen notes that the mouse is over one of its
 // buttons (probably for the idle handler).
-std::uint32_t __fastcall CGameLaunchDialog_OnHoverOn(CGameLaunchDialog* self, void*, std::uint32_t) {
+s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOn(CGameLaunchDialog* self, void*, std::uint32_t) {
     self->hover = 1;
-    return reinterpret_cast<std::uint32_t>(self);  // the caller's EAX in the original
+    return self;  // the caller's EAX in the original
 }
 
 // Purpose: The launch screen notes that the mouse left its buttons.
-std::uint32_t __fastcall CGameLaunchDialog_OnHoverOff(CGameLaunchDialog* self, void*, std::uint32_t) {
+s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOff(CGameLaunchDialog* self, void*, std::uint32_t) {
     self->hover = 0;
-    return reinterpret_cast<std::uint32_t>(self);  // the caller's EAX in the original
+    return self;  // the caller's EAX in the original
 }
 
 // Purpose: A click into the launch screen's Ready column: the host toggles

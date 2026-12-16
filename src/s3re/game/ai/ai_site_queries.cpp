@@ -132,7 +132,7 @@ using NextMilitaryFn = std::uint32_t(__fastcall*)(std::uint32_t start, std::uint
 using BasicEconomyFn = std::uint32_t(__fastcall*)(const std::uint16_t* player, void* edx, AiPlayerData* data);
 using CountNodeBuildingsFn = std::uint32_t(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area);
 using ResetGroupFn = std::uint32_t(__stdcall*)(std::uint32_t player, std::uint32_t group);
-using ArmyResetFn = std::uint32_t(__fastcall*)(AiArmyState* self, void* edx);
+using ArmyResetFn = s3re::game::ai::AiArmyState*(__fastcall*)(AiArmyState* self, void* edx);
 
 std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
@@ -143,7 +143,7 @@ std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, 
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* edx, AiPlayerData* data);
 std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
-std::uint32_t __fastcall AI_ArmyState_Reset(AiArmyState* self, void* edx);
+s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(AiArmyState* self, void* edx);
 
 S3RE_HOOK(0x00571d00, AI_HasSiteNoteInArea, HasNoteFn, Original_AI_HasSiteNoteInArea, AI_HasSiteNoteInArea);
 S3RE_HOOK(0x00571d90, AI_HasBuildingNear, NearFn, Original_AI_HasBuildingNear, AI_HasBuildingNear);
@@ -334,7 +334,7 @@ std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t gr
 
 // Purpose: Resets the computer players' shared army state (at game start
 // and when the AI state is loaded).
-std::uint32_t __fastcall AI_ArmyState_Reset(AiArmyState* self, void* /*edx*/) {
+s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(AiArmyState* self, void* /*edx*/) {
     for (std::size_t p = 0; p < kPlayers; ++p) {
         self->military_steps[p] = kPlayerStep000 * static_cast<std::uint32_t>(p);
         self->spell_steps[p] = 0;
@@ -355,7 +355,7 @@ std::uint32_t __fastcall AI_ArmyState_Reset(AiArmyState* self, void* /*edx*/) {
         *value = kFar;
     }
     self->rebuild_steps = 0;
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 #if S3RE_WITH_TESTS
@@ -554,11 +554,11 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
             ctx.rng().Fill(a.data(), a.size());
             b = a;
             ctx.rng().Fill(g_aiCatapultHuntSteps.get(), 4 * kPlayers);
-            ra = original.armyReset(reinterpret_cast<AiArmyState*>(a.data()), nullptr) -
+            ra = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(original.armyReset(reinterpret_cast<AiArmyState*>(a.data()), nullptr))) -
                  reinterpret_cast<std::uint32_t>(a.data());
             std::memcpy(perA.data(), g_aiCatapultHuntSteps.get(), perA.size());
             ctx.rng().Fill(g_aiCatapultHuntSteps.get(), 4 * kPlayers);
-            rb = candidate.armyReset(reinterpret_cast<AiArmyState*>(b.data()), nullptr) -
+            rb = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(candidate.armyReset(reinterpret_cast<AiArmyState*>(b.data()), nullptr))) -
                  reinterpret_cast<std::uint32_t>(b.data());
             same &= S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());
             same &= S3RE_EXPECT_MEM_EQ(perA.data(), g_aiCatapultHuntSteps.get(), perA.size());
@@ -592,7 +592,7 @@ std::uint32_t __fastcall WrongBasic(const std::uint16_t* player, void* edx, AiPl
 
 std::uint32_t __fastcall WrongArmyReset(AiArmyState* self, void* edx) {
     // Wrong: also sets group 0.
-    const std::uint32_t result = AI_ArmyState_Reset(self, edx);
+    const std::uint32_t result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(AI_ArmyState_Reset(self, edx)));
     for (auto& row : self->attack_delays) {
         row[0] = 10;
     }
@@ -615,7 +615,7 @@ S3RE_TEST(AiSiteQueries_ComparisonDetectsWrongImplementation) {
     };
     probe([](SiteQueries& f) { f.countNear = &WrongCountNear; });
     probe([](SiteQueries& f) { f.basic = &WrongBasic; });
-    probe([](SiteQueries& f) { f.armyReset = &WrongArmyReset; });
+    probe([](SiteQueries& f) { f.armyReset = test::AnyFunction(&WrongArmyReset); });
     probe([](SiteQueries& f) { f.hasNear = f.countNear; });
 }
 

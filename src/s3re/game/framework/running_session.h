@@ -36,10 +36,13 @@ struct CConnectionShortcut {
     std::uint32_t flags;             // +0x3c EnumConnections' flags
 
     // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CConnectionShortcut* Assign(const s3re::game::framework::CConnectionShortcut* other);
     void* ConstructEmpty();
+    void* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
     std::uint32_t Destroy();
     s3re::game::framework::Guid* GetServiceProvider();
     s3re::msvc6::String* GetShortName();
+    bool SameConnection(const s3re::game::framework::CConnectionShortcut* other);
     void* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
@@ -72,10 +75,10 @@ struct CRunningSession {
     msvc6::String name;       // +0x50
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Assign(s3re::game::framework::CRunningSession* x);
+    s3re::game::framework::CRunningSession* Assign(s3re::game::framework::CRunningSession* x);
     void* Construct(const s3re::game::framework::Guid* instance);
-    std::uint32_t ConstructEmpty();
-    void* ConstructFromDescription(s3re::game::framework::SessionDescription* desc);
+    s3re::game::framework::CRunningSession* ConstructEmpty();
+    s3re::game::framework::CRunningSession* ConstructFromDescription(s3re::game::framework::SessionDescription* desc);
     std::uint32_t CopyConstruct(std::uint32_t other);
     bool Equals(const s3re::game::framework::CRunningSession* other);
     const void* GetInstance();

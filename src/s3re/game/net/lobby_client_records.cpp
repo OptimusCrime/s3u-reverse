@@ -68,7 +68,7 @@ using lobby::StatusMessage;
 
 using Get0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Get1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a);
-using Get3Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+using Get3Fn = s3re::game::lobby::StatusMessage*(__fastcall*)(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 namespace {
 
@@ -103,14 +103,14 @@ std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* edx, 
 std::uint32_t __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                          std::uint32_t c);
 void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* edx, std::uint32_t source);
-std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self, void* edx);
+s3re::game::lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(lobby::ChatMessage* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self, void* edx);
 void __fastcall LobbyClient_CPrivateChat_SetFlag174(lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a,
+s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a,
                                                              std::uint32_t b, std::uint32_t c);
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(lobby::LobbySession* self, void* edx);
@@ -251,7 +251,7 @@ S3RE_HOOK(0x005dc1e0, LobbyClient_CChatMessage_Construct, decltype(&LobbyClient_
           LobbyClient_CChatMessage_Construct);
 
 // Purpose: constructor of an empty chat message.
-std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(ChatMessage* message, void* /*edx*/) {
+s3re::game::lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(ChatMessage* message, void* /*edx*/) {
     message->unk04 = 0;
     message->unk08 = 0;
     // The allocator byte: the top byte of ECX (read back from the pushed ECX).
@@ -260,7 +260,7 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(ChatMessage* message
     message->text.len = 0;
     message->text.res = 0;
     message->vtable = vtables::kCChatMessage;
-    return Word(message);
+    return message;
 }
 
 S3RE_HOOK(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c, decltype(&LobbyClient_CChatMessage_GetUnk1c), Original_LobbyClient_CChatMessage_GetUnk1c,
@@ -325,12 +325,12 @@ S3RE_HOOK(0x005dc820, LobbyClient_CStatusMessage_Construct, Get3Fn, Original_Lob
           LobbyClient_CStatusMessage_Construct);
 
 // Purpose: constructor of a status message from its three values.
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(StatusMessage* message, void* /*edx*/, std::uint32_t a,
+s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(StatusMessage* message, void* /*edx*/, std::uint32_t a,
                                                              std::uint32_t b, std::uint32_t c) {
     message->kind = a;
     message->value = b;
     message->id = c;
-    return Word(message);
+    return message;
 }
 
 S3RE_HOOK(0x005dc840, LobbyClient_CStatusMessage_Equal, Get1Fn, Original_LobbyClient_CStatusMessage_Equal,
@@ -426,7 +426,7 @@ std::uint32_t Call(void* fn, int args, void* self, const std::uint32_t* a) {
         case 1:
             return reinterpret_cast<Get1Fn>(fn)(reinterpret_cast<s3re::game::lobby::StatusMessage*>(self), nullptr, a[0]);
         default:
-            return reinterpret_cast<Get3Fn>(fn)(reinterpret_cast<s3re::game::lobby::StatusMessage*>(self), nullptr, a[0], a[1], a[2]);
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<Get3Fn>(fn)(reinterpret_cast<s3re::game::lobby::StatusMessage*>(self), nullptr, a[0], a[1], a[2])));
     }
 }
 

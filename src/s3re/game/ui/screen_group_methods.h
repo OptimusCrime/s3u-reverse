@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* child);
-std::uintptr_t __fastcall CScreenGroup_Construct(s3re::game::ui::CScreenGroup* self, void* edx, const RECT* rect, std::uint32_t mostDerived);
+s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(s3re::game::ui::CScreenGroup* self, void* edx, const RECT* rect, std::uint32_t mostDerived);
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
 std::uint32_t __fastcall CScreenGroup_Draw_42a180(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
@@ -37,7 +37,7 @@ namespace s3re::game::ui {
 __forceinline std::uint32_t CScreenGroup::AddChild(s3re::game::ui::CScreenElement* child) {
     return S3RE_CALL(0x00416f10, s3re::game::CScreenGroup_AddChild)(this, nullptr, child);
 }
-__forceinline std::uintptr_t CScreenGroup::Construct(const RECT* rect, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CScreenGroup* CScreenGroup::Construct(const RECT* rect, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00416c70, s3re::game::CScreenGroup_Construct)(this, nullptr, rect, mostDerived);
 }
 __forceinline std::uint32_t CScreenGroup::Destroy() {

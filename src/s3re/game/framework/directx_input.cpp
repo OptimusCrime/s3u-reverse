@@ -117,7 +117,7 @@ namespace s3re::game {
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* /*edx*/, std::int32_t hr,
                                                                      const char* where);  // framework/directx_input.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);                      // framework/win32_classes.cpp
-void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
                                            std::uint32_t b);                             // framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*edx*/);  // framework/directx_input.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
@@ -731,7 +731,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_Construct(void* self, void* /*edx*/) {
     void* event = msvc6::GameOperatorNew(kEventBytes);
     if (event != nullptr) {
         event = reinterpret_cast<void*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(event)->Construct()));
+            reinterpret_cast<framework::CEvent*>(event)->Construct());
     }
     mouse->event = static_cast<std::uint8_t*>(event);
     if (event == nullptr) {

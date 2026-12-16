@@ -77,7 +77,7 @@ struct CSoundData {
 
     // <generated methods: python tools/class_methods.py gen>
     void Close();
-    void* Construct();
+    s3re::game::sound::CSoundData* Construct();
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t Destroy();
     void DetachFromMedium(std::uint32_t otherwise);

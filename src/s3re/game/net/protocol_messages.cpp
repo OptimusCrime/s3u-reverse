@@ -162,7 +162,7 @@ constexpr std::int32_t kLineDwordPayloadSize = 735;
 // Game functions called through their S3.EXE addresses.
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t a, std::uint32_t b);
+using This2Fn = s3re::game::framework::CLMMessageBlock*(__fastcall*)(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t a, std::uint32_t b);
 using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                           std::uint32_t c);
 
@@ -196,7 +196,7 @@ std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a) {
 }
 
 std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b) {
-    return GameFunction<This2Fn>(address)(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(self), nullptr, a, b);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(GameFunction<This2Fn>(address)(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(self), nullptr, a, b)));
 }
 
 std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
@@ -340,15 +340,15 @@ std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(void* self, vo
 std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(framework::CLMGeneric* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
                                                          std::uint32_t messageId);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, void* edx, std::uint32_t key,
                                                                   const void* p, std::uint32_t n);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* edx, std::uint32_t now);
@@ -693,10 +693,10 @@ S3RE_HOOK(0x00603b60, Lobby_CLMOpenConnection_Construct, decltype(&Lobby_CLMOpen
 
 // Purpose: Constructor of the protocol message that opens a connection
 // (id 255, with a dword).
-std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
     ConstructWithId(self, MessageId::OpenConnection, vtables::kCLMOpenConnection);
     self->WriteDword(value);
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00603bc0, Lobby_CLMAdjustConnectionTimeout_Construct, decltype(&Lobby_CLMAdjustConnectionTimeout_Construct),
@@ -704,10 +704,10 @@ S3RE_HOOK(0x00603bc0, Lobby_CLMAdjustConnectionTimeout_Construct, decltype(&Lobb
 
 // Purpose: Constructor of the protocol message that changes a connection's
 // timeout (id 254, with the new value).
-std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
     ConstructWithId(self, MessageId::AdjustConnectionTimeout, vtables::kCLMAdjustConnectionTimeout);
     self->WriteDword(value);
-    return Address(self);
+    return self;
 }
 
 // --- CLMMessageBlock --------------------------------------------------------
@@ -731,13 +731,13 @@ S3RE_HOOK(0x00601370, Lobby_CLMMessageBlock_Construct, This2Fn, Original_Lobby_C
 
 // Purpose: Constructor of a block of protocol messages to send, starting
 // with a message number unless it is 0.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t key,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t key,
                                                          std::uint32_t messageId) {
     ConstructBlockStart(self, key);
     if (messageId != 0) {
         self->AppendMessageId(messageId);
     }
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes, BlockFromBytesFn,
@@ -780,7 +780,7 @@ S3RE_HOOK(0x00601510, Lobby_CLMMessageBlock_Assign, decltype(&Lobby_CLMMessageBl
 
 // Purpose: Assignment of a block of protocol messages (bytes and resend
 // state).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
     if (self != other) {
         CLMMessageBlock* const to = self;
         const CLMMessageBlock* const from = other;
@@ -791,7 +791,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock
         to->resendAt = from->resendAt;
         to->resends = from->resends;
     }
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x006017a0, Lobby_CLMMessageBlock_GetResendAt, decltype(&Lobby_CLMMessageBlock_GetResendAt), Original_Lobby_CLMMessageBlock_GetResendAt,
@@ -1334,8 +1334,8 @@ void CompareProtocol(test::Context& ctx, const Ops& candidate, int sequences) {
                         ra = original.blockFromBytes(&ba, nullptr, key, bytes, n) - Address(&ba);
                         rb = candidate.blockFromBytes(&bb, nullptr, key, bytes, n) - Address(&bb);
                     } else {
-                        ra = original.blockConstruct(&ba, nullptr, key, value) - Address(&ba);
-                        rb = candidate.blockConstruct(&bb, nullptr, key, value) - Address(&bb);
+                        ra = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(original.blockConstruct(&ba, nullptr, key, value))) - Address(&ba);
+                        rb = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(candidate.blockConstruct(&bb, nullptr, key, value))) - Address(&bb);
                     }
                     break;
                 }

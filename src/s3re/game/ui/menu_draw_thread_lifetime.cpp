@@ -83,7 +83,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 game::framework::CTimer* __fastcall Win32_CTimer_Construct(game::framework::CTimer* self, void*,
                                                            std::uint32_t resolution);
 // ui/controls.cpp
-std::uintptr_t __fastcall CScreen_Construct(s3re::game::ui::CScreen* self, void*, std::uint32_t mostDerived);
+s3re::game::ui::CScreen* __fastcall CScreen_Construct(s3re::game::ui::CScreen* self, void*, std::uint32_t mostDerived);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
@@ -142,7 +142,7 @@ void StoreVtables(CDrawThread* self) {
 
 // Purpose: Builds the menu thread (the thread that runs the menus and their
 // dialogs) with its timer.
-std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std::uint32_t eventQueue,
+s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std::uint32_t eventQueue,
                                                    std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
@@ -186,7 +186,7 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
     if (self->unk110 != 0) {
         self->menuState = kStateSetup;
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Destroys the menu thread: its timer, the list of objects
@@ -206,7 +206,7 @@ std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void
     return Call0(S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy), handlePart);
 }
 
-using ConstructFn = std::uint32_t(__fastcall*)(CDrawThread* self, void* edx, std::uint32_t eventQueue,
+using ConstructFn = s3re::game::menus::CDrawThread*(__fastcall*)(CDrawThread* self, void* edx, std::uint32_t eventQueue,
                                                std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                std::uint32_t menuState, std::uint32_t mostDerived);
 S3RE_HOOK(0x00492f50, MenusDrawThread_Construct, ConstructFn, Original_MenusDrawThread_Construct,
@@ -355,7 +355,7 @@ std::uint32_t __fastcall WrongConstruct(CDrawThread* self, void* edx, std::uint3
                                         s3re::game::MenuSharedData* a3, std::uint32_t startInSetup, std::uint32_t menuState,
                                         std::uint32_t mostDerived) {
     const std::uint32_t result =
-        MenusDrawThread_Construct(self, edx, eventQueue, a2, a3, startInSetup, menuState, mostDerived);
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(MenusDrawThread_Construct(self, edx, eventQueue, a2, a3, startInSetup, menuState, mostDerived)));
     self->unk144 = g_campaignMission.get();
     return result;
 }
@@ -384,7 +384,7 @@ S3RE_TEST(MenusDrawThreadLifetime_MatchOriginal) {
 
 S3RE_TEST(MenusDrawThreadLifetime_ComparisonDetectsWrongImplementation) {
     Functions a;
-    a.construct = &WrongConstruct;
+    a.construct = test::AnyFunction(&WrongConstruct);
     Functions b;
     b.destroy = &WrongDestroy;
     for (const Functions& wrong : {a, b}) {

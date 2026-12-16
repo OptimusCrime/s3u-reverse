@@ -57,7 +57,7 @@
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; net/lobby_socket_address.cpp).
-void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
+s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 }  // namespace s3re::game
 
 namespace s3re::watcom {

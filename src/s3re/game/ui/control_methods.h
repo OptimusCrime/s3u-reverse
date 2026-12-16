@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CControl_Construct(s3re::game::ui::CControl* self, void* edx, RECT rect, std::uint32_t mostDerived);
+s3re::game::ui::CControl* __fastcall CControl_Construct(s3re::game::ui::CControl* self, void* edx, RECT rect, std::uint32_t mostDerived);
 void __fastcall CControl_DeleteTooltip(s3re::game::ui::CControl* self, void* edx);
 void __fastcall CControl_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
@@ -28,7 +28,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(s3re::game::ui::CControl* self, vo
 
 namespace s3re::game::ui {
 
-__forceinline std::uintptr_t CControl::Construct(RECT rect, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CControl* CControl::Construct(RECT rect, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00417fe0, s3re::game::CControl_Construct)(this, nullptr, rect, mostDerived);
 }
 __forceinline void CControl::DeleteTooltip() {

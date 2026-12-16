@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CAnimatedButton_Construct(s3re::game::ui::CAnimatedButton* self, void* edx, const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
+s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(s3re::game::ui::CAnimatedButton* self, void* edx, const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
 std::uint32_t __fastcall CAnimatedButton_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void* edx);
 
@@ -18,7 +18,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void* edx)
 
 namespace s3re::game::ui {
 
-__forceinline std::uintptr_t CAnimatedButton::Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CAnimatedButton* CAnimatedButton::Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041b0a0, s3re::game::CAnimatedButton_Construct)(this, nullptr, rect, toggle, a, b, c, d, mostDerived);
 }
 __forceinline std::uint32_t CAnimatedButton::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {

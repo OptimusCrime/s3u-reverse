@@ -186,7 +186,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                                // framework/win32_errors.cpp
 MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*, std::uint32_t lobbyClient,
                                                      s3re::game::CLobbyManager* lobbyManager);  // net/menu_shared_construct.cpp
-std::uint32_t __fastcall MenusDrawThread_Construct(menus::CDrawThread* self, void*, std::uint32_t eventQueue,
+s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(menus::CDrawThread* self, void*, std::uint32_t eventQueue,
                                                    std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState,
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
@@ -195,11 +195,11 @@ std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* /*edx*/,
 std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
-void* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
+s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
 std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std::uint32_t security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  std::uint32_t name);            // framework/win32_synchronize.cpp
-std::uint32_t __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
+s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
 std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
@@ -540,11 +540,17 @@ using MemberFn10 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, st
                                               std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
                                               std::uint32_t g, std::uint32_t h, std::uint32_t i, std::uint32_t j);
 
+// What a constructor returned (the object or its address), as a number.
+std::uint32_t ResultWord(std::uint32_t address) { return address; }
+std::uint32_t ResultWord(const void* object) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object));
+}
+
 // A block from operator new, constructed by `construct` unless null.
 template <typename Construct>
 std::uint32_t NewObject(std::uint32_t bytes, Construct construct) {
     const std::uintptr_t block = NewBlock(bytes);
-    return block != 0 ? construct(block) : 0;
+    return block != 0 ? ResultWord(construct(block)) : 0;
 }
 
 void StartAndAdd(ConsoleThreadFields* self, std::uint32_t thread) {

@@ -108,14 +108,14 @@ std::uint32_t Now() {
 
 }  // namespace
 
-using NetThreadConstructFn = std::uint32_t(__fastcall*)(s3re::game::net::NetThread* self, void* edx);
-std::uint32_t __fastcall CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
+using NetThreadConstructFn = s3re::game::net::NetThread*(__fastcall*)(s3re::game::net::NetThread* self, void* edx);
+s3re::game::net::NetThread* __fastcall CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
 
 S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetThread_Construct, CNetThread_Construct);
 
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
-std::uint32_t __fastcall CNetThread_Construct(net::NetThread* thread, void*) {
+s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thread, void*) {
     S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(reinterpret_cast<net::NetThreadBase*>(thread), nullptr);
     thread->debug_log = 0;
     thread->recording = 0;
@@ -206,7 +206,7 @@ std::uint32_t __fastcall CNetThread_Construct(net::NetThread* thread, void*) {
     }
     thread->SetTimesFromPing();
     thread->last_transfer = Now() - thread->transfer_interval;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread));
+    return thread;
 }
 
 #if S3RE_WITH_TESTS
@@ -282,7 +282,7 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
 
 // Wrong: sets +0x180 like the other vectors' +4.
 std::uint32_t __fastcall WrongConstruct(net::NetThread* self, void* edx) {
-    const std::uint32_t eax = CNetThread_Construct(self, edx);
+    const std::uint32_t eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(CNetThread_Construct(self, edx)));
     reinterpret_cast<net::NetThread*>(self)->requests_sorted.unk04 ^= 1;
     return eax;
 }
@@ -295,7 +295,7 @@ S3RE_TEST(NetThreadConstruct_MatchOriginal) {
 
 S3RE_TEST(NetThreadConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongConstruct, 200) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongConstruct), 200) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

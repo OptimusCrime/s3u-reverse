@@ -50,7 +50,7 @@ using lobby::LobbySession;
 
 using ChatPartnerFn = std::uint32_t(__fastcall*)(lobby::LobbySession* self, void* edx, std::uint32_t result, std::uint32_t id);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result,
+s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result,
                                                                          std::uint32_t id);
 
 namespace {
@@ -95,7 +95,7 @@ S3RE_HOOK(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner, decltype(
 
 // Purpose: the lobby's private-chat handling: who the other side of the
 // private chat with a given id is (an empty player when there is none).
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* /*edx*/,
+s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* /*edx*/,
                                                                          s3re::game::lobby::Player* result, std::uint32_t id) {
     auto* const session = reinterpret_cast<LobbySession*>(self);
     auto* const chats = &session->privateChats;
@@ -116,11 +116,10 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::
         }
         if (i < chats->length) {
             (reinterpret_cast<lobby::Player*>(local))
-                ->Assign((reinterpret_cast<lobby::PrivateChat*>(AsPointer(PrivateChatAt(chats, i))))->GetPartner());
+                ->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(
+                    (reinterpret_cast<lobby::PrivateChat*>(AsPointer(PrivateChatAt(chats, i))))->GetPartner()));
         }
-        (reinterpret_cast<lobby::Player*>(
-             AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result)))))
-            ->Copy(Address(local));
+        result->Copy(reinterpret_cast<const lobby::Player*>(local));
         resultBuilt = true;
         stage = 0;
         reinterpret_cast<lobby::Player*>(local)->Destroy();
@@ -135,7 +134,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::
             }
         }
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
+    return result;
 }
 
 #if S3RE_WITH_TESTS

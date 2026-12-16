@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CCreditsDialog_Construct(s3re::game::CCreditsDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
+s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(s3re::game::CCreditsDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
 std::uint32_t __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
 std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
@@ -19,7 +19,7 @@ std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t self, void* e
 
 namespace s3re::game {
 
-__forceinline std::uintptr_t CCreditsDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived) {
+__forceinline s3re::game::CCreditsDialog* CCreditsDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived) {
     return S3RE_CALL(0x004923d0, CCreditsDialog_Construct)(this, nullptr, graphics, mostDerived);
 }
 __forceinline std::uint32_t CCreditsDialog::Destroy() {

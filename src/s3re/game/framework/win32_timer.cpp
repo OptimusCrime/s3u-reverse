@@ -78,7 +78,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
                                    std::uint32_t code);  // framework/win32_throwers.cpp
-void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
                                            std::uint32_t b);                 // framework/win32_classes.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -253,7 +253,8 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
     std::uint32_t event = 0;
     if (block != nullptr) {
         __try {  // the block freed if CEvent's constructor throws (EH state 6)
-            event = reinterpret_cast<framework::CEvent*>(block)->Construct();
+            event = static_cast<std::uint32_t>(
+                reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(block)->Construct()));
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(block);

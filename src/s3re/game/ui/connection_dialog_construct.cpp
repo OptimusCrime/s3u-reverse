@@ -109,7 +109,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // ui/controls.cpp
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
-std::uintptr_t __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
+s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
@@ -120,7 +120,7 @@ std::uintptr_t __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* sel
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 
 namespace {
@@ -404,8 +404,8 @@ CEditControl* NewEdit(Context& c, bool fromConfig, std::uint32_t x, std::uint32_
             argument->FromChars(texts::kEmpty.c_str(), kAll);
         }
         const RECT rect = *c.layout.At(x, y, right, bottom);
-        edit = build::As<CEditControl>(S3RE_CALL(kEditControl, CEditControl_Construct)(
-            edit, nullptr, rect, *argument, 1));
+        edit = S3RE_CALL(kEditControl, CEditControl_Construct)(
+            edit, nullptr, rect, *argument, 1);
     }
     c.state = 4;
     return edit;
@@ -469,19 +469,19 @@ void PulseEvents(Context& c, MenuSharedData* sharedArg) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                                       menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                       std::uint32_t mostDerived);
 using ConnectionConstructFn = decltype(&CConnectionDialog_Construct);
 
-S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, ConnectionConstructFn, Original_CConnectionDialog_Construct,
+S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, decltype(&CConnectionDialog_Construct), Original_CConnectionDialog_Construct,
           CConnectionDialog_Construct);
 
 // Purpose: Builds the multiplayer connection screen: the provider, game and
 // player lists, the join / create / back buttons, the name and address
 // fields and their captions; then signals the network side through the
 // shared data's events.
-std::uintptr_t __fastcall CConnectionDialog_Construct(CConnectionDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectionDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                       menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                       std::uint32_t mostDerived) {
     Frame f;
@@ -622,7 +622,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(CConnectionDialog* dialog,
             UnwindFrame(dialog, f, state, flags);
         }
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 #if S3RE_WITH_TESTS
@@ -789,11 +789,11 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
         // terminate(), so the two are not combined.
         const int throwCall = options.failSize != 0 ? -1 : throwAt;
         const scene::Result a = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(Original_CConnectionDialog_Construct(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(arg2),
-                                                                                   reinterpret_cast<s3re::game::MenuSharedData*>(shared), most));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CConnectionDialog_Construct(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(arg2),
+                                                                                   reinterpret_cast<s3re::game::MenuSharedData*>(shared), most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(ours(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(arg2), reinterpret_cast<s3re::game::MenuSharedData*>(shared), most));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(arg2), reinterpret_cast<s3re::game::MenuSharedData*>(shared), most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CConnectionDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);
@@ -809,7 +809,7 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
 // Wrong: the join button's flag +0x44 not set.
 std::uintptr_t __fastcall WrongConstruct(CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* arg2, MenuSharedData* sharedData, std::uint32_t mostDerived) {
-    const std::uintptr_t result = CConnectionDialog_Construct(self, edx, graphicsData, arg2, sharedData, mostDerived);
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CConnectionDialog_Construct(self, edx, graphicsData, arg2, sharedData, mostDerived));
     auto* const cancel = reinterpret_cast<CConnectionDialog*>(self)->cancel_button;
     if (cancel != nullptr) {
         cancel->command_id = 0;
@@ -825,7 +825,7 @@ S3RE_TEST(ConnectionDialogConstruct_MatchOriginal) {
 
 S3RE_TEST(ConnectionDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 200);
+    Compare(probe, test::AnyFunction(&WrongConstruct), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

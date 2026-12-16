@@ -132,7 +132,7 @@ void AskSerialAndDrop(CLogonDialog* dialog) {
 // Purpose: Builds the internet lobby's log-on dialog (name, password,
 // "remember me", log-on and two other buttons), filled in from the
 // configuration or, when asked to, from the caller's name and password.
-std::uintptr_t __fastcall CLogonDialog_Construct(CLogonDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(CLogonDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                  menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                  std::uint32_t unkCC, std::uint32_t prefill, const String* name,
                                                  const String* password, std::uint32_t remember,
@@ -227,10 +227,10 @@ std::uintptr_t __fastcall CLogonDialog_Construct(CLogonDialog* dialog, void*, gf
     dialog->SetCancelButton(build::Address(&dialog->cancel_button));
     AskSerialAndDrop(dialog);
     S3RE_CALL(lgd::kForgetLogin, Lobby_ForgetLogin)(reinterpret_cast<std::uintptr_t>(dialog), nullptr, 0);
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
-using LogonConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics,
+using LogonConstructFn = s3re::game::CLogonDialog*(__fastcall*)(s3re::game::CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                      menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                      std::uint32_t unkCC, std::uint32_t prefill, const String* name,
                                                      const String* password, std::uint32_t remember,
@@ -362,10 +362,10 @@ void ConstructCompare(test::Context& ctx, LogonConstructFn ours, int cases) {
         options.seed = fill.Next64();
         auto run = [&](LogonConstructFn fn) {
             return scene::Run(initial, options, [&] {
-                return ds::Norm(static_cast<std::uint32_t>(
+                return ds::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                     fn(reinterpret_cast<s3re::game::CLogonDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), reinterpret_cast<s3re::game::MenuSharedData*>(shared), unkCC,
                        prefill, reinterpret_cast<const String*>(scene::ScenePtr(kNameAt)),
-                       reinterpret_cast<const String*>(scene::ScenePtr(kPasswordAt)), remember, mostDerived)));
+                       reinterpret_cast<const String*>(scene::ScenePtr(kPasswordAt)), remember, mostDerived))));
             });
         };
         const scene::Result a = run(Original_CLogonDialog_Construct);
@@ -395,7 +395,7 @@ S3RE_TEST(LobbyLogonDialog_MatchOriginal) {
 
 S3RE_TEST(LobbyLogonDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ConstructCompare(probe, &WrongConstruct, 300);
+    ConstructCompare(probe, test::AnyFunction(&WrongConstruct), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

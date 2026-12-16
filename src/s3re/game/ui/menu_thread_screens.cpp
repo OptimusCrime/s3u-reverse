@@ -89,7 +89,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // ui/briefing_dialog_construct.cpp
-std::uintptr_t __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
                                                     std::uint32_t mostDerived);
 // ui/game_settings_load.cpp

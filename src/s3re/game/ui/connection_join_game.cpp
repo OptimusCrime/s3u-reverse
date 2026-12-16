@@ -75,7 +75,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_helpers.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);
 // framework/game_config.cpp
 // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);

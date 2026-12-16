@@ -55,9 +55,9 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(void* self, void
                                                                std::uint32_t partner, std::uint32_t value178,
                                                                std::uint32_t flag175);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* edx, std::uint32_t other);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 
 namespace {
 
@@ -123,9 +123,9 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(void* self, void
                                                                std::uint32_t partner, std::uint32_t value178,
                                                                std::uint32_t flag175) {
     PrivateChat* const chat = AsChat(self);
-    chat->group.Copy(group);
+    chat->group.Copy(reinterpret_cast<const s3re::game::lobby::Group*>(group));
     BuildPartner(chat, [chat, partner] {
-        chat->partner.Copy(partner);
+        chat->partner.Copy(reinterpret_cast<const s3re::game::lobby::Player*>(partner));
     });
     return Finish(chat, 0, static_cast<std::uint8_t>(flag175), value178);
 }
@@ -147,12 +147,12 @@ S3RE_HOOK(0x005dc660, LobbyClient_CPrivateChat_Copy, decltype(&LobbyClient_CPriv
           LobbyClient_CPrivateChat_Copy);
 
 // Purpose: copy constructor.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
     PrivateChat* const chat = self;
-    const PrivateChat* const source = AsChat(other);
-    chat->group.Copy(Word(&source->group));
+    const PrivateChat* const source = other;
+    chat->group.Copy(&source->group);
     BuildPartner(chat, [chat, source] {
-        chat->partner.Copy(Word(&source->partner));
+        chat->partner.Copy(&source->partner);
     });
     return Finish(chat, source->flag174, source->flag175, source->unk178);
 }
@@ -173,17 +173,17 @@ S3RE_HOOK(0x005dc7a0, LobbyClient_CPrivateChat_Assign, decltype(&LobbyClient_CPr
           LobbyClient_CPrivateChat_Assign);
 
 // Purpose: assignment operator.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
     PrivateChat* const chat = self;
-    const PrivateChat* const source = AsChat(other);
+    const PrivateChat* const source = other;
     if (chat != source) {
-        chat->group.Assign(Word(&source->group));
-        chat->partner.Assign(Word(&source->partner));
+        chat->group.Assign(&source->group);
+        chat->partner.Assign(&source->partner);
         chat->flag174 = source->flag174;
         chat->flag175 = source->flag175;
         chat->unk178 = source->unk178;
     }
-    return Word(self);
+    return self;
 }
 
 #if S3RE_WITH_TESTS
@@ -309,7 +309,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 // Wrong: the copy constructor leaves +0x175 out.
 std::uint32_t __fastcall WrongCopy(void* self, void* /*edx*/, std::uint32_t other) {
     PrivateChat* const chat = AsChat(self);
-    const PrivateChat* const source = AsChat(other);
+    const PrivateChat* const source = reinterpret_cast<const s3re::game::lobby::PrivateChat*>(other);
     Call1(kGroupCopy, &chat->group, Word(&source->group));
     Call1(kPlayerCopy, &chat->partner, Word(&source->partner));
     return Finish(chat, source->flag174, 0, source->unk178);

@@ -77,7 +77,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 // Purpose: Builds the lobby's "create player" dialog: three labelled input
 // lines (name, password and its repetition), OK (runs OnConfirm) and
 // Cancel.
-std::uintptr_t __fastcall CCreatePlayerDialog_Construct(CCreatePlayerDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreatePlayerDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                         std::uint32_t owner, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCCreatePlayerDialog, vbtables::kCCreatePlayerDialog_group);
@@ -138,10 +138,10 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(CCreatePlayerDialog* dia
     dialog->AddChild(dialog->cancel_button.Element());
     dialog->SetDefaultButton(build::Address(&dialog->ok_button));
     dialog->SetCancelButton(build::Address(&dialog->cancel_button));
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
-using CreatePlayerConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics,
+using CreatePlayerConstructFn = s3re::game::CCreatePlayerDialog*(__fastcall*)(s3re::game::CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                             std::uint32_t owner, std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, CreatePlayerConstructFn, Original_CCreatePlayerDialog_Construct,
@@ -282,7 +282,7 @@ int CompareConstruct(test::Context& ctx, CreatePlayerConstructFn ours, int cases
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t owner = r.Next32();
             const std::uint32_t mostDerived = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CCreatePlayerDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphicsAt), owner, mostDerived));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CCreatePlayerDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphicsAt), owner, mostDerived)));
         };
     };
     const bool ok = kit::Compare(ctx, "CreatePlayerDialog", cases, Setup, run(Original_CCreatePlayerDialog_Construct),
@@ -309,7 +309,7 @@ S3RE_TEST(LobbyCreatePlayerDialog_MatchOriginal) {
 
 S3RE_TEST(LobbyCreatePlayerDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 100) > 0);
+    S3RE_EXPECT(CompareConstruct(probe, test::AnyFunction(&WrongConstruct), 100) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

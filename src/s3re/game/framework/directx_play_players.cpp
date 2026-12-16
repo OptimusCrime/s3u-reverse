@@ -97,11 +97,11 @@ namespace s3re::game {
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);                        // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);     // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/);   // framework/framework_small.cpp
+s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/);   // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);        // framework/directx_play_players.cpp
-void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
                                            std::uint32_t b);               // framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
 
@@ -243,7 +243,7 @@ void CreateMessageEvent(CLocalPlayer* local) {
     if (event != nullptr) {
         // (the original's frame would free the block if the constructor threw; it doesn't throw)
         event = reinterpret_cast<void*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(event)->Construct()));
+            reinterpret_cast<framework::CEvent*>(event)->Construct());
     }
     local->messageEvent = static_cast<framework::CEvent*>(event);
     if (event == nullptr) {
@@ -273,7 +273,7 @@ void ClearAndDeleteEvent(CLocalPlayer* local) {
 
 // Purpose: makes the local player's record with its message event (an
 // auto-reset event DirectPlay signals when a message arrives).
-void* __fastcall DirectX_CLocalPlayer_Construct(framework::CPlayer* self, void*) {
+s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_Construct(framework::CPlayer* self, void*) {
     CLocalPlayer* const local = AsLocal(self);
     self->ConstructDefault();
     __try {
@@ -398,7 +398,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Wait(void* waitable, void*, std::u
     return reinterpret_cast<framework::CWaitable*>(waitable)->Wait(timeout, throwOnTimeout);
 }
 
-using CtorFn = void*(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx);
+using CtorFn = s3re::game::framework::CPlayer*(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx);
 using ScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using Arg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 using CreateFn = std::uint32_t(__fastcall*)(void* self, void* edx, const DirectPlayName* name, std::uint32_t data,
@@ -450,7 +450,7 @@ std::uint32_t __fastcall DirectX_CRemotePlayer_Set(void* self, void*, std::uint3
 }
 
 // Purpose: makes the record of another computer's player in the session.
-void* __fastcall DirectX_CRemotePlayer_Construct(framework::CPlayer* self, void*, std::uint32_t id, const DirectPlayName* name) {
+s3re::game::framework::CPlayer* __fastcall DirectX_CRemotePlayer_Construct(framework::CPlayer* self, void*, std::uint32_t id, const DirectPlayName* name) {
     self->ConstructDefault();
     AsPlayer(self)->vtable = vtables::kCRemotePlayer;
     using SetFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, const DirectPlayName* name);
@@ -471,7 +471,7 @@ std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(void* self, void*) 
 }
 
 using RemoteSetFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, const DirectPlayName* name);
-using RemoteCtorFn = void*(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, const DirectPlayName* name);
+using RemoteCtorFn = s3re::game::framework::CPlayer*(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, const DirectPlayName* name);
 
 S3RE_HOOK(0x005c14b0, DirectX_CRemotePlayer_ScalarDeletingDestructor, ScalarDtorFn,
           Original_DirectX_CRemotePlayer_ScalarDeletingDestructor, DirectX_CRemotePlayer_ScalarDeletingDestructor);

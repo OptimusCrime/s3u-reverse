@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CLoadGameDialog_Construct(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
+s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(s3re::game::CLoadGameDialog* self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillList(s3re::game::CLoadGameDialog* self, void* edx);
@@ -22,7 +22,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnTabButton(s3re::game::CLoadGameDialog
 
 namespace s3re::game {
 
-__forceinline std::uintptr_t CLoadGameDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
+__forceinline s3re::game::CLoadGameDialog* CLoadGameDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0047a320, CLoadGameDialog_Construct)(this, nullptr, graphicsData, drawThread, mostDerived);
 }
 __forceinline std::uint32_t CLoadGameDialog::Destroy() {

@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void __fastcall CSoundData_Close(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
+s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
 void __fastcall CSoundData_DetachFromMedium(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t otherwise);
@@ -33,7 +33,7 @@ namespace s3re::game::sound {
 __forceinline void CSoundData::Close() {
     return S3RE_CALL(0x005ff1c0, s3re::game::CSoundData_Close)(this, nullptr);
 }
-__forceinline void* CSoundData::Construct() {
+__forceinline s3re::game::sound::CSoundData* CSoundData::Construct() {
     return S3RE_CALL(0x005fdb60, s3re::game::CSoundData_Construct)(this, nullptr);
 }
 __forceinline void* CSoundData::DeletingDestroy(std::uint32_t flags) {

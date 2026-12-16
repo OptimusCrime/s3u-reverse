@@ -131,7 +131,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClie
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void* edx);
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void* edx, s3re::game::lobby::Player* result);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, void* edx, lobby::ChatMessageVector* result);
+s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, void* edx, lobby::ChatMessageVector* result);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_SendChatMessage(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const String* text);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const String* password);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_LeaveGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group);
@@ -197,9 +197,9 @@ S3RE_HOOK(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages, decltype(&Lobby
           Original_LobbyClient_CLobbyClient_TakeChatMessages, LobbyClient_CLobbyClient_TakeChatMessages);
 
 // Purpose: the chat messages received since the last call.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, void* /*edx*/, lobby::ChatMessageVector* result) {
+s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, void* /*edx*/, lobby::ChatMessageVector* result) {
     (reinterpret_cast<lobby::LobbySession*>(Session(self)))->TakeChatMessages(lobby::detail::Word(result));
-    return lobby::detail::Word(result);
+    return result;
 }
 
 S3RE_HOOK(0x005dd4e0, LobbyClient_CLobbyClient_SendChatMessage, decltype(&LobbyClient_CLobbyClient_SendChatMessage),

@@ -182,18 +182,18 @@ void ApplyConversion(CMemorySoundFile* file) {
 
 }  // namespace
 
-using SoundFileConstructFn = void*(__fastcall*)(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
+using SoundFileConstructFn = s3re::game::framework::CSoundFile*(__fastcall*)(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
 using MemorySoundFileConstructFn = void*(__fastcall*)(void* self, void* edx, const void* format, const void* data,
                                                       std::uint32_t bytes, std::uint32_t mode);
 using SoundFileDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSoundFile* self, void* edx);
-using DSExceptionConstructFn = void*(__fastcall*)(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
+using DSExceptionConstructFn = s3re::game::framework::CDirectSoundException*(__fastcall*)(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                   std::uint32_t mostDerived);
 using DSExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using ExceptionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using AppNotActiveConstructFn = void*(__fastcall*)(s3re::game::framework::CException* self, void* edx, const String* msg,
+using AppNotActiveConstructFn = s3re::game::framework::CException*(__fastcall*)(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                    std::uint32_t mostDerived);
 
-void* __fastcall DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
+s3re::game::framework::CSoundFile* __fastcall DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
 std::uint32_t __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* self, void* edx);
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
@@ -201,12 +201,12 @@ void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* sel
 std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, void* format,
                                                             std::uint32_t* bytes);
 void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
-void* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
+s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* edx, String* result);
 std::uint32_t __fastcall DirectX_CDirectSoundException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
-void* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
+s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
 
 // ---------------------------------------------------------------------------
@@ -218,7 +218,7 @@ S3RE_HOOK(0x005c2270, DirectX_CSoundFile_Construct, SoundFileConstructFn, Origin
 
 // Purpose: constructor of the abstract sound source of an effect (keeps
 // its name).
-void* __fastcall DirectX_CSoundFile_Construct(CSoundFile* file, void* /*edx*/, const String* name) {
+s3re::game::framework::CSoundFile* __fastcall DirectX_CSoundFile_Construct(CSoundFile* file, void* /*edx*/, const String* name) {
     // The copy constructor's allocator byte: the low byte of the argument
     // (deliberate, see the header).
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(name));
@@ -324,7 +324,7 @@ S3RE_HOOK(0x005c15d0, DirectX_CDirectSoundException_Construct, DSExceptionConstr
 
 // Purpose: constructor of the exception a failed DirectSound call throws
 // (keeps the result code and the call's name for the error report).
-void* __fastcall DirectX_CDirectSoundException_Construct(CDirectSoundException* exception, void* /*edx*/, std::int32_t hr,
+s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(CDirectSoundException* exception, void* /*edx*/, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         exception->base.vbase = vbtables::kCDirectSoundException;
@@ -423,7 +423,7 @@ S3RE_HOOK(0x005b8890, DirectX_CAppNotActiveException_Construct, AppNotActiveCons
 
 // Purpose: constructor of the exception thrown when lost sound or surface
 // memory is to be restored while the game is not the active application.
-void* __fastcall DirectX_CAppNotActiveException_Construct(CException* exception, void* /*edx*/, const String* msg,
+s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(CException* exception, void* /*edx*/, const String* msg,
                                                           std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         exception->vbase = vbtables::kCAppNotActiveException;

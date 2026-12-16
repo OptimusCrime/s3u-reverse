@@ -80,7 +80,7 @@ struct NetSession {
     void CloseJoining();
     std::uint32_t CloseSession();
     std::uint32_t CombinedSyncFlags();
-    std::uint32_t Construct();
+    s3re::game::net::NetSession* Construct();
     std::uint32_t CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan, std::uint32_t text);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t data);
     std::uint32_t Destroy();

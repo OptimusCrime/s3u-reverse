@@ -238,7 +238,7 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
         framework::UndoOnUnwind(
             [&] {
                 event = reinterpret_cast<void*>(
-                    static_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(block)->Construct()));
+                    reinterpret_cast<framework::CEvent*>(block)->Construct());
             },
             [&] { CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), block); });
     }

@@ -64,7 +64,7 @@ using game::lobby::StatusMessageNode;
 using Watcom1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 std::uint32_t __fastcall StatusList_NewLink(void* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void* edx, std::uint32_t value);
+s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall StatusList_Append(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
@@ -275,10 +275,10 @@ std::uint32_t __fastcall StatusList_NewLink(void* self, void* /*edx*/, std::uint
 S3RE_HOOK(0x005e1190, StatusLink_Construct, decltype(&StatusLink_Construct), Original_StatusLink_Construct, StatusLink_Construct);
 
 // Purpose: constructor of a status message queue link.
-std::uint32_t __fastcall StatusLink_Construct(StatusMessageNode* link, void* /*edx*/, std::uint32_t value) {
+s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(StatusMessageNode* link, void* /*edx*/, std::uint32_t value) {
     link->next = 0;
     link->value = *static_cast<const StatusMessage*>(Pointer(value));
-    return Word(link);
+    return link;
 }
 
 S3RE_HOOK(0x005dfef0, StatusList_Append, Watcom1Fn, Original_StatusList_Append, StatusList_Append);

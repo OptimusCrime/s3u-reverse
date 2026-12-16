@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-void* __fastcall Win32_CLock_Construct(s3re::game::framework::CLock* self, void* edx, s3re::game::framework::CCriticalSection* section);
+s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(s3re::game::framework::CLock* self, void* edx, s3re::game::framework::CCriticalSection* section);
 std::uint32_t __fastcall Win32_CLock_Destroy(s3re::game::framework::CLock* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline void* CLock::Lock(s3re::game::framework::CCriticalSection* section) {
+__forceinline s3re::game::framework::CLock* CLock::Lock(s3re::game::framework::CCriticalSection* section) {
     return S3RE_CALL(0x0060da00, s3re::game::Win32_CLock_Construct)(this, nullptr, section);
 }
 __forceinline std::uint32_t CLock::Unlock() {

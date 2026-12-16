@@ -66,7 +66,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(
 ::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
     framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
 void NoOp();             // game/ai/ai_constant_slots.cpp
-void* __fastcall DirectX_CConnectionShortcut_Assign(
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(
     framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(

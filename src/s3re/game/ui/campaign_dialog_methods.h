@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
+s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
 std::uint32_t __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CCampaignDialog_OnStartMission(s3re::game::CCampaignDialog* self, void* edx, std::uintptr_t sender);
 
@@ -18,7 +18,7 @@ std::uint32_t __fastcall CCampaignDialog_OnStartMission(s3re::game::CCampaignDia
 
 namespace s3re::game {
 
-__forceinline std::uintptr_t CCampaignDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived) {
+__forceinline s3re::game::CCampaignDialog* CCampaignDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00478b90, CCampaignDialog_Construct)(this, nullptr, graphicsData, drawThread, mission, mostDerived);
 }
 __forceinline std::uint32_t CCampaignDialog::Destroy() {

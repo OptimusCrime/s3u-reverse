@@ -101,11 +101,11 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // .
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall DirectX_CDirectSoundException_Construct(
+s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(
     s3re::game::framework::CDirectSoundException* self, void* /*edx*/, std::int32_t hr, const char* where,
     std::uint32_t mostDerived);  // framework/directx_sound_files.cpp
 
-void* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);  // win32_classes.cpp
+s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);  // win32_classes.cpp
 
 namespace {
 
@@ -375,7 +375,7 @@ S3RE_HOOK(0x005c2120, DirectX_CDirectSoundBuffer_Assign, decltype(&DirectX_CDire
 
 // Purpose: assignment of a sound buffer wrapper (shares the other's
 // buffer; the old one keeps its reference, as in the original).
-void* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* /*edx*/, const s3re::game::framework::CDirectSoundBuffer* other) {
+s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* /*edx*/, const s3re::game::framework::CDirectSoundBuffer* other) {
     if (self != other) {
         CopyBuffer(self, other);
         AddRefBuffer(self->buffer);

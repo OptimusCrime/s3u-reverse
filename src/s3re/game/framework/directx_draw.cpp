@@ -118,7 +118,7 @@ void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);            
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);                   // framework/win32_classes.cpp
 std::uint8_t* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
-void* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t d);  // framework/win32_classes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
@@ -786,7 +786,7 @@ S3RE_HOOK(0x005bf790, DirectX_CPrimarySurface_Construct, decltype(&DirectX_CPrim
           Original_DirectX_CPrimarySurface_Construct, DirectX_CPrimarySurface_Construct);
 
 // Purpose: Constructor of the primary (visible screen) surface wrapper.
-void* __fastcall DirectX_CPrimarySurface_Construct(framework::CPrimarySurfaceObject* primary, void* /*edx*/, std::uint32_t mostDerived) {
+s3re::game::framework::CPrimarySurfaceObject* __fastcall DirectX_CPrimarySurface_Construct(framework::CPrimarySurfaceObject* primary, void* /*edx*/, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         primary->vbtable = vtables::kCPrimarySurface_vbtable;
         primary->base.Construct();
@@ -830,7 +830,7 @@ S3RE_HOOK(0x005bf890, DirectX_CPrimaryFlipSurface_Construct, decltype(&DirectX_C
 
 // Purpose: Constructor of the full-screen flip surface (primary surface with
 // attached back buffers).
-void* __fastcall DirectX_CPrimaryFlipSurface_Construct(framework::CPrimaryFlipSurfaceObject* object, void* /*edx*/, std::uint32_t backBuffers,
+s3re::game::framework::CPrimaryFlipSurfaceObject* __fastcall DirectX_CPrimaryFlipSurface_Construct(framework::CPrimaryFlipSurfaceObject* object, void* /*edx*/, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         object->vbtable = vtables::kCPrimaryFlipSurface_vbtable;
@@ -987,7 +987,7 @@ S3RE_HOOK(0x005bfba0, DirectX_COverlaySurface_Construct, decltype(&DirectX_COver
 
 // Purpose: Constructor of an overlay surface wrapper (the hardware mouse
 // cursor).
-void* __fastcall DirectX_COverlaySurface_Construct(framework::CSurface* self, void* /*edx*/) {
+s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(framework::CSurface* self, void* /*edx*/) {
     self->Construct();
     AsSurface(self)->simple.vtable = vtables::kCOverlaySurface;
     return self;

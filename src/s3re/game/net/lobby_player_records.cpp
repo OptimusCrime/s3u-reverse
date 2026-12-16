@@ -100,10 +100,10 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* edx
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, SocketAddress address,
                                                           std::uint32_t unk50);
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, std::uint32_t other);
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, std::uint32_t other);
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(void* self, void* edx, std::uint32_t text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Destroy(void* self, void* edx);
@@ -376,12 +376,12 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* /*e
 S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, decltype(&LobbyClient_CPlayer_Copy), Original_LobbyClient_CPlayer_Copy, LobbyClient_CPlayer_Copy);
 
 // Purpose: copy constructor of a lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, std::uint32_t other) {
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
     Player* const player = reinterpret_cast<Player*>(self);
-    const Player* const source = AsPointer<const Player>(other);
+    const Player* const source = other;
     player->id = source->id;
     player->clan = source->clan;
-    MakeEmpty(&player->name, static_cast<std::uint8_t>(other));
+    MakeEmpty(&player->name, reinterpret_cast<std::uintptr_t>(other));
     CallAssignSubstr(&player->name, &source->name);
     __try {
         CopyPlayerRest(player, source);
@@ -392,7 +392,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*e
     }
     player->unk50 = source->unk50;
     player->vtable = vtables::kLobbyClientCPlayer;
-    return Word(self);
+    return self;
 }
 
 S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy, Record0Fn, Original_LobbyClient_CPlayer_Destroy,
@@ -429,11 +429,11 @@ S3RE_HOOK(0x005da500, LobbyClient_CPlayer_Assign, decltype(&LobbyClient_CPlayer_
           LobbyClient_CPlayer_Assign);
 
 // Purpose: assignment of a lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, std::uint32_t other) {
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
     Player* const player = reinterpret_cast<Player*>(self);
-    const Player* const source = AsPointer<const Player>(other);
+    const Player* const source = other;
     if (player == source) {
-        return Word(self);
+        return self;
     }
     player->id = source->id;
     player->clan = source->clan;
@@ -441,7 +441,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* /
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
     S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(player->address, nullptr, source->address);
     player->unk50 = source->unk50;
-    return Word(self);
+    return self;
 }
 
 S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Original_LobbyClient_CLobbyClientError_Construct,
@@ -773,7 +773,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 // Wrong: the name assigned without the self check.
 std::uint32_t __fastcall WrongAssign(void* self, void* /*edx*/, std::uint32_t other) {
     Player* const player = static_cast<Player*>(self);
-    const Player* const source = AsPointer<const Player>(other);
+    const Player* const source = reinterpret_cast<const s3re::game::lobby::Player*>(other);
     player->id = source->id;
     player->clan = source->clan;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());

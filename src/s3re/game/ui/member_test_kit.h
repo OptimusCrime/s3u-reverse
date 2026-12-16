@@ -22,6 +22,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 #include <cstring>
 #include <utility>
 #include <vector>
@@ -288,7 +289,12 @@ Run RunOn(std::uint8_t* buffer, Effect effect, CallFn call) {
     Current().base = reinterpret_cast<std::uintptr_t>(buffer);
     Current().log = &run.calls;
     Current().effect = effect;
-    run.eax = Normalize(call(reinterpret_cast<std::uintptr_t>(buffer)));
+    const auto result = call(reinterpret_cast<std::uintptr_t>(buffer));
+    if constexpr (std::is_pointer_v<decltype(result)>) {
+        run.eax = Normalize(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result)));
+    } else {
+        run.eax = Normalize(result);
+    }
     Current().log = nullptr;
     Current().effect = nullptr;
     return run;

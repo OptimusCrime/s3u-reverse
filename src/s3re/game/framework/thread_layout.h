@@ -29,7 +29,7 @@ struct CWin32Handle {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    void* Construct(std::uint32_t handle, std::uint32_t b);
+    s3re::game::framework::CWin32Handle* Construct(std::uint32_t handle, std::uint32_t b);
     std::uint32_t Destroy();
     std::uint32_t Set(std::uint32_t handle, std::uint32_t owned);
     // </generated methods>
@@ -56,7 +56,7 @@ struct CLock {
     CCriticalSection* section;  // +0x00 the locked section
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Lock(s3re::game::framework::CCriticalSection* section);
+    s3re::game::framework::CLock* Lock(s3re::game::framework::CCriticalSection* section);
     std::uint32_t Unlock();
     // </generated methods>
 };
@@ -103,7 +103,7 @@ struct CEvent {
     CWaitable waitable;  // +0x00
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct();
+    s3re::game::framework::CEvent* Construct();
     std::uint32_t Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, std::uint32_t name);
     std::uint32_t Pulse();
     std::uint32_t Reset();
@@ -123,7 +123,7 @@ struct CThread {
     std::uint32_t unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct(std::uint32_t a, std::uint32_t b);
+    s3re::game::framework::CThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Equal(const void* other);
     void HandleUnhandledException(std::uint32_t kind, void* exception);
     std::uint32_t OnStart();
@@ -178,7 +178,7 @@ struct CGameDrawThread : CGameThread {
     std::uint32_t full_redraw;  // +0x50 the next frame is drawn completely
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
+    s3re::game::framework::CGameDrawThread* Construct();
     std::uint32_t OnActivate(std::uint32_t active);
     std::uint32_t OnExit();
     std::uint32_t OnStart();

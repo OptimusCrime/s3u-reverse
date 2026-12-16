@@ -283,6 +283,12 @@ void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
     S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, Fn)(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
+// What a constructor returned (the object or its address), as a number.
+std::uint32_t ResultWord(std::uint32_t address) { return address; }
+std::uint32_t ResultWord(const void* object) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object));
+}
+
 // new(size) and a constructor; a constructor that throws frees the block
 // (the original's unwind action); null when operator new fails.
 template <typename Construct>
@@ -293,7 +299,7 @@ std::uint32_t NewObject(std::uint32_t size, Construct construct) {
     }
     std::uint32_t result = 0;
     __try {
-        result = construct(Word(block));
+        result = ResultWord(construct(Word(block)));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);

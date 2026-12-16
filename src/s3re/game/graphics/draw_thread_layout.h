@@ -26,7 +26,7 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint8_t lobby;                  // +0x70
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
+    s3re::game::gfx::CDrawThread* Construct();
     void* CreateDrawer();
     std::uint32_t Draw(std::uint32_t fullRedraw);
     std::uint32_t FetchDrawData();

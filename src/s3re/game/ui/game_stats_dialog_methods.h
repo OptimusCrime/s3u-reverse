@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
+s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
 std::uint32_t __fastcall CGameStatsDialog_Destroy(std::uintptr_t self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline std::uintptr_t CGameStatsDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived) {
+__forceinline s3re::game::CGameStatsDialog* CGameStatsDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00491820, CGameStatsDialog_Construct)(this, nullptr, graphicsData, mostDerived);
 }
 __forceinline std::uint32_t CGameStatsDialog::Destroy() {

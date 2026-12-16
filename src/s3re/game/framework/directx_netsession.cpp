@@ -271,7 +271,7 @@ bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectio
 
 // Purpose: assignment of a connection record (with its own copy of the
 // address data).
-void* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
     CConnectionShortcut* const shortcut = self;
     if (shortcut == other) {
         return self;

@@ -84,7 +84,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 // ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CListView_Construct(s3re::game::ui::CListView* self, void*, const RECT* rect, std::uint32_t flags,
+s3re::game::ui::CListView* __fastcall CListView_Construct(s3re::game::ui::CListView* self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t);
@@ -244,18 +244,18 @@ std::int32_t LineHeight(CGameStatsDialog* dialog) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived);
 using GameStatsConstructFn = decltype(&CGameStatsDialog_Construct);
 
-S3RE_HOOK(0x00491820, CGameStatsDialog_Construct, GameStatsConstructFn, Original_CGameStatsDialog_Construct,
+S3RE_HOOK(0x00491820, CGameStatsDialog_Construct, decltype(&CGameStatsDialog_Construct), Original_CGameStatsDialog_Construct,
           CGameStatsDialog_Construct);
 
 // Purpose: Builds the statistics screen shown after a game: a title that
 // says whether the game was won, and a table with one row per player (row
 // number, colour, name and nine statistics as bars against the best
 // player's value).
-std::uintptr_t __fastcall CGameStatsDialog_Construct(CGameStatsDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(CGameStatsDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived) {
     Frame frame;
     volatile int state = -1;
@@ -373,7 +373,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(CGameStatsDialog* dialog, v
             UnwindFrame(dialog, frame, state, builtBase);
         }
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 #if S3RE_WITH_TESTS
@@ -500,7 +500,7 @@ void Compare(test::Context& ctx, GameStatsConstructFn ours, int cases) {
             g_gameOutcome = outcome;
             g_lines = startLines;
             return dt::RunCase(initial, options, throwAt,
-                               [&] { return static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CGameStatsDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), most)); });
+                               [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CGameStatsDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), most))); });
         };
         const scene::Result a = run(Original_CGameStatsDialog_Construct);
         const scene::Result b = run(ours);
@@ -518,7 +518,7 @@ void Compare(test::Context& ctx, GameStatsConstructFn ours, int cases) {
 // Wrong: the button's result 1.
 std::uintptr_t __fastcall WrongConstruct(CGameStatsDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          std::uint32_t mostDerived) {
-    const std::uintptr_t result = CGameStatsDialog_Construct(self, edx, graphicsData, mostDerived);
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CGameStatsDialog_Construct(self, edx, graphicsData, mostDerived));
     reinterpret_cast<CGameStatsDialog*>(self)->close_button.command_id = 1;
     return result;
 }
@@ -531,7 +531,7 @@ S3RE_TEST(GameStatsDialogConstruct_MatchOriginal) {
 
 S3RE_TEST(GameStatsDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
+    Compare(probe, test::AnyFunction(&WrongConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

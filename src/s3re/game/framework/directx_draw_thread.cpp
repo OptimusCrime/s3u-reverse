@@ -175,7 +175,7 @@ bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, void** cau
 
 std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
-void* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
+s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
@@ -192,7 +192,7 @@ S3RE_HOOK(0x005b6130, DirectX_CGameThread_Start, ThreadFn, Original_DirectX_CGam
           DirectX_CGameThread_Start);
 S3RE_HOOK(0x005b6520, DirectX_CGameThread_OnActivate, ThreadArgFn, Original_DirectX_CGameThread_OnActivate,
           DirectX_CGameThread_OnActivate);
-S3RE_HOOK(0x005b6530, DirectX_CGameDrawThread_Construct, ConstructFn, Original_DirectX_CGameDrawThread_Construct,
+S3RE_HOOK(0x005b6530, DirectX_CGameDrawThread_Construct, decltype(&DirectX_CGameDrawThread_Construct), Original_DirectX_CGameDrawThread_Construct,
           DirectX_CGameDrawThread_Construct);
 S3RE_HOOK(0x005b65a0, DirectX_CGameDrawThread_Destroy, decltype(&DirectX_CGameDrawThread_Destroy), Original_DirectX_CGameDrawThread_Destroy,
           DirectX_CGameDrawThread_Destroy);
@@ -229,7 +229,7 @@ std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* 
 
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
-void* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* /*edx*/) {
+s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* /*edx*/) {
     self->CGameThread::Construct();
     self->full_redraw = 1;
     self->drawer = nullptr;

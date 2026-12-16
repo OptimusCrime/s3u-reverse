@@ -58,7 +58,7 @@ namespace s3re::game {
 
 using msvc6::String;
 
-void* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
+s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
 void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void __fastcall CGraphicsData_Destroy(void* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,

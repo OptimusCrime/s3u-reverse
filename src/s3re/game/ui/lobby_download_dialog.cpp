@@ -267,7 +267,7 @@ void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus
 
 // Purpose: Builds the dialog shown while a game update is downloaded from
 // the lobby's FTP servers, and starts the thread that downloads it.
-std::uintptr_t __fastcall CDownloadDialog_Construct(CDownloadDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(CDownloadDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                     menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                     std::uint32_t mostDerived) {
     const bool elementBuilt = mostDerived != 0;
@@ -293,7 +293,7 @@ std::uintptr_t __fastcall CDownloadDialog_Construct(CDownloadDialog* dialog, voi
             }
         }
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 namespace {
@@ -339,7 +339,7 @@ void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus
 
 }  // namespace
 
-using DownloadConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
+using DownloadConstructFn = s3re::game::CDownloadDialog*(__fastcall*)(s3re::game::CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                         menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                         std::uint32_t mostDerived);
 
@@ -526,9 +526,9 @@ void ConstructCompare(test::Context& ctx, DownloadConstructFn ours, int cases) {
         auto run = [&](DownloadConstructFn fn) {
             test::WriteCode(g_app.address(), &app, 4);
             return scene::Run(initial, options, [&] {
-                return ds::Norm(static_cast<std::uint32_t>(
+                return ds::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                     fn(reinterpret_cast<s3re::game::CDownloadDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread),
-                       reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(kShared)), mostDerived)));
+                       reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(kShared)), mostDerived))));
             });
         };
         const scene::Result a = run(Original_CDownloadDialog_Construct);
@@ -557,7 +557,7 @@ S3RE_TEST(LobbyDownloadDialog_MatchOriginal) {
 
 S3RE_TEST(LobbyDownloadDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ConstructCompare(probe, &WrongConstruct, 300);
+    ConstructCompare(probe, test::AnyFunction(&WrongConstruct), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

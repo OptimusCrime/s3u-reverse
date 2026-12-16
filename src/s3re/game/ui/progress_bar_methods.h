@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CProgressBar_Construct(s3re::game::ui::CProgressBar* self, void* edx, const RECT* rect, std::uint32_t mostDerived);
+s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(s3re::game::ui::CProgressBar* self, void* edx, const RECT* rect, std::uint32_t mostDerived);
 std::uint32_t __fastcall CProgressBar_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void* edx, std::uint32_t maximum, std::uint32_t value);
@@ -19,7 +19,7 @@ std::uint32_t __fastcall CProgressBar_SetProgress(s3re::game::ui::CProgressBar* 
 
 namespace s3re::game::ui {
 
-__forceinline std::uintptr_t CProgressBar::Construct(const RECT* rect, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CProgressBar* CProgressBar::Construct(const RECT* rect, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00422ef0, s3re::game::CProgressBar_Construct)(this, nullptr, rect, mostDerived);
 }
 __forceinline std::uint32_t CProgressBar::Destroy() {

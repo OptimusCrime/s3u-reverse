@@ -66,12 +66,12 @@
 namespace s3re::game {
 
 // win32_classes.cpp
-void* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
 // framework_helpers.cpp
 std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
 
 namespace {
 
@@ -143,11 +143,11 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
                                               std::uint32_t d);
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* edx, std::uint32_t capacity);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t owned);
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
+s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
+s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* edx);
 std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);
@@ -240,7 +240,7 @@ S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBloc
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
     const CLMMessageBlock* const from = other;
     Lobby_MemoryBlock_Copy(&self->block, nullptr, &from->block);
     self->key = from->key;
@@ -248,7 +248,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* 
     self->resendAt = from->resendAt;
     self->resends = from->resends;
     self->vtable = vtables::kCLMMessageBlock;
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x0044c450, Lobby_ScaleBy4_44c450, ScaleFn, Original_Lobby_ScaleBy4_44c450, Lobby_ScaleBy4_44c450);
@@ -277,32 +277,32 @@ S3RE_HOOK(0x00600e80, Lobby_MemoryBlock_Assign, decltype(&Lobby_MemoryBlock_Assi
           Lobby_MemoryBlock_Assign);
 
 // Purpose: Assignment of a protocol buffer (copies the other's bytes).
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t other) {
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t other) {
     if (Address(self) != other) {
         Lobby_FreeBlock_601250(self, nullptr);
         Lobby_MemoryBlock_Append(self, nullptr, reinterpret_cast<const void*>(other));
     }
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00616430, Win32_CRegistryKey_Construct, decltype(&Win32_CRegistryKey_Construct), Original_Win32_CRegistryKey_Construct,
           Win32_CRegistryKey_Construct);
 
 // Purpose: Constructor of the registry key wrapper (no key open yet).
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
+s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
     self->key = 0;
     self->vtable = vtables::kCRegistryKey;
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct), Original_Win32_CEvent_Construct, Win32_CEvent_Construct);
 
 // Purpose: Constructor of the Windows event wrapper (no event yet).
-std::uint32_t __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
+s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
     Win32_CWaitable_Construct(&self->waitable, nullptr, 0, 0);
     self->waitable.vtable = vtables::kCEvent;
     self->waitable.handle.vtable = vtables::kCEvent_sub4;
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, ThisFn, Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);

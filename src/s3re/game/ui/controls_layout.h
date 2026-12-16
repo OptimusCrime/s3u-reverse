@@ -37,7 +37,7 @@ struct CDialog : CGroupControl {
     std::uint32_t cancel_button;   // 0xbc clicked by Escape
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived);
+    s3re::game::ui::CDialog* Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* clip);
     std::uint32_t OnKeyDown(s3re::game::ui::Message message);
@@ -57,7 +57,7 @@ struct CImageButton : CButton {
     std::uint32_t hover;    // 0x58
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
+    s3re::game::ui::CImageButton* Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t OnMouseEnter(s3re::game::ui::Message message);
     std::uint32_t OnMouseLeave(s3re::game::ui::Message message);
@@ -74,7 +74,7 @@ struct CAnimatedButton : CButton {
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
+    s3re::game::ui::CAnimatedButton* Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t OnTimer();
     // </generated methods>
@@ -95,7 +95,7 @@ struct CStaticSurface : CScreenElement {
     std::uint32_t surface;  // 0x20
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect);
+    s3re::game::ui::CStaticSurface* Construct(const RECT* rect);
     std::uint32_t Destroy();
     std::uint32_t GetSurface();
     // </generated methods>
@@ -144,7 +144,7 @@ struct CVScrollBar : ui::CGroupControl {
     std::uint32_t unk2ec;        // 0x2ec 0x1111 after construction (the elements' fill colour)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t unused, std::uint32_t mostDerived);
+    s3re::game::CVScrollBar* Construct(const RECT* rect, std::uint32_t unused, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* rect);
     std::uint32_t GetPosition() const;
@@ -176,7 +176,7 @@ struct CProgressBar : CGroupControl {
     std::uint32_t maximum;        // 0x104
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
+    s3re::game::ui::CProgressBar* Construct(const RECT* rect, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t SetProgress(std::uint32_t maximum, std::uint32_t value);
@@ -211,7 +211,7 @@ struct CListBox : CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddItem(const s3re::msvc6::String* item, std::uint32_t scrollTo);
     std::uint32_t Clear();
-    std::uintptr_t Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
+    s3re::game::ui::CListBox* Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
@@ -253,7 +253,7 @@ struct CTextView : CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AppendLine(const s3re::msvc6::String* line, std::uint32_t scroll);
     std::uint32_t Clear();
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
+    s3re::game::ui::CTextView* Construct(const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
@@ -310,7 +310,7 @@ struct CListView : CGroupControl {
     void AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, std::uint32_t listener);
     std::uint32_t AddLine(std::uint32_t height, std::uint32_t flag);
     std::uint32_t Clear();
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t flags, std::uint32_t lineHeight, std::uint32_t mostDerived);
+    s3re::game::ui::CListView* Construct(const RECT* rect, std::uint32_t flags, std::uint32_t lineHeight, std::uint32_t mostDerived);
     void CreateCell(std::uint32_t line, std::uint32_t column);
     std::uint32_t Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
@@ -399,8 +399,8 @@ struct CTextButton : CImageButton {
     std::uint32_t style;        // 0x6c
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-    std::uintptr_t ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+    s3re::game::ui::CTextButton* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+    s3re::game::ui::CTextButton* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
     std::uint32_t SetStyle(std::uint32_t style);
@@ -425,7 +425,7 @@ struct CUpDown : ui::CGroupControl {
     ui::CFunctor button_callback;       // 0x208 calls OnButtonClicked
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
+    s3re::game::CUpDown* Construct(const RECT* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::int32_t GetValue();
     std::uint32_t OnButtonClicked(std::uintptr_t button);
@@ -456,7 +456,7 @@ struct CDropdown : ui::CGroupControl {
     std::int32_t list_height;           // 0x664
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
+    s3re::game::CDropdown* Construct(const RECT* rect, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     std::uint32_t OnArrowClicked(std::uint32_t arg2);

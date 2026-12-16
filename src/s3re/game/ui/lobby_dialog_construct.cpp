@@ -88,12 +88,12 @@ void __fastcall SetStringMember10_4181f0(void* self, void* edx, const msvc6::Str
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);  // framework/framework_helpers.cpp
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
+s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
-std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
+s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
 }  // namespace s3re::game
 
@@ -488,7 +488,7 @@ void FillStatusList(gfx::CGraphicsData* graphics, CListView* list) {
 // side menu, rooms, chat, games with their filters, private chats) with
 // all their controls, the lobby's lists and the button handlers, then
 // passes the stored lobby options on to the lobby manager.
-std::uintptr_t __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gfx::CGraphicsData* graphicsArgument,
+s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gfx::CGraphicsData* graphicsArgument,
                                                  menus::CDrawThread* owner, MenuSharedData* shared,
                                                  std::uint32_t mostDerived) {
     using namespace lobby;
@@ -716,10 +716,10 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gf
     // Step 8.
     g_config.get().GetLobbyPair148(&dialog->banner_image.id, &dialog->banner_image.second);
     dialog->LoadBanner();
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
-using LobbyConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics,
+using LobbyConstructFn = s3re::game::CLobbyDialog*(__fastcall*)(s3re::game::CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                      menus::CDrawThread* owner, MenuSharedData* shared,
                                                      std::uint32_t mostDerived);
 
@@ -1044,8 +1044,8 @@ int CompareConstruct(test::Context& ctx, LobbyConstructFn ours, int cases) {
         };
         auto run = [&](LobbyConstructFn fn) {
             return kit::RunOn(buffer, nullptr, [&](std::uintptr_t base) {
-                return static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CLobbyDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphicsAt), reinterpret_cast<s3re::game::menus::CDrawThread*>(owner),
-                                                     reinterpret_cast<MenuSharedData*>(base + kSharedAt), mostDerived));
+                return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CLobbyDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphicsAt), reinterpret_cast<s3re::game::menus::CDrawThread*>(owner),
+                                                     reinterpret_cast<MenuSharedData*>(base + kSharedAt), mostDerived)));
             });
         };
         prepare();
@@ -1088,7 +1088,7 @@ S3RE_TEST(LobbyDialogConstruct_MatchOriginal) {
 
 S3RE_TEST(LobbyDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 50) > 0);
+    S3RE_EXPECT(CompareConstruct(probe, test::AnyFunction(&WrongConstruct), 50) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

@@ -99,7 +99,7 @@ std::uint32_t __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, voi
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
-void* __fastcall DirectX_CConnectionShortcut_Assign(
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(
     framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
@@ -107,12 +107,12 @@ void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
                                              std::uint32_t other);  // game/net/menu_net_thread.cpp
-void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
+s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 std::uint32_t __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*);  // game/net/net_small.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);  // game/framework/framework_helpers.cpp
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

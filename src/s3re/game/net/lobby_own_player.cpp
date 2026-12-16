@@ -55,7 +55,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);  // game/net/lobby_socket_address.cpp
-void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*,
+s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*,
                                            const s3re::game::lobby::SocketAddress* other);       // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game

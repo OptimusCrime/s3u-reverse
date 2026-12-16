@@ -944,18 +944,18 @@ namespace {
 constexpr std::uintptr_t kReadTextList = 0x00602e40;  // CLMGeneric::ReadTextList (result, int* cursor)
 constexpr std::int32_t kTextsCursor = 8;              // the list follows the header and one dword
 
-using TextListFn = void*(__fastcall*)(const void* self, void* edx, s3re::watcom::VectorBase* result);
+using TextListFn = s3re::watcom::VectorBase*(__fastcall*)(const void* self, void* edx, s3re::watcom::VectorBase* result);
 
 }  // namespace
 
-void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* edx, s3re::watcom::VectorBase* result);
+s3re::watcom::VectorBase* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* edx, s3re::watcom::VectorBase* result);
 
 S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, TextListFn, Original_Lobby_CLMMessage35_GetTexts,
           Lobby_CLMMessage35_GetTexts);
 
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts
 // after its first dword), probably a list of names.
-void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* /*edx*/, s3re::watcom::VectorBase* result) {
+s3re::watcom::VectorBase* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* /*edx*/, s3re::watcom::VectorBase* result) {
     std::uint32_t cursor = kTextsCursor;
     (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(self)))
         ->ReadTextList(result, &cursor);
@@ -1023,7 +1023,7 @@ S3RE_TEST(LobbyMessageTexts_MatchOriginal) {
 
 S3RE_TEST(LobbyMessageTexts_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareTexts(probe, &WrongTexts, 50) > 0);
+    S3RE_EXPECT(CompareTexts(probe, test::AnyFunction(&WrongTexts), 50) > 0);
 }
 
 }  // namespace s3re::game

@@ -12,7 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CListBox_AddItem(s3re::game::ui::CListBox* self, void* edx, const s3re::msvc6::String* item, std::uint32_t scrollTo);
 std::uint32_t __fastcall CListBox_Clear(s3re::game::ui::CListBox* self, void* edx);
-std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
+s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
 std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void* edx);
 std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rect);
@@ -36,7 +36,7 @@ __forceinline std::uint32_t CListBox::AddItem(const s3re::msvc6::String* item, s
 __forceinline std::uint32_t CListBox::Clear() {
     return S3RE_CALL(0x0041f1e0, s3re::game::CListBox_Clear)(this, nullptr);
 }
-__forceinline std::uintptr_t CListBox::Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CListBox* CListBox::Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041ea20, s3re::game::CListBox_Construct)(this, nullptr, rect, flags, mostDerived);
 }
 __forceinline std::uint32_t CListBox::Destroy() {

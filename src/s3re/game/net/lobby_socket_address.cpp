@@ -167,7 +167,7 @@ void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(void* self, void*, c
 }
 
 // Purpose: Copies a lobby socket address (the sockaddr and the host name).
-void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* other) {
+s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* other) {
     SocketAddress* a = self;
     const auto* o = other;
     a->vtable = vtables::kCAddress;

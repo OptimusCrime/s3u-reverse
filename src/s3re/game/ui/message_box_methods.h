@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CMessageBox_Construct(s3re::game::CMessageBox* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
+s3re::game::CMessageBox* __fastcall CMessageBox_Construct(s3re::game::CMessageBox* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
 std::uint32_t __fastcall CMessageBox_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CMessageBox_OnOk(s3re::game::CMessageBox* self, void* edx, std::uint32_t arg2);
 
@@ -18,7 +18,7 @@ std::uint32_t __fastcall CMessageBox_OnOk(s3re::game::CMessageBox* self, void* e
 
 namespace s3re::game {
 
-__forceinline std::uintptr_t CMessageBox::Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived) {
+__forceinline s3re::game::CMessageBox* CMessageBox::Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived) {
     return S3RE_CALL(0x004927e0, CMessageBox_Construct)(this, nullptr, graphics, title, text, flags, mostDerived);
 }
 __forceinline std::uint32_t CMessageBox::Destroy() {

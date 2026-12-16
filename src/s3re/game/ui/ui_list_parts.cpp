@@ -100,7 +100,8 @@ std::uint32_t ConstructHeader(std::uint32_t block, const void* arguments) {
 }
 
 std::uint32_t ConstructGroup(std::uint32_t block, const void* arguments) {
-    return reinterpret_cast<ui::CScreenGroup*>(block)->Construct(reinterpret_cast<const RECT*>(arguments), 1);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+        reinterpret_cast<ui::CScreenGroup*>(block)->Construct(reinterpret_cast<const RECT*>(arguments), 1)));
 }
 
 }  // namespace

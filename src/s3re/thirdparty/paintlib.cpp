@@ -134,7 +134,7 @@ std::uint32_t __fastcall CBmp_Create(void* self, void* edx, std::int32_t width, 
                                      std::uint32_t bpp, std::uint32_t alpha);
 void __fastcall CBmp_initLocals(void* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                                 std::uint32_t alpha);
-void* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);
+s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);
 void* __fastcall CAnyBmp_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);
 std::uint32_t __fastcall CAnyBmp_GetMemUsed(void* self, void* edx);
@@ -288,7 +288,7 @@ void __fastcall CBmp_initLocals(void* self, void* /*edx*/, std::int32_t width, s
 // ---------------------------------------------------------------------------
 
 // Purpose: Constructs an in-memory bitmap: a 16 x 16, 8-bit default.
-void* __fastcall CAnyBmp_Construct(CBmp* bmp, void* /*edx*/) {
+s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(CBmp* bmp, void* /*edx*/) {
     S3RE_CALL(kCBmpConstruct, CBmp_Construct)(bmp, nullptr);
     bmp->vtable = game::vtables::kCAnyBmp;
     bmp->bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));

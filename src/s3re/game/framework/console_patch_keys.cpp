@@ -63,7 +63,7 @@ std::int32_t __cdecl Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
+s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
                                                        const s3re::msvc6::String* name);  // framework/win32_registry.cpp
@@ -74,7 +74,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey
                                                          std::uint32_t subKey);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                       std::uint32_t index);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* /*edx*/,
+s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* /*edx*/,
                                                    std::uint32_t other);                // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);         // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
@@ -82,7 +82,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* sel
                                                     std::uint32_t nameLength, std::uint32_t keyClass,
                                                     std::uint32_t classLength,
                                                     std::uint32_t lastWrite);      // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* /*edx*/);  // framework/framework_small.cpp
+s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* /*edx*/);  // framework/framework_small.cpp
 
 namespace {
 

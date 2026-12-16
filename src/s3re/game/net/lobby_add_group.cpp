@@ -82,7 +82,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
+s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -263,7 +263,8 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     if (index == kNotFound) {
         Assert(kDefaultTemps, texts::kIndexFound, kDefaultTemps, kThrowSyncError, h.firstLine + 28);
     }
-    reinterpret_cast<lobby::Group*>(group)->Assign(GroupAt(session, index));
+    reinterpret_cast<lobby::Group*>(group)->Assign(
+        reinterpret_cast<const s3re::game::lobby::Group*>(GroupAt(session, index)));
 
     // The member whose address is the sender's.
     std::uint32_t i = 0;
@@ -283,7 +284,8 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     }
     VectorBase* const players = PlayersOf(group);
     const std::uint32_t at = Call(kPlayerIndexCheck, players, i);
-    reinterpret_cast<lobby::Player*>(player)->Assign(players->data + at * kPlayerBytes);
+    reinterpret_cast<lobby::Player*>(player)->Assign(
+        reinterpret_cast<const s3re::game::lobby::Player*>(players->data + at * kPlayerBytes));
 
     VectorBase* const chats = &session->privateChats;
     std::uint8_t key[kPrivateChatBytes] = {};

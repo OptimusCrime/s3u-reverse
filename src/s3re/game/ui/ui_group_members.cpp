@@ -143,8 +143,8 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* ed
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
-std::uintptr_t __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void* edx);
-std::uintptr_t __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
+s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void* edx);
+s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
 std::uint32_t __fastcall CColumn_Destroy(s3re::game::ListColumn* self, void* edx);
 std::uint32_t __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
@@ -287,7 +287,7 @@ std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, 
 }
 
 // Purpose: Default constructor of a list view column record (no index).
-std::uintptr_t __fastcall CColumn_ConstructDefault(ListColumn* column, void* /*edx*/) {
+s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(ListColumn* column, void* /*edx*/) {
     column->index = kNoIndex;
     column->type = 0;
     column->width = 0;
@@ -296,17 +296,17 @@ std::uintptr_t __fastcall CColumn_ConstructDefault(ListColumn* column, void* /*e
     column->x = 0;
     column->click_listener = nullptr;
     column->header = nullptr;
-    return reinterpret_cast<std::uintptr_t>(column);
+    return column;
 }
 
 // Purpose: Default constructor of a list view line record (no index). It
 // leaves `hidden` alone.
-std::uintptr_t __fastcall CLine_ConstructDefault(ListLine* line, void* /*edx*/) {
+s3re::game::ListLine* __fastcall CLine_ConstructDefault(ListLine* line, void* /*edx*/) {
     line->index = kNoIndex;
     line->height = 0;
     line->y = 0;
     line->cells = nullptr;
-    return reinterpret_cast<std::uintptr_t>(line);
+    return line;
 }
 
 // Purpose: Destructor of a list view column record: deletes its header
@@ -694,14 +694,14 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     ok &= CompareCases(
         ctx, "CColumn::CColumn", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            return static_cast<std::uint32_t>(original ? Original_CColumn_ConstructDefault(reinterpret_cast<s3re::game::ListColumn*>(self), nullptr)
+            return static_cast<std::uint32_t>(original ? reinterpret_cast<std::uintptr_t>(Original_CColumn_ConstructDefault(reinterpret_cast<s3re::game::ListColumn*>(self), nullptr))
                                                        : ours.columnConstruct(self, nullptr));
         },
         NoStubs);
     ok &= CompareCases(
         ctx, "CLine::CLine", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            return static_cast<std::uint32_t>(original ? Original_CLine_ConstructDefault(reinterpret_cast<s3re::game::ListLine*>(self), nullptr)
+            return static_cast<std::uint32_t>(original ? reinterpret_cast<std::uintptr_t>(Original_CLine_ConstructDefault(reinterpret_cast<s3re::game::ListLine*>(self), nullptr))
                                                        : ours.lineConstruct(self, nullptr));
         },
         NoStubs);

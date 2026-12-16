@@ -96,7 +96,7 @@ namespace s3re::game {
 // framework/game_config_lobby.cpp
 // graphics/graphics_helpers.cpp
 // ui/main_menu_construct.cpp
-std::uintptr_t __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_video.cpp
 std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);

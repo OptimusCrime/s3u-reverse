@@ -217,7 +217,7 @@ void* __fastcall Credits_FileDataOwner_Destroy(void* self, void* edx);
 void* __fastcall Credits_Scanner_Destroy(s3re::game::credits::Scanner* self, void* edx);
 Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* edx, TextLayout* layout, std::int32_t interval);
 void __fastcall Credits_Scroller_Tick(Scroller* self, void* edx, std::int32_t now);
-void* __fastcall Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void* edx);
+s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void* edx);
 void* __fastcall Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self, void* edx);
 void* __fastcall Credits_TextLayout_Destroy(void* self, void* edx);
 
@@ -781,7 +781,7 @@ void __fastcall Credits_Scroller_Tick(Scroller* self, void* /*edx*/, std::int32_
 }
 
 // Purpose: Sets up the credits view: text not loaded yet, no scroller.
-void* __fastcall Credits_CreditsView_Construct(CreditsView* view, void* /*edx*/) {
+s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(CreditsView* view, void* /*edx*/) {
     view->text.notLoaded = 1;
     CallThis(S3RE_CALL(0x005a1e80, Credits_TextLayout_Construct), &view->text.layout);  // TextLayout::TextLayout
     view->text.scroller = nullptr;

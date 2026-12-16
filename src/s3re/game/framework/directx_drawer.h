@@ -22,7 +22,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameD
 std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* edx, void* surface);
 std::uint32_t __fastcall SetMemberByte7CToOne(void* self, void* edx, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* edx, std::uint32_t unused);
-void* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* edx, s3re::game::framework::PtrSList* list);
+s3re::game::framework::PtrSListIter* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* edx, s3re::game::framework::PtrSList* list);
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, void* edx, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(framework::CGameDrawThread* self, void* edx);

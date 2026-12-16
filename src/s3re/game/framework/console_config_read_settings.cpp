@@ -202,8 +202,8 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
         nameLive = true;
         framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
         String value;
-        const auto* read = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<framework::CRegistryKey*>(key)->QueryString(&value, &name)));
+        const auto* read = 
+            reinterpret_cast<framework::CRegistryKey*>(key)->QueryString(&value, &name);
         target->AssignSubstr(read, 0u, msvc6::detail::Npos());
         framework::CallEraseAndFree(&value);
     } __finally {
@@ -371,9 +371,8 @@ void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* ser
         framework::CRegistryValueInfo info;
         bool infoLive = false;
         __try {
-            const auto* got = reinterpret_cast<const framework::CRegistryValueInfo*>(
-                static_cast<std::uintptr_t>(reinterpret_cast<framework::CRegistryKey*>(key)->GetValueInfo(
-                    &info, static_cast<std::uint32_t>(i))));
+            const auto* got =
+                reinterpret_cast<framework::CRegistryKey*>(key)->GetValueInfo(&info, static_cast<std::uint32_t>(i));
             infoLive = true;
             CallThis(S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt), servers, servers->length,
                      Word(&got->name));

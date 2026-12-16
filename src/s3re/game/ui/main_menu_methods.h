@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall CMainMenu_CheckSerialNumber(s3re::game::CMainMenu* self, void* edx);
-std::uintptr_t __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
+s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 std::uint32_t __fastcall CMainMenu_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CMainMenu_OnCampaignButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
 std::uint32_t __fastcall CMainMenu_OnCredits(s3re::game::CMainMenu* self, void* edx, std::uint32_t arg2);
@@ -29,7 +29,7 @@ namespace s3re::game {
 __forceinline std::uint32_t CMainMenu::CheckSerialNumber() {
     return S3RE_CALL(0x00476920, CMainMenu_CheckSerialNumber)(this, nullptr);
 }
-__forceinline std::uintptr_t CMainMenu::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
+__forceinline s3re::game::CMainMenu* CMainMenu::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00474010, CMainMenu_Construct)(this, nullptr, graphicsData, drawThread, mostDerived);
 }
 __forceinline std::uint32_t CMainMenu::Destroy() {

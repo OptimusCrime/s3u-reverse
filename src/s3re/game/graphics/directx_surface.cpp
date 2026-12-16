@@ -845,11 +845,11 @@ struct BaseGuard {
 
 }  // namespace
 
-using LandscapeConstructFn = void*(__fastcall*)(s3re::game::framework::COffscreenSurface* self, void* edx, s3re::game::gfx::CGraphicsData* graphics);
+using LandscapeConstructFn = s3re::game::framework::COffscreenSurface*(__fastcall*)(s3re::game::framework::COffscreenSurface* self, void* edx, s3re::game::gfx::CGraphicsData* graphics);
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
-void* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
+s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
     self->Construct();
     BaseGuard guard{self};
     CLandscapeSurface* const landscape = AsLandscape(self);
@@ -926,7 +926,7 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
             g_failMask = failMask;
             g_newCalls = 0;
             const LandscapeConstructFn f = side == 0 ? Original_CLandscapeSurface_Construct : candidate;
-            results[side] = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(f(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(objects[side]), nullptr, static_cast<s3re::game::gfx::CGraphicsData*>(graphics))) -
+            results[side] = static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(f(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(objects[side]), nullptr, static_cast<s3re::game::gfx::CGraphicsData*>(graphics))) -
                                                        objects[side]);
         }
         test::UnpatchJump(kThrowOutOfMemory);

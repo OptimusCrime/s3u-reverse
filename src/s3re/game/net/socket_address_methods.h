@@ -13,7 +13,7 @@ namespace s3re::game {
 void* __fastcall Lobby_CSocketAddress_Construct(void* self, void* edx, std::uint32_t address, std::uint32_t port);
 void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(void* self, void* edx, const void* sockaddr);
 void* __fastcall Lobby_CSocketAddress_ConstructFromText(void* self, void* edx, const s3re::msvc6::String* text);
-void* __fastcall Lobby_CSocketAddress_Copy(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
+s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 void* __fastcall Lobby_CSocketAddress_CopySockAddr(s3re::game::lobby::SocketAddress* self, void* edx, void* result);
 std::uint32_t __fastcall Lobby_CSocketAddress_Equal(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 void* __fastcall Lobby_CSocketAddress_GetSockAddr(s3re::game::lobby::SocketAddress* self, void* edx);
@@ -36,7 +36,7 @@ __forceinline void* SocketAddress::ConstructFromSockAddr(const void* sockaddr) {
 __forceinline void* SocketAddress::ConstructFromText(const s3re::msvc6::String* text) {
     return S3RE_CALL(0x005eca70, s3re::game::Lobby_CSocketAddress_ConstructFromText)(this, nullptr, text);
 }
-__forceinline void* SocketAddress::Copy(const s3re::game::lobby::SocketAddress* other) {
+__forceinline s3re::game::lobby::SocketAddress* SocketAddress::Copy(const s3re::game::lobby::SocketAddress* other) {
     return S3RE_CALL(0x005ecd50, s3re::game::Lobby_CSocketAddress_Copy)(this, nullptr, other);
 }
 __forceinline void* SocketAddress::CopySockAddr(void* result) {

@@ -116,7 +116,7 @@ struct CGraphicsData {
     std::uint32_t AnimationPointer(std::uint32_t out, std::uint32_t id);
     void Close();
     std::uint32_t ColorIndexedAnimationPointer(std::uint32_t out, std::uint32_t id);
-    void* Construct();
+    s3re::game::gfx::CGraphicsData* Construct();
     void* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t DetachFromMedium(std::uint32_t otherwise);

@@ -57,7 +57,7 @@ std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
 namespace s3re::game::credits {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/credits_layout.cpp
-void* __fastcall Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void*);
+s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void*);
 // ui/credits_view.cpp
 std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);
 }  // namespace s3re::game::credits
@@ -134,17 +134,17 @@ void Unwind(CCreditsDialog* dialog, int state, bool builtBase) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CCreditsDialog_Construct(s3re::game::CCreditsDialog* self, void* edx, gfx::CGraphicsData* graphics,
+s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(s3re::game::CCreditsDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                    std::uint32_t mostDerived);
 using CreditsDialogConstructFn = decltype(&CCreditsDialog_Construct);
 
-S3RE_HOOK(0x004923d0, CCreditsDialog_Construct, CreditsDialogConstructFn, Original_CCreditsDialog_Construct,
+S3RE_HOOK(0x004923d0, CCreditsDialog_Construct, decltype(&CCreditsDialog_Construct), Original_CCreditsDialog_Construct,
           CCreditsDialog_Construct);
 
 // Purpose: Builds the credits screen: a full-screen background with the
 // scrolling credits view, one invisible button over the whole screen that
 // closes it, and starts the credits music on the CD audio.
-std::uintptr_t __fastcall CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                    std::uint32_t mostDerived) {
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -183,7 +183,7 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(CCreditsDialog* dialog, void*
             Unwind(dialog, state, builtBase);
         }
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 #if S3RE_WITH_TESTS
@@ -292,7 +292,7 @@ void CompareAll(test::Context& ctx, CreditsDialogConstructFn ours, int cases) {
             g_throwAt = args.throwAt;
             std::uintptr_t eax = 0;
             const std::uint32_t threw = Catching([&] {
-                eax = Original_CCreditsDialog_Construct(reinterpret_cast<s3re::game::CCreditsDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphics), args.most);
+                eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCreditsDialog_Construct(reinterpret_cast<s3re::game::CCreditsDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphics), args.most)));
             });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
         },
@@ -302,7 +302,7 @@ void CompareAll(test::Context& ctx, CreditsDialogConstructFn ours, int cases) {
             g_throwAt = args.throwAt;
             std::uintptr_t eax = 0;
             const std::uint32_t threw =
-                Catching([&] { eax = ours(reinterpret_cast<s3re::game::CCreditsDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphics), args.most); });
+                Catching([&] { eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCreditsDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphics), args.most))); });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
         },
         0xffffffffu, &Effect);
@@ -311,7 +311,7 @@ void CompareAll(test::Context& ctx, CreditsDialogConstructFn ours, int cases) {
 // Wrong: the mode (+0x178) not 1.
 std::uintptr_t __fastcall WrongConstruct(CCreditsDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                          std::uint32_t mostDerived) {
-    const std::uintptr_t result = CCreditsDialog_Construct(self, edx, graphics, mostDerived);
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CCreditsDialog_Construct(self, edx, graphics, mostDerived));
     reinterpret_cast<CCreditsDialog*>(self)->close_button.command_id = 2;
     return result;
 }
@@ -324,7 +324,7 @@ S3RE_TEST(CCreditsDialog_MatchOriginal) {
 
 S3RE_TEST(CCreditsDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongConstruct, 100);
+    CompareAll(probe, test::AnyFunction(&WrongConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

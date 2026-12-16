@@ -114,11 +114,11 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);
 // sound/sound_data.cpp
 // ui/game_stats_dialog_construct.cpp
-std::uintptr_t __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void*, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived);
 // ui/load_game_dialog_construct.cpp
 // ui/main_menu_construct.cpp
-std::uintptr_t __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_cursor.cpp
 std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);

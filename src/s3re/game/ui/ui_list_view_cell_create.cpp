@@ -79,7 +79,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 
 namespace {
@@ -260,7 +260,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
             __try {
                 String text{};
                 text.FromChars(texts::kEmpty.c_str(), kWhole);
-                edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(reinterpret_cast<s3re::game::ui::CEditControl*>(block), nullptr, arguments.rect, text, 1);
+                edit = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEditConstruct, CEditControl_Construct)(reinterpret_cast<s3re::game::ui::CEditControl*>(block), nullptr, arguments.rect, text, 1)));
             } __finally {
                 if (AbnormalTermination()) {
                     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));

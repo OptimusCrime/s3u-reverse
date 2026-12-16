@@ -166,7 +166,7 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
                                                               std::int32_t index);  // ui/ui_list_vectors.cpp
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);  // framework/win32_describe.cpp
-std::uint32_t __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* /*edx*/);  // framework/framework_helpers.cpp
+s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* /*edx*/);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CFile_Open(void* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
@@ -572,7 +572,7 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 
 }  // namespace
 
-void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
+s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
@@ -596,11 +596,11 @@ using SndDetachFn = decltype(&CSoundData_DetachFromMedium);
 using SndFindDirectoryFn = decltype(&CSoundData_FindDirectoryContainingFile);
 using SndOpenFn = decltype(&CSoundData_Open);
 
-S3RE_HOOK(0x005fdb60, CSoundData_Construct, SndConstructFn, Original_CSoundData_Construct, CSoundData_Construct);
+S3RE_HOOK(0x005fdb60, CSoundData_Construct, decltype(&CSoundData_Construct), Original_CSoundData_Construct, CSoundData_Construct);
 
 // Purpose: constructor of the sound data (the DirectSound object, one
 // mapping object per SND file, nothing loaded yet).
-void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* /*edx*/) {
+s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* /*edx*/) {
     self->base.Construct();
     self->enabled = 0;
     self->folder.allocator = 0;  // the original's is an uninitialized local (known difference)

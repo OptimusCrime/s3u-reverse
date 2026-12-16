@@ -36,7 +36,7 @@ struct CButton : ui::CControl {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Click();
-    std::uintptr_t Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
+    s3re::game::CButton* Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
@@ -64,7 +64,7 @@ struct ListColumn {  // CListView::CColumn
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
-    std::uintptr_t ConstructDefault();
+    s3re::game::ListColumn* ConstructDefault();
     s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
     std::uint32_t Destroy();
     std::uint32_t Equal(const s3re::game::ListColumn* other) const;
@@ -84,7 +84,7 @@ struct ListLine {  // CListView::CLine
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ListLine* Assign(s3re::game::ListLine* other);
-    std::uintptr_t ConstructDefault();
+    s3re::game::ListLine* ConstructDefault();
     s3re::game::ListLine* CopyConstruct(s3re::game::ListLine* other);
     std::uint32_t Destroy();
     // </generated methods>

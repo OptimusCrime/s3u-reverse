@@ -58,8 +58,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
-void* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
+s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
+s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
 
 namespace {
 

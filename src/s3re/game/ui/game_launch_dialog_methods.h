@@ -17,8 +17,8 @@ std::uint32_t __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void* ed
 std::uint32_t __fastcall CGameLaunchDialog_OnCancel(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t cell);
 std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4);
-std::uint32_t __fastcall CGameLaunchDialog_OnHoverOff(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
-std::uint32_t __fastcall CGameLaunchDialog_OnHoverOn(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
+s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOff(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
+s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOn(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CGameLaunchDialog_OnIdle(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t sender);
 std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4);
@@ -54,10 +54,10 @@ __forceinline std::uint32_t CGameLaunchDialog::OnChatCell(std::uint32_t arg2, st
 __forceinline std::uint32_t CGameLaunchDialog::OnCloseSlotCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4) {
     return S3RE_CALL(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell)(this, nullptr, arg2, row, arg4);
 }
-__forceinline std::uint32_t CGameLaunchDialog::OnHoverOff(std::uint32_t arg2) {
+__forceinline s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(std::uint32_t arg2) {
     return S3RE_CALL(0x0048c540, CGameLaunchDialog_OnHoverOff)(this, nullptr, arg2);
 }
-__forceinline std::uint32_t CGameLaunchDialog::OnHoverOn(std::uint32_t arg2) {
+__forceinline s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOn(std::uint32_t arg2) {
     return S3RE_CALL(0x0048c530, CGameLaunchDialog_OnHoverOn)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CGameLaunchDialog::OnIdle(std::uint32_t arg2) {

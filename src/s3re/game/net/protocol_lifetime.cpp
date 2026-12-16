@@ -131,7 +131,7 @@ std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, vo
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t connection,
+s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Construct(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t connection,
                                                          std::uint32_t arg27c, std::uint32_t key,
                                                          std::uint32_t arg250);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -255,7 +255,7 @@ std::uint32_t ConstructProtocol(void* block, std::uint32_t a, std::uint32_t b, s
     bool constructed = false;
     __try {
         protocol =
-            S3RE_CALL(kPlayerProtocolConstruct, Lobby_CPlayerProtocol_Construct)(reinterpret_cast<s3re::game::lobby_protocol::PlayerProtocol*>(block), nullptr, a, b, key, c);
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kPlayerProtocolConstruct, Lobby_CPlayerProtocol_Construct)(reinterpret_cast<s3re::game::lobby_protocol::PlayerProtocol*>(block), nullptr, a, b, key, c)));
         constructed = true;
     } __finally {
         if (!constructed) {
@@ -301,7 +301,7 @@ void DestroyEntries(watcom::VectorBase* index) {
 
 // Purpose: builds a lobby player's protocol state (the message queues,
 // acknowledgement lists and timers of one connection).
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(PlayerProtocol* p, void* edx, std::uint32_t connection,
+s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Construct(PlayerProtocol* p, void* edx, std::uint32_t connection,
                                                          std::uint32_t arg27c, std::uint32_t key,
                                                          std::uint32_t arg250) {
     static_cast<void>(edx);
@@ -367,7 +367,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(PlayerProtocol* p, void
         field = 0;
     }
     p->maxReceivedAhead = 0;
-    return Address(p);
+    return p;
 }
 
 namespace {
@@ -441,7 +441,7 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx
 
 // Purpose: builds the lobby protocol object (the player index and its
 // tables).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Construct(LobbyProtocol* p, void* edx, std::uint32_t a, std::uint32_t b,
+s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Construct(LobbyProtocol* p, void* edx, std::uint32_t a, std::uint32_t b,
                                                         std::uint32_t c) {
     static_cast<void>(edx);
     S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(p, nullptr);
@@ -470,7 +470,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Construct(LobbyProtocol* p, void* 
         bytes[i] = 0;
         counts[i] = 0;
     }
-    return Address(p);
+    return p;
 }
 
 // Purpose: destroys the lobby protocol object and every player's entry.
@@ -591,7 +591,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerP
     return idle;
 }
 
-using Ctor4Fn = std::uint32_t(__fastcall*)(s3re::game::lobby_protocol::PlayerProtocol*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+using Ctor4Fn = s3re::game::lobby_protocol::PlayerProtocol*(__fastcall*)(s3re::game::lobby_protocol::PlayerProtocol*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Open3Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using Answer5Fn = std::uint32_t(__fastcall*)(s3re::game::lobby_protocol::PlayerIndex*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                              std::uint32_t, std::uint32_t);
@@ -653,7 +653,7 @@ std::uintptr_t Raw(Fn fn) {
 
 // Wrong version: the index mark one off.
 std::uint32_t __fastcall WrongLobbyCtor(LobbyProtocol* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const std::uint32_t result = Lobby_CLobbyProtocol_Construct(self, edx, a, b, c);
+    const std::uint32_t result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Lobby_CLobbyProtocol_Construct(self, edx, a, b, c)));
     self->players.unk04 = kIndexMark - 1;
     return result;
 }
@@ -715,7 +715,7 @@ std::uint32_t RunOp(const Op& op, std::uintptr_t fn) {
     void* const self = test::scene::ScenePtr(kSelf);
     switch (op.kind) {
         case Kind::PlayerProtocolCtor:
-            return reinterpret_cast<Ctor4Fn>(fn)(reinterpret_cast<s3re::game::lobby_protocol::PlayerProtocol*>(self), nullptr, g_args[0], g_args[1], g_args[2], g_args[3]);
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<Ctor4Fn>(fn)(reinterpret_cast<s3re::game::lobby_protocol::PlayerProtocol*>(self), nullptr, g_args[0], g_args[1], g_args[2], g_args[3])));
         case Kind::Open:
         case Kind::LobbyCtor:
             return reinterpret_cast<Open3Fn>(fn)(self, nullptr, g_args[0], g_args[1], g_args[2]);

@@ -68,20 +68,18 @@ __forceinline const GroupRecord* GroupRecord::ConstructInfo() {
 
 // --- CGroup
 
-__forceinline std::uint32_t Group::Assign(const Group* other) { return Assign(detail::Word(other)); }
-__forceinline std::uint32_t Group::Copy(const Group* other) { return Copy(detail::Word(other)); }
 __forceinline const Group* Group::ConstructFull(std::uint32_t newId, std::uint32_t flag28,
                                                 const msvc6::String* newName, const msvc6::String* text,
                                                 std::uint32_t flags, const GroupRecord* entry, std::uint32_t entryData,
                                                 std::uint32_t size) {
-    return reinterpret_cast<const Group*>(static_cast<std::uintptr_t>(
+    return 
         ConstructFull(newId, flag28, detail::Word(newName), detail::Word(text), flags, detail::Word(entry),
-                      entryData, size)));
+                      entryData, size);
 }
 
 // Whether the record holds a group (id != 0). In EAX: only AL is defined.
 __forceinline const Group* Group::ConstructDefault() {
-    return reinterpret_cast<const Group*>(static_cast<std::uintptr_t>(Construct()));
+    return Construct();
 }
 __forceinline std::uint32_t Group::IsValidEax() const {
     return S3RE_CALL(0x005da3a0, Lobby_HasField4_5da3a0)(const_cast<Group*>(this), nullptr);
@@ -191,7 +189,6 @@ __forceinline bool Group::IsJoined() const {
 
 // --- CPlayer and CLobbyClient with typed arguments
 
-__forceinline std::uint32_t Player::Assign(const Player* other) { return Assign(detail::Word(other)); }
 __forceinline std::uint32_t Player::GetId() const {
     return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<Player*>(this), nullptr);
 }

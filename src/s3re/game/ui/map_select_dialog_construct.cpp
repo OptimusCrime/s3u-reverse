@@ -100,12 +100,12 @@ void NoOp();  // ai/ai_constant_slots.cpp
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
+s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
-std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
+s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
 }  // namespace s3re::game
 
@@ -310,7 +310,7 @@ void ConstructMembers(CMapSelectDialog* dialog, std::uint8_t allocator) {
 // tabs (random, single, multi, user, saved), the map list, the random-map
 // settings (size, two options, seed) and the saved-game info, with OK and
 // Cancel; fills the list for the first tab.
-std::uintptr_t __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gfx::CGraphicsData* graphicsArgument,
+s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gfx::CGraphicsData* graphicsArgument,
                                                      menus::CDrawThread* owner, std::uint32_t showSavedTab,
                                                      std::uint32_t mostDerived) {
     if (mostDerived != 0) {
@@ -428,10 +428,10 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog, v
         }
         S3RE_CALL_AS(msd::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(strings);
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
-using MapSelectConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics,
+using MapSelectConstructFn = s3re::game::CMapSelectDialog*(__fastcall*)(s3re::game::CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                          menus::CDrawThread* owner, std::uint32_t showSavedTab,
                                                          std::uint32_t mostDerived);
 
@@ -583,9 +583,9 @@ void ConstructCompare(test::Context& ctx, MapSelectConstructFn ours, int cases) 
         auto run = [&](MapSelectConstructFn fn) {
             return scene::Run(initial, options, [&] {
                 test::ZeroStackBelow();  // the original's uninitialized allocator bytes read 0 (see above)
-                return ds::Norm(static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CMapSelectDialog*>(scene::SceneAt(kThis)), nullptr,
+                return ds::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CMapSelectDialog*>(scene::SceneAt(kThis)), nullptr,
                                                               reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(owner), showSavedTab,
-                                                              mostDerived)));
+                                                              mostDerived))));
             });
         };
         const scene::Result a = run(Original_CMapSelectDialog_Construct);
@@ -612,7 +612,7 @@ S3RE_TEST(MapSelectDialogConstruct_MatchOriginal) {
 
 S3RE_TEST(MapSelectDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ConstructCompare(probe, &WrongConstruct, 100);
+    ConstructCompare(probe, test::AnyFunction(&WrongConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

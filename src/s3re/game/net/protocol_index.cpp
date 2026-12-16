@@ -225,7 +225,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::Lobby
 std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* edx, std::uint32_t key,
                                                        s3re::game::framework::CLMMessageBlock* value);
-std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
 std::uint32_t __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, MessageBlockValue value);
 std::uint32_t __fastcall Lobby_AssignTemporaryGeneric(void* self, void* edx, GenericValue value);
 
@@ -393,7 +393,7 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/
 
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
-std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
     const std::uint32_t node = static_cast<const std::uint32_t*>(self)[3];  // +0xc the current node
     if (node == 0) {
         framework::CLMMessageBlock empty;
@@ -403,7 +403,7 @@ std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*ed
     } else {
         result->Copy(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(node - kNodeValueOffset));
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
+    return result;
 }
 
 // Purpose: Assigns a by-value message block's copy to itself and destroys

@@ -49,12 +49,12 @@ extern AddTokenFn Original_Credits_TextLayout_AddToken;
 extern ObjectFn Original_Credits_TextLayout_Construct;
 extern TickFn Original_Credits_Scroller_Tick;
 extern ScrollerConstructFn Original_Credits_Scroller_Construct;
-using FileDataConstructFn = void*(__fastcall*)(FileData* self, void* edx, const char* name);
+using FileDataConstructFn = FileData*(__fastcall*)(FileData* self, void* edx, const char* name);
 using LoadFn = std::uint32_t(__fastcall*)(CreditsText* self, void* edx, const char* file, void* dc, std::int32_t width,
                                           std::int32_t height);
 extern FileDataConstructFn Original_Credits_FileData_Construct;
 extern LoadFn Original_Credits_CreditsText_Load;
-void* __fastcall Credits_FileData_Construct(FileData* self, void* edx, const char* name);
+s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* edx, const char* name);
 std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
                                                   std::int32_t width, std::int32_t height);
 
@@ -470,12 +470,12 @@ std::uint32_t __fastcall WrongLoad(CreditsText* self, void* edx, const char* fil
 }  // namespace
 
 S3RE_TEST(CreditsLoad_MatchOriginal) {
-    CompareLoading(ctx, &Credits_FileData_Construct, &Credits_CreditsText_Load, 300);
+    CompareLoading(ctx, test::AnyFunction(&Credits_FileData_Construct), &Credits_CreditsText_Load, 300);
 }
 
 S3RE_TEST(CreditsLoad_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLoading(probe, &Credits_FileData_Construct, &WrongLoad, 100);
+    CompareLoading(probe, test::AnyFunction(&Credits_FileData_Construct), test::AnyFunction(&WrongLoad), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

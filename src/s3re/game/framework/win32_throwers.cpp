@@ -180,7 +180,7 @@ char* Number(std::uintptr_t function, std::uint32_t value, char* digits) {
 
 }  // namespace
 
-using HResultCtorFn = void*(__fastcall*)(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
+using HResultCtorFn = s3re::game::framework::CHResult*(__fastcall*)(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                          const String* location, std::uint32_t mostDerived);
 using CodeCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t code,
                                       std::uint32_t mostDerived);
@@ -192,7 +192,7 @@ using ThrowLocationFn = void(__fastcall*)(const char* text, const char* file, st
 using ThrowCodeFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 using ThrowPlaceFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
-void* __fastcall Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
+s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived);
 String* __fastcall Win32_CHResult_Describe(s3re::game::framework::CHResult* self, void* edx, String* result);
 std::uint32_t __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void* edx);
@@ -234,7 +234,7 @@ S3RE_HOOK(0x00613220, Win32_CHResult_Construct, HResultCtorFn, Original_Win32_CH
 
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
-void* __fastcall Win32_CHResult_Construct(CHResult* error, void* /*edx*/, const String* msg, std::uint32_t code,
+s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(CHResult* error, void* /*edx*/, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         error->base.vbase = vbtables::kCHResult;

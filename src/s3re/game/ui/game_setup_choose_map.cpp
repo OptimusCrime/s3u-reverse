@@ -297,8 +297,9 @@ std::uintptr_t NewMapSelectDialog(CGameSetupDialog* self) {
     bool built = false;
     std::uint32_t dialog = 0;
     __try {
-        dialog =
-            reinterpret_cast<CMapSelectDialog*>(memory)->Construct(self->graphics, self->draw_thread, singlePlayer, 1u);
+        dialog = static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(reinterpret_cast<CMapSelectDialog*>(memory)->Construct(
+                self->graphics, self->draw_thread, singlePlayer, 1u)));
         built = true;
     } __finally {
         if (!built) {

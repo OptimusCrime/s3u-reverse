@@ -100,7 +100,7 @@ namespace s3re::game {
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);       // game/framework/framework_helpers.cpp
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

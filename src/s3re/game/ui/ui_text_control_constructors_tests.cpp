@@ -34,15 +34,15 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 using msvc6::String;
 
-std::uintptr_t __fastcall CStaticSurface_Construct(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
+s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* self, void* edx);
-std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void* edx, RECT rect, String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void* edx, RECT rect, String text,
                                                  std::uint32_t mostDerived);
-std::uintptr_t __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags,
+s3re::game::ui::CTextView* __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);
-std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags,
+s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
-std::uintptr_t __fastcall CDropdown_Construct(s3re::game::CDropdown* self, void* edx, const RECT* rect,
+s3re::game::CDropdown* __fastcall CDropdown_Construct(s3re::game::CDropdown* self, void* edx, const RECT* rect,
                                               std::uint32_t mostDerived);
 
 using StaticSurfaceConstructFn = decltype(&CStaticSurface_Construct);
@@ -403,7 +403,7 @@ Members OriginalMembers() {
 }
 
 // Deliberately wrong versions.
-std::uintptr_t __fastcall WrongSurface(ui::CStaticSurface* self, void* edx, const RECT* rect) {
+s3re::game::ui::CStaticSurface* __fastcall WrongSurface(ui::CStaticSurface* self, void* edx, const RECT* rect) {
     RECT wider = *rect;
     wider.right += 1;
     return CStaticSurface_Construct(self, edx, &wider);
@@ -413,20 +413,20 @@ std::uint32_t __fastcall WrongSurfaceDestroy(ui::CStaticSurface* self, void* edx
     return CStaticSurface_Destroy(self, edx);
 }
 std::uintptr_t __fastcall WrongEdit(ui::CEditControl* self, void* edx, RECT rect, String text, std::uint32_t most) {
-    const std::uintptr_t result = CEditControl_Construct(self, edx, rect, text, most);
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CEditControl_Construct(self, edx, rect, text, most));
     *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) + 0x68) = 0;  // a max length
     return result;
 }
-std::uintptr_t __fastcall WrongTextView(ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags,
+s3re::game::ui::CTextView* __fastcall WrongTextView(ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags,
                                         std::uint32_t most) {
     return CTextView_Construct(self, edx, rect, flags ^ 1, most);
 }
-std::uintptr_t __fastcall WrongListBox(ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags,
+s3re::game::ui::CListBox* __fastcall WrongListBox(ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags,
                                        std::uint32_t most) {
     return CListBox_Construct(self, edx, rect, flags ^ 4, most);
 }
 std::uintptr_t __fastcall WrongDropdown(CDropdown* self, void* edx, const RECT* rect, std::uint32_t most) {
-    const std::uintptr_t result = CDropdown_Construct(self, edx, rect, most);
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CDropdown_Construct(self, edx, rect, most));
     *reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(self) + 0x660) = 1;
     return result;
 }
@@ -446,10 +446,10 @@ S3RE_TEST(UiTextControlConstructors_ComparisonDetectsWrongImplementation) {
         switch (k) {
         case 0: wrong.surface = &WrongSurface; break;
         case 1: wrong.surfaceDestroy = &WrongSurfaceDestroy; break;
-        case 2: wrong.edit = &WrongEdit; break;
+        case 2: wrong.edit = test::AnyFunction(&WrongEdit); break;
         case 3: wrong.textView = &WrongTextView; break;
         case 4: wrong.listBox = &WrongListBox; break;
-        default: wrong.dropdown = &WrongDropdown; break;
+        default: wrong.dropdown = test::AnyFunction(&WrongDropdown); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, OriginalMembers(), 200);

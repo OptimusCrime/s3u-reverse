@@ -35,7 +35,7 @@ std::uint32_t __fastcall CLobbyManager_SendGroupChat(s3re::game::CLobbyManager* 
 std::uint32_t __fastcall CLobbyManager_SetGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password);
 std::uint32_t __fastcall CLobbyManager_SetOption(s3re::game::CLobbyManager* self, void* edx, std::uint32_t on, std::uint32_t type);
 std::uint32_t __fastcall CLobbyManager_SetOptionMask(s3re::game::CLobbyManager* self, void* edx, std::uint32_t mask);
-std::uint32_t __fastcall CLobbyManager_Start(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
+s3re::game::CLobbyManager* __fastcall CLobbyManager_Start(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
 std::uint32_t __fastcall CLobbyManager_StartGame(s3re::game::CLobbyManager* self, void* edx, std::uint32_t mask);
 std::uint32_t __fastcall CLobbyManager_SwitchGroup(s3re::game::CLobbyManager* self, void* edx, const s3re::game::lobby::Group* newGroup, s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
 s3re::game::lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::ChatMessageVector* result);
@@ -124,7 +124,7 @@ __forceinline std::uint32_t CLobbyManager::SetOption(std::uint32_t on, std::uint
 __forceinline std::uint32_t CLobbyManager::SetOptionMask(std::uint32_t mask) {
     return S3RE_CALL(0x00457030, s3re::game::ui::CLobbyManager_SetOptionMask)(this, nullptr, mask);
 }
-__forceinline std::uint32_t CLobbyManager::Start(const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline) {
+__forceinline s3re::game::CLobbyManager* CLobbyManager::Start(const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline) {
     return S3RE_CALL(0x00450e60, s3re::game::ui::CLobbyManager_Start)(this, nullptr, playerName, value, offline);
 }
 __forceinline std::uint32_t CLobbyManager::StartGame(std::uint32_t mask) {

@@ -113,7 +113,8 @@ void ConstructString(msvc6::String* s, std::uint8_t allocator) {
 // new(0x14) and the constructor; null when new fails.
 std::uint32_t NewEvent() {
     const std::uint32_t block = CallCdecl(kOperatorNew, kEventBytes);
-    return block != 0 ? reinterpret_cast<framework::CEvent*>(block)->Construct() : 0;
+    return static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(block != 0 ? reinterpret_cast<framework::CEvent*>(block)->Construct() : 0));
 }
 
 void CheckAndCreate(std::uint32_t event, const char* name, std::int32_t line) {

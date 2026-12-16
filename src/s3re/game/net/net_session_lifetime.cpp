@@ -123,11 +123,11 @@ void ResetPlayerFields(net::NetSession* session) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void* edx);
+s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_CloseSession(net::NetSession* self, void* edx);
 using SessionFn = decltype(&CNetSession_CloseSession);
 
-S3RE_HOOK(0x0046f9c0, CNetSession_Construct, SessionFn, Original_CNetSession_Construct, CNetSession_Construct);
+S3RE_HOOK(0x0046f9c0, CNetSession_Construct, decltype(&CNetSession_Construct), Original_CNetSession_Construct, CNetSession_Construct);
 std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void* edx);
 S3RE_HOOK(0x0046fad0, CNetSession_Destroy, SessionFn, Original_CNetSession_Destroy, CNetSession_Destroy);
 S3RE_HOOK(0x00470170, CNetSession_CloseSession, decltype(&CNetSession_CloseSession), Original_CNetSession_CloseSession,
@@ -135,7 +135,7 @@ S3RE_HOOK(0x00470170, CNetSession_CloseSession, decltype(&CNetSession_CloseSessi
 
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
-std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void*) {
+s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void*) {
     reinterpret_cast<framework::CGameNetSession*>(self)->Construct(
         static_cast<std::uint32_t>(g_applicationGuid.address()));
     ResetPlayerFields(self);
@@ -148,7 +148,7 @@ std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void*) {
     self->sync_list.info.unk04 = 0;
     self->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
     self->game.play.vtable = vtables::kCNetSession;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 namespace {
@@ -263,7 +263,7 @@ int CompareConstruct(test::Context& ctx, SessionFn ours, int cases) {
     };
     kit::Compare(
         ctx, "Construct", cases, [](test::Rng&, std::uint8_t*) {},
-        [&](std::uintptr_t base, test::Rng&) { return call(Original_CNetSession_Construct, base); },
+        [&](std::uintptr_t base, test::Rng&) { return call(test::AnyFunction(Original_CNetSession_Construct), base); },
         [&](std::uintptr_t base, test::Rng&) { return call(ours, base); });
     return ctx.failures() - before;
 }
@@ -389,7 +389,7 @@ std::uint32_t __fastcall WrongDestroy(net::NetSession* self, void* edx) {
 // Wrong: leaves the dictionary's +0x80 alone.
 std::uint32_t __fastcall WrongConstruct(net::NetSession* self, void* edx) {
     const std::uint32_t keep = self->sync_list.info.unk04;
-    const std::uint32_t eax = CNetSession_Construct(self, edx);
+    const std::uint32_t eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(CNetSession_Construct(self, edx)));
     self->sync_list.info.unk04 = keep;
     return eax;
 }
@@ -432,7 +432,7 @@ std::uint32_t __fastcall WrongCloseSession(net::NetSession* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(NetSessionLifetime_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareConstruct(ctx, &CNetSession_Construct, 500), 0);
+    S3RE_EXPECT_EQ(CompareConstruct(ctx, test::AnyFunction(&CNetSession_Construct), 500), 0);
     S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 500), 0);
     S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 100, DPCloseThrows::DirectPlayException), 0);
     S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 100, DPCloseThrows::Other), 0);

@@ -117,7 +117,7 @@ std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void*,
                                                 std::uint32_t t);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void*,
                                               std::uint32_t t);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void*,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void*,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void*);  // game/net/protocol_messages.cpp
 void* __fastcall Lobby_CReparseError_Construct(void* self, void*, const ::s3re::msvc6::String* msg,
@@ -132,7 +132,7 @@ std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(void* self, void*,
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void*, std::uint32_t key,
                                                        s3re::game::framework::CLMMessageBlock* value);  // game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -369,8 +369,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtoc
     self->Reset();
     p->unk29c = 1;
     std::uint32_t message[5];  // Lobby::CLMOpenConnection (a CLMGeneric)
-    const std::uint32_t built = S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
-        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId);
+    const std::uint32_t built = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
+        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId)));
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     const std::uint32_t result = reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     p->state = kStateOpening;
@@ -527,8 +527,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProt
     }
     p->unk2a4 = value;
     std::uint32_t message[5];  // Lobby::CLMOpenConnection (a CLMGeneric)
-    const std::uint32_t built = S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
-        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId);
+    const std::uint32_t built = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
+        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId)));
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     const std::uint32_t result = reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     p->state = kStateAnswered;
@@ -661,8 +661,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::Pla
     }
     if (p->nextReceived >= key) {
         framework::CLMMessageBlock value;
-        out->Assign(reinterpret_cast<const s3re::game::framework::CLMMessageBlock*>(static_cast<std::uintptr_t>(
-            S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, &value))));
+        out->Assign(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, &value));
         value.Destroy();
         taken = 1;
         std::uint32_t* const removeKey = &p->blocks.key;

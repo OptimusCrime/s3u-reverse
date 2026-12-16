@@ -52,10 +52,10 @@ std::int32_t __fastcall DirectX_CFlipSurface_Flip(void* self, void* edx, s3re::g
 std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(void* self, void* edx, s3re::game::ddraw::Surface* target, std::uint32_t flags);
 
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
-void* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void* edx, std::uint32_t mostDerived);
+s3re::game::framework::CPrimarySurfaceObject* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void* edx, std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void* edx);
-void* __fastcall DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx, std::uint32_t backBuffers,
+s3re::game::framework::CPrimaryFlipSurfaceObject* __fastcall DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CPrimaryFlipSurface_Destroy(void* base, void* edx);
@@ -67,7 +67,7 @@ void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(void* self, void* edx
 std::uint32_t __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* edx, std::uint32_t width,
                                                           std::uint32_t height);
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* edx);
-void* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
+s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_COverlaySurface_Create(void* self, void* edx, std::uint32_t width,
                                                         std::uint32_t height);
 std::uint32_t __fastcall DirectX_COverlaySurface_Hide(void* self, void* edx, void* destination);

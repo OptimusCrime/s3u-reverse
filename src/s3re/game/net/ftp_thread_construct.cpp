@@ -57,7 +57,7 @@
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
-void* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void*,
+s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void*,
                                                std::uint32_t window);  // game/framework/win32_classes.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,

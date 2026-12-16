@@ -107,7 +107,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void*, std::uint32_t flags
                                        std::uint32_t e, const void* record, const void* bytes,
                                        std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
 void __fastcall Lobby_HideGroup(void* self, void*, const void* group);       // game/net/lobby_hide_group.cpp
-void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
+s3re::watcom::VectorBase* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
                                              s3re::watcom::VectorBase* result);  // game/net/lobby_message_fields.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // game/ui/ui_list_vectors.cpp

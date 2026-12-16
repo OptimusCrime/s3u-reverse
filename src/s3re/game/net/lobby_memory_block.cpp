@@ -67,7 +67,7 @@ void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
 namespace s3re::game {
 
 // framework_helpers.cpp
-std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
@@ -121,7 +121,7 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self,
 std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
 std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
@@ -246,13 +246,13 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, 
 S3RE_HOOK(0x00600e40, Lobby_MemoryBlock_Copy, decltype(&Lobby_MemoryBlock_Copy), Original_Lobby_MemoryBlock_Copy, Lobby_MemoryBlock_Copy);
 
 // Purpose: Copy constructor of a protocol buffer.
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
     self->data = nullptr;
     self->reserved = 0;
     self->used = 0;
     self->vtable = vtables::kCMemoryBlock;
     Lobby_MemoryBlock_Append(self, nullptr, other);
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy, SizeFn, Original_Lobby_MemoryBlock_Destroy,

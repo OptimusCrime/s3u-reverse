@@ -8,28 +8,61 @@ struct String;
 struct WString;
 }  // namespace s3re::msvc6
 
+namespace s3re::thirdparty {
+struct CBmp;
+}  // namespace s3re::thirdparty
+
 namespace s3re::watcom {
 struct PtrVector;
 struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
+struct CBriefingDialog;
+struct CButton;
+struct CCampaignDialog;
+struct CCampaignEndDialog;
+struct CConnectionDialog;
+struct CCreateGroupDialog;
+struct CCreatePlayerDialog;
+struct CCreditsDialog;
+struct CDownloadDialog;
+struct CDropdown;
 struct CGameData;
+struct CGameLaunchDialog;
+struct CGameSetupDialog;
+struct CGameStatsDialog;
+struct CLoadGameDialog;
+struct CLobbyDialog;
 struct CLobbyManager;
+struct CLogonDialog;
+struct CLogonStatusDialog;
+struct CMainMenu;
+struct CMapSelectDialog;
+struct CMessageBox;
+struct CNationSelectDialog;
+struct CUpDown;
+struct CVScrollBar;
 struct DirkPlayer;
 struct DrawDataView;
 struct ListColumn;
+struct ListLine;
 struct MenuSharedData;
 struct MessageQueue;
 struct TerrainGrid;
 namespace ai {
 struct AiArea;
+struct AiArmyState;
 struct BlackBoardAgent;
 struct BlackBoardNote;
 struct SiteTree;
 struct SiteTreeNode;
 struct WrappedPos;
 }  // namespace ai
+namespace credits {
+struct CreditsView;
+struct FileData;
+}  // namespace credits
 namespace ddraw {
 struct Surface;
 struct SurfaceDesc;
@@ -38,26 +71,48 @@ namespace fileformats {
 struct CMapFile;
 }  // namespace fileformats
 namespace framework {
+struct CConnectionShortcut;
 struct CCriticalSection;
 struct CDirectDraw;
 struct CDirectPlay;
 struct CDirectSoundBuffer;
+struct CDirectSoundException;
 struct CEvent;
 struct CException;
+struct CFileMapping;
+struct CGameDrawThread;
+struct CGameNetSession;
+struct CHResult;
 struct CLMGeneric;
 struct CLMMessageBlock;
 struct CLobbyServer;
+struct CLock;
+struct CMemoryBlock;
+struct CMemorySoundFile;
+struct CMessageQueue;
+struct COffscreenSurface;
 struct CPlayer;
+struct CPrimaryFlipSurfaceObject;
+struct CPrimarySurfaceObject;
+struct CRegistryKey;
 struct CRegistryValueInfo;
 struct CRunningSession;
+struct CSimpleSurface;
 struct CSoundEffectBuffer;
+struct CSoundFile;
 struct CStructuredException;
 struct CSurface;
+struct CThread;
+struct CWaitable;
+struct CWin32Handle;
+struct CWindowBase;
 struct LobbyIdObject;
 struct PtrSList;
+struct PtrSListIter;
 struct SessionDescription;
 }  // namespace framework
 namespace gfx {
+struct CDrawThread;
 struct CGraphicsData;
 struct CMouseSurface;
 }  // namespace gfx
@@ -66,23 +121,49 @@ struct MapEffect;
 }  // namespace layout
 namespace lobby {
 struct ChatMessage;
+struct ChatMessageVector;
 struct Group;
+struct GroupVector;
+struct HelperThread;
 struct ImageDescription;
 struct LobbySession;
 struct Player;
+struct PrivateChat;
 struct SocketAddress;
 struct StatusMessage;
+struct StatusMessageNode;
 }  // namespace lobby
 namespace lobby_protocol {
+struct LobbyProtocol;
 struct PlayerIndex;
+struct PlayerProtocol;
 }  // namespace lobby_protocol
 namespace menus {
 struct CDrawThread;
 }  // namespace menus
 namespace net {
+struct BounceThread;
 struct NetSession;
+struct NetThread;
 }  // namespace net
+namespace sound {
+struct CSoundData;
+}  // namespace sound
 namespace ui {
+struct CAnimatedButton;
+struct CControl;
+struct CDialog;
+struct CEditControl;
+struct CGroupControl;
+struct CImageButton;
+struct CListBox;
+struct CListView;
+struct CProgressBar;
+struct CScreen;
 struct CScreenElement;
+struct CScreenGroup;
+struct CStaticSurface;
+struct CTextButton;
+struct CTextView;
 }  // namespace ui
 }  // namespace s3re::game

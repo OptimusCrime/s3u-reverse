@@ -152,7 +152,7 @@ struct CScreenGroup {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChild(s3re::game::ui::CScreenElement* child);
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
+    s3re::game::ui::CScreenGroup* Construct(const RECT* rect, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
     std::uint32_t Draw_42a180(s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
@@ -189,7 +189,7 @@ struct CScreen : CScreenGroup {
     std::uint32_t unk90;
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(std::uint32_t mostDerived);
+    s3re::game::ui::CScreen* Construct(std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t GetScreen();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
@@ -229,7 +229,7 @@ struct CControl {
     }
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
+    s3re::game::ui::CControl* Construct(RECT rect, std::uint32_t mostDerived);
     void DeleteTooltip();
     void Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
@@ -260,7 +260,7 @@ struct CGroupControl : CControl, CScreenGroup {
     using CControl::vtable;
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
+    s3re::game::ui::CGroupControl* Construct(RECT rect, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::uint32_t OnMouseEnter(s3re::game::ui::Message message);

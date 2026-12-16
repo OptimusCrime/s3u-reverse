@@ -87,7 +87,7 @@ using lobby::Player;
 using Obj0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void* edx);
@@ -183,10 +183,10 @@ S3RE_HOOK(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct, decltype(&Lobby_CLM
 
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
-std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(framework::CLMGeneric* self, void* /*edx*/) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(framework::CLMGeneric* self, void* /*edx*/) {
     self->Construct(kGetLobbyServerListId);
     At(self, 0) = vtables::kCLMGetLobbyServerList;
-    return Word(self);
+    return self;
 }
 
 S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, Obj1Fn,

@@ -62,16 +62,16 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); CallCopy calls them
 // as Copy1Fn (S3RE_CALL_AS).
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void*, const void* other);  // net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void*, const void* other);  // net/lobby_memory_block.cpp
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
                                                   std::uint32_t other);  // framework/framework_small.cpp
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
-void* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
                                            const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void*,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void*,
                                                     const s3re::game::framework::CLMMessageBlock* other);  // framework/framework_small.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
                                                       const s3re::game::framework::CLMMessageBlock* other);  // net/protocol_messages.cpp
 }  // namespace s3re::game
 

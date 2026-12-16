@@ -51,8 +51,8 @@ constexpr std::uint32_t kKeepLink = 0xffffffffu;
 
 }  // namespace
 
-using DefaultEffectFn = void*(__fastcall*)(MapEffect* self, void* edx);
-using EffectFn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
+using DefaultEffectFn = s3re::game::layout::MapEffect*(__fastcall*)(MapEffect* self, void* edx);
+using EffectFn = s3re::game::layout::MapEffect*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                     std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                     std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
                                     std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15,
@@ -61,7 +61,7 @@ using EffectFn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t a1
 
 // Purpose: Sets up an empty map effect record (probably a visual effect on the map) when the effect
 // table is created.
-void* __fastcall MapEffect_DefaultConstruct(MapEffect* self, void*) {
+s3re::game::layout::MapEffect* __fastcall MapEffect_DefaultConstruct(MapEffect* self, void*) {
     self->start_tick = 0;
     self->start_x = 0;
     self->start_y = 0;
@@ -88,7 +88,7 @@ void* __fastcall MapEffect_DefaultConstruct(MapEffect* self, void*) {
 
 // Purpose: Fills in a map effect record (type, position, graphics, timing; exact meaning of the fields
 // unknown) before it is added to the effect table.
-void* __fastcall MapEffect_Construct(MapEffect* self, void*, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
+s3re::game::layout::MapEffect* __fastcall MapEffect_Construct(MapEffect* self, void*, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                      std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                      std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
                                      std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15,
@@ -487,7 +487,7 @@ Results CallConstruct(EffectFn candidate, MapEffect* original, MapEffect* ours, 
 }
 
 // Wrong: a16 and a17 swapped.
-void* __fastcall WrongMapEffectConstruct(MapEffect* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
+s3re::game::layout::MapEffect* __fastcall WrongMapEffectConstruct(MapEffect* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                          std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                          std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
                                          std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15,

@@ -94,7 +94,7 @@ struct CLobbyManager {
     std::uint32_t SetGroup(s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password);
     std::uint32_t SetOption(std::uint32_t on, std::uint32_t type);
     std::uint32_t SetOptionMask(std::uint32_t mask);
-    std::uint32_t Start(const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
+    s3re::game::CLobbyManager* Start(const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
     std::uint32_t StartGame(std::uint32_t mask);
     std::uint32_t SwitchGroup(const s3re::game::lobby::Group* newGroup, s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
     s3re::game::lobby::ChatMessageVector* TakeChatMessages(s3re::game::lobby::ChatMessageVector* result);

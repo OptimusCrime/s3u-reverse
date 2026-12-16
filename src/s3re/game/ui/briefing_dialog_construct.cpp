@@ -146,18 +146,18 @@ void FillView(ui::CTextView& view, const msvc6::String* text) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text,
                                                     const msvc6::String* title, std::uint32_t mostDerived);
 using BriefingConstructFn = decltype(&CBriefingDialog_Construct);
 
-S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, BriefingConstructFn, Original_CBriefingDialog_Construct,
+S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, decltype(&CBriefingDialog_Construct), Original_CBriefingDialog_Construct,
           CBriefingDialog_Construct);
 
 // Purpose: Builds the mission briefing screen: the briefing text and its
 // title in two text views over the briefing background, with two buttons
 // (start and back, probably).
-std::uintptr_t __fastcall CBriefingDialog_Construct(CBriefingDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(CBriefingDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text,
                                                     const msvc6::String* title, std::uint32_t mostDerived) {
     volatile int state = -1;
@@ -202,7 +202,7 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(CBriefingDialog* dialog, voi
             Unwind(dialog, state, builtBase);
         }
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 #if S3RE_WITH_TESTS
@@ -319,8 +319,8 @@ void CompareAll(test::Context& ctx, BriefingConstructFn ours, int cases) {
             g_throwAt = args.throwAt;
             std::uintptr_t eax = 0;
             const std::uint32_t threw = Catching([&] {
-                eax = Original_CBriefingDialog_Construct(reinterpret_cast<s3re::game::CBriefingDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.draw), reinterpret_cast<const s3re::msvc6::String*>(args.text),
-                                                         reinterpret_cast<const s3re::msvc6::String*>(args.title), args.most);
+                eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CBriefingDialog_Construct(reinterpret_cast<s3re::game::CBriefingDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.draw), reinterpret_cast<const s3re::msvc6::String*>(args.text),
+                                                         reinterpret_cast<const s3re::msvc6::String*>(args.title), args.most)));
             });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
         },
@@ -330,7 +330,7 @@ void CompareAll(test::Context& ctx, BriefingConstructFn ours, int cases) {
             g_throwAt = args.throwAt;
             std::uintptr_t eax = 0;
             const std::uint32_t threw = Catching([&] {
-                eax = ours(reinterpret_cast<s3re::game::CBriefingDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.draw), reinterpret_cast<const s3re::msvc6::String*>(args.text), reinterpret_cast<const s3re::msvc6::String*>(args.title), args.most);
+                eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CBriefingDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.draw), reinterpret_cast<const s3re::msvc6::String*>(args.text), reinterpret_cast<const s3re::msvc6::String*>(args.title), args.most)));
             });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
         },
@@ -342,7 +342,7 @@ std::uintptr_t __fastcall WrongConstruct(CBriefingDialog* self, void* edx, gfx::
                                          menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result =
-        CBriefingDialog_Construct(self, edx, graphicsData, drawThread, text, title, mostDerived);
+        reinterpret_cast<std::uintptr_t>(CBriefingDialog_Construct(self, edx, graphicsData, drawThread, text, title, mostDerived));
     reinterpret_cast<CBriefingDialog*>(self)->back_button.command_id = kOkResult;
     reinterpret_cast<CBriefingDialog*>(self)->ok_button.command_id = kBackResult;
     return result;
@@ -356,7 +356,7 @@ S3RE_TEST(CBriefingDialog_MatchOriginal) {
 
 S3RE_TEST(CBriefingDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongConstruct, 100);
+    CompareAll(probe, test::AnyFunction(&WrongConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

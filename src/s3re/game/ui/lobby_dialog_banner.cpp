@@ -62,7 +62,7 @@
 
 namespace s3re::thirdparty {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
+s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
 void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);                                     // thirdparty/paintlib.cpp
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
 void* __fastcall CTextException_CopyConstruct(void* self, void* edx, const void* other);  // thirdparty/paintlib2.cpp

@@ -63,7 +63,7 @@ struct CFileMapping {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    void* Construct();
+    s3re::game::framework::CFileMapping* Construct();
     std::uint32_t Create(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t Destroy();
@@ -94,10 +94,10 @@ struct CRegistryKey {
     std::uint32_t key;     // +0x04 probably the HKEY (0: none open)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Assign(std::uint32_t other);
+    s3re::game::framework::CRegistryKey* Assign(std::uint32_t other);
     std::uint32_t Close();
-    std::uint32_t Construct();
-    std::uint32_t Copy(std::uint32_t other);
+    s3re::game::framework::CRegistryKey* Construct();
+    s3re::game::framework::CRegistryKey* Copy(std::uint32_t other);
     std::uint32_t Create(std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);
     std::uint32_t DeleteSubKey(std::uint32_t subKey);
     std::uint32_t Destroy();
@@ -106,11 +106,11 @@ struct CRegistryKey {
     std::uint32_t GetSubKey(std::uint32_t result, std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
-    std::uint32_t GetValueInfo(s3re::game::framework::CRegistryValueInfo* result, std::uint32_t index);
+    s3re::game::framework::CRegistryValueInfo* GetValueInfo(s3re::game::framework::CRegistryValueInfo* result, std::uint32_t index);
     std::uint32_t Open(std::uint32_t parent, std::uint32_t subKey, std::uint32_t sam);
     std::uint32_t QueryDword(const s3re::msvc6::String* name);
     std::uint32_t QueryInfo(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-    std::uint32_t QueryString(s3re::msvc6::String* result, const s3re::msvc6::String* name);
+    s3re::msvc6::String* QueryString(s3re::msvc6::String* result, const s3re::msvc6::String* name);
     std::uint32_t QueryValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
     std::uint32_t SetDword(const s3re::msvc6::String* name, std::uint32_t value);
     std::uint32_t SetValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t size);
@@ -204,7 +204,7 @@ struct CSurface {
 
     // <generated methods: python tools/class_methods.py gen>
     std::int32_t CheckResult(std::int32_t hr, const char* where);
-    void* Construct();
+    s3re::game::framework::CSurface* Construct();
     std::uint32_t DDBlt(const RECT* dst, void* src, const RECT* srcRect, std::uint32_t flags, void* fx);
     std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect, std::uint32_t flags);
     std::int32_t DDGetDC(std::uint32_t dcOut);
@@ -427,9 +427,9 @@ struct CDirectSoundBuffer {
     std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Assign(const s3re::game::framework::CDirectSoundBuffer* other);
+    s3re::game::framework::CDirectSoundBuffer* Assign(const s3re::game::framework::CDirectSoundBuffer* other);
     std::int32_t CheckResult(std::int32_t hr, const char* where);
-    void* Construct();
+    s3re::game::framework::CDirectSoundBuffer* Construct();
     void* CopyConstruct(const s3re::game::framework::CDirectSoundBuffer* other);
     void* DSCreateSoundBuffer(void* desc);
     std::uint32_t DSGetStatus();
@@ -540,10 +540,10 @@ struct CMemoryBlock {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Append(const void* other);
     std::uint32_t AppendBytes(const void* p, std::uint32_t n);
-    std::uint32_t Assign(std::uint32_t other);
+    s3re::game::framework::CMemoryBlock* Assign(std::uint32_t other);
     std::uint8_t* At(std::uint32_t index);
     std::uint8_t* CheckedAt(std::uint32_t index);
-    std::uint32_t Copy(const void* other);
+    s3re::game::framework::CMemoryBlock* Copy(const void* other);
     std::uint32_t Destroy();
     std::uint32_t Equal(const void* other);
     std::uint32_t Reserve(std::uint32_t n);
@@ -562,9 +562,10 @@ struct CLMGeneric {
     std::uint32_t Construct(std::uint32_t id);
     std::uint32_t ConstructEmpty();
     std::uint32_t ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
-    std::uint32_t CopyConstruct(std::uint32_t other);
+    s3re::game::framework::CLMGeneric* CopyConstruct(std::uint32_t other);
     std::uint32_t Destroy();
     std::uint32_t Equal(const void* other);
+    s3re::game::framework::CMemoryBlock* GetData();
     std::uint32_t GetDwordPayload();
     std::uint32_t* GetHeader(std::uint32_t* out);
     std::uint32_t GetId();
@@ -597,11 +598,11 @@ struct CLMMessageBlock {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AppendMessage(const void* message);
     std::uint32_t AppendMessageId(std::uint32_t id);
-    std::uint32_t Assign(const s3re::game::framework::CLMMessageBlock* other);
+    s3re::game::framework::CLMMessageBlock* Assign(const s3re::game::framework::CLMMessageBlock* other);
     std::uint32_t Clear();
-    std::uint32_t Construct(std::uint32_t key, std::uint32_t messageId);
+    s3re::game::framework::CLMMessageBlock* Construct(std::uint32_t key, std::uint32_t messageId);
     std::uint32_t ConstructFromBytes(std::uint32_t key, const void* p, std::uint32_t n);
-    std::uint32_t Copy(const s3re::game::framework::CLMMessageBlock* other);
+    s3re::game::framework::CLMMessageBlock* Copy(const s3re::game::framework::CLMMessageBlock* other);
     std::uint32_t Destroy();
     std::uint32_t FirstMessageId();
     s3re::watcom::VectorBase* GetMessages(s3re::watcom::VectorBase* result);

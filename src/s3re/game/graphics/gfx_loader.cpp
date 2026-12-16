@@ -383,7 +383,7 @@ void AppendFolder(StringVector* folders, const String* folder) {
 
 }  // namespace
 
-void* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
+s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
 void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void __fastcall CGraphicsData_Destroy(void* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
@@ -399,12 +399,12 @@ using GfxFindDirectoryFn = decltype(&CGraphicsData_FindDirectoryContainingFile);
 using GfxDetachFn = decltype(&CGraphicsData_DetachFromMedium);
 using GfxOpenFn = decltype(&CGraphicsData_Open);
 
-S3RE_HOOK(0x005f67c0, CGraphicsData_Construct, GfxConstructFn, Original_CGraphicsData_Construct,
+S3RE_HOOK(0x005f67c0, CGraphicsData_Construct, decltype(&CGraphicsData_Construct), Original_CGraphicsData_Construct,
           CGraphicsData_Construct);
 
 // Purpose: constructor of the graphics data (one mapping object per
 // graphics file group, nothing loaded yet).
-void* __fastcall CGraphicsData_Construct(CGraphicsData* gfx, void* /*edx*/) {
+s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(CGraphicsData* gfx, void* /*edx*/) {
     Win32_CObject_Construct(gfx, nullptr);
     gfx->name.allocator = 0;  // the original's is an uninitialized local (known difference)
     msvc6::detail::Clear(&gfx->name);

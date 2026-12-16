@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::ListLine* __fastcall CLine_Assign(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
-std::uintptr_t __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
+s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
 s3re::game::ListLine* __fastcall CLine_CopyConstruct(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
 std::uint32_t __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
 
@@ -22,7 +22,7 @@ namespace s3re::game {
 __forceinline s3re::game::ListLine* ListLine::Assign(s3re::game::ListLine* other) {
     return S3RE_CALL(0x00427800, CLine_Assign)(this, nullptr, other);
 }
-__forceinline std::uintptr_t ListLine::ConstructDefault() {
+__forceinline s3re::game::ListLine* ListLine::ConstructDefault() {
     return S3RE_CALL(0x004276b0, CLine_ConstructDefault)(this, nullptr);
 }
 __forceinline s3re::game::ListLine* ListLine::CopyConstruct(s3re::game::ListLine* other) {

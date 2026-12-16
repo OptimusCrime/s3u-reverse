@@ -34,7 +34,7 @@ using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
-void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
+s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
 std::uint32_t __fastcall Win32_CLock_Destroy(framework::CLock* self, void* edx);
 using SectionFn = decltype(&Win32_CCriticalSection_Enter);
 using LockConstructFn = decltype(&Win32_CLock_Construct);
@@ -43,7 +43,7 @@ S3RE_HOOK(0x0060d670, Win32_CCriticalSection_Enter, SectionFn, Original_Win32_CC
           Win32_CCriticalSection_Enter);
 S3RE_HOOK(0x0060d680, Win32_CCriticalSection_Leave, decltype(&Win32_CCriticalSection_Leave), Original_Win32_CCriticalSection_Leave,
           Win32_CCriticalSection_Leave);
-S3RE_HOOK(0x0060da00, Win32_CLock_Construct, LockConstructFn, Original_Win32_CLock_Construct, Win32_CLock_Construct);
+S3RE_HOOK(0x0060da00, Win32_CLock_Construct, decltype(&Win32_CLock_Construct), Original_Win32_CLock_Construct, Win32_CLock_Construct);
 S3RE_HOOK(0x0060da20, Win32_CLock_Destroy, decltype(&Win32_CLock_Destroy), Original_Win32_CLock_Destroy, Win32_CLock_Destroy);
 
 // Purpose: enters a critical section (the message queues and the other
@@ -58,7 +58,7 @@ std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSectio
 }
 
 // Purpose: a scoped lock: remembers the section and enters it.
-void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
+s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
     self->section = section;
     section->Enter();
     return self;
@@ -175,7 +175,7 @@ S3RE_TEST(Win32Locks_MatchOriginal) {
 S3RE_TEST(Win32Locks_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareLocks(probe,
-                 {&Win32_CCriticalSection_Enter, &Win32_CCriticalSection_Leave, &WrongLockConstruct,
+                 {&Win32_CCriticalSection_Enter, &Win32_CCriticalSection_Leave, test::AnyFunction(&WrongLockConstruct),
                   &Win32_CLock_Destroy},
                  200);
     S3RE_EXPECT(probe.failures() > 0);

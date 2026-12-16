@@ -80,7 +80,7 @@ VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
+s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
@@ -131,7 +131,7 @@ void ShowConnectingText(CLogonStatusDialog* dialog) {
 // Purpose: Builds the dialog shown while the game logs on to the internet
 // lobby (a status text and Cancel) and starts the connection with the
 // player's name.
-std::uintptr_t __fastcall CLogonStatusDialog_Construct(CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                        menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                        const String* name, const String* password,
                                                        std::uint32_t newPlayer, std::uint32_t remember,
@@ -198,10 +198,10 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(CLogonStatusDialog* dialo
     });
 
     ShowConnectingText(dialog);
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
-using LogonStatusConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics,
+using LogonStatusConstructFn = s3re::game::CLogonStatusDialog*(__fastcall*)(s3re::game::CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                            menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                            const String* name, const String* password,
                                                            std::uint32_t newPlayer, std::uint32_t remember,
@@ -401,11 +401,11 @@ void ConstructCompare(test::Context& ctx, LogonStatusConstructFn ours, int cases
             return scene::Run(initial, options, [&] {
                 g_clock = 1000;
                 const std::uintptr_t self = scene::SceneAt(kThis);
-                return Norm(static_cast<std::uint32_t>(
+                return Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                     fn(reinterpret_cast<s3re::game::CLogonStatusDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(shared)),
                        reinterpret_cast<const String*>(scene::ScenePtr(kNameAt)),
                        reinterpret_cast<const String*>(scene::ScenePtr(password)), newPlayer, remember,
-                       mostDerived)));
+                       mostDerived))));
             });
         };
         const scene::Result a = run(Original_CLogonStatusDialog_Construct);
@@ -436,7 +436,7 @@ S3RE_TEST(LobbyLogonStatusDialog_MatchOriginal) {
 
 S3RE_TEST(LobbyLogonStatusDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ConstructCompare(probe, &WrongConstruct, 300);
+    ConstructCompare(probe, test::AnyFunction(&WrongConstruct), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -166,7 +166,7 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 
 }  // namespace
 
-void* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
+s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
 std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby);
@@ -180,7 +180,7 @@ using SetupFn = decltype(&CDrawThread_Setup);
 using ThreadFn = decltype(&CDrawThread_OnExit);
 using DrawFn = decltype(&CDrawThread_Draw);
 
-S3RE_HOOK(0x0042c2d0, CDrawThread_Construct, ConstructFn, Original_CDrawThread_Construct, CDrawThread_Construct);
+S3RE_HOOK(0x0042c2d0, CDrawThread_Construct, decltype(&CDrawThread_Construct), Original_CDrawThread_Construct, CDrawThread_Construct);
 S3RE_HOOK(0x0042c350, CDrawThread_Setup, decltype(&CDrawThread_Setup), Original_CDrawThread_Setup, CDrawThread_Setup);
 S3RE_HOOK(0x0042c670, CDrawThread_OnExit, ThreadFn, Original_CDrawThread_OnExit, CDrawThread_OnExit);
 S3RE_HOOK(0x0042c6a0, CDrawThread_CreateDrawer, decltype(&CDrawThread_CreateDrawer), Original_CDrawThread_CreateDrawer,
@@ -190,7 +190,7 @@ S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData, decltype(&CDrawThread_FetchDraw
           CDrawThread_FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
-void* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
+s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
     self->CGameDrawThread::Construct();
     self->waitable.vtable = kDrawThreadVtable;
     self->drawer_arg = 0;

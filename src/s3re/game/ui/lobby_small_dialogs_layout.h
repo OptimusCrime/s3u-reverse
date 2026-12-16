@@ -56,7 +56,7 @@ struct CLogonDialog : ui::CDialog {
     ui::CFunctor poll_functor;  // 0x0578
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
+    s3re::game::CLogonDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     void LogOn(std::uint32_t arg);
     std::uint32_t OnCancel(std::uint32_t arg2);
@@ -94,7 +94,7 @@ struct CLogonStatusDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close(std::uint32_t command);
-    std::uintptr_t Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
+    s3re::game::CLogonStatusDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t OnCancel(std::uint32_t arg2);
     std::uint32_t OnPoll(std::uint32_t unused);
@@ -118,7 +118,7 @@ struct CDownloadDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Cancel(std::uint32_t arg2);
-    std::uintptr_t Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
+    s3re::game::CDownloadDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t OnPoll(std::uint32_t arg2);
     // </generated methods>
@@ -141,7 +141,7 @@ struct CCreatePlayerDialog : ui::CDialog {
     ui::CFunctor ok_functor;  // 0x0470
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
+    s3re::game::CCreatePlayerDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password);
     std::uint32_t OnConfirm(std::uint32_t arg2);
@@ -172,7 +172,7 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::CFunctor third_functor;  // 0x0518
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
+    s3re::game::CCreateGroupDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
     std::uint32_t Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
     std::uint32_t OnConfirm(std::uint32_t arg2);

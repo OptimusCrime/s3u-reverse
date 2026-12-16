@@ -218,7 +218,7 @@ void UpdateOverlay(CMouseSurface* surface, const RECT* source, const RECT* clip)
 
 }  // namespace
 
-std::uint32_t __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* edx);
+s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* edx);
 std::uint32_t __fastcall CMouseSurface_Destroy(gfx::CMouseSurface* self, void* edx);
 std::uint32_t __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* edx, void* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
@@ -226,16 +226,16 @@ std::uint32_t __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* edx)
 std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* edx);
 std::uint32_t __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
 std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* edx);
-using MouseThisFn = decltype(&CMouseSurface_Construct);
+using MouseThisFn = std::uint32_t(__fastcall*)(gfx::CMouseSurface* self, void* edx);
 using MouseCreateFn = decltype(&CMouseSurface_Create);
 using MouseSetPositionFn = decltype(&CMouseSurface_SetPosition);
 
-S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, MouseThisFn, Original_CMouseSurface_Construct,
+S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, decltype(&CMouseSurface_Construct), Original_CMouseSurface_Construct,
           CMouseSurface_Construct);
 
 // Purpose: constructor of the software cursor's overlay surface (shown,
 // at the screen centre of 800 x 600, no target yet).
-std::uint32_t __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* /*edx*/) {
+s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* /*edx*/) {
     S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(self, nullptr);
     self->lock.Construct();
     self->target = nullptr;
@@ -245,7 +245,7 @@ std::uint32_t __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void*
     self->y = kStartY;
     self->shown = 1;
     self->simple.vtable = vtables::kCMouseSurface;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 S3RE_HOOK(0x00469070, CMouseSurface_Destroy, decltype(&CMouseSurface_Destroy), Original_CMouseSurface_Destroy, CMouseSurface_Destroy);
@@ -575,7 +575,8 @@ struct MouseRun {
 enum class MouseOp : std::uint32_t { kCtor, kDtor, kCreate, kShow, kHide, kSetPosition, kSupported, kCount };
 
 struct MouseFunctions {
-    MouseThisFn ctor, dtor;
+    decltype(&CMouseSurface_Construct) ctor;
+    MouseThisFn dtor;
     MouseCreateFn create;
     MouseThisFn show, hide;
     MouseSetPositionFn setPosition;
@@ -655,7 +656,7 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& star
             return 0u;
         });
         switch (op) {
-            case MouseOp::kCtor: run.eax = f.ctor(surface, nullptr); break;
+            case MouseOp::kCtor: run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(f.ctor(surface, nullptr))); break;
             case MouseOp::kDtor: run.eax = f.dtor(surface, nullptr); break;
             case MouseOp::kCreate:
                 run.eax = f.create(surface, nullptr, target, static_cast<std::uint32_t>(args[0]),

@@ -239,10 +239,10 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 
 }  // namespace
 
-using ConstructFn = std::uint32_t(__fastcall*)(s3re::game::net::BounceThread* self, void* edx);
+using ConstructFn = s3re::game::net::BounceThread*(__fastcall*)(s3re::game::net::BounceThread* self, void* edx);
 using StepFn = std::uint32_t(__fastcall*)(s3re::game::net::BounceThread* self, void* edx);
 
-std::uint32_t __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
+s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
 std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
 
 S3RE_HOOK(0x0046f4e0, CNetBounceThread_Construct, ConstructFn, Original_CNetBounceThread_Construct,
@@ -252,7 +252,7 @@ S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_S
 
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
-std::uint32_t __fastcall CNetBounceThread_Construct(BounceThread* thread, void*) {
+s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThread* thread, void*) {
     S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(reinterpret_cast<net::NetThreadBase*>(thread), nullptr);
     thread->event_file = 0;
     thread->netmon = g_optionNetMon.get();
@@ -290,7 +290,7 @@ std::uint32_t __fastcall CNetBounceThread_Construct(BounceThread* thread, void*)
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);
         thread->event = S3RE_CALL(kEventFileReadEvent, CEventFile_ReadEvent)(thread->event_file, nullptr);
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread));
+    return thread;
 }
 
 // Purpose: One step of the single-player network thread: echoes the logic
@@ -528,7 +528,7 @@ S3RE_TEST(NetBounceThread_ComparisonDetectsWrongImplementation) {
     Functions a;
     a.step = &WrongStep;
     Functions b;
-    b.construct = &WrongConstruct;
+    b.construct = test::AnyFunction(&WrongConstruct);
     for (const Functions& wrong : {a, b}) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 3000);

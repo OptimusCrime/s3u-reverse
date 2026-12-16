@@ -94,7 +94,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 // ui/briefing_audio.cpp
 void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
 // ui/controls.cpp
-std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
+s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/prompt_for_cd.cpp
@@ -103,7 +103,7 @@ std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButto
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void*, const RECT* rect, std::uint32_t flags,
+s3re::game::ui::CTextView* __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);
 // ui/ui_text_view_text.cpp
 
@@ -331,19 +331,19 @@ std::uint32_t AudioFile(std::int32_t mission) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived);
 using CampaignConstructFn = decltype(&CCampaignDialog_Construct);
 
-S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, CampaignConstructFn, Original_CCampaignDialog_Construct,
+S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, decltype(&CCampaignDialog_Construct), Original_CCampaignDialog_Construct,
           CCampaignDialog_Construct);
 
 // Purpose: Builds the screen before a campaign mission: its briefing and a
 // second text, a picture of the campaign, start and back buttons; asks
 // for the mission's CD and plays the spoken briefing, and marks the
 // missions of the group up to this one as available (probably).
-std::uintptr_t __fastcall CCampaignDialog_Construct(CCampaignDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
     Frame frame;
@@ -512,7 +512,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(CCampaignDialog* dialog, voi
             UnwindFrame(dialog, frame, state, builtBase);
         }
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 #if S3RE_WITH_TESTS
@@ -643,10 +643,10 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(Original_CCampaignDialog_Construct(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), mission, most));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCampaignDialog_Construct(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), mission, most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(ours(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), mission, most));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), mission, most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CCampaignDialog", i)) {
             break;
@@ -660,7 +660,7 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
 // Wrong: the back button's result 2.
 std::uintptr_t __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived) {
-    const std::uintptr_t result = CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived);
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived));
     reinterpret_cast<CCampaignDialog*>(self)->back_button.command_id = 2;
     return result;
 }
@@ -673,7 +673,7 @@ S3RE_TEST(CampaignDialogConstruct_MatchOriginal) {
 
 S3RE_TEST(CampaignDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
+    Compare(probe, test::AnyFunction(&WrongConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

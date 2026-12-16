@@ -133,12 +133,12 @@ void TakePartner(Cleanups& c, LobbySession* session, std::uint32_t group, std::u
     auto* const players = reinterpret_cast<lobby::Group*>(GroupAt(session, index))->GetPlayers();
     found = 0;
     if (players->length != 0 && FindIn(players, partner, &found) != 0) {
-        local->Assign(players->data + found * kPlayerBytes);
+        local->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(players->data + found * kPlayerBytes));
         return;
     }
     temporary->Construct();
     c.Push(kPlayerDestroy, temporary);
-    local->Assign(Address(temporary));
+    local->Assign(temporary);
     c.Pop();
     temporary->Destroy();
 }

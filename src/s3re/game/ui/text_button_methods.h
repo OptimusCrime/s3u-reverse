@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void* edx, const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void* edx, const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void* edx, const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void* edx, const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 std::uint32_t __fastcall CTextButton_Destroy(std::uintptr_t self, void* edx);
 std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
 std::uint32_t __fastcall CTextButton_SetStyle(s3re::game::ui::CTextButton* self, void* edx, std::uint32_t style);
@@ -21,10 +21,10 @@ std::uint32_t __fastcall CTextButton_SetText(s3re::game::ui::CTextButton* self, 
 
 namespace s3re::game::ui {
 
-__forceinline std::uintptr_t CTextButton::Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CTextButton* CTextButton::Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041b470, s3re::game::CTextButton_Construct)(this, nullptr, rect, text, toggle, file, mostDerived);
 }
-__forceinline std::uintptr_t CTextButton::ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CTextButton* CTextButton::ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041b640, s3re::game::CTextButton_ConstructTextId)(this, nullptr, rect, textId, toggle, file, mostDerived);
 }
 __forceinline std::uint32_t CTextButton::Destroy() {
