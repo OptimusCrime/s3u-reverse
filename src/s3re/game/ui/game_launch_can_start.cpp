@@ -98,7 +98,7 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId, msg::HeldBy held) {
     msg::MessageForm form;
     form.held = held;
     form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, 0, form);
+    msg::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), textId, msg::kAnyRace, 0, form);
 }
 
 // The checks on every player (see the header); false after a message.

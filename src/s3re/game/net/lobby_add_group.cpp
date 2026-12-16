@@ -244,7 +244,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, std::uint32_t message, cons
         std::uint8_t request[kRequestBytes] = {};
         const std::uint32_t made = Call(kImageListConstruct, request, Call(kReadGroupId, message));
         c.Push(kGenericUnwind, request);
-        Call(kSendMessage, session->connection, session->connectionArg, made, 0);
+        Call(kSendMessage, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), session->connectionArg, made, 0);
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
     }
@@ -295,7 +295,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     if (known) {
         Assert(kFromChars, texts::kNotPrivateChatsContain, kFromChars, kThrowSyncError, h.firstLine + 41);
     }
-    reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection)->AnswerPlayer(sender);
+    session->connection->AnswerPlayer(sender);
     std::uint8_t chat[kPrivateChatBytes] = {};
     const std::uint32_t made = Call(kChatConstruct, chat, Address(group), Address(player), sender, 0);
     c.Push(kChatDestroy, chat);

@@ -93,18 +93,15 @@ std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);
 // net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp
 // ui/game_settings.cpp
-msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);
 // ui/game_settings_access.cpp
 std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*);
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
 // ui/game_settings_counts.cpp
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
@@ -249,7 +246,7 @@ struct MessageStyle {
 std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile int& state, std::uint32_t textId,
                               std::uint32_t buttons, int first, const MessageStyle& style) {
     const std::uint32_t text =
-        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(textId, kAnyVariant);
+        self->graphics->TextAddress(textId, kAnyVariant);
     frame.text.allocator = 0;
     msvc6::String_Tidy(&frame.text, nullptr, 0);
     state = first;
@@ -276,7 +273,7 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     }
     state = first + 3;
     const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
-                                          self->draw_thread, &frame.text, buttons);
+                                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &frame.text, buttons);
     state = first + 4;
     if (style.inlineErase) {
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
@@ -310,7 +307,7 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
             g_gameSettings.get().FirstSetupHasParty()) == 0) {
         return false;
     }
-    frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(reinterpret_cast<std::uintptr_t>(self))))));
+    frame.lock.Lock(reinterpret_cast<MenuSharedData*>(SharedData(reinterpret_cast<std::uintptr_t>(self)))->GetLock());
     state = 1;
     const std::uint32_t shared = SharedData(reinterpret_cast<std::uintptr_t>(self));
     inLobby = Byte(shared, kSharedLobbyFlag) != 0;
@@ -336,7 +333,7 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
 bool CopySetup(CGameLaunchDialog* self, Frame& frame, volatile int& state, std::uint32_t row) {
     const std::uint32_t player = static_cast<std::uint32_t>(reinterpret_cast<CGameLaunchDialog*>(reinterpret_cast<std::uintptr_t>(self))->PlayerIdForRow(row));
     const std::uint32_t setup =
-        CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), g_gameSettings.address(), player);
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().PlayerSetup(player)));
     CallThis(S3RE_CALL(kSetupCopy, DirkPlayer_CopyConstruct), frame.local, setup);
     state = 3;
     const std::uint32_t local =
@@ -348,11 +345,11 @@ bool CopySetup(CGameLaunchDialog* self, Frame& frame, volatile int& state, std::
 // lock; states lockState .. lockState + 2).
 void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool inLobby, int lockState,
                  bool inlineErase) {
-    frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(reinterpret_cast<std::uintptr_t>(self))))));
+    frame.lock.Lock(reinterpret_cast<MenuSharedData*>(SharedData(reinterpret_cast<std::uintptr_t>(self)))->GetLock());
     state = lockState;
     if (inLobby) {
         String* name = inlineErase ? &frame.text : &frame.chars;
-        const std::uint32_t map = CallThis(S3RE_CALL(kMapName, GameSettings_MapName), g_gameSettings.address(), name);
+        const std::uint32_t map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().MapName(name)));
         state = lockState + 1;
         const std::uint32_t ladder = CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address());
         const std::uint32_t teams = g_gameSettings.get().TeamCount();

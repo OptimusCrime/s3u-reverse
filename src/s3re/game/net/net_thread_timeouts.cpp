@@ -199,7 +199,7 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, vo
                     const std::uint32_t elapsed = now - self->player_times[list[i]];
                     std::memcpy(message + 4, &elapsed, 4);
                     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-                        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(self->from_net_queue)),
+                        self->from_net_queue,
                         nullptr, reinterpret_cast<const std::uint32_t*>(message), kMessageDwords, 0);
                     self->player_misses[list[i]] = now;
                 }

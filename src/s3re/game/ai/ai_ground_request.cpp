@@ -506,7 +506,7 @@ void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cas
     AiPlayerSetup setup{};
     g_aiWorld = world;
     g_aiPlayer = reinterpret_cast<ComputerPlayer*>(computer.data());
-    g_aiPlayer.get()->world = reinterpret_cast<std::uint32_t>(world);
+    g_aiPlayer.get()->world = reinterpret_cast<CGameData*>(world);
     g_aiPlayerSetup = &setup;
     test::CalleeStubs stubs;
     stubs.SetWorld(world);

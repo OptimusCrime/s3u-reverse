@@ -125,7 +125,7 @@ void FormatName(CLobbyDialog* self, std::uintptr_t games, Dword k, char* buffer)
         if ((CallThis(gl::kGroupValue70, Game(games, k)) & 1) != 0) {
             CallThis(gl::kGroupName, Game(games, k), Addr(&name));
             const char* text = PtrOrEmpty(name);
-            const Dword extra = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
+            const Dword extra = self->graphics
                                     ->TextAddress(gl::kTextFull, kAllChars);
             sprintf(buffer, texts::kTwoStrings.c_str(), text, reinterpret_cast<const char*>(extra));
         } else {
@@ -193,12 +193,12 @@ void FillGame(CLobbyDialog* self, std::uintptr_t list, Dword k) {
 
 void FillNoGames(CLobbyDialog* self, std::uintptr_t list) {
     alignas(4) std::uint8_t group[kGroupBytes];
-    auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, gl::kSharedManager));
+    auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), gl::kSharedManager));
     const Dword got = manager->GetStateGroup(Addr(group), 0);
     const bool flag = (CallThis(gl::kGroupByte28, got) & 0xff) != 0;
     CallThis(fn::kGroupDestroy, Addr(group));
     reinterpret_cast<ui::CListView*>(list)->AddLine(gl::kNoLine, 0);
-    const Dword text = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
+    const Dword text = self->graphics
                            ->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
     SetCell(list, 0, 0, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kConstruct);
 }

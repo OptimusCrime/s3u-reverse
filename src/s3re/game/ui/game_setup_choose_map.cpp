@@ -85,8 +85,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // framework/string_members.cpp
 void __fastcall DestroyStringMember04_499470(void* self, void*);
 // framework/win32_errors.cpp
@@ -176,12 +174,12 @@ bool IsSavedMultiFolder(CGameSetupDialog* self) {
 }
 
 void ReadPlayers(CGameSetupDialog* self) {
-    const std::uint32_t info = CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), MapFile(reinterpret_cast<std::uintptr_t>(self)), kChunkMapInfo, 0u);
+    const std::uint32_t info = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(MapFile(reinterpret_cast<std::uintptr_t>(self)))->GetChunk(kChunkMapInfo, 0u)));
     self->max_players = *reinterpret_cast<const std::uint32_t*>(info + kMapInfoPlayers);
     reinterpret_cast<fileformats::CMapFile*>(MapFile(reinterpret_cast<std::uintptr_t>(self)))->ReleaseChunk(kChunkMapInfo, 0u);
     self->map_needs_s3 = 0;
     const std::uint32_t players =
-        CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), MapFile(reinterpret_cast<std::uintptr_t>(self)), kChunkPlayers, 0u);
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(MapFile(reinterpret_cast<std::uintptr_t>(self)))->GetChunk(kChunkPlayers, 0u)));
     if (players == 0) {
         return;
     }
@@ -296,7 +294,7 @@ void ReadTeamSetups(CGameSetupDialog* self) {
     std::uint32_t index = 0;
     std::uint32_t chunk;
     do {
-        chunk = CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), MapFile(reinterpret_cast<std::uintptr_t>(self)), kChunkTeamSetup, index);
+        chunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(MapFile(reinterpret_cast<std::uintptr_t>(self)))->GetChunk(kChunkTeamSetup, index)));
         if (chunk != 0) {
             AddTeamSetup(self, chunk, index);
             reinterpret_cast<fileformats::CMapFile*>(MapFile(reinterpret_cast<std::uintptr_t>(self)))->ReleaseChunk(kChunkTeamSetup, index);
@@ -313,7 +311,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
     self->humans_locked = selected;
     self->team_setup = self->team_setup_count != 0 ? 0 : 1;
     self->team_variant = 0;
-    const bool eligible = self->single_player != 0 || Byte(self->shared, kGraphicsFlag15c) == 0;
+    const bool eligible = self->single_player != 0 || Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kGraphicsFlag15c) == 0;
     if (eligible && self->team_setup == 1) {
         self->team_variant = 1;
     }
@@ -329,7 +327,7 @@ std::uintptr_t NewMapSelectDialog(CGameSetupDialog* self) {
     bool built = false;
     std::uint32_t dialog = 0;
     __try {
-        dialog = reinterpret_cast<CMapSelectDialog*>(memory)->Construct(self->graphics, self->draw_thread, singlePlayer, 1u);
+        dialog = reinterpret_cast<CMapSelectDialog*>(memory)->Construct(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), singlePlayer, 1u);
         built = true;
     } __finally {
         if (!built) {
@@ -357,9 +355,9 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
                                                              kOutOfMemoryLine);
     }
     reinterpret_cast<CMapSelectDialog*>(dialog)->SetCurrentMap(Str(reinterpret_cast<std::uintptr_t>(self), kFolder), Str(reinterpret_cast<std::uintptr_t>(self), kName),
-             self->map_file);
+             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->map_file)));
     const std::uint32_t result =
-        reinterpret_cast<menus::CDrawThread*>(self->draw_thread)->RunModalDialog(dialog);
+        self->draw_thread->RunModalDialog(dialog);
     CallThis(S3RE_CALL(kGetSelectedMap, CMapSelectDialog_GetSelectedMap), dialog, Str(reinterpret_cast<std::uintptr_t>(self), kFolder), Str(reinterpret_cast<std::uintptr_t>(self), kName),
              reinterpret_cast<std::uintptr_t>(self) + kSelectedFlag, reinterpret_cast<std::uintptr_t>(self) + kMapFile);
     if (result == kResultOk) {

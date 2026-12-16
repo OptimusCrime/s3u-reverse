@@ -38,6 +38,7 @@
 // match flag), +0x12 (also the "found" flag), +0x13, +0x27 and +0x6b.
 // Unwinding (EH map 0x683a00, 140 states) mirrored with Cleanups.
 
+#include "game/framework/thread_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -388,7 +389,7 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
              Call(S3RE_CALL(kGetId, Folded_GetMember4), frame_ + kGroupAt), own, Address(Message()), kWhisperFlag);
     c_.Push(kMessageUnwind, message);
     const std::uint32_t address = reinterpret_cast<lobby::Player*>(PlayerAt(i))->GetAddress();
-    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session_->connection, address, made,
+    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session_->connection)), address, made,
          kSendDirect);
     c_.Pop();
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
@@ -503,7 +504,7 @@ void Command::SendCommand() {
     std::uint8_t* const message = frame_ + kLobbyMessageAt;
     const std::uint32_t made = Call(kCommandConstruct, message, Call(kGetId, group_), Address(text_), 0);
     c_.Push(kMessageUnwind, message);
-    Call(kSendMessage, session_->connection, session_->connectionArg, made, kSendServer);
+    Call(kSendMessage, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session_->connection)), session_->connectionArg, made, kSendServer);
     c_.Pop();
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
@@ -552,7 +553,7 @@ std::uint32_t __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* fr
     Cleanups c;
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        Call(kLockConstruct, lock, session->lock);
+        reinterpret_cast<framework::CLock*>(lock)->Lock(session->lock);
         c.Push(kLockDestroy, lock);
         reinterpret_cast<lobby::Group*>(local)->Construct();
         c.Push(kGroupDestroy, local);

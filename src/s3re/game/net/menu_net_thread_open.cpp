@@ -113,7 +113,6 @@ constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayExcepti
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);         // std::string::_Tidy(built)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);  // std::string::assign(ptr, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringFromText = S3RE_CODE(0x00407a50, String_FromText);     // string(const char*, allocator&)
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // string(x, pos, n, allocator&)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);       // std::string::assign(x, pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);        // std::string::erase(pos, n)
 
@@ -223,7 +222,7 @@ const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g
 class SharedLock {
 public:
     explicit SharedLock(const MenuNetThreadOpenView* thread) {
-        lock_.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
+        lock_.Lock(reinterpret_cast<MenuSharedData*>(thread->shared)->GetLock());
     }
     ~SharedLock() { lock_.Unlock(); }
     SharedLock(const SharedLock&) = delete;
@@ -300,8 +299,7 @@ std::int32_t OpenTheSession(MenuNetThreadOpenView* thread, const RunningSession*
     text.FromText(texts::kEmpty.c_str(), passwordTopByte);
     String copy;
     std::uint8_t frameByte = 0;  // the original's is a never-written frame byte
-    const std::uint32_t made = S3RE_CALL_AS(kStringSubstr, msvc6::String_FromSubstr, Member4)(
-        Word(&copy), nullptr, Word(&text), 0, 0xffffffffu, Word(&frameByte));
+    const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy.FromSubstr(&text, 0, 0xffffffffu, &frameByte)));
     Assign(&name, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
     copy.Tidy(1);
     text.Tidy(1);
@@ -315,11 +313,11 @@ void AddLocalPlayerBody(MenuNetThreadOpenView* thread, std::uint32_t playerName,
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
         alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
-        const std::uint32_t client = Shared(thread)->lobby_client;
+        const std::uint32_t client = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Shared(thread)->lobby_client));
         id = Call0(kPlayerId, Call1(kGetOwnPlayer, client, Word(player)));
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         String text{};
-        const std::uint32_t owner = Call1(kGetOwnPlayer, Shared(thread)->lobby_client, Word(player));
+        const std::uint32_t owner = Call1(kGetOwnPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Shared(thread)->lobby_client)), Word(player));
         Assign(lobbyName,
                reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call1(kPlayerName, owner, Word(&text)))));
         DestroyString(&text);
@@ -378,8 +376,7 @@ void PublishJoined(MenuNetThreadOpenView* thread, std::int32_t hr, std::uint8_t 
         MakeFromText(&chars, allocator, texts::kEmpty.c_str());
         String copy;
         std::uint8_t allocatorByte = allocator;
-        const std::uint32_t made = S3RE_CALL_AS(kStringSubstr, msvc6::String_FromSubstr, Member4)(
-            Word(&copy), nullptr, Word(&chars), 0, 0xffffffffu, Word(&allocatorByte));
+        const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte)));
         Assign(&text, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
         copy.Tidy(1);
         chars.Tidy(1);

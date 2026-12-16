@@ -12,6 +12,14 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game {
+struct CGameData;
+}
+namespace s3re::game::ai {
+struct AiLandEvaluation;
+struct AiPlayerData;
+}
+
 namespace s3re::game::ai {
 
 // The AI code reaches the game through globals set before each player's
@@ -239,15 +247,15 @@ struct ComputerPlayer {
     std::uint16_t unk27e;
     BlackBoardNote* notes[kMaxNotes];                  // 0x280 by id
     BlackBoardAgent* agents[kAgentKinds];              // 0x730 by kind (0x551400 adds, 0x551490 deletes); 0x550f80 runs slot 8 of [7] (probably T_ATTACK_AGENT) when the player has no nodes
-    std::uint32_t world;                               // 0x75c CGameData*
+    s3re::game::CGameData* world;                               // 0x75c
     std::uint32_t message_queue;                       // 0x760 the logic->net MessageQueue (commands are pushed there)
     std::uint32_t steps;                               // 0x764 +1 per 0x550f80; 0 after a promotion (0x56a0f0)
     std::uint8_t promotions;                           // 0x768 soldier promotions made by the economy agent (at most 3, 0x56a0f0)
     std::uint8_t pad769[3];
     std::uint32_t player;                              // 0x76c the player index (constructor argument)
     std::uint32_t setup_index;                         // 0x770 index into g_aiPlayerSetups
-    std::uint32_t land_evaluation;                     // 0x774 AiLandEvaluation* (CEvaLand::Acquire 0x553d30, stored by CComputerPlayer::Init 0x550a30; ECX of 0x5547a0 / 0x554980)
-    std::uint32_t data;                                // 0x778 AiPlayerData* (the current node of that list)
+    s3re::game::ai::AiLandEvaluation* land_evaluation;                     // 0x774 (CEvaLand::Acquire 0x553d30, stored by CComputerPlayer::Init 0x550a30; ECX of 0x5547a0 / 0x554980)
+    s3re::game::ai::AiPlayerData* data;                                // 0x778 (the current node of that list)
     std::uint32_t area;                                // 0x77c the current node's economy area (node word +8; a tile area id, 0x551a70)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -351,7 +359,7 @@ struct AiCandidate {
 static_assert(sizeof(AiCandidate) == 6);
 
 struct AiPlayerData {
-    std::uint32_t next;                   // 0x000 list node: the next node (the list head is the sentinel)
+    s3re::game::ai::AiPlayerData* next;                   // 0x000 list node: the next node (the list head is the sentinel)
     std::uint32_t prev;                   // 0x004 the previous node
     std::uint16_t area;                   // 0x008 the node's key: the economy area (AI::FindNode 0x573be0, 0x572420)
     std::uint16_t unk00a;

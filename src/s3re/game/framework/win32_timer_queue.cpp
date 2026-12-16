@@ -104,8 +104,8 @@ std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint
         const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(a, b, c);
         return handlePart->Set(handle, 1);
     }
-    reinterpret_cast<framework::CEvent*>(self->event)->Create(a, b, 0, c);
-    const std::uint32_t handle = CallThis(S3RE_CALL(kGetMember4, Folded_GetMember4), self->event + 4);
+    self->event->Create(a, b, 0, c);
+    const std::uint32_t handle = CallThis(S3RE_CALL(kGetMember4, Folded_GetMember4), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4);
     return handlePart->Set(handle, 0);
 }
 
@@ -286,7 +286,7 @@ int CompareTimers(test::Context& ctx, LoopFn run, LoopFn runIdle, TimerCreateFn 
         rng.Fill(start.data(), start.size());
         auto* timer = reinterpret_cast<TimerFields*>(start.data());
         timer->creator = rng.Chance(1, 2) ? 0 : 1;
-        timer->event = rng.Next32() | 0x80000000u;
+        timer->event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(rng.Next32() | 0x80000000u));
         const std::uint32_t which = rng.Below(4);
         const std::uint32_t processCalls = rng.Below(6);
         g_peekScript = rng.Next32();
@@ -322,8 +322,8 @@ std::uint32_t __fastcall WrongCreate(TimerFields* self, void* edx, std::uint32_t
     if (self->creator != 0) {
         return Win32_CTimer_Create(self, edx, a, b, c);
     }
-    CallThis(kEventCreate, self->event, a, b, 0, c);
-    return CallThis(kHandleSet, AddressOf(self->handle_part), CallThis(kGetMember4, self->event + 4), 1);
+    CallThis(kEventCreate, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)), a, b, 0, c);
+    return CallThis(kHandleSet, AddressOf(self->handle_part), CallThis(kGetMember4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4), 1);
 }
 
 }  // namespace

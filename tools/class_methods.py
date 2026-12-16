@@ -227,7 +227,8 @@ TYPES = {"String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "DrawDataView": "s3re::game::DrawDataView", "SiteTree": "s3re::game::ai::SiteTree",
          "SiteTreeNode": "s3re::game::ai::SiteTreeNode", "AiArea": "s3re::game::ai::AiArea",
          "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer",
-         "ListColumn": "s3re::game::ListColumn", "U": "std::uint32_t", "RECT": "RECT"}
+         "ListColumn": "s3re::game::ListColumn",
+         "CCriticalSection": "s3re::game::framework::CCriticalSection", "U": "std::uint32_t", "RECT": "RECT"}
 # Structs our functions take by value.
 BY_VALUE = {"std::uint32_t", "RECT"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"

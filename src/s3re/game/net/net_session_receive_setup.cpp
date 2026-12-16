@@ -178,7 +178,7 @@ std::uint32_t Virtual(std::uint32_t object, std::uint32_t slot) {
 }
 std::uint32_t Send(const net::NetSession* session, std::uint32_t to, std::uint32_t flags, const void* data,
                    std::uint32_t size) {
-    return reinterpret_cast<Member4>(Virtual(session->local_player, kSlotSend))(session->local_player, nullptr, to,
+    return reinterpret_cast<Member4>(Virtual(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local_player)), kSlotSend))(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local_player)), nullptr, to,
                                                                                flags, Word(data), size);
 }
 std::uint32_t PlayerIdOf(std::uint32_t from) {
@@ -348,8 +348,8 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
     std::uint32_t size = kBufferBytes;
     std::uint32_t result = 0;
     std::uint8_t message[kBufferBytes];
-    const std::uint32_t received = reinterpret_cast<Member3>(Virtual(self->local_player, kSlotReceive))(
-        self->local_player, nullptr, Word(message), Word(&size), Word(&from));
+    const std::uint32_t received = reinterpret_cast<Member3>(Virtual(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), kSlotReceive))(
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), nullptr, Word(message), Word(&size), Word(&from));
     bool openUpdate = true;
     if (Flag(received)) {
         switch (message[0]) {
@@ -538,7 +538,7 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
         test::Rng& rng = ctx.rng();
         rng.Fill(state.scene, test::scene::kSceneBytes);
         auto* const session = reinterpret_cast<net::NetSession*>(ScenePtr(kThis));
-        session->local_player = SceneAt(kDirectPlay);
+        session->local_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(SceneAt(kDirectPlay)));
         Put32(kDirectPlay, test::scene::ThisVtableAddress());
         for (std::uint8_t* flag = &session->closed; flag <= &session->save_refused; ++flag) {
             *flag = static_cast<std::uint8_t>(rng.Chance(1, 10) ? 1 + rng.Below(255) : 0);

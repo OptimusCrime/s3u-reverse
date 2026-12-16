@@ -98,12 +98,10 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0);
 // net/lobby_private_chat.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 // ui/lobby_serial_prompt.cpp
 std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);
 // ui/ui_dialog_setters.cpp
@@ -296,15 +294,14 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, voi
     }
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
-    lock.Lock(reinterpret_cast<void*>(
-        static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->shared))));
+    lock.Lock(dialog->shared->GetLock());
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
         const std::uint32_t chatAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(chat));
         reinterpret_cast<lobby::PrivateChat*>(chatAddress)->ConstructWithId(partner);
         __try {
             Call1(S3RE_CALL(kClosePrivateChat, LobbyClient_CLobbyClient_ClosePrivateChat),
-                  As<const MenuSharedStateField>(dialog->shared)->lobby_client, chatAddress);
+                  As<const MenuSharedStateField>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared)))->lobby_client, chatAddress);
         } __finally {
             reinterpret_cast<lobby::PrivateChat*>(chatAddress)->Destroy();
         }
@@ -364,10 +361,10 @@ std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, 
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
-    const std::uint32_t sharedData = As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self))->shared;
+    const std::uint32_t sharedData = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self))->shared));
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(sharedData)->GetLock());
     const std::int32_t state = As<const MenuSharedStateField>(sharedData)->state;
     const std::uint32_t unlocked = lock.Unlock();
     if (state != kSharedStateHosting && state != kSharedStateInGame) {
@@ -378,14 +375,14 @@ std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, 
         return player;
     }
     const std::uint32_t owner = Call0(S3RE_CALL(kSetupMember10, GetMemberDword10),
-                                      Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), settings, player));
+                                      static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(settings)->PlayerSetup(player))));
     const std::uint32_t local = reinterpret_cast<GameSettings*>(settings)->LocalPlayerId();
     if (owner != local) {
         return local;
     }
     const bool ready =
         static_cast<std::uint8_t>(
-            reinterpret_cast<DirkPlayer*>(Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), settings, player))
+            reinterpret_cast<DirkPlayer*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(settings)->PlayerSetup(player))))
                 ->Flag54()) != 0;
     return reinterpret_cast<DirkPlayer*>(reinterpret_cast<GameSettings*>(settings)->PlayerSetup(player))
         ->SetFlag54(ready ? 0u : 1u);
@@ -518,7 +515,7 @@ std::uint32_t LobbySender(std::uintptr_t base, test::Rng& r) {
 // the partner ids -1 now and then.
 std::uint32_t CloseChatSender(std::uintptr_t base, test::Rng& r) {
     auto* const dialog = reinterpret_cast<CLobbyDialog*>(g_lobby);
-    dialog->shared = static_cast<std::uint32_t>(base + kShared);
+    dialog->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(base + kShared)));
     for (std::uint32_t& partner : dialog->slot_ids) {
         partner = r.Chance(1, 4) ? kNoPartner : r.Below(100);
     }

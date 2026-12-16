@@ -219,8 +219,7 @@ MenuSharedData* Shared(const MenuNetThreadView* thread) {
 class SharedLock {
 public:
     explicit SharedLock(const MenuNetThreadView* thread) {
-        lock_.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
+        lock_.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
     }
     ~SharedLock() { lock_.Unlock(); }
     SharedLock(const SharedLock&) = delete;

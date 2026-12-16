@@ -116,7 +116,7 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
             ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(dialog->setup_chunk));
     }
     *isType1 = dialog->chunk_map_type == kMapTypeTyped1 ? 1 : 0;
-    *map = dialog->map_file;
+    *map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->map_file));
     dialog->map_file = 0;
     return reinterpret_cast<std::uintptr_t>(map);
 }

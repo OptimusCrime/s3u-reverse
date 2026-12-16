@@ -56,7 +56,7 @@ struct CLock {
     CCriticalSection* section;  // +0x00 the locked section
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Lock(void* section);
+    void* Lock(s3re::game::framework::CCriticalSection* section);
     std::uint32_t Unlock();
     // </generated methods>
 };

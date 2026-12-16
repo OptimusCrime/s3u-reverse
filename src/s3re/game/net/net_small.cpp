@@ -408,7 +408,7 @@ std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(net::NetThread* self, vo
 std::uint32_t __fastcall CNetThread_PassToLogic(net::NetThread* self, void*, std::uint32_t packet, std::uint32_t) {
     const std::uint32_t dwords = As<std::uint8_t>(packet)[2] >> 2;
     return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(
-        self->from_net_queue, nullptr, packet, dwords, 1);
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), nullptr, packet, dwords, 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.
@@ -488,7 +488,7 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*
     message[2] = kKillPlayerSize;
     message[4] = static_cast<std::uint8_t>(target);
     GameDebugLog(texts::kNetSendKillPlayer, reason, target);
-    const std::uint32_t directPlay = self->local_player;
+    const std::uint32_t directPlay = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player));
     const std::uint32_t* const vtable = *As<std::uint32_t*>(directPlay);
     return reinterpret_cast<Member4>(vtable[kSlotSend])(directPlay, nullptr, to, kSendGuaranteed,
                                                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)),
@@ -614,7 +614,7 @@ std::uint32_t __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
     reinterpret_cast<net::NetSession*>(thread->session)->CloseJoining();
     {
         framework::CLock lock{};
-        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
+        lock.Lock(reinterpret_cast<MenuSharedData*>(thread->shared)->GetLock());
         *As<std::uint32_t>(thread->shared + 8) = kSharedStateLeaving;  // raw-ok: CMenuSharedData +8 net state
         lock.Unlock();
     }
@@ -739,7 +739,7 @@ std::uint32_t __fastcall CNetThread_PostStatus(net::NetThread* self, void*, std:
         words[2] = static_cast<std::uint16_t>(self->average_ping[player]);
         words[3] = static_cast<std::uint16_t>(self->now - self->player_times[player]);
     }
-    Call3(kMessageQueuePush, self->from_net_queue, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
+    Call3(kMessageQueuePush, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
           kStatusDwords, 0);
     self->last_status = self->now;
     return 0;

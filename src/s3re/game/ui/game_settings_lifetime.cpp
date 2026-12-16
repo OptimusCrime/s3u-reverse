@@ -135,7 +135,7 @@ void* VectorAt(watcom::VectorBase& vector) {
 // Purpose: Puts the settings back to "no game set up": default texts, no
 // teams or players, no map file, no network ids.
 void __fastcall GameSettings_Reset(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     AssignText(&self->string18, texts::kSiedler3Evt.c_str());
     AssignText(&self->map_name, texts::kEmpty.c_str());
     self->is_savegame = 0;
@@ -177,7 +177,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
 
 // Purpose: Builds the global game settings object at program start.
 GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
-    reinterpret_cast<framework::CCriticalSection*>(self->lock)->Construct();
+    self->lock.Construct();
     framework::MakeEmpty(&self->string18, kFrameAllocator);
     self->map_name.allocator = kFrameAllocator;
     msvc6::detail::Clear(&self->map_name);
@@ -197,7 +197,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
     self->net_ids.grow = kGrowStep;
     self->net_ids.vtable = vtables::kWCValOrderedVector_int;
     {
-        GameLock lock(self->lock);
+        GameLock lock(&self->lock);
         self->Reset();
         S3RE_CALL(kSrand, msvc6::Crt_srand)(static_cast<std::uint32_t>(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr)));
     }
@@ -219,7 +219,7 @@ void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
         });
     framework::EraseAndFree(&self->map_name);
     framework::EraseAndFree(&self->string18);
-    reinterpret_cast<framework::CCriticalSection*>(self->lock)->Destroy();
+    self->lock.Destroy();
 }
 
 using ConstructFn = GameSettings*(__fastcall*)(GameSettings* self, void* edx);

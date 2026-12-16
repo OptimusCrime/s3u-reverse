@@ -272,8 +272,7 @@ S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseTex
 std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t self, void*) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
@@ -344,8 +343,7 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
 std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*, std::uint32_t state) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(state);
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(
@@ -627,7 +625,8 @@ int CompareText(test::Context& ctx, TextFn ours, int cases) {
 std::uint32_t __fastcall WrongRefresh(std::uint32_t self, void*) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
+    lock.Lock(
+        reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
     Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     VectorBase list;
     const auto* const from =

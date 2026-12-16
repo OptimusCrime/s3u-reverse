@@ -86,7 +86,7 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using WordsFn = std::uint32_t(__fastcall*)(const std::uint32_t* a, const std::uint32_t* b);
 
 AiLandEvaluation* LandOf(const ComputerPlayer* self) {
-    return reinterpret_cast<AiLandEvaluation*>(self->land_evaluation);
+    return self->land_evaluation;
 }
 
 AiPlayerData* FirstNode(const AiList& list) {
@@ -112,17 +112,17 @@ void MoveToNextNode(ComputerPlayer* self) {
     AiLandEvaluation* land = LandOf(self);
     const std::uint32_t p = self->player;
     if (self->area != kNoArea && land->areas_changed[p] == 0) {
-        self->data = reinterpret_cast<AiPlayerData*>(self->data)->next;
+        self->data = self->data->next;
         const auto* head = LandOf(self)->lists[self->player].head;
-        if (self->data == reinterpret_cast<std::uint32_t>(head)) {
-            self->data = head->next;
+        if (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->data)) == reinterpret_cast<std::uint32_t>(head)) {
+            self->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(head->next));
         }
-        self->area = reinterpret_cast<AiPlayerData*>(self->data)->area;
+        self->area = self->data->area;
     } else {
         land->areas_changed[p] = 0;
         AiList& list = LandOf(self)->lists[self->player];
         self->area = FirstNode(list)->area;
-        self->data = list.head->next;
+        self->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(list.head->next));
     }
 }
 
@@ -186,10 +186,10 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         S3RE_CALL_AS(kOrderMissingTools, AI_OrderMissingTools, WordsFn)(&player, &area);
         S3RE_CALL_AS(kFoodForMines, COMP_FoodForMines, WordsFn)(&player, &area);
         using BasicEconomyFn = std::uint32_t(__fastcall*)(const std::uint32_t* player, void* edx, std::uint32_t data);
-        S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicEconomyFn)(&player, nullptr, self->data);
+        S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicEconomyFn)(&player, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->data)));
     }
     self->RaiseBuildPriorities();
-    ++reinterpret_cast<AiPlayerData*>(self->data)->steps_since_expansion;
+    ++self->data->steps_since_expansion;
 }
 
 #if S3RE_WITH_TESTS
@@ -357,7 +357,7 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
             auto* object = reinterpret_cast<ComputerPlayer*>(bytes.data());
             object->player = index;
             object->setup_index = start[0] % 3u;
-            object->land_evaluation = reinterpret_cast<std::uint32_t>(&land);
+            object->land_evaluation = reinterpret_cast<ai::AiLandEvaluation*>(&land);
             object->timer274 = t274;
             object->timer278 = t278;
             object->timer27c = t27c;
@@ -366,7 +366,7 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
             for (std::uint32_t k = 0; k < current; ++k) {
                 node = reinterpret_cast<AiListNode*>(node->next);
             }
-            object->data = reinterpret_cast<std::uint32_t>(node);
+            object->data = reinterpret_cast<ai::AiPlayerData*>(node);
             if (noArea) {
                 object->area = kNoArea;
             }
@@ -381,9 +381,10 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
             out.globals = {g_aiPlayer.get() == object ? 1u : 0u, g_aiPlayerNumber,
                            static_cast<std::uint32_t>(g_aiPlayerSetup.get() - &g_aiPlayerSetups[0]),
                            g_recorder.NodeIndex(reinterpret_cast<std::uint32_t>(g_aiPlayerData.get()))};
-            const std::uint32_t dataIndex = g_recorder.NodeIndex(object->data);
-            object->data = dataIndex;
-            object->land_evaluation = object->land_evaluation == reinterpret_cast<std::uint32_t>(&land) ? 1 : 0;
+            const std::uint32_t dataIndex = g_recorder.NodeIndex(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object->data)));
+            object->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(dataIndex));
+            object->land_evaluation = reinterpret_cast<ai::AiLandEvaluation*>(
+                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object->land_evaluation)) == reinterpret_cast<std::uint32_t>(&land) ? 1 : 0));
             object->agents[Value(AgentKind::Attack)] = nullptr;
             out.object = bytes;
             out.nodes = NodeFields(land.lists[index]);

@@ -102,7 +102,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/controls.cpp
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
@@ -466,7 +465,7 @@ void ReportPulseFailure(Context& c, std::uint32_t flag, int s) {
 void PulseEvents(Context& c, std::uint32_t sharedArg) {
     Frame& f = c.f;
     const std::uintptr_t self = c.self;
-    f.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
+    f.lock.Lock(reinterpret_cast<MenuSharedData*>(Field(self, kSharedData))->GetLock());
     c.state = 82;
     if (Field(Field(self, kSharedData), kSharedBusy) == 0) {
         Field(Field(self, kSharedData), kSharedFlagC) = 1;

@@ -66,11 +66,11 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
-    const std::uintptr_t shared = self->shared;
+    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
     alignas(4) std::uint8_t lock[0x10];
     CallThis(sc::kLockConstruct, Addr(lock), CallThis(sc::kGetLock, shared));
     __try {
-        auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, sc::kSharedManager));
+        auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), sc::kSharedManager));
         alignas(4) std::uint8_t group[kGroupBytes];
         const Dword got = manager->GetStateGroup(Addr(group), 0);
         const bool inGroup = (CallThis(sc::kGroupByte28, got) & 0xff) != 0;
@@ -78,12 +78,12 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
         if (inGroup) {
             const std::uintptr_t edit = reinterpret_cast<std::uintptr_t>(self) + sc::kChatEdit;
             String typed;
-            const Dword typedAt = CallThis(sc::kEditGetText, edit, Addr(&typed));
+            const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<ui::CEditControl*>(edit)->GetText(&typed)));
             msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0,
                                        msvc6::detail::Npos());
             EraseAndTidy(&typed);
             if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
-                reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, sc::kSharedManager))
+                reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), sc::kSharedManager))
                     ->SendGroupChat(Addr(&text));
             }
             String empty;

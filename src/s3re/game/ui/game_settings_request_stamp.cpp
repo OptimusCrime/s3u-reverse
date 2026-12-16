@@ -46,7 +46,7 @@ S3RE_HOOK(0x00435e90, GameSettings_NextRequestStamp, StampFn, Original_GameSetti
 // Purpose: A new stamp for a player's party (team) request in the game
 // setup: one more than the newest stamp any player holds.
 std::uint32_t __fastcall GameSettings_NextRequestStamp(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     std::int32_t newest = 0;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         if (newest <= StampAt(self, i)) {
@@ -113,7 +113,7 @@ int CompareStamps(test::Context& ctx, StampFn ours, int cases) {
 
 // Wrong: the stamps compared unsigned.
 std::uint32_t __fastcall WrongNextRequestStamp(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     std::uint32_t newest = 0;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         const auto stamp = static_cast<std::uint32_t>(StampAt(self, i));

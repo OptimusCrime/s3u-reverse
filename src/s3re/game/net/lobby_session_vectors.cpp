@@ -221,17 +221,17 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
         messages->length = 0;
     } __finally {
         if (AbnormalTermination()) {
-            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
+            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)))))->Leave();
         }
     }
-    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)))))->Leave();
 }
 
 void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, std::uint32_t result,
                       volatile Stage* stage) {
     ConstructLocal(kChats, local);
     *stage = Stage::LocalBuilt;
-    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Enter();
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)))))->Enter();
     TakeUnderSection(session, local);
     BuildResult(kChats, local, result, stage);
 }
@@ -435,7 +435,7 @@ std::uint32_t __fastcall WrongTake(lobby::LobbySession* self, void* /*edx*/, std
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     ConstructLocal(kChats, &local);
-    Call(kSectionEnter, session->lock);
+    Call(kSectionEnter, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));
     auto* const messages = reinterpret_cast<watcom::VectorBase*>(session->chatMessages);
     if (Call(kChatResize, Address(&local), 0) != 0 && local.length > 0) {
         local.length = 0;
@@ -444,7 +444,7 @@ std::uint32_t __fastcall WrongTake(lobby::LobbySession* self, void* /*edx*/, std
     Call(kChatResize, Address(messages), 0);
     messages->length = 0;
     BuildResult(kChats, &local, result, &stage);
-    Call(kSectionLeave, session->lock);
+    Call(kSectionLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));
     return result;
 }
 

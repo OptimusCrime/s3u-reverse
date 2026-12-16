@@ -73,7 +73,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kCharAt = 0x00414370;           // operator[](pos) const (ours)
 constexpr std::uintptr_t kTidy = 0x00402170;             // _Tidy(built) (ours)
 // The old iostream library (MSVCIRT, statically linked; platform).
 constexpr std::uintptr_t kOfstreamConstruct = 0x0061ccc8;  // ofstream::ofstream() (+ vbase flag)
@@ -138,7 +137,7 @@ std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from)
     return line->Find(s, from, msvc6::detail::Length(s));
 }
 char CharAt(const String* line, std::uint32_t pos) {
-    return *static_cast<const char*>(AsPointer(CallThis(S3RE_CALL(kCharAt, msvc6::String_IndexConst), line, pos)));
+    return *static_cast<const char*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(line->IndexConst(pos)))));
 }
 
 // 0x410f4b..0x41109e (-map) and 0x4110fb..0x41124b (-version): the switch's

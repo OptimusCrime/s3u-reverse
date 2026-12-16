@@ -13,15 +13,25 @@
 #include <cstdint>
 
 namespace s3re::game {
+struct MenuSharedData;
+}
+namespace s3re::game::gfx {
+struct CGraphicsData;
+}
+namespace s3re::game::menus {
+struct CDrawThread;
+}
+
+namespace s3re::game {
 
 #pragma pack(push, 1)
 
 // CLobbyDialog (constructor 0x43e800).
 struct CLobbyDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t menu_thread;  // 0x00c0 Menus::CDrawThread*
-    std::uint32_t graphics;  // 0x00c4 CGraphicsData*
-    std::uint32_t shared;  // 0x00c8 CMenuSharedData*
+    s3re::game::menus::CDrawThread* menu_thread;  // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
+    s3re::game::MenuSharedData* shared;  // 0x00c8
     ui::CScreenGroup status_page;  // 0x00cc
     std::uint8_t unk014c[0x20];
     ui::CScreenGroup menu_page;  // 0x016c

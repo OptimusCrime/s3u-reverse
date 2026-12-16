@@ -71,6 +71,7 @@
 // throw expected in practice is the out-of-memory ASSERT, which the game
 // treats as fatal).
 
+#include "game/fileformats/map_file.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
@@ -491,7 +492,7 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     if (const std::uint32_t memory =
             reinterpret_cast<std::uint32_t>(S3RE_CALL(msd::kOperatorNew, msvc6::Crt_OperatorNew)(msd::kMapFileBytes));
         memory != 0) {
-        map = CallThis(msd::kMapFileConstruct, memory, 0u);
+        map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(memory)->Construct(0u)));
     }
     Field<std::uint32_t>(self, msd::kMapFile) = map;
     if (map == 0) {

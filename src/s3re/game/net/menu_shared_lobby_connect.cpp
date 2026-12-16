@@ -153,16 +153,15 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, vo
     watcom::VectorBase servers{};
     ConstructLocal(servers);
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word(self->GetLock()))));
+    lock.Lock(self->GetLock());
     __try {
         AssignLocal(
             servers,
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Object3C());
-        (reinterpret_cast<lobby::LobbyClient*>(self->lobby_client))->NewSession();
+        self->lobby_client->NewSession();
         const std::uint32_t value =
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Dword28();
-        reinterpret_cast<CLobbyManager*>(reinterpret_cast<CLobbyManager*>(self->lobby_manager))
+        reinterpret_cast<CLobbyManager*>(self->lobby_manager)
             ->Start(reinterpret_cast<const msvc6::String*>(&self->player_name), value, 1);
         self->online = 1;
         (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
@@ -256,7 +255,7 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     watcom::VectorBase servers{};
     ConstructLocal(servers);
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
     S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
@@ -273,9 +272,9 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     watcom::VectorBase servers{};
     ConstructLocal(servers);
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
-    Call0(kNewSession, shared->lobby_client);
+    Call0(kNewSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(shared->lobby_client)));
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
     S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
                                                             value, 1);

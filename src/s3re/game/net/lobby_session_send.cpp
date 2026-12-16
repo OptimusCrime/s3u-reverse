@@ -108,7 +108,7 @@ std::uint32_t ConstructMessage(void* message, const MessageArgs& m) {
 void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
     __try {
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(
-            reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection))
+            session->connection)
             ->SendMessage(session->connectionArg, Pointer(built), 0);
     } __finally {
         if (AbnormalTermination()) {
@@ -141,7 +141,7 @@ template <typename Build>
 std::uint32_t SendLocked(void* self, Build build) {
     LobbySession* const session = static_cast<LobbySession*>(self);
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(Pointer(session->lock));
+    lock.Lock(session->lock);
     SendIfConnected(session, &lock, build);
     return lock.Unlock();
 }

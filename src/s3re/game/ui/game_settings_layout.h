@@ -8,9 +8,14 @@
 // savegame code read it. Only the fields our code uses are named.
 
 #include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "watcom/vector_base.h"
+
+namespace s3re::game::framework {
+struct CPlayer;
+}
 
 namespace s3re::game::fileformats {
 struct CMapFile;
@@ -29,7 +34,7 @@ namespace s3re::game {
 // owns std::strings at +0x18 and +0xbc, a 16-bit string at +0x28 and a
 // Watcom vector at +0x38, which the copy functions don't copy).
 struct DirkPlayer {
-    std::uint32_t net_player;  // +0x00 the network player object (AttachNetPlayer 0x49f190; 0: none)
+    s3re::game::framework::CPlayer* net_player;  // +0x00 the network player object (AttachNetPlayer 0x49f190; 0: none)
     std::uint32_t id04;     // +0x04 the second of the "SLOT: Ids: %i %x" (Dirk::CPlayer::LogSlot 0x4a01c0);
                             //       AttachNetPlayer's second argument
     std::uint32_t version;  // +0x08 "Version" in that log line (AttachNetPlayer: a size of the net player's
@@ -149,7 +154,7 @@ struct PlayerSetupVector {
 static_assert(sizeof(PlayerSetupVector) == 0x18);
 
 struct GameSettings {
-    std::uint8_t lock[0x18];     // +0x00 a Win32::CCriticalSection (a CRITICAL_SECTION): PlayerSetup holds it
+    framework::CCriticalSection lock;  // +0x00: PlayerSetup holds it
     msvc6::String string18;      // +0x18 a std::string handed out by address (GameSettings::String18
                                  //       0x431880) to CNetThread::OnStart / CNetBounceThread; destroyed by
                                  //       ~GameSettings 0x40cf10

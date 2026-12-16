@@ -108,7 +108,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
     std::uint8_t message[kMessageBytes] = {};
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->lock)));
+        lock.Lock(self->lock);
         c.Push(kLockDestroy, &lock);
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) != 0) {
@@ -128,7 +128,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
             Call(kAddGroupConstruct, message, groupId, parentId,
                  Address(&third), Address(&second), Address(&first), 0, 0, infoAddress);
         c.Push(kMessageUnwind, message);
-        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), self->connection, self->connectionArg,
+        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->connection)), self->connectionArg,
              made, 0);
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();

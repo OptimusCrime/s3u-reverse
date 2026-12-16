@@ -106,26 +106,26 @@ std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, vo
 // Purpose: Hands the network threads a text of the settings (probably the
 // session or player name).
 msvc6::String* __fastcall GameSettings_String18(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     return &self->string18;
 }
 
 // Purpose: The id of the local player (saved with the setup).
 std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     return self->local_player_id;
 }
 
 // Purpose: How many teams the game being set up has.
 std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     return self->teams.length;
 }
 
 // Purpose: Stores a value the console thread hands over at startup
 // (meaning unknown).
 void __fastcall GameSettings_SetValue80(GameSettings* self, void*, std::uint32_t value) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     self->value80 = value;
 }
 
@@ -180,7 +180,7 @@ std::uint32_t __fastcall GameSettings_ValueC8(GameSettings* self, void*) {
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*) {
     using PartyFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
     constexpr std::uint32_t kNoParty = 0xffffffffu;
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     const std::uint32_t length = self->player_setups.length;
     if (length == 0) {
         return 0;

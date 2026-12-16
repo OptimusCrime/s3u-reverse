@@ -21,6 +21,10 @@
 #include <cstdint>
 
 namespace s3re::game::ui {
+struct CStaticText;
+}
+
+namespace s3re::game::ui {
 
 #pragma pack(push, 1)
 
@@ -172,7 +176,7 @@ struct CControl {
     std::uint8_t disabled;         // 0x0c = !enabled (CControl::SetEnabled 0x418810)
     std::uint8_t pad0d[3];
     msvc6::String tooltip_text;    // 0x10
-    std::uint32_t tooltip;         // 0x20 (this-0x1c) the tooltip object
+    s3re::game::ui::CStaticText* tooltip;         // 0x20 (this-0x1c) the tooltip object
     std::uint32_t last_move_time;  // 0x24 (this-0x18) timeGetTime() of the last mouse movement
     std::uint32_t mouse_x;         // 0x28 (this-0x14)
     std::uint32_t mouse_y;         // 0x2c (this-0x10)

@@ -71,7 +71,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
@@ -177,7 +176,7 @@ void ReleaseInline(const String& s) {
 
 void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state, std::uint8_t allocator) {
     const std::uint32_t text =
-        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(kTextBusy, kAnyVariant);
+        self->graphics->TextAddress(kTextBusy, kAnyVariant);
     frame.message.allocator = allocator;
     msvc6::String_Tidy(&frame.message, nullptr, 0);
     state = 0;
@@ -255,28 +254,28 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* sel
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     __try {
-        const std::uint32_t shared = self->shared;
+        const std::uint32_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
         if (Byte(shared, kSharedBusy) != 0) {
             ShowBusyMessage(self, frame, state, static_cast<std::uint8_t>(index));
         } else {
-            frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared))));
+            frame.lock.Lock(reinterpret_cast<MenuSharedData*>(shared)->GetLock());
             state = 5;
             if (index != kNoGame) {
                 const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + kGameList;
                 const std::uint32_t at =
                     CallThis(S3RE_CALL(kIndexCheck, watcom::NetDialogsVector_FixIndex), list, index);
                 const std::uint32_t record = Field(list, 8) + at * kGameRecordBytes;
-                const std::uint32_t target = self->shared + kSharedGame;
+                const std::uint32_t target = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)) + kSharedGame;
                 std::memmove(reinterpret_cast<void*>(static_cast<std::uintptr_t>(target)),
                              reinterpret_cast<const void*>(static_cast<std::uintptr_t>(record)), kGameRecordPlain);
                 msvc6::String_AssignSubstr(reinterpret_cast<String*>(target + kGameRecordPlain), nullptr,
                                            reinterpret_cast<const String*>(record + kGameRecordPlain), 0,
                                            msvc6::detail::Npos());
-                Field(self->shared, kSharedNetState) = kNetStateGameChosen;
-            } else if (Field(self->shared, kSharedNetState) == kNetStateGameChosen) {
-                Field(self->shared, kSharedNetState) = kNetStateConnected;
+                Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) = kNetStateGameChosen;
+            } else if (Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) == kNetStateGameChosen) {
+                Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) = kNetStateConnected;
             }
-            PulseOrThrow(self->shared, frame, state, index);
+            PulseOrThrow(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), frame, state, index);
             state = -1;
             frame.lock.Unlock();
         }

@@ -233,7 +233,7 @@ std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*) {
 
 // Purpose: The setup's network player object.
 std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*) {
-    return Setup(self)->net_player;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Setup(self)->net_player));
 }
 
 // Purpose: A byte of the setup the launch dialog and the draw thread test.

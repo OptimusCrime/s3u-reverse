@@ -93,8 +93,6 @@ void NoOp();
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
 // fileformats/map_file.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
@@ -250,7 +248,7 @@ void Append(IntVector& v, std::uint32_t value) {
 }
 
 std::uint32_t Chunk(CMapSelectDialog* self, std::uint32_t id) {
-    return CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), MapFile(reinterpret_cast<std::uintptr_t>(self)), id, 0u);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(MapFile(reinterpret_cast<std::uintptr_t>(self)))->GetChunk(id, 0u)));
 }
 void Release(CMapSelectDialog* self, std::uint32_t id) {
     reinterpret_cast<fileformats::CMapFile*>(MapFile(reinterpret_cast<std::uintptr_t>(self)))->ReleaseChunk(id, 0u);

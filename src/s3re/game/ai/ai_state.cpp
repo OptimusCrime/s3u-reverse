@@ -271,7 +271,7 @@ void CompareState(test::Context& ctx, ThisFn init, ThisFn save, int cases) {
     CGameData* world = buffer.world();
     std::vector<std::uint8_t> computerBytes(sizeof(ComputerPlayer));
     auto* computer = reinterpret_cast<ComputerPlayer*>(computerBytes.data());
-    computer->world = reinterpret_cast<std::uint32_t>(world);
+    computer->world = reinterpret_cast<CGameData*>(world);
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         bool same = true;

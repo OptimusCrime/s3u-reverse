@@ -127,7 +127,7 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
     for (const Campaign& c : kCampaigns) {
         if (*mission < c.end) {
             const std::uint32_t name = CallThis(S3RE_CALL(ui::message::kTextAddress, CGraphicsData_TextAddress),
-                                                self->graphics, c.text, kAnyRace);
+                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), c.text, kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), label, texts::kMissionLabelFormat.c_str(),
                       *mission - c.first + 1, name);
             break;

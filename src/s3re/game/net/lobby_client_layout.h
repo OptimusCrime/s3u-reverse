@@ -15,6 +15,16 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::framework {
+struct CCriticalSection;
+}
+namespace s3re::game::lobby {
+struct LobbySession;
+}
+namespace s3re::game::lobby_protocol {
+struct LobbyProtocol;
+}
+
 namespace s3re::game::lobby {
 
 #pragma pack(push, 1)
@@ -225,9 +235,9 @@ struct LobbySession {
     std::uint32_t vtable;         // +0x00 (0x65d0c4)
     std::uint8_t unk04[0x44];     // +0x04 the Lobby::CUDPSession part
     std::uint32_t vtable48;       // +0x48 the Lobby::CLMMessageHandler base's (0x65d01c)
-    std::uint32_t lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
+    s3re::game::framework::CCriticalSection* lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
     std::uint32_t helperThread;   // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
-    std::uint32_t connection;     // +0x54 the server connection (0x6091c0 is called on it)
+    s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
     std::uint32_t connectionArg;  // +0x58 passed with it
     std::uint32_t ownPlayer;      // +0x5c the own CPlayer record, or 0
     std::uint8_t vector60[0x1c];  // +0x60 a Watcom vector of 0x24-byte elements (SetVector60 0x5c5040)
@@ -353,7 +363,7 @@ struct HelperThread {
     std::uint32_t vbtable;   // +0x00
     std::uint32_t unk04;     // +0x04
     std::uint32_t protocol;  // +0x08 the protocol handler the frames go to (0x6075b0 is called on it)
-    std::uint32_t session;   // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
+    s3re::game::lobby::LobbySession* session;   // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
     std::uint32_t lock;      // +0x10 the session's critical section (Win32::CLock)
 };
 static_assert(offsetof(HelperThread, session) == 0x0c);

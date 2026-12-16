@@ -211,7 +211,7 @@ std::uint32_t WithLowByte(std::uint32_t eax, std::uint8_t byte) { return (eax & 
 
 // The protocol's players updated (all but the sender when `keepSender`).
 std::uint32_t UpdatePlayers(LobbySession* session, std::uint32_t sender, bool keepSender) {
-    const std::uint32_t protocol = session->connection;
+    const std::uint32_t protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection));
     std::uint32_t count = Call(S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount), protocol);
     if (static_cast<std::int32_t>(count) <= 0) {
         return count;

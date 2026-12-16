@@ -171,7 +171,7 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     std::uint8_t* const request = frame + kRequestAt;
     const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct), request);
     c.Push(kMessageUnwind, request);
-    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, session->connectionArg,
+    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), session->connectionArg,
          made, 0);
     c.Pop();
     reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
@@ -283,8 +283,8 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
                        resultDepth);
             return;
         }
-        reinterpret_cast<framework::CCriticalSection*>(session->lock)->Enter();
-        c.Push(kLeave, session->lock);  // the catch (...)
+        session->lock->Enter();
+        c.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // the catch (...)
         if (Field<std::uint8_t>(self, kRequestPending) == 0) {
             RequestServerList(c, session, frame);
         }
@@ -294,7 +294,7 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
             CollectServers(c, session, frame, flags, result);
         }
         c.Pop();
-        reinterpret_cast<framework::CCriticalSection*>(session->lock)->Leave();
+        session->lock->Leave();
         ReturnList(c, result, list, kListConstruct, kListBaseDestroyDone, kBaseVtableDone, flags, resultDepth);
     });
     c.PopTo(0);

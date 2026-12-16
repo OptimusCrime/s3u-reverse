@@ -34,7 +34,7 @@ using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
-void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, void* section);
+void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
 std::uint32_t __fastcall Win32_CLock_Destroy(framework::CLock* self, void* edx);
 using SectionFn = decltype(&Win32_CCriticalSection_Enter);
 using LockConstructFn = decltype(&Win32_CLock_Construct);
@@ -58,9 +58,9 @@ std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSectio
 }
 
 // Purpose: a scoped lock: remembers the section and enters it.
-void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, void* section) {
-    self->section = static_cast<framework::CCriticalSection*>(section);
-    reinterpret_cast<framework::CCriticalSection*>(section)->Enter();
+void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
+    self->section = section;
+    section->Enter();
     return self;
 }
 
@@ -112,7 +112,7 @@ std::vector<std::uint32_t> RunLocks(const LockFunctions& f, std::uint32_t op, st
     switch (op) {
     case 0: eax = f.enter(test::AnyPointer(section), nullptr); break;
     case 1: eax = f.leave(test::AnyPointer(section), nullptr); break;
-    case 2: eax = reinterpret_cast<std::uint32_t>(f.construct(test::AnyPointer(lock), nullptr, section)) - g_sectionBase; break;
+    case 2: eax = reinterpret_cast<std::uint32_t>(f.construct(test::AnyPointer(lock), nullptr, test::AnyPointer(section))) - g_sectionBase; break;
     default: eax = f.destroy(test::AnyPointer(lock), nullptr); break;
     }
     test::UnpatchBytes(g_importLeaveCriticalSection.address());
@@ -157,8 +157,8 @@ void CompareLocks(test::Context& ctx, const LockFunctions& candidate, int cases)
 }
 
 // Wrong: the scoped lock leaves instead of entering.
-void* __fastcall WrongLockConstruct(framework::CLock* self, void* /*edx*/, void* section) {
-    self->section = static_cast<framework::CCriticalSection*>(section);
+void* __fastcall WrongLockConstruct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
+    self->section = section;
     S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(section, nullptr);
     return self;
 }

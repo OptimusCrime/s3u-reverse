@@ -65,8 +65,6 @@ std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 // ui/game_launch_player_row.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
-DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 // ui/menu_thread_members.cpp
 
 namespace {
@@ -188,15 +186,15 @@ std::uint32_t JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
     }
     const std::uint32_t local = reinterpret_cast<GameSettings*>(Settings())->LocalPlayerId();
     const std::uint32_t team = Call0(S3RE_CALL(kTeamOf, GetMemberDword14),
-                                     Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), id));
+                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetup(id))));
     if (Call0(S3RE_CALL(kTeamOf, GetMemberDword14),
-              Call1(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local)) != team) {
+              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local)))) != team) {
         reinterpret_cast<DirkPlayer*>(
-            Call1(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local))
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local))))
             ->SetFlag54(kNotReady);
     }
     return reinterpret_cast<DirkPlayer*>(
-               Call1(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local))
+               static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local))))
         ->RequestParty(team);
 }
 
@@ -214,7 +212,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, v
     }
     const auto* dialog = reinterpret_cast<const LaunchDialogTeam*>(self);
     framework::CLock lock{};  // a Win32::CLock (one pointer)
-    lock.Lock(reinterpret_cast<void*>(reinterpret_cast<MenuSharedData*>(dialog->sharedData)->GetLock()));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(dialog->sharedData)->GetLock());
     const std::uint32_t state = reinterpret_cast<const SharedState*>(dialog->sharedData)->state;
     const std::uint32_t unlocked =
         lock.Unlock();
@@ -350,7 +348,8 @@ std::uint32_t __fastcall WrongOnTeamCell(CGameLaunchDialog* self, void*, std::ui
         return CGameLaunchDialog_OnTeamCell(self, nullptr, column, row, c);
     }
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, dialog->sharedData))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(
+        static_cast<std::uintptr_t>(Call0(kGetLock, dialog->sharedData))));
     lock.Unlock();
     const std::uint32_t id = Call1(kPlayerIdForRow, reinterpret_cast<std::uintptr_t>(self), row);
     if (id == kNoPlayer) {

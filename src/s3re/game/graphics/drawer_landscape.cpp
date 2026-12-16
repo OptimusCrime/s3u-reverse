@@ -88,7 +88,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void*);  // sound/sound_data.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -208,7 +207,7 @@ struct Drawing {
     bool NearView() const { return S3RE_CALL_AS(kIsNearView, Render_IsNearView, Arg2Fn)(self, nullptr, x, ScreenY()) != 0; }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
         void* const effect = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, Arg2Fn)(self->sound, nullptr, id, kAnyVariant)));
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(id, kAnyVariant)))));
         (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
     }
 

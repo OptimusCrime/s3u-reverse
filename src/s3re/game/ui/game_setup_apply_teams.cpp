@@ -156,7 +156,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         self->ladder = 0;
         self->by_clan = 0;
         self->goods_objective = 0;
-        CallThis(S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup), self->map_file, variant, a, b,
+        CallThis(S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->map_file)), variant, a, b,
                  reinterpret_cast<std::uintptr_t>(self) + kFlagB6);
         self->team_count = a->length;
         self->humans_default = At(a, 0);

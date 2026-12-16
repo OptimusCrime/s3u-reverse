@@ -254,7 +254,7 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*
         SettingsRecord record;
         std::memcpy(&record, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(entry)), sizeof(record));
         S3RE_CALL_AS(kSettingsSetPlayer, GameSettings_ApplySlotInfo, SetPlayerFn)(
-            Settings(), nullptr, record, player, player == self->local_player ? 1 : 0);
+            Settings(), nullptr, record, player, player == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)) ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
         if (SyncHas(self, id)) {
@@ -408,7 +408,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kSessionVtable + 4 * kFindSlot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&SessionFindStub)));
     session->game.playerIndex.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
     session->game.playerIndex.length = players;
-    session->local_player = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject);
+    session->local_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject)));
 }
 
 void Reset() {

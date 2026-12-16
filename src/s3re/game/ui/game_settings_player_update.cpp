@@ -281,7 +281,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
     using AttachNetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t netId,
                                                    std::uint32_t id, std::uintptr_t player, std::uint32_t flag);
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self));
     std::uint8_t added = 0;
     __try {
         std::uint32_t size = kPlayerDataBytes;
@@ -373,7 +373,7 @@ S3RE_HOOK(0x00434ec0, GameSettings_NetIdOfPlayer, NetIdFn, Original_GameSettings
 std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, std::uint32_t id) {
     using IndexFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self));
     std::uint32_t result = kNoNetId;
     __try {
         auto typeAt = [self](std::int32_t i) {
@@ -419,7 +419,7 @@ S3RE_HOOK(0x00434a00, GameSettings_DestroyPlayer, DestroyFn, Original_GameSettin
 // 3 with the flag, probably "left"; otherwise reset to an open human slot).
 std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std::uint32_t flag) {
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self));
     __try {
         const std::int32_t index = FindSetup(self, id);
         GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
@@ -478,7 +478,7 @@ S3RE_HOOK(0x00435820, GameSettings_UpdatePlayerFromNet, UpdateFn, Original_GameS
 // race choice and settles the party (team) requests.
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std::uint32_t id) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self));
     __try {
         const std::int32_t index = FindSetup(self, id);
         (reinterpret_cast<DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))))->ReadNetPlayerData();

@@ -12,14 +12,28 @@
 #include <cstdint>
 
 namespace s3re::game {
+struct MenuSharedData;
+}
+namespace s3re::game::gfx {
+struct CGraphicsData;
+}
+namespace s3re::game::menus {
+struct CDrawThread;
+}
+namespace s3re::game::ui {
+struct CStaticText;
+struct CTextButton;
+}
+
+namespace s3re::game {
 
 #pragma pack(push, 1)
 
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t shared;  // 0x00c0 CMenuSharedData*
-    std::uint32_t graphics;  // 0x00c4 CGraphicsData*
+    s3re::game::MenuSharedData* shared;  // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     std::uint32_t draw_thread;  // 0x00c8 CDrawThread*
     std::uint8_t unk_cc;  // 0x00cc
     std::uint8_t prefill;  // 0x00cd show the saved name
@@ -66,9 +80,9 @@ static_assert(sizeof(CLogonDialog) == 0x594);
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t shared;  // 0x00c0 CMenuSharedData*
-    std::uint32_t graphics;  // 0x00c4 CGraphicsData*
-    std::uint32_t draw_thread;  // 0x00c8 CDrawThread*
+    s3re::game::MenuSharedData* shared;  // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
+    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c8
     std::uint32_t state;  // 0x00cc OnPoll's step
     std::uint32_t state_time;  // 0x00d0 timeGetTime() when the step began
     watcom::PtrVector servers;  // 0x00d4 of msvc6::String
@@ -101,11 +115,11 @@ static_assert(sizeof(CLogonStatusDialog) == 0x224);
 struct CDownloadDialog {
     ui::CDialog base;  // 0x0000
     std::uint32_t draw_thread;  // 0x00c0 CDrawThread*
-    std::uint32_t shared;  // 0x00c4 CMenuSharedData*
-    std::uint32_t graphics;  // 0x00c8 CGraphicsData*
+    s3re::game::MenuSharedData* shared;  // 0x00c4
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
     std::uint32_t thread;  // 0x00cc CFTPThread*
-    std::uint32_t text;  // 0x00d0 CStaticText*
-    std::uint32_t button;  // 0x00d4 CTextButton*
+    s3re::game::ui::CStaticText* text;  // 0x00d0
+    s3re::game::ui::CTextButton* button;  // 0x00d4
     std::uint8_t poll_functor[0x18];  // 0x00d8
     std::uint8_t cancel_functor[0x18];  // 0x00f0
     std::uint8_t unk0108[0x4];
@@ -122,7 +136,7 @@ static_assert(sizeof(CDownloadDialog) == 0x10c);
 struct CCreatePlayerDialog {
     ui::CDialog base;  // 0x0000
     std::uint32_t owner;  // 0x00c0
-    std::uint32_t graphics;  // 0x00c4 CGraphicsData*
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::CEditControl name_edit;  // 0x00c8
     std::uint8_t unk0134[0x24];
     ui::CEditControl password_edit;  // 0x0158
@@ -157,7 +171,7 @@ static_assert(sizeof(CCreatePlayerDialog) == 0x48c);
 struct CCreateGroupDialog {
     ui::CDialog base;  // 0x0000
     std::uint32_t owner;  // 0x00c0
-    std::uint32_t graphics;  // 0x00c4 CGraphicsData*
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::CEditControl edit_a;  // 0x00c8
     std::uint8_t unk0134[0x24];
     ui::CEditControl edit_b;  // 0x0158

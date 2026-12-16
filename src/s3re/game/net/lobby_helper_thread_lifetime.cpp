@@ -203,7 +203,7 @@ int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
 // The catch blocks' body: the error reported to the session and deleted,
 // the thread told to quit.
 void ReportSocketError(HelperThread* thread, void* error) {
-    (reinterpret_cast<lobby::LobbySession*>(thread->session))->ReportConnectionError(Word(error));
+    thread->session->ReportConnectionError(Word(error));
     if (error != nullptr) {
         msvc6::DeleteCaughtException(error);
     }
@@ -213,7 +213,7 @@ void ReportSocketError(HelperThread* thread, void* error) {
 // The first catch block: the report under the session's lock.
 void ReportSocketErrorLocked(HelperThread* thread, void* error) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(Pointer(thread->lock));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(thread->lock)));
     __try {
         ReportSocketError(thread, error);
     } __finally {
@@ -226,7 +226,7 @@ void WaitForSession(HelperThread* thread) {
     const auto timeGetTime = g_importTimeGetTime.get();
     timeGetTime();
     const std::uint32_t start = timeGetTime();
-    void* const session = Pointer(thread->session);
+    void* const session = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)));
     using WaitFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
     reinterpret_cast<WaitFn>((*static_cast<std::uintptr_t* const*>(session))[kSlotWait])(session, nullptr,
                                                                                           kWaitMilliseconds, 0);
@@ -237,7 +237,7 @@ void WaitForSession(HelperThread* thread) {
 
 // Hands every waiting frame to the protocol handler.
 void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
-    void* const session = Pointer(thread->session);
+    void* const session = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)));
     void* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
     while (static_cast<std::uint8_t>(S3RE_CALL(kSessionHasData, Lobby_CUDPSession_IsReadable)(session, nullptr)) !=
@@ -291,7 +291,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(void* self, void* /
     BuildMessagedThread(object, built);
     HelperThread* const thread = static_cast<HelperThread*>(self);
     thread->protocol = protocol;
-    thread->session = session;
+    thread->session = reinterpret_cast<lobby::LobbySession*>(static_cast<std::uintptr_t>(session));
     thread->lock = lock;
     SetBaseVtables(object);
     return Word(self);
@@ -323,7 +323,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*ed
         ReportSocketErrorLocked(thread, error);
     }
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(Pointer(thread->lock));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(thread->lock)));
     ReceiveFramesLocked(thread, &lock, buffer);
     return lock.Unlock();
 }
@@ -597,7 +597,7 @@ std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t
     BuildMessagedThread(object, built);
     HelperThread* const thread = static_cast<HelperThread*>(self);
     thread->protocol = protocol;
-    thread->session = session;
+    thread->session = reinterpret_cast<lobby::LobbySession*>(static_cast<std::uintptr_t>(session));
     thread->lock = lock;
     SetBaseVtables(object);
     return Word(self);

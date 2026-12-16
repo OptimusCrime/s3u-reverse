@@ -88,7 +88,7 @@ void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
             reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get())->lists[owner].head);
     };
     for (std::uint32_t at = reinterpret_cast<const AiListNode*>(head())->next; at != head();
-         at = reinterpret_cast<const AiPlayerData*>(at)->next) {
+         at = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const AiPlayerData*>(at)->next))) {
         auto* node = reinterpret_cast<AiPlayerData*>(at);
         if (node->area != area) {
             continue;

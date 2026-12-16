@@ -138,12 +138,12 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, v
             }
             message.time = g_importTimeGetTime.get()();
             const std::uint32_t vtable =
-                *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->local_player));
+                *reinterpret_cast<const std::uint32_t*>(self->local_player);
             data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
             const std::uint32_t to =
                 S3RE_CALL_AS(kPlayerOfId, NetPlayerOfId, Member1)(Word(self), nullptr, data[i]);
             const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kSendSlot];
-            reinterpret_cast<SendFn>(send)(self->local_player, nullptr, to, kSendFlags, Word(&message), kMessageBytes);
+            reinterpret_cast<SendFn>(send)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), nullptr, to, kSendFlags, Word(&message), kMessageBytes);
         }
     }
     ids.vtable = vtables::kWCVectorBase_int;

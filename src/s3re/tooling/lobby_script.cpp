@@ -479,11 +479,11 @@ void Dump(std::uintptr_t dialog, const char* when) {
         return;
     }
     auto* session = reinterpret_cast<game::lobby::LobbySession*>(static_cast<std::uintptr_t>(sessionAddress));
-    reinterpret_cast<Thiscall0>(kSectionEnter)(session->lock, nullptr);
+    reinterpret_cast<Thiscall0>(kSectionEnter)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)), nullptr);
     __try {
         DumpSession(session);
     } __finally {
-        reinterpret_cast<Thiscall0>(kSectionLeave)(session->lock, nullptr);
+        reinterpret_cast<Thiscall0>(kSectionLeave)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)), nullptr);
     }
 }
 

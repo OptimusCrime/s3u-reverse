@@ -14,7 +14,7 @@ namespace s3re::game {
 
 class GameLock {
 public:
-    explicit GameLock(void* criticalSection) { lock_.Lock(criticalSection); }
+    explicit GameLock(framework::CCriticalSection* section) { lock_.Lock(section); }
     ~GameLock() { lock_.Unlock(); }
     GameLock(const GameLock&) = delete;
     GameLock& operator=(const GameLock&) = delete;

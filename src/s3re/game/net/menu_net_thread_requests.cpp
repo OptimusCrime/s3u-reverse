@@ -176,8 +176,7 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*
     S3RE_CALL(kConnect, DirectX_CGameNetSession_Connect)(reinterpret_cast<framework::CGameNetSession*>(thread->session), nullptr,
         reinterpret_cast<const framework::CConnectionShortcut*>(&shortcut));
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
     __try {
         MenuSharedData* const shared = Shared(thread);
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
@@ -204,8 +203,7 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*
 std::uint32_t __fastcall MenuCNetThread_SelectSession(std::uint32_t self, void*, RunningSessionArg session) {
     auto* const thread = reinterpret_cast<MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
     __try {
         std::memcpy(thread->chosen, session.desc, kSessionCopyBytes);
         (reinterpret_cast<msvc6::String*>(thread->chosen + kSessionStringOffset))
@@ -346,7 +344,8 @@ std::uint32_t __fastcall WrongOpen(std::uint32_t self, void*, ConnectionShortcut
     Call1(kBeginNetOperation, thread->shared, 0);
     Call1(kConnect, thread->session, Word(&shortcut));
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
+    lock.Lock(
+        reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
     MenuSharedData* const shared = Shared(thread);
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
     ClearSessions(shared, [](std::uint32_t entry) { Call0(kStringDestroy, entry + kSessionStringOffset); });

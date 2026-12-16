@@ -413,7 +413,7 @@ void Resolver::PlaceWaitingPlayers() {
 
 std::uint32_t Resolver::Run() {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(self_))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self_));
     framework::UndoOnUnwind(  // state 0
         [&] {
             Call2(S3RE_CALL(kOrderedIntVector, watcom::VectorConstructor_437630), Word(&players_.v), kInitialCapacity,

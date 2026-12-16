@@ -109,7 +109,7 @@ framework::CCriticalSection* SettingsLock() { return reinterpret_cast<framework:
 }  // namespace
 
 // Purpose: The critical section that guards the menus' shared data.
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*) {
+framework::CCriticalSection* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*) {
     return SettingsLock();
 }
 
@@ -190,10 +190,8 @@ void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*)
 
 // Purpose: Logs off from the online lobby.
 void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*) {
-    GameLock lock(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-            (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->GetLock())))));
-    (reinterpret_cast<lobby::LobbyClient*>(self->lobby_client))->Logout();
+    GameLock lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self)))->GetLock());
+    self->lobby_client->Logout();
     self->online = 0;
     (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
 }
@@ -204,7 +202,7 @@ std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* sel
     self->unlinked = 1;
     const std::uint32_t kind =
         (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))))->TeamLayoutKind();
-    return reinterpret_cast<CLobbyManager*>(reinterpret_cast<CLobbyManager*>(self->lobby_manager))
+    return reinterpret_cast<CLobbyManager*>(self->lobby_manager)
         ->UnlinkGameGroups(kind);
 }
 
@@ -228,7 +226,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::V
     return result;
 }
 
-using GetLockFn = void*(__fastcall*)(MenuSharedData* self, void* edx);
+using GetLockFn = framework::CCriticalSection*(__fastcall*)(MenuSharedData* self, void* edx);
 using LockFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
 using SupersededFn = std::uint32_t(__fastcall*)(const MenuSharedData* self, void* edx);
 using KeepFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uint32_t keep);

@@ -104,7 +104,6 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 // net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // net/net_player_setup_chat.cpp
 msvc6::WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, msvc6::WString* result);
@@ -545,7 +544,7 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
         l.empty.allocator = 0;
         l.empty.Tidy(0u);
         constructed = 3;
-        l.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+        l.lock.Lock(self->shared->GetLock());
         constructed = 4;
         if ((reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty() & 0xff) != 0) {
             Fill(self, l);

@@ -116,7 +116,7 @@ void MakeEmpty(msvc6::String* s) {
 
 // +0xf8, +0xfc and the eight bytes after them (both functions).
 void ResetPlayerFields(net::NetSession* session) {
-    session->local_player = 0;
+    session->local_player = nullptr;
     session->remote_player = 0;
     std::memset(&session->closed, 0, offsetof(net::NetSession, long_name) - offsetof(net::NetSession, closed));
 }
@@ -223,7 +223,7 @@ void CloseUnderLock(net::NetSession* self) {
 std::uint32_t __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
     framework::CLock lock{};  // Win32::CLock (its critical section)
     const std::uint32_t settings = Call0(kReturnThis, g_gameSettings.address());
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(settings)));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(settings)));
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so
     // the settings' lock is released.
@@ -399,7 +399,7 @@ std::uint32_t __fastcall WrongConstruct(net::NetSession* self, void* edx) {
 // ended when a LAN host's New Game closed the old session).
 std::uint32_t __fastcall CloseSessionNotCatching(net::NetSession* self, void*) {
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kReturnThis, g_gameSettings.address()))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kReturnThis, g_gameSettings.address()))));
     __try {
         GameDebugLog(texts::kNetCloseSession);
         Call0(kSettingsReset, g_gameSettings.address());
@@ -417,7 +417,7 @@ std::uint32_t __fastcall CloseSessionNotCatching(net::NetSession* self, void*) {
 // Leaves the lock only on the normal path.
 std::uint32_t __fastcall CloseSessionKeepingLockOnThrow(net::NetSession* self, void*) {
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kReturnThis, g_gameSettings.address()))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kReturnThis, g_gameSettings.address()))));
     CloseUnderLock(self);
     return lock.Unlock();
 }

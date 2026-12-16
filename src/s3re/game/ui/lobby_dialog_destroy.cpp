@@ -86,7 +86,6 @@ namespace s3re::game {
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_small.cpp
 std::uint32_t __fastcall Menu_FtpCloseHandle(std::uintptr_t self, void*);
 // ui/controls.cpp
@@ -304,7 +303,7 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
 // Step 4 (0x441a32..0x441bbb).
 void ClearLobbyLogin(std::uintptr_t self) {
     framework::CLock lock{};  // Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kSharedData)))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(Dword(self - kSharedData))->GetLock());
     __try {
         reinterpret_cast<MenuSharedData*>(Dword(self - kSharedData))->DisconnectFromLobby();
         // The allocator bytes: two uninitialized bytes of the original's frame

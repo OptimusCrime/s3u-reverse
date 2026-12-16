@@ -228,16 +228,16 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     S3RE_CALL(kGroupsClear, watcom::LobbyGroupVector_BareResize)(
         reinterpret_cast<watcom::VectorBase*>(object + kGroups), nullptr, 0);
     At(object, kGroups + kGroupsCountOffset) = 0;
-    if (session->connection != 0) {
-        DeleteVirtually(Pointer(session->connection));
+    if (session->connection != nullptr) {
+        DeleteVirtually(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))));
     }
-    void* const section = Pointer(session->lock);
-    session->connection = 0;
+    void* const section = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));
+    session->connection = nullptr;
     if (section != nullptr) {
         reinterpret_cast<framework::CCriticalSection*>(section)->Destroy();
         msvc6::GameOperatorDelete(section);
     }
-    session->lock = 0;
+    session->lock = nullptr;
     S3RE_CALL(kSession5ee520, Lobby_CUDPSession_Close)(object, nullptr);
     for (const Member& member : kMembersBeforeStream) {
         DestroyMember(object, member, state);
@@ -430,12 +430,12 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
     }
     At(base + kVtableAt, 0) = Word(reinterpret_cast<void*>(&FakeSlot2));
     At(base + kVtableAt, 8) = Word(reinterpret_cast<void*>(&FakeSlot1));
-    if (session->connection != 0) {
-        session->connection = Word(base + kConnectionAt);
+    if (session->connection != nullptr) {
+        session->connection = reinterpret_cast<lobby_protocol::LobbyProtocol*>(static_cast<std::uintptr_t>(Word(base + kConnectionAt)));
         At(base + kConnectionAt, 0) = Word(base + kVtableAt + 8);
     }
     g_block = withLock ? static_cast<std::uint8_t*>(msvc6::GameOperatorNew(0x18)) : nullptr;
-    session->lock = Word(g_block);
+    session->lock = reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Word(g_block)));
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(base));
@@ -457,11 +457,11 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
     for (auto& call : run.calls) {
         call.self = Relative(call.self + Word(base));
     }
-    if (g_block != nullptr && (session->lock == Word(g_block))) {
+    if (g_block != nullptr && (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)) == Word(g_block))) {
         msvc6::GameOperatorDelete(g_block);  // not freed (a throw before)
     }
-    if (session->lock == Word(g_block) && g_block != nullptr) {
-        session->lock = 0xb10c;
+    if (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)) == Word(g_block) && g_block != nullptr) {
+        session->lock = reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(0xb10c));
     }
     g_block = nullptr;
     g_log = nullptr;
@@ -490,7 +490,7 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
             session->helperThread = 0;
         }
         if (rng.Chance(1, 4)) {
-            session->connection = 0;
+            session->connection = nullptr;
         }
         const bool withLock = rng.Chance(3, 4);
         g_case.results[0] = rng.Next32();

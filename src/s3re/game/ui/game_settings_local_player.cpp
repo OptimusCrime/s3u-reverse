@@ -283,7 +283,7 @@ S3RE_HOOK(0x004a01b0, DirkPlayer_Clan, SetupResultFn, Original_DirkPlayer_Clan, 
 // local player (the net player object, if any, is attached to it).
 std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
                                                        std::uint32_t clan) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     VectorBase* players = PlayersOf(self);
     std::int32_t slot = 0;
     auto inRange = [self](std::int32_t i) { return static_cast<std::uint32_t>(i) < self->player_setups.length; };
@@ -330,7 +330,7 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
 // Purpose: The lowest network id no player setup uses yet (given to the
 // local player).
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     VectorBase ids;
     CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &ids, kIdCapacity, kIdGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -416,7 +416,7 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
     if (self->type == kLocalPlayer) {
         self->value10 = kNoNetId;
         self->id04 = 0;
-        self->net_player = 0;
+        self->net_player = nullptr;
         self->value58 = 0;
         self->attach_flag = 0;
         AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
@@ -449,11 +449,11 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
 // none) and gives it its network id; the slot takes the net player's name.
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id,
                                                          std::uint32_t b, std::uint32_t netPlayer, std::uint32_t flag) {
-    const std::uint32_t previous = self->net_player;
+    const std::uint32_t previous = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_player));
     self->attach_flag = static_cast<std::uint8_t>(flag);
     self->id04 = b;
     self->value10 = id;
-    self->net_player = netPlayer;
+    self->net_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(netPlayer));
     if (netPlayer == 0 || netPlayer != previous) {
         self->flag54 = netPlayer == 0 ? 1 : 0;
         AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
@@ -466,12 +466,12 @@ std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std
         self->version = 0;
         self->clan = 0;
     }
-    if (self->net_player == 0) {
+    if (self->net_player == nullptr) {
         return self->party;  // (EAX still holds +0x14 from the reset)
     }
     const auto* name =
         CallThis<const msvc6::String*>(S3RE_CALL(kNetPlayerName, DirectX_CPlayer_GetName),
-                                       reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->net_player)));
+                                       reinterpret_cast<const void*>(self->net_player));
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
     msvc6::String_AssignSubstr(&self->text18, nullptr, name, 0, static_cast<std::uint32_t>(g_stringNpos));
@@ -481,7 +481,7 @@ std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std
     if (self->attach_flag == 0) {
         return read & 0xffffff00;  // (AL = the flag)
     }
-    self->version = reinterpret_cast<framework::CPlayer*>(self->net_player)->GetDirectPlayVersion();
+    self->version = self->net_player->GetDirectPlayVersion();
     return self->version;
 }
 

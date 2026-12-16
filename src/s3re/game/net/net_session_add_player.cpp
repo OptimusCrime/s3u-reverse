@@ -237,7 +237,7 @@ std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
 void SendSetupGuarded(std::uint32_t self, std::uint32_t id, const GameSetupPacket* packet) {
     __try {
         const std::uint32_t player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
-        const std::uint32_t dp = reinterpret_cast<const net::NetSession*>(static_cast<std::uintptr_t>(self))->local_player;
+        const std::uint32_t dp = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const net::NetSession*>(static_cast<std::uintptr_t>(self))->local_player));
         const auto* const vtable = reinterpret_cast<const std::uint32_t*>(
             static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(dp))));
         reinterpret_cast<Member4>(vtable[kSlotSend])(dp, nullptr, player, kSendGuaranteed, Word(packet),
@@ -464,7 +464,7 @@ int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
         rng.Fill(state.scene, test::scene::kSceneBytes);
         auto* const session = reinterpret_cast<net::NetSession*>(ScenePtr(kThis));
         session->closed = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 1 + rng.Below(255) : 0);
-        session->local_player = SceneAt(kDirectPlay);
+        session->local_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(SceneAt(kDirectPlay)));
         Put32(kDirectPlay, test::scene::ThisVtableAddress());
         AddPlan plan{};
         for (std::uint32_t& value : plan.values) {

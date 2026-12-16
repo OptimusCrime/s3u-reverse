@@ -165,8 +165,7 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
     // 0x461ce3: the shared state.
     {
         framework::CLock lock{};  // Win32::CLock (one dword)
-        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
+        lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
         __try {
             auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
             shared->net_state = static_cast<std::int32_t>(state);
@@ -189,8 +188,7 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
 
     // 0x461d5a: tell the lobby.
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
     __try {
         auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
         if (shared->online != 0 &&

@@ -10,6 +10,10 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::framework {
+struct CPlayer;
+}
+
 namespace s3re::game::net {
 
 inline constexpr std::size_t kSessionNameBytes = 0x400;
@@ -27,7 +31,7 @@ struct SyncInfoDictionary {
 struct NetSession {
     framework::CGameNetSession game;  // +0x00 the base class
     std::uint8_t unk0f5[0xf8 - sizeof(framework::CGameNetSession)];
-    std::uint32_t local_player;   // +0xf8 the local player's record (a DirectX::CLocalPlayer; +8 its id, slot 4: send)
+    s3re::game::framework::CPlayer* local_player;   // +0xf8 the local player's record (a DirectX::CLocalPlayer; +8 its id, slot 4: send)
     std::uint32_t remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
     std::uint8_t closed;          // +0x100 joining closed (the game starts); SetPlayerData then ignores players
     std::uint8_t became_host;     // +0x101 set by BecomeHost (once)

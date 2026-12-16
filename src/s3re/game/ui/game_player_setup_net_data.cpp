@@ -150,7 +150,7 @@ void CopyFields(DirkPlayer* setup, void* message) {
 std::uint32_t ReadInto(DirkPlayer* setup) {
     std::uint32_t size = kDataBytes;
     std::uint8_t data[kDataBytes];
-    void* const player = reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player));
+    void* const player = reinterpret_cast<void*>(setup->net_player);
     const auto vtable = *static_cast<const std::uintptr_t*>(player);
     reinterpret_cast<Member3>(*reinterpret_cast<const std::uintptr_t*>(vtable + kSlotGetPlayerData))(
         player, nullptr, Ptr(data), Ptr(&size), 0);
@@ -173,7 +173,7 @@ std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
     // original's EAX)
     const std::uint32_t head = __readfsdword(0);
     auto* const setup = reinterpret_cast<DirkPlayer*>(self);
-    if (setup->net_player == 0) {
+    if (setup->net_player == nullptr) {
         return head;
     }
     return ReadInto(setup);
@@ -197,7 +197,7 @@ constexpr std::uint32_t kTypeHuman = 0;
 // this slot: ids, type, race, party, name and the network player's data.
 std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
     auto* const setup = reinterpret_cast<DirkPlayer*>(self);
-    setup->net_player = other->net_player;
+    setup->net_player = reinterpret_cast<framework::CPlayer*>(other->net_player);
     setup->id04 = other->id04;
     setup->attach_flag = other->attach_flag;
     setup->value10 = other->value10;
@@ -217,11 +217,11 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlay
     setup->clan = other->clan;
     other->SetType(kTypeHuman);
     const std::uint32_t eax = setup->SendSetup();
-    if (setup->net_player == 0) {
+    if (setup->net_player == nullptr) {
         return eax;
     }
     const auto* const name = reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(reinterpret_cast<framework::CPlayer*>(setup->net_player)->GetName()));
+        static_cast<std::uintptr_t>(setup->net_player->GetName()));
     msvc6::String_AssignSubstr(&setup->text18, nullptr, name, 0, msvc6::detail::Npos());
     return setup->ReadNetPlayerData();
 }

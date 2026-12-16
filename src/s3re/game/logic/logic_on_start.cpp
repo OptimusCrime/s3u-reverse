@@ -108,7 +108,6 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/fold
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, std::uint32_t world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
-CGameData* __fastcall CGameData_Construct(CGameData* self, void*);  // world/game_data_ctor.cpp
 void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
@@ -120,7 +119,6 @@ std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::ui
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
 std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);  // mapgen/world_create.cpp
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
@@ -151,9 +149,7 @@ constexpr std::uintptr_t kSettingsIsSavegame = 0x004373c0;
 constexpr std::uintptr_t kSettingsAmazons = 0x00437450;       // GameSettings::RandomRaceAmazons
 constexpr std::uintptr_t kSettingsGoodsObjective = 0x00437460;
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;              // App::WaitTime (fastcall kind)
-constexpr std::uintptr_t kGameDataConstruct = 0x004fc990;     // CGameData::CGameData
 constexpr std::uintptr_t kLoadSaveGame = 0x00508fa0;          // CLogicThread::LoadSaveGame(map file)
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;              // Dirk::CMapFile::GetChunk(type, sub)
 constexpr std::uintptr_t kGenerateRandomMap = 0x005166d0;     // CGameData::GenerateRandomMap(seed, size, symmetry)
 constexpr std::uintptr_t kSeedRandom = 0x004feb40;            // CGameData::SeedRandom
 constexpr std::uintptr_t kRandom = 0x004feb70;                // CGameData::Random
@@ -393,7 +389,7 @@ void CreateWorld(CLogicThread* self) {
     void* block = msvc6::GameOperatorNew(kGameDataBytes);
     CGameData* world = nullptr;
     if (block != nullptr) {
-        world = P<CGameData>(ConstructOrFree(block, [&] { return Call(CallAddress(S3RE_CALL(kGameDataConstruct, CGameData_Construct)), block); }));
+        world = P<CGameData>(ConstructOrFree(block, [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<CGameData*>(block)->Construct())); }));
     }
     self->world = world;
     if (world == nullptr) {
@@ -542,7 +538,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             if (members()->count > 0) {
                 for (;;) {
                     String name;
-                    const DirkPlayer* setup = P<DirkPlayer>(Call(CallAddress(S3RE_CALL(kSettingsPlayerSetup, GameSettings_PlayerSetup)), Settings(), i));
+                    const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetup(i))));
                     const String* playerName = P<String>(Call(CallAddress(S3RE_CALL(kSetupName, LobbyClient_CGroup_GetText)), setup, U(&name)));
                     bool differ = false;
                     WithStringLive(&name, [&] {  // state 4
@@ -578,7 +574,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
         String name;
-        const DirkPlayer* setup = P<DirkPlayer>(Call(CallAddress(S3RE_CALL(kSettingsPlayerSetup, GameSettings_PlayerSetup)), Settings(), i));
+        const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetup(i))));
         Call(CallAddress(S3RE_CALL(kSetupName, LobbyClient_CGroup_GetText)), setup, U(&name));
         WithStringLive(&name, [&] {  // state 8
             GameDebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
@@ -595,7 +591,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
 
 // 3b. 0x53cdf9..0x53d5da: a map.
 void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uint32_t* slotToPlayer) {
-    const auto* chunk = P<const std::uint8_t>(Call(CallAddress(S3RE_CALL(kGetChunk, CMapFile_GetChunk)), mapFile, kRandomMapChunk, 0));
+    const auto* chunk = P<const std::uint8_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kRandomMapChunk, 0))));
     if (chunk != nullptr) {
         struct RandomMapChunk {
             std::uint8_t header[8];

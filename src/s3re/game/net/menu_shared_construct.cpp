@@ -137,8 +137,8 @@ S3RE_HOOK(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original
 // from the lobby) the logon to the lobby game.
 MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*, std::uint32_t lobbyClient,
                                                      std::uint32_t lobbyManager) {
-    self->net_to_event = 0;
-    self->net_from_event = 0;
+    self->net_to_event = nullptr;
+    self->net_from_event = nullptr;
     self->net_state = 0;
     self->requested_state = 0;
     self->processing_request = kNoRequestProcessed;
@@ -162,23 +162,23 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     ConstructString(&self->password, allocator);
     self->online = 0;
     self->unlinked = 0;
-    self->lobby_manager = lobbyManager;
-    self->lobby_client = lobbyClient;
+    self->lobby_manager = reinterpret_cast<CLobbyManager*>(static_cast<std::uintptr_t>(lobbyManager));
+    self->lobby_client = reinterpret_cast<lobby::LobbyClient*>(static_cast<std::uintptr_t>(lobbyClient));
     reinterpret_cast<lobby::Group*>(self->lobby_group)->Construct();
     ConstructStepVector(&self->strings284, kStringVectorConstruct, kStringVector284Vtable);
     ConstructStepVector(&self->strings2a0, kStringVectorConstruct, kStringVector2a0Vtable);
     CallThis(kUintVectorConstruct, &self->uints2bc, kInitialCapacity, kGrowStep);
     SetVtable(&self->uints2bc, kUintVectorVtable);
 
-    self->net_to_event = NewEvent();
-    CheckAndCreate(self->net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);
-    self->net_from_event = NewEvent();
-    CheckAndCreate(self->net_from_event, texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
+    self->net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(NewEvent()));
+    CheckAndCreate(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_to_event)), texts::kLpNetToEvent.c_str(), kLineNetToEvent);
+    self->net_from_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(NewEvent()));
+    CheckAndCreate(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_from_event)), texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
 
-    if (self->lobby_client != 0 &&
-        static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby_client)->IsLoggedIn()) != 0) {
+    if (self->lobby_client != nullptr &&
+        static_cast<std::uint8_t>(self->lobby_client->IsLoggedIn()) != 0) {
         const std::uint32_t value = g_config.get().Dword28();
-        reinterpret_cast<CLobbyManager*>(self->lobby_manager)->Start(&self->player_name, value, 0u);
+        self->lobby_manager->Start(&self->player_name, value, 0u);
         self->online = 1;
         reinterpret_cast<lobby::Group*>(self->lobby_group)->Clear();
     }

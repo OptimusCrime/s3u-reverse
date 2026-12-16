@@ -187,7 +187,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
             players->data +
             Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, i) * kPlayerBytes);
         const std::uint32_t address = to->GetAddress();
-        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, address, made,
+        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), address, made,
              kSendDirect);
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
@@ -224,7 +224,7 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
     Cleanups c;
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        lock->Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(session->lock)));
+        lock->Lock(session->lock);
         c.Push(kLockDestroy, lock);
         Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), copy, args[1], 0, Npos(),
              Address(frame + kCopyAllocatorAt));

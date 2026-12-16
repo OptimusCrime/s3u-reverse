@@ -40,6 +40,8 @@
 // in its low byte and register leftovers above (ours zeros); other
 // exceptions than CDirectPlayException* don't unwind.
 
+#include "game/framework/netsession_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "watcom/ptr_vector.h"
 #include "game/call.h"
@@ -124,7 +126,6 @@ constexpr std::uintptr_t kHostGame = 0x00454780;           // Menus::priv::CLobb
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);         // std::string::_Tidy(built)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);  // std::string::assign(ptr, n)
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // string(x, pos, n, allocator&)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);       // std::string::assign(x, pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);        // std::string::erase(pos, n)
 constexpr std::uintptr_t kConcatString = 0x004077f0;       // string(const string&, const string&) (fastcall)
@@ -228,7 +229,7 @@ const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g
 class SharedLock {
 public:
     explicit SharedLock(const MenuNetThreadCreateView* thread) {
-        lock_.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
+        lock_.Lock(reinterpret_cast<MenuSharedData*>(thread->shared)->GetLock());
     }
     ~SharedLock() { lock_.Unlock(); }
     SharedLock(const SharedLock&) = delete;
@@ -280,10 +281,10 @@ std::int32_t OpenGame(const MenuNetThreadCreateView* thread) {
 // 0x461433..0x4614e4: the own lobby player's id and name, logged.
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
-    const std::uint32_t id = Call0(kPlayerId, Call1(kGetOwnPlayer, shared->lobby_client, Word(player)));
+    const std::uint32_t id = Call0(kPlayerId, Call1(kGetOwnPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(shared->lobby_client)), Word(player)));
     reinterpret_cast<lobby::Player*>(player)->Destroy();
     String text{};
-    const std::uint32_t owner = Call1(kGetOwnPlayer, shared->lobby_client, Word(player));
+    const std::uint32_t owner = Call1(kGetOwnPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(shared->lobby_client)), Word(player));
     Assign(name, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call1(kPlayerName, owner, Word(&text)))));
     DestroyString(&text);
     reinterpret_cast<lobby::Player*>(player)->Destroy();
@@ -306,7 +307,7 @@ void AddLocalPlayer(MenuNetThreadCreateView* thread, std::uint32_t playerName, s
     }
     thread->countdown = kCountdown;
     FreshDesc desc{};
-    const std::uint32_t out = Call1(kGetSessionDesc, thread->session, Word(&desc));
+    const std::uint32_t out = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CGameNetSession*>(thread->session)->GetSessionDesc(&desc)));
     std::memcpy(guid, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call0(kGetInstance, out))), 16);
     DestroyString(&desc.name);
 }
@@ -316,7 +317,7 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
     if (!SettingsFlag(kIsSavegame)) {
         String name{};
         Assign(map, reinterpret_cast<const void*>(
-                        static_cast<std::uintptr_t>(Call1(kMapName, static_cast<std::uint32_t>(g_gameSettings.address()), Word(&name)))));
+                        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().MapName(&name))))));
         DestroyString(&name);
         return;
     }
@@ -328,8 +329,7 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
     chars.AssignChars(backslash, std::strlen(backslash));
     String copy;
     std::uint8_t allocatorByte = allocator;
-    const std::uint32_t made = S3RE_CALL_AS(kStringSubstr, msvc6::String_FromSubstr, Member4)(
-        Word(&copy), nullptr, Word(&chars), 0, 0xffffffffu, Word(&allocatorByte));
+    const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte)));
     Assign(&prefix, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
     copy.Tidy(1);
     chars.Tidy(1);
@@ -347,7 +347,7 @@ void HostLobbyGame(MenuNetThreadCreateView* thread, String* map, const std::uint
                    std::uint8_t allocator) {
     auto* manager = reinterpret_cast<framework::CMemoryBlock*>(Shared(thread)->lobby_manager);
     if (manager->Size() != kHostedLobbyState1 &&
-        reinterpret_cast<framework::CMemoryBlock*>(static_cast<std::uintptr_t>(Shared(thread)->lobby_manager))
+        reinterpret_cast<framework::CMemoryBlock*>(Shared(thread)->lobby_manager)
                 ->Size() != kHostedLobbyState2) {
         return;
     }
@@ -361,7 +361,7 @@ void HostLobbyGame(MenuNetThreadCreateView* thread, String* map, const std::uint
     const std::uint32_t computers = Settings0(kComputerCount);
     const std::uint32_t humans = Settings0(kHumanCount);
     const std::uint32_t layout = Settings0(kTeamLayoutKind);
-    S3RE_CALL_AS(kHostGame, ui::CLobbyManager_HostGame, Member9)(Shared(thread)->lobby_manager, nullptr, layout,
+    S3RE_CALL_AS(kHostGame, ui::CLobbyManager_HostGame, Member9)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Shared(thread)->lobby_manager)), nullptr, layout,
                                                                  Word(&thread->name), Word(guid), Word(map), humans,
                                                                  computers, teams, mode, amazons);
 }

@@ -117,7 +117,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/game_launch_lobby_check.cpp
 // ui/game_launch_player_list.cpp
 // ui/game_settings.cpp
@@ -244,8 +243,7 @@ const char* TextOf(std::uintptr_t self, std::uint32_t id) {
 }
 
 void Lock(std::uintptr_t self, framework::CLock* lock) {
-    lock->Lock(reinterpret_cast<void*>(
-        static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Shared(self)))));
+    lock->Lock(reinterpret_cast<MenuSharedData*>(Shared(self))->GetLock());
 }
 
 void EraseAndFree(String* s) {
@@ -367,7 +365,7 @@ void ShowTextMessage(CGameLaunchDialog* self, std::uint32_t id) {
     const char* text = TextOf(reinterpret_cast<std::uintptr_t>(self), id);
     String box{};
     AssignText(&box, 0, text);
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->draw_thread, &box, kButtonsOk);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &box, kButtonsOk);
     EraseAndFree(&box);
 }
 
@@ -381,7 +379,7 @@ void ShowDirectPlayError(CGameLaunchDialog* self, std::uint32_t code, String* me
     message->AssignSubstr(full, 0u, msvc6::detail::Npos());
     EraseAndFree(&joined);
     EraseAndFree(&name);
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->draw_thread, message, kButtonsOk);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), message, kButtonsOk);
 }
 
 void ReportError(CGameLaunchDialog* self, std::uint32_t code, String* message) {

@@ -423,7 +423,7 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*) {
     auto* control = reinterpret_cast<ui::CControl*>(object);
     StoreVtables(object, vtables::kCControl, vtables::kCControl_element, kControlElement);
     if (control->tooltip != 0) {
-        CallSlot0(control->tooltip, 1);  // its scalar deleting destructor
+        CallSlot0(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(control->tooltip)), 1);  // its scalar deleting destructor
     }
     msvc6::String_Destroy(&control->tooltip_text, nullptr);
 }

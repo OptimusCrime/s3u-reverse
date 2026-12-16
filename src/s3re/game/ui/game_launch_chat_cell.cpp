@@ -62,11 +62,9 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup_chat.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 // ui/ui_edit_setters.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
@@ -135,7 +133,7 @@ void ReleaseInline(const WString& s) {
 
 std::uint32_t LocalSetup() {
     const std::uint32_t id = g_gameSettings.get().LocalPlayerId();
-    return CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), g_gameSettings.address(), id);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().PlayerSetupById(id)));
 }
 
 void TypeKey(std::uint32_t key) {
@@ -180,8 +178,8 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
             frame.typed.Tidy(1);
             return 0;
         }
-        frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
-        const std::uint32_t netState = Field(self->shared, kSharedNetState);
+        frame.lock.Lock(self->shared->GetLock());
+        const std::uint32_t netState = Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState);
         frame.lock.Unlock();
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.

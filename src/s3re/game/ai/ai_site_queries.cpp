@@ -287,7 +287,7 @@ std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player
     const AiListNode* head = land->lists[*player].head;
     AiPlayerData* node = nullptr;
     for (std::uint32_t at = head->next; at != reinterpret_cast<std::uint32_t>(head);
-         at = reinterpret_cast<const AiPlayerData*>(at)->next) {
+         at = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const AiPlayerData*>(at)->next))) {
         if (reinterpret_cast<AiPlayerData*>(at)->area == *area) {
             node = reinterpret_cast<AiPlayerData*>(at);
             break;

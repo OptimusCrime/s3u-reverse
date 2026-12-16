@@ -490,7 +490,7 @@ S3RE_HOOK(0x00435390, GameSettings_PlayerSetupById, PlayerSetupByIdFn, Original_
 // race, party...); the map loading, the game start and the setup dialogs
 // read the players through it.
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void* /*edx*/, std::int32_t index) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     return PlayerSetupAt(&self->player_setups, index);
 }
 
@@ -523,7 +523,7 @@ bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, std::int32_t occ
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void* /*edx*/, std::uint32_t id) {
     constexpr std::int32_t kFirstOccurrence = 1;
     constexpr std::int32_t kNotFound = -1;
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     std::int32_t index = 0;
     const std::int32_t found = FindSetupById(&self->player_setups, id, kFirstOccurrence, &index) ? index : kNotFound;
     return PlayerSetupAt(&self->player_setups, found);
@@ -532,7 +532,7 @@ DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void* /*
 // Purpose: Whether a player with this network id is in the game setup.
 std::uint32_t __fastcall GameSettings_HasPlayerId(GameSettings* self, void* /*edx*/, std::uint32_t id) {
     constexpr std::int32_t kAnyOccurrence = 0;
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     std::int32_t index = 0;
     return FindSetupById(&self->player_setups, id, kAnyOccurrence, &index) ? 1 : 0;
 }

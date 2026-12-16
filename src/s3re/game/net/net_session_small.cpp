@@ -313,7 +313,7 @@ std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*,
         return 0;
     }
     const std::uint32_t id = DwordAt(player + 8);
-    if (id == DwordAt(session->local_player + 8)) {
+    if (id == DwordAt(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local_player)) + 8)) {
         return 0;
     }
     if (static_cast<std::uint8_t>((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))

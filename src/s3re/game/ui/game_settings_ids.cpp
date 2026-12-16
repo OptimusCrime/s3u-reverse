@@ -107,7 +107,7 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
 // the network threads and the drawer's connection messages).
 watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*,
                                                                    watcom::VectorBase* result) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     watcom::VectorBase local;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&local, nullptr, kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValSortedVector_int;

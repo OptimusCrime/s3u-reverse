@@ -56,7 +56,6 @@ namespace s3re::game {
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 
 namespace {
 
@@ -87,15 +86,15 @@ constexpr MoveButton kButtons[] = {{0x5c20, 1}, {0x5b8c, 2}, {0x5cb4, 4}};
 std::uint32_t ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    return ui::message::ShowTextMessage(self->graphics, self->menu_thread, kTextCantMove, kAnyRace,
+    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread)), kTextCantMove, kAnyRace,
                                         allocator, form);
 }
 
 std::uint32_t MoveUnderLock(CLobbyDialog* self, std::uint32_t mask) {
     framework::CLock lock{};  // a Win32::CLock: the critical section's address
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+    lock.Lock(self->shared->GetLock());
     __try {
-        reinterpret_cast<CLobbyManager*>(Field(self->shared, kSharedManager))->MoveSelection(mask);
+        reinterpret_cast<CLobbyManager*>(Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedManager))->MoveSelection(mask);
     } __finally {
         if (AbnormalTermination()) {
             lock.Unlock();

@@ -168,7 +168,7 @@ void Show(CGameSetupDialog* self, std::uint32_t textId) {
     msg::MessageForm form;
     form.held = msg::HeldBy::kConstruct;
     form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, 0, form);
+    msg::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), textId, msg::kAnyRace, 0, form);
 }
 
 std::int32_t CompareChars(String* s, const char* text, std::uint32_t count) {
@@ -183,7 +183,7 @@ bool HasNoGameName(CGameSetupDialog* self) {
     }
     const char* defaultName =
         reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                               self->graphics, kTextDefaultName, msg::kAnyRace));
+                                               static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), kTextDefaultName, msg::kAnyRace));
     if (defaultName != nullptr) {
         return static_cast<std::uint32_t>(name->CompareText(defaultName)) == 0;
     }
@@ -233,7 +233,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
         String* path = BuildPath(self, &first, &second);
         __try {
             const std::uint32_t checksum =
-                reinterpret_cast<fileformats::CMapFile*>(self->map_file)->GetChecksum();
+                self->map_file->GetChecksum();
             std::uint32_t unusedThis = 0;
             rejected = (CallThis(S3RE_CALL(kCheckMapChecksum, game::ui::CheckMapChecksum), &unusedThis, path, checksum,
                                  kKnownMapKind) &
@@ -311,12 +311,12 @@ bool EconomicWarAllowed(CGameSetupDialog* self) {
 }
 
 void ShowEconomicWar(CGameSetupDialog* self) {
-    const std::uint32_t text = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress), self->graphics,
+    const std::uint32_t text = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)),
                                         kTextEconomicWar, msg::kAnyRace);
     String message;
     CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromChars), &message, text, kAllText);
     __try {
-        CallThis(S3RE_CALL(msg::kShowMessageBox, MenuDrawThread_ShowMessageBox), self->draw_thread, &message,
+        CallThis(S3RE_CALL(msg::kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &message,
                  msg::kMessageBoxOk);
     } __finally {
         message.Destroy();

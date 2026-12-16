@@ -206,7 +206,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
         frame.chosen.allocator = static_cast<std::uint8_t>(index);
         msvc6::String_Tidy(&frame.chosen, nullptr, 0);
         state = 0;
-        const std::uintptr_t drawThread = self->draw_thread;
+        const std::uintptr_t drawThread = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread));
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().FirstSetupHasParty()) == 0) {
             if (self->campaign_tab != 0) {
@@ -273,7 +273,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                         String* const textCopy = first ? &frame.b : &frame.a;   // string(chars)
                         String* const textCopy2 = first ? &frame.a : &frame.b;  // string(string(chars))
                         const std::uint32_t text =
-                            reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
+                            self->graphics
                                 ->TextAddress(first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
                         frame.temp.allocator = static_cast<std::uint8_t>(index);
                         msvc6::String_Tidy(&frame.temp, nullptr, 0);

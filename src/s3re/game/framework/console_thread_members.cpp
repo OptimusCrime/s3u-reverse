@@ -239,10 +239,10 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         DeleteObject(self->lobby_manager);
     }
     self->lobby_manager = 0;
-    if (self->lobby != 0) {
-        DeleteObject(self->lobby);
+    if (self->lobby != nullptr) {
+        DeleteObject(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)));
     }
-    self->lobby = 0;
+    self->lobby = nullptr;
     if (self->main_window != 0) {
         DeleteObject(self->main_window);
     }

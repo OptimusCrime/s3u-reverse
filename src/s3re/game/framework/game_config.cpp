@@ -63,7 +63,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kAssignTextOrEmpty = 0x00413d70;       // std::string::assign_cstr_or_empty (ours)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;   // Win32::ThrowAssertmentFailed (ours)
 constexpr std::uintptr_t kIsDigit = 0x0061f824;                 // the CRT's isdigit
 
@@ -164,8 +163,7 @@ msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msv
 // Purpose: Forgets the start map name once the menu has used it.
 std::uint32_t __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
     using AssignFn = std::uint32_t(__fastcall*)(msvc6::String* self, void* edx, const char* text);
-    return S3RE_CALL_AS(kAssignTextOrEmpty, msvc6::String_AssignTextOrEmpty, AssignFn)(&self->start_map, nullptr,
-                                                                                       texts::kEmpty);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->start_map.AssignTextOrEmpty(texts::kEmpty)));
 }
 
 // Purpose: Which of the configured data paths holds the files of a kind

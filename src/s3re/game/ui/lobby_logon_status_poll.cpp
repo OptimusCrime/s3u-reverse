@@ -49,6 +49,7 @@
 // when a callee inside a try block throws is not mirrored (the locals of
 // the whole function and the serial number string around SetTexts are).
 
+#include "game/net/menu_shared_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/menus_layout.h"
@@ -214,7 +215,7 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
 }
 
 std::uintptr_t Client(CLogonStatusDialog* self) {
-    return Field<std::uintptr_t>(static_cast<std::uintptr_t>(self->shared), poll::kSharedClient);
+    return Field<std::uintptr_t>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self->shared)), poll::kSharedClient);
 }
 
 // The function's locals that live through it.
@@ -251,7 +252,7 @@ void AssignTextViaTemporaries(String* out, const char* text) {
 // Shows `message` in a message box of `kind`, then destroys it. Returns
 // the answer.
 std::uint32_t ShowAndDestroy(CLogonStatusDialog* self, String* message, std::uint32_t kind) {
-    const std::uint32_t answer = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(self->draw_thread))
+    const std::uint32_t answer = self->draw_thread
                                      ->ShowMessageBox(Address(message), kind);
     msvc6::String_Erase(message, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(message, nullptr, 1);
@@ -331,7 +332,7 @@ void CheckTimeout(CLogonStatusDialog* self) {
 
 // 0x43b128..0x43b1bf: the download the lobby offered was accepted.
 void AcceptDownload(CLogonStatusDialog* self, Locals* locals, std::uint32_t download) {
-    const std::uintptr_t shared = static_cast<std::uintptr_t>(self->shared);
+    const std::uintptr_t shared = static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self->shared));
     for (const auto [offset, local] : {std::pair{poll::kSharedServers, &locals->servers},
                                        std::pair{poll::kSharedFiles, &locals->files}}) {
         const std::uintptr_t target = shared + offset;
@@ -432,7 +433,7 @@ void ListServers(CLogonStatusDialog* self) {
     self->state = poll::kConnecting;
     String serial;
     const auto* serialNumber = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        CallThis(callee::kSerialNumber, static_cast<std::uintptr_t>(g_config.address()), Address(&serial))));
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_config.get().SerialNumber(&serial)))));
     SetTextsWithSerial(self, &serial, serialNumber);
     msvc6::String_Erase(&serial, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(&serial, nullptr, 1);
@@ -541,7 +542,7 @@ std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, voi
     CallThis(callee::kUIntVectorConstruct, reinterpret_cast<std::uintptr_t>(&locals.ids), poll::kVectorCapacity,
              poll::kVectorGrow);
     locals.ids.vtable = vtables::kUIntVector;
-    const std::uint32_t section = CallThis(callee::kGetLock, static_cast<std::uintptr_t>(self->shared));
+    const std::uint32_t section = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared->GetLock()));
     CallThis(callee::kLockConstruct, reinterpret_cast<std::uintptr_t>(&locals.lock), section);
     bool done = false;
     std::uint32_t eax = 0;

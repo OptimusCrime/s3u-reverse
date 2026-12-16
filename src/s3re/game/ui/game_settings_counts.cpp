@@ -200,7 +200,7 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
 void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type) {
     using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
     constexpr std::uint32_t kLocal = 1;
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     const std::uint32_t current = SetupType(GrowingSetupAt(self, index));
     if (current != type) {
         if (current == kLocal) {
@@ -219,7 +219,7 @@ void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32
 // Purpose: How many human players (the local one included) the game being
 // set up has.
 std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     std::uint32_t count = 0;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         const std::uint32_t type = SetupType(SetupAt(self, i));
@@ -232,7 +232,7 @@ std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*
 
 // Purpose: How many computer players the game being set up has.
 std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     std::uint32_t count = 0;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         if (SetupType(SetupAt(self, i)) == kTypeComputer) {
@@ -245,7 +245,7 @@ std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, vo
 // Purpose: Gives one team of the game being set up (the game launch
 // dialog's player rows).
 CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     return reinterpret_cast<CTeam*>(
         InlinedVectorAt<sizeof(CTeam), kTeamCopyConstruct, kTeamDestruct>(&self->teams, index));
 }
@@ -322,7 +322,7 @@ void CompareCounts(test::Context& ctx, const CountFunctions& candidate, int case
 
 // Wrong: counts the local player as a computer.
 std::uint32_t __fastcall WrongComputerPlayerCount(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     std::uint32_t count = 0;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         const std::uint32_t type = SetupType(SetupAt(self, i));

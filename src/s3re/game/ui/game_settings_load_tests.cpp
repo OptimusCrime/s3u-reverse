@@ -523,7 +523,7 @@ void BuildSettings(std::uint64_t seed, GameSettings* s, bool somePlayers) {
         auto* bytes = reinterpret_cast<std::uint8_t*>(&setup);
         rng.Fill(bytes, 0x18);
         rng.Fill(bytes + 0x54, 0xbc - 0x54);
-        setup.net_player = 0;
+        setup.net_player = nullptr;
         setup.value10 = rng.Chance(1, 4) ? 0xffffffff : rng.Below(8);
         setup.type = rng.Below(4);
         setup.party = rng.Below(4);
@@ -711,7 +711,7 @@ void BuildSetup(std::uint64_t seed, DirkPlayer* setup, FakeNetPlayer* net) {
     rng.Fill(bytes + 0x54, 0xbc - 0x54);
     setup->type = rng.Chance(1, 6) ? rng.Next32() : rng.Below(4);
     setup->race_byte = static_cast<std::uint8_t>(rng.Below(2));
-    setup->net_player = rng.Chance(1, 3) ? Addr(net) : 0;
+    setup->net_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(rng.Chance(1, 3) ? Addr(net) : 0));
     for (msvc6::String* s : {&setup->text18, &setup->textBC}) {
         const std::uint32_t n = rng.Below(3) == 0 ? 0 : rng.Below(40);
         const std::string text(n, 'q');
@@ -733,7 +733,7 @@ std::uint32_t RunSetupOp(const SetupFns& fns, int op, std::uint64_t seed, DirkPl
             fns.setType(setup, nullptr, rng.Chance(1, 6) ? setup->type : rng.Below(5));
             return 0;
         case 1: {
-            const std::uint32_t netPlayer = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? setup->net_player : Addr(net));
+            const std::uint32_t netPlayer = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(setup->net_player)) : Addr(net));
             return fns.attach(setup, nullptr, rng.Below(8), rng.Next32(), netPlayer, rng.Chance(1, 2) ? 0 : 0x101);
         }
         case 2: return fns.clan(setup, nullptr);
@@ -786,11 +786,11 @@ void CompareSetupOps(test::Context& ctx, const SetupFns& candidate, int cases) {
             }
         }
         // net_player holds the fake's address, which differs: compare it as a marker.
-        if (a.net_player == Addr(&netA)) {
-            a.net_player = 1u << 31;
+        if (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(a.net_player)) == Addr(&netA)) {
+            a.net_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(1u << 31));
         }
-        if (b.net_player == Addr(&netB)) {
-            b.net_player = 1u << 31;
+        if (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b.net_player)) == Addr(&netB)) {
+            b.net_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(1u << 31));
         }
         if (ra != rb) {
             ctx.Fail(__FILE__, __LINE__, "setup op %d case %d: result original %#x, ours %#x", op, c, ra, rb);

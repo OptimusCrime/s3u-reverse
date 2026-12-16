@@ -118,8 +118,6 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // fileformats/map_file_io.cpp
-game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
-                                                           std::uint32_t rethrow);
 // framework/framework_small.cpp
 std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
@@ -136,7 +134,6 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClien
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/controls.cpp
 std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
@@ -847,7 +844,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         state = 59;
         std::uint32_t mapFile = 0;
         if (frame.slot14 != 0) {
-            mapFile = CallThis(S3RE_CALL(kMapFileConstruct, CMapFile_Construct), frame.slot14, 0);
+            mapFile = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(frame.slot14)->Construct(0)));
         }
         state = kListState;
         Field(self, kMapFile) = mapFile;
@@ -948,9 +945,9 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         add(ElementOf(self, kOkButton));
         if (Byte(self, kSinglePlayer) == 0) {
             // 0x4865a1: the online options under the menu lock.
-            const std::uint32_t lock = CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData));
+            const std::uint32_t lock = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<MenuSharedData*>(Field(self, kSharedData))->GetLock()));
             reinterpret_cast<framework::CLock*>(&frame.slot14)
-                ->Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(lock)));
+                ->Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(lock)));
             state = kLockState;
             const std::uintptr_t shared = Field(self, kSharedData);
             if (Byte(shared, kSharedOnline) != 0) {

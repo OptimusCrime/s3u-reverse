@@ -371,8 +371,8 @@ void SurfaceReleaseDC(SurfaceObject* surface, HDC dc) {
 // Purpose: Opens a control's tooltip: a text box below the mouse, sized to
 // the text and kept on the screen, added to the root screen.
 std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
-    if (self->tooltip != 0) {
-        return self->tooltip;
+    if (self->tooltip != nullptr) {
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->tooltip));
     }
     const char* empty = texts::kEmpty;
     const std::int32_t differs = self->tooltip_text.CompareChars(0, self->tooltip_text.len, empty,
@@ -414,18 +414,18 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const RECT box{x, y, x + width, y + size.cy};
 
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kStaticTextBytes);
-    self->tooltip = block != nullptr
+    self->tooltip = reinterpret_cast<ui::CStaticText*>(static_cast<std::uintptr_t>(block != nullptr
                         ? reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(block)->Construct(
                               &box, &self->tooltip_text, kTooltipTextFont))
-                        : 0;
-    if (self->tooltip == 0) {
+                        : 0));
+    if (self->tooltip == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTooltipExpression, texts::kDialogFile,
                                                              kTooltipLine);
     }
-    (reinterpret_cast<ui::CStaticText*>(self->tooltip))->SetFontType(kTooltipStyle);
+    self->tooltip->SetFontType(kTooltipStyle);
     const std::uintptr_t root = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
         VirtualBase(control, 4), nullptr);
-    return Virtual<AddChildFn>(root, ui::group_slot::kAddChild)(root, nullptr, self->tooltip);
+    return Virtual<AddChildFn>(root, ui::group_slot::kAddChild)(root, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->tooltip)));
 }
 
 using StaticSurfaceDrawFn = std::uint32_t(__fastcall*)(StaticSurface* self, void* edx, std::uint32_t surface,

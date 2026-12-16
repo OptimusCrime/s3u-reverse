@@ -438,14 +438,14 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, co
 // Purpose: Whether this computer hosts the game being set up (savegames
 // loaded here are always hosted).
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     return self->is_host;
 }
 
 // Purpose: Whether the game being set up is a multiplayer game (single
 // player allows F12 fast-forward and names the local player "you").
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     return self->multiplayer;
 }
 

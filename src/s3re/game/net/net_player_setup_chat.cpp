@@ -318,13 +318,13 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorB
 std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     const std::uint32_t entryChain = __readfsdword(0);  // EAX on the early returns (see the header)
     DirkPlayer* const setup = self;
-    if (setup->net_player == 0) {
+    if (setup->net_player == nullptr) {
         return entryChain;
     }
     if (setup->attach_flag == 0) {
         return entryChain & 0xffffff00u;
     }
-    const std::uint32_t version = (reinterpret_cast<framework::CPlayer*>(setup->net_player))->GetDirectPlayVersion();
+    const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
     alignas(4) std::uint8_t message[kCLMGenericBytes];
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
     S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(Word(message), nullptr, flag, setup->value58,
@@ -334,7 +334,7 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     const std::uint32_t block = Word(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
     const std::uint32_t data = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
-    (reinterpret_cast<framework::CPlayer*>(setup->net_player))->SetPlayerData(data, size, 0);
+    setup->net_player->SetPlayerData(data, size, 0);
     return reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 

@@ -120,7 +120,6 @@ void NoOp();
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/briefing_audio.cpp
 void __cdecl Menus_StopBriefingAudio();
 // ui/controls.cpp
@@ -520,15 +519,15 @@ void ThrowPulseEventError() {
 // sends the net thread back to idle, then wakes it.
 void ReleaseNetThread(std::uintptr_t self) {
     framework::CLock lock{};  // Win32::CLock
-    const std::uint32_t mutex = Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kConnectionShared));
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(mutex)));
+    const std::uint32_t mutex = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<MenuSharedData*>(Dword(self - kConnectionShared))->GetLock()));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(mutex)));
     __try {
         MenuSharedData& shared = SharedOf(self);
         if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
             shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
             shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         }
-        const std::uint32_t event = SharedOf(self).net_to_event;
+        const std::uint32_t event = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(SharedOf(self).net_to_event));
         void* const handle = reinterpret_cast<void*>(static_cast<std::uintptr_t>(Dword(event + 8)));
         if (g_importPulseEvent.get()(handle) == 0) {
             ThrowPulseEventError();

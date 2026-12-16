@@ -241,7 +241,7 @@ void EmptyTidy(String* s) {
 }
 
 std::uint32_t Text(CGameSetupDialog* self, std::uint32_t id) {
-    return reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(id, kAll);
+    return self->graphics->TextAddress(id, kAll);
 }
 
 // Slot 0 of a control: enables or disables it.

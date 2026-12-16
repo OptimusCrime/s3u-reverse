@@ -256,7 +256,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
+        thread->from_net_queue, nullptr,
         reinterpret_cast<const std::uint32_t*>(&left), 2, 0);
     if (thread->is_host != 0 &&
         Flag(
@@ -286,7 +286,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     thread->playing = 0;
     const std::uint8_t stop[4] = {kMessageStopPlayback, 1, 4, 1};
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
+        thread->from_net_queue, nullptr,
         reinterpret_cast<const std::uint32_t*>(stop), 1, 0);
     if (thread->debug_log != 0) {
         GameDebugLog(texts::kNetEventPlaybackStopped);

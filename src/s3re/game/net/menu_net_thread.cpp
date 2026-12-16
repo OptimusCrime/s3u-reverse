@@ -345,8 +345,7 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
     S3RE_CALL_AS(kTimerCreate, Win32_CTimer_Create, Member3)(thread->timer, nullptr, 0, 0, 0);
     S3RE_CALL_AS(kTimerStartPeriodic, Win32_CTimer_StartPeriodic, Member1)(thread->timer, nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Address((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
     __try {
         AppendToList(thread, *reinterpret_cast<const std::uint32_t*>(thread->shared));  // raw-ok: CMenuSharedData +0
         AppendToList(thread, thread->timer);

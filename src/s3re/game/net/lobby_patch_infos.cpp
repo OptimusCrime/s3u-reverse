@@ -245,12 +245,12 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         EraseAndFree(c, &host);
         const std::uint32_t sender =
             Call(S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender), session, AddressAt(session, i));
-        reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection)->OpenPlayer(sender);
+        session->connection->OpenPlayer(sender);
         std::uint8_t request[0x20] = {};
         const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct), request,
                                         args[0], args[1], args[2]);
         c.Push(kMessageUnwind, request);
-        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, sender, made, 0);
+        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), sender, made, 0);
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
     }
@@ -304,8 +304,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::FromText, kCodeLost,
                        allocator, flags, kLostTextBuilt);
         }
-        reinterpret_cast<framework::CCriticalSection*>(session->lock)->Enter();
-        cleanups.Push(kLeave, session->lock);  // catch (...) { Leave; throw; }
+        session->lock->Enter();
+        cleanups.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // catch (...) { Leave; throw; }
         std::uint8_t answered = 0;
         if (session->protocolPending == 0) {
             session->indexServer = 1;
@@ -354,7 +354,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             *static_cast<std::uint32_t*>(Pointer(dword)) = session->patchDword;
         }
         cleanups.Pop();
-        eax = (reinterpret_cast<framework::CCriticalSection*>(session->lock)->Leave() & ~0xFFu) | answered;
+        eax = (session->lock->Leave() & ~0xFFu) | answered;
     });
     return eax;
 }

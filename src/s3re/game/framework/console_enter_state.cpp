@@ -58,6 +58,7 @@
 // title string and its temporaries (freed before the function returns;
 // ours 0).
 
+#include "game/framework/framework_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
@@ -387,7 +388,7 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
         return;
     }
     self->direct_draw = NewObject(kDirectDrawBytes, [](std::uint32_t block) {
-        return CallThis(S3RE_CALL(kDirectDraw, DirectX_CDirectDraw_Construct), block, 0);
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CDirectDraw*>(block)->Construct(0)));
     });
     if (self->direct_draw == 0) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
@@ -518,15 +519,15 @@ void CreateLobby(ConsoleThreadFields* self) {
     __try {
         AssignServerList(&list, static_cast<const VectorBase*>(
                                     Ptr(ConfigAddress()->Object3C())));
-        if (self->lobby == 0) {
-            self->lobby = NewObject(kLobbyBytes, [&list](std::uint32_t block) { return ConstructLobby(block, &list); });
-            if (self->lobby == 0) {
+        if (self->lobby == nullptr) {
+            self->lobby = reinterpret_cast<lobby::LobbyClient*>(static_cast<std::uintptr_t>(NewObject(kLobbyBytes, [&list](std::uint32_t block) { return ConstructLobby(block, &list); })));
+            if (self->lobby == nullptr) {
                 ThrowOutOfMemory(texts::kLpLobby, kLineLobby);
             }
         }
         if (self->lobby_manager == 0) {
             self->lobby_manager = NewObject(kLobbyManagerBytes, [self](std::uint32_t block) {
-                return reinterpret_cast<CLobbyManager*>(block)->Construct(self->lobby);
+                return reinterpret_cast<CLobbyManager*>(block)->Construct(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)));
             });
             if (self->lobby_manager == 0) {
                 ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);

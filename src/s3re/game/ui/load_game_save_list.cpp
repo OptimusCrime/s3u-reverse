@@ -96,8 +96,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
@@ -266,7 +264,7 @@ void ReadSave(CLoadGameDialog* self, std::uintptr_t mapFile, const String* folde
         }
     }
     EraseThenTidy(&path);
-    const std::uintptr_t chunk = CallThis(S3RE_CALL(kMapFileGetChunk, CMapFile_GetChunk), mapFile, kHeaderChunk, 0u);
+    const std::uintptr_t chunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kHeaderChunk, 0u)));
     if (chunk != 0) {
         const std::int32_t version = Int(chunk, kHeaderVersion);
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
@@ -298,7 +296,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
             }
             const std::uintptr_t header = HeaderInlined(self, row);
             const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                self->graphics, campaign.text, msg::kAnyRace);
+                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), campaign.text, msg::kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
                       Int(header, kHeaderMission) - campaign.first + 1, name);
             return;
@@ -306,7 +304,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
         if (Int(Header(self, row), kHeaderMission) < campaign.end) {
             const std::uintptr_t header = Header(self, row);
             const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                self->graphics, campaign.text, msg::kAnyRace);
+                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), campaign.text, msg::kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
                       Int(header, kHeaderMission) - campaign.first + 1, name);
             return;
@@ -327,7 +325,7 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     if (Int(Header(self, row), kHeaderMission) == kMission98) {
         const char* text =
             reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                   self->graphics, kTextMission98, msg::kAnyRace));
+                                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), kTextMission98, msg::kAnyRace));
         SetCell(self, row, 1, text, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
         return;
     }

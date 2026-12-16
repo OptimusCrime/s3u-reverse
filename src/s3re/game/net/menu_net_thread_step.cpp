@@ -254,8 +254,7 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
         switch (message) {
         case kSetupConnected: {
             framework::CLock lock{};  // Win32::CLock (one dword)
-            lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                    Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
+            lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared))->GetLock());
             SharedOf(thread).net_state = static_cast<std::int32_t>(MenuNetState::kConnected);
             lock.Unlock();
             continue;
@@ -277,8 +276,7 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
 // 0x45f61e..0x45f703: the shared state copied under the lock.
 Snapshot TakeSnapshot(MenuNetThread& thread, Locals& l) {
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared))->GetLock());
     Snapshot s{};
     __try {
         MenuSharedData& shared = SharedOf(thread);
@@ -405,7 +403,7 @@ void StepDown(MenuNetThread& thread, const Snapshot& s) {
 // the menu dialogs waiting for the net thread. `allocator` is the frame
 // byte the original's strings take (the error flag, 0 on this path).
 void PulseMenus(MenuNetThread& thread, std::uint8_t allocator) {
-    const auto* const event = reinterpret_cast<const EventView*>(static_cast<std::uintptr_t>(SharedOf(thread).net_from_event));
+    const auto* const event = reinterpret_cast<const EventView*>(SharedOf(thread).net_from_event);
     bool built = false;
     String location;
     if (g_importPulseEvent.get()(event->handle) == 0) {
@@ -431,12 +429,11 @@ void PulseMenus(MenuNetThread& thread, std::uint8_t allocator) {
 // 0x45fbfb..0x45fc7c: the lobby, the session's keep-alive and typed keys.
 void UpdateSession(MenuNetThread& thread) {
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared))->GetLock());
     __try {
         const MenuSharedData& shared = SharedOf(thread);
         if (shared.online != 0 &&
-            static_cast<std::uint8_t>((reinterpret_cast<lobby::LobbyClient*>(shared.lobby_client))->IsLoggedIn()) !=
+            static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) !=
                 0) {
             S3RE_CALL(kLobbyManagerUpdate, ui::CLobbyManager_Update)(reinterpret_cast<CLobbyManager*>(SharedOf(thread).lobby_manager), nullptr, 1);
         }
@@ -720,13 +717,13 @@ void SetupScene(test::Rng& rng) {
     thread.session = scene::SceneAt(kSession);
     thread.local_player = rng.Chance(1, 3) ? 0 : scene::SceneAt(kPlayer);
     auto& shared = *reinterpret_cast<MenuSharedData*>(scene::ScenePtr(kShared));
-    shared.net_from_event = scene::SceneAt(kEvent);
+    shared.net_from_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEvent)));
     shared.net_state = RandomState(rng);
     shared.requested_state = RandomState(rng);
     shared.error_flag = rng.Chance(1, 5) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
     shared.online = rng.Chance(1, 2) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
-    shared.lobby_client = scene::SceneAt(kLobbyClient);
-    shared.lobby_manager = scene::SceneAt(kLobbyManager);
+    shared.lobby_client = reinterpret_cast<lobby::LobbyClient*>(static_cast<std::uintptr_t>(scene::SceneAt(kLobbyClient)));
+    shared.lobby_manager = reinterpret_cast<CLobbyManager*>(static_cast<std::uintptr_t>(scene::SceneAt(kLobbyManager)));
     scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, session_name), kStrings);
     scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, game_name), kStrings + 0x40);
     scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, player_name), kStrings + 0x80);

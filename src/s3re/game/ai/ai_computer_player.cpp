@@ -324,7 +324,7 @@ S3RE_HOOK(0x00551b10, CComputerPlayer_RaiseBuildPriorities, decltype(&CComputerP
 void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* /*edx*/) {
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         // 0x551b1d: the node pointer is read again for every type.
-        auto* data = reinterpret_cast<AiPlayerData*>(self->data);
+        auto* data = self->data;
         const std::uint16_t priority = data->best[type].score;
         if (priority == 0) {
             continue;
@@ -766,7 +766,7 @@ S3RE_HOOK(0x005509d0, CComputerPlayer_Destroy, NoteVoidFn, Original_CComputerPla
 void __fastcall CComputerPlayer_Destroy(void* self, void* /*edx*/) {
     ComputerPlayer* player = AsPlayer(self);
     player->vtable = vtables::kCComputerPlayer;
-    player->world = 0;
+    player->world = nullptr;
     player->message_queue = 0;
     CComputerPlayer_Shutdown(reinterpret_cast<ai::ComputerPlayer*>(self), nullptr);
     Win32_CObject_Destroy(self, nullptr);
@@ -949,7 +949,7 @@ void Link(std::uint8_t* buffer) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
         player->notes[id] = id < kPoolNotes ? PoolNote(buffer, id) : nullptr;
     }
-    player->data = reinterpret_cast<std::uint32_t>(buffer + kDataOffset);
+    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(buffer + kDataOffset)));
 }
 
 // The same pointers as buffer offsets (for the comparison).
@@ -961,7 +961,7 @@ void Unlink(std::uint8_t* buffer) {
             note = reinterpret_cast<BlackBoardNote*>(reinterpret_cast<std::uint32_t>(note) - base);
         }
     }
-    player->data -= base;
+    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)) - base);
 }
 
 std::uint16_t SmallId(test::Rng& rng) {
@@ -1443,7 +1443,7 @@ TreeShape FillTree(test::Rng& rng, std::vector<std::uint8_t>& buffer) {
     }
     reinterpret_cast<BlackBoardNote*>(base + kTreeNewNoteOffset)->vtable = Address(kFakeVtable);
     // Build priorities: zero, small, the top value, or anything.
-    player->data = Address(base + kTreeDataOffset);
+    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(Address(base + kTreeDataOffset)));
     auto* data = reinterpret_cast<AiPlayerData*>(base + kTreeDataOffset);
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         const std::uint32_t kind = rng.Below(8);
@@ -1472,7 +1472,7 @@ void TreeRebase(std::uint8_t* copy, const std::uint8_t* source) {
     for (BlackBoardAgent*& agent : player->agents) {
         agent = reinterpret_cast<BlackBoardAgent*>(rebase(Address(agent)));
     }
-    player->data = rebase(player->data);
+    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(rebase(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)))));
 }
 
 // Pointers of the buffer as offsets (for the comparison).
@@ -1484,7 +1484,7 @@ void TreeUnlink(std::uint8_t* buffer) {
     for (BlackBoardAgent*& agent : player->agents) {
         agent = reinterpret_cast<BlackBoardAgent*>(Relative(Address(agent)));
     }
-    player->data = Relative(player->data);
+    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)))));
 }
 
 struct NoteTreeFunctions {

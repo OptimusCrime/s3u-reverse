@@ -14,6 +14,10 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::ui {
+struct CScreenElement;
+}
+
 namespace s3re::game {
 
 #pragma pack(push, 1)
@@ -104,7 +108,7 @@ struct ListColumn {  // CListView::CColumn
     std::uint32_t tooltip_text;   // 0x10 text id
     std::uint32_t x;              // 0x14
     std::uint32_t click_listener; // 0x18
-    std::uint32_t header;         // 0x1c the header CStaticText (owned)
+    s3re::game::ui::CScreenElement* header;         // 0x1c the header CStaticText (owned)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);

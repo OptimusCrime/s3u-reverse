@@ -15,7 +15,7 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(s3re::game::MenuSharedDa
 std::uint32_t __fastcall CMenuSharedData_Destroy(s3re::game::MenuSharedData* self, void* edx);
 void __fastcall CMenuSharedData_DisconnectFromLobby(s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_EndNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
-void* __fastcall CMenuSharedData_GetLock(s3re::game::MenuSharedData* self, void* edx);
+s3re::game::framework::CCriticalSection* __fastcall CMenuSharedData_GetLock(s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_Lock(s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
@@ -46,7 +46,7 @@ __forceinline void MenuSharedData::DisconnectFromLobby() {
 __forceinline std::uint32_t MenuSharedData::EndNetOperation(std::uint32_t keep) {
     return S3RE_CALL(0x004682a0, CMenuSharedData_EndNetOperation)(this, nullptr, keep);
 }
-__forceinline void* MenuSharedData::GetLock() {
+__forceinline s3re::game::framework::CCriticalSection* MenuSharedData::GetLock() {
     return S3RE_CALL(0x004672d0, CMenuSharedData_GetLock)(this, nullptr);
 }
 __forceinline std::uint32_t MenuSharedData::IsRequestSuperseded() const {

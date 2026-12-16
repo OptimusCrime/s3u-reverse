@@ -314,7 +314,7 @@ void CopyGroupVector(std::uintptr_t self, Dword which, std::uint32_t field) {
 // text = the selected text (GetSelectedText into a temporary).
 void TakeSelectedText(CLobbyDialog* self, Locals& l) {
     String selected;
-    const Dword got = CallThis(oi::kGetSelectedText, Manager(reinterpret_cast<std::uintptr_t>(self)), Addr(&selected));
+    const Dword got = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<CLobbyManager*>(Manager(reinterpret_cast<std::uintptr_t>(self)))->GetSelectedText(&selected)));
     msvc6::String_AssignSubstr(&l.text, nullptr, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(got)), 0,
                                msvc6::detail::Npos());
     EraseAndTidy(&selected);
@@ -442,7 +442,7 @@ void ShowLobbyError(CLobbyDialog* self, Dword error) {
     S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kLobbyErrorFormat.c_str(), error);
     String message;
     BuildText(&message, buffer, EmptyStart::kTidy, TextTemp::kConstruct);
-    reinterpret_cast<menus::CDrawThread*>(self->menu_thread)
+    self->menu_thread
         ->ShowMessageBox(Addr(&message), oi::kMessageBoxOk);
     EraseAndTidy(&message);
     Lock lock;

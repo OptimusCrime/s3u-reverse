@@ -78,12 +78,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // framework/game_config.cpp
 // framework/game_config_cd.cpp
-msvc6::String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, msvc6::String* result,
-                                                         std::int32_t which);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // framework/win32_errors.cpp
@@ -373,7 +369,7 @@ void AssignChunkText(String* out, const char* text) {
 // Result 10 in single player with a briefing chunk: the briefing dialog
 // (0x49567f).
 void ShowBriefing(std::uintptr_t self, std::uint32_t map, std::uint32_t briefingChunk) {
-    const std::uint32_t extraChunk = Call2(S3RE_CALL(kGetChunk, CMapFile_GetChunk), map, kChunkBriefingExtra, 0);
+    const std::uint32_t extraChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(map)->GetChunk(kChunkBriefingExtra, 0)));
     const char* const briefingText =
         reinterpret_cast<const char*>(static_cast<std::uintptr_t>(briefingChunk + kChunkTextOffset));
     String briefing{};
@@ -521,7 +517,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().IsMultiplayer()) == 0) {
             const std::uint32_t map = Call0(S3RE_CALL(kSettingsMapFile, GetMemberDword84), g_gameSettings.address());
-            const std::uint32_t briefingChunk = Call2(S3RE_CALL(kGetChunk, CMapFile_GetChunk), map, kChunkBriefing, 0);
+            const std::uint32_t briefingChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(map)->GetChunk(kChunkBriefing, 0)));
             if (briefingChunk != 0) {
                 ShowBriefing(reinterpret_cast<std::uintptr_t>(self), map, briefingChunk);
                 return 1;
@@ -643,8 +639,7 @@ void PlayAmazonsIntro(std::uintptr_t self) {
     Call0(S3RE_CALL(kDialogShutdown, Dialog_Shutdown), self + 0x58 + vbtable[1]);
     String directory{};
     String file{};
-    const std::uint32_t built = Call2(S3RE_CALL(kVideoDirectory, GameConfig_GetCDVideoDirectory), g_config.address(),
-                                      Address(&directory), kAmazonsVideos);
+    const std::uint32_t built = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos)));
     const String* path = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
         &file, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(built)), g_amazonsCampaignVideos.get()[0]);
     const std::uint32_t drawer = CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), Address(thread->drawer), 0,

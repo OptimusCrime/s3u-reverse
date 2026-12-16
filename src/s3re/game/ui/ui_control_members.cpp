@@ -308,13 +308,13 @@ std::uint32_t __fastcall CListView_GetHeaderHeight(const ListViewHeader* self, v
 // lines (they take over the source's header text / row group).
 ListColumn* __fastcall CColumn_CopyConstruct(ListColumn* self, void*, ListColumn* other) {
     *self = *other;
-    other->header = 0;
+    other->header = nullptr;
     return self;
 }
 ListColumn* __fastcall CColumn_Assign(ListColumn* self, void*, ListColumn* other) {
     if (self != other) {
         *self = *other;
-        other->header = 0;
+        other->header = nullptr;
     }
     return self;
 }
@@ -343,7 +343,7 @@ std::uint32_t __fastcall CColumn_Equal(const ListColumn* self, void*, const List
 std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height) {
     self->x = x;
-    if (self->header == 0) {
+    if (self->header == nullptr) {
         return reinterpret_cast<std::uint32_t>(self);
     }
     RECT rect;
@@ -351,7 +351,7 @@ std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint3
     rect.top = static_cast<LONG>(y);
     rect.right = static_cast<LONG>(self->width + x);
     rect.bottom = static_cast<LONG>(y + height);
-    return reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<ui::CScreenElement*>(self->header))
+    return reinterpret_cast<ui::CScreenElement*>(self->header)
         ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
 }
 

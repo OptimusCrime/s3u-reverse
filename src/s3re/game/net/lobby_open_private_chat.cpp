@@ -162,7 +162,7 @@ void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, st
                                     Call(S3RE_CALL(kGetId, Folded_GetMember4), group), 0, Address(third),
                                     Address(second), Address(first), a3, kMessageNoTarget, infoAddress);
     c.Push(kMessageUnwind, message);
-    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, peer, made, 0);
+    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), peer, made, 0);
     c.Pop();
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     c.Pop();
@@ -201,13 +201,13 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
         c.Push(kPlayerDestroy, local);
         if (static_cast<std::uint8_t>(
                 reinterpret_cast<lobby::LobbySession*>(session)->IsConnectionLost()) == 0) {
-            reinterpret_cast<framework::CCriticalSection*>(session->lock)->Enter();
-            c.Push(kLeave, session->lock);  // the catch (...)
+            session->lock->Enter();
+            c.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // the catch (...)
             TakePartner(c, session, group, partner, local, FrameAt<Player>(frame, kTemporaryPlayerAt));
             const std::uint32_t peer =
                 Call(S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender), session,
                      local->GetAddress());
-            reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection)->OpenPlayer(peer);
+            session->connection->OpenPlayer(peer);
             SendOpenMessage(c, frame, session, peer, group, args[2]);
             std::uint8_t* const chat = FrameAt<std::uint8_t>(frame, kChatAt);
             const std::uint32_t made =
@@ -218,7 +218,7 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
             c.Pop();
             reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
             c.Pop();
-            reinterpret_cast<framework::CCriticalSection*>(session->lock)->Leave();
+            session->lock->Leave();
         }
         c.Pop();
         eax = local->Destroy();

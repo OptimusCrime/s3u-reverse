@@ -108,17 +108,17 @@ constexpr Dword kCommandJoined = 9;        // PostCommand(9, 0)
 
 void ShowTextMessage(CLobbyDialog* self, Dword id) {
     const Dword text =
-        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(id, kAnyLanguage);
+        self->graphics->TextAddress(id, kAnyLanguage);
     String message;
     BuildText(&message, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), EmptyStart::kTidy,
               TextTemp::kConstruct);
-    reinterpret_cast<menus::CDrawThread*>(self->menu_thread)->ShowMessageBox(Addr(&message), 1);
+    self->menu_thread->ShowMessageBox(Addr(&message), 1);
     EraseAndTidy(&message);
 }
 
 bool OwnPlayerHasNoId(CLobbyDialog* self) {
     alignas(4) std::uint8_t player[jg::kPlayerBytes];
-    const std::uintptr_t shared = self->shared;
+    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
     const Dword made = CallThis(fn4::kGetOwnPlayer, Field<Dword>(shared, jg::kSharedClient), Addr(player));
     const bool none = CallThis(fn::kGetMember8, made) == 0;
     CallThis(fn4::kPlayerDestroy, Addr(player));
@@ -128,7 +128,7 @@ bool OwnPlayerHasNoId(CLobbyDialog* self) {
 void Join(CLobbyDialog* self, std::uintptr_t game) {
     const Dword cd = (CallThis(fn4::kGameFlags, game) & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal;
     String answer;
-    const Dword got = CallThis(fn4::kPromptForCD, self->menu_thread, Addr(&answer), cd, 1);
+    const Dword got = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread->PromptForCD(&answer, cd, 1)));
     const bool given = CallThis(fn4::kCompareText, got, texts::kEmpty.address()) != 0;
     EraseAndTidy(&answer);
     if (!given) {
@@ -136,7 +136,7 @@ void Join(CLobbyDialog* self, std::uintptr_t game) {
     }
     String text;
     BuildText(&text, texts::kEmpty.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
-    reinterpret_cast<MenuSharedData*>(self->shared)->RequestJoinLobbyGame(game, &text);
+    self->shared->RequestJoinLobbyGame(game, &text);
     EraseAndTidy(&text);
     const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + jg::kElementVbPtr;
     reinterpret_cast<ui::CScreenElement*>(vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4))
@@ -159,13 +159,13 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dwor
     CallThis(fn::kGroupDefault, Addr(game));
     if (index != jg::kNoIndex && self->games.length != 0) {
         alignas(4) std::uint8_t lock[0x10];
-        const std::uintptr_t shared = self->shared;
+        const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
         CallThis(fn4::kLockConstruct, Addr(lock), CallThis(fn4::kGetLock, shared));
         bool busy = false;
         __try {
             const Dword at = CallThis(fn4::kFixIndex, reinterpret_cast<std::uintptr_t>(self) + jg::kGames, index);
             CallThis(fn::kGroupAssign, Addr(game), Field<Dword>(reinterpret_cast<std::uintptr_t>(self), jg::kGamesData) + at * kGroupBytes);
-            busy = Field<std::uint8_t>(self->shared, jg::kSharedBusy) != 0;
+            busy = Field<std::uint8_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), jg::kSharedBusy) != 0;
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
                 reinterpret_cast<framework::CLock*>(lock)->Unlock();

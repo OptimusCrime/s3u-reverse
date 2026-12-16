@@ -105,7 +105,7 @@ std::uint32_t __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*,
         message.keys[i] = reinterpret_cast<const std::uint16_t*>(static_cast<std::uintptr_t>(keys->data))[i];
     }
     const std::uint32_t count = keys->length;
-    const std::uint32_t player = reinterpret_cast<const net::NetSession*>(self)->local_player;
+    const std::uint32_t player = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const net::NetSession*>(self)->local_player));
     const std::uint32_t send =
         reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(
             static_cast<std::uintptr_t>(player))))[kSendSlot];

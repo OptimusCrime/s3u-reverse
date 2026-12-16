@@ -87,7 +87,6 @@ void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceD
 // framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(void* self, void*, void* owner);
-void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void*);
 void* __fastcall DirectX_CPrimarySurface_Construct(void* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void*, void* surface);
@@ -342,7 +341,7 @@ void CreateMainSurfaces(CDrawer* self, MenuSurfaceDesc* desc) {
     UnlockChecked(VirtualBase(primary), desc->bits);
 
     void* const back = NewObject(kOffscreenBytes, [](void* block) {
-        return Call(S3RE_CALL(kOffscreenConstruct, DirectX_COffscreenSurface_Construct), block);
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<framework::COffscreenSurface*>(block)->Construct()));
     });
     self->back = Word(back);
     if (back == nullptr) {

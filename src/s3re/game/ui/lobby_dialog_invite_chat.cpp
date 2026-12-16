@@ -93,7 +93,7 @@ struct Lock {
 void ShowBox(CLobbyDialog* self, const char* text, TextTemp temp, Dword kind) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    reinterpret_cast<menus::CDrawThread*>(self->menu_thread)->ShowMessageBox(Addr(&message), kind);
+    self->menu_thread->ShowMessageBox(Addr(&message), kind);
     EraseAndTidy(&message);
 }
 
@@ -106,15 +106,15 @@ bool IsOwnPlayer(const std::uint8_t* own, Dword selected) {
 }
 
 void StartChat(CLobbyDialog* self, Dword selected) {
-    const std::uintptr_t shared = self->shared;
+    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
     Lock lock(shared);
     alignas(4) std::uint8_t player[pc::kPlayerBytes];
     CallThis(pc::kPlayerWithId, Addr(player), self->selected);
     alignas(4) std::uint8_t group[kGroupBytes];
     const Dword got =
-        reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, pc::kSharedManager))
+        reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), pc::kSharedManager))
             ->GetStateGroup(Addr(group), 0);
-    CallThis(pc::kOpenPrivateChat, Field<Dword>(self->shared, pc::kSharedClient), got,
+    CallThis(pc::kOpenPrivateChat, Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), pc::kSharedClient), got,
              Addr(player), 0);
     CallThis(fn::kGroupDestroy, Addr(group));
     CallThis(pc::kPlayerDestroy, Addr(player));
@@ -138,9 +138,9 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, vo
     alignas(4) std::uint8_t own[pc::kPlayerBytes];
     CallThis(pc::kPlayerDefault, Addr(own));
     {
-        Lock lock(self->shared);
+        Lock lock(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)));
         alignas(4) std::uint8_t mine[pc::kPlayerBytes];
-        const std::uintptr_t shared = self->shared;
+        const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
         const Dword got = CallThis(pc::kGetOwnPlayer, Field<Dword>(shared, pc::kSharedClient), Addr(mine));
         CallThis(pc::kPlayerAssign, Addr(own), got);
         CallThis(pc::kPlayerDestroy, Addr(mine));

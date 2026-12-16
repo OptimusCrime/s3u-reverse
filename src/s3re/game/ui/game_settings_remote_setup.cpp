@@ -129,7 +129,6 @@ std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t 
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
 
@@ -434,7 +433,7 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(AddressOf(self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(AddressOf(self))));
     bool ok = false;
     framework::UndoOnUnwind(  // state 0
         [&] {
@@ -496,7 +495,7 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
                     for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
                         alignas(4) std::uint8_t setup[sizeof(DirkPlayer)];
                         const std::uint32_t constructed =
-                            CallThis(S3RE_CALL(kSetupConstruct, DirkPlayer_Construct), setup);  // (EAX = the setup)
+                            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<DirkPlayer*>(setup)->Construct()));  // (EAX = the setup)
                         framework::UndoOnUnwind(                                                // state 20
                             [&] {
                                 CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups,

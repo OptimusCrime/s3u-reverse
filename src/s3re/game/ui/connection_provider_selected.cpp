@@ -77,7 +77,6 @@ bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectio
 game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*);
 void* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*,
                                                     const game::framework::CConnectionShortcut* other);
-void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -87,7 +86,6 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watco
                                                                            std::int32_t index);
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
                                                                        std::uint32_t n);
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/ui_group_members.cpp
 
 namespace {
@@ -127,7 +125,7 @@ constexpr std::size_t kShortcutBytes = 0x40;
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
 MenuSharedData& Shared(CConnectionDialog* self) {
-    return *reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self->shared));
+    return *self->shared;
 }
 
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator[](index)
@@ -162,18 +160,18 @@ bool IsTcpIp(std::uintptr_t shortcut) {
 
 // The address controls shown for TCP/IP, hidden otherwise (0x47dd8f).
 void ShowAddressControls(CConnectionDialog* self, bool show) {
-    const std::uintptr_t edit = self->address_edit;
+    const std::uintptr_t edit = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->address_edit));
     const std::uintptr_t element = edit == 0 ? 0 : ElementAt(edit + 4);
     const std::uint32_t flag = show ? 1u : 0u;
     reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(flag, element);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(flag, self->address_label);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)->ShowChild(flag, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->address_label)));
 }
 
 // The current shortcut = a default one (states 6 / 5).
 void ResetCurrentShortcut(MenuSharedData& shared) {
     alignas(4) std::uint8_t local[kShortcutBytes];
     const std::uint32_t made =
-        CallThis(S3RE_CALL(kShortcutConstruct, DirectX_CConnectionShortcut_ConstructEmpty), Addr(local));
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CConnectionShortcut*>(local)->ConstructEmpty()));
     __try {
         CallThis(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign), Addr(shared.shortcut), made);
     } __finally {
@@ -219,7 +217,7 @@ void PulseNetThread(MenuSharedData& shared) {
     std::uint32_t flags = 0;  // bit 0: the location is built
     String location;
     const auto handle =
-        *reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(shared.net_to_event) + kEventHandle);
+        *reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(shared.net_to_event)) + kEventHandle);
     if (g_importPulseEvent.get()(handle) == 0) {
         ui::message::StartEmpty(&location, 0);
         __try {
@@ -281,11 +279,11 @@ std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog*
     if (Shared(self).busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        return ui::message::ShowTextMessage(self->graphics, self->unkc4, kTextBusy, kAnyRace, 0,
+        return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->unkc4, kTextBusy, kAnyRace, 0,
                                             form);
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+    lock.Lock(self->shared->GetLock());
     __try {
         SelectProvider(self, index);
     } __finally {
@@ -365,7 +363,7 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
         scene::Put32(kThis + kShared, scene::SceneAt(kSharedAt));
         auto* shared = reinterpret_cast<MenuSharedData*>(s + kSharedAt);
         shared->busy = fill.Chance(1, 5) ? 1 : 0;
-        shared->net_to_event = scene::SceneAt(kEventAt);
+        shared->net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEventAt)));
         scene::Put32(kEventAt + kEventHandle, 0);
         shared->shortcuts.length = 1 + fill.Below(4);
         shared->shortcuts.data = scene::SceneAt(0x1000);

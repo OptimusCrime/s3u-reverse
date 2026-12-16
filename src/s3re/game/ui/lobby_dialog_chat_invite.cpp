@@ -91,7 +91,6 @@ std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
 // net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
@@ -232,13 +231,13 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
 void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+    lock.Lock(self->shared->GetLock());
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
         reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructWithId(id);
         __try {
             CallThis(S3RE_CALL(kAnswerChat, LobbyClient_CLobbyClient_AnswerPrivateChat),
-                     Field(self->shared, kSharedClient), chat, yes ? 1u : 0u);
+                     Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedClient), chat, yes ? 1u : 0u);
         } __finally {
             if (AbnormalTermination()) {
                 reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
@@ -279,7 +278,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, vo
             FindPlayer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request));
         BuildQuestion(self, &message, index);
         const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
-                                              self->menu_thread, &message, kAskYesNo);
+                                              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread)), &message, kAskYesNo);
         Answer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), answer == kAnswerYes);
         if (answer == kAnswerYes) {
             CallThis(S3RE_CALL(kOpenChat, game::ui::LobbyDialog_OpenPrivateChat), self,

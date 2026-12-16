@@ -98,7 +98,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
     const Dword partner = Field<Dword>(reinterpret_cast<std::uintptr_t>(self), cs::kSlotIds + 4 * slot);
     const std::uintptr_t edit = reinterpret_cast<std::uintptr_t>(self) + cs::kEdits[slot];
     String typed;
-    const Dword typedAt = CallThis(cs::kEditGetText, edit, Addr(&typed));
+    const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<ui::CEditControl*>(edit)->GetText(&typed)));
     msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0, msvc6::detail::Npos());
     EraseAndTidy(&typed);
     String empty;
@@ -107,11 +107,11 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
     EraseAndTidy(&empty);
     if (CallThis(cs::kCompareText, Addr(&text), texts::kEmpty.address()) != 0) {
         alignas(4) std::uint8_t lock[0x10];
-        CallThis(cs::kLockConstruct, Addr(lock), CallThis(cs::kGetLock, self->shared));
+        CallThis(cs::kLockConstruct, Addr(lock), CallThis(cs::kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared))));
         __try {
             alignas(4) std::uint8_t chat[cs::kChatBytes];
             CallThis(cs::kChatConstruct, Addr(chat), partner);
-            CallThis(cs::kSendPrivateChat, Field<Dword>(self->shared, cs::kSharedClient),
+            CallThis(cs::kSendPrivateChat, Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), cs::kSharedClient),
                      Addr(chat), Addr(&text));
             CallThis(cs::kChatDestroy, Addr(chat));
         } __finally {

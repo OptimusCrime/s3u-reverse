@@ -214,11 +214,11 @@ S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked, decltype(&LobbyClien
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t message) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(Pointer(session->lock));
+    lock.Lock(session->lock);
     __try {
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
-            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection), nullptr, session->connectionArg, message);
+            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(session->connection, nullptr, session->connectionArg, message);
         }
     } __finally {
         if (AbnormalTermination()) {

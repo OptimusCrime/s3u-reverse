@@ -89,7 +89,7 @@ std::uint32_t ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
 }
 
 std::uint32_t Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
-    ui::message::ShowTextMessage(self->graphics, self->owner, textId, kAnyRace, allocator, form);
+    ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->owner)), textId, kAnyRace, allocator, form);
     return ClearName(self, allocator);
 }
 

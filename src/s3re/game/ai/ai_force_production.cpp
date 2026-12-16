@@ -680,7 +680,7 @@ void SetUpWorld(test::Rng& rng, TestWorld& test) {
             node.area = area;
             node.force_production = rng.Chance(1, 2) ? 0 : 1;
             node.short_of_wood = rng.Next32();
-            node.next = reinterpret_cast<std::uint32_t>(&test.heads[p]);
+            node.next = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(&test.heads[p])));
             *reinterpret_cast<std::uint32_t*>(previous) = reinterpret_cast<std::uint32_t>(&node);
             previous = reinterpret_cast<std::uint32_t>(&node);
         }

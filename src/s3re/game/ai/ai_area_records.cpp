@@ -699,8 +699,7 @@ void CompareEvaLandConstruction(test::Context& ctx, AcquireFn acquire, int cases
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
     std::vector<std::uint8_t> player(sizeof(ComputerPlayer));
-    reinterpret_cast<ComputerPlayer*>(player.data())->world =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
+    reinterpret_cast<ComputerPlayer*>(player.data())->world = world;
     g_aiPlayer = reinterpret_cast<ComputerPlayer*>(player.data());
     g_aiWorld = world;
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {

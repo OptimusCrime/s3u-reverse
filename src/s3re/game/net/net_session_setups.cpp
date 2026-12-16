@@ -171,8 +171,8 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
     SendFrame frame{};
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
     reinterpret_cast<DirkPlayer*>(reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup)))->Construct();
-    frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(S3RE_CALL(kReturnThis, ReturnThis)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr)))));
+    frame.lock.Lock(static_cast<framework::CCriticalSection*>(
+        S3RE_CALL(kReturnThis, ReturnThis)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr)));
     __try {
         frame.packet[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
         frame.packet[1] = 0;
@@ -188,7 +188,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
         }
     }
     frame.lock.Unlock();
-    const std::uint32_t player = reinterpret_cast<const net::NetSession*>(self)->local_player;
+    const std::uint32_t player = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const net::NetSession*>(self)->local_player));
     const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(player));
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
     reinterpret_cast<Member4>(vtable[kSendSlot])(player, nullptr, kSendToAll, kSendGuaranteed, Address(frame.packet),

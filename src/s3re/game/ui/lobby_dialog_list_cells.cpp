@@ -72,7 +72,6 @@ namespace s3re::game {
 void NoOp();
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 
 namespace {
 
@@ -213,7 +212,7 @@ std::uint32_t OnListCell(std::uintptr_t self, std::size_t vectorAt, std::uint32_
         return kNone;  // the original's EAX is its SEH chain head here (ignored by the callers)
     }
     framework::CLock lock{};  // a Win32::CLock: the critical section's address
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(Field(self, kSharedData))->GetLock());
     __try {
         JoinUnderLock(self, vectorAt, kind, index, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(lock.section)));
     } __finally {

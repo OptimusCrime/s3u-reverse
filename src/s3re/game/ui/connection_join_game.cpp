@@ -82,7 +82,6 @@ void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String*
 // framework/win32_locks.cpp
 // framework/win32_synchronize.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
@@ -145,7 +144,7 @@ std::uint32_t ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint3
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
-    return ui::message::ShowTextMessage(self->graphics, self->unkc4, textId, race, 0, form);
+    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->unkc4, textId, race, 0, form);
 }
 
 // `body` while `text` is live (~string on unwinding), then the text erased
@@ -174,7 +173,7 @@ template <typename F>
 void WithName(CConnectionDialog* self, F&& body) {
     String text;
     const auto* got = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        CallThis(S3RE_CALL(kGetText, CEditControl_GetText), self->name_edit, &text)));
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<ui::CEditControl*>(self->name_edit)->GetText(&text)))));
     UseThenFree(&text, [&] { body(got); });
 }
 
@@ -182,7 +181,7 @@ void WithName(CConnectionDialog* self, F&& body) {
 template <typename F>
 void Locked(CConnectionDialog* self, F&& body) {
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+    lock.Lock(self->shared->GetLock());
     __try {
         body();
     } __finally {
@@ -216,7 +215,7 @@ bool CdPresent(CConnectionDialog* self, const std::uint8_t* session) {
     const std::uint32_t cd = AmazonsGame(session) ? kCdAmazons : kCdNormal;
     String text;
     const auto* got = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        CallThis(S3RE_CALL(kPromptForCd, MenuDrawThread_PromptForCD), self->unkc4, &text, cd, 0u)));
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<menus::CDrawThread*>(self->unkc4)->PromptForCD(&text, cd, 0u)))));
     bool present = false;
     UseThenFree(&text, [&] {
         present = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;
@@ -245,7 +244,7 @@ void RequestJoin(CConnectionDialog* self, const std::uint8_t* session) {
         const char* empty = texts::kEmpty.c_str();
         msvc6::String_AssignChars(&shared.game_name, nullptr, empty, msvc6::detail::Length(empty));
     }
-    reinterpret_cast<framework::CEvent*>(shared.net_to_event)->Pulse();
+    shared.net_to_event->Pulse();
     reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr))->PostCommand(kCommandJoin, 0u);
 }
 
@@ -259,7 +258,7 @@ void JoinGame(CConnectionDialog* self, std::uint8_t* session) {
         return;
     }
     Locked(self, [&] { TakeSession(self, session); });
-    const std::uint32_t selection = CallThis(S3RE_CALL(kGetSelection, CListBox_GetSelection), self->game_list);
+    const std::uint32_t selection = CallThis(S3RE_CALL(kGetSelection, CListBox_GetSelection), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->game_list)));
     if (selection == kNoSelection) {
         ShowText(self, kTextNoGame, selection);
         return;

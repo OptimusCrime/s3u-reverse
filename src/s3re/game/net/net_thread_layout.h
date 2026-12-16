@@ -11,6 +11,10 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game {
+struct MessageQueue;
+}
+
 namespace s3re::game::net {
 
 inline constexpr int kNetPlayers = 20;  // the per-player arrays
@@ -18,8 +22,8 @@ inline constexpr int kNetPlayers = 20;  // the per-player arrays
 #pragma pack(push, 1)
 struct NetThread : framework::CGameThread {
     std::uint32_t session;          // +0x44 the CNetSession
-    std::uint32_t to_net_queue;     // +0x48 logic -> net messages (a MessageQueue; +0x24 its count)
-    std::uint32_t from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
+    s3re::game::MessageQueue* to_net_queue;     // +0x48 logic -> net messages (a MessageQueue; +0x24 its count)
+    s3re::game::MessageQueue* from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
     std::uint8_t unk050[0x54 - 0x50];
     std::uint32_t packets_received;  // +0x54 packets accepted from players
     std::uint32_t bytes_received;   // +0x58 their bytes

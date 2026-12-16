@@ -124,8 +124,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
-game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
-                                                           std::uint32_t rethrow);
 void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
@@ -142,7 +140,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/menu_drawer_video.cpp
 std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
@@ -297,7 +294,7 @@ std::uint32_t NewMapFile() {
     }
     std::uint32_t file = 0;
     __try {
-        file = CallThis(S3RE_CALL(kMapFileConstruct, CMapFile_Construct), block, 0);
+        file = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<fileformats::CMapFile*>(block)->Construct(0)));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -330,7 +327,7 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
         Element(computers, to) = *from;
     }
 
-    const std::uint32_t mapName = CallThis(S3RE_CALL(kStartMap, GameConfig_StartMap), g_config.address(), &name);
+    const std::uint32_t mapName = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_config.get().StartMap(&name)));
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, mapFile, mapName, 0, 0, 0, amazons,
@@ -481,7 +478,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
 void FollowLobbyGame(CDrawThread* self) {
     const std::uintptr_t shared = self->unk0f0;
     framework::CLock lock{};  // Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(shared)->GetLock());
     __try {
         if (Field(shared, kSharedNetState) == kNetStateGameStarts) {
             const std::uint32_t cd = static_cast<std::uint32_t>(g_cdUnk1c.get() | g_cdTriedFirst.get());

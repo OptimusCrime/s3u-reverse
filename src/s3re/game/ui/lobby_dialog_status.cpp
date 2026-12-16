@@ -91,7 +91,7 @@ constexpr Dword kCommandLeave = 1;  // PostCommand(1, 0)
 void ShowMessage(CLobbyDialog* self, const char* text, TextTemp temp) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    reinterpret_cast<menus::CDrawThread*>(self->menu_thread)
+    self->menu_thread
         ->ShowMessageBox(Addr(&message), kMessageBoxOk);
     EraseAndTidy(&message);
 }
@@ -103,7 +103,7 @@ std::uintptr_t Element(CLobbyDialog* self) {
 
 bool TakeMessage(CLobbyDialog* self, Dword message) {
     alignas(4) std::uint8_t lock[0x10];
-    const std::uintptr_t shared = self->shared;
+    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
     CallThis(fn3::kLockConstruct, Addr(lock), CallThis(fn3::kGetLock, shared));
     Dword taken = 0;
     __try {
@@ -162,7 +162,7 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
             }
         } else if (kind == kKindDisconnected) {
             if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
-                const Dword text = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
+                const Dword text = self->graphics
                                        ->TextAddress(kConnectionLostText, kAnyLanguage);
                 ShowMessage(self, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
                 self->leaving = 1;

@@ -11,6 +11,17 @@
 #include <cstdint>
 
 namespace s3re::game {
+struct CLogicThread;
+struct MenuSharedData;
+}
+namespace s3re::game::framework {
+struct CGameThread;
+}
+namespace s3re::game::lobby {
+struct LobbyClient;
+}
+
+namespace s3re::game {
 
 #pragma pack(push, 1)
 // A Win32::CEvent embedded in the console thread (0x14 bytes): LeaveGame
@@ -44,14 +55,14 @@ struct ConsoleThreadFields {
     EventObject event64;          // +0x64 the draw event (a Win32::CEvent; EnterGame)
     EventObject event78;          // +0x78 the draw-request event
     std::uint32_t value8c;        // +0x8c the draw thread (EnterGame; vf07 in state 1)
-    std::uint32_t logic_90;       // +0x90 the logic thread (EnterGame)
+    s3re::game::CLogicThread* logic_90;       // +0x90 the logic thread (EnterGame)
     std::uint32_t value94;        // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
-    std::uint32_t menu_net;       // +0x98 the menu net thread (EnterMenus, with a network session)
+    s3re::game::framework::CGameThread* menu_net;       // +0x98 the menu net thread (EnterMenus, with a network session)
     std::uint32_t net_session;    // +0x9c "lpNetSession" (0x9ac bytes, vf04 0x405258 with +0xb2); passed to
                                   //       Net_sub_470170 by LeaveGame
     std::uint32_t net_a0;         // +0xa0 the network (or echo) thread (EnterGame)
-    std::uint32_t menu_shared;    // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
-    std::uint32_t lobby;          // +0xa8 "lpLobby" (0xb4 bytes, vf04 0x405093); CMenuSharedData's constructor
+    s3re::game::MenuSharedData* menu_shared;    // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
+    s3re::game::lobby::LobbyClient* lobby;          // +0xa8 "lpLobby" (0xb4 bytes, vf04 0x405093); CMenuSharedData's constructor
                                   //       arguments (EnterMenus) with +0xac
     std::uint32_t lobby_manager;  // +0xac "lpLobbyManager" (0xf30 bytes, vf04 0x4050f8, made from +0xa8)
     std::uint8_t ready_b0;        // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame

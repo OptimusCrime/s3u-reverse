@@ -185,11 +185,11 @@ void CopyEditText(std::uintptr_t edit, String* result) {
 std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void*, std::uint32_t command) {
     namespace ls = logon_status;
     self->state = -1;
-    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self->shared))->DisconnectFromLobby();
+    self->shared->DisconnectFromLobby();
     GameDebugLog(texts::kSurvived);
     reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), ls::kVbPtr))->PostCommand(command, 0u);
     const auto text =
-        reinterpret_cast<const char*>(reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(self->graphics))
+        reinterpret_cast<const char*>(self->graphics
                                           ->TextAddress(ls::kClosedTextId, 0xffffffffu));
     String argument;
     argument.allocator = 0;  // uninitialized stack in the original; never read
@@ -214,7 +214,7 @@ std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog
                                                                      ls::kOutOfMemoryLine);
     }
     const std::uint32_t result =
-        reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(self->draw_thread))->RunModalDialog(dialog);
+        self->draw_thread->RunModalDialog(dialog);
     self->Close(result == ls::kModalResult2 ? ls::kCommandAfterResult2 : ls::kCommandOtherwise);
     if (dialog != 0) {
         const std::uintptr_t base = VirtualBase(dialog, ls::kVbPtr);

@@ -77,7 +77,7 @@ struct MouseSurfaceView {
     std::uint8_t unk10[0x38 - 0x10];
     std::int32_t rect[4];            // +0x38 CSurface's RECT 0, 0, width, height
     std::uint32_t unk48;
-    std::uint8_t lock[0x64 - 0x4c];  // +0x4c the CCriticalSection guarding the cursor
+    framework::CCriticalSection lock;  // +0x4c the section guarding the cursor
     void* target;                    // +0x64 the surface the overlay is shown on (a virtual CSurface base)
     std::int32_t hotspot_x;          // +0x68
     std::int32_t hotspot_y;          // +0x6c
@@ -130,10 +130,10 @@ S3RE_HOOK(0x00469130, CMouseSurface_SetHotspot, SetHotspotFn, Original_CMouseSur
 // at the mouse position).
 std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
     auto* const surface = static_cast<MouseSurfaceView*>(self);
-    (reinterpret_cast<framework::CCriticalSection*>(surface->lock))->Enter();
+    surface->lock.Enter();
     surface->hotspot_y = y;
     surface->hotspot_x = x;
-    return (reinterpret_cast<framework::CCriticalSection*>(surface->lock))->Leave();
+    return surface->lock.Leave();
 }
 
 std::uint32_t __fastcall CMouseSurface_Clear(void* self, void* edx);
@@ -146,7 +146,7 @@ S3RE_HOOK(0x00469310, CMouseSurface_Clear, ClearFn, Original_CMouseSurface_Clear
 std::uint32_t __fastcall CMouseSurface_Clear(void* self, void* /*edx*/) {
     auto* const surface = static_cast<MouseSurfaceView*>(self);
     framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(surface->lock);
+    lock.Lock(&surface->lock);
     __try {
         SurfaceDesc desc{};
         desc.size = kSurfaceDescSize;
@@ -251,10 +251,10 @@ constexpr std::uintptr_t kSetPosition = 0x004691e0;
 MouseSurfaceView* AsMouse(void* self) { return static_cast<MouseSurfaceView*>(self); }
 
 std::uint32_t Enter(MouseSurfaceView* surface) {
-    return (reinterpret_cast<framework::CCriticalSection*>(surface->lock))->Enter();
+    return surface->lock.Enter();
 }
 std::uint32_t Leave(MouseSurfaceView* surface) {
-    return (reinterpret_cast<framework::CCriticalSection*>(surface->lock))->Leave();
+    return surface->lock.Leave();
 }
 
 // The CSurface part of a surface object with a virtual CSurface base
@@ -310,7 +310,7 @@ S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, MouseThisFn, Original_CMouseSurfa
 std::uint32_t __fastcall CMouseSurface_Construct(void* self, void* /*edx*/) {
     MouseSurfaceView* const surface = AsMouse(self);
     S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(self, nullptr);
-    reinterpret_cast<framework::CCriticalSection*>(surface->lock)->Construct();
+    surface->lock.Construct();
     surface->target = nullptr;
     surface->hotspot_x = 0;
     surface->hotspot_y = 0;
@@ -325,7 +325,7 @@ S3RE_HOOK(0x00469070, CMouseSurface_Destroy, MouseThisFn, Original_CMouseSurface
 
 // Purpose: destructor of the cursor surface.
 std::uint32_t __fastcall CMouseSurface_Destroy(void* self, void* /*edx*/) {
-    reinterpret_cast<framework::CCriticalSection*>(AsMouse(self)->lock)->Destroy();
+    AsMouse(self)->lock.Destroy();
     return reinterpret_cast<framework::CSurface*>(self)->Destroy();
 }
 
@@ -409,7 +409,7 @@ S3RE_HOOK(0x00469470, CMouseSurface_IsOverlaySupported, MouseThisFn, Original_CM
 std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void* /*edx*/) {
     MouseSurfaceView* const surface = AsMouse(self);
     framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(surface->lock);
+    lock.Lock(&surface->lock);
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
     __try {
@@ -591,8 +591,8 @@ std::uint32_t __fastcall WrongClear(void* self, void* edx) {
 // Wrong: stores after leaving the section.
 std::uint32_t __fastcall WrongSetHotspot(void* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
     auto* const surface = static_cast<MouseSurfaceView*>(self);
-    (reinterpret_cast<framework::CCriticalSection*>(surface->lock))->Enter();
-    const std::uint32_t eax = (reinterpret_cast<framework::CCriticalSection*>(surface->lock))->Leave();
+    surface->lock.Enter();
+    const std::uint32_t eax = surface->lock.Leave();
     surface->hotspot_y = y;
     surface->hotspot_x = x;
     return eax;

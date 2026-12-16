@@ -134,7 +134,7 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, voi
                 const std::uint32_t inner = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*first));
                 const std::uint32_t dwords = reinterpret_cast<const TickMessage*>(static_cast<std::uintptr_t>(inner))->size >> 2;
                 const std::uint32_t data = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*second));
-                Push(self->from_net_queue, data, dwords, 0);
+                Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), data, dwords, 0);
             }
             // 0x46c2e7: delete them and forget the tick.
             watcom::VectorBase* const v = Entry(self, tick + 1);
@@ -157,10 +157,10 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, voi
         ++self->late_ticks;
     }
     if (self->playing != 0 && tick + 1 == self->play_last_step) {
-        Push(self->from_net_queue, Word(&ack), 1, 0);
+        Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), Word(&ack), 1, 0);
     }
     done.value = self->last_step;
-    return Push(self->from_net_queue, Word(&done), done.size >> 2, 1);
+    return Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), Word(&done), done.size >> 2, 1);
 }
 
 #if S3RE_WITH_TESTS

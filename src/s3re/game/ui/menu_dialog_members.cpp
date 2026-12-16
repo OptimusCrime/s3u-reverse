@@ -72,7 +72,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/game_settings_access.cpp
 // ui/game_settings_counts.cpp
 // ui/game_settings_lifetime.cpp
@@ -207,7 +206,7 @@ std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uin
 std::uint32_t __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, std::uint32_t) {
     const CGameLaunchDialog* const dialog = As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self));
     if (dialog->in_lobby == 0) {
-        reinterpret_cast<MenuSharedData*>(dialog->shared)->RequestLeaveSession();
+        dialog->shared->RequestLeaveSession();
     } else {
         g_gameSettings.get().Reset();
     }
@@ -222,9 +221,9 @@ std::uint32_t __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
-    const std::uint32_t sharedData = As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self))->shared;
+    const std::uint32_t sharedData = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self))->shared));
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(sharedData)->GetLock());
     std::uint32_t result = 0;
     __try {
         const std::uint32_t kind =
@@ -403,7 +402,7 @@ std::uint32_t __fastcall WrongDraw(std::uintptr_t self, void*, std::uint32_t a, 
     return CallSlot0(VirtualBase(self - kCreditsVbptrPart), kInvalidateSlot);
 }
 std::uint32_t __fastcall WrongOnCancel(std::uintptr_t self, void*, std::uint32_t) {
-    Call0(kRequestLeaveSession, As<CGameLaunchDialog>(self)->shared);
+    Call0(kRequestLeaveSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(self)->shared)));
     return Call2(kPostCommand, VirtualBase(self + 4), kResultBack, 0);
 }
 std::uint32_t __fastcall WrongOnWarp(std::uintptr_t self, void*, std::uint32_t) {
@@ -411,10 +410,10 @@ std::uint32_t __fastcall WrongOnWarp(std::uintptr_t self, void*, std::uint32_t) 
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
-    const std::uint32_t sharedData = As<CGameLaunchDialog>(self)->shared;
+    const std::uint32_t sharedData = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(self)->shared));
     const std::uint32_t kind = Call0(kTeamLayoutKind, g_gameSettings.address());  // outside the lock
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, sharedData))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, sharedData))));
     Call1(kLobbySetGameType, As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
     return lock.Unlock();
 }

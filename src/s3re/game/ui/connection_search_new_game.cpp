@@ -66,7 +66,6 @@ namespace s3re::game {
 void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/menu_shared_requests.cpp
 std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
                                                                const msvc6::String* address);
@@ -112,13 +111,13 @@ void TidyFree(String* s) { ui::message::TidyFree(s); }
 void Destroy(String* s) { s->Destroy(); }
 
 std::uint32_t ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
-    return ui::message::ShowTextMessage(self->graphics, self->unkc4, textId, race, 0, form);
+    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->unkc4, textId, race, 0, form);
 }
 
 bool Busy(std::uintptr_t self) { return Byte(Field(self, kShared), kSharedBusy) != 0; }
 
 std::uint32_t Selection(CConnectionDialog* self) {
-    return reinterpret_cast<ui::CListBox*>(self->provider_list)->GetSelection();
+    return self->provider_list->GetSelection();
 }
 
 // `body` while the edit's text is live (~string on unwinding), then the
@@ -143,12 +142,12 @@ void WithText(std::uintptr_t self, std::size_t edit, String* text, F&& body) {
 }
 
 void OpenConnection(CConnectionDialog* self, String* address) {
-    reinterpret_cast<MenuSharedData*>(self->shared)->RequestOpenConnection(Selection(self), address);
+    self->shared->RequestOpenConnection(Selection(self), address);
 }
 
 // OnNewGame's part under the lock (0x47f33e..0x47f453).
 void StartNewGame(CConnectionDialog* self) {
-    if (Field(self->shared, kSharedNetState) == kNetStateConnecting) {
+    if (Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) == kNetStateConnecting) {
         String address;
         WithText(reinterpret_cast<std::uintptr_t>(self), kAddressEdit, &address, [&] { OpenConnection(self, &address); });
         msvc6::String_Tidy(&address, nullptr, 1);
@@ -159,7 +158,7 @@ void StartNewGame(CConnectionDialog* self) {
     msvc6::String_Tidy(&name, nullptr, 1);
     String again;
     WithText(reinterpret_cast<std::uintptr_t>(self), kNameEdit, &again, [&] {
-        msvc6::String_AssignSubstr(reinterpret_cast<String*>(self->shared + kSharedGameName), nullptr, &again,
+        msvc6::String_AssignSubstr(reinterpret_cast<String*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)) + kSharedGameName), nullptr, &again,
                                    0, g_stringNpos.get());
     });
     msvc6::String_Tidy(&again, nullptr, 1);
@@ -221,7 +220,7 @@ std::uint32_t __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, vo
         return ShowText(self, kTextNoName, kAnyRace, form);
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+    lock.Lock(self->shared->GetLock());
     __try {
         StartNewGame(self);
     } __finally {

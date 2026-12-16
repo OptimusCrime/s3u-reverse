@@ -15,6 +15,16 @@
 #include <cstdint>
 
 namespace s3re::game {
+struct CLobbyManager;
+}
+namespace s3re::game::framework {
+struct CEvent;
+}
+namespace s3re::game::lobby {
+struct LobbyClient;
+}
+
+namespace s3re::game {
 
 // The requested / current net states (+0x0c / +0x08; Menus::CNetThread::Step
 // 0x45f4c0 steps toward the request one level at a time).
@@ -30,8 +40,8 @@ enum class MenuNetState : std::int32_t {
 
 #pragma pack(push, 1)
 struct MenuSharedData {
-    std::uint32_t net_to_event;        // +0x000 CEvent* lpNetToEvent
-    std::uint32_t net_from_event;      // +0x004 CEvent* lpNetFromEvent
+    s3re::game::framework::CEvent* net_to_event;        // +0x000 CEvent* lpNetToEvent
+    s3re::game::framework::CEvent* net_from_event;      // +0x004 CEvent* lpNetFromEvent
     std::int32_t net_state;            // +0x008 written by the net thread (MenuNetState)
     std::int32_t requested_state;      // +0x00c the dialogs' request (MenuNetState)
     std::int32_t processing_request;   // +0x010 the request the net thread works on (-1: none)
@@ -55,8 +65,8 @@ struct MenuSharedData {
     std::uint8_t online;               // +0x15c logged in to the lobby
     std::uint8_t unlinked;             // +0x15d the lobby game already unlinked
     std::uint8_t unk15e[2];
-    std::uint32_t lobby_client;        // +0x160 (constructor argument)
-    std::uint32_t lobby_manager;       // +0x164 (constructor argument)
+    s3re::game::lobby::LobbyClient* lobby_client;        // +0x160 (constructor argument)
+    s3re::game::CLobbyManager* lobby_manager;       // +0x164 (constructor argument)
     std::uint8_t lobby_group[0x11c];   // +0x168 LobbyClient::CGroup
     watcom::VectorBase strings284;     // +0x284 WCValOrderedVector<String>
     watcom::VectorBase strings2a0;     // +0x2a0 WCValOrderedVector<String>
@@ -69,7 +79,7 @@ struct MenuSharedData {
     std::uint32_t Destroy();
     void DisconnectFromLobby();
     std::uint32_t EndNetOperation(std::uint32_t keep);
-    void* GetLock();
+    s3re::game::framework::CCriticalSection* GetLock();
     std::uint32_t IsRequestSuperseded() const;
     std::uint32_t Lock();
     std::uint32_t RequestCreateSession(const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);

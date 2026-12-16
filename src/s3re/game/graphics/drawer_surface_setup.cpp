@@ -207,7 +207,6 @@ constexpr std::uintptr_t kPrimaryCreate = 0x005bf800;
 constexpr std::uintptr_t kFlipConstruct = 0x005bf890;          // CPrimaryFlipSurface(int, int)
 constexpr std::uintptr_t kFlipCreate = 0x005bf9b0;
 constexpr std::uintptr_t kGetBackBuffer = 0x005bf670;          // CFlipSurface::GetBackBuffer
-constexpr std::uintptr_t kOffscreenConstruct = 0x005bfab0;
 constexpr std::uintptr_t kSetDirectDraw = 0x005bf2b0;
 S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);
 constexpr std::uintptr_t kMouseConstruct = 0x00468fe0;
@@ -391,7 +390,7 @@ void CreateMainSurfaces(Setup& s) {
         Call(CallAddress(S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)), VirtualBase(self->back_surface), Word(self));
         Call(CallAddress(S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)), self->back_surface);
         void* const backMemory = New(kOffscreenBytes);
-        self->draw_surface = backMemory != nullptr ? Pointer(Call(CallAddress(S3RE_CALL(kOffscreenConstruct, DirectX_COffscreenSurface_Construct)), backMemory)) : nullptr;
+        self->draw_surface = backMemory != nullptr ? Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<framework::COffscreenSurface*>(backMemory)->Construct()))) : nullptr;
         if (self->draw_surface == nullptr) {
             OutOfMemory(texts::kLpBack, withCaps ? kLineBack : kLineBackNoCaps);
         }

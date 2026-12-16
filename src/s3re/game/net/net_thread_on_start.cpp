@@ -275,7 +275,7 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
             FetchIds(&ids);
             ResetPlayers(self, ids);
             AddWaitable(self, self->local_player != 0 ? self->local_player + kLocalPlayerLink : 0);
-            AddWaitable(self, self->to_net_queue);
+            AddWaitable(self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->to_net_queue)));
             auto* const cleared = &self->packets_received;  // the 13 counters up to tick_count
             for (std::size_t i = 0; i < kClearedDwords; ++i) {
                 cleared[i] = 0;

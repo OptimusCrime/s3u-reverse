@@ -93,13 +93,13 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* se
         auto* name = &self->map_name;
         msvc6::String_AssignSubstr(name, nullptr, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
         const std::uint32_t at = CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer),
-                                          self->graphics, &picture, kPictureRandomOrSaved);
+                                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), &picture, kPictureRandomOrSaved);
         self->base.background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
         return self->base.background;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
     const std::uint32_t at =
-        CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), self->graphics, &picture, id);
+        CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), &picture, id);
     self->base.background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
     return at;
 }

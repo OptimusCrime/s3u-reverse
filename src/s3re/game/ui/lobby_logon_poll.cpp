@@ -53,7 +53,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/lobby_logon.cpp
 void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, std::uint32_t arg);
 // ui/ui_group_children.cpp
@@ -91,7 +90,7 @@ std::uint32_t AskLogOn(CLogonDialog* self) {
     form.mode = kMessageBoxQuestion;
     form.answer = &answer;
     std::uint32_t eax =
-        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
+        ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
         eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), ElementOf(reinterpret_cast<std::uintptr_t>(self), kLogOnButton));
     }
@@ -103,7 +102,7 @@ void StoreName(CLogonDialog* self) {
     String text;
     self->name_edit.GetText(&text);
     __try {
-        msvc6::String_AssignSubstr(reinterpret_cast<String*>(self->shared + kSharedName), nullptr, &text, 0,
+        msvc6::String_AssignSubstr(reinterpret_cast<String*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)) + kSharedName), nullptr, &text, 0,
                                    g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
@@ -122,12 +121,12 @@ void StoreName(CLogonDialog* self) {
 }
 
 std::uint32_t LogOnNow(CLogonDialog* self) {
-    if (Byte(self->shared, kSharedLoggedOn) == 0) {
+    if (Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedLoggedOn) == 0) {
         const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self) != 0 ? ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr) : 0;
         return CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), element);
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
+    lock.Lock(self->shared->GetLock());
     __try {
         StoreName(self);
     } __finally {

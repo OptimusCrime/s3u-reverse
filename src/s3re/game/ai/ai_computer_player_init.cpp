@@ -97,7 +97,7 @@ void SendAreaCondition(std::uint8_t player, const std::uint32_t* area, std::uint
 // player owns.
 void StartArea(ComputerPlayer& self, std::uint32_t area) {
     using AddAreaFn = void(__fastcall*)(std::uint32_t land, void* edx, std::uint32_t area, std::uint32_t player);
-    reinterpret_cast<ai::AiLandEvaluation*>(self.land_evaluation)->AddArea(area, self.player & 0xffff);
+    self.land_evaluation->AddArea(area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
     SendToolSetting(player, &area, 1);
     const std::int32_t race = g_aiWorld.get()->players[self.player].race;
@@ -148,14 +148,14 @@ S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComp
 ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, std::uint32_t world,
                                                      std::uint32_t queue, std::uint32_t player, std::uint32_t first) {
     S3RE_CALL(kCObjectConstruct, Win32_CObject_Construct)(self, nullptr);
-    self->world = world;
+    self->world = reinterpret_cast<CGameData*>(static_cast<std::uintptr_t>(world));
     self->message_queue = queue;
     self->steps = 0;
     self->promotions = 0;
     self->player = player;
     self->setup_index = 0;
-    self->land_evaluation = 0;
-    self->data = 0;
+    self->land_evaluation = nullptr;
+    self->data = nullptr;
     self->vtable = vtables::kCComputerPlayer;
     const auto firstByte = static_cast<std::uint8_t>(first);
     if (firstByte != 0) {
@@ -205,8 +205,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
         upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
         self->AddAgent(agent);
     }
-    self->land_evaluation =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL_AS(kAcquire, AI_CEvaLand_Acquire, void*(__cdecl*)())()));
+    self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL_AS(kAcquire, AI_CEvaLand_Acquire, void*(__cdecl*)())());
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
@@ -379,7 +378,7 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
             marks = 0;
             std::vector<std::uint8_t> bytes = start;
             auto* object = reinterpret_cast<ComputerPlayer*>(bytes.data());
-            object->world = reinterpret_cast<std::uint32_t>(world);
+            object->world = reinterpret_cast<CGameData*>(world);
             object->player = player;
             object->setup_index = start[0] % 3u;
             object->message_queue = kQueue;
@@ -396,7 +395,7 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
             }
             out.object = ObjectBytes(*object);
             // (each side's own land: compared as "is the land")
-            const std::uint32_t isLand = object->land_evaluation == reinterpret_cast<std::uint32_t>(&land.land) ? 1 : 0;
+            const std::uint32_t isLand = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object->land_evaluation)) == reinterpret_cast<std::uint32_t>(&land.land) ? 1 : 0;
             std::memcpy(out.object.data() + offsetof(ComputerPlayer, land_evaluation), &isLand, 4);
             out.lists = ListSummary(land.land);
             out.refs = g_aiEvaLandRefCount;

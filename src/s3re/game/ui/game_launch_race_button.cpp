@@ -51,7 +51,6 @@ std::uint32_t __fastcall GetMemberByte68(void* self, void*);
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
@@ -94,8 +93,8 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uint32_t sender) {
     std::uint32_t state = sender;
     if (self->in_lobby == 0) {
         framework::CLock lock{};  // a Win32::CLock
-        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
-        state = Field(self->shared, kSharedState);
+        lock.Lock(self->shared->GetLock());
+        state = Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedState);
         lock.Unlock();
     }
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
@@ -113,7 +112,7 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uint32_t sender) {
 void ShowRaceLocked(CGameLaunchDialog* self, std::uint8_t allocator) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked, kAnyRace, allocator,
+    ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), kTextRaceLocked, kAnyRace, allocator,
                                  form);
 }
 

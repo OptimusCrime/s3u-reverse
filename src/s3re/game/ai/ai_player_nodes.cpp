@@ -106,7 +106,7 @@ void CompareNodeLookups(test::Context& ctx, const NodeLookups& candidate, int ca
                 AiPlayerData& node = nodes[p * kMaxNodes + k];
                 node.area = areas[p][k] = static_cast<std::uint16_t>(rng.Below(10));
                 node.force_production = rng.Next32();
-                node.next = reinterpret_cast<std::uint32_t>(&heads[p]);
+                node.next = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(&heads[p])));
                 *reinterpret_cast<std::uint32_t*>(previous) = reinterpret_cast<std::uint32_t>(&node);
                 previous = reinterpret_cast<std::uint32_t>(&node);
             }
@@ -144,7 +144,7 @@ AiPlayerData** __fastcall WrongFindNode(AiPlayerData** out, std::uint32_t player
     const AiListNode* head = land->lists[player & 0xffff].head;
     *out = nullptr;
     for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != reinterpret_cast<const void*>(head);
-         node = reinterpret_cast<AiPlayerData*>(node->next)) {
+         node = node->next) {
         if (node->area == static_cast<std::uint16_t>(area)) {
             *out = node;
         }

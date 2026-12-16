@@ -160,7 +160,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
 
     // 0x4610e3: the shared state.
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
+    lock.Lock(reinterpret_cast<MenuSharedData*>(thread->shared)->GetLock());
     __try {
         auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
         shared->net_state = static_cast<std::int32_t>(

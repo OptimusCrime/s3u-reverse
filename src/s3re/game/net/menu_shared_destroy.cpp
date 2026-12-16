@@ -103,8 +103,8 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
         if (self->online != 0 && self->unlinked == 0) {
             self->DisconnectFromLobby();
         }
-        DeleteEvent(self->net_to_event);
-        DeleteEvent(self->net_from_event);
+        DeleteEvent(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_to_event)));
+        DeleteEvent(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_from_event)));
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 13
             reinterpret_cast<framework::CLock*>(&lock)->Unlock();

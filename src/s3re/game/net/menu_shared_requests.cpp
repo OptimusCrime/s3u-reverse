@@ -209,7 +209,7 @@ void BuildLocation(PulseFrame& f, FirstCopy how, volatile int& state, int textSt
 // one while ThrowWin32Error runs, `eraseState` the one of the erase after.
 void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volatile int& state, int locationState,
                     int thrownState, int eraseState) {
-    const auto handle = *reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(shared.net_to_event) + kEventHandle);
+    const auto handle = *reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(shared.net_to_event)) + kEventHandle);
     if (g_importPulseEvent.get()(handle) == 0) {
         MakeEmpty(&f.location);
         state = locationState;
@@ -523,7 +523,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
         const auto* host = reinterpret_cast<const String*>(
-            static_cast<std::uintptr_t>(Call1(kGroupAddressText, game, Word(&f.text))));
+            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::Group*>(game)->GetAddressText(&f.text)))));
         state = 0;
         String name;
         MakeEmpty(&name);
@@ -792,7 +792,7 @@ void PutProvider(test::Rng& rng, std::size_t shortcut) {
 void SetupScene(test::Rng& rng) {
     rng.Fill(scene::Current().scene, scene::kSceneBytes);
     auto& shared = *reinterpret_cast<MenuSharedData*>(scene::ScenePtr(kThis));
-    shared.net_to_event = scene::SceneAt(kEvent);
+    shared.net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEvent)));
     shared.net_state = static_cast<std::int32_t>(rng.Chance(1, 4) ? rng.Below(7) : rng.Below(2));
     shared.shortcuts.vtable = scene::SceneAt(kListVtable);
     std::memcpy(scene::ScenePtr(kListVtable), scene::ThisVtable(), 8);

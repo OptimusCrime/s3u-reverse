@@ -149,7 +149,7 @@ std::uint32_t __fastcall AI_SetCurrentPlayer(void* player) {
     g_aiPlayer = static_cast<ComputerPlayer*>(player);
     g_aiPlayerNumber = computer->player_number;
     g_aiPlayerSetup = &g_aiPlayerSetups[computer->setup_index];
-    const std::uint32_t data = computer->data;
+    const std::uint32_t data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(computer->data));
     g_aiPlayerData = reinterpret_cast<AiPlayerData*>(data);
     return data;
 }

@@ -76,7 +76,6 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
@@ -236,7 +235,8 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
     volatile int state = -1;
     __try {
         Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), Addr(frame.setup));
-        frame.lock1.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(reinterpret_cast<std::uintptr_t>(self), kShared)))));
+        frame.lock1.Lock(
+            reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->GetLock());
         state = 0;
         if (*reinterpret_cast<const std::uint8_t*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared) + kSharedLobbyGame) == 0) {
             __leave;
@@ -267,7 +267,8 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
         state = 0;
         msvc6::String_Tidy(&frame.message, nullptr, 1);
         // 0x4910ad: leave the lobby.
-        frame.lock2.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(reinterpret_cast<std::uintptr_t>(self), kShared)))));
+        frame.lock2.Lock(
+            reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->GetLock());
         state = 6;
         reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->DisconnectFromLobby();
         reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->RequestLeaveSession();

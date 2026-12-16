@@ -210,8 +210,7 @@ std::uint32_t EventHandle(const CLocalPlayer* local) {
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
 std::uint32_t AssignNames(CPlayer* player, const DirectPlayName* name) {
     player->name0c.AssignTextOrEmpty(name->shortName);
-    return S3RE_CALL_AS(kAssignOrEmpty, msvc6::String_AssignTextOrEmpty, AssignFn)(&player->name1c, nullptr,
-                                                                                   name->longName);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->name1c.AssignTextOrEmpty(name->longName)));
 }
 
 void DestroyIfExists(CPlayer* player) {

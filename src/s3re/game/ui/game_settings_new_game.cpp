@@ -399,7 +399,7 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
                                      CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
                                      std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                                      std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
-    GameLock lock(self->lock);
+    GameLock lock(&self->lock);
     NewGameState s{self, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr,
                    {}};
     CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &s.taken, kTakenInitialCapacity, kTakenGrow);

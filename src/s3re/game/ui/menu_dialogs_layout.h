@@ -15,15 +15,34 @@
 #include <cstdint>
 
 namespace s3re::game {
+struct MenuSharedData;
+}
+namespace s3re::game::fileformats {
+struct CMapFile;
+}
+namespace s3re::game::gfx {
+struct CGraphicsData;
+}
+namespace s3re::game::menus {
+struct CDrawThread;
+}
+namespace s3re::game::ui {
+struct CEditControl;
+struct CListBox;
+struct CStaticText;
+struct CTextButton;
+}
+
+namespace s3re::game {
 
 #pragma pack(push, 1)
 
 // CGameSetupDialog: a new game's map, teams and rules.
 struct CGameSetupDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t draw_thread;  // 0x00c0 menus::CDrawThread*
-    std::uint32_t shared;  // 0x00c4 CMenuSharedData*
-    std::uint32_t graphics;  // 0x00c8 CGraphicsData*
+    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
+    s3re::game::MenuSharedData* shared;  // 0x00c4
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
     ui::CStaticText title;  // 0x00cc
     ui::CStaticText name_label;  // 0x0110
     ui::CEditControl name_edit;  // 0x0154
@@ -84,7 +103,7 @@ struct CGameSetupDialog {
     std::uint8_t cancel_functor[0x18];  // 0x3168
     std::uint8_t per_team_functor[0x18];  // 0x3180
     std::uint8_t game_type_functor[0x18];  // 0x3198
-    std::uint32_t map_file;  // 0x31b0 CMapFile* of the chosen map
+    s3re::game::fileformats::CMapFile* map_file;  // 0x31b0 of the chosen map
     std::uint8_t teams_locked;  // 0x31b4 settings fixed by the map or the host
     std::uint8_t humans_locked;  // 0x31b5 the players-per-team up-down disabled
     std::uint8_t computers_locked;  // 0x31b6 the computers-per-team up-down disabled
@@ -167,8 +186,8 @@ static_assert(sizeof(CGameSetupDialog) == 0x32e4);
 // CMapSelectDialog: the "other maps" dialog of the game setup.
 struct CMapSelectDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t owner;  // 0x00c0
-    std::uint32_t graphics;  // 0x00c4 CGraphicsData*
+    s3re::game::menus::CDrawThread* owner;  // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::CTextButton tab_random;  // 0x00c8
     std::uint8_t unk0138[0x24];
     ui::CTextButton tab_single;  // 0x015c
@@ -222,7 +241,7 @@ struct CMapSelectDialog {
     std::uint8_t unk263c;  // 0x263c
     std::uint8_t unk263d[0x3];
     msvc6::String unk2640;  // 0x2640
-    std::uint32_t map_file;  // 0x2650 CMapFile*
+    s3re::game::fileformats::CMapFile* map_file;  // 0x2650
     std::uint32_t map2654;  // 0x2654
     std::uint8_t setup_chunk[8];  // 0x2658 the map file's chunk 1
     std::uint32_t chunk_map_type;  // 0x2660
@@ -270,9 +289,9 @@ static_assert(sizeof(CMapSelectDialog) == 0x269c);
 // CGameLaunchDialog: the waiting room before a multiplayer game.
 struct CGameLaunchDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t draw_thread;  // 0x00c0 menus::CDrawThread*
-    std::uint32_t shared;  // 0x00c4 CMenuSharedData*
-    std::uint32_t graphics;  // 0x00c8 CGraphicsData*
+    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
+    s3re::game::MenuSharedData* shared;  // 0x00c4
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
     std::uint8_t in_lobby;  // 0x00cc a lobby game
     std::uint8_t hover;  // 0x00cd
     std::uint8_t show_colour;  // 0x00ce
@@ -348,23 +367,23 @@ static_assert(sizeof(CGameLaunchDialog) == 0xcfc);
 // CConnectionDialog: connection types, running games and their players.
 struct CConnectionDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t shared;  // 0x00c0 CMenuSharedData*
+    s3re::game::MenuSharedData* shared;  // 0x00c0
     std::uint32_t unkc4;  // 0x00c4 constructor argument 2
-    std::uint32_t graphics;  // 0x00c8 CGraphicsData*
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
     std::uint8_t background[0x24];  // 0x00cc a CStaticImage
     ui::CStaticText title;  // 0x00f0
-    std::uint32_t search_button;  // 0x0134 CTextButton*
-    std::uint32_t new_game_button;  // 0x0138 CTextButton*
-    std::uint32_t join_button;  // 0x013c CTextButton*
-    std::uint32_t cancel_button;  // 0x0140 CTextButton*
-    std::uint32_t provider_list;  // 0x0144 CListBox*
-    std::uint32_t game_list;  // 0x0148 CListBox*
-    std::uint32_t player_list;  // 0x014c CListBox*
-    std::uint32_t name_edit;  // 0x0150 CEditControl*
-    std::uint32_t address_edit;  // 0x0154 CEditControl*
+    s3re::game::ui::CTextButton* search_button;  // 0x0134
+    s3re::game::ui::CTextButton* new_game_button;  // 0x0138
+    s3re::game::ui::CTextButton* join_button;  // 0x013c
+    s3re::game::ui::CTextButton* cancel_button;  // 0x0140
+    s3re::game::ui::CListBox* provider_list;  // 0x0144
+    s3re::game::ui::CListBox* game_list;  // 0x0148
+    s3re::game::ui::CListBox* player_list;  // 0x014c
+    s3re::game::ui::CEditControl* name_edit;  // 0x0150
+    s3re::game::ui::CEditControl* address_edit;  // 0x0154
     std::uint32_t captions[4];  // 0x0158 CStaticText*
-    std::uint32_t address_label;  // 0x0168 CStaticText*
-    std::uint32_t status_text;  // 0x016c CStaticText*
+    s3re::game::ui::CStaticText* address_label;  // 0x0168
+    s3re::game::ui::CStaticText* status_text;  // 0x016c
     std::uint8_t provider_functor[0x18];  // 0x0170
     std::uint8_t game_functor[0x18];  // 0x0188
     std::uint8_t idle_functor[0x18];  // 0x01a0
@@ -389,8 +408,8 @@ static_assert(sizeof(CConnectionDialog) == 0x224);
 // CLoadGameDialog: saved games and campaigns.
 struct CLoadGameDialog {
     ui::CDialog base;  // 0x0000
-    std::uint32_t draw_thread;  // 0x00c0 menus::CDrawThread*
-    std::uint32_t graphics;  // 0x00c4 CGraphicsData*
+    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     watcom::VectorBase names;  // 0x00c8 of msvc6::String
     watcom::VectorBase chunks;  // 0x00e4 of GameChunkDescription (0x120 bytes)
     watcom::VectorBase indices;  // 0x0100 of int: the campaign numbers

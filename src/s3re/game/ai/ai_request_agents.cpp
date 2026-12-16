@@ -871,7 +871,7 @@ struct TestNodes {
         }
         for (std::size_t k = 0; k < buffers.size(); ++k) {
             auto* node = reinterpret_cast<AiPlayerData*>(buffers[k].data());
-            node->next = reinterpret_cast<std::uint32_t>(buffers[(k + 1) % buffers.size()].data());
+            node->next = reinterpret_cast<ai::AiPlayerData*>(buffers[(k + 1) % buffers.size()].data());
             if (k > 0) {
                 node->area = areas[k - 1];
             }

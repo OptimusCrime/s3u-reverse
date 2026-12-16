@@ -164,7 +164,7 @@ void StartEmpty(String* s) {
 // message): built, shown, erased and freed with the original's states.
 void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
     const char* text = reinterpret_cast<const char*>(
-        reinterpret_cast<gfx::CGraphicsData*>(self->graphics)->TextAddress(textId, kAnyRace));
+        self->graphics->TextAddress(textId, kAnyRace));
     String message;
     StartEmpty(&message);
     __try {
@@ -178,10 +178,10 @@ void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
     }
     __try {
         if (value != nullptr) {
-            CallThis(S3RE_CALL(kShowMessageBox3, MenuDrawThread_ShowMessageBox3), self->draw_thread, &message,
+            CallThis(S3RE_CALL(kShowMessageBox3, MenuDrawThread_ShowMessageBox3), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &message,
                      value, kAskValue);
         } else {
-            CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->draw_thread, &message,
+            CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &message,
                      kMessageBoxOk);
         }
     } __finally {

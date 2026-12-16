@@ -986,7 +986,7 @@ std::uint32_t __fastcall CControl_OnMouseMove(ui::CControl* self, void* /*edx*/,
     const std::uint32_t y = message.y;
     control->mouse_x = x;
     control->mouse_y = y;
-    if (control->tooltip != 0) {
+    if (control->tooltip != nullptr) {
         if (AbsoluteDifference(control->mouse_x, control->tooltip_x) > kTooltipCloseDistance ||
             AbsoluteDifference(y, control->tooltip_y) > kTooltipCloseDistance) {
             CControl_DeleteTooltip(control, nullptr);
@@ -1592,7 +1592,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     for (const auto& [control, vbtable] : {std::pair{kControl, kControlVbtable}, std::pair{kGroupControl, kGroupControlVbtable}}) {
         CControl* part = ControlOf(buffer + control);
         part->vbptr = vbtable;
-        part->tooltip = ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kChild);
+        part->tooltip = reinterpret_cast<ui::CStaticText*>(static_cast<std::uintptr_t>(ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kChild)));
         for (std::uint32_t* field : {&part->tooltip_x, &part->tooltip_y}) {
             *field = static_cast<std::uint32_t>(ctx.rng().Chance(9, 10) ? ctx.rng().Range(-40, 120)
                                                                         : static_cast<std::int32_t>(ctx.rng().Next32()));

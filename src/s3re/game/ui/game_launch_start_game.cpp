@@ -57,7 +57,6 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 // framework/game_config.cpp
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // ui/game_launch_can_start.cpp
 // ui/game_settings_load.cpp
@@ -153,8 +152,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, 
     const std::uint32_t cd = RequiredCd();
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), cd);
     String answer;
-    const auto* prompted = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(CallThis(
-        S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD), self->draw_thread, &answer, cd, kPromptRetry)));
+    const auto* prompted = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread->PromptForCD(&answer, cd, kPromptRetry)))));
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
     __try {
         msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());
@@ -172,8 +170,8 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, 
             ->PostCommand(kCommandStartGame, 0u);
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), self->shared))));
-    Field(self->shared, kSharedNetState) = kNetStateStartGame;
+    lock.Lock(self->shared->GetLock());
+    Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) = kNetStateStartGame;
     return lock.Unlock();
 }
 

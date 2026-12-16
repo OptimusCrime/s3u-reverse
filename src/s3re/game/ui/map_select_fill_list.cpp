@@ -102,8 +102,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
@@ -396,8 +394,8 @@ void AddSaves(CMapSelectDialog* self, Locals& l) {
             UseThenFree(&b, [&] { reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->Open(&b, kOpenMode); });
         });
         const std::uint32_t mapName =
-            CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), l.mapFile, kChunkSaveMapName, 0u);
-        const std::uint32_t guid = CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), l.mapFile, kChunkSaveGuid, 0u);
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->GetChunk(kChunkSaveMapName, 0u)));
+        const std::uint32_t guid = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->GetChunk(kChunkSaveGuid, 0u)));
         if (mapName != 0) {
             if (guid != 0) {
                 if (NamedAfterItsGame(found, i, guid)) {
@@ -426,7 +424,7 @@ void FillListBox(CMapSelectDialog* self) {
 }
 
 void Body(CMapSelectDialog* self, Locals& l) {
-    reinterpret_cast<menus::CDrawThread*>(self->owner)->SetCursor(kBusyCursor);
+    self->owner->SetCursor(kBusyCursor);
     BuildPattern(self, &l.pattern);
     CallThis(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), reinterpret_cast<std::uintptr_t>(self) + kFileNames, 0u);
     self->file_names.length = 0;
@@ -451,7 +449,7 @@ void Body(CMapSelectDialog* self, Locals& l) {
         }
     }
     FillListBox(self);
-    reinterpret_cast<menus::CDrawThread*>(self->owner)->SetCursor(kNormalCursor);
+    self->owner->SetCursor(kNormalCursor);
 }
 
 }  // namespace

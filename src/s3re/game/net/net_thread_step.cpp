@@ -239,7 +239,7 @@ int TimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
 
 // 0x46ab75..0x46aba6: waits for work when there is none.
 void WaitForWork(NetThread* thread) {
-    if (QueueCount(thread->to_net_queue) == 0 &&
+    if (QueueCount(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->to_net_queue))) == 0 &&
         static_cast<std::uint8_t>(S3RE_CALL(kLocalPlayerHasMessages, DirectX_CLocalPlayer_HasMessages)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->local_player)), nullptr)) != 1) {
         const std::uint32_t timeout = S3RE_CALL_AS(kWaitTime, App_WaitTime, Member0)(kWaitKindNet, nullptr);
@@ -296,13 +296,13 @@ void StepBody(NetThread* thread) {
 // thread (commands to send, player changes).
 std::uint32_t __fastcall CNetThread_ProcessLogicMessages(net::NetThread* self, void*) {
     std::uint32_t message[kLogicMessageDwords];
-    while (QueueCount(self->to_net_queue) != 0) {
+    while (QueueCount(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->to_net_queue))) != 0) {
         message[0] = *reinterpret_cast<const std::uint32_t*>(Address(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(self->to_net_queue)), nullptr)));
+            self->to_net_queue, nullptr)));
         const std::uint32_t dwords = reinterpret_cast<const std::uint8_t*>(message)[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
             message[i] = *reinterpret_cast<const std::uint32_t*>(Address(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-                reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(self->to_net_queue)), nullptr)));
+                self->to_net_queue, nullptr)));
         }
         const std::uint32_t at = Address(message);
         const auto type = static_cast<std::uint8_t>(message[0]);
@@ -438,7 +438,7 @@ std::uint32_t __fastcall CNetThread_ReportBadPacket(net::NetThread* self, void*,
         return index;
     }
     self->bad_packet_times[index] = self->now;
-    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(self->from_net_queue, nullptr, Address(message),
+    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), nullptr, Address(message),
                                                                 sizeof(message) / 4, 0);
 }
 
