@@ -306,7 +306,7 @@ std::uint32_t ErrorTextId(std::uint32_t code) {
 }
 
 void ShowBox(CGameLaunchDialog* self, const String* text) {
-    self->draw_thread->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text)), kButtonsOk);
+    self->draw_thread->ShowMessageBox(text, kButtonsOk);
 }
 
 void ShowTextMessage(CGameLaunchDialog* self, std::uint32_t id) {

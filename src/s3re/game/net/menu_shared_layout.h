@@ -76,6 +76,7 @@ struct MenuSharedData {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t BeginNetOperation(std::uint32_t keep);
     std::uint32_t ConnectToLobby();
+    s3re::game::MenuSharedData* Construct(std::uint32_t lobbyClient, std::uint32_t lobbyManager);
     std::uint32_t Destroy();
     void DisconnectFromLobby();
     std::uint32_t EndNetOperation(std::uint32_t keep);

@@ -209,7 +209,8 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
             FillMessage(message, text, kind);
         }
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(message), kMessageBoxOk);
+            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(message)),
+                             kMessageBoxOk);
         EraseMessage(message, erase);
     } __finally {
         if (AbnormalTermination()) {

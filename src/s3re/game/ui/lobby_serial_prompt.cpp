@@ -80,8 +80,8 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
                                                         std::uint32_t c);
 // ui/ui_group_children.cpp
 

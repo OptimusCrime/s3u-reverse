@@ -18,6 +18,7 @@ struct CGameData;
 struct DirkPlayer;
 struct DrawDataView;
 struct ListColumn;
+struct MenuSharedData;
 struct TerrainGrid;
 namespace ai {
 struct AiArea;
@@ -33,11 +34,15 @@ struct CMapFile;
 }
 namespace framework {
 struct CCriticalSection;
+struct CSurface;
 }
 namespace gfx {
 struct CGraphicsData;
 }
 namespace layout {
 struct MapEffect;
+}
+namespace menus {
+struct CDrawThread;
 }
 }  // namespace s3re::game

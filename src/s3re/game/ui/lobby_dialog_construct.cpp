@@ -88,12 +88,12 @@ void __fastcall SetStringMember10_4181f0(void* self, void* edx, const msvc6::Str
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);  // framework/framework_helpers.cpp
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+std::uintptr_t __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
-std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
 }  // namespace s3re::game
 
@@ -488,21 +488,20 @@ void FillStatusList(gfx::CGraphicsData* graphics, CListView* list) {
 // side menu, rooms, chat, games with their filters, private chats) with
 // all their controls, the lobby's lists and the button handlers, then
 // passes the stored lobby options on to the lobby manager.
-std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphicsArgument,
-                                                 std::uint32_t owner, std::uint32_t shared,
+std::uintptr_t __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gfx::CGraphicsData* graphicsArgument,
+                                                 menus::CDrawThread* owner, MenuSharedData* shared,
                                                  std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
     using namespace lobby;
     // Step 1.
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCLobbyDialog, vbtables::kCLobbyDialog_group);
     }
     // Step 2 (0x43e855..0x43e8d0).
-    auto* const graphics = build::As<gfx::CGraphicsData>(graphicsArgument);
+    auto* const graphics = graphicsArgument;
     dialog->CDialog::Construct(RECT{0, 0, 800, 600}, build::GuiImage(graphics, lobby::kBackground), 0);
-    dialog->menu_thread = build::As<menus::CDrawThread>(owner);
+    dialog->menu_thread = owner;
     dialog->graphics = graphics;
-    dialog->shared = build::As<MenuSharedData>(shared);
+    dialog->shared = shared;
 
     // Step 3.
     ConstructControls(dialog);
@@ -717,11 +716,11 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     // Step 8.
     g_config.get().GetLobbyPair148(&dialog->banner_image.id, &dialog->banner_image.second);
     dialog->LoadBanner();
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
-using LobbyConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                                     std::uint32_t owner, std::uint32_t shared,
+using LobbyConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics,
+                                                     menus::CDrawThread* owner, MenuSharedData* shared,
                                                      std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0043e800, CLobbyDialog_Construct, LobbyConstructFn, Original_CLobbyDialog_Construct,
@@ -1045,8 +1044,8 @@ int CompareConstruct(test::Context& ctx, LobbyConstructFn ours, int cases) {
         };
         auto run = [&](LobbyConstructFn fn) {
             return kit::RunOn(buffer, nullptr, [&](std::uintptr_t base) {
-                return static_cast<std::uint32_t>(fn(base + kThis, nullptr, base + kGraphicsAt, owner,
-                                                     static_cast<std::uint32_t>(base + kSharedAt), mostDerived));
+                return static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CLobbyDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphicsAt), reinterpret_cast<s3re::game::menus::CDrawThread*>(owner),
+                                                     reinterpret_cast<MenuSharedData*>(base + kSharedAt), mostDerived));
             });
         };
         prepare();
@@ -1074,12 +1073,11 @@ int CompareConstruct(test::Context& ctx, LobbyConstructFn ours, int cases) {
 }
 
 // Wrong: the second filter reads bit 1 (the "obvious" order).
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner,
-                                         std::uint32_t shared, std::uint32_t mostDerived) {
+std::uintptr_t __fastcall WrongConstruct(CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
+                                         MenuSharedData* shared, std::uint32_t mostDerived) {
     CLobbyDialog_Construct(self, edx, graphics, owner, shared, mostDerived);
-    auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
-    dialog->filter_buttons[1].SetChecked((dialog->option_mask >> 1) & 1);
-    return self;
+    self->filter_buttons[1].SetChecked((self->option_mask >> 1) & 1);
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
 }  // namespace

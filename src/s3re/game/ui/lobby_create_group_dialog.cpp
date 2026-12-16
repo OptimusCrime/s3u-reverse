@@ -116,18 +116,17 @@ void ConstructCaption(CCreateGroupDialog* dialog, ui::CStaticText* control, int 
 // Purpose: Builds the lobby's "create group" dialog: input lines for the
 // group's name and description (and its password on the larger view) and
 // three buttons: OK, Cancel and the one that switches to the larger view.
-std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
+std::uintptr_t __fastcall CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                        std::uint32_t owner, std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CCreateGroupDialog*>(self);
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCCreateGroupDialog, vbtables::kCCreateGroupDialog_group);
     }
     // 0x43d9f5..0x43da45: the dialog base with its background.
     RECT local{};
-    const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), cgd::kBackground);
+    const std::uint32_t background = build::GuiImage(graphics, cgd::kBackground);
     dialog->ui::CDialog::Construct(*build::ScaledRect(&local, 50, 40, 150, 90), background, 0);
     dialog->owner = owner;
-    dialog->graphics = build::As<gfx::CGraphicsData>(graphics);
+    dialog->graphics = graphics;
 
     ui::WithElement<ui::CEditControl>* const edits[] = {&dialog->name_edit, &dialog->description_edit,
                                                         &dialog->password_edit};
@@ -182,10 +181,10 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     }
     dialog->SetDefaultButton(build::Address(&dialog->ok_button));
     dialog->SetCancelButton(build::Address(&dialog->cancel_button));
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
-using CreateGroupConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
+using CreateGroupConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                            std::uint32_t owner, std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, CreateGroupConstructFn, Original_CCreateGroupDialog_Construct,
@@ -260,7 +259,7 @@ void ConstructCompare(test::Context& ctx, CreateGroupConstructFn ours, int cases
         auto run = [&](CreateGroupConstructFn fn) {
             return scene::Run(initial, options, [&] {
                 return ds::Norm(static_cast<std::uint32_t>(
-                    fn(scene::SceneAt(kThis), nullptr, scene::SceneAt(kGraphicsAt), owner, mostDerived)));
+                    fn(reinterpret_cast<s3re::game::CCreateGroupDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), owner, mostDerived)));
             });
         };
         const scene::Result a = run(Original_CCreateGroupDialog_Construct);
@@ -273,11 +272,11 @@ void ConstructCompare(test::Context& ctx, CreateGroupConstructFn ours, int cases
 }
 
 // Wrong: the third caption is added to the group too.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner,
+std::uintptr_t __fastcall WrongConstruct(CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
                                          std::uint32_t mostDerived) {
     CCreateGroupDialog_Construct(self, edx, graphics, owner, mostDerived);
-    CallThis(cgd::kAddChild, self + cgd::kGroupPart, self + cgd::kCaptions[2]);
-    return self;
+    CallThis(cgd::kAddChild, reinterpret_cast<std::uintptr_t>(self) + cgd::kGroupPart, reinterpret_cast<std::uintptr_t>(self) + cgd::kCaptions[2]);
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
 }  // namespace

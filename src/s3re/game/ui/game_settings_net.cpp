@@ -34,7 +34,7 @@ namespace {
 constexpr std::uintptr_t kTeamVectorBaseResize = 0x00437d00;  // WCValSortedVector<Dirk::CTeam>::resize (ours)
 
 using Member0 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member1 = std::uint32_t(__fastcall*)(s3re::watcom::VectorBase* self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 GameSettings* Settings(std::uintptr_t self) {
@@ -67,10 +67,9 @@ std::uint32_t __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*
 }
 
 // Purpose: Resizes the team vector, shortening its length when it shrinks.
-std::uint32_t __fastcall TeamVector_ResizeClampLength(std::uintptr_t self, void*, std::uint32_t n) {
+std::uint32_t __fastcall TeamVector_ResizeClampLength(watcom::VectorBase* vector, void*, std::uint32_t n) {
     const std::uint32_t resized =
-        S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);
-    watcom::VectorBase* const vector = reinterpret_cast<watcom::VectorBase*>(self);
+        S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(vector, nullptr, n);
     if (resized != 0 && vector->length > n) {
         vector->length = n;
     }
@@ -131,7 +130,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
          [](test::Rng& r, std::uint8_t* b) { kit::Put(b, kThis + 0x14, static_cast<std::uint32_t>(r.Range(-2, 40))); },
          Original_TeamVector_ResizeClampLength, f.resize,
          [](Member1 fn, std::uintptr_t base, test::Rng& r) {
-             return fn(base + kThis, nullptr, static_cast<std::uint32_t>(r.Range(-2, 40)));
+             return fn(reinterpret_cast<s3re::watcom::VectorBase*>(base + kThis), nullptr, static_cast<std::uint32_t>(r.Range(-2, 40)));
          },
          0xffffffffu, sometimesFails);
 }

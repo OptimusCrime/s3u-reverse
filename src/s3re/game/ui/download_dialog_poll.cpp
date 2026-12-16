@@ -77,7 +77,7 @@ msvc6::String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void*, msvc6
 std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);
 std::uint32_t __fastcall Menu_FtpPosition(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
@@ -262,8 +262,8 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, 
             dialog->Element()->PostCommand(kDoneCommand, 0u);
         } else {
             BuildErrorMessage(dialog, &message);
-            ui::build::As<menus::CDrawThread>(dialog->draw_thread)
-                ->ShowMessageBox(ui::build::Address(&message), kShowFlag);
+            dialog->draw_thread
+                ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(ui::build::Address(&message)), kShowFlag);
             dialog->Element()->PostCommand(kFailedCommand, 0u);
         }
     }

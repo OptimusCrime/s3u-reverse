@@ -411,7 +411,7 @@ void ShowLobbyError(CLobbyDialog* self, Dword error) {
     String message;
     BuildText(&message, buffer, EmptyStart::kTidy, TextTemp::kConstruct);
     self->menu_thread
-        ->ShowMessageBox(Addr(&message), oi::kMessageBoxOk);
+        ->ShowMessageBox(&message, oi::kMessageBoxOk);
     EraseAndTidy(&message);
     Lock lock;
     TakeLock(self, lock);

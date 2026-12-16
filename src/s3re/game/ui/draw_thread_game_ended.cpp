@@ -59,6 +59,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/ui/screen_dialogs_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -95,12 +96,12 @@ namespace s3re::game {
 // framework/game_config_lobby.cpp
 // graphics/graphics_helpers.cpp
 // ui/main_menu_construct.cpp
-std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                              std::uint32_t drawThread, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
+                                              menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_video.cpp
 std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/menu_thread_screens.cpp
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
@@ -397,11 +398,8 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
             if (frame.allocation != 0) {
                 dialog = reinterpret_cast<CLogonDialog*>(
                     reinterpret_cast<CLogonDialog*>(static_cast<std::uintptr_t>(frame.allocation))
-                        ->Construct(reinterpret_cast<std::uintptr_t>(self->graphics),
-                                    static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)),
-                                    static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), 0,
-                                    static_cast<std::uint32_t>(online), &frame.login, &frame.password,
-                                    static_cast<std::uint32_t>(extra), 1));
+                        ->Construct(self->graphics, self, self->shared, 0, static_cast<std::uint32_t>(online),
+                                    &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1));
             }
             state = 2;
             self->SetActualScreen(kStateLogon, dialog);

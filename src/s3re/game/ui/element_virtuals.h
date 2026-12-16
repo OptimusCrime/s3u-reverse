@@ -29,8 +29,8 @@ struct ElementVirtuals {
     virtual std::uint32_t Invalidate() = 0;                             // +0x1c
     virtual std::uint32_t WantsMessage(const Message* message) = 0;     // +0x20
     virtual std::uint32_t DispatchMessage(Message message) = 0;         // +0x24
-    virtual std::uint32_t Draw(std::uint32_t surface, const RECT* a, const RECT* b) = 0;  // +0x28
-    virtual std::uint32_t FillBackground(std::uint32_t surface, const RECT* rect) = 0;    // +0x2c
+    virtual std::uint32_t Draw(framework::CSurface* surface, const RECT* a, const RECT* b) = 0;  // +0x28
+    virtual std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) = 0;    // +0x2c
     virtual std::uint32_t OnLButtonDown(Message message) = 0;           // +0x30
     virtual std::uint32_t OnLButtonUp(Message message) = 0;             // +0x34
     virtual std::uint32_t OnMessage13(Message message) = 0;             // +0x38

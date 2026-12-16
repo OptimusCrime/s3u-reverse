@@ -138,21 +138,21 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClien
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
 // ui/controls.cpp
-std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t toggle,
+std::uintptr_t __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived);
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
-std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/game_setup_apply_teams.cpp
 // ui/game_setup_update_controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListView_Construct(s3re::game::ui::CListView* self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
-std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t minimum,
+std::uintptr_t __fastcall CUpDown_Construct(s3re::game::CUpDown* self, void*, const RECT* rect, std::uint32_t minimum,
                                             std::uint32_t maximum, std::uint32_t mostDerived);
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
@@ -167,8 +167,8 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t mostDerived);
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+std::uintptr_t __fastcall CDropdown_Construct(s3re::game::CDropdown* self, void*, const RECT* rect, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 
 namespace {
@@ -569,8 +569,8 @@ void DestroyList(Frame& frame, volatile int& state) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                                     std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall CGameSetupDialog_Construct(s3re::game::CGameSetupDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                                     menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                      std::uint32_t singlePlayer, std::uint32_t mostDerived);
 using GameSetupConstructFn = decltype(&CGameSetupDialog_Construct);
 
@@ -581,10 +581,9 @@ S3RE_HOOK(0x00484410, CGameSetupDialog_Construct, GameSetupConstructFn,
 // game name, map choice, goods, timeout, team setup, team counts, the
 // game type and Amazons buttons and the team list, then applies
 // the default team setup and updates the controls.
-std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                                     std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall CGameSetupDialog_Construct(CGameSetupDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+                                                     menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                      std::uint32_t singlePlayer, std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CGameSetupDialog*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -597,12 +596,12 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             builtBase = true;
         }
         state = 0;
-        auto* const graphics = build::As<gfx::CGraphicsData>(graphicsData);
+        auto* const graphics = graphicsData;
         const std::uint32_t background = build::GuiImage(graphics, kBackgroundImage);
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         dialog->CDialog::Construct(screen, background, 0);
-        dialog->draw_thread = build::As<menus::CDrawThread>(drawThread);
-        dialog->shared = build::As<MenuSharedData>(sharedData);
+        dialog->draw_thread = drawThread;
+        dialog->shared = sharedData;
         dialog->graphics = graphics;
         state = 1;
 
@@ -918,7 +917,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             UnwindFrame(dialog, frame, state, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -1096,11 +1095,11 @@ void Compare(test::Context& ctx, GameSetupConstructFn ours, int cases) {
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
             test::ZeroStackBelow();
             return static_cast<std::uint32_t>(
-                Original_CGameSetupDialog_Construct(self, nullptr, graphics, draw, shared, computer, most));
+                Original_CGameSetupDialog_Construct(reinterpret_cast<s3re::game::CGameSetupDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), reinterpret_cast<s3re::game::MenuSharedData*>(shared), computer, most));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
             test::ZeroStackBelow();
-            return static_cast<std::uint32_t>(ours(self, nullptr, graphics, draw, shared, computer, most));
+            return static_cast<std::uint32_t>(ours(reinterpret_cast<s3re::game::CGameSetupDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), reinterpret_cast<s3re::game::MenuSharedData*>(shared), computer, most));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CGameSetupDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);
@@ -1113,8 +1112,8 @@ void Compare(test::Context& ctx, GameSetupConstructFn ours, int cases) {
 }
 
 // Wrong: the goods objective's minutes one more.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                         std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall WrongConstruct(CGameSetupDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                         menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                          std::uint32_t singlePlayer, std::uint32_t mostDerived) {
     const std::uintptr_t result =
         CGameSetupDialog_Construct(self, edx, graphicsData, drawThread, sharedData, singlePlayer, mostDerived);

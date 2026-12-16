@@ -122,7 +122,8 @@ std::uint32_t ShowText(CGameLaunchDialog* self, std::uint32_t textId, const std:
             }
             Tidy(&first, 1);
         }
-        self->draw_thread->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+        self->draw_thread->ShowMessageBox(
+            reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)), kMessageBoxOk);
         message.Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {

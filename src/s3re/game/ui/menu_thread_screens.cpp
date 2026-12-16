@@ -47,6 +47,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/stack_fill.h"
+#include "game/ui/screen_dialogs_layout.h"
 
 #include <windows.h>
 
@@ -88,8 +89,8 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // ui/briefing_dialog_construct.cpp
-std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                                    std::uint32_t drawThread, std::uint32_t text, std::uint32_t title,
+std::uintptr_t __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void*, gfx::CGraphicsData* graphicsData,
+                                                    menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
                                                     std::uint32_t mostDerived);
 // ui/game_settings_load.cpp
 // ui/menu_drawer_video.cpp
@@ -230,7 +231,7 @@ std::uint32_t CallSlot5(std::uintptr_t object, int slot, std::uint32_t a, std::u
 }
 
 ui::CDialog* NewMainMenu(CDrawThread* self) {
-    return NewScreen<CMainMenu>(Address(self->graphics), Address(self));
+    return NewScreen<CMainMenu>(self->graphics, self);
 }
 
 // The campaign screen (state 16): the campaign dialog when the mission's CD
@@ -251,8 +252,7 @@ ui::CDialog* NewCampaignScreen(CDrawThread* self) {
     }
     msvc6::detail::Clear(&prompt);
     if (hasText) {
-        return NewScreen<CCampaignDialog>(Address(self->graphics), Address(self),
-                                          static_cast<std::uint32_t>(self->unk144));
+        return NewScreen<CCampaignDialog>(self->graphics, self, static_cast<std::uint32_t>(self->unk144));
     }
     self->menuState = kStateMainMenu;
     return NewMainMenu(self);
@@ -267,12 +267,11 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
     case kStateCampaign:
         return NewCampaignScreen(self);
     case kStateLoadGame:
-        return NewScreen<CLoadGameDialog>(Address(self->graphics), Address(self));
+        return NewScreen<CLoadGameDialog>(self->graphics, self);
     case kStateCredits:
-        return NewScreen<CCreditsDialog>(Address(self->graphics));
+        return NewScreen<CCreditsDialog>(self->graphics);
     case kStateCampaignEnd:
-        return NewScreen<CCampaignEndDialog>(Address(self->graphics), Address(self),
-                                             static_cast<std::uint32_t>(self->unk144));
+        return NewScreen<CCampaignEndDialog>(self->graphics, self, static_cast<std::uint32_t>(self->unk144));
     default:
         S3RE_CALL(kAssertFailed, Win32_ThrowAssertmentFailed)(texts::kNoDefaultForState.c_str(),
                                                               texts::kNetdialogsFile.c_str(), kNoDefaultLine);
@@ -314,8 +313,7 @@ void ShowBriefing(CDrawThread* self, std::uint32_t map, std::uint32_t briefingCh
             msvc6::String_Tidy(&briefing, nullptr, 0);
             AssignChunkText(&briefing, briefingText);
             built = true;
-            dialog = ConstructScreen<CBriefingDialog>(block, Address(self->graphics), Address(self), Address(&briefing),
-                                                      Address(&extra));
+            dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
         }
         self->SetActualScreen(kStateBriefing, dialog);
         if (built) {
@@ -341,8 +339,7 @@ void ShowBriefing(CDrawThread* self, std::uint32_t map, std::uint32_t briefingCh
         msvc6::String_Tidy(&briefing, nullptr, 0);
         AssignChunkText(&briefing, briefingText);
         built = true;
-        dialog = ConstructScreen<CBriefingDialog>(block, Address(self->graphics), Address(self), Address(&briefing),
-                                                  Address(&extra));
+        dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
     }
     self->SetActualScreen(kStateBriefing, dialog);
     if (built) {
@@ -410,10 +407,10 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
             self->SetActualScreen(kStateMainMenu, NewMainMenu(self));
         } else if (self->lobby_origin == kOriginConnection) {
             auto* const dialog =
-                NewScreen<CConnectionDialog>(Address(self->graphics), Address(self), Address(self->shared));
+                NewScreen<CConnectionDialog>(self->graphics, self, self->shared);
             self->SetActualScreen(kStateConnection, dialog);
         } else {
-            auto* const dialog = NewScreen<CLobbyDialog>(Address(self->graphics), Address(self), Address(self->shared));
+            auto* const dialog = NewScreen<CLobbyDialog>(self->graphics, self, self->shared);
             self->SetActualScreen(kStateLobby, dialog);
         }
         return 1;
@@ -554,7 +551,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
     String message{};
     msvc6::String_Tidy(&message, nullptr, 0);
     AssignChunkText(&message, text);
-    self->ShowMessageBox(Address(&message), 1);
+    self->ShowMessageBox(&message, 1);
     EraseAndFree(&message);
 }
 
@@ -573,8 +570,8 @@ void ShowLogon(CDrawThread* self) {
         msvc6::String_Tidy(&login, nullptr, 0);
         AssignChunkText(&login, texts::kEmpty.c_str());
         built = true;
-        dialog = ConstructScreen<CLogonDialog>(block, Address(self->graphics), Address(self), Address(self->shared),
-                                               flag, 0u, static_cast<const String*>(&login),
+        dialog = ConstructScreen<CLogonDialog>(block, self->graphics, self, self->shared, flag, 0u,
+                                               static_cast<const String*>(&login),
                                                static_cast<const String*>(&password), 0u);
     }
     self->SetActualScreen(kStateLogon, dialog);
@@ -608,7 +605,7 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(menus::CDrawThread* sel
     case kMainNewCampaign:
     case kMainNewCampaignAlt: {
         const std::uint32_t variant = code == kMainNewCampaignAlt ? 1 : 0;
-        auto* const dialog = NewScreen<CNationSelectDialog>(Address(self->graphics), Address(self), variant);
+        auto* const dialog = NewScreen<CNationSelectDialog>(self->graphics, self, variant);
         self->SetActualScreen(kStateNationSelect, dialog);
         return 1;
     }
@@ -619,14 +616,14 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(menus::CDrawThread* sel
         self->unk144 = kNoMission;
         self->lobby_origin = kOriginMainMenu;
         auto* const dialog =
-            NewScreen<CGameSetupDialog>(Address(self->graphics), Address(self), Address(self->shared), 1);
+            NewScreen<CGameSetupDialog>(self->graphics, self, self->shared, 1);
         self->SetActualScreen(kStateGameSetup, dialog);
         return 1;
     }
     case kMainConnection: {
         self->unk144 = kNoMission;
         auto* const dialog =
-            NewScreen<CConnectionDialog>(Address(self->graphics), Address(self), Address(self->shared));
+            NewScreen<CConnectionDialog>(self->graphics, self, self->shared);
         self->SetActualScreen(kStateConnection, dialog);
         return 1;
     }

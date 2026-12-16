@@ -124,7 +124,7 @@ std::uint32_t __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*
             msvc6::String_Tidy(&second, nullptr, 1);
             ReleaseInline(&first);
         }
-        self->menu_thread->ShowMessageBox(Address(&text), 1u);
+        self->menu_thread->ShowMessageBox(&text, 1u);
         // 0x4434fd..0x443547: the inlined split of a shared buffer.
         const std::uint32_t npos = g_stringNpos.get();
         if (text.ptr != nullptr) {

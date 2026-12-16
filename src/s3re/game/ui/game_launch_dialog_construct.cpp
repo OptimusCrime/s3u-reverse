@@ -96,12 +96,12 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
-std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t toggle,
+std::uintptr_t __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived);
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
-std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/game_launch_player_list.cpp
@@ -111,7 +111,7 @@ std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self,
 // ui/game_settings_load.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListView_Construct(s3re::game::ui::CListView* self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_control_members.cpp
 // ui/ui_dialog_fonts.cpp
@@ -289,8 +289,8 @@ void BuildEmptyText(Frame& frame, volatile int& state, std::uint8_t allocator, i
 
 }  // namespace
 
-std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                                      std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall CGameLaunchDialog_Construct(s3re::game::CGameLaunchDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                                      menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                       std::uint32_t inLobby, std::uint32_t mostDerived);
 using GameLaunchConstructFn = decltype(&CGameLaunchDialog_Construct);
 
@@ -300,10 +300,9 @@ S3RE_HOOK(0x0048b8d0, CGameLaunchDialog_Construct, GameLaunchConstructFn, Origin
 // Purpose: Builds the multiplayer game launch screen: the player list with
 // its columns (depending on lobby, host and savegame), the race buttons,
 // cancel / warp / start buttons and captions, then fills the player list.
-std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                                      std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+                                                      menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                       std::uint32_t inLobby, std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CGameLaunchDialog*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -313,12 +312,12 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             builtBase = true;
             state = 0;
         }
-        auto* const graphics = build::As<gfx::CGraphicsData>(graphicsData);
+        auto* const graphics = graphicsData;
         const std::uint32_t background = build::GuiImage(graphics, kBackgroundImage);
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         dialog->CDialog::Construct(screen, background, 0);
-        dialog->draw_thread = build::As<menus::CDrawThread>(drawThread);
-        dialog->shared = build::As<MenuSharedData>(sharedData);
+        dialog->draw_thread = drawThread;
+        dialog->shared = sharedData;
         dialog->graphics = graphics;
         dialog->in_lobby = static_cast<std::uint8_t>(inLobby);
         dialog->hover = 0;
@@ -462,7 +461,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             UnwindFrame(dialog, frame, state, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -563,10 +562,10 @@ void Compare(test::Context& ctx, GameLaunchConstructFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
             return static_cast<std::uint32_t>(
-                Original_CGameLaunchDialog_Construct(self, nullptr, graphics, draw, shared, lobby, most));
+                Original_CGameLaunchDialog_Construct(reinterpret_cast<s3re::game::CGameLaunchDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), reinterpret_cast<s3re::game::MenuSharedData*>(shared), lobby, most));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(ours(self, nullptr, graphics, draw, shared, lobby, most));
+            return static_cast<std::uint32_t>(ours(reinterpret_cast<s3re::game::CGameLaunchDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), reinterpret_cast<s3re::game::MenuSharedData*>(shared), lobby, most));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CGameLaunchDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);
@@ -578,8 +577,8 @@ void Compare(test::Context& ctx, GameLaunchConstructFn ours, int cases) {
 }
 
 // Wrong: the hover-off functor of the start button missing.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                         std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t inLobby,
+std::uintptr_t __fastcall WrongConstruct(CGameLaunchDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                         menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t inLobby,
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result =
         CGameLaunchDialog_Construct(self, edx, graphicsData, drawThread, sharedData, inLobby, mostDerived);

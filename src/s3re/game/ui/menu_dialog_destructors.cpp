@@ -216,8 +216,8 @@ std::uint32_t __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destroys the credits' scrolling text view (its text block and
 // text piece).
-std::uint32_t __fastcall CreditsView_Destroy(std::uintptr_t self, void*) {
-    DestroyCreditsView(reinterpret_cast<credits::CreditsView*>(self));
+std::uint32_t __fastcall CreditsView_Destroy(credits::CreditsView* self, void*) {
+    DestroyCreditsView(self);
     return 0;  // EAX: left over in the original (no caller reads it)
 }
 
@@ -281,7 +281,7 @@ std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(std::uintptr
 
 S3RE_HOOK(0x00492c50, CMessageBox_Destroy, Member0, Original_CMessageBox_Destroy, CMessageBox_Destroy);
 S3RE_HOOK(0x00492620, CCreditsDialog_Destroy, Member0, Original_CCreditsDialog_Destroy, CCreditsDialog_Destroy);
-S3RE_HOOK(0x00492590, CreditsView_Destroy, Member0, Original_CreditsView_Destroy, CreditsView_Destroy);
+S3RE_HOOK(0x00492590, CreditsView_Destroy, decltype(&CreditsView_Destroy), Original_CreditsView_Destroy, CreditsView_Destroy);
 S3RE_HOOK(0x00492270, CGameStatsDialog_Destroy, Member0, Original_CGameStatsDialog_Destroy, CGameStatsDialog_Destroy);
 S3RE_HOOK(0x0049a1d0, CCampaignEndDialog_Destroy, Member0, Original_CCampaignEndDialog_Destroy,
           CCampaignEndDialog_Destroy);
@@ -417,7 +417,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     };
     pair("~CMessageBox", Original_CMessageBox_Destroy, f.messageBox, 0xffffffffu);
     pair("~CCreditsDialog", Original_CCreditsDialog_Destroy, f.credits, 0xffffffffu);
-    pair("~CreditsView", Original_CreditsView_Destroy, Member0{&CreditsView_Destroy}, 0);
+    pair("~CreditsView", reinterpret_cast<Member0>(Original_CreditsView_Destroy),
+         reinterpret_cast<Member0>(&CreditsView_Destroy), 0);
     pair("~CGameStatsDialog", Original_CGameStatsDialog_Destroy, f.stats, 0xffffffffu);
     pair("~CCampaignEndDialog", Original_CCampaignEndDialog_Destroy, Member0{&CCampaignEndDialog_Destroy},
          0xffffffffu);

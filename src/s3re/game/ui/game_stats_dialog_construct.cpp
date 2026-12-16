@@ -84,7 +84,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 // ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListView_Construct(s3re::game::ui::CListView* self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t);
@@ -244,7 +244,7 @@ std::int32_t LineHeight(CGameStatsDialog* dialog) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
+std::uintptr_t __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived);
 using GameStatsConstructFn = decltype(&CGameStatsDialog_Construct);
 
@@ -255,9 +255,8 @@ S3RE_HOOK(0x00491820, CGameStatsDialog_Construct, GameStatsConstructFn, Original
 // says whether the game was won, and a table with one row per player (row
 // number, colour, name and nine statistics as bars against the best
 // player's value).
-std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
+std::uintptr_t __fastcall CGameStatsDialog_Construct(CGameStatsDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CGameStatsDialog*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -267,7 +266,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
             builtBase = true;
             state = 0;
         }
-        auto* const graphics = build::As<gfx::CGraphicsData>(graphicsData);
+        auto* const graphics = graphicsData;
         const std::uint32_t background = build::GuiImage(graphics, kBackgroundImage);
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         dialog->CDialog::Construct(screen, background, 0);
@@ -374,7 +373,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
             UnwindFrame(dialog, frame, state, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -501,7 +500,7 @@ void Compare(test::Context& ctx, GameStatsConstructFn ours, int cases) {
             g_gameOutcome = outcome;
             g_lines = startLines;
             return dt::RunCase(initial, options, throwAt,
-                               [&] { return static_cast<std::uint32_t>(fn(self, nullptr, graphics, most)); });
+                               [&] { return static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CGameStatsDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), most)); });
         };
         const scene::Result a = run(Original_CGameStatsDialog_Construct);
         const scene::Result b = run(ours);
@@ -517,7 +516,7 @@ void Compare(test::Context& ctx, GameStatsConstructFn ours, int cases) {
 }
 
 // Wrong: the button's result 1.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
+std::uintptr_t __fastcall WrongConstruct(CGameStatsDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result = CGameStatsDialog_Construct(self, edx, graphicsData, mostDerived);
     reinterpret_cast<CGameStatsDialog*>(self)->close_button.command_id = 1;

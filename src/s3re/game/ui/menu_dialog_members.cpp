@@ -81,7 +81,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t fr
 // ui/game_setup_type_options.cpp
 // ui/game_setup_update_controls.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_group_children.cpp
 
@@ -191,10 +191,10 @@ std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::
 
 // Purpose: Draws the credits screen and its scrolling text, and asks to be
 // drawn again.
-std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
-                                            std::uint32_t c) {
+std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+                                            const RECT* b) {
     auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
-    dialog->CScreenGroup::Draw(a, reinterpret_cast<const RECT*>(b), reinterpret_cast<const RECT*>(c));
+    dialog->CScreenGroup::Draw(surface, a, b);
     S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw)(
         reinterpret_cast<credits::CreditsView*>(dialog->view), nullptr);
     return dialog->Element()->Virtual().Invalidate();
@@ -265,7 +265,7 @@ std::uint32_t __fastcall CGameSetupDialog_TeamRow(CGameSetupDialog*, void*, std:
 
 S3RE_HOOK(0x00492750, CCreditsDialog_OnMessage20, MessageFn, Original_CCreditsDialog_OnMessage20,
           CCreditsDialog_OnMessage20);
-S3RE_HOOK(0x00492790, CCreditsDialog_Draw, Member3, Original_CCreditsDialog_Draw, CCreditsDialog_Draw);
+S3RE_HOOK(0x00492790, CCreditsDialog_Draw, decltype(&CCreditsDialog_Draw), Original_CCreditsDialog_Draw, CCreditsDialog_Draw);
 S3RE_HOOK(0x0048c550, CGameLaunchDialog_OnCancel, decltype(&CGameLaunchDialog_OnCancel), Original_CGameLaunchDialog_OnCancel,
           CGameLaunchDialog_OnCancel);
 S3RE_HOOK(0x0048c820, CGameLaunchDialog_OnWarp, decltype(&CGameLaunchDialog_OnWarp), Original_CGameLaunchDialog_OnWarp, CGameLaunchDialog_OnWarp);
@@ -326,7 +326,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 
 struct Functions {
     MessageFn onMessage20 = &CCreditsDialog_OnMessage20;
-    Member3 draw = &CCreditsDialog_Draw;
+    decltype(&CCreditsDialog_Draw) draw = &CCreditsDialog_Draw;
     Member1 onCancel = reinterpret_cast<Member1>(&CGameLaunchDialog_OnCancel);
     Member1 onWarp = reinterpret_cast<Member1>(&CGameLaunchDialog_OnWarp);
     Member1 onParentChanged = reinterpret_cast<Member1>(&CGameSetupDialog_OnParentChanged);
@@ -366,9 +366,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              return fn(base + kThis, nullptr, m0, m1, m2, m3, m4);
          });
     Pair(ctx, "CCreditsDialog::Draw", cases, Original_CCreditsDialog_Draw, f.draw,
-         [](Member3 fn, std::uintptr_t base, test::Rng& r) {
+         [](decltype(&CCreditsDialog_Draw) fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t a = r.Next32(), b = r.Next32(), c = r.Next32();
-             return fn(base + kThis, nullptr, a, b, c);
+             return fn(base + kThis, nullptr, test::AnyPointer(a), test::AnyPointer(b), test::AnyPointer(c));
          });
     const auto m1 = [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); };
     Pair(ctx, "CGameLaunchDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CGameLaunchDialog_OnCancel), f.onCancel, m1);
@@ -446,11 +446,11 @@ S3RE_TEST(MenuDialogMembers_ComparisonDetectsWrongImplementation) {
         Functions wrong;
         switch (k) {
         case 0: wrong.onMessage20 = &WrongOnMessage20; break;
-        case 1: wrong.draw = &WrongDraw; break;
+        case 1: wrong.draw = test::AnyFunction(&WrongDraw); break;
         case 2: wrong.onCancel = &WrongOnCancel; break;
         case 3: wrong.onWarp = &WrongOnWarp; break;
         case 4: wrong.onParentChanged = &WrongOnParentChanged; break;
-        default: wrong.onTeamListChanged = &WrongOnTeamListChanged; break;
+        default: wrong.onTeamListChanged = test::AnyFunction(&WrongOnTeamListChanged); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 200);

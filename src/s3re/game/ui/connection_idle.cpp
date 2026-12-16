@@ -235,8 +235,7 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
         f.err.Erase(0, msvc6::detail::Npos());
         state = 1;
         msvc6::String_Tidy(&f.err, nullptr, 1);
-        self->draw_thread->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&f.message)),
-                                          kButtonsOk);
+        self->draw_thread->ShowMessageBox(&f.message, kButtonsOk);
     }
     // 0x47e3b1
     Lock(self, &f.lockA);

@@ -90,7 +90,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
 // net/menu_shared_data.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 
 namespace {
 
@@ -231,7 +231,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, vo
         const std::uint32_t index =
             FindPlayer(self, request.GetId());
         BuildQuestion(self, &message, index);
-        const std::uint32_t answer = self->menu_thread->ShowMessageBox(Address(&message), kAskYesNo);
+        const std::uint32_t answer = self->menu_thread->ShowMessageBox(&message, kAskYesNo);
         Answer(self, request.GetId(), answer == kAnswerYes);
         if (answer == kAnswerYes) {
             self->OpenPrivateChat(request.GetId(), kAnswerYes);

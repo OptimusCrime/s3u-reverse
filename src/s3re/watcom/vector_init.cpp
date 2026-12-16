@@ -41,6 +41,7 @@
 #include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/framework_layout.h"
+#include "game/ui/ui_control_fields.h"
 
 #include "game/call.h"
 #include "hooks.h"
@@ -59,8 +60,8 @@ struct DirkPlayer;
 // Our replacements called here (S3RE_CALL, game/call.h): the element
 // constructors. They take their own types; InitUpToWith* call them as
 // ConstructElement*Fn (S3RE_CALL_AS).
-std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void*);  // ui/ui_group_members.cpp
-std::uintptr_t __fastcall CLine_ConstructDefault(std::uintptr_t self, void*);    // ui/ui_group_members.cpp
+std::uintptr_t __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void*);  // ui/ui_group_members.cpp
+std::uintptr_t __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void*);    // ui/ui_group_members.cpp
 CTeam* __fastcall CTeam_Construct(CTeam* self, void*);                           // ui/game_teams.cpp
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);            // ui/game_settings_players.cpp
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);  // framework/directx_netsession.cpp

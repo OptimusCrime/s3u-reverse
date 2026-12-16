@@ -140,6 +140,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
 #include "msvc6/host_crt_iostream.h"
+#include "game/net/net_bounce_thread_layout.h"
 
 #include <cstdint>
 #include <cstring>
@@ -198,7 +199,7 @@ void* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* se
 std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std::uint32_t security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  std::uint32_t name);            // framework/win32_synchronize.cpp
-std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*);  // net/net_bounce_thread.cpp
+std::uint32_t __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
 std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, void* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp

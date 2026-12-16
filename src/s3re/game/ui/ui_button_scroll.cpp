@@ -89,7 +89,7 @@ std::uint32_t __fastcall CControl_OnMouseLeave(std::uintptr_t self, void* edx, u
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnFocusChanged();
@@ -308,11 +308,11 @@ std::uint32_t __fastcall CDropdown_OnFocusChanged(std::uintptr_t self, void*, st
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).
-std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
-                                        std::uint32_t b) {
+std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+                                        const RECT* b) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
-    return dropdown->CScreenGroup::Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    return dropdown->CScreenGroup::Draw(surface, a, b);
 }
 
 
@@ -327,8 +327,8 @@ using ScrollRangeFn = std::uint32_t(__fastcall*)(CVScrollBar* self, void* edx, s
 using ScrollGetFn = std::uint32_t(__fastcall*)(const CVScrollBar* self, void* edx);
 using ArrowFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t button);
 using ElementArgFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using ElementDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::uint32_t a,
-                                                 std::uint32_t b);
+using ElementDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* a,
+                                                 const RECT* b);
 
 S3RE_HOOK(0x0041a990, CButton_IsPressed, ButtonGetFn, Original_CButton_IsPressed, CButton_IsPressed);
 S3RE_HOOK(0x0041a9b0, CButton_Click, ButtonClickFn, Original_CButton_Click, CButton_Click);
@@ -727,10 +727,10 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     ok = ok && CompareMember(
                    ctx, "CDropdown::Draw", &SetUpDropdown, kAll,
                    [&](std::uintptr_t b, std::uint64_t s) {
-                       return o.draw(dropElement(b), nullptr, Arg(s, 0), Arg(s, 1), Arg(s, 2));
+                       return o.draw(dropElement(b), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    [&](std::uintptr_t b, std::uint64_t s) {
-                       return ours.draw(dropElement(b), nullptr, Arg(s, 0), Arg(s, 1), Arg(s, 2));
+                       return ours.draw(dropElement(b), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    cases);
     return ok;

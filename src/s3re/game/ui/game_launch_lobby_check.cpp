@@ -234,7 +234,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
         state = 1;
         BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);
         state = 4;
-        self->draw_thread->ShowMessageBox(Addr(&frame.message), 1);
+        self->draw_thread->ShowMessageBox(&frame.message, 1);
         state = 5;
         msvc6::String_Erase(&frame.message, nullptr, 0, msvc6::detail::Npos());
         state = 0;

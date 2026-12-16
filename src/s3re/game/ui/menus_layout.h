@@ -86,8 +86,8 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SetActualScreen(std::uint32_t state, s3re::game::ui::CDialog* screen);
     std::uint32_t SetCursor(std::uint32_t cursor);
-    std::uint32_t ShowMessageBox(std::uint32_t a, std::uint32_t c);
-    std::uint32_t ShowMessageBox3(std::uint32_t a, std::uint32_t b, std::uint32_t c);
+    std::uint32_t ShowMessageBox(const s3re::msvc6::String* a, std::uint32_t c);
+    std::uint32_t ShowMessageBox3(const s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint32_t c);
     // </generated methods>
 };
 static_assert(offsetof(CDrawThread, drawer) == 0x44);

@@ -231,8 +231,7 @@ std::uint32_t __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destructor of the lobby manager (the lobby screens' state:
 // groups, chat messages, lists).
-std::uint32_t __fastcall CLobbyManager_Destroy(std::uintptr_t self, void*) {
-    auto* const manager = reinterpret_cast<CLobbyManager*>(self);
+std::uint32_t __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
     manager->vtable = vtables::kCLobbyManager;
     manager->client = nullptr;
     manager->text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
@@ -271,7 +270,7 @@ S3RE_HOOK(0x0044f340, CLogonDialog_Destroy, DestroyFn, Original_CLogonDialog_Des
 S3RE_HOOK(0x0044f780, CLogonStatusDialog_Destroy, DestroyFn, Original_CLogonStatusDialog_Destroy,
           CLogonStatusDialog_Destroy);
 S3RE_HOOK(0x0043d090, CDownloadDialog_Destroy, DestroyFn, Original_CDownloadDialog_Destroy, CDownloadDialog_Destroy);
-S3RE_HOOK(0x00450c10, CLobbyManager_Destroy, DestroyFn, Original_CLobbyManager_Destroy, CLobbyManager_Destroy);
+S3RE_HOOK(0x00450c10, CLobbyManager_Destroy, decltype(&CLobbyManager_Destroy), Original_CLobbyManager_Destroy, CLobbyManager_Destroy);
 
 #if S3RE_WITH_TESTS
 // ---- tests
@@ -360,7 +359,7 @@ struct Members {
     DestroyFn createPlayer = &CCreatePlayerDialog_Destroy;
     DestroyFn logonStatus = &CLogonStatusDialog_Destroy;
     DestroyFn download = &CDownloadDialog_Destroy;
-    DestroyFn manager = &CLobbyManager_Destroy;
+    DestroyFn manager = test::AnyFunction(&CLobbyManager_Destroy);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -399,7 +398,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "~CLobbyManager", cases, ManagerSetup,
         [&](std::uintptr_t base, test::Rng&) {
-            Original_CLobbyManager_Destroy(base + kManagerThis, nullptr);
+            Original_CLobbyManager_Destroy(reinterpret_cast<s3re::game::CLobbyManager*>(base + kManagerThis), nullptr);
             return 0u;  // EAX undefined
         },
         [&](std::uintptr_t base, test::Rng&) {
@@ -427,9 +426,9 @@ std::uint32_t __fastcall WrongDownload(std::uintptr_t self, void* edx) {
     ObjectFromElement<CDownloadDialog>(self)->text = nullptr;  // not deleted
     return CDownloadDialog_Destroy(self, edx);
 }
-std::uint32_t __fastcall WrongManager(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongManager(CLobbyManager* self, void* edx) {
     CLobbyManager_Destroy(self, edx);
-    reinterpret_cast<CLobbyManager*>(self)->player_name.res = 1;  // a field left
+    self->player_name.res = 1;  // a field left
     return 0;
 }
 
@@ -446,7 +445,7 @@ S3RE_TEST(LobbyDialogDestructors_ComparisonDetectsWrongImplementation) {
         case 0: wrong.createPlayer = &WrongCreatePlayer; break;
         case 1: wrong.logonStatus = &WrongLogonStatus; break;
         case 2: wrong.download = &WrongDownload; break;
-        default: wrong.manager = &WrongManager; break;
+        default: wrong.manager = test::AnyFunction(&WrongManager); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 60);

@@ -64,6 +64,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/ui/screen_dialogs_layout.h"
+#include "game/ui/screen_element_layout.h"
 
 #include <windows.h>
 
@@ -112,16 +114,16 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);
 // sound/sound_data.cpp
 // ui/game_stats_dialog_construct.cpp
-std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
+std::uintptr_t __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void*, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived);
 // ui/load_game_dialog_construct.cpp
 // ui/main_menu_construct.cpp
-std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                              std::uint32_t drawThread, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
+                                              menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_cursor.cpp
 std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::uint32_t surface,
+std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, std::uint32_t surface,
                                              std::uint32_t graphicsData);
 
 namespace {
@@ -248,20 +250,20 @@ bool HasStartupMap() {
 
 // 0x4933c3..0x4935bf: the first screen by the menu state.
 ui::CDialog* FirstScreen(CDrawThread* thread) {
-    const std::uint32_t graphics = Address(thread->graphics);
+    gfx::CGraphicsData* const graphics = thread->graphics;
     switch (thread->menuState) {
     case kStateGameEnded:
     case kStateGameEndedAlt:
         return NewScreen<CGameStatsDialog>(graphics);
     case kStateLoadGame:
-        return NewScreen<CLoadGameDialog>(graphics, Address(thread));
+        return NewScreen<CLoadGameDialog>(graphics, thread);
     default:
         break;
     }
     if (thread->menuState == kStateStartupCheck && HasStartupMap()) {
         thread->menuState = kStateStartupMap;
     }
-    CMainMenu* const screen = NewScreen<CMainMenu>(graphics, Address(thread));
+    CMainMenu* const screen = NewScreen<CMainMenu>(graphics, thread);
     thread->current_screen = screen;  // (stored before the check below, as the original)
     if (thread->menuState == kStateStartupCheck &&
         static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(g_config.address())->Byte60()) == 0) {
@@ -337,7 +339,8 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
     thread->OnStart();
     const std::uint32_t graphics = Address(self->graphics);
     const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), Address(self->drawer));
-    S3RE_CALL(kInitDialogs, CScreen_InitDialogs)(Address(&self->screen), nullptr, surface, graphics);
+    S3RE_CALL(kInitDialogs, CScreen_InitDialogs)(reinterpret_cast<s3re::game::ui::CScreen*>(Address(&self->screen)),
+                                                 nullptr, surface, graphics);
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);

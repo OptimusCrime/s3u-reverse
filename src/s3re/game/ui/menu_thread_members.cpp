@@ -180,7 +180,7 @@ void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::uint32_t surface,
+std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, std::uint32_t surface,
                                              std::uint32_t graphicsData);
 // ui/ui_group_children.cpp
 // ui/ui_screen_queue.cpp
@@ -332,7 +332,7 @@ void DeleteDialog(ui::CDialog* dialog) { dialog->Element()->Virtual().DeletingDe
 // The main menu (state 0).
 void ShowMainMenu(CDrawThread* self) {
     CMainMenu* const menu =
-        NewScreen<CMainMenu>(Address(self->graphics), Address(self));
+        NewScreen<CMainMenu>(self->graphics, self);
     self->SetActualScreen(kStateMainMenu, menu);
 }
 
@@ -340,13 +340,13 @@ void ShowMainMenu(CDrawThread* self) {
 template <typename Dialog>
 void ShowSetupDialog(CDrawThread* self, std::uint32_t state, std::uint32_t flag) {
     self->SetActualScreen(state,
-                          NewScreen<Dialog>(Address(self->graphics), Address(self), Address(self->shared), flag));
+                          NewScreen<Dialog>(self->graphics, self, self->shared, flag));
 }
 
 // A dialog over the shared data (the connection and lobby dialogs).
 template <typename Dialog>
 void ShowSessionDialog(CDrawThread* self, std::uint32_t state) {
-    self->SetActualScreen(state, NewScreen<Dialog>(Address(self->graphics), Address(self), Address(self->shared)));
+    self->SetActualScreen(state, NewScreen<Dialog>(self->graphics, self, self->shared));
 }
 
 // Starts the chosen game when its CD is in the drive.
@@ -637,8 +637,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameSetupResult(menus::CDrawThread* se
             // sete al: the upper bytes of the flag argument are IsMultiplayer's.
             const std::uint32_t multiplayer = g_gameSettings.get().IsMultiplayer();
             const std::uint32_t single = (multiplayer & 0xffffff00u) | ((multiplayer & 0xff) == 0 ? 1u : 0u);
-            dialog = ConstructScreen<CGameLaunchDialog>(block, Address(self->graphics), Address(self),
-                                                        Address(self->shared), single);
+            dialog = ConstructScreen<CGameLaunchDialog>(block, self->graphics, self, self->shared, single);
         }
         self->SetActualScreen(kStateGameLaunch, dialog);
         return 1;
@@ -713,16 +712,16 @@ std::uint32_t RunMessageBox(CDrawThread* self, CMessageBox* box) {
 }  // namespace
 
 // Purpose: Shows a message box with two texts and waits for it.
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, std::uint32_t a,
-                                                        std::uint32_t b, std::uint32_t c) {
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a,
+                                                        msvc6::String* b, std::uint32_t c) {
     self->unk134 = 1;
     CMessageBox* const box =
-        NewScreen<CMessageBox>(Address(self->graphics), a, b, c);
+        NewScreen<CMessageBox>(self->graphics, a, b, c);
     return RunMessageBox(self, box);
 }
 
 // Purpose: Shows a message box with one text and waits for it.
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a,
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a,
                                                        std::uint32_t c) {
     String empty;
     empty.allocator = static_cast<std::uint8_t>(c);  // a leftover of the original's frame
@@ -731,7 +730,7 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self,
     empty.res = 0;
     self->unk134 = 1;
     CMessageBox* const box =
-        NewScreen<CMessageBox>(Address(self->graphics), a, Address(&empty), c);
+        NewScreen<CMessageBox>(self->graphics, a, &empty, c);
     const std::uint32_t result = RunMessageBox(self, box);
     // The string's destructor, inlined: erase(0, npos), then drop its buffer.
     msvc6::detail::Erase(&empty, 0, msvc6::detail::Npos());
@@ -766,7 +765,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
     Call2(S3RE_CALL(kInitDialogs, CScreen_InitDialogs), Address(&self->screen), surface, graphics);
     CNationSelectDialog* dialog = nullptr;
     if (self->unk108 == kStateNationSelect) {
-        dialog = NewScreen<CNationSelectDialog>(Address(self->graphics), Address(self), 2u);
+        dialog = NewScreen<CNationSelectDialog>(self->graphics, self, 2u);
     }
     self->SetActualScreen(self->unk108, dialog);
     return self->screen.Element()->Virtual().Invalidate();
@@ -811,7 +810,8 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std:
     CDrawer* const drawer = As<CDrawer>(self);
     RECT clip{0, 0, drawer->width, drawer->height};
     RECT source{0, 0, drawer->width, drawer->height};
-    reinterpret_cast<ui::CScreenElement*>(element)->DrawClipped(drawer->back, &clip);
+    reinterpret_cast<ui::CScreenElement*>(element)->DrawClipped(
+        reinterpret_cast<s3re::game::framework::CSurface*>(drawer->back), &clip);
     const std::uintptr_t primary = SurfaceOf(drawer->primary);
     return Call5(S3RE_CALL(kDDBltFast, DirectX_CSurface_DDBltFast), primary, 0, 0, drawer->back, Address(&source), 0);
 }
@@ -1280,7 +1280,7 @@ std::uint32_t __fastcall WrongRunModal(std::uintptr_t self, void*, std::uint32_t
     Call1(kPopModal, Address(thread->current_screen) + kScreenGroupPart, static_cast<std::uint32_t>(ElementOf(dialog)));
     return result;
 }
-std::uint32_t __fastcall WrongMessageBox(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t c) {
+std::uint32_t __fastcall WrongMessageBox(std::uintptr_t self, void* edx, const msvc6::String* a, std::uint32_t c) {
     return MenuDrawThread_ShowMessageBox3(reinterpret_cast<menus::CDrawThread*>(self), edx, a, 0, c);
 }
 std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint32_t element) {
@@ -1313,7 +1313,7 @@ S3RE_TEST(MenuThreadMembers_ComparisonDetectsWrongImplementation) {
         case 4: wrong.connection = &WrongConnection; break;
         case 5: wrong.gameSetup = &WrongGameSetup; break;
         case 6: wrong.runModal = &WrongRunModal; break;
-        case 7: wrong.messageBox = &WrongMessageBox; break;
+        case 7: wrong.messageBox = test::AnyFunction(&WrongMessageBox); break;
         case 8: wrong.drawAndFlip = &WrongDrawAndFlip; break;
         default: wrong.drawer = &WrongDrawer; break;
         }

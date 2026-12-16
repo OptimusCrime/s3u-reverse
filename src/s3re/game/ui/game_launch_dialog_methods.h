@@ -12,7 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(s3re::game::CGameLaunchDialog* self, void* edx);
 std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(s3re::game::CGameLaunchDialog* self, void* edx);
-std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CGameLaunchDialog_Construct(s3re::game::CGameLaunchDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
 std::uint32_t __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CGameLaunchDialog_OnCancel(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t cell);
@@ -39,8 +39,8 @@ __forceinline std::uint32_t CGameLaunchDialog::CanStartGame() {
 __forceinline std::uint32_t CGameLaunchDialog::CheckLobbyConnection() {
     return S3RE_CALL(0x00490f30, CGameLaunchDialog_CheckLobbyConnection)(this, nullptr);
 }
-__forceinline std::uintptr_t CGameLaunchDialog::Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t inLobby, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0048b8d0, CGameLaunchDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphicsData, drawThread, sharedData, inLobby, mostDerived);
+__forceinline std::uintptr_t CGameLaunchDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived) {
+    return S3RE_CALL(0x0048b8d0, CGameLaunchDialog_Construct)(this, nullptr, graphicsData, drawThread, sharedData, inLobby, mostDerived);
 }
 __forceinline std::uint32_t CGameLaunchDialog::Destroy() {
     return S3RE_CALL(0x0049bcf0, CGameLaunchDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);

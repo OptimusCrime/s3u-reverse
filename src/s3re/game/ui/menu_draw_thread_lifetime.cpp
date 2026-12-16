@@ -83,7 +83,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 game::framework::CTimer* __fastcall Win32_CTimer_Construct(game::framework::CTimer* self, void*,
                                                            std::uint32_t resolution);
 // ui/controls.cpp
-std::uintptr_t __fastcall CScreen_Construct(std::uintptr_t self, void*, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CScreen_Construct(s3re::game::ui::CScreen* self, void*, std::uint32_t mostDerived);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);

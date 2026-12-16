@@ -80,7 +80,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/prompt_for_cd.cpp
 // ui/ui_group_children.cpp
 // ui/ui_list_vectors.cpp

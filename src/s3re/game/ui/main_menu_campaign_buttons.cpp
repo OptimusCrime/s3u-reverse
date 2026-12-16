@@ -209,7 +209,8 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
             first.Tidy(1);
         }
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+                             kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
             message.Destroy();

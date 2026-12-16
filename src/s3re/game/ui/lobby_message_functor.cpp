@@ -95,7 +95,8 @@ std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std:
         msvc6::detail::TidyFreeReturningEax(&first);
     }
     (reinterpret_cast<menus::CDrawThread*>(owner->drawThread))
-        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+                         kShowFlag);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);
 }
@@ -188,7 +189,7 @@ std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t)
         message.AssignChars(text, msvc6::detail::Length(text));
     }
     (reinterpret_cast<menus::CDrawThread*>(owner->drawThread))
-        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), 0);
+        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)), 0);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);
 }

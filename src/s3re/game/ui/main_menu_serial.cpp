@@ -139,8 +139,10 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         String prompt;
         FromTextId(&prompt, menu, kTextPrompt, result);
         const bool ok = (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-                            ->ShowMessageBox3(reinterpret_cast<std::uint32_t>(&prompt),
-                                              reinterpret_cast<std::uint32_t>(serial), kSerialLength) == kBoxOk;
+                            ->ShowMessageBox3(
+                                reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&prompt)),
+                                reinterpret_cast<s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(serial)),
+                                kSerialLength) == kBoxOk;
         Free(&prompt);
         if (!ok) {
             const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
@@ -158,7 +160,8 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         String message;
         FromTextId(&message, menu, kTextInvalid, 0);
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+                             kMessageBoxOk);
         Free(&message);
     }
 }

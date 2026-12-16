@@ -143,10 +143,10 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* ed
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
-std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void* edx);
-std::uintptr_t __fastcall CLine_ConstructDefault(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void* edx);
+std::uintptr_t __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void* edx);
+std::uintptr_t __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
+std::uint32_t __fastcall CColumn_Destroy(s3re::game::ListColumn* self, void* edx);
+std::uint32_t __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message);  // ui/ui_button_scroll.cpp
@@ -163,11 +163,11 @@ S3RE_HOOK(0x00417090, CScreenGroup_ShowChild, decltype(&CScreenGroup_ShowChild),
 S3RE_HOOK(0x0041f550, CListBox_UpdateLayout, decltype(&CListBox_UpdateLayout), Original_CListBox_UpdateLayout, CListBox_UpdateLayout);
 S3RE_HOOK(0x0041f1e0, CListBox_Clear, decltype(&CListBox_Clear), Original_CListBox_Clear, CListBox_Clear);
 S3RE_HOOK(0x004204d0, CListBox_OnResized, OnResizedFn, Original_CListBox_OnResized, CListBox_OnResized);
-S3RE_HOOK(0x004274a0, CColumn_ConstructDefault, ConstructFn, Original_CColumn_ConstructDefault,
+S3RE_HOOK(0x004274a0, CColumn_ConstructDefault, decltype(&CColumn_ConstructDefault), Original_CColumn_ConstructDefault,
           CColumn_ConstructDefault);
-S3RE_HOOK(0x004276b0, CLine_ConstructDefault, ConstructFn, Original_CLine_ConstructDefault, CLine_ConstructDefault);
-S3RE_HOOK(0x004275e0, CColumn_Destroy, Thiscall0Fn, Original_CColumn_Destroy, CColumn_Destroy);
-S3RE_HOOK(0x004277d0, CLine_Destroy, Thiscall0Fn, Original_CLine_Destroy, CLine_Destroy);
+S3RE_HOOK(0x004276b0, CLine_ConstructDefault, decltype(&CLine_ConstructDefault), Original_CLine_ConstructDefault, CLine_ConstructDefault);
+S3RE_HOOK(0x004275e0, CColumn_Destroy, decltype(&CColumn_Destroy), Original_CColumn_Destroy, CColumn_Destroy);
+S3RE_HOOK(0x004277d0, CLine_Destroy, decltype(&CLine_Destroy), Original_CLine_Destroy, CLine_Destroy);
 S3RE_HOOK(0x0041acf0, CImageButton_OnMouseEnter, MessageFn, Original_CImageButton_OnMouseEnter,
           CImageButton_OnMouseEnter);
 S3RE_HOOK(0x0041ad30, CImageButton_OnMouseLeave, MessageFn, Original_CImageButton_OnMouseLeave,
@@ -287,8 +287,7 @@ std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, 
 }
 
 // Purpose: Default constructor of a list view column record (no index).
-std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void* /*edx*/) {
-    auto* const column = reinterpret_cast<ListColumn*>(self);
+std::uintptr_t __fastcall CColumn_ConstructDefault(ListColumn* column, void* /*edx*/) {
     column->index = kNoIndex;
     column->type = 0;
     column->width = 0;
@@ -297,24 +296,22 @@ std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void* /*
     column->x = 0;
     column->click_listener = nullptr;
     column->header = nullptr;
-    return self;
+    return reinterpret_cast<std::uintptr_t>(column);
 }
 
 // Purpose: Default constructor of a list view line record (no index). It
 // leaves `hidden` alone.
-std::uintptr_t __fastcall CLine_ConstructDefault(std::uintptr_t self, void* /*edx*/) {
-    auto* const line = reinterpret_cast<ListLine*>(self);
+std::uintptr_t __fastcall CLine_ConstructDefault(ListLine* line, void* /*edx*/) {
     line->index = kNoIndex;
     line->height = 0;
     line->y = 0;
     line->cells = nullptr;
-    return self;
+    return reinterpret_cast<std::uintptr_t>(line);
 }
 
 // Purpose: Destructor of a list view column record: deletes its header
 // label.
-std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void* /*edx*/) {
-    auto* const column = reinterpret_cast<ListColumn*>(self);
+std::uint32_t __fastcall CColumn_Destroy(ListColumn* column, void* /*edx*/) {
     std::uint32_t eax = 0;
     if (column->header != nullptr) {
         eax = column->header->Virtual().DeletingDestructor(kDeletingDestructorFlag);
@@ -325,8 +322,7 @@ std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void* /*edx*/) {
 
 // Purpose: Destructor of a list view line record: deletes the group that
 // holds its cells.
-std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void* /*edx*/) {
-    auto* const line = reinterpret_cast<ListLine*>(self);
+std::uint32_t __fastcall CLine_Destroy(ListLine* line, void* /*edx*/) {
     std::uint32_t eax = 0;
     if (line->cells != nullptr) {
         eax = line->cells->Element()->Virtual().DeletingDestructor(kDeletingDestructorFlag);
@@ -546,10 +542,10 @@ struct Members {
     Thiscall0Fn updateLayout = reinterpret_cast<Thiscall0Fn>(&CListBox_UpdateLayout);
     Thiscall0Fn listClear = reinterpret_cast<Thiscall0Fn>(&CListBox_Clear);
     OnResizedFn listResized = &CListBox_OnResized;
-    ConstructFn columnConstruct = &CColumn_ConstructDefault;
-    ConstructFn lineConstruct = &CLine_ConstructDefault;
-    Thiscall0Fn columnDestroy = &CColumn_Destroy;
-    Thiscall0Fn lineDestroy = &CLine_Destroy;
+    ConstructFn columnConstruct = test::AnyFunction(&CColumn_ConstructDefault);
+    ConstructFn lineConstruct = test::AnyFunction(&CLine_ConstructDefault);
+    Thiscall0Fn columnDestroy = test::AnyFunction(&CColumn_Destroy);
+    Thiscall0Fn lineDestroy = test::AnyFunction(&CLine_Destroy);
     MessageFn mouseEnter = &CImageButton_OnMouseEnter;
     MessageFn mouseLeave = &CImageButton_OnMouseLeave;
     SetParentFn setParent = &CDialog_SetParent;
@@ -698,14 +694,14 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     ok &= CompareCases(
         ctx, "CColumn::CColumn", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            return static_cast<std::uint32_t>(original ? Original_CColumn_ConstructDefault(self, nullptr)
+            return static_cast<std::uint32_t>(original ? Original_CColumn_ConstructDefault(reinterpret_cast<s3re::game::ListColumn*>(self), nullptr)
                                                        : ours.columnConstruct(self, nullptr));
         },
         NoStubs);
     ok &= CompareCases(
         ctx, "CLine::CLine", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            return static_cast<std::uint32_t>(original ? Original_CLine_ConstructDefault(self, nullptr)
+            return static_cast<std::uint32_t>(original ? Original_CLine_ConstructDefault(reinterpret_cast<s3re::game::ListLine*>(self), nullptr)
                                                        : ours.lineConstruct(self, nullptr));
         },
         NoStubs);
@@ -714,7 +710,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CColumn::~CColumn", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
             const bool none = Field<std::uint32_t>(self, 0x1c) == 0;
-            const std::uint32_t eax = original ? Original_CColumn_Destroy(self, nullptr) : ours.columnDestroy(self, nullptr);
+            const std::uint32_t eax = original ? Original_CColumn_Destroy(reinterpret_cast<s3re::game::ListColumn*>(self), nullptr) : ours.columnDestroy(self, nullptr);
             return none ? 0 : eax;
         },
         NoStubs);
@@ -722,7 +718,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CLine::~CLine", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
             const bool none = Field<std::uint32_t>(self, 0x10) == 0;
-            const std::uint32_t eax = original ? Original_CLine_Destroy(self, nullptr) : ours.lineDestroy(self, nullptr);
+            const std::uint32_t eax = original ? Original_CLine_Destroy(reinterpret_cast<s3re::game::ListLine*>(self), nullptr) : ours.lineDestroy(self, nullptr);
             return none ? 0 : eax;
         },
         NoStubs);

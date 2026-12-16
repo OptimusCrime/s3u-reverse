@@ -21,7 +21,7 @@ namespace s3re::game {
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 }  // namespace s3re::game
 
@@ -75,7 +75,7 @@ struct Layout {
 };
 
 inline void ConstructEdit(CEditControl* edit, const RECT& rect, const msvc6::String& text) {
-    S3RE_CALL(0x00418820, CEditControl_Construct)(reinterpret_cast<std::uintptr_t>(edit), nullptr, rect, text, 1);
+    S3RE_CALL(0x00418820, CEditControl_Construct)(edit, nullptr, rect, text, 1);
 }
 
 }  // namespace s3re::game::ui::build

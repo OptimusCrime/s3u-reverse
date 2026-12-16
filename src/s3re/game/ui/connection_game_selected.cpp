@@ -175,8 +175,7 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state,
         msvc6::String_Tidy(&frame.first, nullptr, 1);
     }
     state = 3;
-    self->draw_thread->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.message)),
-                                      kButtonsOk);
+    self->draw_thread->ShowMessageBox(&frame.message, kButtonsOk);
     state = 4;
     frame.message.Erase(0, msvc6::detail::Npos());
     ReleaseInline(frame.message);

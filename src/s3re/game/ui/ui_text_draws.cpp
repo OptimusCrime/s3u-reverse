@@ -85,8 +85,8 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 // ui/ui_image_draws.cpp
-std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip,
-                                           std::uint32_t b);
+std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+                                           const RECT* b);
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
@@ -171,29 +171,29 @@ void DrawLabelText(HDC dc, const ui::CStaticText* label, RECT* box) {
 
 // Purpose: Gets the dialog surface's device context, clipped to the area
 // being redrawn, for drawing a control's text with GDI.
-HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, std::uint32_t surface, std::int32_t left,
+HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom) {
     HDC dc = nullptr;
-    SurfaceGetDC(reinterpret_cast<framework::CSurface*>(surface), &dc);
+    SurfaceGetDC(surface, &dc);
     void* region = g_importCreateRectRgn.get()(left, top, right, bottom);
     if (region == nullptr) {
-        ThrowVerify(texts::kRegionNotNull, kLineClipRegion, surface);
+        ThrowVerify(texts::kRegionNotNull, kLineClipRegion, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface)));
     }
     if (g_importSelectClipRgn.get()(dc, region) == kRegionError) {
-        ThrowVerify(texts::kRetvalNotError, kLineSelectClip, surface);
+        ThrowVerify(texts::kRetvalNotError, kLineSelectClip, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface)));
     }
     if (g_importDeleteObject.get()(region) == 0) {
-        ThrowVerify(texts::kVerifyRetval, kLineDeleteRegion, surface);
+        ThrowVerify(texts::kVerifyRetval, kLineDeleteRegion, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface)));
     }
     return dc;
 }
 
 // Purpose: Draws a text label: its text in the font and colour of its type
 // (headers and tooltips with a shadow), or in its own colour.
-std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint32_t surface, const RECT* clip,
+std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, framework::CSurface* surface, const RECT* clip,
                                          std::uint32_t) {
     const auto element = reinterpret_cast<std::uintptr_t>(self);
-    const std::uint32_t allocator = surface;
+    const std::uint32_t allocator = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface));
     const RECT& rect = self->rect;
     RECT box{rect.left + kTextInset, rect.top, rect.right - kTextInset, rect.bottom};
     IntersectRect(&box, &box, clip);
@@ -241,20 +241,20 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint
 
 // Purpose: Draws a text view (a scrolling text): its rows group, then the
 // text from the first visible line on, clipped to its client area.
-std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
-                                       std::uint32_t b) {
+std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+                                       const RECT* b) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     const auto element = reinterpret_cast<std::uintptr_t>(view->Element());
     RECT clipped;
     const RECT box = *view->Element()->IntersectRects(&clipped, &view->client, clip);
-    view->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(b));
+    view->CScreenGroup::Draw(surface, clip, b);
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
-        SelectClipBox(dc, box, kLineViewRegion, kLineViewSelectClip, kLineViewDeleteRegion, surface);
+        SelectClipBox(dc, box, kLineViewRegion, kLineViewSelectClip, kLineViewDeleteRegion, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface)));
         if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
-            ThrowVerify(texts::kVerifyRetval, kLineViewBkMode, surface);
+            ThrowVerify(texts::kVerifyRetval, kLineViewBkMode, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface)));
         }
-        SelectFontChecked(dc, Font(kFontStaticText), texts::kSelectStaticTextFont, kLineViewFont, surface);
+        SelectFontChecked(dc, Font(kFontStaticText), texts::kSelectStaticTextFont, kLineViewFont, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface)));
         TextColourChecked(dc, Color(kFontStaticText), texts::kStaticTextColor, kLineViewColour,
                           static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(clip)));
         const RECT& client = view->client;
@@ -295,15 +295,15 @@ const msvc6::String& Item(watcom::PtrVector* items, std::uint32_t index) {
 
 // Purpose: Draws a list box: its children (the scroll bar), then the
 // visible items, the selected one in its own font and colour.
-std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
-                                      std::uint32_t b) {
+std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+                                      const RECT* b) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     // (a list with a fixed range is drawn from its first item)
     const std::uint32_t first = list->fixed_range != 0 ? 0 : static_cast<std::uint32_t>(list->first_visible);
     const auto element = reinterpret_cast<std::uintptr_t>(list->Element());
     RECT clipped;
     const RECT box = *list->Element()->IntersectRects(&clipped, &list->text_rect, clip);
-    list->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(b));
+    list->CScreenGroup::Draw(surface, clip, b);
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
         SelectClipBox(dc, box, kLineListRegion, kLineListSelectClip, kLineListDeleteRegion, 0);
@@ -372,8 +372,8 @@ std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
 
 // Purpose: Draws a text button: its image, then its caption centred on it
 // (with a shadow for most fonts), moved while the button is held down.
-std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* area,
-                                         std::uint32_t b) {
+std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* area,
+                                         const RECT* b) {
     auto* const button = ui::ObjectFromElement<ui::CTextButton>(self);
     button->CImageButton::Draw(surface, area, b);
     const auto element = reinterpret_cast<std::uintptr_t>(button->Element());
@@ -410,16 +410,16 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32
     return ElementReleaseDC(element, surface, dc);
 }
 
-using StaticTextDrawFn = std::int32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t surface,
+using StaticTextDrawFn = std::int32_t(__fastcall*)(ui::CStaticText* self, void* edx, framework::CSurface* surface,
                                                    const RECT* clip, std::uint32_t b);
 
 S3RE_HOOK(0x00415cd0, CScreenElement_GetClippedDC, decltype(&CScreenElement_GetClippedDC), Original_CScreenElement_GetClippedDC,
           CScreenElement_GetClippedDC);
-using TextViewDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
-                                                 const RECT* clip, std::uint32_t b);
+using TextViewDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
+                                                 const RECT* clip, const RECT* b);
 S3RE_HOOK(0x004212b0, CTextView_Draw, TextViewDrawFn, Original_CTextView_Draw, CTextView_Draw);
-using ListBoxDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
-                                                const RECT* clip, std::uint32_t b);
+using ListBoxDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
+                                                const RECT* clip, const RECT* b);
 S3RE_HOOK(0x0041f700, CListBox_Draw, ListBoxDrawFn, Original_CListBox_Draw, CListBox_Draw);
 S3RE_HOOK(0x0041b980, CTextButton_Draw, ListBoxDrawFn, Original_CTextButton_Draw, CTextButton_Draw);
 S3RE_HOOK(0x0041ca70, CStaticText_Draw, StaticTextDrawFn, Original_CStaticText_Draw, CStaticText_Draw);

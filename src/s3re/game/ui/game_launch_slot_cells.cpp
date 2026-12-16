@@ -233,7 +233,7 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     }
     state = first + 3;
     const std::uint32_t answer = self->draw_thread->ShowMessageBox(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.text)), buttons);
+        &frame.text, buttons);
     state = first + 4;
     if (style.inlineErase) {
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());

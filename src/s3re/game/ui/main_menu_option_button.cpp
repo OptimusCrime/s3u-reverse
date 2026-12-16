@@ -158,7 +158,8 @@ std::uint32_t __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/
                 set ? Build::Assign : Build::Construct);
     __try {
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+                             kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
             message.Destroy();
@@ -271,7 +272,8 @@ std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintpt
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
     (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+                         kMessageBoxOk);
     Free(&message);
     String label;
     SetFromText(&label, Text(menu, kTextLabelSet), Build::Construct);

@@ -148,7 +148,7 @@ std::uint32_t __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void
 std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
 std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, std::uint32_t out);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std::uint32_t element);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
@@ -396,7 +396,7 @@ void PlayIntroVideo(CDrawThread* self) {
     msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&built, nullptr, 1);
-    self->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&message)), 1);
+    self->ShowMessageBox(&message, 1);
     EraseAndFree(&message);
 }
 

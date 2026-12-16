@@ -123,7 +123,7 @@ std::uint32_t ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint3
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
-    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), textId, race, 0, form);
+    return ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
 }
 
 // `body` while `text` is live (~string on unwinding), then the text erased

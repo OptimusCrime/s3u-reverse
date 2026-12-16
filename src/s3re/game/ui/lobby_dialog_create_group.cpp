@@ -124,7 +124,7 @@ std::uint32_t __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std
             msvc6::String_Tidy(&second, nullptr, 1);
             msvc6::String_Tidy(&first, nullptr, 1);
         }
-        self->menu_thread->ShowMessageBox(Address(&message), 1u);
+        self->menu_thread->ShowMessageBox(&message, 1u);
         msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&message, nullptr, 1);
     } else {
@@ -134,7 +134,7 @@ std::uint32_t __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std
         CCreateGroupDialog* dialog = nullptr;
         if (block != nullptr) {
             dialog = reinterpret_cast<CCreateGroupDialog*>(static_cast<CCreateGroupDialog*>(block)->Construct(
-                Address(self->graphics), Address(self->menu_thread), 1u));
+                self->graphics, Address(self->menu_thread), 1u));
         }
         if (dialog == nullptr) {
             S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,

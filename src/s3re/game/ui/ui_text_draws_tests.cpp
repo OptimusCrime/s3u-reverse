@@ -25,17 +25,17 @@
 namespace s3re::game {
 
 // The functions under test (ui_text_draws.cpp, ui_dialog_fonts.cpp).
-HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, std::uint32_t surface, std::int32_t left,
+HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, framework::CSurface* surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
-std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, std::uint32_t surface, const RECT* clip,
+std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                          std::uint32_t b);
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused);
 std::int32_t __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc);
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
-std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
-                                       std::uint32_t b);
-std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
-                                      std::uint32_t b);
+std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+                                       const RECT* b);
+std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+                                      const RECT* b);
 std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void* edx, ui::Message message);
 using OnKeyDownFn = decltype(&CEditControl_OnKeyDown);
 extern OnKeyDownFn Original_CEditControl_OnKeyDown;
@@ -44,13 +44,13 @@ extern OnKeyDownFn Original_CEditControl_OnChar;
 std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void* edx);
 using ScrollToCursorFn = decltype(&CEditControl_ScrollToCursor);
 extern ScrollToCursorFn Original_CEditControl_ScrollToCursor;
-std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
-                                           std::uint32_t b);
+std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+                                           const RECT* b);
 using EditDrawFn = decltype(&CEditControl_Draw);
 extern EditDrawFn Original_CEditControl_Draw;
 
-std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
-                                         std::uint32_t b);
+std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+                                         const RECT* b);
 
 using GetClippedDCFn = decltype(&CScreenElement_GetClippedDC);
 using StaticTextDrawFn = decltype(&CStaticText_Draw);
@@ -467,7 +467,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             return WithFakes(args, [&] {
                 const RECT clip = *reinterpret_cast<const RECT*>(base + kClip);
                 return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(test::AnyPointer(base + kit::kThis), nullptr, static_cast<std::uint32_t>(base + kSurface), clip.left, clip.top,
+                    fn(test::AnyPointer(base + kit::kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface), clip.left, clip.top,
                        clip.right, clip.bottom)));
             });
         };
@@ -482,7 +482,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             const std::uint32_t b = args.Next32();
             return WithFakes(args, [&] {
                 return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::CStaticText*>(base + kit::kThis), nullptr,
-                                                     static_cast<std::uint32_t>(base + kSurface),
+                                                     reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
                                                      reinterpret_cast<const RECT*>(base + kClip), b));
             });
         };
@@ -533,8 +533,8 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             const std::uint32_t b = args.Next32();
             return WithFakes(args, [&] {
                 return static_cast<std::uint32_t>(fn(base + kit::kThis, nullptr,
-                                                     static_cast<std::uint32_t>(base + kSurface),
-                                                     reinterpret_cast<const RECT*>(base + kClip), b));
+                                                     reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
+                                                     reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b)));
             });
         };
     };
@@ -576,8 +576,8 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const std::uint32_t b = args.Next32();
             return WithFakes(args, [&] {
-                return fn(base + kit::kThis, nullptr, static_cast<std::uint32_t>(base + kSurface),
-                          reinterpret_cast<const RECT*>(base + kClip), b);
+                return fn(base + kit::kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
+                          reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b));
             });
         };
     };
@@ -595,11 +595,11 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong versions for the harness check.
-HDC __fastcall WrongGetClippedDC(std::uintptr_t self, void* edx, std::uint32_t surface, std::int32_t left,
+HDC __fastcall WrongGetClippedDC(std::uintptr_t self, void* edx, framework::CSurface* surface, std::int32_t left,
                                  std::int32_t top, std::int32_t right, std::int32_t bottom) {
     return CScreenElement_GetClippedDC(reinterpret_cast<ui::CScreenElement*>(self), edx, surface, left, top, right, bottom + 1);  // one row more
 }
-std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, std::uint32_t surface,
+std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, framework::CSurface* surface,
                                             const RECT* clip, std::uint32_t b) {
     self->unk38 = self->unk38 == 0 ? 1 : 0;  // highlight inverted
     const std::int32_t result = CStaticText_Draw(self, edx, surface, clip, b);
@@ -613,24 +613,24 @@ std::int32_t __fastcall WrongSurfaceReleaseDC(s3re::game::framework::CSurface* s
     DirectX_CSurface_ReleaseDC(self, edx, dc);
     return 0;  // CheckResult's result dropped
 }
-std::int32_t __fastcall WrongTextViewDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
-                                          std::uint32_t b) {
+std::int32_t __fastcall WrongTextViewDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+                                          const RECT* b) {
     auto& first = *reinterpret_cast<std::int32_t*>(self - 0x34);
     first += 1;  // one line further down
     const std::int32_t result = CTextView_Draw(self, edx, surface, clip, b);
     first -= 1;
     return result;
 }
-std::int32_t __fastcall WrongListBoxDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
-                                         std::uint32_t b) {
+std::int32_t __fastcall WrongListBoxDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+                                         const RECT* b) {
     auto& selection = *reinterpret_cast<std::uint32_t*>(self - 0x2c);
     selection += 1;  // the item below highlighted
     const std::int32_t result = CListBox_Draw(self, edx, surface, clip, b);
     selection -= 1;
     return result;
 }
-std::int32_t __fastcall WrongTextButtonDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
-                                            std::uint32_t b) {
+std::int32_t __fastcall WrongTextButtonDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+                                            const RECT* b) {
     auto& checked = *reinterpret_cast<std::uint8_t*>(self - 0x74 + 0x4a);
     const std::uint8_t saved = checked;
     checked = 0;  // ignores IsChecked
@@ -659,8 +659,8 @@ std::int32_t __fastcall WrongScrollToCursor(std::uintptr_t self, void* edx) {
     cursor -= 1;
     return result;
 }
-std::uint32_t __fastcall WrongEditDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
-                                       std::uint32_t b) {
+std::uint32_t __fastcall WrongEditDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+                                       const RECT* b) {
     auto& password = *reinterpret_cast<std::uint8_t*>(self - 0x29);
     const std::uint8_t saved = password;
     password = 0;  // passwords shown

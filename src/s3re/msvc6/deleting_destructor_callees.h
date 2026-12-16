@@ -10,8 +10,10 @@
 
 namespace s3re::game {
 struct CDrawer;
+struct CLobbyManager;
 struct CSiedlerMainWindowFields;
 struct CTeam;
+struct ListColumn;
 }  // namespace s3re::game
 
 namespace s3re::game::fileformats {
@@ -38,6 +40,7 @@ struct LobbySession;
 
 namespace s3re::game::ui {
 struct CScreenElement;
+struct CStaticSurface;
 struct CStaticText;
 }  // namespace s3re::game::ui
 
@@ -90,8 +93,8 @@ std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*);  // 0x421
 std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*);  // 0x42b380 game/ui/ui_list_destructors.cpp
 std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*);  // 0x49b650 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void*);  // 0x41c580 game/ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*);  // 0x41dea0 game/ui/ui_text_control_constructors.cpp
-std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void*);  // 0x4275e0 game/ui/ui_group_members.cpp
+std::uint32_t __fastcall CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* control, void*);  // 0x41dea0 game/ui/ui_text_control_constructors.cpp
+std::uint32_t __fastcall CColumn_Destroy(s3re::game::ListColumn* column, void*);  // 0x4275e0 game/ui/ui_group_members.cpp
 std::uint32_t __fastcall CProgressBar_Destroy(std::uintptr_t self, void*);  // 0x429c70 game/ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);  // 0x42a0a0 game/ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void*);  // 0x42a380 game/ui/ui_control_destructors.cpp
@@ -146,7 +149,7 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*);  // 0
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_Destroy(std::uintptr_t self, void*);  // 0x450c10 game/ui/lobby_dialog_destructors.cpp
+std::uint32_t __fastcall CLobbyManager_Destroy(s3re::game::CLobbyManager* manager, void*);  // 0x450c10 game/ui/lobby_dialog_destructors.cpp
 std::uint32_t __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void*);  // 0x44ec50 game/ui/lobby_dialog_destructors.cpp
 std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void*);  // 0x44efc0 game/ui/lobby_dialog_destructors.cpp
 std::uint32_t __fastcall CLogonDialog_Destroy(std::uintptr_t self, void*);  // 0x44f340 game/ui/lobby_dialog_destructors.cpp

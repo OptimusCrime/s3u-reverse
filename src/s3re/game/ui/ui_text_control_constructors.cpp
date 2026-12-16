@@ -142,13 +142,13 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __cdecl Dialog_Surface();
 std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t,
+std::uintptr_t __fastcall CVScrollBar_Construct(s3re::game::CVScrollBar* self, void*, const RECT* rect, std::uint32_t,
                                                 std::uint32_t mostDerived);
 // ui/ui_group_members.cpp
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
-std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
 // ui/ui_text_view_layout.cpp
 
@@ -181,9 +181,9 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOu
 constexpr LONG kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
-using EditConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, String text,
+using EditConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CEditControl* self, void* edx, RECT rect, String text,
                                                     std::uint32_t mostDerived);
-using ListBoxConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect,
+using ListBoxConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CListBox* self, void* edx, RECT rect,
                                                        std::uint32_t flags, std::uint32_t mostDerived);
 using BltFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t dstRect, std::uint32_t source,
                                          std::uint32_t sourceRect, std::uint32_t flags, const void* fx);
@@ -199,7 +199,7 @@ void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall
 // The scroll bar of a text view or list box: at {right - 12, top, right, bottom}.
 void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
     const RECT bar{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom};
-    S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(at, nullptr, reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
+    S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(reinterpret_cast<s3re::game::CVScrollBar*>(at), nullptr, reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
 }
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).
@@ -265,9 +265,8 @@ enum DropdownState { kDropGroup = 1, kDropField = 2, kDropArrow = 3, kDropList =
 // Purpose: Builds a static control that shows an off-screen surface of its
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
-std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, const RECT* rect) {
-    auto* const control = reinterpret_cast<ui::CStaticSurface*>(self);
-    CallAt(kStaticControlConstruct)(self, nullptr, U(rect));
+std::uintptr_t __fastcall CStaticSurface_Construct(ui::CStaticSurface* control, void*, const RECT* rect) {
+    CallAt(kStaticControlConstruct)(reinterpret_cast<std::uintptr_t>(control), nullptr, U(rect));
     volatile int state = kSurfaceBase;
     void* volatile block = nullptr;
     __try {
@@ -308,13 +307,12 @@ std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, c
             control->CScreenElement::Destroy();
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Destroys a surface control: frees its off-screen surface and
 // takes it off the game drawer's list.
-std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*) {
-    auto* const control = reinterpret_cast<ui::CStaticSurface*>(self);
+std::uint32_t __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->vtable = vtables::kCStaticSurface;
     __try {
         const std::uint32_t surface = control->surface;
@@ -335,9 +333,8 @@ std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*) {
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
 // length limit.
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, String text,
+std::uintptr_t __fastcall CEditControl_Construct(ui::CEditControl* control, void*, RECT rect, String text,
                                                  std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<ui::CEditControl*>(self);
     volatile int state = kEditTextArgument;
     volatile bool builtBase = false;
     __try {
@@ -383,14 +380,13 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
             }
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Builds a multi-line text display with a scroll bar (the lobby
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
-std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
+std::uintptr_t __fastcall CTextView_Construct(ui::CTextView* control, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<ui::CTextView*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -446,14 +442,13 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
             ui::UnwindGroupControl(control, state > kViewGroup ? kViewGroup : state, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),
 // empty; its line height is the list box font's.
-std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListBox_Construct(ui::CListBox* control, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<ui::CListBox*>(self);
     using namespace ui::gdi;  // NOLINT
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -529,14 +524,13 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
             ui::UnwindGroupControl(control, reached > kListGroup ? kListGroup : reached, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
 // a list box that opens below the field), empty.
-std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const RECT* rect,
+std::uintptr_t __fastcall CDropdown_Construct(CDropdown* control, void*, const RECT* rect,
                                               std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<CDropdown*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -552,7 +546,8 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
         String text;  // string("", npos), handed to the field (which destroys it)
         (reinterpret_cast<msvc6::String*>(U(&text)))
             ->FromChars(reinterpret_cast<const char*>(U(texts::kEmpty.c_str())), msvc6::detail::Npos());
-        S3RE_CALL(kEditConstruct, CEditControl_Construct)(Address(&control->edit), nullptr, field, text, 1);
+        S3RE_CALL(kEditConstruct, CEditControl_Construct)(
+            reinterpret_cast<s3re::game::ui::CEditControl*>(Address(&control->edit)), nullptr, field, text, 1);
         state = kDropField;
         const RECT arrow{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         control->arrow
@@ -593,14 +588,14 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
             ui::UnwindGroupControl(control, reached > kDropGroup ? kDropGroup : reached, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
-using StaticSurfaceConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect);
-using StaticSurfaceDestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using TextViewConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+using StaticSurfaceConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
+using StaticSurfaceDestroyFn = std::uint32_t(__fastcall*)(s3re::game::ui::CStaticSurface* self, void* edx);
+using TextViewConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CTextView* self, void* edx, const RECT* rect,
                                                         std::uint32_t flags, std::uint32_t mostDerived);
-using DropdownConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+using DropdownConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CDropdown* self, void* edx, const RECT* rect,
                                                         std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0041dd60, CStaticSurface_Construct, StaticSurfaceConstructFn, Original_CStaticSurface_Construct,

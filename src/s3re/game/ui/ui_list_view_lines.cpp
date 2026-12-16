@@ -48,6 +48,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/ui/ui_control_fields.h"
 
 #include <windows.h>
 
@@ -59,7 +60,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLine_Destroy(s3re::game::ListLine* self, void*);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp

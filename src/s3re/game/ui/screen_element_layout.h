@@ -53,9 +53,9 @@ struct CScreenElement {
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t Destroy();
     std::uint32_t DispatchMessage(s3re::game::ui::Message message);
-    std::uint32_t DrawClipped(std::uint32_t surface, const RECT* clip);
-    std::uint32_t DrawRect(std::uint32_t surface, const RECT* rect, std::uint32_t unused);
-    std::uint32_t FillBackground(void* surface, const RECT* rect);
+    std::uint32_t DrawClipped(s3re::game::framework::CSurface* surface, const RECT* clip);
+    std::uint32_t DrawRect(s3re::game::framework::CSurface* surface, const RECT* rect, const RECT* unused);
+    std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     std::int32_t GetLineHeight(std::uint32_t arg2);
     std::uint32_t GetScreen();
     RECT* IntersectRects(RECT* out, const RECT* a, const RECT* b);
@@ -69,7 +69,7 @@ struct CScreenElement {
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
     std::uint32_t PostMessage(s3re::game::ui::Message message);
     RECT* Rect();
-    std::int32_t ReleaseDC(std::uintptr_t surface, std::uint32_t dc);
+    std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, std::uint32_t dc);
     void SetFlag1F(std::uint32_t unused);
     std::uint32_t SetFocus(std::uint32_t unused);
     std::uint32_t SetParent(std::uint32_t parent);
@@ -104,7 +104,7 @@ struct CStaticText : CScreenElement {
     void* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
     std::uintptr_t ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
     std::uint32_t Destroy();
-    std::int32_t Draw(std::uint32_t surface, const RECT* clip, std::uint32_t arg4);
+    std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t arg4);
     std::uint32_t SetColor(std::uint32_t colour);
     std::uint32_t SetFontType(std::uint32_t fontType);
     std::uint32_t SetFormat(std::uint32_t format);
@@ -154,10 +154,10 @@ struct CScreenGroup {
     std::uint32_t AddChild(s3re::game::ui::CScreenElement* child);
     std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
     std::uint32_t Destroy();
-    std::uint32_t Draw(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
-    std::uint32_t Draw_42a180(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
-    std::uint32_t FillBackground(void* surface, const RECT* rect);
-    std::uint32_t FillBackground_429e50(void* surface, const RECT* rect);
+    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
+    std::uint32_t Draw_42a180(s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
+    std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
+    std::uint32_t FillBackground_429e50(s3re::game::framework::CSurface* surface, const RECT* rect);
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
     std::uint32_t HandleMessage_429e10(s3re::game::ui::Message message);
     std::uint32_t OnMouseMove(s3re::game::ui::Message message);
@@ -232,7 +232,7 @@ struct CControl {
     std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
     void DeleteTooltip();
     void Destroy();
-    std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
+    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::uint32_t OnMouseEnter(s3re::game::ui::Message message);
     std::uint32_t OnMouseLeave(s3re::game::ui::Message message);

@@ -109,9 +109,9 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlay
 std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
 std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
 // ui/game_team_slots.cpp
-std::int32_t __fastcall CTeam_MissingFreeSlots(std::uintptr_t self, void*);
-std::uint32_t __fastcall CTeam_AddWaitingPlayer(std::uintptr_t self, void*, std::uint32_t player);
-std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(std::uintptr_t self, void*);
+std::int32_t __fastcall CTeam_MissingFreeSlots(s3re::game::CTeam* self, void*);
+std::uint32_t __fastcall CTeam_AddWaitingPlayer(s3re::game::CTeam* self, void*, std::uint32_t player);
+std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(s3re::game::CTeam* self, void*);
 // ui/game_teams.cpp
 watcom::VectorBase* __fastcall CTeam_PlayerIds(const CTeam* self, void*, watcom::VectorBase* result);
 

@@ -74,8 +74,7 @@ std::uint32_t OnScrolled(Control* control, std::int32_t& first, std::uint32_t va
 }  // namespace
 
 // Purpose: The scroll bar's up and down buttons scroll by one line.
-std::uint32_t __fastcall CVScrollBar_OnButtonClicked(std::uintptr_t self, void*, std::uint32_t sender) {
-    auto* const bar = reinterpret_cast<CVScrollBar*>(self);
+std::uint32_t __fastcall CVScrollBar_OnButtonClicked(CVScrollBar* bar, void*, std::uint32_t sender) {
     if (sender == ButtonElement(bar, kUpButton)) {
         return bar->ScrollBy(kLineUp);
     }
@@ -110,7 +109,7 @@ std::uint32_t __fastcall CListView_OnScrollBarMoved(ui::CListView* self, void*, 
     return self->scroll_listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->top_line));
 }
 
-using ButtonClickedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
+using ButtonClickedFn = std::uint32_t(__fastcall*)(s3re::game::CVScrollBar* self, void* edx, std::uint32_t sender);
 using ScrolledFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender,
                                               std::uint32_t value);
 
@@ -202,7 +201,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
             const std::uint32_t sender = pick == 0   ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kUpButton)
                                          : pick == 1 ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kDownButton)
                                                      : r.Next32();
-            return fn(self, nullptr, sender);
+            return fn(reinterpret_cast<s3re::game::CVScrollBar*>(self), nullptr, sender);
         };
     };
     kit::Compare(ctx, "CVScrollBar::OnButtonClicked", cases, &SetUpButtons, clicked(original.clicked), clicked(ours.clicked));
@@ -224,7 +223,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
                  scrolled(ours.listView, false, 0));
 }
 
-std::uint32_t __fastcall WrongClicked(std::uintptr_t self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall WrongClicked(CVScrollBar* self, void*, std::uint32_t sender) {
     return CVScrollBar_OnButtonClicked(self, nullptr, sender == ButtonElement(reinterpret_cast<CVScrollBar*>(self), kUpButton)
                                                           ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kDownButton)
                                                           : sender);

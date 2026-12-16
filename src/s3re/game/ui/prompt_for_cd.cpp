@@ -87,7 +87,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 // logic/draw_data.cpp
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 
 namespace {
 

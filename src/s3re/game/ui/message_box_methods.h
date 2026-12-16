@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uintptr_t title, std::uintptr_t text, std::uint32_t flags, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CMessageBox_Construct(s3re::game::CMessageBox* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
 std::uint32_t __fastcall CMessageBox_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CMessageBox_OnOk(s3re::game::CMessageBox* self, void* edx, std::uint32_t arg2);
 
@@ -18,8 +18,8 @@ std::uint32_t __fastcall CMessageBox_OnOk(s3re::game::CMessageBox* self, void* e
 
 namespace s3re::game {
 
-__forceinline std::uintptr_t CMessageBox::Construct(std::uintptr_t graphics, std::uintptr_t title, std::uintptr_t text, std::uint32_t flags, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x004927e0, CMessageBox_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphics, title, text, flags, mostDerived);
+__forceinline std::uintptr_t CMessageBox::Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived) {
+    return S3RE_CALL(0x004927e0, CMessageBox_Construct)(this, nullptr, graphics, title, text, flags, mostDerived);
 }
 __forceinline std::uint32_t CMessageBox::Destroy() {
     return S3RE_CALL(0x00492c50, CMessageBox_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);

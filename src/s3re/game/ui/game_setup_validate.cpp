@@ -146,7 +146,7 @@ void Show(CGameSetupDialog* self, std::uint32_t textId) {
     msg::MessageForm form;
     form.held = msg::HeldBy::kConstruct;
     form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), textId, msg::kAnyRace, 0, form);
+    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, 0, form);
 }
 
 std::int32_t CompareChars(const String& s, const char* text, std::uint32_t count) {
@@ -290,8 +290,7 @@ void ShowEconomicWar(CGameSetupDialog* self) {
     String message;
     CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromChars), &message, text, kAllText);
     __try {
-        self->draw_thread->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&message)),
-                                          msg::kMessageBoxOk);
+        self->draw_thread->ShowMessageBox(&message, msg::kMessageBoxOk);
     } __finally {
         message.Destroy();
     }

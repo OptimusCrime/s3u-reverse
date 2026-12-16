@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void* edx, RECT rect, std::uint32_t background, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, RECT rect, std::uint32_t background, std::uint32_t mostDerived);
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip);
+std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip);
 std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
@@ -23,12 +23,12 @@ std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::
 namespace s3re::game::ui {
 
 __forceinline std::uintptr_t CDialog::Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00427850, s3re::game::CDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, background, mostDerived);
+    return S3RE_CALL(0x00427850, s3re::game::CDialog_Construct)(this, nullptr, rect, background, mostDerived);
 }
 __forceinline std::uint32_t CDialog::Destroy() {
     return S3RE_CALL(0x0042a0a0, s3re::game::CDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CDialog::FillBackground(std::uint32_t surface, const RECT* clip) {
+__forceinline std::uint32_t CDialog::FillBackground(s3re::game::framework::CSurface* surface, const RECT* clip) {
     return S3RE_CALL(0x00427b80, s3re::game::CDialog_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip);
 }
 __forceinline std::uint32_t CDialog::OnKeyDown(s3re::game::ui::Message message) {

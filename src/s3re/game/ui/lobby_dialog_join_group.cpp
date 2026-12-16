@@ -118,7 +118,7 @@ std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std
                 // 0x442e75..0x442f68: the message box.
                 msvc6::String text;
                 TextFrom(&text, Text(self, jg::kTextGroupFull), allocator, allocator);
-                self->menu_thread->ShowMessageBox(Address(&text), 1u);
+                self->menu_thread->ShowMessageBox(&text, 1u);
                 msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
                 if (text.ptr != nullptr) {  // the inlined release
                     auto* count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
@@ -135,7 +135,7 @@ std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std
                 msvc6::String text;
                 TextFrom(&text, Text(self, jg::kTextPassword), allocator, 0);
                 const std::uint32_t result =
-                    self->menu_thread->ShowMessageBox3(Address(&text), Address(&password), jg::kPasswordBoxKind);
+                    self->menu_thread->ShowMessageBox3(&text, &password, jg::kPasswordBoxKind);
                 msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
                 msvc6::String_Tidy(&text, nullptr, 1);
                 if (result != 1) {

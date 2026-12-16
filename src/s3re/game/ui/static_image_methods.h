@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::ui::CStaticImage* __fastcall CStaticImage_Construct(s3re::game::ui::CStaticImage* self, void* edx, const RECT* rect, std::uint32_t image);
-std::uint32_t __fastcall CStaticImage_Draw(std::uintptr_t self, void* edx, std::uintptr_t surface, const RECT* clip, std::uint32_t b);
+std::uint32_t __fastcall CStaticImage_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CStaticImage_SetImage(s3re::game::ui::CStaticImage* self, void* edx, std::uint32_t image);
 
 }  // namespace s3re::game
@@ -21,7 +21,7 @@ namespace s3re::game::ui {
 __forceinline s3re::game::ui::CStaticImage* CStaticImage::Construct(const RECT* rect, std::uint32_t image) {
     return S3RE_CALL(0x0041d7a0, s3re::game::CStaticImage_Construct)(this, nullptr, rect, image);
 }
-__forceinline std::uint32_t CStaticImage::Draw(std::uintptr_t surface, const RECT* clip, std::uint32_t b) {
+__forceinline std::uint32_t CStaticImage::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
     return S3RE_CALL(0x0041d7d0, s3re::game::CStaticImage_Draw)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, surface, clip, b);
 }
 __forceinline std::uint32_t CStaticImage::SetImage(std::uint32_t image) {

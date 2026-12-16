@@ -384,8 +384,8 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
 // (as '*' for a password), and the cursor line while it has the focus.
-std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* area,
-                                           std::uint32_t b) {
+std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* area,
+                                           const RECT* b) {
     using namespace ui::gdi;
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     const auto areaByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(area));
@@ -395,7 +395,7 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     UnwindDestroy<WString> visibleGuard{&visible, &DestroyWide};
     AssignSubstr(&visible, &edit->text, edit->first_visible, 0xffffffffu);
     msvc6::String shown;
-    shown.allocator = static_cast<std::uint8_t>(surface);
+    shown.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(surface));
     shown.Tidy(0);
     UnwindDestroy<msvc6::String> shownGuard{&shown, &DestroyNarrow};
     msvc6::String source;
@@ -411,7 +411,7 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     source.Erase(0, g_stringNpos.get());
     source.Tidy(1);
 
-    edit->CControl::Draw(surface, reinterpret_cast<std::uint32_t>(area), b);
+    edit->CControl::Draw(surface, reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(area)), b);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(edit->Element());
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
@@ -561,8 +561,8 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, ui::Mes
 
 using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
 
-using EditDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
-                                              std::uint32_t b);
+using EditDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+                                              const RECT* b);
 S3RE_HOOK(0x00419b80, CEditControl_Draw, EditDrawFn, Original_CEditControl_Draw, CEditControl_Draw);
 S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor, decltype(&CEditControl_ScrollToCursor), Original_CEditControl_ScrollToCursor,
           CEditControl_ScrollToCursor);

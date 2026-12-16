@@ -76,7 +76,7 @@ std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 
 namespace {
@@ -155,8 +155,8 @@ void* New(std::size_t size) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                                std::uintptr_t title, std::uintptr_t text, std::uint32_t flags,
+std::uintptr_t __fastcall CMessageBox_Construct(s3re::game::CMessageBox* self, void* edx, gfx::CGraphicsData* graphics,
+                                                const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
                                                 std::uint32_t mostDerived);
 using MessageBoxConstructFn = decltype(&CMessageBox_Construct);
 
@@ -166,10 +166,9 @@ S3RE_HOOK(0x004927e0, CMessageBox_Construct, MessageBoxConstructFn, Original_CMe
 // Purpose: Builds the menus' message box: a title text, optionally an OK
 // and a Cancel button and an input field whose text OK writes back into
 // the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
-std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
-                                                std::uintptr_t title, std::uintptr_t text, std::uint32_t flags,
+std::uintptr_t __fastcall CMessageBox_Construct(CMessageBox* dialog, void*, gfx::CGraphicsData* graphics,
+                                                const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
                                                 std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CMessageBox*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     void* volatile pending = nullptr;
@@ -179,9 +178,9 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             builtBase = true;
             state = 0;
         }
-        const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), kBoxImage);
+        const std::uint32_t background = build::GuiImage(graphics, kBoxImage);
         dialog->CDialog::Construct(Scaled(50, 40, 150, 90), background, 0);
-        dialog->text = build::As<msvc6::String>(text);
+        dialog->text = text;
         dialog->text_control = nullptr;
         dialog->ok_button = nullptr;
         dialog->cancel_button = nullptr;
@@ -227,9 +226,9 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             if (edit != nullptr) {
                 // The copy's bytes go over as they are: the control takes the string over.
                 msvc6::String copy;
-                copy.FromSubstrDefault(build::As<const msvc6::String>(text), 0, kNpos);
+                copy.FromSubstrDefault(text, 0, kNpos);
                 edit = build::As<ui::CEditControl>(S3RE_CALL(kEditConstruct, CEditControl_Construct)(
-                    Address(edit), nullptr, Scaled(55, 69, 145, 75), copy, 1));
+                    edit, nullptr, Scaled(55, 69, 145, 75), copy, 1));
             }
             state = 1;
             dialog->input_field = edit;
@@ -238,7 +237,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
                                                                      kLpInputLine);
             }
             dialog->AddChild(build::ElementOf(edit));
-            dialog->background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), kInputImageId);
+            dialog->background = build::GuiImage(graphics, kInputImageId);
             if ((flags & kFlagAsciiOnly) != 0) {
                 edit->ascii_only = 1;
             }
@@ -257,7 +256,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
         state = textState;
         if (textControl != nullptr) {
             textControl = static_cast<CStaticText*>(
-                textControl->Construct(&textRect, build::As<const msvc6::String>(title), kTextFont));
+                textControl->Construct(&textRect, title, kTextFont));
         }
         state = 1;
         dialog->text_control = textControl;
@@ -275,7 +274,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             Unwind(dialog, state, builtBase, pending);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -439,8 +438,8 @@ void CompareAll(test::Context& ctx, MessageBoxConstructFn ours, int cases) {
             Reset(args);
             std::uintptr_t eax = 0;
             const std::uint32_t threw = Catching([&] {
-                eax = Original_CMessageBox_Construct(base + kThis, nullptr, base + kGraphics, base + kTitle,
-                                                     base + kCallerText, args.flags, args.most);
+                eax = Original_CMessageBox_Construct(reinterpret_cast<s3re::game::CMessageBox*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphics), reinterpret_cast<const s3re::msvc6::String*>(base + kTitle),
+                                                     reinterpret_cast<s3re::msvc6::String*>(base + kCallerText), args.flags, args.most);
             });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
         },
@@ -449,7 +448,7 @@ void CompareAll(test::Context& ctx, MessageBoxConstructFn ours, int cases) {
             Reset(args);
             std::uintptr_t eax = 0;
             const std::uint32_t threw = Catching([&] {
-                eax = ours(base + kThis, nullptr, base + kGraphics, base + kTitle, base + kCallerText, args.flags,
+                eax = ours(reinterpret_cast<s3re::game::CMessageBox*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphics), reinterpret_cast<const s3re::msvc6::String*>(base + kTitle), reinterpret_cast<s3re::msvc6::String*>(base + kCallerText), args.flags,
                            args.most);
             });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
@@ -458,8 +457,8 @@ void CompareAll(test::Context& ctx, MessageBoxConstructFn ours, int cases) {
 }
 
 // Wrong: the cancel button's kind (+0x44) not 2.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uintptr_t title,
-                                         std::uintptr_t text, std::uint32_t flags, std::uint32_t mostDerived) {
+std::uintptr_t __fastcall WrongConstruct(CMessageBox* self, void* edx, gfx::CGraphicsData* graphics, const msvc6::String* title,
+                                         msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived) {
     const std::uintptr_t result = CMessageBox_Construct(self, edx, graphics, title, text, flags, mostDerived);
     auto* const dialog = reinterpret_cast<CMessageBox*>(self);
     if (dialog->cancel_button != nullptr) {

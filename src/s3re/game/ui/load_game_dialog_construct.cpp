@@ -77,13 +77,13 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 // ui/controls.cpp
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
-std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/load_game_dialog_members.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListView_Construct(s3re::game::ui::CListView* self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
@@ -167,8 +167,8 @@ S3RE_CODE_CONSTANT UnwindEntry kUnwindMap[] = {
 
 }  // namespace
 
-std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                                    std::uint32_t drawThread, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CLoadGameDialog_Construct(s3re::game::CLoadGameDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                                    menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 using LoadGameConstructFn = decltype(&CLoadGameDialog_Construct);
 
 S3RE_HOOK(0x0047a320, CLoadGameDialog_Construct, LoadGameConstructFn, Original_CLoadGameDialog_Construct,
@@ -176,9 +176,8 @@ S3RE_HOOK(0x0047a320, CLoadGameDialog_Construct, LoadGameConstructFn, Original_C
 
 // Purpose: Builds the "load game" screen: a list of savegames or campaigns
 // with two tab buttons to switch between them and a load button.
-std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                                    std::uint32_t drawThread, std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CLoadGameDialog*>(self);
+std::uintptr_t __fastcall CLoadGameDialog_Construct(CLoadGameDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+                                                    menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -188,12 +187,12 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
             state = 0;
         }
         build::Layout layout;
-        auto* const graphics = build::As<gfx::CGraphicsData>(graphicsData);
+        auto* const graphics = graphicsData;
         const std::uint32_t background = build::GuiImage(graphics, kBackgroundImage);
         const RECT bounds = *layout.At(0, 0, 200, 150);
         dialog->CDialog::Construct(bounds, background, 0);
         dialog->graphics = graphics;
-        dialog->draw_thread = build::As<menus::CDrawThread>(drawThread);
+        dialog->draw_thread = drawThread;
         state = 1;
 
         state = 2;
@@ -249,10 +248,10 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         dialog->FillList();
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, state, builtBase, kUnwindMap);
+            Unwind(reinterpret_cast<std::uintptr_t>(dialog), state, builtBase, kUnwindMap);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -403,7 +402,7 @@ void CompareAll(test::Context& ctx, LoadGameConstructFn ours, int cases) {
             g_throwing = false;
             std::uintptr_t eax = 0;
             const std::uint32_t threw =
-                Catching([&] { eax = fn(base + kThis, nullptr, args.graphics, args.draw, args.most); });
+                Catching([&] { eax = fn(reinterpret_cast<s3re::game::CLoadGameDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.draw), args.most); });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
         };
     };
@@ -412,8 +411,8 @@ void CompareAll(test::Context& ctx, LoadGameConstructFn ours, int cases) {
 }
 
 // Wrong: the load button's result 2 instead of 1.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                         std::uint32_t drawThread, std::uint32_t mostDerived) {
+std::uintptr_t __fastcall WrongConstruct(CLoadGameDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                         menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     const std::uintptr_t result = CLoadGameDialog_Construct(self, edx, graphicsData, drawThread, mostDerived);
     reinterpret_cast<CLoadGameDialog*>(self)->load_button.command_id = 2;
     return result;

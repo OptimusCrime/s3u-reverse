@@ -100,12 +100,12 @@ void NoOp();  // ai/ai_constant_slots.cpp
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+std::uintptr_t __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+std::uintptr_t __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
-std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
 }  // namespace s3re::game
 
@@ -310,10 +310,9 @@ void ConstructMembers(CMapSelectDialog* dialog, std::uint8_t allocator) {
 // tabs (random, single, multi, user, saved), the map list, the random-map
 // settings (size, two options, seed) and the saved-game info, with OK and
 // Cancel; fills the list for the first tab.
-std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphicsArgument,
-                                                     std::uint32_t owner, std::uint32_t showSavedTab,
+std::uintptr_t __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gfx::CGraphicsData* graphicsArgument,
+                                                     menus::CDrawThread* owner, std::uint32_t showSavedTab,
                                                      std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CMapSelectDialog*>(self);
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCMapSelectDialog, vbtables::kCMapSelectDialog_group);
     }
@@ -322,11 +321,11 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     const std::uint8_t allocator = 0;
 
     // 0x47feff..0x47ff7a: the dialog base with its background.
-    auto* const graphics = build::As<gfx::CGraphicsData>(graphicsArgument);
+    auto* const graphics = graphicsArgument;
     const std::uint32_t background = build::GuiImage(graphics, msd::kBackground);
     Layout layout;
     dialog->CDialog::Construct(*layout.At(25, 25, 175, 125), background, 0);
-    dialog->owner = build::As<menus::CDrawThread>(owner);
+    dialog->owner = owner;
     dialog->graphics = graphics;
 
     ConstructControls(dialog, &layout, allocator);
@@ -429,11 +428,11 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
         }
         S3RE_CALL_AS(msd::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(strings);
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
-using MapSelectConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                                         std::uint32_t owner, std::uint32_t showSavedTab,
+using MapSelectConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics,
+                                                         menus::CDrawThread* owner, std::uint32_t showSavedTab,
                                                          std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0047fea0, CMapSelectDialog_Construct, MapSelectConstructFn, Original_CMapSelectDialog_Construct,
@@ -584,8 +583,8 @@ void ConstructCompare(test::Context& ctx, MapSelectConstructFn ours, int cases) 
         auto run = [&](MapSelectConstructFn fn) {
             return scene::Run(initial, options, [&] {
                 test::ZeroStackBelow();  // the original's uninitialized allocator bytes read 0 (see above)
-                return ds::Norm(static_cast<std::uint32_t>(fn(scene::SceneAt(kThis), nullptr,
-                                                              scene::SceneAt(kGraphicsAt), owner, showSavedTab,
+                return ds::Norm(static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CMapSelectDialog*>(scene::SceneAt(kThis)), nullptr,
+                                                              reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(owner), showSavedTab,
                                                               mostDerived)));
             });
         };
@@ -598,11 +597,11 @@ void ConstructCompare(test::Context& ctx, MapSelectConstructFn ours, int cases) 
 }
 
 // Wrong: the random map's default size 448 instead of 384.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner,
+std::uintptr_t __fastcall WrongConstruct(CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
                                          std::uint32_t showSavedTab, std::uint32_t mostDerived) {
     CMapSelectDialog_Construct(self, edx, graphics, owner, showSavedTab, mostDerived);
-    reinterpret_cast<CMapSelectDialog*>(self)->random_chunk.map_size = 448;
-    return self;
+    self->random_chunk.map_size = 448;
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
 }  // namespace

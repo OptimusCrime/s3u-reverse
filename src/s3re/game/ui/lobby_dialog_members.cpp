@@ -119,7 +119,7 @@ CDownloadDialog* ConstructDownloadDialog(std::uint32_t block, CLogonStatusDialog
     CDownloadDialog* dialog = nullptr;
     __try {
         dialog = reinterpret_cast<CDownloadDialog*>(reinterpret_cast<CDownloadDialog*>(block)->Construct(
-            reinterpret_cast<std::uintptr_t>(self->graphics), Address(self->draw_thread), Address(self->shared), 1u));
+            self->graphics, self->draw_thread, self->shared, 1u));
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);

@@ -108,16 +108,15 @@ std::uint32_t Now() {
 
 }  // namespace
 
-using NetThreadConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void* edx);
+using NetThreadConstructFn = std::uint32_t(__fastcall*)(s3re::game::net::NetThread* self, void* edx);
+std::uint32_t __fastcall CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
 
 S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetThread_Construct, CNetThread_Construct);
 
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
-std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*) {
-    S3RE_CALL_AS(kNetThreadBaseConstruct, CNetThreadBase_Construct, Member0)(self, nullptr);
-    auto* const thread = reinterpret_cast<net::NetThread*>(self);
+std::uint32_t __fastcall CNetThread_Construct(net::NetThread* thread, void*) {
+    S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(reinterpret_cast<net::NetThreadBase*>(thread), nullptr);
     thread->debug_log = 0;
     thread->recording = 0;
     thread->playing = 0;
@@ -207,7 +206,7 @@ std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*) {
     }
     thread->SetTimesFromPing();
     thread->last_transfer = Now() - thread->transfer_interval;
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread));
 }
 
 #if S3RE_WITH_TESTS
@@ -272,8 +271,8 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
         };
         kit::Compare(
             ctx, "CNetThread", cases, setup,
-            [&](std::uintptr_t base, test::Rng&) { return Original_CNetThread_Construct(base + kThis, nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return ours(base + kThis, nullptr); }, 0xffffffffu, &Effects);
+            [&](std::uintptr_t base, test::Rng&) { return Original_CNetThread_Construct(reinterpret_cast<s3re::game::net::NetThread*>(base + kThis), nullptr); },
+            [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<s3re::game::net::NetThread*>(base + kThis), nullptr); }, 0xffffffffu, &Effects);
     }
     test::UnpatchBytes(g_importTimeGetTime.address());
     *reinterpret_cast<std::uint8_t*>(g_optionRecord.address()) = record;
@@ -282,7 +281,7 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
 }
 
 // Wrong: sets +0x180 like the other vectors' +4.
-std::uint32_t __fastcall WrongConstruct(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongConstruct(net::NetThread* self, void* edx) {
     const std::uint32_t eax = CNetThread_Construct(self, edx);
     reinterpret_cast<net::NetThread*>(self)->requests_sorted.unk04 ^= 1;
     return eax;

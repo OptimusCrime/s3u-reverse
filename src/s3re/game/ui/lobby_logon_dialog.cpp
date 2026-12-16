@@ -132,22 +132,20 @@ void AskSerialAndDrop(CLogonDialog* dialog) {
 // Purpose: Builds the internet lobby's log-on dialog (name, password,
 // "remember me", log-on and two other buttons), filled in from the
 // configuration or, when asked to, from the caller's name and password.
-std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
-                                                 std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall CLogonDialog_Construct(CLogonDialog* dialog, void*, gfx::CGraphicsData* graphics,
+                                                 menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                  std::uint32_t unkCC, std::uint32_t prefill, const String* name,
                                                  const String* password, std::uint32_t remember,
                                                  std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CLogonDialog*>(self);
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCLogonDialog, vbtables::kCLogonDialog_group);
     }
     // 0x438dc5..0x438dfa: the dialog base, full screen, with its background.
-    const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), lgd::kBackground);
+    const std::uint32_t background = build::GuiImage(graphics, lgd::kBackground);
     dialog->ui::CDialog::Construct(RECT{0, 0, 800, 600}, background, 0);
     const auto prefillByte = static_cast<std::uint8_t>(prefill);
-    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
-    dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
+    dialog->graphics = graphics;
+    dialog->shared = sharedData;
     dialog->prefill = prefillByte;
     dialog->draw_thread = drawThread;
     dialog->unk_cc = static_cast<std::uint8_t>(unkCC);
@@ -228,12 +226,12 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     dialog->SetDefaultButton(build::Address(&dialog->button370));
     dialog->SetCancelButton(build::Address(&dialog->cancel_button));
     AskSerialAndDrop(dialog);
-    S3RE_CALL(lgd::kForgetLogin, Lobby_ForgetLogin)(self, nullptr, 0);
-    return self;
+    S3RE_CALL(lgd::kForgetLogin, Lobby_ForgetLogin)(reinterpret_cast<std::uintptr_t>(dialog), nullptr, 0);
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
-using LogonConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                                     std::uint32_t drawThread, std::uint32_t sharedData,
+using LogonConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics,
+                                                     menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                      std::uint32_t unkCC, std::uint32_t prefill, const String* name,
                                                      const String* password, std::uint32_t remember,
                                                      std::uint32_t mostDerived);
@@ -365,7 +363,7 @@ void ConstructCompare(test::Context& ctx, LogonConstructFn ours, int cases) {
         auto run = [&](LogonConstructFn fn) {
             return scene::Run(initial, options, [&] {
                 return ds::Norm(static_cast<std::uint32_t>(
-                    fn(scene::SceneAt(kThis), nullptr, scene::SceneAt(kGraphicsAt), drawThread, shared, unkCC,
+                    fn(reinterpret_cast<s3re::game::CLogonDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), reinterpret_cast<s3re::game::MenuSharedData*>(shared), unkCC,
                        prefill, reinterpret_cast<const String*>(scene::ScenePtr(kNameAt)),
                        reinterpret_cast<const String*>(scene::ScenePtr(kPasswordAt)), remember, mostDerived)));
             });
@@ -379,14 +377,14 @@ void ConstructCompare(test::Context& ctx, LogonConstructFn ours, int cases) {
 }
 
 // Wrong: the third button is also the default button.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                         std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t unkCC,
+std::uintptr_t __fastcall WrongConstruct(CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics,
+                                         menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
                                          std::uint32_t prefill, const String* name, const String* password,
                                          std::uint32_t remember, std::uint32_t mostDerived) {
     CLogonDialog_Construct(self, edx, graphics, drawThread, sharedData, unkCC, prefill, name, password, remember,
                            mostDerived);
-    CallThis(lgd::kSetDefaultButton, self, self + lgd::kButton404);
-    return self;
+    CallThis(lgd::kSetDefaultButton, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + lgd::kButton404);
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
 }  // namespace

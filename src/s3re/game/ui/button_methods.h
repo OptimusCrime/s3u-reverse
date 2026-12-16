@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall CButton_Click(s3re::game::CButton* self, void* edx);
-std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void* edx, RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CButton_Construct(s3re::game::CButton* self, void* edx, RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void* edx);
 std::uint8_t __fastcall CButton_IsChecked(s3re::game::CButton* self, void* edx);
 std::uint32_t __fastcall CButton_IsPressed(const s3re::game::CButton* self, void* edx);
@@ -29,7 +29,7 @@ __forceinline std::uint32_t CButton::Click() {
     return S3RE_CALL(0x0041a9b0, CButton_Click)(this, nullptr);
 }
 __forceinline std::uintptr_t CButton::Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0041a830, CButton_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, toggle, mostDerived);
+    return S3RE_CALL(0x0041a830, CButton_Construct)(this, nullptr, rect, toggle, mostDerived);
 }
 __forceinline std::uint32_t CButton::Destroy() {
     return S3RE_CALL(0x0041a900, CButton_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);

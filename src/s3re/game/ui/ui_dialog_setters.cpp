@@ -206,8 +206,8 @@ std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*) {
 }
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
-std::uint32_t __fastcall CStaticSurface_GetSurface(std::uintptr_t self, void*) {
-    return reinterpret_cast<const ui::CStaticSurface*>(self)->surface;
+std::uint32_t __fastcall CStaticSurface_GetSurface(ui::CStaticSurface* self, void*) {
+    return self->surface;
 }
 
 // Purpose: The item strings of a list box.
@@ -335,10 +335,9 @@ std::uint32_t __fastcall CEditControl_OnFocusChanged(std::uintptr_t self, void*,
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
-std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::uint32_t surface,
+std::uint32_t __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, std::uint32_t surface,
                                              std::uint32_t graphicsData) {
-    return S3RE_CALL(kDialogInit, Dialog_Init)(reinterpret_cast<ui::CScreen*>(self)->Element(), nullptr, surface,
-                                               graphicsData);
+    return S3RE_CALL(kDialogInit, Dialog_Init)(self->Element(), nullptr, surface, graphicsData);
 }
 
 // Purpose: Limits how many lines a text view keeps (older lines are dropped).
@@ -510,9 +509,9 @@ std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).
-std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*, std::uintptr_t surface,
+std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*, framework::CSurface* surface,
                                                  std::uint32_t dc) {
-    return ddraw::ReleaseDCChecked(reinterpret_cast<framework::CSurface*>(surface),
+    return ddraw::ReleaseDCChecked(surface,
                                    reinterpret_cast<void*>(static_cast<std::uintptr_t>(dc)));
 }
 
@@ -529,7 +528,7 @@ std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, vo
 
 S3RE_HOOK(0x00417f90, CScreen_GetScreen, GetFn, Original_CScreen_GetScreen, CScreen_GetScreen);
 S3RE_HOOK(0x0041a9a0, CButton_IsChecked, decltype(&CButton_IsChecked), Original_CButton_IsChecked, CButton_IsChecked);
-S3RE_HOOK(0x0041df30, CStaticSurface_GetSurface, GetFn, Original_CStaticSurface_GetSurface, CStaticSurface_GetSurface);
+S3RE_HOOK(0x0041df30, CStaticSurface_GetSurface, decltype(&CStaticSurface_GetSurface), Original_CStaticSurface_GetSurface, CStaticSurface_GetSurface);
 S3RE_HOOK(0x0041f240, CListBox_GetItems, decltype(&CListBox_GetItems), Original_CListBox_GetItems, CListBox_GetItems);
 S3RE_HOOK(0x0041f3a0, CListBox_GetSelection, decltype(&CListBox_GetSelection), Original_CListBox_GetSelection, CListBox_GetSelection);
 S3RE_HOOK(0x00424570, CListView_GetFullyVisibleLineCount, decltype(&CListView_GetFullyVisibleLineCount), Original_CListView_GetFullyVisibleLineCount,
@@ -552,7 +551,7 @@ S3RE_HOOK(0x0041acc0, CImageButton_SetImages, decltype(&CImageButton_SetImages),
 S3RE_HOOK(0x0041b960, CTextButton_SetStyle, decltype(&CTextButton_SetStyle), Original_CTextButton_SetStyle, CTextButton_SetStyle);
 S3RE_HOOK(0x00419b10, CEditControl_OnFocusChanged, Set1Fn, Original_CEditControl_OnFocusChanged,
           CEditControl_OnFocusChanged);
-S3RE_HOOK(0x00417f30, CScreen_InitDialogs, Set2Fn, Original_CScreen_InitDialogs, CScreen_InitDialogs);
+S3RE_HOOK(0x00417f30, CScreen_InitDialogs, decltype(&CScreen_InitDialogs), Original_CScreen_InitDialogs, CScreen_InitDialogs);
 S3RE_HOOK(0x00420d40, CTextView_SetMaxLines, decltype(&CTextView_SetMaxLines), Original_CTextView_SetMaxLines, CTextView_SetMaxLines);
 S3RE_HOOK(0x00420730, CTextView_Clear, decltype(&CTextView_Clear), Original_CTextView_Clear, CTextView_Clear);
 S3RE_HOOK(0x00420d60, CTextView_ScrollTo, decltype(&CTextView_ScrollTo), Original_CTextView_ScrollTo, CTextView_ScrollTo);
@@ -574,7 +573,7 @@ S3RE_HOOK(0x00429960, WCValOrderedVector_CLine_resize, Set1Fn, Original_WCValOrd
 using NewLinkFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const std::uint8_t* value);
 S3RE_HOOK(0x004298d0, WCValSList_bool_NewLink, NewLinkFn, Original_WCValSList_bool_NewLink, WCValSList_bool_NewLink);
 S3RE_HOOK(0x00419ae0, DirectX_CSurface_DDGetDC, decltype(&DirectX_CSurface_DDGetDC), Original_DirectX_CSurface_DDGetDC, DirectX_CSurface_DDGetDC);
-using ReleaseDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t surface, std::uint32_t dc);
+using ReleaseDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, std::uint32_t dc);
 S3RE_HOOK(0x00416080, CScreenElement_ReleaseDC, ReleaseDCFn, Original_CScreenElement_ReleaseDC,
           CScreenElement_ReleaseDC);
 S3RE_HOOK(0x004160f0, CScreenElement_PostMessage, decltype(&CScreenElement_PostMessage), Original_CScreenElement_PostMessage,
@@ -753,7 +752,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareSet1(ctx, "TextButtonSetStyle", reinterpret_cast<Set1Fn>(Original_CTextButton_SetStyle), reinterpret_cast<Set1Fn>(&CTextButton_SetStyle), VbSetup<4>, cases);
     CompareSet1(ctx, "EditOnFocusChanged", Original_CEditControl_OnFocusChanged, &CEditControl_OnFocusChanged,
                 VbSetup<off::kEditVbPtr>, cases);
-    CompareSet2(ctx, "InitDialogs", Original_CScreen_InitDialogs, &CScreen_InitDialogs, VbSetup<4>, cases);
+    CompareSet2(ctx, "InitDialogs", reinterpret_cast<Set2Fn>(Original_CScreen_InitDialogs),
+                reinterpret_cast<Set2Fn>(&CScreen_InitDialogs), VbSetup<4>, cases);
     // SetMaxLines: the stored maximum sometimes equal to the argument (0..3).
     CompareSet1(ctx, "SetMaxLines", reinterpret_cast<Set1Fn>(Original_CTextView_SetMaxLines), reinterpret_cast<Set1Fn>(&CTextView_SetMaxLines),
                 [](test::Rng& r, std::uint8_t* b) { kit::Put(b, kThis + off::kTextViewMaxLines, r.Below(4)); },
@@ -887,10 +887,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "ReleaseDC", cases, surface,
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Original_CScreenElement_ReleaseDC(Arg(r), nullptr, base + kThis, Arg(r)));
+            return static_cast<std::uint32_t>(Original_CScreenElement_ReleaseDC(Arg(r), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), Arg(r)));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(ours.releaseDC(Arg(r), nullptr, base + kThis, Arg(r)));
+            return static_cast<std::uint32_t>(ours.releaseDC(Arg(r), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), Arg(r)));
         },
         0xffffffffu, hresults);
     // PostMessage: no parent, or a parent at 0x2200 whose vbptr (+4) leads

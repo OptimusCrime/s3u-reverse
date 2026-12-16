@@ -40,8 +40,8 @@ std::uint32_t __fastcall MenuDrawThread_RunModalDialog(s3re::game::menus::CDrawT
 std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall MenuDrawThread_SetActualScreen(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t state, s3re::game::ui::CDialog* screen);
 std::uint32_t __fastcall MenuDrawThread_SetCursor(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t cursor);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(s3re::game::menus::CDrawThread* self, void* edx, const s3re::msvc6::String* a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(s3re::game::menus::CDrawThread* self, void* edx, const s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint32_t c);
 
 }  // namespace s3re::game
 
@@ -137,10 +137,10 @@ __forceinline std::uint32_t CDrawThread::SetActualScreen(std::uint32_t state, s3
 __forceinline std::uint32_t CDrawThread::SetCursor(std::uint32_t cursor) {
     return S3RE_CALL(0x00497d20, s3re::game::MenuDrawThread_SetCursor)(this, nullptr, cursor);
 }
-__forceinline std::uint32_t CDrawThread::ShowMessageBox(std::uint32_t a, std::uint32_t c) {
+__forceinline std::uint32_t CDrawThread::ShowMessageBox(const s3re::msvc6::String* a, std::uint32_t c) {
     return S3RE_CALL(0x00496d50, s3re::game::MenuDrawThread_ShowMessageBox)(this, nullptr, a, c);
 }
-__forceinline std::uint32_t CDrawThread::ShowMessageBox3(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+__forceinline std::uint32_t CDrawThread::ShowMessageBox3(const s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint32_t c) {
     return S3RE_CALL(0x00496f20, s3re::game::MenuDrawThread_ShowMessageBox3)(this, nullptr, a, b, c);
 }
 

@@ -199,10 +199,10 @@ std::uint32_t PlaceMember(ui::CScreenElement* element, LONG left, LONG top, LONG
 }  // namespace
 
 // Purpose: Draws a control (its element part's DrawRect).
-std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
-                                       std::uint32_t b) {
+std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+                                       const RECT* b) {
     auto* const control = ObjectFromElement<ui::CControl>(self);
-    return control->Element()->DrawRect(surface, reinterpret_cast<const RECT*>(a), b);
+    return control->Element()->DrawRect(surface, a, b);
 }
 
 // Purpose: Enables or disables a control (buttons, edit fields).
@@ -408,10 +408,10 @@ std::uint32_t __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Draws a list view: its frame, header, border and the visible
 // rows (clipped to the client area).
-std::uint32_t __fastcall CListView_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
-                                        std::uint32_t b) {
+std::uint32_t __fastcall CListView_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+                                        const RECT* b) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
-    const auto* clip = reinterpret_cast<const RECT*>(a);
+    const auto* clip = a;
     view->Element()->DrawRect(surface, clip, b);
     if (view->headers_shown != 0) {
         view->header_group.Element()->DrawClipped(surface, clip);
@@ -424,23 +424,23 @@ std::uint32_t __fastcall CListView_Draw(std::uintptr_t self, void*, std::uint32_
     }
     RECT client;
     const RECT rows = *view->Element()->IntersectRects(&client, &view->client, clip);
-    return view->CScreenGroup::Draw(surface, &rows, reinterpret_cast<const RECT*>(b));
+    return view->CScreenGroup::Draw(surface, &rows, b);
 }
 
 // Purpose: Fills a list view's background: the rows group's, then the
 // client area in the list's colour (nothing for a transparent list).
-std::uint32_t __fastcall CListView_FillBackground(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rect) {
+std::uint32_t __fastcall CListView_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rect) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     if (view->Element()->flag1f != 0) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view->vbptr));  // (EAX left over)
     }
     RECT client;
     const RECT area = *view->Element()->IntersectRects(&client, &view->client, rect);
-    view->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), rect);
+    view->CScreenGroup::FillBackground(surface, rect);
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = view->background_colour;
-    return reinterpret_cast<framework::CSurface*>(surface)->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
+    return surface->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
 // Purpose: The Watcom column vector's element comparison (CColumn ==).
@@ -474,7 +474,7 @@ std::uint16_t* __fastcall UI_MoveWords(std::uint16_t* to, const std::uint16_t* f
     return to;
 }
 
-using ControlDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t, std::uint32_t, std::uint32_t);
+using ControlDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, framework::CSurface*, const RECT*, const RECT*);
 using SetEnabledFn = std::uint32_t(__fastcall*)(ui::CControl*, void*, std::uint32_t);
 using HasQueuedFn = std::uint32_t(__fastcall*)(const ui::CScreen*, void*);
 using OnLButtonDownFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Message);
@@ -490,7 +490,7 @@ using StaticFrameFn = decltype(&CStaticFrame_Construct);
 using StaticColorFrameFn = decltype(&CStaticColorIndexedFrame_Construct);
 using MoveWordsFn = std::uint16_t*(__fastcall*)(std::uint16_t*, const std::uint16_t*, std::uint32_t);
 using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const RECT*, std::uint32_t);
-using ListFillFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t, const RECT*);
+using ListFillFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, framework::CSurface*, const RECT*);
 using BaseEquivalentFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t);
 using ListDeleteFn = void(__stdcall*)(std::uint32_t);
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*);
@@ -772,10 +772,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "CControl::Draw", [](test::Rng& rng, std::uint8_t* buf) { RandomBuffer(rng, buf); VbTable(rng, buf, -0x38, 0); },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CControl_Draw(at(base, kThis), nullptr, arg(s, 0), arg(s, 1), arg(s, 2));
+            return Original_CControl_Draw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.draw(at(base, kThis), nullptr, arg(s, 0), arg(s, 1), arg(s, 2));
+            return ours.draw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
         },
         cases);
     CompareMember(
@@ -1048,20 +1048,20 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "CListView::Draw", listSetup,
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CListView_Draw(at(base, kThis), nullptr, arg(s, 0), at(base, 0x100), at(base, 0x120));
+            return Original_CListView_Draw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.listDraw(at(base, kThis), nullptr, arg(s, 0), at(base, 0x100), at(base, 0x120));
+            return ours.listDraw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
         },
         cases);
     CompareMember(
         ctx, "CListView::FillBackground", listSetup,
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CListView_FillBackground(at(base, kThis), nullptr, arg(s, 0),
+            return Original_CListView_FillBackground(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)),
                                                      reinterpret_cast<const RECT*>(at(base, 0x100)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.listFill(at(base, kThis), nullptr, arg(s, 0), reinterpret_cast<const RECT*>(at(base, 0x100)));
+            return ours.listFill(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)));
         },
         cases);
     CompareMember(
@@ -1096,8 +1096,8 @@ std::uint16_t* __fastcall WrongMoveWords(std::uint16_t* to, const std::uint16_t*
     }
     return to;
 }
-std::uint32_t __fastcall WrongListDraw(std::uintptr_t self, void* edx, std::uint32_t surface, std::uint32_t a,
-                                       std::uint32_t b) {
+std::uint32_t __fastcall WrongListDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* a,
+                                       const RECT* b) {
     return CListView_Draw(self, edx, surface, b, a);  // the rects swapped
 }
 std::uint32_t __fastcall WrongUpDownResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta) {

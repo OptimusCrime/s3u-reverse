@@ -57,7 +57,7 @@ constexpr Dword kBoxQuestion = 2;  // probably a yes/no box
 void ShowBox(CLobbyDialog* self, const char* text, TextTemp temp, Dword kind) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    self->menu_thread->ShowMessageBox(Addr(&message), kind);
+    self->menu_thread->ShowMessageBox(&message, kind);
     EraseAndTidy(&message);
 }
 

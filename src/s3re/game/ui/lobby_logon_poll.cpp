@@ -78,7 +78,7 @@ std::uint32_t AskLogOn(CLogonDialog* self) {
     form.mode = kMessageBoxQuestion;
     form.answer = &answer;
     std::uint32_t eax =
-        ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
+        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
         eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self),
                        self->log_on_button.Element());

@@ -85,6 +85,7 @@ struct CNetThread;
 }  // namespace s3re::game::menus
 
 namespace s3re::game::net {
+struct BounceThread;
 struct NetSession;
 struct NetThread;
 struct NetThreadBase;
@@ -151,8 +152,8 @@ void __fastcall CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, v
 std::uint32_t __fastcall CScreenElement_Invalidate(s3re::game::ui::CScreenElement* self, void*);  // 0x415bf0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_WantsMessage(s3re::game::ui::CScreenElement* self, void*, const s3re::game::ui::Message* message);  // 0x415890 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_DispatchMessage(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x4158d0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* rect, std::uint32_t);  // 0x415af0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_FillBackground(s3re::game::ui::CScreenElement* self, void*, void* surface, const RECT* rect);  // 0x415b60 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* rect, const RECT*);  // 0x415af0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_FillBackground(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* rect);  // 0x415b60 game/ui/screen_element.cpp
 void __cdecl CScreenElement_OnLButtonDown();  // 0x415c80 game/ui/ui_constant_slots.cpp
 void __cdecl CScreenElement_OnFocusChanged();  // 0x415c90 game/ui/ui_constant_slots.cpp
 std::uint32_t __fastcall CScreenElement_OnParentChanged(s3re::game::ui::CScreenElement* self, void*, std::uint32_t attached);  // 0x415ca0 game/ui/screen_element.cpp
@@ -166,11 +167,11 @@ std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void*
 void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link);  // 0x428300 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void*, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
 void __fastcall CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void*, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
-std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void*, std::uint32_t surface, const RECT* clip, std::uint32_t);  // 0x41ca70 game/ui/ui_text_draws.cpp
-std::uint32_t __fastcall CStaticImage_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
-std::uint32_t __fastcall CStaticFrame_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
-std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
-std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::StaticSurface* self, void*, std::uint32_t surface, std::uint32_t, std::uint32_t);  // 0x41df40 game/ui/ui_gdi_members.cpp
+std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t);  // 0x41ca70 game/ui/ui_text_draws.cpp
+std::uint32_t __fastcall CStaticImage_Draw(std::uintptr_t self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CStaticFrame_Draw(std::uintptr_t self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(std::uintptr_t self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::StaticSurface* self, void*, s3re::game::framework::CSurface* surface, const RECT*, std::uint32_t);  // 0x41df40 game/ui/ui_gdi_members.cpp
 std::uint32_t __fastcall CFunctor2_Invoke(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);  // 0x4281a0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDropdown_SetEnabled(s3re::game::CDropdown* self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, std::uint32_t node, std::uint32_t level);  // 0x4a8f10 game/net/net_session_small.cpp
@@ -257,7 +258,7 @@ std::uint32_t __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void*
 std::uint32_t __fastcall CNetBounceThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46f610 game/net/net_small.cpp
 void __cdecl CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*);  // 0x46f6b0 game/net/net_small.cpp
-std::uint32_t __fastcall CNetBounceThread_Step(std::uint32_t self, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
+std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
 std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t code);  // 0x5bd060 game/framework/directx_netsession_game.cpp
 std::uint32_t __fastcall CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t id, std::uint32_t data);  // 0x470d50 game/net/net_session_small.cpp

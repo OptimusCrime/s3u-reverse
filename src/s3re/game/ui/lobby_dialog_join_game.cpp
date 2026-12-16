@@ -88,7 +88,7 @@ void ShowTextMessage(CLobbyDialog* self, Dword id) {
     String message;
     BuildText(&message, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), EmptyStart::kTidy,
               TextTemp::kConstruct);
-    self->menu_thread->ShowMessageBox(Addr(&message), 1);
+    self->menu_thread->ShowMessageBox(&message, 1);
     EraseAndTidy(&message);
 }
 

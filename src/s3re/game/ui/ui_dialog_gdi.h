@@ -39,9 +39,9 @@ std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, 
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 // ui/ui_dialog_setters.cpp
-std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t, void*, std::uintptr_t surface, std::uint32_t dc);
+std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t, void*, framework::CSurface* surface, std::uint32_t dc);
 // ui/ui_text_draws.cpp
-HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, std::uint32_t surface, std::int32_t left,
+HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
 }  // namespace s3re::game
 
@@ -69,7 +69,7 @@ using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* 
 using DialogSurfaceFn = CSurface*(__cdecl*)();
 using DialogTableFn = std::uint32_t(__stdcall*)(std::uint32_t index);
 // CScreenElement::ReleaseDC (thiscall, `this` unused) -> CheckResult's.
-using ElementReleaseDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, HDC dc);
+using ElementReleaseDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, CSurface* surface, HDC dc);
 using GetClippedDCFn = HDC(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::int32_t left,
                                         std::int32_t top, std::int32_t right, std::int32_t bottom);
 
@@ -92,12 +92,12 @@ inline void SurfaceGetDC(CSurface* surface, HDC* dc) { ddraw::GetDCChecked(surfa
 // ReleaseDC, checked (CScreenElement::ReleaseDC's code, inlined).
 inline std::int32_t SurfaceReleaseDC(CSurface* surface, HDC dc) { return ddraw::ReleaseDCChecked(surface, dc); }
 
-inline HDC GetClippedDC(std::uintptr_t element, std::uint32_t surface, const RECT& clip) {
+inline HDC GetClippedDC(std::uintptr_t element, CSurface* surface, const RECT& clip) {
     return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(reinterpret_cast<ui::CScreenElement*>(element), nullptr, surface, clip.left, clip.top,
                                                                  clip.right, clip.bottom);
 }
 
-inline std::int32_t ElementReleaseDC(std::uintptr_t element, std::uint32_t surface, HDC dc) {
+inline std::int32_t ElementReleaseDC(std::uintptr_t element, CSurface* surface, HDC dc) {
     return S3RE_CALL_AS(kElementReleaseDC, CScreenElement_ReleaseDC, ElementReleaseDCFn)(element, nullptr, surface, dc);
 }
 

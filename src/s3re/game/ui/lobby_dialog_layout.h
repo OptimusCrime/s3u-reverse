@@ -143,7 +143,7 @@ struct CLobbyDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CloseDownloadDialog();
-    std::uintptr_t Construct(std::uintptr_t graphicsArgument, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
+    std::uintptr_t Construct(s3re::game::gfx::CGraphicsData* graphicsArgument, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
     std::uint32_t CreateGroup(std::uint32_t unused);
     std::uint32_t Destroy();
     std::uint32_t FillGameList(s3re::game::ui::CListView* list);

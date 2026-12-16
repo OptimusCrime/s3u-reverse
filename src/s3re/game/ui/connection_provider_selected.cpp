@@ -248,8 +248,7 @@ std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog*
     if (self->shared->busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), kTextBusy, kAnyRace, 0,
-                                            form);
+        return ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextBusy, kAnyRace, 0, form);
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());

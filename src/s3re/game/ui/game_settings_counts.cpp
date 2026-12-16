@@ -75,7 +75,7 @@ std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::i
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
 std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
 // ui/game_team_slots.cpp
-std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std::int32_t minHumans,
+std::uint32_t __fastcall CTeam_FitsPlayerCounts(s3re::game::CTeam* self, void*, std::int32_t minHumans,
                                                 std::int32_t maxHumans, std::int32_t minComputers,
                                                 std::int32_t maxComputers);
 
@@ -111,7 +111,7 @@ constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // DirkPlayer's +0x10 g
 
 bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
     return (S3RE_CALL(kTeamTest, CTeam_FitsPlayerCounts)(
-                reinterpret_cast<std::uintptr_t>(reinterpret_cast<void*>(team)), nullptr, a, b, c, d) &
+                reinterpret_cast<CTeam*>(team), nullptr, a, b, c, d) &
             0xff) != 0;
 }
 

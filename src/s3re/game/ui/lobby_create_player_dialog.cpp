@@ -77,18 +77,17 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 // Purpose: Builds the lobby's "create player" dialog: three labelled input
 // lines (name, password and its repetition), OK (runs OnConfirm) and
 // Cancel.
-std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
+std::uintptr_t __fastcall CCreatePlayerDialog_Construct(CCreatePlayerDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                         std::uint32_t owner, std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CCreatePlayerDialog*>(self);
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCCreatePlayerDialog, vbtables::kCCreatePlayerDialog_group);
     }
     // 0x43bfe6..0x43c033: the dialog base with its background.
     RECT local{};
-    const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), cpd::kBackground);
+    const std::uint32_t background = build::GuiImage(graphics, cpd::kBackground);
     dialog->ui::CDialog::Construct(*build::ScaledRect(&local, 50, 40, 150, 90), background, 0);
     dialog->owner = owner;
-    dialog->graphics = build::As<gfx::CGraphicsData>(graphics);
+    dialog->graphics = graphics;
 
     ui::WithElement<ui::CEditControl>* const edits[] = {&dialog->name_edit, &dialog->password_edit,
                                                         &dialog->repeat_edit};
@@ -139,10 +138,10 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     dialog->AddChild(dialog->cancel_button.Element());
     dialog->SetDefaultButton(build::Address(&dialog->ok_button));
     dialog->SetCancelButton(build::Address(&dialog->cancel_button));
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
-using CreatePlayerConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
+using CreatePlayerConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                                             std::uint32_t owner, std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, CreatePlayerConstructFn, Original_CCreatePlayerDialog_Construct,
@@ -283,7 +282,7 @@ int CompareConstruct(test::Context& ctx, CreatePlayerConstructFn ours, int cases
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t owner = r.Next32();
             const std::uint32_t mostDerived = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return static_cast<std::uint32_t>(fn(base + kThis, nullptr, base + kGraphicsAt, owner, mostDerived));
+            return static_cast<std::uint32_t>(fn(reinterpret_cast<s3re::game::CCreatePlayerDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphicsAt), owner, mostDerived));
         };
     };
     const bool ok = kit::Compare(ctx, "CreatePlayerDialog", cases, Setup, run(Original_CCreatePlayerDialog_Construct),
@@ -295,11 +294,11 @@ int CompareConstruct(test::Context& ctx, CreatePlayerConstructFn ours, int cases
 }
 
 // Wrong: the Cancel button is also the default button.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner,
+std::uintptr_t __fastcall WrongConstruct(CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
                                          std::uint32_t mostDerived) {
     CCreatePlayerDialog_Construct(self, edx, graphics, owner, mostDerived);
-    CallThis(cpd::kSetDefaultButton, self, self + cpd::kCancel);
-    return self;
+    CallThis(cpd::kSetDefaultButton, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + cpd::kCancel);
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
 }  // namespace

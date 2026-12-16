@@ -69,7 +69,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 // ui/controls.cpp
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
-std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+std::uintptr_t __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/screen_element.cpp
@@ -388,8 +388,8 @@ void SetUpMode2(Context& c, gfx::CGraphicsData* graphics) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                                        std::uint32_t unused, std::uint32_t mode,
+std::uintptr_t __fastcall CNationSelectDialog_Construct(s3re::game::CNationSelectDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                                        menus::CDrawThread* unused, std::uint32_t mode,
                                                         std::uint32_t mostDerived);
 using NationSelectConstructFn = decltype(&CNationSelectDialog_Construct);
 
@@ -399,15 +399,14 @@ S3RE_HOOK(0x00476f10, CNationSelectDialog_Construct, NationSelectConstructFn,
 // Purpose: Builds the race selection screen (and, by `mode`, two related
 // pages of the same dialog): its buttons, picture buttons and texts, and
 // picks the background and the children shown for the page.
-std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
-                                                        std::uint32_t, std::uint32_t mode,
+std::uintptr_t __fastcall CNationSelectDialog_Construct(CNationSelectDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+                                                        menus::CDrawThread*, std::uint32_t mode,
                                                         std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CNationSelectDialog*>(self);
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
     volatile std::uint32_t flags = 0;
-    Context c{dialog, f, state, static_cast<std::uint8_t>(graphicsData), {}};
+    Context c{dialog, f, state, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(graphicsData)), {}};
     __try {
         if (mostDerived != 0) {
             build::StartMostDerived(dialog, vbtables::kCNationSelectDialog, vbtables::kCNationSelectDialog_group);
@@ -495,7 +494,7 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
         dialog->close_button.command_id = 1;
 
         // 0x4780d3: the page.
-        auto* const graphics = build::As<gfx::CGraphicsData>(graphicsData);
+        auto* const graphics = graphicsData;
         if (dialog->mode == 0) {
             SetUpMode0(c, graphics);
         } else if (dialog->mode == 1) {
@@ -509,7 +508,7 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
             UnwindFrame(dialog, f, state, flags);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -625,10 +624,10 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
             return static_cast<std::uint32_t>(
-                Original_CNationSelectDialog_Construct(self, nullptr, graphics, unused, mode, most));
+                Original_CNationSelectDialog_Construct(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(unused), mode, most));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(ours(self, nullptr, graphics, unused, mode, most));
+            return static_cast<std::uint32_t>(ours(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(unused), mode, most));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CNationSelectDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);
@@ -640,8 +639,8 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
 }
 
 // Wrong: +0xbb0 not set.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
-                                         std::uint32_t unused, std::uint32_t mode, std::uint32_t mostDerived) {
+std::uintptr_t __fastcall WrongConstruct(CNationSelectDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                         menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived) {
     const std::uintptr_t result = CNationSelectDialog_Construct(self, edx, graphicsData, unused, mode, mostDerived);
     reinterpret_cast<CNationSelectDialog*>(self)->close_button.command_id = 0;
     return result;

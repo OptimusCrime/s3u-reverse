@@ -92,18 +92,18 @@ std::uint32_t TypeOf(std::uint32_t id) {
 
 }  // namespace
 
-using CountFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using FitsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::int32_t minHumans,
+using CountFn = std::int32_t(__fastcall*)(s3re::game::CTeam* self, void* edx);
+using FitsFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx, std::int32_t minHumans,
                                           std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
-using AddFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t player);
-using PlaceFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using AddFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx, std::uint32_t player);
+using PlaceFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx);
 
 // Purpose: How many of a team's waiting players find no free (human) slot
 // in the team (negative: slots left over); probably used when players
 // switch teams in the game setup.
-std::int32_t __fastcall CTeam_MissingFreeSlots(std::uintptr_t self, void*) {
-    watcom::VectorBase& ids = reinterpret_cast<CTeam*>(self)->player_ids;
-    std::uint32_t count = reinterpret_cast<CTeam*>(self)->players.length;
+std::int32_t __fastcall CTeam_MissingFreeSlots(CTeam* self, void*) {
+    watcom::VectorBase& ids = self->player_ids;
+    std::uint32_t count = self->players.length;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i), kIdVectorResize, Resize::kBare);
         if (TypeOf(IdAt(ids, index)) != kHumanSlot) {
@@ -115,10 +115,10 @@ std::int32_t __fastcall CTeam_MissingFreeSlots(std::uintptr_t self, void*) {
 
 // Purpose: Whether a team's humans and computers are within the given
 // bounds (the team layouts of the game setup).
-std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std::int32_t minHumans,
+std::uint32_t __fastcall CTeam_FitsPlayerCounts(CTeam* self, void*, std::int32_t minHumans,
                                                 std::int32_t maxHumans, std::int32_t minComputers,
                                                 std::int32_t maxComputers) {
-    watcom::VectorBase& ids = reinterpret_cast<CTeam*>(self)->player_ids;
+    watcom::VectorBase& ids = self->player_ids;
     std::int32_t humans = 0;
     std::int32_t computers = 0;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
@@ -148,8 +148,8 @@ std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std:
 
 // Purpose: Puts a player on a team's waiting list (team changes in the
 // game setup).
-std::uint32_t __fastcall CTeam_AddWaitingPlayer(std::uintptr_t self, void*, std::uint32_t player) {
-    watcom::VectorBase& players = reinterpret_cast<CTeam*>(self)->players;
+std::uint32_t __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, std::uint32_t player) {
+    watcom::VectorBase& players = self->players;
     return S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(&players,
                                                                    nullptr, players.length,
                                                                    reinterpret_cast<const void*>(player));
@@ -157,9 +157,9 @@ std::uint32_t __fastcall CTeam_AddWaitingPlayer(std::uintptr_t self, void*, std:
 
 // Purpose: Moves a team's waiting players into its free (human) slots,
 // then empties the waiting list.
-std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(std::uintptr_t self, void*) {
-    watcom::VectorBase& ids = reinterpret_cast<CTeam*>(self)->player_ids;
-    watcom::VectorBase& players = reinterpret_cast<CTeam*>(self)->players;
+std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
+    watcom::VectorBase& ids = self->player_ids;
+    watcom::VectorBase& players = self->players;
     for (std::uint32_t j = 0; j < players.length; ++j) {
         std::uint32_t slot = 0;
         for (; slot < ids.length; ++slot) {
@@ -281,38 +281,38 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "MissingFreeSlots", cases, SetUp,
         [](std::uintptr_t base, test::Rng&) {
-            return static_cast<std::uint32_t>(Original_CTeam_MissingFreeSlots(base + kThis, nullptr));
+            return static_cast<std::uint32_t>(Original_CTeam_MissingFreeSlots(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr));
         },
-        [&](std::uintptr_t base, test::Rng&) { return static_cast<std::uint32_t>(ours.missing(base + kThis, nullptr)); },
+        [&](std::uintptr_t base, test::Rng&) { return static_cast<std::uint32_t>(ours.missing(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr)); },
         0xffffffffu, &Effect);
     kit::Compare(
         ctx, "FitsPlayerCounts", cases, SetUp,
         [](std::uintptr_t base, test::Rng& r) {
             const std::int32_t a = Bound(r), b = Bound(r), c = Bound(r), d = Bound(r);
-            return Original_CTeam_FitsPlayerCounts(base + kThis, nullptr, a, b, c, d);
+            return Original_CTeam_FitsPlayerCounts(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr, a, b, c, d);
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::int32_t a = Bound(r), b = Bound(r), c = Bound(r), d = Bound(r);
-            return ours.fits(base + kThis, nullptr, a, b, c, d);
+            return ours.fits(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr, a, b, c, d);
         },
         0xffffffffu, &Effect);
     kit::Compare(
         ctx, "AddWaitingPlayer", cases, SetUp,
         [](std::uintptr_t base, test::Rng&) {
-            return Original_CTeam_AddWaitingPlayer(base + kThis, nullptr, static_cast<std::uint32_t>(base + 0x3000));
+            return Original_CTeam_AddWaitingPlayer(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + 0x3000));
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return ours.add(base + kThis, nullptr, static_cast<std::uint32_t>(base + 0x3000));
+            return ours.add(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + 0x3000));
         },
         0xffffffffu, &Effect);
     kit::Compare(
         ctx, "PlaceWaitingPlayers", cases, SetUp,
-        [](std::uintptr_t base, test::Rng&) { return Original_CTeam_PlaceWaitingPlayers(base + kThis, nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours.place(base + kThis, nullptr); }, 0xffffffffu, &Effect);
+        [](std::uintptr_t base, test::Rng&) { return Original_CTeam_PlaceWaitingPlayers(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours.place(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr); }, 0xffffffffu, &Effect);
 }
 
-std::int32_t __fastcall WrongMissing(std::uintptr_t self, void* edx) { return CTeam_MissingFreeSlots(self, edx) + 1; }
-std::uint32_t __fastcall WrongFits(std::uintptr_t self, void* edx, std::int32_t a, std::int32_t b, std::int32_t c,
+std::int32_t __fastcall WrongMissing(std::uintptr_t self, void* edx) { return CTeam_MissingFreeSlots(reinterpret_cast<s3re::game::CTeam*>(self), edx) + 1; }
+std::uint32_t __fastcall WrongFits(CTeam* self, void* edx, std::int32_t a, std::int32_t b, std::int32_t c,
                                    std::int32_t /*d*/) {
     return CTeam_FitsPlayerCounts(self, edx, a, b, c, kNoMaximum);  // no computer maximum
 }
@@ -321,9 +321,9 @@ std::uint32_t __fastcall WrongAdd(std::uintptr_t self, void* edx, std::uint32_t 
     (void)edx;
     return CallAt<Thiscall2>(kPlayerVectorInsertAt)(players, nullptr, 0, player);  // at the front
 }
-std::uint32_t __fastcall WrongPlace(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongPlace(CTeam* self, void* edx) {
     const std::uint32_t eax = CTeam_PlaceWaitingPlayers(self, edx);
-    Field<std::uint32_t>(self + team::kPlayers, off::kVectorLength) = 1;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + team::kPlayers, off::kVectorLength) = 1;
     return eax;
 }
 
@@ -335,9 +335,9 @@ S3RE_TEST(GameTeamSlots_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 4; ++k) {
         Members wrong;
         switch (k) {
-        case 0: wrong.missing = &WrongMissing; break;
+        case 0: wrong.missing = test::AnyFunction(&WrongMissing); break;
         case 1: wrong.fits = &WrongFits; break;
-        case 2: wrong.add = &WrongAdd; break;
+        case 2: wrong.add = test::AnyFunction(&WrongAdd); break;
         default: wrong.place = &WrongPlace; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);

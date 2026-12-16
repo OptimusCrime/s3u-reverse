@@ -257,7 +257,9 @@ CLASSES = [
 ]
 # Types of parameters besides the standard ones, with their full names; a new
 # one also goes into game/class_types.h.
-TYPES = {"SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
+TYPES = {"CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread": "s3re::game::menus::CDrawThread",
+         "MenuSharedData": "s3re::game::MenuSharedData", "CSurface": "s3re::game::framework::CSurface",
+         "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase",
          "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",
@@ -396,7 +398,7 @@ def full_type(text):
         return None
     base = match[2]
     if not base.startswith("std::") and base not in ("void", "char", "bool", "float", "double", "int"):
-        base = TYPES.get(base.split("::")[-1])
+        base = TYPES.get("::".join(base.split("::")[-2:]), TYPES.get(base.split("::")[-1]))
         if base is None or (not match[3] and base not in BY_VALUE):
             return None
     return (match[1] or "") + base + match[3].replace(" ", "")

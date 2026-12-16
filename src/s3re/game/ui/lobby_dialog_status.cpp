@@ -81,7 +81,7 @@ void ShowMessage(CLobbyDialog* self, const char* text, TextTemp temp) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
     self->menu_thread
-        ->ShowMessageBox(Addr(&message), kMessageBoxOk);
+        ->ShowMessageBox(&message, kMessageBoxOk);
     EraseAndTidy(&message);
 }
 

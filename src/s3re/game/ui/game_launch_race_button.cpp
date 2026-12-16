@@ -102,8 +102,7 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uint32_t sender) {
 void ShowRaceLocked(CGameLaunchDialog* self, std::uint8_t allocator) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), kTextRaceLocked, kAnyRace, allocator,
-                                 form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked, kAnyRace, allocator, form);
 }
 
 }  // namespace

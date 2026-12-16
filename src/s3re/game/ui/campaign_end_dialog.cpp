@@ -106,8 +106,8 @@ void Unwind(CCampaignEndDialog* dialog, int state, bool builtBase) {
 
 }  // namespace
 
-std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t a,
-                                                       std::uint32_t b, std::int32_t picture,
+std::uintptr_t __fastcall CCampaignEndDialog_Construct(s3re::game::CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a,
+                                                       menus::CDrawThread* b, std::int32_t picture,
                                                        std::uint32_t mostDerived);
 using CampaignEndConstructFn = decltype(&CCampaignEndDialog_Construct);
 
@@ -117,9 +117,9 @@ S3RE_HOOK(0x00476d60, CCampaignEndDialog_Construct, CampaignEndConstructFn, Orig
 // Purpose: Builds the screen shown when a campaign is finished: a full-screen
 // picture (chosen by `picture` / 8) covered by one invisible button that
 // closes the dialog.
-std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void*, std::uint32_t, std::uint32_t,
+std::uintptr_t __fastcall CCampaignEndDialog_Construct(CCampaignEndDialog* dialog, void*, gfx::CGraphicsData* /*graphicsData*/,
+                                                       menus::CDrawThread* /*drawThread*/,
                                                        std::int32_t picture, std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CCampaignEndDialog*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -148,7 +148,7 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
             Unwind(dialog, state, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -255,7 +255,7 @@ void CompareAll(test::Context& ctx, CampaignEndConstructFn ours, int cases) {
             g_throwAt = args.throwAt;
             std::uintptr_t eax = 0;
             const std::uint32_t threw = Catching([&] {
-                eax = Original_CCampaignEndDialog_Construct(base + kThis, nullptr, args.a, args.b, args.picture,
+                eax = Original_CCampaignEndDialog_Construct(reinterpret_cast<s3re::game::CCampaignEndDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.a), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.b), args.picture,
                                                             args.most);
             });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
@@ -266,14 +266,14 @@ void CompareAll(test::Context& ctx, CampaignEndConstructFn ours, int cases) {
             g_throwAt = args.throwAt;
             std::uintptr_t eax = 0;
             const std::uint32_t threw =
-                Catching([&] { eax = ours(base + kThis, nullptr, args.a, args.b, args.picture, args.most); });
+                Catching([&] { eax = ours(reinterpret_cast<s3re::game::CCampaignEndDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.a), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.b), args.picture, args.most); });
             return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
         },
         0xffffffffu, &Effect);
 }
 
 // Wrong: the mode (+0x128) not 2.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uintptr_t __fastcall WrongConstruct(CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a, menus::CDrawThread* b,
                                          std::int32_t picture, std::uint32_t mostDerived) {
     const std::uintptr_t result = CCampaignEndDialog_Construct(self, edx, a, b, picture, mostDerived);
     reinterpret_cast<CCampaignEndDialog*>(self)->close_button.command_id = 3;

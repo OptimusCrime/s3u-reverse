@@ -104,9 +104,9 @@ std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, v
 // ui/screen_element.cpp
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __cdecl Dialog_Surface();
-std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
-std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void*, void* surface, const RECT* rect);
+std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rect);
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 void* __stdcall Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
@@ -177,12 +177,11 @@ constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0, kBlue565 = 0x1f;
 
 // A COM method of the IDirectDrawSurface (`slot` is the byte offset).
 // The colour-fill blit both FillBackgrounds end with.
-std::uint32_t ColourFill(std::uint32_t surface, const RECT* area, std::uint32_t colour) {
+std::uint32_t ColourFill(framework::CSurface* surface, const RECT* area, std::uint32_t colour) {
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = colour;
-    return reinterpret_cast<framework::CSurface*>(surface)
-        ->DDBlt(area, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
+    return surface->DDBlt(area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
 // 0x423368..0x4233fc: an RGB dword (R in the low byte) as a 16-bit pixel.
@@ -198,20 +197,20 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 
 // Purpose: Draws a static image control: blits its surface to the screen
 // surface at the control's position.
-std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, std::uint32_t surface, std::uint32_t,
+std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, framework::CSurface* surface, const RECT* /*rectA*/,
                                              std::uint32_t) {
     auto* element = reinterpret_cast<ui::CScreenElement*>(self);
     const std::uint32_t y =
         element->Rect()->top;
     const std::uint32_t x =
         element->Rect()->left;
-    return reinterpret_cast<framework::CSurface*>(surface)
+    return surface
         ->DDBltFast(x, y, reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
 
 // Purpose: Fills a text view's background in its colour (nothing for a
 // transparent one), after its children's group.
-std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rect) {
+std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rect) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     if (view->Element()->flag1f != 0) {
         // (EAX left over: mov eax, vbptr; mov al, flag)
@@ -220,13 +219,13 @@ std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, st
     }
     RECT area;
     IntersectRect(&area, rect, &view->client);
-    view->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), rect);
+    view->CScreenGroup::FillBackground(surface, rect);
     return ColourFill(surface, &area, view->background_colour);
 }
 
 // Purpose: Fills a list box's background in its colour; a transparent list
 // box is filled anyway when it is a dropdown's list.
-std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rect) {
+std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rect) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     const ui::CScreenElement* const element = list->Element();
     bool inDropdown = false;
@@ -240,14 +239,14 @@ std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std
     }
     RECT area;
     IntersectRect(&area, rect, &list->text_rect);
-    list->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), rect);
+    list->CScreenGroup::FillBackground(surface, rect);
     return ColourFill(surface, &area, list->background_colour);
 }
 
 // Purpose: Draws a progress bar: the background, the filled part for the
 // current value, then its children.
-std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
-                                           std::uint32_t b) {
+std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+                                           const RECT* b) {
     auto* const progress = ui::ObjectFromElement<ui::CProgressBar>(self);
     RECT box = progress->Element()->rect;
     ScreenPixelFormat format;
@@ -265,7 +264,7 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
-        reinterpret_cast<framework::CSurface*>(surface)
+        surface
             ->DDBlt(&box, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
     box.left += 1;
@@ -283,10 +282,10 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
-        reinterpret_cast<framework::CSurface*>(surface)
+        surface
             ->DDBlt(&box, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
-    return progress->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(b));
+    return progress->CScreenGroup::Draw(surface, clip, b);
 }
 
 namespace {
@@ -350,12 +349,12 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     return root->GroupVirtual().AddChild(self->tooltip);
 }
 
-using StaticSurfaceDrawFn = std::uint32_t(__fastcall*)(StaticSurface* self, void* edx, std::uint32_t surface,
-                                                       std::uint32_t a, std::uint32_t b);
-using FillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
+using StaticSurfaceDrawFn = std::uint32_t(__fastcall*)(StaticSurface* self, void* edx, framework::CSurface* surface,
+                                                       const RECT* a, std::uint32_t b);
+using FillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
                                                     const RECT* rect);
-using ProgressDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
-                                                  const RECT* clip, std::uint32_t b);
+using ProgressDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
+                                                  const RECT* clip, const RECT* b);
 using ShowTooltipFn = std::uint32_t(__fastcall*)(ui::CControl* self, void* edx);
 
 S3RE_HOOK(0x0041df40, CStaticSurface_Draw, StaticSurfaceDrawFn, Original_CStaticSurface_Draw, CStaticSurface_Draw);
@@ -714,11 +713,11 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                    ctx, "CStaticSurface::Draw", &SetUpStaticSurface,
                    [&](std::uintptr_t base, std::uint64_t s) {
                        return original.staticSurfaceDraw(reinterpret_cast<StaticSurface*>(base + kThis), nullptr,
-                                                         Arg(s, 0), Arg(s, 1), Arg(s, 2));
+                                                         reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
                    },
                    [&](std::uintptr_t base, std::uint64_t s) {
-                       return ours.staticSurfaceDraw(reinterpret_cast<StaticSurface*>(base + kThis), nullptr, Arg(s, 0),
-                                                     Arg(s, 1), Arg(s, 2));
+                       return ours.staticSurfaceDraw(reinterpret_cast<StaticSurface*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)),
+                                                     reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
                    },
                    cases);
     static Setup s_setup = nullptr;
@@ -727,10 +726,10 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         return CompareMember(
             ctx, name, [](test::Rng& rng, std::uint8_t* buffer) { s_setup(rng, buffer); RandomRect(rng, buffer, kArgRect); },
             [&](std::uintptr_t base, std::uint64_t s) {
-                return a(base + kThis, nullptr, Arg(s, 0), reinterpret_cast<const RECT*>(base + kArgRect));
+                return a(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(base + kArgRect));
             },
             [&](std::uintptr_t base, std::uint64_t s) {
-                return b(base + kThis, nullptr, Arg(s, 0), reinterpret_cast<const RECT*>(base + kArgRect));
+                return b(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(base + kArgRect));
             },
             cases);
     };
@@ -743,12 +742,12 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                        RandomRect(rng, buffer, kArgRect);
                    },
                    [&](std::uintptr_t base, std::uint64_t s) {
-                       return original.progressDraw(base + kThis, nullptr, Arg(s, 0),
-                                                    reinterpret_cast<const RECT*>(base + kArgRect), Arg(s, 1));
+                       return original.progressDraw(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)),
+                                                    reinterpret_cast<const RECT*>(base + kArgRect), reinterpret_cast<const RECT*>(Arg(s, 1)));
                    },
                    [&](std::uintptr_t base, std::uint64_t s) {
-                       return ours.progressDraw(base + kThis, nullptr, Arg(s, 0),
-                                                reinterpret_cast<const RECT*>(base + kArgRect), Arg(s, 1));
+                       return ours.progressDraw(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)),
+                                                reinterpret_cast<const RECT*>(base + kArgRect), reinterpret_cast<const RECT*>(Arg(s, 1)));
                    },
                    cases);
     ok = ok && CompareMember(
@@ -771,7 +770,7 @@ std::uint32_t __fastcall WrongStaticSurfaceDraw(StaticSurface* self, void*, std:
     return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(reinterpret_cast<framework::CSurface*>(surface), nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
         reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
-std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rect) {
+std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* rect) {
     // Ignores the dropdown exception.
     const auto* list = ui::ObjectFromElement<ui::CListBox>(self);
     const ui::CScreenElement* element = list->Element();
@@ -785,8 +784,8 @@ std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, std::u
     }
     return CListBox_FillBackground(self, edx, surface, rect);
 }
-std::uint32_t __fastcall WrongProgressDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
-                                           std::uint32_t b) {
+std::uint32_t __fastcall WrongProgressDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+                                           const RECT* b) {
     // Packs both colours as RGB565.
     ui::ObjectFromElement<ui::CProgressBar>(self)->back_colour &= 0xfffffbff;
     return CProgressBar_Draw(self, edx, surface, clip, b);
@@ -809,7 +808,7 @@ S3RE_TEST(UiGdiMembers_ComparisonDetectsWrongImplementation) {
         const char* name;
         void (*patch)(Members&);
     } kWrong[] = {
-        {"CStaticSurface::Draw", [](Members& m) { m.staticSurfaceDraw = &WrongStaticSurfaceDraw; }},
+        {"CStaticSurface::Draw", [](Members& m) { m.staticSurfaceDraw = test::AnyFunction(&WrongStaticSurfaceDraw); }},
         {"CListBox::FillBackground", [](Members& m) { m.listBoxFill = &WrongListBoxFill; }},
         {"CProgressBar::Draw", [](Members& m) { m.progressDraw = &WrongProgressDraw; }},
         {"CControl::ShowTooltip", [](Members& m) { m.showTooltip = &WrongShowTooltip; }},

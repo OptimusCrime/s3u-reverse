@@ -222,7 +222,7 @@ void AssignTextViaTemporaries(String* out, const char* text) {
 // the answer.
 std::uint32_t ShowAndDestroy(CLogonStatusDialog* self, String* message, std::uint32_t kind) {
     const std::uint32_t answer = self->draw_thread
-                                     ->ShowMessageBox(Address(message), kind);
+                                     ->ShowMessageBox(message, kind);
     msvc6::String_Erase(message, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(message, nullptr, 1);
     return answer;

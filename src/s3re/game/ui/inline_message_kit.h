@@ -26,7 +26,7 @@ namespace s3re::game {
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -138,7 +138,7 @@ struct MessageForm {
 // (ShowMessageBox (&message, mode) on `drawThread`), the message built inline
 // (empty without a text) and destroyed inline: _Tidy_free while built or
 // erased, ~string around the message box.
-inline std::uint32_t ShowTextMessage(std::uintptr_t graphics, std::uintptr_t drawThread, std::uint32_t textId,
+inline std::uint32_t ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, std::uint32_t textId,
                                      std::uint32_t race, std::uint8_t allocator, MessageForm form) {
     const char* text = reinterpret_cast<const char*>(
         dialog::CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, textId, race));
@@ -154,8 +154,7 @@ inline std::uint32_t ShowTextMessage(std::uintptr_t graphics, std::uintptr_t dra
         }
     }
     __try {
-        const std::uint32_t answer = dialog::CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
-                                                      drawThread, &message, form.mode);
+        const std::uint32_t answer = drawThread->ShowMessageBox(&message, form.mode);
         if (form.answer != nullptr) {
             *form.answer = answer;
         }

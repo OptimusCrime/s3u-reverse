@@ -74,8 +74,8 @@ namespace s3re::game {
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_update_controls.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
                                                         std::uint32_t c);
 
 namespace {
@@ -167,11 +167,9 @@ void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
     }
     __try {
         if (value != nullptr) {
-            CallThis(S3RE_CALL(kShowMessageBox3, MenuDrawThread_ShowMessageBox3), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &message,
-                     value, kAskValue);
+            self->draw_thread->ShowMessageBox3(&message, value, kAskValue);
         } else {
-            CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &message,
-                     kMessageBoxOk);
+            self->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
         }
     } __finally {
         if (AbnormalTermination()) {

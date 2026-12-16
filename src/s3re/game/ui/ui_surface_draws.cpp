@@ -113,10 +113,10 @@ std::int32_t Ftol(double value) {
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
-void Lock(std::uint32_t surface, SurfaceDesc* desc) {
+void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(*desc));
     desc->size = sizeof(*desc);
-    (reinterpret_cast<framework::CSurface*>(surface))->Lock(nullptr, desc, 0);
+    surface->Lock(nullptr, desc, 0);
 }
 
 template <typename Fn>
@@ -124,8 +124,8 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     return reinterpret_cast<Fn>((*reinterpret_cast<const std::uint32_t* const*>(object))[slot / 4]);
 }
 
-std::int32_t Unlock(std::uint32_t surface, const SurfaceDesc& desc) {
-    return ddraw::UnlockChecked(reinterpret_cast<framework::CSurface*>(surface), desc.surface);
+std::int32_t Unlock(framework::CSurface* surface, const SurfaceDesc& desc) {
+    return ddraw::UnlockChecked(surface, desc.surface);
 }
 
 // One GUI image at `part`'s top-left, clipped to `clip`.
@@ -172,11 +172,11 @@ RECT ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
-                                         std::uint32_t rect) {
+std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+                                         const RECT* rect) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
     const RECT thumb = ThumbRect(*bar);
-    bar->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(rect));
+    bar->CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow([&] {
@@ -195,7 +195,7 @@ std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32
 
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std::uint32_t surface,
+std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface,
                                                 const RECT* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const LONG top = dialog->Element()->Rect()->top;
@@ -206,7 +206,7 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std:
     std::uint32_t* const image = &dialog->background;  // (the GfxDword)
     if (static_cast<std::uint8_t>(
             S3RE_CALL(kImageIsValid, GfxDword_IsValid)(image, nullptr)) == 0) {
-        return dialog->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), clip);
+        return dialog->CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
@@ -219,9 +219,9 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std:
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
-using ScrollBarDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
-                                                  const RECT* clip, std::uint32_t rect);
-using DialogFillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
+using ScrollBarDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
+                                                  const RECT* clip, const RECT* rect);
+using DialogFillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
                                                           const RECT* clip);
 
 S3RE_HOOK(0x0041e580, CVScrollBar_Draw, ScrollBarDrawFn, Original_CVScrollBar_Draw, CVScrollBar_Draw);
@@ -383,9 +383,9 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
         return [fn](std::uintptr_t base, test::Rng& r) {
             return Catching(r, 9, [&] {
                 return static_cast<std::uint32_t>(fn(base + kThis, nullptr,
-                                                     static_cast<std::uint32_t>(base + kSurfaceAt),
+                                                     reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
                                                      reinterpret_cast<const RECT*>(base + kClipAt),
-                                                     static_cast<std::uint32_t>(base + kRectArgAt)));
+                                                     reinterpret_cast<const RECT*>(base + kRectArgAt)));
             });
         };
     };
@@ -394,7 +394,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
     auto fill = [](DialogFillBackgroundFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             return Catching(r, 4, [&] {
-                return fn(base + kThis, nullptr, static_cast<std::uint32_t>(base + kSurfaceAt),
+                return fn(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
                           reinterpret_cast<const RECT*>(base + kClipAt));
             });
         };
@@ -404,8 +404,8 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
 }
 
 // A track one pixel shorter.
-std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
-                                  std::uint32_t rect) {
+std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+                                  const RECT* rect) {
     ui::ObjectFromElement<CVScrollBar>(self)->track.bottom -= 1;
     const std::int32_t result = CVScrollBar_Draw(self, edx, surface, clip, rect);
     ui::ObjectFromElement<CVScrollBar>(self)->track.bottom += 1;
@@ -413,7 +413,7 @@ std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, std::uint32_t 
 }
 
 // Draws the image even when it is not valid.
-std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip) {
+std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip) {
     SurfaceDesc desc;
     Lock(surface, &desc);
     S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(
@@ -423,11 +423,11 @@ std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, std::uint32_t sur
 
 // Wrong (the old version): the catch (...)'s unlock in an SEH filter, i.e.
 // before the throwing frame unwinds.
-int UnlockInFilter(std::uint32_t surface, const SurfaceDesc* desc) {
+int UnlockInFilter(framework::CSurface* surface, const SurfaceDesc* desc) {
     Unlock(surface, *desc);
     return EXCEPTION_CONTINUE_SEARCH;
 }
-std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip) {
+std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;
@@ -436,7 +436,7 @@ std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, std::u
                                            static_cast<std::uint32_t>(top));
     std::uint32_t* const image = &dialog->background;
     if (static_cast<std::uint8_t>(S3RE_CALL(kImageIsValid, GfxDword_IsValid)(image, nullptr)) == 0) {
-        return dialog->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), clip);
+        return dialog->CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);

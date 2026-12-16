@@ -12,10 +12,10 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CTextView_AppendLine(s3re::game::ui::CTextView* self, void* edx, const s3re::msvc6::String* line, std::uint32_t scroll);
 std::uint32_t __fastcall CTextView_Clear(s3re::game::ui::CTextView* self, void* edx);
-std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
 std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void* edx);
-std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip, std::uint32_t b);
-std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rect);
+std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
+std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rect);
 s3re::msvc6::String* __fastcall CTextView_GetText(s3re::game::ui::CTextView* self, void* edx, s3re::msvc6::String* result);
 std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 std::uint32_t __fastcall CTextView_OnScrollBarMoved(s3re::game::ui::CTextView* self, void* edx, std::uint32_t arg2, std::uint32_t line);
@@ -36,15 +36,15 @@ __forceinline std::uint32_t CTextView::Clear() {
     return S3RE_CALL(0x00420730, s3re::game::CTextView_Clear)(this, nullptr);
 }
 __forceinline std::uintptr_t CTextView::Construct(const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00420510, s3re::game::CTextView_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, flags, mostDerived);
+    return S3RE_CALL(0x00420510, s3re::game::CTextView_Construct)(this, nullptr, rect, flags, mostDerived);
 }
 __forceinline std::uint32_t CTextView::Destroy() {
     return S3RE_CALL(0x0042a380, s3re::game::CTextView_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::int32_t CTextView::Draw(std::uint32_t surface, const RECT* clip, std::uint32_t b) {
+__forceinline std::int32_t CTextView::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
     return S3RE_CALL(0x004212b0, s3re::game::CTextView_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
 }
-__forceinline std::uint32_t CTextView::FillBackground(std::uint32_t surface, const RECT* rect) {
+__forceinline std::uint32_t CTextView::FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect) {
     return S3RE_CALL(0x00421a20, s3re::game::CTextView_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);
 }
 __forceinline s3re::msvc6::String* CTextView::GetText(s3re::msvc6::String* result) {

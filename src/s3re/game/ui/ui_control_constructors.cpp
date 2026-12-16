@@ -122,7 +122,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t,
+std::uintptr_t __fastcall CVScrollBar_Construct(s3re::game::CVScrollBar* self, void*, const RECT* rect, std::uint32_t,
                                                 std::uint32_t mostDerived);
 // ui/ui_list_view_lines.cpp
 // ui/ui_static_text.cpp
@@ -217,9 +217,8 @@ enum ListViewState { kListBase = 1, kListColumns = 2, kListLines = 3, kListCells
 
 // Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+std::uintptr_t __fastcall CDialog_Construct(ui::CDialog* control, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<ui::CDialog*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -238,13 +237,12 @@ std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rec
     control->default_button = 0;
     control->cancel_button = 0;
     ui::StoreVtables(control, vtables::kCDialog, vtables::kCDialog_group, vtables::kCDialog_element);
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Builds a progress bar (a bar with its number as text).
-std::uintptr_t __fastcall CProgressBar_Construct(std::uintptr_t self, void*, const RECT* rect,
+std::uintptr_t __fastcall CProgressBar_Construct(ui::CProgressBar* control, void*, const RECT* rect,
                                                  std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<ui::CProgressBar*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     String caption{};
@@ -290,14 +288,13 @@ std::uintptr_t __fastcall CProgressBar_Construct(std::uintptr_t self, void*, con
             ui::UnwindGroupControl(control, kProgressBase, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Builds a number spinner (a text and up / down buttons) with its
 // range; the value starts at the minimum.
-std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t minimum,
+std::uintptr_t __fastcall CUpDown_Construct(CUpDown* control, void*, const RECT* rect, std::uint32_t minimum,
                                             std::uint32_t maximum, std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<CUpDown*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     String caption{};
@@ -318,7 +315,7 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
                         kUpDownFont);
         ui::DestroyCaption(&caption);
         state = kUpDownTextBuilt;
-        using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+        using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t control, void* edx, const RECT* rect,
                                                              std::uint32_t toggle, std::uint32_t file,
                                                              std::uint32_t normal, std::uint32_t pressed,
                                                              std::uint32_t hover, std::uint32_t mostDerived);
@@ -341,7 +338,7 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
         control->AddChild(&control->text);
         control->AddChild(control->up.Element());
         control->AddChild(control->down.Element());
-        CallAt<Thiscall0>(kUpDownUpdateText)(self, nullptr);
+        control->UpdateText();
     } __finally {
         if (AbnormalTermination()) {
             if (state >= kUpDownDownBuilt) {
@@ -358,14 +355,13 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
             ui::UnwindGroupControl(control, state > kUpDownBase ? kUpDownBase : state, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Builds a list view (a table of typed cells with a header row and
 // a scroll bar); no columns or lines yet.
-std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
+std::uintptr_t __fastcall CListView_Construct(ui::CListView* control, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<ui::CListView*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -401,8 +397,9 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         control->selection = kNoLine;
         const RECT bar{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         state = kListCells;
-        S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(Address(&control->scroll_bar), nullptr,
-                                                              reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
+        S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(
+            reinterpret_cast<s3re::game::CVScrollBar*>(Address(&control->scroll_bar)), nullptr,
+            reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
         state = kListScrollBar;
         control->scroll_callback.Bind(vtables::kListViewScrollFunctor, control,
                                       static_cast<std::uint32_t>(kListViewOnScroll));
@@ -453,14 +450,13 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
             ui::UnwindGroupControl(control, reached > kListBase ? kListBase : reached, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
 // Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
 // track between them); no range yet.
-std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t /*unused*/,
+std::uintptr_t __fastcall CVScrollBar_Construct(CVScrollBar* control, void*, const RECT* rect, std::uint32_t /*unused*/,
                                                 std::uint32_t mostDerived) {
-    auto* const control = reinterpret_cast<CVScrollBar*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -471,7 +467,7 @@ std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, cons
         }
         control->CGroupControl::Construct(*rect, 0);
         control->scroll_functor = nullptr;
-        using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+        using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t control, void* edx, const RECT* rect,
                                                              std::uint32_t toggle, std::uint32_t file,
                                                              std::uint32_t normal, std::uint32_t pressed,
                                                              std::uint32_t hover, std::uint32_t mostDerived);
@@ -518,17 +514,17 @@ std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, cons
             ui::UnwindGroupControl(control, 1, builtBase);
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(control);
 }
 
-using DialogConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect,
+using DialogConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CDialog* self, void* edx, RECT rect,
                                                       std::uint32_t background, std::uint32_t mostDerived);
-using ProgressConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+using ProgressConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CProgressBar* self, void* edx, const RECT* rect,
                                                         std::uint32_t mostDerived);
-using UpDownConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+using UpDownConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CUpDown* self, void* edx, const RECT* rect,
                                                       std::uint32_t minimum, std::uint32_t maximum,
                                                       std::uint32_t mostDerived);
-using ListViewConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+using ListViewConstructFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CListView* self, void* edx, const RECT* rect,
                                                         std::uint32_t flags, std::uint32_t lineHeight,
                                                         std::uint32_t mostDerived);
 
@@ -536,7 +532,7 @@ S3RE_HOOK(0x00427850, CDialog_Construct, DialogConstructFn, Original_CDialog_Con
 S3RE_HOOK(0x00422ef0, CProgressBar_Construct, ProgressConstructFn, Original_CProgressBar_Construct,
           CProgressBar_Construct);
 S3RE_HOOK(0x00422830, CUpDown_Construct, UpDownConstructFn, Original_CUpDown_Construct, CUpDown_Construct);
-using ScrollBarConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
+using ScrollBarConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CVScrollBar* self, void* edx, const RECT* rect,
                                                          std::uint32_t unused, std::uint32_t mostDerived);
 S3RE_HOOK(0x0041df70, CVScrollBar_Construct, ScrollBarConstructFn, Original_CVScrollBar_Construct,
           CVScrollBar_Construct);
@@ -687,12 +683,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const RECT rect{r.Range(-9, 9), r.Range(-9, 9), r.Range(0, 99), r.Range(0, 99)};
             const std::uint32_t background = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 4, [&] { Original_CDialog_Construct(base + kThis, nullptr, rect, background, most); });
+            return Planned(r, 4, [&] { Original_CDialog_Construct(reinterpret_cast<s3re::game::ui::CDialog*>(base + kThis), nullptr, rect, background, most); });
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const RECT rect{r.Range(-9, 9), r.Range(-9, 9), r.Range(0, 99), r.Range(0, 99)};
             const std::uint32_t background = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 4, [&] { ours.control(base + kThis, nullptr, rect, background, most); });
+            return Planned(r, 4, [&] { ours.control(reinterpret_cast<s3re::game::ui::CDialog*>(base + kThis), nullptr, rect, background, most); });
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -701,14 +697,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 8, [&] {
-                Original_CProgressBar_Construct(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect),
+                Original_CProgressBar_Construct(reinterpret_cast<s3re::game::ui::CProgressBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect),
                                                 most);
             });
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 8, [&] {
-                ours.progress(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect), most);
+                ours.progress(reinterpret_cast<s3re::game::ui::CProgressBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), most);
             });
         },
         0xffffffffu, &Effect);
@@ -718,14 +714,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t lo = r.Next32(), hi = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 10, [&] {
-                Original_CUpDown_Construct(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect), lo, hi,
+                Original_CUpDown_Construct(reinterpret_cast<s3re::game::CUpDown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), lo, hi,
                                            most);
             });
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t lo = r.Next32(), hi = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 10, [&] {
-                ours.upDown(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect), lo, hi, most);
+                ours.upDown(reinterpret_cast<s3re::game::CUpDown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), lo, hi, most);
             });
         },
         0xffffffffu, &Effect);
@@ -736,7 +732,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const std::uint32_t flags = r.Next32(), height = r.Chance(1, 3) ? kNoLineHeight : r.Below(30);
             const std::uint32_t most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 12, [&] {
-                Original_CListView_Construct(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect), flags,
+                Original_CListView_Construct(reinterpret_cast<s3re::game::ui::CListView*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), flags,
                                              height, most);
             });
         },
@@ -744,7 +740,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const std::uint32_t flags = r.Next32(), height = r.Chance(1, 3) ? kNoLineHeight : r.Below(30);
             const std::uint32_t most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 12, [&] {
-                ours.listView(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect), flags, height, most);
+                ours.listView(reinterpret_cast<s3re::game::ui::CListView*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), flags, height, most);
             });
         },
         0xffffffffu, &Effect);
@@ -758,14 +754,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t unused = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 9, [&] {
-                Original_CVScrollBar_Construct(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect),
+                Original_CVScrollBar_Construct(reinterpret_cast<s3re::game::CVScrollBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect),
                                                unused, most);
             });
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t unused = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 9, [&] {
-                ours.scrollBar(base + kThis, nullptr, reinterpret_cast<const RECT*>(base + kRect), unused, most);
+                ours.scrollBar(reinterpret_cast<s3re::game::CVScrollBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), unused, most);
             });
         },
         0xffffffffu, &Effect);
@@ -785,25 +781,25 @@ std::uintptr_t __fastcall WrongDialog(std::uintptr_t self, void*, RECT rect, std
     ui::StoreVtables(control, vtables::kCDialog, vtables::kCDialog_group, vtables::kCDialog_element);
     return self;
 }
-std::uintptr_t __fastcall WrongProgress(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t mostDerived) {
+std::uintptr_t __fastcall WrongProgress(ui::CProgressBar* self, void* edx, const RECT* rect, std::uint32_t mostDerived) {
     const std::uintptr_t result = CProgressBar_Construct(self, edx, rect, mostDerived);
-    Field<std::uint32_t>(self, kProgressBarColour) ^= 1;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kProgressBarColour) ^= 1;
     return result;
 }
-std::uintptr_t __fastcall WrongUpDown(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t minimum,
+std::uintptr_t __fastcall WrongUpDown(CUpDown* self, void* edx, const RECT* rect, std::uint32_t minimum,
                                       std::uint32_t maximum, std::uint32_t mostDerived) {
     return CUpDown_Construct(self, edx, rect, maximum, minimum, mostDerived);  // range swapped
 }
 // Unwinds one step too little: forgets the header group.
-std::uintptr_t __fastcall WrongListView(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t flags,
+std::uintptr_t __fastcall WrongListView(ui::CListView* self, void* edx, const RECT* rect, std::uint32_t flags,
                                         std::uint32_t lineHeight, std::uint32_t mostDerived) {
     return CListView_Construct(self, edx, rect, flags ^ kHeadersFlag, lineHeight, mostDerived);
 }
 
-std::uintptr_t __fastcall WrongScrollBar(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t unused,
+std::uintptr_t __fastcall WrongScrollBar(CVScrollBar* self, void* edx, const RECT* rect, std::uint32_t unused,
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result = CVScrollBar_Construct(self, edx, rect, unused, mostDerived);
-    Field<std::uint32_t>(self, kScrollPage) = 2;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kScrollPage) = 2;
     return result;
 }
 
@@ -822,7 +818,7 @@ S3RE_TEST(UiControlConstructors_ComparisonDetectsWrongImplementation) {
         if (k == 4) {
             wrong.scrollBar = &WrongScrollBar;
         } else if (k == 0) {
-            wrong.control = &WrongDialog;
+            wrong.control = test::AnyFunction(&WrongDialog);
         } else if (k == 1) {
             wrong.progress = &WrongProgress;
         } else if (k == 2) {

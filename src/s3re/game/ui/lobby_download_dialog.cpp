@@ -260,25 +260,24 @@ block, nullptr, server, &shared->patch_files, &shared->patch_versions, 0, 1);
     S3RE_CALL(dld::kThreadStart, Win32_CMessagedThread_Start)(dialog->thread, nullptr, framework::AppThread());
 }
 
-void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, std::uint32_t drawThread,
+void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,
                     MenuSharedData* shared, bool* dialogBuilt);
 
 }  // namespace
 
 // Purpose: Builds the dialog shown while a game update is downloaded from
 // the lobby's FTP servers, and starts the thread that downloads it.
-std::uintptr_t __fastcall CDownloadDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
-                                                    std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall CDownloadDialog_Construct(CDownloadDialog* dialog, void*, gfx::CGraphicsData* graphics,
+                                                    menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                     std::uint32_t mostDerived) {
-    auto* const dialog = reinterpret_cast<CDownloadDialog*>(self);
     const bool elementBuilt = mostDerived != 0;
     if (elementBuilt) {
         build::StartMostDerived(dialog, vbtables::kCDownloadDialog, vbtables::kCDownloadDialog_group);
     }
     bool dialogBuilt = false;
     __try {
-        ConstructParts(dialog, build::As<gfx::CGraphicsData>(graphics), drawThread,
-                       build::As<MenuSharedData>(sharedData), &dialogBuilt);
+        ConstructParts(dialog, graphics, drawThread,
+                       sharedData, &dialogBuilt);
     } __finally {
         if (AbnormalTermination()) {  // unwind states 1 and 0
             if (dialogBuilt) {
@@ -294,12 +293,12 @@ std::uintptr_t __fastcall CDownloadDialog_Construct(std::uintptr_t self, void*, 
             }
         }
     }
-    return self;
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 namespace {
 
-void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, std::uint32_t drawThread,
+void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,
                     MenuSharedData* shared, bool* dialogBuilt) {
     // 0x43cb25..0x43cb72: the dialog base with its background.
     RECT local{};
@@ -340,8 +339,8 @@ void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, std::
 
 }  // namespace
 
-using DownloadConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                                        std::uint32_t drawThread, std::uint32_t sharedData,
+using DownloadConstructFn = std::uintptr_t(__fastcall*)(s3re::game::CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
+                                                        menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                         std::uint32_t mostDerived);
 
 S3RE_HOOK(0x0043cad0, CDownloadDialog_Construct, DownloadConstructFn, Original_CDownloadDialog_Construct,
@@ -528,8 +527,8 @@ void ConstructCompare(test::Context& ctx, DownloadConstructFn ours, int cases) {
             test::WriteCode(g_app.address(), &app, 4);
             return scene::Run(initial, options, [&] {
                 return ds::Norm(static_cast<std::uint32_t>(
-                    fn(scene::SceneAt(kThis), nullptr, scene::SceneAt(kGraphicsAt), drawThread,
-                       scene::SceneAt(kShared), mostDerived)));
+                    fn(reinterpret_cast<s3re::game::CDownloadDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread),
+                       reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(kShared)), mostDerived)));
             });
         };
         const scene::Result a = run(Original_CDownloadDialog_Construct);
@@ -542,12 +541,12 @@ void ConstructCompare(test::Context& ctx, DownloadConstructFn ours, int cases) {
 }
 
 // Wrong: the patch files are logged with the server line.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics,
-                                         std::uint32_t drawThread, std::uint32_t sharedData,
+std::uintptr_t __fastcall WrongConstruct(CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
+                                         menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                          std::uint32_t mostDerived) {
     CDownloadDialog_Construct(self, edx, graphics, drawThread, sharedData, mostDerived);
     GameDebugLog(texts::kPatchUsingFtpServer, "x");
-    return self;
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
 }  // namespace

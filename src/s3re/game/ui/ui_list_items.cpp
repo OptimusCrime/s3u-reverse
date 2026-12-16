@@ -191,7 +191,7 @@ void BuildString(String* result, const char* text) {
 using SetItemsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t items);
 using AddItemFn = std::uint32_t(__fastcall*)(ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
 using Set1Fn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t a);
-using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Set2Fn = std::uint32_t(__fastcall*)(s3re::game::ui::CProgressBar* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
@@ -279,9 +279,8 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
 
 // Purpose: Shows a progress bar's value (and its number); the bar fills
 // value / maximum.
-std::uint32_t __fastcall CProgressBar_SetProgress(std::uintptr_t self, void*, std::uint32_t maximum,
+std::uint32_t __fastcall CProgressBar_SetProgress(ui::CProgressBar* bar, void*, std::uint32_t maximum,
                                                   std::uint32_t value) {
-    auto* const bar = reinterpret_cast<ui::CProgressBar*>(self);
     bar->value = value;
     bar->maximum = maximum;
     char buffer[kTextBufferSize];
@@ -506,12 +505,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             [](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t maximum = r.Next32();
                 const std::uint32_t value = r.Chance(1, 2) ? r.Below(200) : r.Next32();
-                return Original_CProgressBar_SetProgress(base + kThis, nullptr, maximum, value);
+                return Original_CProgressBar_SetProgress(reinterpret_cast<s3re::game::ui::CProgressBar*>(base + kThis), nullptr, maximum, value);
             },
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t maximum = r.Next32();
                 const std::uint32_t value = r.Chance(1, 2) ? r.Below(200) : r.Next32();
-                return ours.progress(base + kThis, nullptr, maximum, value);
+                return ours.progress(reinterpret_cast<s3re::game::ui::CProgressBar*>(base + kThis), nullptr, maximum, value);
             },
             0xffffffffu, &Effect);
     }
@@ -539,7 +538,7 @@ std::uint32_t __fastcall WrongDropdownItems(std::uintptr_t self, void* edx, std:
     Field<std::uint32_t>(self, dropdown::kListHeight) += 1;
     return eax;
 }
-std::uint32_t __fastcall WrongProgress(std::uintptr_t self, void* edx, std::uint32_t maximum, std::uint32_t value) {
+std::uint32_t __fastcall WrongProgress(ui::CProgressBar* self, void* edx, std::uint32_t maximum, std::uint32_t value) {
     return CProgressBar_SetProgress(self, edx, value, maximum);
 }
 

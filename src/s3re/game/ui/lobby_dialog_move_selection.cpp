@@ -72,9 +72,7 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;   // TextAddress's second argume
 std::uint32_t ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)),
-                                        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread)),
-                                        kTextCantMove, kAnyRace, allocator, form);
+    return ui::message::ShowTextMessage(self->graphics, self->menu_thread, kTextCantMove, kAnyRace, allocator, form);
 }
 
 }  // namespace
