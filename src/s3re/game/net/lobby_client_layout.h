@@ -33,38 +33,46 @@ namespace s3re::game::lobby {
 
 #pragma pack(push, 1)
 
-// Three dwords copied and compared as a unit (0x5dc820 sets them, 0x5dc840
-// compares them, 0x5e1190 copies them into a list node): probably a status
-// or error triple (CLobbySession::ReportConnectionError 0x5c4fe0 builds
-// (6, 5, code)).
-struct Triple {
-    std::uint32_t a;  // +0x00
-    std::uint32_t b;  // +0x04
-    std::uint32_t c;  // +0x08
-};
-static_assert(sizeof(Triple) == 0x0c);
+// CStatusMessage (RTTI: the element of the session's WCQueue): what the
+// lobby connection reports. 0x5dc820 sets the fields, 0x5dc840 compares
+// them, 0x5e1190 copies them into a list node.
+struct StatusMessage {
+    std::uint32_t kind;   // +0x00 1 a group request answered, 2 a group closed, 6 disconnected
+    std::uint32_t value;  // +0x04 kind 1: 0 = it failed; 6: the reason (ReportConnectionError 0x5c4fe0)
+    std::uint32_t id;     // +0x08 kinds 1 and 2: the group; 6: an error code
 
-// A node of the Watcom singly linked value list that holds Triples
+    // Shared members (game/net/lobby_group_access.h).
+    std::uint32_t GetKind() const;
+    std::uint32_t GetValue() const;
+    std::uint32_t GetId() const;
+};
+static_assert(sizeof(StatusMessage) == 0x0c);
+
+// A node of the Watcom singly linked value list that holds status messages
 // (WCValSList; built by 0x5e0c80, constructor 0x5e1190): the link, then
 // the value.
-struct TripleNode {
+struct StatusMessageNode {
     std::uint32_t next;  // +0x00
-    Triple value;        // +0x04
+    StatusMessage value;        // +0x04
 };
-static_assert(sizeof(TripleNode) == 0x10);
+static_assert(sizeof(StatusMessageNode) == 0x10);
 
 
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
 // lobby message constructors read it (net/lobby_messages.cpp; in this
 // header so that callers can declare those constructors).
 struct GroupRecord {
-    std::uint8_t address[0x24];  // CSocketAddress
+    SocketAddress address;
     std::uint8_t guid[16];       // +0x24
     std::uint32_t a;             // +0x34
     std::uint32_t b;             // +0x38
     std::uint32_t c;             // +0x3c
     std::uint32_t d;             // +0x40 (CGroupEntry)
     std::uint32_t e;             // +0x44 (CGroupEntry)
+
+    // By hand (game/net/lobby_group_access.h).
+    const GroupRecord* ConstructEntry();  // Lobby::CGroupEntry's constructor
+    const GroupRecord* ConstructInfo();   // Lobby::CGroupInfo's (+0x40 and +0x44 untouched)
 };
 static_assert(sizeof(GroupRecord) == 0x48);
 
@@ -93,6 +101,33 @@ static_assert(sizeof(Player) == 0x54);
 static_assert(offsetof(Player, address) == 0x2c);
 static_assert(offsetof(Player, unk50) == 0x50);
 
+struct Group;
+struct ChatMessage;
+
+// A Watcom vector of CGroup (WCValSortedVector / WCValOrderedVector).
+struct GroupVector : watcom::VectorBase {
+    Group* Elements() const;
+    std::uint32_t FixIndex(std::uint32_t index);
+    std::uint32_t BareResize(std::uint32_t n);
+    std::uint32_t Resize(std::uint32_t n);
+    std::uint32_t Assign(const GroupVector* from);
+    std::uint32_t InsertAt(std::uint32_t index, const Group* value);
+    std::uint32_t RemoveAt(std::uint32_t index);
+    std::uint32_t CopyFound(const Group* value, Group* result);  // *result = the element equal to *value
+};
+static_assert(sizeof(GroupVector) == 0x1c);
+
+// A Watcom vector of CChatMessage.
+struct ChatMessageVector : watcom::VectorBase {
+    ChatMessage* Elements() const;
+    std::uint32_t FixIndex(std::uint32_t index);
+    std::uint32_t BareResize(std::uint32_t n);
+    std::uint32_t Resize(std::uint32_t n);
+    std::uint32_t CopyPart(const ChatMessageVector* from);
+    std::uint32_t Assign(const ChatMessageVector* from);
+};
+static_assert(sizeof(ChatMessageVector) == 0x1c);
+
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238).
 struct Group {
     std::uint32_t vtable;             // +0x00
@@ -114,6 +149,21 @@ struct Group {
     std::uint8_t vectorD4[0x1c];      // +0xd4 a Watcom vector (vtable 0x6571b8)
     std::uint8_t blockF0[0x10];       // +0xf0 a Lobby::CMemoryBlock
     std::uint8_t vector100[0x1c];     // +0x100 a Watcom vector (vtable 0x65d240)
+
+    // With typed arguments.
+    std::uint32_t Assign(const Group* other);
+    std::uint32_t Copy(const Group* other);
+    const Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name,
+                               const msvc6::String* text, std::uint32_t flags, const GroupRecord* entry,
+                               std::uint32_t data, std::uint32_t size);
+    // Shared members (game/net/lobby_group_access.h).
+    const Group* ConstructDefault();  // Construct; the original passes its result on
+    std::uint32_t IsValidEax() const;
+    bool IsValid() const;
+    std::uint32_t IsSameEax(const Group* other) const;
+    bool IsSame(const Group* other) const;
+    std::uint32_t GetId() const;
+    std::uint32_t GetFlags() const;
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddVisibleGroup(std::uint32_t group);
@@ -160,6 +210,10 @@ struct ChatMessage {
     std::uint32_t unk08;   // +0x08
     msvc6::String text;    // +0x0c
     std::uint32_t unk1c;   // +0x1c
+
+    // Shared members (game/net/lobby_group_access.h).
+    std::uint32_t GetMember4() const;
+    std::uint32_t GetMember8() const;
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Construct();
@@ -218,12 +272,31 @@ struct LobbyClient {
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AnswerPrivateChat(std::uint32_t a0, std::uint32_t a1);
+    std::uint32_t ClosePrivateChat(std::uint32_t a0);
+    std::uint32_t CreateGameGroup(const s3re::game::lobby::Group* parent, std::uint32_t a1, const s3re::msvc6::String* name, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13);
+    std::uint32_t CreateGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     std::uint32_t Destroy();
-    std::uint32_t GetGroups(std::uint32_t result);
+    std::uint32_t Forward_5cba60(std::uint32_t a0);
+    std::uint32_t GetGroups(s3re::game::lobby::GroupVector* result);
+    std::uint32_t GetOwnPlayer(std::uint32_t result);
+    std::uint32_t GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
+    std::uint32_t GetPrivateChats(std::uint32_t result);
+    std::uint32_t GetTextMessage(std::uint32_t id, s3re::msvc6::String* text, s3re::watcom::VectorBase* arguments);
     std::uint32_t IsLoggedIn();
+    std::uint32_t JoinGroup(const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+    std::uint32_t LeaveGroup(const s3re::game::lobby::Group* group);
     std::uint32_t Logout();
     std::uint32_t NewSession();
+    std::uint32_t OpenPrivateChat(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2);
+    std::uint32_t RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
+    std::uint32_t SendChatMessage(const s3re::game::lobby::Group* group, const s3re::msvc6::String* text);
+    std::uint32_t SendGameStatus(const s3re::game::lobby::Group* game, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+    std::uint32_t SendPrivateChatMessage(std::uint32_t a0, std::uint32_t a1);
     void SetTexts(const s3re::msvc6::String* a, const s3re::msvc6::String* b, const s3re::msvc6::String* c);
+    std::uint32_t TakeChatMessages(s3re::game::lobby::ChatMessageVector* result);
+    std::uint32_t TakeStatusMessage(std::uint32_t message);
+    std::uint32_t UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t changes, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, std::uint32_t flags, std::uint32_t a6, const s3re::game::lobby::GroupRecord* info, std::uint32_t data, std::uint32_t size);
     // </generated methods>
 };
 static_assert(offsetof(LobbyClient, servers) == 0x24);
@@ -383,3 +456,4 @@ static_assert(offsetof(HelperThread, lock) == 0x10);
 #include "game/net/lobby_private_chat_methods.h"
 #include "game/net/lobby_client_methods.h"
 #include "game/net/chat_message_methods.h"
+#include "game/net/lobby_group_access.h"

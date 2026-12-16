@@ -192,11 +192,11 @@ void FillGame(CLobbyDialog* self, std::uintptr_t list, Dword k) {
 }
 
 void FillNoGames(CLobbyDialog* self, std::uintptr_t list) {
-    alignas(4) std::uint8_t group[kGroupBytes];
+    Group group;
     auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), gl::kSharedManager));
-    const Dword got = manager->GetStateGroup(Addr(group), 0);
-    const bool flag = (CallThis(gl::kGroupByte28, got) & 0xff) != 0;
-    CallThis(fn::kGroupDestroy, Addr(group));
+    const Group* const got = manager->GetStateGroup(&group, 0);
+    const bool flag = (CallThis(gl::kGroupByte28, Addr(got)) & 0xff) != 0;
+    group.Destroy();
     reinterpret_cast<ui::CListView*>(list)->AddLine(gl::kNoLine, 0);
     const Dword text = self->graphics
                            ->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);

@@ -266,7 +266,9 @@ TYPES = {"String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "CStaticImage": "s3re::game::ui::CStaticImage", "CStaticFrame": "s3re::game::ui::CStaticFrame",
          "CStaticColorIndexedFrame": "s3re::game::ui::CStaticColorIndexedFrame",
          "CCriticalSection": "s3re::game::framework::CCriticalSection",
-         "CScreenElement": "s3re::game::ui::CScreenElement", "U": "std::uint32_t", "RECT": "RECT",
+         "CScreenElement": "s3re::game::ui::CScreenElement", "U": "std::uint32_t", "D": "std::uint32_t", "Dword": "std::uint32_t",
+         "Group": "s3re::game::lobby::Group", "ChatMessageVector": "s3re::game::lobby::ChatMessageVector",
+         "GroupVector": "s3re::game::lobby::GroupVector", "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "RECT": "RECT",
          "Message": "s3re::game::ui::Message"}
 # Structs our functions take by value.
 BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ui::Message", "Message"}

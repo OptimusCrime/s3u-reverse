@@ -105,7 +105,6 @@ S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClie
 
 constexpr std::uint8_t kFrozen = 0xff;
 constexpr std::uint32_t kStopTimeout = 5000;
-constexpr std::size_t kDictValue = 0x7c;  // the dictionaries' value member
 
 // The inlined _Tidy(true): drops the buffer's reference (frees it when
 // unshared or frozen), then clears the fields.
@@ -235,21 +234,19 @@ std::uint32_t __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void*) {
 std::uint32_t __fastcall CLobbyManager_Destroy(std::uintptr_t self, void*) {
     auto* const manager = reinterpret_cast<CLobbyManager*>(self);
     manager->vtable = vtables::kCLobbyManager;
-    manager->client = 0;
-    auto* const textLists = reinterpret_cast<std::uint32_t*>(manager->text_lists);
-    auto* const listValue = reinterpret_cast<std::uint32_t*>(manager->text_lists + kDictValue);
-    *textLists = vtables::kWCValSkipListDict_UIntStringVector;
-    *listValue = vtables::kWCValOrderedVector_String;
-    CallThis(callee::kStringVectorDestroy2, reinterpret_cast<std::uintptr_t>(listValue));
-    CallThis(callee::kSkipListDestroyVector, reinterpret_cast<std::uintptr_t>(textLists));
-    *reinterpret_cast<std::uint32_t*>(manager->texts) = vtables::kWCValSkipListDict_UIntString;
-    EraseString(*reinterpret_cast<msvc6::String*>(manager->texts + kDictValue));
+    manager->client = nullptr;
+    manager->text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
+    manager->text_lists.lookup_value.vtable = vtables::kWCValOrderedVector_String;
+    CallThis(callee::kStringVectorDestroy2, reinterpret_cast<std::uintptr_t>(&manager->text_lists.lookup_value));
+    CallThis(callee::kSkipListDestroyVector, reinterpret_cast<std::uintptr_t>(&manager->text_lists));
+    manager->texts.vtable = vtables::kWCValSkipListDict_UIntString;
+    EraseString(manager->texts.lookup_value);
     CallThis(callee::kSkipListDestroyString, reinterpret_cast<std::uintptr_t>(&manager->texts));
     manager->entries.vtable = vtables::kWCVectorBase_uint;
     CallThis(callee::kUIntVectorDestroy, reinterpret_cast<std::uintptr_t>(&manager->entries));
     manager->chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;
     CallThis(callee::kChatVectorDestroy, reinterpret_cast<std::uintptr_t>(&manager->chat_messages));
-    EraseString(manager->last_chat_name);
+    EraseString(manager->last_chat_password);
     DestroyGroups({&manager->last_chat_group, &manager->saved_group_b7c, &manager->group_a5c, &manager->group940,
                    &manager->group824});
     manager->game_groups.vtable = vtables::kWCVectorBase_CGroup;

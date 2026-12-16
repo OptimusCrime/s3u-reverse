@@ -41,6 +41,7 @@
 //   CLobbyManager::Start.
 
 #include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -60,28 +61,7 @@ namespace {
 
 namespace ctor {
 // Fields (re/ui_classes.md).
-constexpr std::int32_t kClient = 0x4;
-constexpr std::int32_t kSuspended = 0x8;
-constexpr std::int32_t kState = 0xc;
-constexpr std::int32_t kPlayerName = 0x10;      // std::string
-constexpr std::int32_t kLobbyGroup = 0x20;      // CGroup (state 1)
-constexpr std::int32_t kGroups[] = {0x13c, 0x258, 0x374, 0x490, 0x5ac};  // default CGroups
-constexpr std::int32_t kGroupVector = 0x6c8;    // WCValSortedVector<CGroup>
-constexpr std::int32_t kOptionMask = 0x6e4;
-constexpr std::int32_t kGameGroup = 0x6e8;      // CGroup (state 5)
-constexpr std::int32_t kGameGroupVector = 0x804;  // WCValSortedVector<CGroup>
-constexpr std::int32_t kLateGroups[] = {0x824, 0x940, 0xa5c, 0xb7c, 0xc98};
-constexpr std::int32_t kText = 0xdb4;           // std::string
-constexpr std::int32_t kChatMessages = 0xdc4;   // WCValOrderedVector<CChatMessage>
-constexpr std::int32_t kChatCount = 0xde0;
-constexpr std::int32_t kEntries = 0xde4;        // WCValSortedVector<unsigned>
-constexpr std::int32_t kSelectedIndex = 0xe00;
-constexpr std::int32_t kTexts = 0xe04;          // WCValSkipListDict<unsigned, String>
-constexpr std::int32_t kTextsKey = 0x7c;        // its key string (relative to kTexts)
-constexpr std::int32_t kTextLists = 0xe90;      // WCValSkipListDict<unsigned, WCValOrderedVector<String>>
-constexpr std::int32_t kSelectedKey = 0xf28;
 
-constexpr std::uint32_t kNone = 0xffffffffu;    // -1: nothing selected
 constexpr std::uint32_t kVectorGrow = 10;       // the vectors' (10, 5)
 constexpr std::uint32_t kVectorSecond = 5;
 constexpr std::uint32_t kSkipListLevels = 3;    // the skip lists' (3, 8)
@@ -105,14 +85,7 @@ S3RE_CODE_CONSTANT std::uint32_t kSkipListBase = S3RE_CODE(0x00458030, SkipListC
 S3RE_CODE_CONSTANT std::uint32_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);       // std::string::string_empty
 S3RE_CODE_CONSTANT std::uint32_t kTextListsConstruct = S3RE_CODE(0x00457c10, SkipDictConstructor_457c10);  // WCValSkipListDict<unsigned, WCValOrderedVector<String>>(3, 8)
 
-constexpr std::size_t kEntryBytes = 0x48;     // Lobby::CGroupEntry (room)
-constexpr std::int32_t kEntryHost = 0x14;     // its host string
 }  // namespace ctor
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby manager fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 template <typename... Args>
 std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
@@ -124,9 +97,9 @@ std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(
 
 // An empty string member or local (_Tidy(false)); the allocator byte is an
 // uninitialized frame byte in the original (see the header).
-void TidyEmpty(std::uintptr_t string) {
-    *reinterpret_cast<std::uint8_t*>(string) = 0;  // raw-ok: std::string's allocator byte
-    reinterpret_cast<msvc6::String*>(string)->Tidy(0u);
+void TidyEmpty(msvc6::String* string) {
+    string->allocator = 0;
+    string->Tidy(0u);
 }
 
 // 0x45071e..0x450793 / 0x4507b2..0x450827: `target` = "" through two
@@ -139,21 +112,23 @@ void AssignEmptyThroughTemporaries(msvc6::String* target, std::uint8_t* firstAll
                                          static_cast<std::uint32_t>(texts::kEmpty.address()), Address(firstAllocator));
     const std::uint32_t copied =
         CallThis(ctor::kStringSubstr, Address(&copy), built, 0u, ctor::kAllChars, Address(secondAllocator));
-    CallThis(ctor::kStringAssign, Address(target), copied, 0u, g_stringNpos.get());
+    target->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(copied)), 0,
+                         g_stringNpos.get());
     copy.Tidy(1u);
     fromText.Tidy(1u);
 }
 
 // An inlined destructor of a local string: erase(0, npos), _Tidy(true).
-void DestroyString(std::uintptr_t string) {
-    reinterpret_cast<msvc6::String*>(string)->Erase(0u, g_stringNpos.get());
-    reinterpret_cast<msvc6::String*>(string)->Tidy(1u);
+void DestroyString(msvc6::String* string) {
+    string->Erase(0u, g_stringNpos.get());
+    string->Tidy(1u);
 }
 
 // A Watcom vector: its base constructor (10, 5), then its vtable.
-void ConstructVector(std::uintptr_t self, std::int32_t offset, std::uint32_t base, std::uint32_t vtable) {
-    CallThis(base, self + offset, ctor::kVectorGrow, ctor::kVectorSecond);
-    Field<std::uint32_t>(self, offset) = vtable;
+template <typename Vector>
+void ConstructVector(Vector* vector, std::uint32_t base, std::uint32_t vtable) {
+    CallThis(base, Address(vector), ctor::kVectorGrow, ctor::kVectorSecond);
+    vector->vtable = vtable;
 }
 
 }  // namespace
@@ -161,68 +136,80 @@ void ConstructVector(std::uintptr_t self, std::int32_t offset, std::uint32_t bas
 // Purpose: Builds the lobby manager (the state of the lobby screens: the
 // client, the groups of each lobby state, the chat messages and the
 // selection lists), empty.
-std::uintptr_t __fastcall CLobbyManager_Construct(std::uintptr_t self, void*, std::uint32_t client) {
-    Field<std::uint32_t>(self, ctor::kClient) = client;
-    Field<std::uint32_t>(self, ctor::kSuspended) = 0;
-    Field<std::uint32_t>(self, ctor::kState) = 0;
-    TidyEmpty(self + ctor::kPlayerName);
+CLobbyManager* __fastcall CLobbyManager_Construct(CLobbyManager* self, void*, lobby::LobbyClient* client) {
+    self->client = client;
+    self->suspended = 0;
+    self->state = 0;
+    TidyEmpty(&self->player_name);
 
     // 0x450705..0x450827: two local strings, both "".
     std::uint8_t allocatorE = 0;  // the original's [esp+0xe] and [esp+0xf]: uninitialized frame bytes
     std::uint8_t allocatorF = 0;
     msvc6::String first;
-    TidyEmpty(Address(&first));
+    TidyEmpty(&first);
     AssignEmptyThroughTemporaries(&first, &allocatorF, &allocatorE);
     msvc6::String second;
-    TidyEmpty(Address(&second));
+    TidyEmpty(&second);
     AssignEmptyThroughTemporaries(&second, &allocatorE, &allocatorF);
 
     // 0x45082c..0x450859: the lobby group from a default entry.
-    alignas(4) std::uint8_t entry[ctor::kEntryBytes];
-    const std::uint32_t builtEntry = CallThis(ctor::kEntryConstruct, Address(entry));
-    reinterpret_cast<lobby::Group*>(self + ctor::kLobbyGroup)
-        ->ConstructFull(ctor::kLobbyGroupId, 0u, Address(&second), Address(&first), 0u, builtEntry, 0u, 0u);
+    lobby::GroupRecord entry;
+    const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
+    self->lobby_group.ConstructFull(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, 0, 0);
     // 0x45085e..0x4508e4: the entry's host string and the locals destroyed.
-    DestroyString(Address(entry) + ctor::kEntryHost);
-    DestroyString(Address(&second));
-    DestroyString(Address(&first));
+    DestroyString(&entry.address.host);
+    DestroyString(&second);
+    DestroyString(&first);
 
     // 0x4508e9..0x4509f1: the groups and the two group vectors.
-    for (const std::int32_t offset : ctor::kGroups) {
-        reinterpret_cast<lobby::Group*>(self + offset)->Construct();
+    for (lobby::Group* group :
+         {&self->group13c, &self->group258, &self->group374, &self->chat_group, &self->group5ac}) {
+        group->Construct();
     }
-    ConstructVector(self, ctor::kGroupVector, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
-    Field<std::uint32_t>(self, ctor::kOptionMask) = 0;
-    reinterpret_cast<lobby::Group*>(self + ctor::kGameGroup)->Construct();
-    ConstructVector(self, ctor::kGameGroupVector, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
-    for (const std::int32_t offset : ctor::kLateGroups) {
-        reinterpret_cast<lobby::Group*>(self + offset)->Construct();
+    ConstructVector(&self->zone_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
+    self->option_mask = 0;
+    self->game_group.Construct();
+    ConstructVector(&self->game_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
+    for (lobby::Group* group :
+         {&self->group824, &self->group940, &self->group_a5c, &self->saved_group_b7c, &self->last_chat_group}) {
+        group->Construct();
     }
 
     // 0x4509f6..0x450aa9: the text, the chat messages, the entry lists.
-    TidyEmpty(self + ctor::kText);
-    ConstructVector(self, ctor::kChatMessages, ctor::kChatVectorBase, vtables::kWCValOrderedVector_CChatMessage);
-    Field<std::uint32_t>(self, ctor::kChatCount) = 0;
-    ConstructVector(self, ctor::kEntries, ctor::kUIntVectorBase, vtables::kWCValSortedVector_uint);
-    Field<std::uint32_t>(self, ctor::kSelectedIndex) = ctor::kNone;
-    CallThis(ctor::kSkipListBase, self + ctor::kTexts, ctor::kSkipListLevels, ctor::kSkipListSecond, 0u);
-    CallThis(ctor::kStringEmpty, self + ctor::kTexts + ctor::kTextsKey);
-    Field<std::uint32_t>(self, ctor::kTexts) = vtables::kWCValSkipListDict_UIntString;
-    CallThis(ctor::kTextListsConstruct, self + ctor::kTextLists, ctor::kSkipListLevels, ctor::kSkipListSecond);
-    Field<std::uint32_t>(self, ctor::kSelectedKey) = ctor::kNone;
-    Field<std::uint32_t>(self, 0) = vtables::kCLobbyManager;
+    TidyEmpty(&self->last_chat_password);
+    ConstructVector(&self->chat_messages, ctor::kChatVectorBase, vtables::kWCValOrderedVector_CChatMessage);
+    self->language = 0;
+    ConstructVector(&self->entries, ctor::kUIntVectorBase, vtables::kWCValSortedVector_uint);
+    self->selected_index = -1;
+    CallThis(ctor::kSkipListBase, Address(&self->texts), ctor::kSkipListLevels, ctor::kSkipListSecond, 0u);
+    CallThis(ctor::kStringEmpty, Address(&self->texts.lookup_value));
+    self->texts.vtable = vtables::kWCValSkipListDict_UIntString;
+    CallThis(ctor::kTextListsConstruct, Address(&self->text_lists), ctor::kSkipListLevels, ctor::kSkipListSecond);
+    self->selected_key = -1;
+    self->vtable = vtables::kCLobbyManager;
     return self;
 }
 
-using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t client);
-
-S3RE_HOOK(0x004506c0, CLobbyManager_Construct, ConstructFn, Original_CLobbyManager_Construct,
+S3RE_HOOK(0x004506c0, CLobbyManager_Construct, decltype(&CLobbyManager_Construct), Original_CLobbyManager_Construct,
           CLobbyManager_Construct);
 
 #if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
+
+namespace ctor {
+constexpr std::int32_t kPlayerName = 0x10;      // std::string
+constexpr std::int32_t kText = 0xdb4;           // std::string
+constexpr std::int32_t kSelectedKey = 0xf28;
+}  // namespace ctor
+
+using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t client);
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby manager fields, see the header
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 using kit::kThis;
 
@@ -259,14 +246,14 @@ int CompareConstruct(test::Context& ctx, ConstructFn ours, int cases) {
             return static_cast<std::uint32_t>(result);
         };
     };
-    return kit::Compare(ctx, "Construct", cases, NoSetup, run(Original_CLobbyManager_Construct), run(ours)) ? 0
+    return kit::Compare(ctx, "Construct", cases, NoSetup, run(reinterpret_cast<ConstructFn>(Original_CLobbyManager_Construct)), run(ours)) ? 0
                                                                                                             : 1;
 }
 
 // Wrong: leaves the selected key unset.
 std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t client) {
     const std::uint32_t key = Field<std::uint32_t>(self, ctor::kSelectedKey);
-    CLobbyManager_Construct(self, edx, client);
+    reinterpret_cast<ConstructFn>(&CLobbyManager_Construct)(self, edx, client);
     Field<std::uint32_t>(self, ctor::kSelectedKey) = key;
     return self;
 }
@@ -274,7 +261,7 @@ std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::ui
 }  // namespace
 
 S3RE_TEST(LobbyManagerConstruct_MatchOriginal) {
-    CompareConstruct(ctx, &CLobbyManager_Construct, 300);
+    CompareConstruct(ctx, reinterpret_cast<ConstructFn>(&CLobbyManager_Construct), 300);
 }
 
 S3RE_TEST(LobbyManagerConstruct_ComparisonDetectsWrongImplementation) {

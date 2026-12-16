@@ -66,38 +66,10 @@ namespace {
 using namespace lobby;
 
 namespace up {
-// CLobbyManager fields.
-constexpr std::uint32_t kGroupState1 = 0x20;
-constexpr std::uint32_t kGroupState2 = 0x13c;
-constexpr std::uint32_t kGroupState2b = 0x258;
-constexpr std::uint32_t kChatGroup = 0x490;
-constexpr std::uint32_t kGroupState4 = 0x5ac;
-constexpr std::uint32_t kOptions = 0x6c8;
-constexpr std::uint32_t kOptionsData = 0x6d0;
-constexpr std::uint32_t kOptionsCount = 0x6dc;
-constexpr std::uint32_t kGameGroup = 0x6e8;
-constexpr std::uint32_t kThemeParent = 0x824;
-constexpr std::uint32_t kThemeGroup = 0x940;
-constexpr std::uint32_t kThemeTopics = 0xa5c;
-constexpr std::uint32_t kChatLog = 0xdc4;  // CChatMessage vector
-constexpr std::uint32_t kLanguage = 0xde0;
-constexpr std::uint32_t kIds = 0xde4;      // sorted dword vector: data +8, count +0x14
-constexpr std::uint32_t kSelection = 0xe00;
-constexpr std::uint32_t kTexts = 0xe04;    // skip-list dictionary id -> text
-constexpr std::uint32_t kLookupKey = 0xe7c;
-constexpr std::uint32_t kLines = 0xe90;    // skip-list dictionary id -> lines
-constexpr std::uint32_t kPendingId = 0xf28;
-constexpr std::uint32_t kChanged = 0xf2c;
-
-constexpr std::uint32_t kVecData = 8;
-constexpr std::uint32_t kVecCount = 0x14;
-constexpr std::uint32_t kVecBytes = 0x1c;
-constexpr std::uint32_t kFindSlot = 0xc;  // virtual slot 3: find(key, mode, &position)
 constexpr Dword kFindPosition = 1;
 constexpr Dword kNone = 0xffffffffu;
 constexpr Dword kSavegameIdFirst = 0x91;  // 0x91 + (language != 0)
 constexpr std::int32_t kLanguages = 7;
-constexpr std::uint32_t kMessageBytes = 0x20;
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 
@@ -151,102 +123,112 @@ S3RE_CODE_CONSTANT std::uint32_t kMessageSlot = S3RE_CODE(0x0044ddb0, LobbyChatM
 S3RE_CODE_CONSTANT std::uint32_t kChatLogInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);
 }  // namespace up
 
-struct Vector {
-    alignas(4) std::uint8_t bytes[up::kVecBytes];
-    std::uintptr_t at() { return Addr(bytes); }
-    Dword& vtable() { return Field<Dword>(at(), 0); }
-    Dword data() { return Field<Dword>(at(), up::kVecData); }
-    Dword count() { return Field<Dword>(at(), up::kVecCount); }
-};
+// WCValOrderedVector<String>.
+using StringVector = watcom::VectorBase;
 
-void Refresh(CLobbyManager* self, Vector& groups, std::uintptr_t group) {
-    CallThis(up::kRefresh, reinterpret_cast<std::uintptr_t>(self), groups.at(), group);
+// A dictionary entry as it is inserted: the key and its value.
+struct KeyedText {
+    Dword key;
+    String text;
+};
+struct KeyedLines {
+    Dword key;
+    StringVector lines;
+};
+static_assert(offsetof(KeyedText, text) == 4 && offsetof(KeyedLines, lines) == 4);
+
+void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
+    CallThis(up::kRefresh, Addr(self), Addr(&groups), Addr(group));
 }
 
-std::uintptr_t GroupAt(std::uintptr_t vector, Dword data, Dword index) {
-    return data + CallThis(up::kGroupSlot, vector, index) * kGroupBytes;
+Group* GroupAt(GroupVector& groups, Dword index) {
+    Group* const elements = groups.Elements();
+    return elements + groups.FixIndex(index);
+}
+
+ChatMessage* MessageAt(ChatMessageVector& messages, Dword index) {
+    ChatMessage* const elements = messages.Elements();
+    return elements + messages.FixIndex(index);
 }
 
 // target = source through resize(0) + assign, unless they are the same.
-void AssignVector(std::uintptr_t target, std::uintptr_t source, std::uint32_t resize, std::uint32_t assign) {
-    if (target != source) {
-        CallThis(resize, target, 0);
-        CallThis(assign, target, source);
+template <typename Vector>
+void AssignVector(Vector& target, const Vector* source) {
+    if (&target != source) {
+        target.Resize(0);
+        target.Assign(source);
     }
 }
-
-Dword& Selection(std::uintptr_t self) { return Field<Dword>(self, up::kSelection); }
 
 // The position of *key in the ids (find mode 1), or -1.
-Dword FindId(CLobbyManager* self, const Dword* key) {
-    const std::uintptr_t ids = reinterpret_cast<std::uintptr_t>(self) + up::kIds;
-    Dword position = 0;
-    if (Field<Dword>(ids, up::kVecCount) != 0 &&
-        CallThis(Field<Dword>(Field<Dword>(ids, 0), up::kFindSlot), ids, Addr(key), up::kFindPosition,
-                 Addr(&position)) != 0) {
+std::int32_t FindId(CLobbyManager* self, const void* key) {
+    std::int32_t position = 0;
+    if (self->entries.length != 0 &&
+        watcom::VectorAt(Addr(&self->entries)).Find(key, up::kFindPosition, &position) != 0) {
         return position;
     }
-    return up::kNone;
+    return -1;
 }
 
-Dword IdAt(CLobbyManager* self, Dword index) {
-    const std::uintptr_t ids = reinterpret_cast<std::uintptr_t>(self) + up::kIds;
-    const Dword slot = reinterpret_cast<watcom::PtrVector*>(ids)->Index(index);
-    return Field<Dword>(Field<Dword>(ids, up::kVecData), 4 * slot);
+Dword IdAt(CLobbyManager* self, std::int32_t index) {
+    const Dword slot = self->entries.Index(index);
+    return self->entries.data[slot];
 }
 
-void TakeIds(CLobbyManager* self, std::uintptr_t group) {
-    const Dword source = CallThis(up::kGetVectorD4, group);
-    AssignVector(reinterpret_cast<std::uintptr_t>(self) + up::kIds, source, up::kIdsResize, up::kIdsAssign);
+void TakeIds(CLobbyManager* self, Group* group) {
+    const Dword source = group->GetVectorD4();
+    if (Addr(&self->entries) != source) {
+        self->entries.ResizeClampLength(0);
+        CallThis(up::kIdsAssign, Addr(&self->entries), source);
+    }
 }
 
 // The lookup shared by states 1 and 6: true when the texts of `key` are new
 // and were fetched into text and lines.
-bool FetchText(CLobbyManager* self, Dword key, String* text, Vector& lines) {
-    Field<Dword>(reinterpret_cast<std::uintptr_t>(self), up::kLookupKey) = key;
-    if (CallThis(up::kDictFind, reinterpret_cast<std::uintptr_t>(self) + up::kTexts, reinterpret_cast<std::uintptr_t>(self) + up::kLookupKey) != 0) {
+bool FetchText(CLobbyManager* self, Dword key, String* text, StringVector& lines) {
+    self->texts.lookup_key = key;
+    if (watcom::FindNode(&self->texts, &self->texts.lookup_key) != 0) {
         return false;
     }
-    return (CallThis(up::kGetTextMessage, self->client, key, Addr(text), lines.at()) & 0xff) !=
-           0;
+    return (self->client->GetTextMessage(key, text, &lines) & 0xff) != 0;
 }
 
 // 0x4534f1..0x4536c1.
-void UpdateSavegameTexts(CLobbyManager* self, Vector& groups, String* text, Vector& lines) {
-    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + up::kGroupState1;
+void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text, StringVector& lines) {
+    Group* const group = &self->lobby_group;
     Refresh(self, groups, group);
-    if ((CallThis(up::kIsSavegame, group) & 0xff) == 0) {
+    if ((CallThis(up::kIsSavegame, Addr(group)) & 0xff) == 0) {
         return;
     }
-    if (Selection(reinterpret_cast<std::uintptr_t>(self)) == up::kNone) {
+    if (self->selected_index == -1) {
         TakeIds(self, group);
         if (self->entries.length != 0) {
-            const Dword wanted = (self->chat_count != 0 ? 1 : 0) + up::kSavegameIdFirst;
-            const Dword position = FindId(self, &wanted);
-            Selection(reinterpret_cast<std::uintptr_t>(self)) = position == up::kNone ? 0 : position;
+            const Dword wanted = (self->language != 0 ? 1 : 0) + up::kSavegameIdFirst;
+            const std::int32_t position = FindId(self, &wanted);
+            self->selected_index = position == -1 ? 0 : position;
             self->selection_changed = 1;
         }
     }
-    Dword key = IdAt(self, Selection(reinterpret_cast<std::uintptr_t>(self)));
-    if (Selection(reinterpret_cast<std::uintptr_t>(self)) == up::kNone || !FetchText(self, key, text, lines)) {
+    const Dword key = IdAt(self, self->selected_index);
+    if (self->selected_index == -1 || !FetchText(self, key, text, lines)) {
         return;
     }
-    alignas(4) std::uint8_t keyedText[4 + sizeof(String)];  // LobbyKeyedText {key, string}
-    CallThis(up::kKeyedText, Addr(keyedText), Addr(&key), Addr(text));
-    CallThis(up::kDictInsert, reinterpret_cast<std::uintptr_t>(self) + up::kTexts, Addr(keyedText));
-    EraseAndTidy(reinterpret_cast<String*>(keyedText + 4));
-    alignas(4) std::uint8_t keyedLines[4 + up::kVecBytes];  // {key, WCValOrderedVector<String>}
-    CallThis(up::kKeyedLines, Addr(keyedLines), Addr(&key), lines.at());
-    CallThis(up::kDictInsert, reinterpret_cast<std::uintptr_t>(self) + up::kLines, Addr(keyedLines));
-    Field<Dword>(Addr(keyedLines), 4) = up::kStringVectorVtable;
-    CallThis(up::kStringsBareDestroyTemp, Addr(keyedLines) + 4);
+    KeyedText keyedText;
+    CallThis(up::kKeyedText, Addr(&keyedText), Addr(&key), Addr(text));
+    watcom::InsertNode(&self->texts, &keyedText);
+    EraseAndTidy(&keyedText.text);
+    KeyedLines keyedLines;
+    CallThis(up::kKeyedLines, Addr(&keyedLines), Addr(&key), Addr(&lines));
+    watcom::InsertNode(&self->text_lists, &keyedLines);
+    keyedLines.lines.vtable = up::kStringVectorVtable;
+    CallThis(up::kStringsBareDestroyTemp, Addr(&keyedLines.lines));
     self->selection_changed = 1;
 }
 
-bool NameIs(std::uintptr_t group, const char* name) {
+bool NameIs(Group* group, const char* name) {
     String groupName;
-    const Dword got = CallThis(up::kGroupName, group, Addr(&groupName));
-    const bool same = static_cast<Dword>(reinterpret_cast<const msvc6::String*>(got)->CompareText(name)) == 0;
+    const Dword got = group->GetName(Addr(&groupName));
+    const bool same = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(got))->CompareText(name) == 0;
     EraseAndTidy(&groupName);
     return same;
 }
@@ -256,104 +238,97 @@ template <typename Theme>
 void SwitchToTheme(CLobbyManager* self, Theme theme) {
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    reinterpret_cast<CLobbyManager*>(reinterpret_cast<std::uintptr_t>(self))->SwitchGroup(theme(), reinterpret_cast<std::uintptr_t>(self) + up::kThemeGroup, Addr(&empty));
+    self->SwitchGroup(theme(), &self->group940, &empty);
     EraseAndTidy(&empty);
 }
 
 // 0x453770..0x453d63.
-void UpdateMessageThemes(CLobbyManager* self, Vector& groups, Vector& themeGroups, std::uintptr_t english,
-                         const char* const* themes, String* text, Vector& lines) {
-    const std::uintptr_t parent = reinterpret_cast<std::uintptr_t>(self) + up::kThemeParent;
-    const std::uintptr_t themeGroup = reinterpret_cast<std::uintptr_t>(self) + up::kThemeGroup;
+void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& themeGroups, Group* english,
+                         const char* const* themes, String* text, StringVector& lines) {
+    Group* const parent = &self->group824;
+    Group* const themeGroup = &self->group940;
     Refresh(self, groups, parent);
     Refresh(self, groups, themeGroup);
-    if ((CallThis(fn::kGroupIsValid, parent) & 0xff) != 0 && (CallThis(fn::kGroupIsValid, themeGroup) & 0xff) == 0) {
-        AssignVector(themeGroups.at(), CallThis(up::kGetVectorB8, parent), up::kGroupsResize, up::kGroupsAssign);
-        if (themeGroups.count() != 0) {
-            for (Dword i = 0; i < themeGroups.count(); ++i) {
-                const std::int32_t language = static_cast<std::int32_t>(self->chat_count);
+    if (parent->IsValid() && !themeGroup->IsValid()) {
+        AssignVector(themeGroups,
+                     reinterpret_cast<const GroupVector*>(static_cast<std::uintptr_t>(parent->GetVectorB8())));
+        if (themeGroups.length != 0) {
+            for (Dword i = 0; i < themeGroups.length; ++i) {
+                const auto language = static_cast<std::int32_t>(self->language);
                 if (language < up::kLanguages) {
                     // A negative language: the original reads its frame below the names (see the header).
                     const char* const name = language >= 0 ? themes[language] : nullptr;
-                    const std::uintptr_t theme = GroupAt(themeGroups.at(), themeGroups.data(), i);
+                    Group* const theme = GroupAt(themeGroups, i);
                     if (name != nullptr && NameIs(theme, name)) {
-                        SwitchToTheme(self, [&] { return GroupAt(themeGroups.at(), themeGroups.data(), i); });
+                        SwitchToTheme(self, [&] { return GroupAt(themeGroups, i); });
                     }
                 }
-                const std::uintptr_t theme = GroupAt(themeGroups.at(), themeGroups.data(), i);
-                if (NameIs(theme, texts::kMessageThemesEnglish)) {
-                    CallThis(fn::kGroupAssign, english, GroupAt(themeGroups.at(), themeGroups.data(), i));
+                if (NameIs(GroupAt(themeGroups, i), texts::kMessageThemesEnglish)) {
+                    english->Assign(GroupAt(themeGroups, i));
                 }
             }
-            if ((CallThis(fn::kGroupIsValid, themeGroup) & 0xff) == 0) {
+            if (!themeGroup->IsValid()) {
                 SwitchToTheme(self, [&] { return english; });
             }
         }
     }
     Dword key = 0;  // a frame leftover in the original when the selection is -1 (not read then)
-    if (Selection(reinterpret_cast<std::uintptr_t>(self)) != up::kNone) {
-        key = IdAt(self, Selection(reinterpret_cast<std::uintptr_t>(self)));
+    if (self->selected_index != -1) {
+        key = IdAt(self, self->selected_index);
     }
-    const std::uintptr_t topics = reinterpret_cast<std::uintptr_t>(self) + up::kThemeTopics;
+    Group* const topics = &self->group_a5c;
     Refresh(self, groups, topics);
     TakeIds(self, topics);
-    if (Selection(reinterpret_cast<std::uintptr_t>(self)) != up::kNone) {
-        Selection(reinterpret_cast<std::uintptr_t>(self)) = FindId(self, &key);
+    if (self->selected_index != -1) {
+        self->selected_index = FindId(self, &key);
     } else if (self->entries.length != 0) {
-        const Dword last = self->entries.length - 1;
-        Selection(reinterpret_cast<std::uintptr_t>(self)) = last;
+        const auto last = static_cast<std::int32_t>(self->entries.length - 1);
+        self->selected_index = last;
         key = IdAt(self, last);
         self->selection_changed = 1;
     }
-    if (Selection(reinterpret_cast<std::uintptr_t>(self)) == up::kNone || !FetchText(self, key, text, lines)) {
+    if (self->selected_index == -1 || !FetchText(self, key, text, lines)) {
         return;
     }
-    alignas(4) std::uint8_t keyedText[4 + sizeof(String)];
-    Field<Dword>(Addr(keyedText), 0) = key;
-    reinterpret_cast<msvc6::String*>(Addr(keyedText) + 4)->FromSubstrDefault(text, 0, up::kNone);
-    CallThis(up::kDictInsert, reinterpret_cast<std::uintptr_t>(self) + up::kTexts, Addr(keyedText));
-    Destroy(reinterpret_cast<String*>(keyedText + 4));
-    alignas(4) std::uint8_t keyedLines[4 + up::kVecBytes];
-    Field<Dword>(Addr(keyedLines), 0) = key;
-    CallThis(up::kLinesCopy, Addr(keyedLines) + 4, lines.at());
-    CallThis(up::kDictInsert, reinterpret_cast<std::uintptr_t>(self) + up::kLines, Addr(keyedLines));
-    CallThis(up::kLinesDestroy, Addr(keyedLines) + 4);
-    Dword& pending = Field<Dword>(reinterpret_cast<std::uintptr_t>(self), up::kPendingId);
-    if (pending != up::kNone) {
-        Selection(reinterpret_cast<std::uintptr_t>(self)) = FindId(self, &pending);  // the field itself, as the original
-        pending = up::kNone;
+    KeyedText keyedText;
+    keyedText.key = key;
+    keyedText.text.FromSubstrDefault(text, 0, kAllChars);
+    watcom::InsertNode(&self->texts, &keyedText);
+    Destroy(&keyedText.text);
+    KeyedLines keyedLines;
+    keyedLines.key = key;
+    CallThis(up::kLinesCopy, Addr(&keyedLines.lines), Addr(&lines));
+    watcom::InsertNode(&self->text_lists, &keyedLines);
+    CallThis(up::kLinesDestroy, Addr(&keyedLines.lines));
+    if (self->selected_key != -1) {
+        self->selected_index = FindId(self, &self->selected_key);  // the field itself, as the original
+        self->selected_key = -1;
     }
     self->selection_changed = 1;
 }
 
 // 0x453d6a..0x454041.
-void CollectChatMessages(CLobbyManager* self, Vector& messages) {
-    for (Dword i = 0; i < messages.count(); ++i) {
+void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
+    for (Dword i = 0; i < messages.length; ++i) {
         String first, second;
         BuildEmpty(&first, EmptyStart::kTidy);
         BuildEmpty(&second, EmptyStart::kTidy);
-        alignas(4) std::uint8_t entry[kEntryBytes];
-        std::memset(entry, 0, sizeof(entry));  // frame leftovers in the original
-        const Dword entryAt = CallThis(fn::kEntryConstruct, Addr(entry));
-        const std::uintptr_t message = messages.data() + CallThis(up::kMessageSlot, messages.at(), i) * up::kMessageBytes;
-        const Dword id = CallThis(fn::kGetMember4, message);
-        alignas(4) std::uint8_t group[kGroupBytes];
-        CallThis(fn::kGroupFull, Addr(group), id, 0, Addr(&second), Addr(&first), 0, entryAt, 0, 0);
-        bool take = (CallThis(fn::kGroupEquals, reinterpret_cast<std::uintptr_t>(self) + up::kChatGroup, Addr(group)) & 0xff) != 0;
+        GroupRecord entry{};  // what CGroupEntry() leaves unset is a frame leftover in the original
+        const GroupRecord* const builtEntry = entry.ConstructEntry();
+        const Dword id = MessageAt(messages, i)->GetMember4();
+        Group group;
+        group.ConstructFull(id, 0, &second, &first, 0, builtEntry, 0, 0);
+        bool take = self->chat_group.IsSame(&group);
         if (!take) {
-            const std::uintptr_t again =
-                messages.data() + CallThis(up::kMessageSlot, messages.at(), i) * up::kMessageBytes;
-            take = CallThis(fn::kGetMember8, again) == 0;
+            take = MessageAt(messages, i)->GetMember8() == 0;
         }
-        CallThis(fn::kGroupDestroy, Addr(group));
-        EraseAndTidy(reinterpret_cast<String*>(entry + kEntryHost));
+        group.Destroy();
+        EraseAndTidy(&entry.address.host);
         EraseAndTidy(&second);
         EraseAndTidy(&first);
         if (take) {
-            const std::uintptr_t again =
-                messages.data() + CallThis(up::kMessageSlot, messages.at(), i) * up::kMessageBytes;
-            const std::uintptr_t log = reinterpret_cast<std::uintptr_t>(self) + up::kChatLog;
-            CallThis(up::kChatLogInsertAt, log, Field<Dword>(log, up::kVecCount), again);
+            const ChatMessage* const message = MessageAt(messages, i);
+            CallThis(up::kChatLogInsertAt, Addr(&self->chat_messages), self->chat_messages.length, Addr(message));
         }
     }
 }
@@ -370,83 +345,85 @@ S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Upd
 // fetches the message-of-the-day / savegame texts and collects the chat
 // messages for the chat group.
 std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
-    Vector groups, messages, themeGroups, lines;
-    CallThis(up::kGroupVectorBase, groups.at(), up::kInitialCapacity, up::kGrowBy);
-    groups.vtable() = up::kGroupVectorVtable;
-    CallThis(up::kMessageVectorBase, messages.at(), up::kInitialCapacity, up::kGrowBy);
-    messages.vtable() = up::kMessageVectorVtable;
-    CallThis(up::kGroupVectorBase, themeGroups.at(), up::kInitialCapacity, up::kGrowBy);
-    themeGroups.vtable() = up::kGroupVectorVtable;
+    GroupVector groups;
+    CallThis(up::kGroupVectorBase, Addr(&groups), up::kInitialCapacity, up::kGrowBy);
+    groups.vtable = up::kGroupVectorVtable;
+    ChatMessageVector messages;
+    CallThis(up::kMessageVectorBase, Addr(&messages), up::kInitialCapacity, up::kGrowBy);
+    messages.vtable = up::kMessageVectorVtable;
+    GroupVector themeGroups;
+    CallThis(up::kGroupVectorBase, Addr(&themeGroups), up::kInitialCapacity, up::kGrowBy);
+    themeGroups.vtable = up::kGroupVectorVtable;
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
-    CallThis(up::kStringVectorBase, lines.at(), up::kInitialCapacity, up::kGrowBy);
-    lines.vtable() = up::kStringVectorVtable;
-    alignas(4) std::uint8_t unused[12];
-    CallThis(up::kZeroThreeDwords, Addr(unused));
-    alignas(4) std::uint8_t english[kGroupBytes];
-    std::memset(english, 0, sizeof(english));  // CGroup() leaves bytes unset: frame leftovers in the original
-    CallThis(fn::kGroupDefault, Addr(english));
+    StringVector lines;
+    CallThis(up::kStringVectorBase, Addr(&lines), up::kInitialCapacity, up::kGrowBy);
+    lines.vtable = up::kStringVectorVtable;
+    StatusMessage unused;
+    CallThis(up::kZeroThreeDwords, Addr(&unused));
+    Group english{};  // CGroup() leaves bytes unset: frame leftovers in the original
+    english.Construct();
     const char* const themes[up::kLanguages] = {
         texts::kMessageThemesGerman,  texts::kMessageThemesEnglish, texts::kMessageThemesItalian,
         texts::kMessageThemesFrench,  texts::kMessageThemesPolish,  texts::kMessageThemesSpanish,
         texts::kMessageThemesKorean,
     };
 
-    const Dword client = self->client;
+    LobbyClient* const client = self->client;
     {
-        Vector temporary;
-        const Dword got = CallThis(up::kGetGroups, client, temporary.at());
-        AssignVector(groups.at(), got, up::kGroupsResize, up::kGroupsAssign);
-        temporary.vtable() = up::kGroupVectorBaseVtable;
-        CallThis(up::kGroupsBareDestroy, temporary.at());
+        GroupVector temporary;
+        const Dword got = client->GetGroups(&temporary);
+        AssignVector(groups, reinterpret_cast<const GroupVector*>(static_cast<std::uintptr_t>(got)));
+        temporary.vtable = up::kGroupVectorBaseVtable;
+        CallThis(up::kGroupsBareDestroy, Addr(&temporary));
     }
     {
-        Vector temporary;
-        const Dword got = CallThis(up::kTakeChatMessages, client, temporary.at());
-        AssignVector(messages.at(), got, up::kMessagesResize, up::kMessagesAssign);
-        temporary.vtable() = up::kMessageVectorBaseVtable;
-        CallThis(up::kMessagesBareDestroy, temporary.at());
+        ChatMessageVector temporary;
+        const Dword got = client->TakeChatMessages(&temporary);
+        AssignVector(messages, reinterpret_cast<const ChatMessageVector*>(static_cast<std::uintptr_t>(got)));
+        temporary.vtable = up::kMessageVectorBaseVtable;
+        CallThis(up::kMessagesBareDestroy, Addr(&temporary));
     }
-    Refresh(self, groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState1);
+    Refresh(self, groups, &self->lobby_group);
     switch (self->state) {
     case 1:
         UpdateSavegameTexts(self, groups, &text, lines);
         break;
     case 2:
-        Refresh(self, groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState2);
-        Refresh(self, groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState2b);
+        Refresh(self, groups, &self->group13c);
+        Refresh(self, groups, &self->group258);
         break;
     case 3:
-        Refresh(self, groups, reinterpret_cast<std::uintptr_t>(self) + up::kChatGroup);
+        Refresh(self, groups, &self->chat_group);
         break;
     case 4:
-        Refresh(self, groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState4);
+        Refresh(self, groups, &self->group5ac);
         for (Dword i = 0; i < self->zone_groups.length; ++i) {
-            Refresh(self, groups, GroupAt(reinterpret_cast<std::uintptr_t>(self) + up::kOptions, Field<Dword>(reinterpret_cast<std::uintptr_t>(self), up::kOptionsData), i));
+            Refresh(self, groups, GroupAt(self->zone_groups, i));
         }
         break;
     case 5:
-        Refresh(self, groups, reinterpret_cast<std::uintptr_t>(self) + up::kGameGroup);
+        Refresh(self, groups, &self->game_group);
         break;
     case 6:
-        UpdateMessageThemes(self, groups, themeGroups, Addr(english), themes, &text, lines);
+        UpdateMessageThemes(self, groups, themeGroups, &english, themes, &text, lines);
         break;
     default:
         break;
     }
     CollectChatMessages(self, messages);
 
-    CallThis(fn::kGroupDestroy, Addr(english));
-    lines.vtable() = up::kStringVectorBareVtable;
-    CallThis(up::kStringsBareDestroy, lines.at());
+    english.Destroy();
+    lines.vtable = up::kStringVectorBareVtable;
+    CallThis(up::kStringsBareDestroy, Addr(&lines));
     EraseAndTidy(&text);
-    themeGroups.vtable() = up::kGroupVectorBareVtable;
-    CallThis(up::kGroupsBareDestroy2, themeGroups.at());
-    messages.vtable() = up::kMessageVectorBareVtable;
-    CallThis(up::kMessagesBareDestroy2, messages.at());
-    groups.vtable() = up::kGroupVectorBaseVtable;
-    CallThis(up::kGroupsBareDestroy, groups.at());
+    themeGroups.vtable = up::kGroupVectorBareVtable;
+    CallThis(up::kGroupsBareDestroy2, Addr(&themeGroups));
+    messages.vtable = up::kMessageVectorBareVtable;
+    CallThis(up::kMessagesBareDestroy2, Addr(&messages));
+    groups.vtable = up::kGroupVectorBaseVtable;
+    CallThis(up::kGroupsBareDestroy, Addr(&groups));
     return 0;
 }
 
@@ -470,6 +447,22 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace up {
+// CLobbyManager fields.
+constexpr std::uint32_t kOptionsData = 0x6d0;
+constexpr std::uint32_t kOptionsCount = 0x6dc;
+constexpr std::uint32_t kChatLog = 0xdc4;  // CChatMessage vector
+constexpr std::uint32_t kLanguage = 0xde0;
+constexpr std::uint32_t kIds = 0xde4;      // sorted dword vector: data +8, count +0x14
+constexpr std::uint32_t kSelection = 0xe00;
+constexpr std::uint32_t kPendingId = 0xf28;
+constexpr std::uint32_t kChanged = 0xf2c;
+constexpr std::uint32_t kVecData = 8;
+constexpr std::uint32_t kVecCount = 0x14;
+constexpr std::uint32_t kVecBytes = 0x1c;
+constexpr std::uint32_t kFindSlot = 0xc;  // virtual slot 3: find(key, mode, &position)
+}  // namespace up
 
 namespace scene = test::scene;
 

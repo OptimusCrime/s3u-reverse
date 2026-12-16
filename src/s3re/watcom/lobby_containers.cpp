@@ -58,8 +58,8 @@
 
 namespace s3re::watcom {
 
-using game::lobby::Triple;
-using game::lobby::TripleNode;
+using game::lobby::StatusMessage;
+using game::lobby::StatusMessageNode;
 
 using Watcom1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
@@ -264,10 +264,10 @@ std::uint32_t __fastcall StatusList_NewLink(void* self, void* /*edx*/, std::uint
     } else {
         block = msvc6::GameOperatorNew(kStatusLinkBytes);
     }
-    auto* const link = static_cast<TripleNode*>(block);
+    auto* const link = static_cast<StatusMessageNode*>(block);
     if (link != nullptr) {
         link->next = 0;
-        link->value = *static_cast<const Triple*>(Pointer(value));
+        link->value = *static_cast<const StatusMessage*>(Pointer(value));
     }
     return Word(link);
 }
@@ -276,9 +276,9 @@ S3RE_HOOK(0x005e1190, StatusLink_Construct, Watcom1Fn, Original_StatusLink_Const
 
 // Purpose: constructor of a status message queue link.
 std::uint32_t __fastcall StatusLink_Construct(void* self, void* /*edx*/, std::uint32_t value) {
-    auto* const link = static_cast<TripleNode*>(self);
+    auto* const link = static_cast<StatusMessageNode*>(self);
     link->next = 0;
-    link->value = *static_cast<const Triple*>(Pointer(value));
+    link->value = *static_cast<const StatusMessage*>(Pointer(value));
     return Word(self);
 }
 

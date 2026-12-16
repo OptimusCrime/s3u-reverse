@@ -110,13 +110,15 @@ void StartChat(CLobbyDialog* self, Dword selected) {
     Lock lock(shared);
     alignas(4) std::uint8_t player[pc::kPlayerBytes];
     CallThis(pc::kPlayerWithId, Addr(player), self->selected);
-    alignas(4) std::uint8_t group[kGroupBytes];
-    const Dword got =
+    Group group;
+    const Group* const got =
         reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), pc::kSharedManager))
-            ->GetStateGroup(Addr(group), 0);
-    CallThis(pc::kOpenPrivateChat, Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), pc::kSharedClient), got,
-             Addr(player), 0);
-    CallThis(fn::kGroupDestroy, Addr(group));
+            ->GetStateGroup(&group, 0);
+    CallThis(
+        pc::kOpenPrivateChat,
+        Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), pc::kSharedClient),
+        Addr(got), Addr(player), 0);
+    group.Destroy();
     CallThis(pc::kPlayerDestroy, Addr(player));
     CallThis(pc::kAddChatSlot, reinterpret_cast<std::uintptr_t>(self), self->selected, 0);
     lock.Release();

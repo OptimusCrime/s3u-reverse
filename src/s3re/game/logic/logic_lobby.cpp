@@ -184,7 +184,6 @@ std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);  // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, std::uint32_t message);  // ui/lobby_manager_status.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -391,7 +390,9 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     c.Push(kChatVectorDestroy, &messages);
     {
         VectorBase taken{};
-        const std::uint32_t result = static_cast<CLobbyManager*>(self->lobby_client)->TakeChatMessages(Address(&taken));
+        const std::uint32_t result =
+            Address(static_cast<CLobbyManager*>(self->lobby_client)
+                        ->TakeChatMessages(reinterpret_cast<lobby::ChatMessageVector*>(&taken)));
         c.Push(kChatVectorDestroy, &taken);
         if (result != Address(&messages)) {
             Call(CallAddress(S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)), &messages, 0);
@@ -606,7 +607,6 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
 
 constexpr std::uintptr_t kClearStatus = 0x005dc810;        // Lobby::ZeroThreeDwords (the status record)
 constexpr std::uintptr_t kTakeStatusMessage = 0x00452510;  // CLobbyManager::TakeStatusMessage (AL)
-constexpr std::uintptr_t kStatusValue = 0x00618250;        // Folded_GetMember4 (the record's +4)
 constexpr std::uintptr_t kPushMessage = 0x004309c0;        // MessageQueue::Push (message, dwords, 1)
 constexpr std::uint32_t kStatusConnectionLost = 6;
 constexpr std::uint32_t kStatusGameStored = 7;
@@ -685,19 +685,20 @@ void PushClearPlayerFlag(CLogicThread* self) {
 }
 
 void PollStatus(Cleanups& c, CLogicThread* self) {
-    std::uint32_t status[3];
-    Call(CallAddress(S3RE_CALL(kClearStatus, Lobby_ZeroThreeDwords_5dc810)), status);
+    lobby::StatusMessage status;
+    Call(CallAddress(S3RE_CALL(kClearStatus, Lobby_ZeroThreeDwords_5dc810)), &status);
     if (self->lobby == nullptr ||
         static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) == 0) {
         return;
     }
-    while (static_cast<std::uint8_t>(Call(CallAddress(S3RE_CALL(kTakeStatusMessage, game::ui::CLobbyManager_TakeStatusMessage)), self->lobby_client, Address(status))) != 0) {
-        const std::uint32_t value = Call(CallAddress(S3RE_CALL(kStatusValue, Folded_GetMember4)), status);
-        const std::uint32_t kind = reinterpret_cast<DirkPlayer*>(status)->NetPlayer();
+    while (static_cast<std::uint8_t>(static_cast<CLobbyManager*>(self->lobby_client)->TakeStatusMessage(&status)) !=
+           0) {
+        const std::uint32_t value = status.GetValue();
+        const std::uint32_t kind = status.GetKind();
         GameDebugLog(texts::kLobbyStatus, kind, value);
-        switch (reinterpret_cast<DirkPlayer*>(status)->NetPlayer()) {
+        switch (status.GetKind()) {
         case kStatusConnectionLost:
-            if (Call(CallAddress(S3RE_CALL(kStatusValue, Folded_GetMember4)), status) == 0) {
+            if (status.GetValue() == 0) {
                 break;
             }
             if (IsLadderGame()) {
@@ -709,7 +710,7 @@ void PollStatus(Cleanups& c, CLogicThread* self) {
             if (!IsLadderGame()) {
                 break;
             }
-            if (Call(CallAddress(S3RE_CALL(kStatusValue, Folded_GetMember4)), status) == 0) {
+            if (status.GetValue() == 0) {
                 ShowStatusText(c, self, kTextGameStatusStored, StatusText::Stored);
             } else {
                 ShowStatusText(c, self, kTextGameStatusInvalid, StatusText::Invalid);
@@ -886,7 +887,6 @@ void __fastcall WrongCheck(CLogicThread* self, void* edx) {
     CLogicThread_CheckLobbyConnections(self, edx);
     ladder = saved;
 }
-
 
 // PollLobbyChat: the thread at the scene's start (its lobby client random),
 // the local player at kLocalPlayerAt. The containers' members are

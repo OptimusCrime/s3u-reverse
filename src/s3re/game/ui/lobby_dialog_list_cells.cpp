@@ -47,13 +47,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::uint32_t, std::uintptr_t group,
-                                                      std::uint32_t flag);
-}  // namespace s3re::game::ui
-
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/lobby_record_vectors.cpp
@@ -196,8 +189,8 @@ void JoinUnderLock(std::uintptr_t self, std::size_t vectorAt, std::uint32_t kind
         auto* groups = reinterpret_cast<GroupVector*>(self + vectorAt);
         const std::uint32_t at = CheckedIndex(groups, index);
         const std::uintptr_t shared = Field(self, kSharedData);
-        CallThis(S3RE_CALL(kJoinStateGroup, game::ui::CLobbyManager_JoinStateGroup), Field(shared, kSharedManager),
-                 kind, groups->data + at * kGroupBytes, &s);
+        reinterpret_cast<CLobbyManager*>(Field(shared, kSharedManager))
+            ->JoinStateGroup(kind, reinterpret_cast<const game::lobby::Group*>(groups->data + at * kGroupBytes), &s);
     } __finally {
         if (AbnormalTermination()) {
             s.Destroy();

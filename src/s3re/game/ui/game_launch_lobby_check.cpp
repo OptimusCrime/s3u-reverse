@@ -53,7 +53,6 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_status.cpp
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, std::uint32_t message);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -242,9 +241,11 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
             __leave;
         }
         for (;;) {  // 0x490f85
-            const std::uint32_t found = Call1(S3RE_CALL(kNextSetup, game::ui::CLobbyManager_TakeStatusMessage),
-                                              Field(Field(reinterpret_cast<std::uintptr_t>(self), kShared), kSharedLobby), Addr(frame.setup)) &
-                                        0xff;
+            const std::uint32_t found =
+                reinterpret_cast<CLobbyManager*>(
+                    Field(Field(reinterpret_cast<std::uintptr_t>(self), kShared), kSharedLobby))
+                    ->TakeStatusMessage(reinterpret_cast<game::lobby::StatusMessage*>(frame.setup)) &
+                0xff;
             if (found == 0) {
                 __leave;
             }

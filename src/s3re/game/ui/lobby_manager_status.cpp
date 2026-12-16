@@ -65,30 +65,30 @@ constexpr Dword kKindDisconnected = 6;
 struct GroupFrame {
     String first;
     String second;
-    alignas(4) std::uint8_t entry[kEntryBytes];
-    alignas(4) std::uint8_t group[kGroupBytes];
+    GroupRecord entry;
+    Group group;
 };
 
 enum class SecondString { kEmpty, kFromChars };
 
-void BuildGroup(GroupFrame& f, Dword message, EmptyStart start, SecondString second) {
+void BuildFrame(GroupFrame& f, const StatusMessage* message, EmptyStart start, SecondString second) {
     BuildEmpty(&f.first, start);
     if (second == SecondString::kEmpty) {
         BuildEmpty(&f.second, start);
     } else {
         FromEmptyText(&f.second);
     }
-    std::memset(f.entry, 0, sizeof(f.entry));  // frame leftovers in the original (see the header)
-    const Dword entry = CallThis(fn::kEntryConstruct, Addr(f.entry));
-    const Dword id = CallThis(fn::kGetMember8, message);
-    CallThis(fn::kGroupFull, Addr(f.group), id, 0, Addr(&f.second), Addr(&f.first), 0, entry, 0, 0);
+    std::memset(&f.entry, 0, sizeof(f.entry));  // frame leftovers in the original (see the header)
+    const GroupRecord* const entry = f.entry.ConstructEntry();
+    const Dword id = message->GetId();
+    f.group.ConstructFull(id, 0, &f.second, &f.first, 0, entry, 0, 0);
 }
 
 enum class EntryEnd { kErase, kDestructor };
 
 void DestroyGroup(GroupFrame& f, EntryEnd entryEnd, bool stringsByDestructor) {
-    CallThis(fn::kGroupDestroy, Addr(f.group));
-    auto* const host = reinterpret_cast<String*>(f.entry + kEntryHost);
+    f.group.Destroy();
+    String* const host = &f.entry.address.host;
     if (entryEnd == EntryEnd::kErase) {
         EraseAndTidy(host);
     } else {
@@ -104,27 +104,27 @@ void DestroyGroup(GroupFrame& f, EntryEnd entryEnd, bool stringsByDestructor) {
 }
 
 // 0x45256b..0x45304c: kind 1, value 0.
-void OnGroupFailed(CLobbyManager* self, Dword message) {
+void OnGroupFailed(CLobbyManager* self, const StatusMessage* message) {
     const Dword state = self->state;
-    const Dword client = self->client;
+    LobbyClient* const client = self->client;
     GroupFrame f;
     if (state == kStateChat || state == kStateGame) {
-        const std::uintptr_t current = reinterpret_cast<std::uintptr_t>(self) + (state == kStateChat ? manager::kChatGroup : manager::kGameGroup);
-        const bool valid = (CallThis(fn::kGroupIsValid, current) & 0xff) != 0;
+        Group* const current = state == kStateChat ? &self->chat_group : &self->game_group;
+        const bool valid = current->IsValid();
         // State 5 builds its strings with string(allocator) when the group
         // is valid; state 3 always with _Tidy(false).
         const EmptyStart start = state == kStateGame && valid ? EmptyStart::kDefault : EmptyStart::kTidy;
-        BuildGroup(f, message, start, SecondString::kEmpty);
+        BuildFrame(f, message, start, SecondString::kEmpty);
         if (valid) {
-            CallThis(fn::kLeaveGroup, client, Addr(f.group));
+            client->LeaveGroup(&f.group);
         } else {
-            CallThis(fn::kGroupAssign, current, Addr(f.group));
+            current->Assign(&f.group);
         }
         DestroyGroup(f, state == kStateChat ? EntryEnd::kErase : EntryEnd::kDestructor, false);
         return;
     }
-    BuildGroup(f, message, EmptyStart::kDefault, SecondString::kEmpty);
-    CallThis(fn::kLeaveGroup, client, Addr(f.group));
+    BuildFrame(f, message, EmptyStart::kDefault, SecondString::kEmpty);
+    client->LeaveGroup(&f.group);
     DestroyGroup(f, EntryEnd::kDestructor, false);
 }
 
@@ -132,35 +132,34 @@ void OnGroupFailed(CLobbyManager* self, Dword message) {
 void ChangeStateEmpty(CLobbyManager* self, Dword state) {
     String text;
     FromEmptyText(&text);
-    alignas(4) std::uint8_t group[kGroupBytes] = {};  // +0x78..+0x80 stay frame leftovers in the original
-    const Dword made = CallThis(fn::kGroupDefault, Addr(group));
-    reinterpret_cast<CLobbyManager*>(reinterpret_cast<std::uintptr_t>(self))->ChangeState(state, made, Addr(&text));
-    CallThis(fn::kGroupDestroy, Addr(group));
+    Group group{};  // +0x78..+0x80 stay frame leftovers in the original
+    const game::lobby::Group* const made = group.ConstructDefault();
+    self->ChangeState(state, made, &text);
+    group.Destroy();
     Destroy(&text);
 }
 
 // 0x453070..0x453245: kind 2 with a value.
-void OnGroupGone(CLobbyManager* self, Dword message) {
+void OnGroupGone(CLobbyManager* self, const StatusMessage* message) {
     if (self->state != kStateChat) {
         return;
     }
     GroupFrame f;
-    BuildGroup(f, message, EmptyStart::kDefault, SecondString::kFromChars);
-    const std::uintptr_t chat = reinterpret_cast<std::uintptr_t>(self) + manager::kChatGroup;
-    const bool same = (CallThis(fn::kGroupEquals, chat, Addr(f.group)) & 0xff) != 0;
-    CallThis(fn::kGroupDestroy, Addr(f.group));
-    Destroy(reinterpret_cast<String*>(f.entry + kEntryHost));
+    BuildFrame(f, message, EmptyStart::kDefault, SecondString::kFromChars);
+    const bool same = self->chat_group.IsSame(&f.group);
+    f.group.Destroy();
+    Destroy(&f.entry.address.host);
     Destroy(&f.second);
     Destroy(&f.first);
     if (same) {
-        CallThis(fn::kGroupClear, chat);
+        self->chat_group.Clear();
         ChangeStateEmpty(self, kStateZone);
     }
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void* edx, Dword message);
+std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void* edx, StatusMessage* message);
 using TakeStatusMessageFn = decltype(&CLobbyManager_TakeStatusMessage);
 
 S3RE_HOOK(0x00452510, CLobbyManager_TakeStatusMessage, TakeStatusMessageFn, Original_CLobbyManager_TakeStatusMessage,
@@ -169,20 +168,17 @@ S3RE_HOOK(0x00452510, CLobbyManager_TakeStatusMessage, TakeStatusMessageFn, Orig
 // Purpose: Takes the next status message of the lobby connection and
 // reacts to it: a failed group request (keep or leave that group), the
 // chat group closed (back to the zone) or the connection lost (offline).
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, Dword message) {
-    const Dword taken = CallThis(kTakeStatusMessage, self->client, message) & 0xff;
+std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, StatusMessage* message) {
+    const Dword taken = self->client->TakeStatusMessage(Addr(message)) & 0xff;
     if (taken == 0) {
         return taken;
     }
     // The kind is read again for every test, as the original does.
-    if (reinterpret_cast<DirkPlayer*>(message)->NetPlayer() == kKindGroupFailed &&
-        CallThis(fn::kGetMember4, message) == 0) {
+    if (message->GetKind() == kKindGroupFailed && message->GetValue() == 0) {
         OnGroupFailed(self, message);
-    } else if (reinterpret_cast<DirkPlayer*>(message)->NetPlayer() == kKindGroupGone &&
-               CallThis(fn::kGetMember4, message) != 0) {
+    } else if (message->GetKind() == kKindGroupGone && message->GetValue() != 0) {
         OnGroupGone(self, message);
-    } else if (reinterpret_cast<DirkPlayer*>(message)->NetPlayer() == kKindDisconnected &&
-               CallThis(fn::kGetMember4, message) != 0) {
+    } else if (message->GetKind() == kKindDisconnected && message->GetValue() != 0) {
         ChangeStateEmpty(self, kStateOffline);
     }
     return taken;
@@ -270,7 +266,8 @@ int Compare(test::Context& ctx, TakeStatusMessageFn ours, int cases) {
         const auto run = [&](TakeStatusMessageFn f, std::vector<Dword>* out) {
             testing::Recorded().clear();
             scene::Result result = scene::Run(initial, options,
-                                              [&] { return f(reinterpret_cast<CLobbyManager*>(self), nullptr, scene::SceneAt(kMessage)) & 0xff; });
+                                              [&] { return f(reinterpret_cast<CLobbyManager*>(self), nullptr,
+                                                             reinterpret_cast<StatusMessage*>(static_cast<std::uintptr_t>(scene::SceneAt(kMessage)))) & 0xff; });
             *out = testing::Recorded();
             return result;
         };
@@ -286,7 +283,7 @@ int Compare(test::Context& ctx, TakeStatusMessageFn ours, int cases) {
 }
 
 // Wrong: in state 5 the game group is always replaced.
-std::uint32_t __fastcall WrongTakeStatus(std::uintptr_t self, void* edx, Dword message) {
+std::uint32_t __fastcall WrongTakeStatus(std::uintptr_t self, void* edx, StatusMessage* message) {
     if (Field<Dword>(self, manager::kState) == kStateGame) {
         const Dword saved = Field<Dword>(self, manager::kGameGroup + 4);
         Field<Dword>(self, manager::kGameGroup + 4) = 0;

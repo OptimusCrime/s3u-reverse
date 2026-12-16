@@ -183,7 +183,7 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
                 const std::uintptr_t group = GroupAt(self, index);
                 reinterpret_cast<CLobbyManager*>(
                     Field<std::uintptr_t>(Field<std::uintptr_t>(self, jg::kSharedData), jg::kSharedManager))
-                    ->ChangeState(jg::kStateGroup, group, Address(&password));
+                    ->ChangeState(jg::kStateGroup, reinterpret_cast<const game::lobby::Group*>(group), &password);
             } __finally {
                 if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 6
                     reinterpret_cast<framework::CLock*>(lock)->Unlock();

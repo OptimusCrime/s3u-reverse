@@ -71,10 +71,10 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
     CallThis(sc::kLockConstruct, Addr(lock), CallThis(sc::kGetLock, shared));
     __try {
         auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), sc::kSharedManager));
-        alignas(4) std::uint8_t group[kGroupBytes];
-        const Dword got = manager->GetStateGroup(Addr(group), 0);
-        const bool inGroup = (CallThis(sc::kGroupByte28, got) & 0xff) != 0;
-        CallThis(fn::kGroupDestroy, Addr(group));
+        Group group;
+        const Group* const got = manager->GetStateGroup(&group, 0);
+        const bool inGroup = (CallThis(sc::kGroupByte28, Addr(got)) & 0xff) != 0;
+        group.Destroy();
         if (inGroup) {
             auto* edit = reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + sc::kChatEdit);
             String typed;
@@ -84,7 +84,7 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
             EraseAndTidy(&typed);
             if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
                 reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), sc::kSharedManager))
-                    ->SendGroupChat(Addr(&text));
+                    ->SendGroupChat(&text);
             }
             String empty;
             BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);

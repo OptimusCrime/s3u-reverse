@@ -64,7 +64,7 @@ using lobby::ChatMessage;
 using lobby::Group;
 using lobby::Player;
 using lobby::PrivateChat;
-using lobby::Triple;
+using lobby::StatusMessage;
 
 using Get0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Get1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -329,10 +329,10 @@ S3RE_HOOK(0x005dc820, LobbyClient_CStatusMessage_Construct, Get3Fn, Original_Lob
 // Purpose: constructor of a status message from its three values.
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(void* self, void* /*edx*/, std::uint32_t a,
                                                              std::uint32_t b, std::uint32_t c) {
-    Triple* const message = As<Triple>(self);
-    message->a = a;
-    message->b = b;
-    message->c = c;
+    StatusMessage* const message = As<StatusMessage>(self);
+    message->kind = a;
+    message->value = b;
+    message->id = c;
     return Word(self);
 }
 
@@ -341,9 +341,9 @@ S3RE_HOOK(0x005dc840, LobbyClient_CStatusMessage_Equal, Get1Fn, Original_LobbyCl
 
 // Purpose: two status messages are equal when all three values are.
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(void* self, void* /*edx*/, std::uint32_t other) {
-    const Triple* const mine = As<Triple>(self);
-    const Triple* const theirs = AsPointer<Triple>(other);
-    return mine->a == theirs->a && mine->b == theirs->b && mine->c == theirs->c ? 1 : 0;
+    const StatusMessage* const mine = As<StatusMessage>(self);
+    const StatusMessage* const theirs = AsPointer<StatusMessage>(other);
+    return mine->kind == theirs->kind && mine->value == theirs->value && mine->id == theirs->id ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -526,9 +526,9 @@ std::uint32_t __fastcall WrongLess(lobby::Group* self, void* /*edx*/, std::uint3
 
 // Wrong: ignores the third value.
 std::uint32_t __fastcall WrongStatusEqual(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
-    const Triple* const mine = As<Triple>(self);
-    const Triple* const theirs = AsPointer<Triple>(other);
-    return mine->a == theirs->a && mine->b == theirs->b ? 1 : 0;
+    const StatusMessage* const mine = As<StatusMessage>(self);
+    const StatusMessage* const theirs = AsPointer<StatusMessage>(other);
+    return mine->kind == theirs->kind && mine->value == theirs->value ? 1 : 0;
 }
 
 }  // namespace

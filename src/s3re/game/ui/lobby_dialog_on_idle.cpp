@@ -298,10 +298,11 @@ void DestroyTemp(std::uint8_t* temp, std::uint32_t vtable, std::uint32_t destruc
 // A copy of the manager's state group `which` handed to `use`, then destroyed.
 template <typename Use>
 void WithStateGroup(CLobbyDialog* self, Dword which, Use use) {
-    alignas(4) std::uint8_t group[kGroupBytes];
-    const Dword copy = reinterpret_cast<CLobbyManager*>(Manager(reinterpret_cast<std::uintptr_t>(self)))->GetStateGroup(Addr(group), which);
-    use(copy);
-    CallThis(fn::kGroupDestroy, Addr(group));
+    Group group;
+    const Group* const copy =
+        reinterpret_cast<CLobbyManager*>(Manager(reinterpret_cast<std::uintptr_t>(self)))->GetStateGroup(&group, which);
+    use(Addr(copy));
+    group.Destroy();
 }
 
 // The vector +0xb8 of state group `which` into the dialog's group vector.
@@ -365,10 +366,10 @@ void TakeZonesState(std::uintptr_t self, Locals& l) {  // 0x446935
 
 void TakeChatState(std::uintptr_t self, Locals& l) {  // 0x446a31
     {
-        alignas(4) std::uint8_t temp[oi::kVectorBytes];
-        const Dword got = reinterpret_cast<CLobbyManager*>(Manager(self))->TakeChatMessages(Addr(temp));
-        AssignVector(Addr(l.messages), got, oi::kMessagesResize, oi::kMessagesAssign);
-        DestroyTemp(temp, vtables::kWCOrderedVectorBase_CChatMessage, oi::kMessagesDestroy);
+        ChatMessageVector temp;
+        const ChatMessageVector* const got = reinterpret_cast<CLobbyManager*>(Manager(self))->TakeChatMessages(&temp);
+        AssignVector(Addr(l.messages), Addr(got), oi::kMessagesResize, oi::kMessagesAssign);
+        DestroyTemp(reinterpret_cast<std::uint8_t*>(&temp), vtables::kWCOrderedVectorBase_CChatMessage, oi::kMessagesDestroy);
     }
     WithStateGroup(reinterpret_cast<CLobbyDialog*>(self), oi::kGroupMain, [&](Dword group) {
         AssignVector(self + oi::kPlayers, CallThis(oi::kGroupVector9c, group), oi::kPlayersResize,
@@ -393,10 +394,10 @@ void TakeChatState(std::uintptr_t self, Locals& l) {  // 0x446a31
 }
 
 void TakeGameListState(std::uintptr_t self) {  // 0x446c39
-    alignas(4) std::uint8_t temp[oi::kVectorBytes];
-    const Dword got = CallThis(oi::kMergeGroupLists, Manager(self), Addr(temp));
-    AssignVector(self + oi::kGames, got, oi::kGroupsResize, oi::kGroupsAssign);
-    DestroyTemp(temp, vtables::kWCSortedVectorBase_CGroup, oi::kGroupsDestroy);
+    GroupVector temp;
+    const GroupVector* const got = reinterpret_cast<CLobbyManager*>(Manager(self))->MergeGroupLists(&temp);
+    AssignVector(self + oi::kGames, Addr(got), oi::kGroupsResize, oi::kGroupsAssign);
+    DestroyTemp(reinterpret_cast<std::uint8_t*>(&temp), vtables::kWCSortedVectorBase_CGroup, oi::kGroupsDestroy);
 }
 
 void TakeGroupInfoState(std::uintptr_t self, Locals& l) {  // 0x446c9a
@@ -574,7 +575,8 @@ void DescribeSelection(CLobbyDialog* self, Locals& l) {
 }
 
 void ShowGroupInfoPage(std::uintptr_t self, Locals& l) {  // 0x447527
-    reinterpret_cast<CLobbyDialog*>(self)->FillGroupList(self + oi::kGroupList, self + oi::kGroups);
+    reinterpret_cast<CLobbyDialog*>(self)->FillGroupList(reinterpret_cast<CListBox*>(self + oi::kGroupList),
+                                                          reinterpret_cast<GroupVector*>(self + oi::kGroups));
     const std::uintptr_t view = self + oi::kInfoView;
     if (!l.groupValid) {
         reinterpret_cast<ui::CTextView*>(view)->Clear();

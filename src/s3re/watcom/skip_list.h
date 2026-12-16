@@ -3,6 +3,8 @@
 // The base of the Watcom container library's skip lists (skiplist_base.cpp,
 // skiplist_ops.cpp).
 
+#include "game/call.h"
+
 #include <cstdint>
 
 namespace s3re::watcom {
@@ -22,5 +24,20 @@ struct SkipNonTempBase {
 };
 #pragma pack(pop)
 static_assert(sizeof(SkipNonTempBase) == 0x78);
+
+// watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* edx, std::uint32_t key);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* edx, std::uint32_t key);
+
+// base_find(&key), base_insert(&entry): the place behind the key and value
+// of a node, or 0.
+__forceinline std::uint32_t FindNode(SkipNonTempBase* list, const void* key) {
+    return S3RE_CALL(0x0060bab0, WCSkipNonTempBase_BaseFind)(
+        list, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)));
+}
+__forceinline std::uint32_t InsertNode(SkipNonTempBase* list, const void* entry) {
+    return S3RE_CALL(0x0060bbe0, WCSkipNonTempBase_BaseInsert)(
+        list, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(entry)));
+}
 
 }  // namespace s3re::watcom

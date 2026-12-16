@@ -149,11 +149,11 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
         // 0x44301f..0x443091: group = the manager's group 2, under the lock.
         Lock(self, lock);
         __try {
-            alignas(4) std::uint8_t copy[cg::kGroupBytes];
-            const std::uint32_t source =
-                reinterpret_cast<CLobbyManager*>(Manager(self))->GetStateGroup(Address(copy), cg::kStateGroupIndex);
+            game::lobby::Group copy;
+            const game::lobby::Group* const source =
+                reinterpret_cast<CLobbyManager*>(Manager(self))->GetStateGroup(&copy, cg::kStateGroupIndex);
             reinterpret_cast<lobby::Group*>(group)->Assign(source);
-            reinterpret_cast<lobby::Group*>(copy)->Destroy();
+            copy.Destroy();
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 4
                 reinterpret_cast<framework::CLock*>(lock)->Unlock();

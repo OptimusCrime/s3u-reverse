@@ -587,7 +587,7 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
             in.d[2] ^= kGroupHasAddress;  // the group record with or without its address
         }
         ctx.rng().Fill(&in.group, sizeof(in.group));
-        std::memset(in.group.address + 0x14, 0, sizeof(String));  // the host name: no buffer, empty
+        std::memset(&in.group.address.host, 0, sizeof(String));  // the host name: no buffer, empty
         ctx.rng().Fill(in.data, sizeof(in.data));
         ctx.rng().Fill(in.statuses, sizeof(in.statuses));
         ctx.rng().Fill(&in.players, sizeof(in.players));

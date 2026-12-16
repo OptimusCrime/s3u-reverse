@@ -55,7 +55,6 @@ constexpr std::uint32_t kStateLobby = 1;     // state 1: the lobby (its group +0
 S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup()
 S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
 S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);     // CLobbyManager::ChangeState
-constexpr std::size_t kGroupBytes = 0x11c;             // sizeof(LobbyClient::CGroup)
 }  // namespace start
 
 template <typename T>
@@ -79,7 +78,7 @@ std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const m
     // 0x450e7d..0x450f39: the name, an inlined assign(*playerName, 0, npos).
     msvc6::String_AssignSubstr(&self->player_name, nullptr, playerName, 0,
                                g_stringNpos.get());
-    self->chat_count = value;
+    self->language = value;
     if (static_cast<std::uint8_t>(offline) != 0) {
         self->state = start::kStateLobby;  // 0x4510d9
         return reinterpret_cast<std::uintptr_t>(self);
@@ -89,10 +88,10 @@ std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const m
     text.allocator = 0;  // the original's is an uninitialized frame byte (see the header)
     msvc6::String_Tidy(&text, nullptr, 0);
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
-    alignas(4) std::uint8_t group[start::kGroupBytes];
-    const std::uint32_t constructed = reinterpret_cast<lobby::Group*>(group)->Construct();
-    self->ChangeState(start::kStateLobby, constructed, reinterpret_cast<std::uintptr_t>(&text));
-    reinterpret_cast<lobby::Group*>(group)->Destroy();
+    lobby::Group group;
+    const game::lobby::Group* const made = group.ConstructDefault();
+    self->ChangeState(start::kStateLobby, made, &text);
+    group.Destroy();
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
     msvc6::String_Split(&text, nullptr);
     std::uint32_t count = g_stringNpos.get();

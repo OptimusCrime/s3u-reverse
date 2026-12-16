@@ -38,10 +38,6 @@ namespace {
 using namespace lobby;
 
 namespace so {
-constexpr std::uint32_t kOptions = 0x6c8;  // WCValSortedVector<CGroup>
-constexpr std::uint32_t kOptionsData = 0x6d0;
-constexpr std::uint32_t kOptionsCount = 0x6dc;
-constexpr std::uint32_t kFindSlot = 0xc;  // virtual slot 3: find(group, mode, &position)
 constexpr Dword kFindExisting = 0;
 constexpr Dword kFindPosition = 1;
 constexpr Dword kFindInsertAt = 3;
@@ -69,13 +65,11 @@ public:
             FromEmptyText(&first_);
             FromEmptyText(&second_);
         }
-        std::memset(entry_, 0, sizeof(entry_));  // frame leftovers in the original
-        const Dword entry = CallThis(fn::kEntryConstruct, Addr(entry_));
-        CallThis(fn::kGroupFull, Addr(group_), type, 0, Addr(&second_), Addr(&first_), 0, entry, 0, 0);
+        BuildGroup(&group_, &entry_, type, &second_, &first_);
     }
     ~TypeGroup() {
-        CallThis(fn::kGroupDestroy, Addr(group_));
-        Destroy(reinterpret_cast<String*>(entry_ + kEntryHost));
+        group_.Destroy();
+        Destroy(&entry_.address.host);
         if (how_ == Strings::kBuilt) {
             EraseAndTidy(&second_);
             EraseAndTidy(&first_);
@@ -87,32 +81,28 @@ public:
     TypeGroup(const TypeGroup&) = delete;
     TypeGroup& operator=(const TypeGroup&) = delete;
 
-    std::uintptr_t get() { return Addr(group_); }
+    const Group* get() const { return &group_; }
 
 private:
     Strings how_;
     String first_;
     String second_;
-    alignas(4) std::uint8_t entry_[kEntryBytes];
-    alignas(4) std::uint8_t group_[kGroupBytes];
+    GroupRecord entry_;
+    Group group_;
 };
 
-Dword Find(std::uintptr_t options, std::uintptr_t group, Dword mode, Dword* position) {
-    return CallThis(Field<Dword>(Field<Dword>(options, 0), so::kFindSlot), options, group, mode, Addr(position));
-}
-
-std::uintptr_t Element(CLobbyManager* self, Dword index) {
-    const Dword slot = CallThis(so::kSlot, reinterpret_cast<std::uintptr_t>(self) + so::kOptions, index);
-    return Field<Dword>(reinterpret_cast<std::uintptr_t>(self), so::kOptionsData) + slot * kGroupBytes;
+Group* Element(CLobbyManager* self, Dword index) {
+    const Dword slot = self->zone_groups.FixIndex(index);
+    return self->zone_groups.Elements() + slot;
 }
 
 // 0x456e40..0x45700c.
 void RemoveOption(CLobbyManager* self, Dword type) {
-    const std::uintptr_t options = reinterpret_cast<std::uintptr_t>(self) + so::kOptions;
+    GroupVector& options = self->zone_groups;
     Dword contains;
     {
         TypeGroup group(type, Strings::kFromChars);
-        contains = CallThis(so::kContains, options, group.get());
+        contains = CallThis(so::kContains, Addr(&options), Addr(group.get()));
     }
     if (contains == 0) {
         return;
@@ -120,21 +110,21 @@ void RemoveOption(CLobbyManager* self, Dword type) {
     Dword index;
     {
         TypeGroup group(type, Strings::kFromChars);
-        index = CallThis(so::kIndexOf, options, group.get());
+        index = CallThis(so::kIndexOf, Addr(&options), Addr(group.get()));
     }
-    reinterpret_cast<CLobbyManager*>(reinterpret_cast<std::uintptr_t>(self))->ReleaseGroup(Element(self, index));
-    CallThis(so::kRemoveAt, options, index);
+    self->ReleaseGroup(Element(self, index));
+    options.RemoveAt(index);
 }
 
 // 0x4564d9..0x456e3b.
 void AddOption(CLobbyManager* self, Dword type) {
-    const std::uintptr_t options = reinterpret_cast<std::uintptr_t>(self) + so::kOptions;
+    GroupVector& options = self->zone_groups;
     bool found;
     {
         TypeGroup group(type, Strings::kBuilt);
         Dword position = 0;
-        found = self->zone_groups.length != 0 &&
-                Find(options, group.get(), so::kFindExisting, &position) != 0;
+        found = options.length != 0 &&
+                options.Virtual().Find(group.get(), so::kFindExisting, &position) != 0;
     }
     if (found) {
         return;
@@ -142,17 +132,17 @@ void AddOption(CLobbyManager* self, Dword type) {
     {
         TypeGroup group(type, Strings::kBuilt);
         Dword position = 0;
-        if (self->zone_groups.length != 0) {
-            Find(options, group.get(), so::kFindInsertAt, &position);
+        if (options.length != 0) {
+            options.Virtual().Find(group.get(), so::kFindInsertAt, &position);
         }
-        CallThis(so::kInsertAt, options, position, group.get());
+        options.InsertAt(position, group.get());
     }
     Dword index;
     {
         TypeGroup group(type, Strings::kBuilt);
         Dword position = 0;
-        index = self->zone_groups.length != 0 &&
-                        Find(options, group.get(), so::kFindPosition, &position) != 0
+        index = options.length != 0 &&
+                        options.Virtual().Find(group.get(), so::kFindPosition, &position) != 0
                     ? position
                     : so::kNotFound;
     }
@@ -160,7 +150,7 @@ void AddOption(CLobbyManager* self, Dword type) {
     BuildEmpty(&name, EmptyStart::kDefault);
     {
         TypeGroup group(type, Strings::kBuilt);
-        reinterpret_cast<CLobbyManager*>(reinterpret_cast<std::uintptr_t>(self))->SetGroup(Element(self, index), group.get(), Addr(&name));
+        self->SetGroup(Element(self, index), group.get(), &name);
     }
     EraseAndTidy(&name);
 }
@@ -196,6 +186,13 @@ std::uint32_t __fastcall CLobbyManager_SetOption(CLobbyManager* self, void*, Dwo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace so {
+constexpr std::uint32_t kOptions = 0x6c8;  // WCValSortedVector<CGroup>
+constexpr std::uint32_t kOptionsData = 0x6d0;
+constexpr std::uint32_t kOptionsCount = 0x6dc;
+constexpr std::uint32_t kFindSlot = 0xc;  // virtual slot 3: find(group, mode, &position)
+}  // namespace so
 
 namespace scene = test::scene;
 
@@ -305,7 +302,7 @@ int Compare(test::Context& ctx, SetOptionFn ours, int cases) {
 std::uint32_t __fastcall WrongSetOption(std::uintptr_t self, void* edx, Dword on, Dword type) {
     if (on != 0) {
         TypeGroup group(type, Strings::kBuilt);
-        CallThis(so::kInsertAt, self + so::kOptions, 0, group.get());
+        CallThis(so::kInsertAt, self + so::kOptions, 0, Addr(group.get()));
     }
     return CLobbyManager_SetOption(reinterpret_cast<CLobbyManager*>(self), edx, on, type);
 }

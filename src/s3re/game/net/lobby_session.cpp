@@ -53,7 +53,7 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
 namespace s3re::game {
 
 using lobby::LobbySession;
-using lobby::Triple;
+using lobby::StatusMessage;
 
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
@@ -100,7 +100,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     session->connectionLost = 1;
     const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(error), nullptr);
-    Triple message;
+    StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusConnectionError, kStatusDetailError, code);
     void* const list = session->statusList;
@@ -138,8 +138,8 @@ S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, decltype(&Lob
 std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* /*edx*/,
                                                                     std::uint32_t message) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
-    Triple* const out = static_cast<Triple*>(Pointer(message));
-    Triple value;
+    StatusMessage* const out = static_cast<StatusMessage*>(Pointer(message));
+    StatusMessage value;
     if (ListWord(session, kStatusListCount) == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
         *out = value;
@@ -151,7 +151,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
     if (link == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
     } else {
-        value = static_cast<const lobby::TripleNode*>(Pointer(link))->value;
+        value = static_cast<const lobby::StatusMessageNode*>(Pointer(link))->value;
         const auto* const vtable = *static_cast<const std::uintptr_t* const*>(list);
         reinterpret_cast<Session1Fn>(vtable[kSlotDestroyLink])(list, nullptr, link);
     }
@@ -296,7 +296,7 @@ std::uint32_t __fastcall WrongReport(void* self, void* /*edx*/, std::uint32_t er
     LobbySession* const session = static_cast<LobbySession*>(self);
     session->connectionLost = 1;
     const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(error), nullptr);
-    Triple message;
+    StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusDetailError, kStatusConnectionError, code);
     void* const list = session->statusList;

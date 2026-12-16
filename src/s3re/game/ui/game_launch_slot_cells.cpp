@@ -69,8 +69,6 @@ namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_game_update.cpp
 // ui/lobby_manager_members.cpp
-std::uintptr_t __fastcall CLobbyManager_GetStateGroup(CLobbyManager* self, void*, std::uintptr_t result,
-                                                      std::uint32_t which);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -313,12 +311,13 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
     inLobby = Byte(shared, kSharedLobbyFlag) != 0;
     const std::uint32_t netState = Field(shared, kSharedNetState);
     if (inLobby) {
-        const std::uint32_t current = CallThis(S3RE_CALL(kGetStateGroup, game::ui::CLobbyManager_GetStateGroup),
-                                               Field(shared, kSharedLobbyManager), frame.local, 0);
+        auto* const local = reinterpret_cast<game::lobby::Group*>(frame.local);
+        const game::lobby::Group* const current =
+            reinterpret_cast<CLobbyManager*>(Field(shared, kSharedLobbyManager))->GetStateGroup(local, 0);
         state = 2;
         reinterpret_cast<lobby::Group*>(frame.group)->Assign(current);
         state = 1;
-        reinterpret_cast<lobby::Group*>(frame.local)->Destroy();
+        local->Destroy();
     }
     state = 0;
     frame.lock.Unlock();

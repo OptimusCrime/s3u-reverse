@@ -524,7 +524,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
         return;
     }
     LobbyGroup group;
-    reinterpret_cast<CLobbyManager*>(self->lobby_client)->GetStateGroup(U(&group), 0);
+    reinterpret_cast<CLobbyManager*>(self->lobby_client)->GetStateGroup(reinterpret_cast<lobby::Group*>(&group), 0);
     framework::UndoOnUnwind(  // state 3
         [&] {
             self->player_flags[i] = 1;

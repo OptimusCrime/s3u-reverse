@@ -28,11 +28,17 @@ namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(s3re::game::CLobbyDialog* self, void* edx);
 std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
 std::uint32_t __fastcall CLobbyDialog_FillGameList(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t list);
-std::uint32_t __fastcall CLobbyDialog_FillGroupList(std::uintptr_t self, void* edx, std::uintptr_t listBox, std::uintptr_t groups);
+std::uint32_t __fastcall CLobbyDialog_FillGroupList(std::uintptr_t self, void* edx, s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
 std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(s3re::game::CLobbyDialog* self, void* edx);
 std::uint32_t __fastcall CLobbyDialog_LayoutColumns(s3re::game::CLobbyDialog* self, void* edx);
 void __fastcall CLobbyDialog_LoadBanner(s3re::game::CLobbyDialog* self, void* edx);
+std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t arg2, std::uint32_t index);
 std::uint32_t __fastcall CLobbyDialog_OnIdle(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t arg2);
+std::uint32_t __fastcall CLobbyDialog_OnJoinGame(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t arg2, std::uint32_t index);
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t arg2);
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CLobbyDialog_OnSendChat(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(s3re::game::CLobbyDialog* self, void* edx);
 std::uint32_t __fastcall CLobbyDialog_Refresh(std::uintptr_t self, void* edx, std::uintptr_t messages);
 std::uint32_t __fastcall CLobbyDialog_SetZone(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t zone);
@@ -54,7 +60,7 @@ __forceinline std::uint32_t CLobbyDialog::Destroy() {
 __forceinline std::uint32_t CLobbyDialog::FillGameList(std::uintptr_t list) {
     return S3RE_CALL(0x0044aeb0, s3re::game::ui::CLobbyDialog_FillGameList)(this, nullptr, list);
 }
-__forceinline std::uint32_t CLobbyDialog::FillGroupList(std::uintptr_t listBox, std::uintptr_t groups) {
+__forceinline std::uint32_t CLobbyDialog::FillGroupList(s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups) {
     return S3RE_CALL(0x00447c80, s3re::game::ui::CLobbyDialog_FillGroupList)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, listBox, groups);
 }
 __forceinline std::uint32_t CLobbyDialog::LayoutChatZone() {
@@ -66,11 +72,17 @@ __forceinline std::uint32_t CLobbyDialog::LayoutColumns() {
 __forceinline void CLobbyDialog::LoadBanner() {
     return S3RE_CALL(0x004489d0, s3re::game::ui::CLobbyDialog_LoadBanner)(this, nullptr);
 }
+__forceinline std::uint32_t CLobbyDialog::OnChatCommandButton(std::uint32_t sender) {
+    return S3RE_CALL(0x00446270, s3re::game::ui::CLobbyDialog_OnChatCommandButton)(this, nullptr, sender);
+}
 __forceinline std::uint32_t CLobbyDialog::OnChatPlayerCell(std::uint32_t a, std::uint32_t index) {
     return S3RE_CALL(0x004440d0, CLobbyDialog_OnChatPlayerCell)(this, nullptr, a, index);
 }
 __forceinline std::uint32_t CLobbyDialog::OnChatPlayerSelected(std::uint32_t arg2, std::uint32_t index) {
     return S3RE_CALL(0x004447a0, CLobbyDialog_OnChatPlayerSelected)(this, nullptr, arg2, index);
+}
+__forceinline std::uint32_t CLobbyDialog::OnChatPlayerSelection(std::uint32_t arg2, std::uint32_t index) {
+    return S3RE_CALL(0x004449a0, s3re::game::ui::CLobbyDialog_OnChatPlayerSelection)(this, nullptr, arg2, index);
 }
 __forceinline std::uint32_t CLobbyDialog::OnClosePrivateChat(std::uint32_t sender) {
     return S3RE_CALL(0x00445bf0, CLobbyDialog_OnClosePrivateChat)(this, nullptr, sender);
@@ -87,14 +99,26 @@ __forceinline std::uint32_t CLobbyDialog::OnGroupListCell(std::uint32_t arg2, st
 __forceinline std::uint32_t CLobbyDialog::OnIdle(std::uint32_t arg2) {
     return S3RE_CALL(0x004465e0, s3re::game::ui::CLobbyDialog_OnIdle)(this, nullptr, arg2);
 }
+__forceinline std::uint32_t CLobbyDialog::OnJoinGame(std::uint32_t arg2, std::uint32_t index) {
+    return S3RE_CALL(0x004435f0, s3re::game::ui::CLobbyDialog_OnJoinGame)(this, nullptr, arg2, index);
+}
 __forceinline std::uint32_t CLobbyDialog::OnMoveSelectionButton(std::uint32_t sender) {
     return S3RE_CALL(0x00445f90, CLobbyDialog_OnMoveSelectionButton)(this, nullptr, sender);
+}
+__forceinline std::uint32_t CLobbyDialog::OnPrivateChatButton(std::uint32_t arg2) {
+    return S3RE_CALL(0x00444f50, s3re::game::ui::CLobbyDialog_OnPrivateChatButton)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CLobbyDialog::OnPrivateChatInvite(std::uint32_t arg2) {
     return S3RE_CALL(0x004453d0, CLobbyDialog_OnPrivateChatInvite)(this, nullptr, arg2);
 }
+__forceinline std::uint32_t CLobbyDialog::OnPrivateChatSend(std::uint32_t sender) {
+    return S3RE_CALL(0x00445700, s3re::game::ui::CLobbyDialog_OnPrivateChatSend)(this, nullptr, sender);
+}
 __forceinline std::uint32_t CLobbyDialog::OnRoomListCell(std::uint32_t arg2, std::uint32_t index) {
     return S3RE_CALL(0x00442a30, CLobbyDialog_OnRoomListCell)(this, nullptr, arg2, index);
+}
+__forceinline std::uint32_t CLobbyDialog::OnSendChat(std::uint32_t arg2) {
+    return S3RE_CALL(0x00443de0, s3re::game::ui::CLobbyDialog_OnSendChat)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CLobbyDialog::ProcessStatusMessages() {
     return S3RE_CALL(0x004482d0, s3re::game::ui::CLobbyDialog_ProcessStatusMessages)(this, nullptr);

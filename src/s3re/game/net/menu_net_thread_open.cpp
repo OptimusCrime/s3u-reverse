@@ -356,7 +356,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
         copy.Tidy(1);
         chars.Tidy(1);
         reinterpret_cast<CLobbyManager*>(thread->shared->lobby_manager)
-            ->ChangeState(kLobbyStateJoined, Word(thread->shared->lobby_group), Word(&text));
+            ->ChangeState(kLobbyStateJoined, reinterpret_cast<const lobby::Group*>(thread->shared->lobby_group), &text);
         DestroyString(&text);
     }
     GameDebugLog(texts::kNetOpenSessionStep7);

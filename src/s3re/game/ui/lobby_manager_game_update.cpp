@@ -46,8 +46,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace gu {
-constexpr std::int32_t kClient = 0x4;
-constexpr std::int32_t kGameGroup = 0x6e8;  // CGroup: the game (state 5)
 constexpr std::uint32_t kGameUpdateKind = 0x50;  // UpdateGroup's second argument
 
 S3RE_CODE_CONSTANT std::uint32_t kDescriptionConstruct = S3RE_CODE(0x004504e0, CLMGameDescription_Construct);  // CLMGameDescription(name, a, b, c)
@@ -57,15 +55,8 @@ S3RE_CODE_CONSTANT std::uint32_t kBlockSize = S3RE_CODE(0x00601270, Lobby_Memory
 S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);            // Folded_GetMember4
 S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);           // CLobbyClient::UpdateGroup (10 args)
 S3RE_CODE_CONSTANT std::uint32_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);        // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::int32_t kInfoHostName = 0x14;                 // CGroupInfo: CSocketAddress's host name
 constexpr std::size_t kDescriptionBytes = 0x14;              // the original's local (0x58..0x6c)
-constexpr std::size_t kGroupInfoBytes = 0x40;
 }  // namespace gu
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby manager fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 template <typename... Args>
 std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
@@ -91,15 +82,15 @@ std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void
         text.allocator = 0;  // the original's are uninitialized frame bytes (see the header)
         msvc6::String_Tidy(&text, nullptr, 0);
     }
-    alignas(4) std::uint8_t info[gu::kGroupInfoBytes];
-    const std::uint32_t infoResult = CallThis(gu::kGroupInfoConstruct, Address(info));
+    lobby::GroupRecord info;
+    const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
     const std::uint32_t size =
         reinterpret_cast<framework::CMemoryBlock*>(CallThis(gu::kGetData, Address(description)))->Size();
     const std::uint32_t member4 = CallThis(gu::kGetMember4, CallThis(gu::kGetData, Address(description)));
-    CallThis(gu::kUpdateGroup, static_cast<std::uintptr_t>(self->client), reinterpret_cast<std::uintptr_t>(self) + gu::kGameGroup, gu::kGameUpdateKind,
-             Address(&texts[2]), Address(&texts[1]), Address(&texts[0]), 0u, value, infoResult, member4, size);
+    self->client->UpdateGroup(&self->game_group, gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
+                              builtInfo, member4, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
-    auto* hostName = reinterpret_cast<msvc6::String*>(info + gu::kInfoHostName);
+    msvc6::String* const hostName = &info.address.host;
     msvc6::String_Erase(hostName, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(hostName, nullptr, 1);
     for (int k = 2; k >= 0; --k) {
@@ -120,6 +111,10 @@ S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup, decltype(&CLobbyManager_Upd
 // ---- tests
 
 namespace {
+
+namespace gu {
+constexpr std::int32_t kClient = 0x4;
+}  // namespace gu
 
 using kit::kThis;
 

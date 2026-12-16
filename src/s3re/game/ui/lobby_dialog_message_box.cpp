@@ -80,7 +80,6 @@ S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDra
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
 constexpr std::size_t kLockBytes = 0x18;
-constexpr std::size_t kGroupBytes = 0x11c;
 }  // namespace mb
 
 template <typename T>
@@ -125,10 +124,11 @@ std::uint32_t __fastcall LobbyDialog_ShowLobbyMessage(std::uintptr_t self, void*
         [&] {
             const std::uintptr_t manager = Field<std::uintptr_t>(shared, mb::kSharedManager);
             if (reinterpret_cast<framework::CMemoryBlock*>(manager)->Size() == mb::kStateCheckGroup) {
-                alignas(4) std::uint8_t group[mb::kGroupBytes];
-                const std::uint32_t copy = reinterpret_cast<CLobbyManager*>(manager)->GetStateGroup(Address(group), 0u);
-                const auto ok = static_cast<std::uint8_t>(CallThis(mb::kGroupCheck, copy));
-                reinterpret_cast<lobby::Group*>(group)->Destroy();
+                game::lobby::Group group;
+                const game::lobby::Group* const copy =
+                    reinterpret_cast<CLobbyManager*>(manager)->GetStateGroup(&group, 0u);
+                const auto ok = static_cast<std::uint8_t>(CallThis(mb::kGroupCheck, Address(copy)));
+                group.Destroy();
                 if (ok == 0) {
                     return;
                 }

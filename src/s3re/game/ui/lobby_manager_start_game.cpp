@@ -40,14 +40,10 @@ namespace {
 using namespace lobby;
 
 namespace sg {
-constexpr std::uint32_t kGameGroup = 0x6e8;
-constexpr std::uint32_t kStartedList = 0x804;
 constexpr std::uint32_t kOptionBits = 9;
 constexpr Dword kFirstOptionType = 30;
 constexpr Dword kUpdateKind = 12;
 constexpr Dword kFlagToClear = 0x1000;
-constexpr std::uint32_t kGroupInfoBytes = 0x88;
-constexpr std::uint32_t kGroupInfoHost = 0x14;
 
 S3RE_CODE_CONSTANT std::uint32_t kCreateGroup = S3RE_CODE(0x005dd610, LobbyClient_CLobbyClient_CreateGroup);  // CLobbyClient::CreateGroup
 S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);  // CLobbyClient::UpdateGroup
@@ -55,25 +51,6 @@ S3RE_CODE_CONSTANT std::uint32_t kGroupFlags = S3RE_CODE(0x0049d8f0, GetMemberDw
 S3RE_CODE_CONSTANT std::uint32_t kGroupInfo = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);    // Lobby::CGroupInfo::CGroupInfo
 S3RE_CODE_CONSTANT std::uint32_t kListInsert = S3RE_CODE(0x00458a20, LobbyGroupVector_Insert);   // WCValSortedVector<CGroup>::insert
 }  // namespace sg
-
-enum class Make { kTidy, kDefault, kFromChars };
-enum class End { kErase, kDestructor };
-
-void MakeEmpty(String* s, Make make) {
-    if (make == Make::kFromChars) {
-        FromEmptyText(s);
-    } else {
-        BuildEmpty(s, make == Make::kTidy ? EmptyStart::kTidy : EmptyStart::kDefault);
-    }
-}
-
-void EndString(String* s, End end) {
-    if (end == End::kErase) {
-        EraseAndTidy(s);
-    } else {
-        Destroy(s);
-    }
-}
 
 struct OptionStrings {
     Make first, second;
@@ -94,20 +71,17 @@ constexpr OptionStrings kOptionStrings[sg::kOptionBits] = {
 };
 
 // 0x455384..0x456368: option = the group of the option bit `bit`.
-void AssignOptionGroup(std::uintptr_t option, std::uint32_t bit) {
+void AssignOptionGroup(Group* option, std::uint32_t bit) {
     const OptionStrings& how = kOptionStrings[bit];
     String first, second;
     MakeEmpty(&first, how.first);
     MakeEmpty(&second, how.second);
-    alignas(4) std::uint8_t entry[kEntryBytes];
-    std::memset(entry, 0, sizeof(entry));  // frame leftovers in the original
-    const Dword entryAt = CallThis(fn::kEntryConstruct, Addr(entry));
-    alignas(4) std::uint8_t group[kGroupBytes];
-    CallThis(fn::kGroupFull, Addr(group), sg::kFirstOptionType + bit, 0, Addr(&second), Addr(&first), 0, entryAt, 0,
-             0);
-    CallThis(fn::kGroupAssign, option, Addr(group));
-    CallThis(fn::kGroupDestroy, Addr(group));
-    Destroy(reinterpret_cast<String*>(entry + kEntryHost));
+    GroupRecord entry;
+    Group group;
+    BuildGroup(&group, &entry, sg::kFirstOptionType + bit, &second, &first);
+    option->Assign(&group);
+    group.Destroy();
+    Destroy(&entry.address.host);
     EndString(&second, how.secondEnd);
     EndString(&first, how.firstEnd);
 }
@@ -123,34 +97,32 @@ S3RE_HOOK(0x00455340, CLobbyManager_StartGame, StartGameFn, Original_CLobbyManag
 // chosen option in the game group, updates the game group (no longer
 // flag 0x1000, probably "open") and remembers the game as started.
 std::uint32_t __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) {
-    alignas(4) std::uint8_t option[kGroupBytes];
-    std::memset(option, 0, sizeof(option));  // CGroup() leaves bytes unset: frame leftovers in the original
-    CallThis(fn::kGroupDefault, Addr(option));
+    Group option{};  // CGroup() leaves bytes unset: frame leftovers in the original
+    option.Construct();
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {
         if ((mask & (1u << bit)) != 0) {
-            AssignOptionGroup(Addr(option), bit);
+            AssignOptionGroup(&option, bit);
             break;
         }
     }
-    const Dword client = self->client;
-    const std::uintptr_t game = reinterpret_cast<std::uintptr_t>(self) + sg::kGameGroup;
-    CallThis(sg::kCreateGroup, client, Addr(option), game);
+    LobbyClient* const client = self->client;
+    Group* const game = &self->game_group;
+    client->CreateGroup(&option, game);
     String a, b, c;
     FromEmptyText(&a);
     FromEmptyText(&b);
     FromEmptyText(&c);
-    alignas(4) std::uint8_t info[sg::kGroupInfoBytes];
-    std::memset(info, 0, sizeof(info));  // frame leftovers in the original
-    const Dword infoAt = CallThis(sg::kGroupInfo, Addr(info));
-    const Dword flags = CallThis(sg::kGroupFlags, game) & ~sg::kFlagToClear;
-    CallThis(sg::kUpdateGroup, client, game, sg::kUpdateKind, Addr(&c), Addr(&b), Addr(&a), flags, 0, infoAt, 0, 0);
-    Destroy(reinterpret_cast<String*>(info + sg::kGroupInfoHost));
+    GroupRecord info{};  // what CGroupInfo() leaves unset is a frame leftover in the original
+    const GroupRecord* const builtInfo = info.ConstructInfo();
+    const Dword flags = game->GetFlags() & ~sg::kFlagToClear;
+    client->UpdateGroup(game, sg::kUpdateKind, &c, &b, &a, flags, 0, builtInfo, 0, 0);
+    Destroy(&info.address.host);
     Destroy(&c);
     Destroy(&b);
     Destroy(&a);
-    CallThis(sg::kListInsert, reinterpret_cast<std::uintptr_t>(self) + sg::kStartedList, Addr(option));
+    CallThis(sg::kListInsert, Addr(&self->game_groups), Addr(&option));
     self->game_flag821 = 1;
-    CallThis(fn::kGroupDestroy, Addr(option));
+    option.Destroy();
     return 0;
 }
 

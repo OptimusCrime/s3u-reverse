@@ -86,8 +86,6 @@ constexpr std::uint32_t kCompareSlot = 2;        // the list's slots
 constexpr std::uint32_t kDeleteSlot = 1;
 constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state that is told
 constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
-constexpr std::uint32_t kGroupBytes = 0x118;
-
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -200,11 +198,10 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, vo
             reinterpret_cast<msvc6::String*>(&copy)->Tidy(1);
             reinterpret_cast<msvc6::String*>(&chars)->Tidy(1);
 
-            alignas(4) std::uint8_t group[kGroupBytes];
-            const std::uint32_t made = reinterpret_cast<lobby::Group*>(group)->Construct();
-            reinterpret_cast<CLobbyManager*>(reinterpret_cast<CLobbyManager*>(shared->lobby_manager))
-                ->ChangeState(kNoState, made, Word(&text));
-            reinterpret_cast<lobby::Group*>(group)->Destroy();
+            lobby::Group group;
+            const game::lobby::Group* const made = group.ConstructDefault();
+            reinterpret_cast<CLobbyManager*>(shared->lobby_manager)->ChangeState(kNoState, made, &text);
+            group.Destroy();
 
             // 0x461ea2: the string's inlined destructor.
             reinterpret_cast<msvc6::String*>(&text)->Split();

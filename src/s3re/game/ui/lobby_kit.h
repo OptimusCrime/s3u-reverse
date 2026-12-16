@@ -11,6 +11,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/net/lobby_client_layout.h"
 #include "msvc6/string.h"
 #include "test/scene.h"
 
@@ -23,6 +24,15 @@ namespace s3re::game::ui::lobby {
 
 using msvc6::String;
 using Dword = std::uint32_t;
+
+// The lobby client's records (namespace s3re::game::lobby).
+using game::lobby::ChatMessage;
+using game::lobby::ChatMessageVector;
+using game::lobby::Group;
+using game::lobby::GroupRecord;
+using game::lobby::GroupVector;
+using game::lobby::LobbyClient;
+using game::lobby::StatusMessage;
 
 // Menus::priv::CLobbyManager fields (layout: lobby_manager_members.cpp).
 namespace manager {
@@ -135,6 +145,35 @@ inline void FromEmptyText(String* s) {
 }
 
 inline void Destroy(String* s) { CallThis(fn::kStringDestroy, reinterpret_cast<std::uintptr_t>(s)); }
+
+// How the compiler made and destroyed an empty string at one place.
+enum class Make { kTidy, kDefault, kFromChars };
+enum class End { kErase, kDestructor };
+
+inline void MakeEmpty(String* s, Make make) {
+    if (make == Make::kFromChars) {
+        FromEmptyText(s);
+    } else {
+        BuildEmpty(s, make == Make::kTidy ? EmptyStart::kTidy : EmptyStart::kDefault);
+    }
+}
+
+inline void EndString(String* s, End end) {
+    if (end == End::kErase) {
+        EraseAndTidy(s);
+    } else {
+        Destroy(s);
+    }
+}
+
+// CGroup(id, false, name, text, 0, CGroupEntry(), 0, 0) with the entry in
+// the caller's frame. What the constructors leave unset is 0 in ours and a
+// frame leftover in the original.
+inline const Group* BuildGroup(Group* group, GroupRecord* entry, Dword id, const String* name, const String* text) {
+    std::memset(entry, 0, sizeof(*entry));
+    const GroupRecord* const built = entry->ConstructEntry();
+    return group->ConstructFull(id, 0, name, text, 0, built, 0, 0);
+}
 
 // ---------------------------------------------------------------------------
 // Test helpers

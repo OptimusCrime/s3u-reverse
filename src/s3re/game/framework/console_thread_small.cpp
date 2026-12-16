@@ -148,8 +148,12 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+struct CSiedlerMainWindowFields;
+}  // namespace s3re::game
+
 namespace s3re::game::ui {
-std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(std::uintptr_t self, void*, std::uint32_t mode,
+std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFields* self, void*, std::uint32_t mode,
                                                           std::uint32_t active);  // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 

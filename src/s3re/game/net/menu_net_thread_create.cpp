@@ -50,6 +50,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -76,12 +77,6 @@ msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
 }  // namespace s3re::game
-namespace s3re::game::ui {
-void __fastcall CLobbyManager_HostGame(std::uint8_t* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                       std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                       std::uint32_t a7, std::uint32_t a8,
-                                       std::uint32_t a9);  // game/ui/lobby_manager_create_game.cpp
-}  // namespace s3re::game::ui
 
 namespace s3re::game {
 
@@ -333,9 +328,8 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const std::uint32_t g
     const std::uint32_t computers = Settings0(kComputerCount);
     const std::uint32_t humans = Settings0(kHumanCount);
     const std::uint32_t layout = Settings0(kTeamLayoutKind);
-    S3RE_CALL_AS(kHostGame, ui::CLobbyManager_HostGame, Member9)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared->lobby_manager)), nullptr, layout,
-                                                                 Word(&thread->game_name), Word(guid), Word(map), humans,
-                                                                 computers, teams, mode, amazons);
+    thread->shared->lobby_manager->HostGame(layout, Word(&thread->game_name), Word(guid), Word(map), humans, computers,
+                                            teams, mode, amazons);
 }
 
 // 0x4615a8..0x461877: the shared state under the lock.

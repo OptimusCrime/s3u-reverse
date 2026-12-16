@@ -64,7 +64,6 @@ constexpr std::uint32_t kStateGameList = 4;
 constexpr std::uint32_t kStateLeave = 0xffffffffu;  // OnLeaveButton's -1
 constexpr std::int32_t kButtonVbPtr = 0x4;
 constexpr std::size_t kLockBytes = 0x10;
-constexpr std::size_t kGroupBytes = 0x11c;
 
 S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
 S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
@@ -122,12 +121,12 @@ void ChangeStateWithEmptyText(std::uintptr_t self, std::uint32_t state) {
     msvc6::String text;
     text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
     msvc6::String_Tidy(&text, nullptr, 0);
-    alignas(4) std::uint8_t group[zb::kGroupBytes];
-    const std::uint32_t constructed = reinterpret_cast<lobby::Group*>(group)->Construct();
+    game::lobby::Group group;
+    const game::lobby::Group* const made = group.ConstructDefault();
     reinterpret_cast<CLobbyManager*>(
         Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager))
-        ->ChangeState(state, constructed, Address(&text));
-    reinterpret_cast<lobby::Group*>(group)->Destroy();
+        ->ChangeState(state, made, &text);
+    group.Destroy();
     // 0x4426a1..0x4426eb: the inlined split of a shared buffer.
     const std::uint32_t npos = g_stringNpos.get();
     if (text.ptr != nullptr) {
