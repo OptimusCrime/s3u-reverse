@@ -98,6 +98,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -140,12 +141,10 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_draw_thread.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(void* self, void*);
 // framework/directx_drawer.cpp
 // framework/directx_drawer_lifetime.cpp
 void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, void* directDraw);
 // framework/directx_gamebase.cpp
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(void* self, void*, std::uint32_t result);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
@@ -477,7 +476,7 @@ std::uint32_t __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) 
         DeleteDialog(thread->current_screen);
     }
     Call0(S3RE_CALL(kDialogShutdown, Dialog_Shutdown), ScreenElement(reinterpret_cast<std::uintptr_t>(self)));
-    Call0(S3RE_CALL(kGameDrawThreadOnExit, DirectX_CGameDrawThread_OnExit), reinterpret_cast<std::uintptr_t>(self));
+    static_cast<framework::CGameDrawThread*>(self)->OnExit();
     if (thread->unk0f8 != 0) {
         CallSlot1(thread->unk0f8, 0, 1);
     }
@@ -497,7 +496,7 @@ std::uint32_t __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThread* self, v
     CDrawThread* const thread = Thread(reinterpret_cast<std::uintptr_t>(self));
     const std::uint32_t drawer =
         NewObject(kDrawerBytes, {kDrawerConstruct, 3, {thread->unk0ec, thread->resources, thread->unk0f8}});
-    thread->drawer = drawer;
+    thread->drawer = reinterpret_cast<framework::CGameDrawer*>(static_cast<std::uintptr_t>(drawer));
     return drawer;
 }
 
@@ -537,7 +536,7 @@ std::uint32_t __fastcall MenuDrawThread_OnMessageBoxResult(menus::CDrawThread* s
     if (code < 1 || code > 2) {
         return 0;
     }
-    Call1(S3RE_CALL(kRequestStop, DirectX_CGameThread_RequestStop), reinterpret_cast<std::uintptr_t>(self), code);
+    self->RequestStop(code);
     return 1;
 }
 
@@ -549,7 +548,7 @@ std::uint32_t __fastcall MenuDrawThread_OnModalDialogResult(menus::CDrawThread* 
     if (code < 1 || (code > 2 && code != kResultQuit)) {
         return 0;
     }
-    Call1(S3RE_CALL(kRequestStop, DirectX_CGameThread_RequestStop), reinterpret_cast<std::uintptr_t>(self), code);
+    self->RequestStop(code);
     return 1;
 }
 
@@ -856,7 +855,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
     CDrawThread* const thread = Thread(reinterpret_cast<std::uintptr_t>(self));
     Call0(S3RE_CALL(kStopVideo, MenuDrawer_StopVideo), MenuDrawer(reinterpret_cast<std::uintptr_t>(self)));
     const std::uint32_t resources = thread->resources;
-    const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), thread->drawer);
+    const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), Address(thread->drawer));
     Call2(S3RE_CALL(kInitDialogs, CScreen_InitDialogs), Address(thread->screen), surface, resources);
     std::uint32_t dialog = 0;
     if (thread->unk108 == kStateNationSelect) {

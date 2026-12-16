@@ -31,6 +31,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -62,7 +63,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
 // ui/game_settings_load.cpp
 // ui/game_settings_players.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
@@ -78,7 +79,7 @@ constexpr std::uintptr_t kPlayerSetup = 0x004351e0;    // GameSettings::PlayerSe
 constexpr std::uintptr_t kSetupRace = 0x0049f510;      // GetMemberDword64 (ours): the setup's race
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;     // GameConfig::HasAmazons (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;       // DebugLog (passthrough)
-S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);    // Menus::CDrawThread::PromptForCD (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);    // Menus::CDrawThread::PromptForCD (ours)
 constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock (ours)
@@ -154,7 +155,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), cd);
     String answer;
     const auto* prompted = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(CallThis(
-        S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), Field(self, kDrawThread), &answer, cd, kPromptRetry)));
+        S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD), Field(self, kDrawThread), &answer, cd, kPromptRetry)));
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
     __try {
         msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());

@@ -3612,7 +3612,7 @@ extern const std::uintptr_t g_vtable_0x658474[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00495fa0, s3re::game::CDrawThread_vf24)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00495fb0, s3re::game::MenuDrawThread_OnGameSetupResult)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00495d00, s3re::game::MenuDrawThread_OnModalDialogResult)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00496190, s3re::game::CDrawThread_OnGameEnded)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00496190, s3re::game::MenuDrawThread_OnGameEnded)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00496170, s3re::game::MenuDrawThread_OnCreditsResult)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00496c30, s3re::game::MenuDrawThread_OnCampaignEndResult)),
 };

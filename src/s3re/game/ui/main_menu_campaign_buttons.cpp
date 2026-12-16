@@ -70,8 +70,6 @@ namespace s3re::game {
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -138,8 +136,8 @@ void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
     String temporary;
     const String* got = nullptr;
     __try {
-        got = S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &temporary, which,
-                                                               kCdPromptFlag);
+        got = reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+                  ->PromptForCD(&temporary, which, kCdPromptFlag);
         cd->AssignSubstr(got, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {

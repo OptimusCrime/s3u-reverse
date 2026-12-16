@@ -65,6 +65,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/win32_timer.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -86,7 +87,6 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);       // game/framework/framework_small.cpp
-void* __fastcall DirectX_CGameThread_Construct(void* self, void*);   // game/framework/win32_thread_members.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);         // game/framework/win32_classes.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);  // game/framework/framework_helpers.cpp
 ::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
@@ -98,7 +98,6 @@ std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*,
 void __fastcall Win32_CObject_Destroy(void* self, void*);         // game/framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);   // game/framework/directx_com_start.cpp
 std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self,
                                                      void*);  // game/net/menu_net_thread_enter.cpp
 }  // namespace s3re::game
@@ -268,8 +267,7 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, st
                                                   std::uint32_t shared, std::uint32_t flag) {
     MenuNetThread* const thread = AsThread(self);
     const auto flagByte = static_cast<std::uint8_t>(flag);
-    S3RE_CALL(kGameThreadConstruct, DirectX_CGameThread_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+    reinterpret_cast<framework::CGameThread*>(self)->Construct();
     thread->session = session;
     thread->shared = shared;
     thread->unk04c = 0;
@@ -343,8 +341,7 @@ std::uint32_t __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
 // it waits for (the shared data's event and the timer).
 std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
     MenuNetThread* const thread = AsThread(self);
-    S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+    reinterpret_cast<framework::CGameThread*>(self)->OnStart();
     S3RE_CALL_AS(kTimerCreate, Win32_CTimer_Create, Member3)(thread->timer, nullptr, 0, 0, 0);
     S3RE_CALL_AS(kTimerStartPeriodic, Win32_CTimer_StartPeriodic, Member1)(thread->timer, nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack

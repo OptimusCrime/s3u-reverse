@@ -81,6 +81,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/framework/thread_layout.h"
 
 #include <windows.h>
 
@@ -115,8 +116,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
-std::uint32_t __fastcall DirectX_CGameThread_SetActive(void* self, void* /*edx*/,
-                                                       std::uint32_t active);      // framework/directx_gamebase.cpp
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* /*edx*/,
@@ -125,7 +124,6 @@ std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
                                           std::uint32_t node);                        // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* /*edx*/);        // framework/win32_synchronize.cpp
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                      // framework/win32_app_members.cpp
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(void* self, void* /*edx*/);  // framework/directx_gamebase.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                   // framework/win32_errors.cpp
 std::uint32_t __fastcall Win32_CWindowBase_Show(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
@@ -224,7 +222,7 @@ std::uint32_t IsActive(void* app) {
     return S3RE_CALL_AS(kApplicationIsActive, DirectX_CApplication_IsActive, ThisFn)(app, nullptr);
 }
 std::uint32_t SetThreadActive(void* thread, std::uint32_t active) {
-    return S3RE_CALL_AS(kThreadSetActive, DirectX_CGameThread_SetActive, Arg1Fn)(thread, nullptr, active);
+    return reinterpret_cast<framework::CGameThread*>(thread)->SetActive(active);
 }
 
 // The inlined WCPtrSListIter<CGameThread> constructor of the walks.
@@ -417,8 +415,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(void* self, void* /*edx*/)
     g_stoppingThreads = 1;
     if (app->threads.count != 0) {
         while (Advance(&iterator) != 0) {
-            S3RE_CALL_AS(kThreadRequestQuit, DirectX_CGameThread_RequestQuit, ThisFn)(CurrentThread(&iterator),
-                                                                                      nullptr);
+            reinterpret_cast<framework::CGameThread*>(CurrentThread(&iterator))->RequestQuit();
         }
         iterator.current = nullptr;
         iterator.state = kIteratorStart;

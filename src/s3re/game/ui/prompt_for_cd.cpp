@@ -344,18 +344,18 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
 
 }  // namespace
 
-String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void* edx, String* result, std::uint32_t fileKind,
+String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void* edx, String* result, std::uint32_t fileKind,
                                            std::uint32_t embeddedCheck);
-using PromptForCDFn = decltype(&CDrawThread_PromptForCD);
+using PromptForCDFn = decltype(&MenuDrawThread_PromptForCD);
 
-S3RE_HOOK(0x00497040, CDrawThread_PromptForCD, PromptForCDFn, Original_CDrawThread_PromptForCD,
-          CDrawThread_PromptForCD);
+S3RE_HOOK(0x00497040, MenuDrawThread_PromptForCD, PromptForCDFn, Original_MenuDrawThread_PromptForCD,
+          MenuDrawThread_PromptForCD);
 
 // Purpose: Makes sure the CD a file kind needs is in a drive: looks for
 // it, asks the player to insert it until it is found or the player cancels,
 // runs the embedded copy protection check for the Amazons CD, and returns
 // the CD's path (empty when cancelled).
-String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* result, std::uint32_t fileKind,
+String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, String* result, std::uint32_t fileKind,
                                            std::uint32_t embeddedCheck) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
@@ -378,29 +378,29 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
         while (!cancelled) {
             found = LookForCD(frame, which, state);
             if (!found) {
-                if (AskWithText(self, insertText, frame.message, frame.text, frame.copy, state, 8)) {
+                if (AskWithText(reinterpret_cast<std::uintptr_t>(self), insertText, frame.message, frame.text, frame.copy, state, 8)) {
                     cancelled = true;
                 }
                 continue;
             }
             // 0x4974e7
-            GameDebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(Byte(self, kEmbeddedChecked)));
-            if (which == kAmazonsCD && Byte(self, kEmbeddedChecked) == 0 &&
+            GameDebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked)));
+            if (which == kAmazonsCD && Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked) == 0 &&
                 static_cast<std::uint8_t>(embeddedCheck) != 0) {
                 GameDebugLog(texts::kCdCheck2, which, 0);
                 const String& marker = g_amazonsCdMarker.get();
                 const char* markerText = marker.ptr != nullptr ? marker.ptr : &g_stringNullBuffer.get()[0];
                 found = CallStd(S3RE_CALL(kProtectCD, ProtectCD_RunEmbeddedCheck), markerText, kProtectCookie) != 0;
                 const std::uint32_t foundFlag = found ? 1u : 0u;
-                GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(Byte(self, kEmbeddedChecked)),
+                GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked)),
                              foundFlag);
                 if (found) {
-                    Byte(self, kEmbeddedChecked) = 1;
-                } else if (AskWithText(self, kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
+                    Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked) = 1;
+                } else if (AskWithText(reinterpret_cast<std::uintptr_t>(self), kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
                                        state, 13)) {
                     cancelled = true;
                 }
-                GameDebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(Byte(self, kEmbeddedChecked)),
+                GameDebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked)),
                              foundFlag);
             }
             if (found) {
@@ -563,7 +563,7 @@ void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
             s[kThis + kEmbeddedChecked] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(fill.Next32());
             scene::PutText(fill, kTextAt);
             std::memcpy(initial, s, sizeof(initial));
-            const std::uint32_t self = scene::SceneAt(kThis);
+            auto* self = reinterpret_cast<menus::CDrawThread*>(scene::SceneAt(kThis));
             auto* result = reinterpret_cast<String*>(static_cast<std::uintptr_t>(scene::SceneAt(kResult)));
             const std::uint32_t kind = fill.Next32();
             const std::uint32_t check = (fill.Next32() & 0xffffff00u) | (fill.Chance(1, 2) ? 0u : 1u);
@@ -584,7 +584,7 @@ void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
                     return eax;
                 });
             };
-            const scene::Result a = run(Original_CDrawThread_PromptForCD);
+            const scene::Result a = run(Original_MenuDrawThread_PromptForCD);
             const scene::Result b = run(ours);
             if (!scene::Same(ctx, a, b, 0xffffffffu, "PromptForCD", i)) {
                 dt::ReportLogDifference(ctx, a, b);
@@ -601,7 +601,7 @@ void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
 // Wrong: the embedded check's flag not set.
 String* __fastcall WrongPromptForCD(std::uintptr_t self, void* edx, String* result, std::uint32_t fileKind,
                                     std::uint32_t embeddedCheck) {
-    String* answer = CDrawThread_PromptForCD(self, edx, result, fileKind, embeddedCheck);
+    String* answer = MenuDrawThread_PromptForCD(reinterpret_cast<menus::CDrawThread*>(self), edx, result, fileKind, embeddedCheck);
     Byte(self, kEmbeddedChecked) = 0;
     return answer;
 }
@@ -609,12 +609,12 @@ String* __fastcall WrongPromptForCD(std::uintptr_t self, void* edx, String* resu
 }  // namespace
 
 S3RE_TEST(PromptForCD_MatchOriginal) {
-    Compare(ctx, &CDrawThread_PromptForCD, 1500);
+    Compare(ctx, &MenuDrawThread_PromptForCD, 1500);
 }
 
 S3RE_TEST(PromptForCD_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongPromptForCD, 300);
+    Compare(probe, reinterpret_cast<PromptForCDFn>(&WrongPromptForCD), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

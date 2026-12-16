@@ -11,6 +11,7 @@
 // fake calls.
 
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "msvc6/catch_match.h"
@@ -57,7 +58,7 @@ std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx
 std::uint32_t __fastcall Win32_CWindowBase_Show(void* self, void* edx);
 std::uint32_t __cdecl Win32_HasPendingMessage();
 void* __fastcall Win32_CCriticalSection_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
 using HasPendingMessageFn = std::uint32_t(__cdecl*)();
 using ConstructFn = void*(__fastcall*)(void* self, void* edx);
 
@@ -77,7 +78,7 @@ extern decltype(&Win32_CThread_Start) Original_Win32_CThread_Start;
 extern MemberFn Original_Win32_CWindowBase_Show;
 extern HasPendingMessageFn Original_Win32_HasPendingMessage;
 extern ConstructFn Original_Win32_CCriticalSection_Construct;
-extern MemberFn Original_DirectX_CGameThread_OnExit;
+extern decltype(&DirectX_CGameThread_OnExit) Original_DirectX_CGameThread_OnExit;
 
 namespace {
 
@@ -103,7 +104,7 @@ Functions Originals() {
             Original_Win32_CMutex_Create,      Original_Win32_CMessagedThread_PostThreadMessage,
             Original_Win32_CWindowBase_PostMessage, test::AnyFunction(Original_Win32_CWin32Waitable_Wait),
             test::AnyFunction(Original_Win32_CThread_Start), Original_Win32_CWindowBase_Show, Original_Win32_HasPendingMessage,
-            Original_Win32_CCriticalSection_Construct, Original_DirectX_CGameThread_OnExit};
+            Original_Win32_CCriticalSection_Construct, test::AnyFunction(Original_DirectX_CGameThread_OnExit)};
 }
 
 Functions Ours() {
@@ -112,7 +113,7 @@ Functions Ours() {
             test::AnyFunction(&Win32_CEvent_Create),      &Win32_CSemaphore_Create,    &Win32_CMutex_Create,
             &Win32_CMessagedThread_PostThreadMessage, &Win32_CWindowBase_PostMessage, test::AnyFunction(&Win32_CWin32Waitable_Wait),
             test::AnyFunction(&Win32_CThread_Start), &Win32_CWindowBase_Show, &Win32_HasPendingMessage,
-            &Win32_CCriticalSection_Construct, &DirectX_CGameThread_OnExit};
+            &Win32_CCriticalSection_Construct, test::AnyFunction(&DirectX_CGameThread_OnExit)};
 }
 
 // ---------------------------------------------------------------- the fakes

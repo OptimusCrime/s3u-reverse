@@ -5,6 +5,7 @@
 // replacements, callable from other replacements and tests.
 
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include <cstdint>
 
 namespace s3re::game {
@@ -24,7 +25,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDra
 void* __fastcall WCListIterBase_Construct(void* self, void* edx, void* list);
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, void* edx, std::uint32_t unused);
-std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(framework::CGameDrawThread* self, void* edx);
 
 extern decltype(&DirectX_CDisplayMode_Construct) Original_DirectX_CDisplayMode_Construct;
 extern decltype(&DirectX_CDisplayMode_IsEqual) Original_DirectX_CDisplayMode_IsEqual;

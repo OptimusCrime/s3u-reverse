@@ -66,6 +66,7 @@
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/thread_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -128,13 +129,6 @@ constexpr std::uint32_t kListSlotEquivalent = 0x08;
 
 // DirectX::CGameDrawThread's flag (re/directx_framework.md): Step passes it
 // to slot 13 (draw a frame) as "full redraw".
-#pragma pack(push, 1)
-struct GameDrawThreadFields {
-    std::uint8_t unk00[0x50];
-    std::uint32_t fullRedraw;  // +0x50
-};
-#pragma pack(pop)
-static_assert(offsetof(GameDrawThreadFields, fullRedraw) == 0x50);
 
 // A WCPtrSList link: next, the element pointer.
 struct Link {
@@ -509,8 +503,8 @@ S3RE_HOOK(0x005b6730, DirectX_CGameDrawThread_RequestFullRedraw,
 
 // Purpose: Asks the draw thread to draw the next frame completely (after a
 // display mode change).
-std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(void* self, void* /*edx*/) {
-    static_cast<GameDrawThreadFields*>(self)->fullRedraw = 1;
+std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(framework::CGameDrawThread* self, void* /*edx*/) {
+    reinterpret_cast<framework::CGameDrawThread*>(self)->full_redraw = 1;
     return 0;  // the original leaves EAX as the caller had it
 }
 

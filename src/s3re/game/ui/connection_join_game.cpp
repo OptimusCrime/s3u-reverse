@@ -51,6 +51,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -82,7 +83,7 @@ void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String*
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*);
@@ -107,7 +108,7 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
 constexpr std::uintptr_t kGetSelection = 0x0041f3a0;     // CListBox::GetSelection
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;       // GameConfig::HasAmazons
-S3RE_CODE_CONSTANT std::uintptr_t kPromptForCd = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);      // Menus::CDrawThread::PromptForCD
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCd = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);      // Menus::CDrawThread::PromptForCD
 constexpr std::uintptr_t kPulse = 0x0047fc80;            // Win32::CEvent::Pulse
 constexpr std::uintptr_t kPostCommand = 0x00416140;      // CScreenElement::PostCommand
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
@@ -218,7 +219,7 @@ bool CdPresent(std::uintptr_t self, const std::uint8_t* session) {
     const std::uint32_t cd = AmazonsGame(session) ? kCdAmazons : kCdNormal;
     String text;
     const auto* got = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        CallThis(S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD), Field(self, kDrawThread), &text, cd, 0u)));
+        CallThis(S3RE_CALL(kPromptForCd, MenuDrawThread_PromptForCD), Field(self, kDrawThread), &text, cd, 0u)));
     bool present = false;
     UseThenFree(&text, [&] {
         present = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;

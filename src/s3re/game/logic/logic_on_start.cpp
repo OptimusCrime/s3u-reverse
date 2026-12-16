@@ -71,6 +71,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -107,7 +108,6 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/fold
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, std::uint32_t world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);  // framework/directx_com_start.cpp
 CGameData* __fastcall CGameData_Construct(CGameData* self, void*);  // world/game_data_ctor.cpp
 void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
@@ -137,7 +137,6 @@ using msvc6::String;
 using msvc6::WString;
 
 // --- callees -------------------------------------------------------------
-constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;     // DirectX::CGameThread::OnStart
 constexpr std::uintptr_t kSetupAssign = 0x0049edf0;           // Dirk::CPlayer::operator=
 constexpr std::uintptr_t kSetupType = 0x0049f350;             // +0x5c
 constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;            // +0x10
@@ -350,7 +349,7 @@ std::uint32_t NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::uint32
 
 // 1. 0x53ca0a..0x53cb2f.
 void ResetGameState(CLogicThread* self) {
-    Call(CallAddress(S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)), self);
+    static_cast<framework::CGameThread*>(self)->OnStart();
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }

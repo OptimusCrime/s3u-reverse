@@ -101,8 +101,6 @@ std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*,
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/menu_thread_screens.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 
@@ -314,7 +312,7 @@ void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
     const std::uint32_t cd =
         g_config.get().CampaignMissionCD(Mission(self));
     const auto* path = reinterpret_cast<const String*>(
-        CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), self, &frame.temp, cd, 1));
+        reinterpret_cast<menus::CDrawThread*>(self)->PromptForCD(&frame.temp, cd, 1));
     state = 5;
     const char* empty = texts::kEmpty.c_str();
     const bool haveCD = path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
@@ -384,18 +382,18 @@ void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c, std::uint32_t d, std::uint32_t e);
-using OnGameEndedFn = decltype(&CDrawThread_OnGameEnded);
+using OnGameEndedFn = decltype(&MenuDrawThread_OnGameEnded);
 
-S3RE_HOOK(0x00496190, CDrawThread_OnGameEnded, OnGameEndedFn, Original_CDrawThread_OnGameEnded,
-          CDrawThread_OnGameEnded);
+S3RE_HOOK(0x00496190, MenuDrawThread_OnGameEnded, OnGameEndedFn, Original_MenuDrawThread_OnGameEnded,
+          MenuDrawThread_OnGameEnded);
 
 // Purpose: After a game has ended, decides where the menus go: back to the
 // lobby logon after online play, to the main menu, or on in the campaign
 // (asking for the mission's CD, playing the campaign video between
 // missions, or the campaign end screen).
-std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t,
                                                  std::uint32_t, std::uint32_t, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(Frame) - sizeof(frame.text));
@@ -417,30 +415,30 @@ std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std
             std::uint32_t dialog = 0;
             if (frame.allocation != 0) {
                 dialog = reinterpret_cast<CLogonDialog*>(frame.allocation)
-                             ->Construct(Field(self, kResources), self, Field(self, kDialogArgument), 0,
+                             ->Construct(Field(reinterpret_cast<std::uintptr_t>(self), kResources), reinterpret_cast<std::uintptr_t>(self), Field(reinterpret_cast<std::uintptr_t>(self), kDialogArgument), 0,
                                          static_cast<std::uint32_t>(online), &frame.login, &frame.password,
                                          static_cast<std::uint32_t>(extra), 1);
             }
             state = 2;
-            SetActualScreen(self, kStateLogon, dialog);
-        } else if (Field(self, kMenuState) != kStateCampaignGame) {
-            SetActualScreen(self, kStateNotCampaign, 0);
+            SetActualScreen(reinterpret_cast<std::uintptr_t>(self), kStateLogon, dialog);
+        } else if (Field(reinterpret_cast<std::uintptr_t>(self), kMenuState) != kStateCampaignGame) {
+            SetActualScreen(reinterpret_cast<std::uintptr_t>(self), kStateNotCampaign, 0);
         } else {
-            const std::int32_t mission = Mission(self);
+            const std::int32_t mission = Mission(reinterpret_cast<std::uintptr_t>(self));
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
-                Mission(self) = kNoMission;
+                Mission(reinterpret_cast<std::uintptr_t>(self)) = kNoMission;
                 frame.allocation = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kMainMenuBytes);
                 state = 4;
                 std::uint32_t menu = 0;
                 if (frame.allocation != 0) {
                     menu = CallThis(S3RE_CALL(kMainMenuConstruct, CMainMenu_Construct), frame.allocation,
-                                    Field(self, kResources), self, 1);
+                                    Field(reinterpret_cast<std::uintptr_t>(self), kResources), self, 1);
                 }
                 state = 2;
-                SetActualScreen(self, kStateMainMenu, menu);
+                SetActualScreen(reinterpret_cast<std::uintptr_t>(self), kStateMainMenu, menu);
             } else {
-                ContinueCampaign(self, frame, state);
+                ContinueCampaign(reinterpret_cast<std::uintptr_t>(self), frame, state);
             }
         }
         // 0x496b9a
@@ -566,7 +564,7 @@ void Compare(test::Context& ctx, OnGameEndedFn ours, int cases) {
             scene::Put32(kThis + kMission, static_cast<std::uint32_t>(mission));
             scene::PutText(fill, kTextAt);
             std::memcpy(initial, s, sizeof(initial));
-            const std::uint32_t self = scene::SceneAt(kThis);
+            auto* self = reinterpret_cast<menus::CDrawThread*>(scene::SceneAt(kThis));
             const std::int32_t outcome = fill.Chance(3, 4) ? 1 : static_cast<std::int32_t>(fill.Below(3));
             const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(16)) : -1;
             scene::RunOptions options;
@@ -582,7 +580,7 @@ void Compare(test::Context& ctx, OnGameEndedFn ours, int cases) {
                     return fn(self, nullptr, args[0], args[1], args[2], args[3], args[4]);
                 });
             };
-            const scene::Result a = run(Original_CDrawThread_OnGameEnded);
+            const scene::Result a = run(Original_MenuDrawThread_OnGameEnded);
             const scene::Result b = run(ours);
             if (!scene::Same(ctx, a, b, 0xffu, "OnGameEnded", i)) {
                 dt::ReportLogDifference(ctx, a, b);
@@ -599,7 +597,7 @@ void Compare(test::Context& ctx, OnGameEndedFn ours, int cases) {
 // Wrong: the Amazons videos' origin always 16.
 std::uint32_t __fastcall WrongOnGameEnded(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                           std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    const std::uint32_t result = CDrawThread_OnGameEnded(self, edx, a, b, c, d, e);
+    const std::uint32_t result = MenuDrawThread_OnGameEnded(reinterpret_cast<menus::CDrawThread*>(self), edx, a, b, c, d, e);
     if (Field(self, kVideoOrigin) == 0) {
         Field(self, kVideoOrigin) = kVideoOriginCampaign;
     }
@@ -609,12 +607,12 @@ std::uint32_t __fastcall WrongOnGameEnded(std::uintptr_t self, void* edx, std::u
 }  // namespace
 
 S3RE_TEST(DrawThreadOnGameEnded_MatchOriginal) {
-    Compare(ctx, &CDrawThread_OnGameEnded, 2000);
+    Compare(ctx, &MenuDrawThread_OnGameEnded, 2000);
 }
 
 S3RE_TEST(DrawThreadOnGameEnded_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnGameEnded, 600);
+    Compare(probe, reinterpret_cast<OnGameEndedFn>(&WrongOnGameEnded), 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

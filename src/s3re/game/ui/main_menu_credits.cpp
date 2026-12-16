@@ -14,6 +14,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -30,7 +31,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
@@ -73,8 +74,8 @@ bool DiffersFrom(const String* s, const char* text) {
 std::uint32_t __fastcall MainMenu_OnCredits(std::uintptr_t self, void*, std::uint32_t) {
     auto* menu = reinterpret_cast<MainMenuFields*>(self);
     String answer;
-    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &answer, kCreditsCD,
-                                                     kCreditsPromptFlag);
+    reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+        ->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
     const bool counts = DiffersFrom(&answer, texts::kEmpty.c_str());
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     const std::uint32_t eax = msvc6::detail::TidyFreeReturningEax(&answer);
@@ -167,7 +168,7 @@ void Compare(test::Context& ctx, OnCreditsFn ours, int cases) {
 std::uint32_t __fastcall WrongOnCredits(std::uintptr_t self, void*, std::uint32_t) {
     auto* menu = reinterpret_cast<MainMenuFields*>(self);
     String answer;
-    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
+    S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD)(reinterpret_cast<menus::CDrawThread*>(menu->drawThread), nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&answer);
     auto* element =

@@ -37,6 +37,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_new_game.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -85,8 +86,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -173,8 +172,9 @@ bool CdPresent(const MainMenuTutorial* menu) {
     String cd;
     bool present = false;
     __try {
-        const String* got = S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &cd,
-                                                                             kCdPromptMode, kCdPromptFlag);
+        const String* got =
+            reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+                ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {
         if (AbnormalTermination()) {

@@ -153,8 +153,6 @@ std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std::uint32_t element);
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
@@ -276,7 +274,7 @@ void EraseAndFree(String* s) {
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) {
     String path{};
     const auto* result =
-        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), self, &path, cd, 1));
+        reinterpret_cast<const String*>(self->PromptForCD(&path, cd, 1));
     const char* const empty = texts::kEmpty.c_str();
     const bool chosen = static_cast<std::uint32_t>(static_cast<const msvc6::String*>(result)->CompareChars(
                             0, result->len, empty, msvc6::detail::Length(empty))) != 0;
@@ -733,7 +731,7 @@ void Compare(test::Context& ctx, MenuDrawThreadUpdateFn ours, int cases) {
         scene::Put32(kShared + kSharedNetState, fill.Chance(2, 3) ? kNetStateGameStarts : fill.Below(8));
         s[kShared + kSharedOnline] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(fill.Next32());
         thread->timer = scene::SceneAt(kTimerAt);
-        thread->drawer = scene::SceneAt(kDrawerAt);
+        thread->drawer = reinterpret_cast<framework::CGameDrawer*>(scene::ScenePtr(kDrawerAt));
         scene::PutText(fill, kTextAt);
         std::memcpy(initial, s, sizeof(initial));
         scene::RunOptions options;

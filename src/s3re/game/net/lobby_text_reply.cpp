@@ -107,8 +107,6 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void*, std::uint32_t flags
                                        std::uint32_t e, const void* record, const void* bytes,
                                        std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
 void __fastcall Lobby_HideGroup(void* self, void*, const void* group);       // game/net/lobby_hide_group.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void*,
-                                                             std::uint32_t index);  // game/net/protocol_index.cpp
 void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
                                              void* result);  // game/net/lobby_message_fields.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -1358,9 +1356,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf22_sub48(void* self, void* 
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerCount();
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(count); ++i) {
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
-            ->Update_608ea0(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(
-                reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection)), nullptr,
-                static_cast<std::uint32_t>(i)));
+            ->Update_608ea0(reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+                                ->GetPlayerKeyAt(static_cast<std::uint32_t>(i)));
         count =
             reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerCount();
     }
@@ -1488,8 +1485,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* 
             reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerKeyAt(at) !=
                 sender) {
             reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
-                ->Update_608ea0(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(
-                    reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection)), nullptr, at));
+                ->Update_608ea0(reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+                                    ->GetPlayerKeyAt(at));
         }
         count =
             reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerCount();

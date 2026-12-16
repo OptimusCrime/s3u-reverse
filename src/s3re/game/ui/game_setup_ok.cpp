@@ -51,6 +51,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_settings_new_game.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -97,7 +98,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
 // ui/game_setup_validate.cpp
 std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void*);
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
@@ -111,7 +112,7 @@ constexpr std::uintptr_t kReadControls = 0x00488ac0;       // CGameSetupDialog::
 constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
 constexpr std::uintptr_t kStringFromText = 0x00407a50;     // std::string::string(text, allocator)
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // std::string::string(x, pos, n, allocator)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assign(x, pos, n)
@@ -357,7 +358,7 @@ void OkUnderLock(std::uintptr_t self, SetupOkFields* dialog, OkFrame& frame, vol
     const std::uint32_t kind = dialog->ladder != 0 ? kPromptLadder : kPromptFreeGame + (dialog->checked1318 != 0 ? 1 : 0);
     std::memset(&frame.s5c, 0, sizeof(String));
     const std::uint32_t got =
-        CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), dialog->drawThread, &frame.s5c, kind, 1u);
+        CallThis(S3RE_CALL(kPromptForCD, MenuDrawThread_PromptForCD), dialog->drawThread, &frame.s5c, kind, 1u);
     state = 1;
     const bool answered = static_cast<std::uint32_t>(
                               reinterpret_cast<const msvc6::String*>(got)->CompareText(texts::kEmpty.c_str())) != 0;

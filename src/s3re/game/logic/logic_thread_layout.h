@@ -5,6 +5,7 @@
 // fields are named; the object is much larger (its size is not known here).
 
 #include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -43,8 +44,7 @@ static_assert(sizeof(MessageLine) == 0x1c);
 static_assert(offsetof(MessageLine, lifetime) == 0x10);
 static_assert(offsetof(MessageLine, dirty) == 0x18);
 
-struct CLogicThread {
-    std::uint8_t unk000[0x44];
+struct CLogicThread : framework::CGameThread {
     std::int32_t mouse_x;              // +0x044 the mouse position (screen pixels), set by ProcessEvents' MouseMove events;
                                        //        Step sets both to 1 once FinishInitialising ran (start_state 1)
     std::int32_t mouse_y;              // +0x048

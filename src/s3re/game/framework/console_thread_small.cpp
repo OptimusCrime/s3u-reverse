@@ -127,8 +127,10 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/game_config_registry.h"
+#include "game/framework/thread_layout.h"
 #include "game/replacements.h"
 #include "game/graphics/draw_data_layout.h"
+#include "game/graphics/draw_thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -184,7 +186,6 @@ std::uint32_t __fastcall MenusDrawThread_Construct(menus::CDrawThread* self, voi
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, std::uint32_t session,
                                                   std::uint32_t shared, std::uint32_t flag);  // net/menu_net_thread.cpp
-std::uint32_t __fastcall DirectX_CGameThread_Start(void* self, void* /*edx*/);  // framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* /*edx*/,
                                                     std::uint32_t thread);            // framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
@@ -196,7 +197,7 @@ std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std:
                                                  std::uint32_t name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*);  // net/net_bounce_thread.cpp
 void* __fastcall CDrawThread_Construct(void* self, void* /*edx*/);               // graphics/draw_thread_steps.cpp
-std::uint32_t __fastcall CDrawThread_Setup(void* self, void* /*edx*/, void* slot, void* producer, void* frameDone,
+std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, void* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/);  // logic/logic_thread_ctor.cpp
@@ -488,7 +489,7 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         if (self->menu_net == 0) {
             ThrowOutOfMemory(texts::kLpMenuNetThread, kMenuNetLine);
         }
-        S3RE_CALL_AS(kThreadStart, DirectX_CGameThread_Start, MemberFn0)(self->menu_net, nullptr);
+        reinterpret_cast<framework::CGameThread*>(self->menu_net)->Start();
         S3RE_CALL_AS(kAppAddThread, DirectX_CGameApp_AddThread, MemberFn1)(AddressOf(self), nullptr, self->menu_net);
     }
     S3RE_CALL_AS(kAppMenusStarted, DirectX_CGameAppDraw_Initialize, MemberFn0)(AddressOf(self), nullptr);
@@ -542,7 +543,7 @@ std::uint32_t NewObject(std::uint32_t bytes, Construct construct) {
 }
 
 void StartAndAdd(ConsoleThreadFields* self, std::uint32_t thread) {
-    S3RE_CALL_AS(kThreadStart, DirectX_CGameThread_Start, MemberFn0)(thread, nullptr);
+    reinterpret_cast<framework::CGameThread*>(thread)->Start();
     S3RE_CALL_AS(kAppAddThread, DirectX_CGameApp_AddThread, MemberFn1)(AddressOf(self), nullptr, thread);
 }
 

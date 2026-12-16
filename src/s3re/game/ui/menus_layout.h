@@ -5,6 +5,7 @@
 // unkXXX = unknown.
 
 #include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "game/ui/screen_element_layout.h"
 
 #include <cstddef>
@@ -18,15 +19,7 @@ namespace s3re::game::menus {
 // -> DirectX::CGameThread -> Win32::CThread ... at +0, CScreen at +0x54, and
 // CScreen's virtual base CScreenElement at +0x150, where the vtable
 // 0x6583d8 is stored). Update 0x493880 runs the menu state machine.
-struct CDrawThread {
-    std::uint32_t vtable;        // +0x000 0x658474 (Win32::CThread's slots: 4 OnStart, 5 Main, 6 OnExit, ...)
-    std::uint32_t handle_vtable;  // +0x004 0x658468 (the CWin32Handle part; the destructor's `this`)
-    std::uint8_t unk008[0x29 - 8];
-    std::uint8_t wait_while_inactive;  // +0x029 CGameThread: while the app is inactive, Main waits instead of
-                                       //        stepping; 1 from the constructor (--stay-active clears it)
-    std::uint8_t unk02a[0x44 - 0x2a];
-    std::uint32_t drawer;        // +0x044 the Menus::priv::CDrawer (CreateDrawer; a DirectX::CGameDrawer)
-    std::uint8_t unk048[0x54 - 0x48];
+struct CDrawThread : framework::CGameDrawThread {
     std::uint8_t screen[0x94];   // +0x054 the CScreen part (vtable 0x65845c, vbptr +0x58; its virtual base
                                  //        CScreenElement at +0x150)
     std::uint32_t event_queue;   // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
@@ -65,6 +58,7 @@ struct CDrawThread {
     std::uint32_t OnConnectionResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnCreditsResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnExit();
+    std::uint32_t OnGameEnded(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
     std::uint32_t OnGameLaunchResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnGameSetupResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnKeyDown(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
@@ -79,6 +73,7 @@ struct CDrawThread {
     std::uint32_t OnStart();
     std::uint32_t OnVideoFinished();
     std::uint32_t PopEvent(std::uint32_t out);
+    s3re::msvc6::String* PromptForCD(s3re::msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(std::uint32_t dialog);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SetActualScreen(std::uint32_t state, std::uint32_t screen);

@@ -102,8 +102,6 @@ std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*,
 std::uint32_t __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         std::uint32_t screen);
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 
@@ -313,9 +311,9 @@ std::uint32_t NewCampaignScreen(std::uintptr_t self) {
     // (the 1 is pushed before CampaignMissionCD's argument, 0x4945e8).
     const std::uint32_t cd = g_config.get().CampaignMissionCD(static_cast<std::uint32_t>(thread->unk144));
     String prompt{};
-    const auto* answer = reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD)(
-            self, nullptr, reinterpret_cast<msvc6::String*>(Address(&prompt)), cd, 1))));
+    const auto* answer = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
+        reinterpret_cast<std::uint32_t>(reinterpret_cast<menus::CDrawThread*>(self)->PromptForCD(
+            reinterpret_cast<msvc6::String*>(Address(&prompt)), cd, 1))));
     // The inlined compare with "" (0x7a7868): only the length counts.
     const bool hasText = answer->len != 0;
     // The temporary's inlined erase and _Tidy(true).
@@ -649,7 +647,7 @@ void PlayAmazonsIntro(std::uintptr_t self) {
                                       Address(&directory), kAmazonsVideos);
     const String* path = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
         &file, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(built)), g_amazonsCampaignVideos.get()[0]);
-    const std::uint32_t drawer = CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), thread->drawer, 0,
+    const std::uint32_t drawer = CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), Address(thread->drawer), 0,
                                             type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
     const std::uint32_t code = Call1(S3RE_CALL(kPlayVideo, MenuDrawer_PlayVideo), drawer, Address(path));
     EraseAndRelease(&file);

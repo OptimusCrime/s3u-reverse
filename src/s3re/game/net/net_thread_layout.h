@@ -6,6 +6,7 @@
 // net_small.cpp in wip/net-r15.
 
 #include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "watcom/vector_base.h"
 #include <cstddef>
 #include <cstdint>
@@ -15,10 +16,7 @@ namespace s3re::game::net {
 inline constexpr int kNetPlayers = 20;  // the per-player arrays
 
 #pragma pack(push, 1)
-struct NetThread {
-    std::uint32_t vtable;           // +0x00
-    std::uint32_t handle_vtable;    // +0x04 the Win32 handle base
-    std::uint8_t unk008[0x44 - 0x08];
+struct NetThread : framework::CGameThread {
     std::uint32_t session;          // +0x44 the CNetSession
     std::uint32_t to_net_queue;     // +0x48 logic -> net messages (a MessageQueue; +0x24 its count)
     std::uint32_t from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
@@ -172,10 +170,7 @@ static_assert(offsetof(NetThread, crc_table) == 0xe78);
 // CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
 // the derived threads' constructors can declare its constructor).
 #pragma pack(push, 1)
-struct NetThreadBase {
-    std::uint32_t vtable;          // +0x00
-    std::uint32_t handle_vtable;   // +0x04
-    std::uint8_t unk08[0x44 - 0x08];
+struct NetThreadBase : framework::CGameThread {
     std::uint32_t session;         // +0x44 the net session (CConsoleThread +0x9c)
     std::uint32_t to_net_queue;    // +0x48 logic -> net messages
     std::uint32_t from_net_queue;  // +0x4c net -> logic messages

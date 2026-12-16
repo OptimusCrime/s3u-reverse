@@ -9,6 +9,8 @@
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
+#include "game/framework/thread_layout.h"
+#include "game/graphics/draw_thread_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/net/socket_address.h"
@@ -146,16 +148,16 @@ std::uint32_t __fastcall WCSkipListBase_insert(std::uintptr_t self, void*, std::
 std::uint32_t __stdcall CColumnVector_BaseEquivalent(std::uint32_t a, std::uint32_t b);  // 0x427fc0 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall WCOrderedVectorBase_base_find(s3re::watcom::VectorBase* self, void*, std::uint32_t value, std::uint32_t, std::int32_t* index);  // 0x4295a0 game/ui/ui_list_vectors.cpp
 void __cdecl CThread_IsMessagedThread();  // 0x610310 game/framework/framework_constant_slots.cpp
-void __fastcall CDrawThread_OnStart(void* self, void*);  // 0x42c390 game/graphics/draw_thread_start.cpp
-std::uint32_t __fastcall DirectX_CGameThread_Main(void* self, void*);  // 0x5b63d0 game/framework/directx_gamebase.cpp
-std::uint32_t __fastcall CDrawThread_OnExit(void* self, void*);  // 0x42c670 game/graphics/draw_thread_steps.cpp
+void __fastcall CDrawThread_OnStart(gfx::CDrawThread* self, void*);  // 0x42c390 game/graphics/draw_thread_start.cpp
+std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void*);  // 0x5b63d0 game/framework/directx_gamebase.cpp
+std::uint32_t __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void*);  // 0x42c670 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall Win32_CThread_Execute(void*, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
 void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void*, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_Step(void* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(void* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(void* self, void*, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp
-void* __fastcall CDrawThread_CreateDrawer(void* self, void*);  // 0x42c6a0 game/graphics/draw_thread_steps.cpp
-std::uint32_t __fastcall CDrawThread_Draw(void* self, void*, std::uint32_t fullRedraw);  // 0x42c710 game/graphics/draw_thread_steps.cpp
+std::uint32_t __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
+std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
+std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void*, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp
+void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void*);  // 0x42c6a0 game/graphics/draw_thread_steps.cpp
+std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void*, std::uint32_t fullRedraw);  // 0x42c710 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_Create(framework::CGameDrawer* self, void*, const void* guid);  // 0x5b6f90 game/framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_Destroy(void* self, void*);  // 0x5b6fc0 game/framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectDraw* self, void*);  // 0x5bee30 game/framework/directx_draw.cpp
@@ -207,7 +209,7 @@ std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t 
 std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*);  // 0x45f380 game/net/menu_net_thread.cpp
 std::uint32_t __fastcall MenuCNetThread_OnExit(std::uintptr_t self, void*);  // 0x45f4a0 game/net/net_small.cpp
 std::uint32_t __fastcall MenuCNetThread_Step(std::uint32_t self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnActivate(void* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
 std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b);  // 0x4628d0 game/net/net_small.cpp
 std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
@@ -217,7 +219,7 @@ std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, voi
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void*);  // 0x5bf390 game/framework/directx_draw.cpp
 s3re::game::net::NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46a020 game/net/net_thread_base.cpp
 std::uint32_t __fastcall CNetThreadBase_OnStart(s3re::game::net::NetThreadBase* self, void*);  // 0x46a090 game/net/net_thread_base.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);  // 0x5b6470 game/framework/win32_synchronize.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);  // 0x5b6470 game/framework/win32_synchronize.cpp
 std::uint32_t __fastcall CNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46a390 game/net/net_small.cpp
 void __fastcall CNetThread_OnStart(net::NetThread* self, void*);  // 0x46a710 game/net/net_thread_on_start.cpp
 std::uint32_t __fastcall CNetThread_OnExit(net::NetThread* self, void*);  // 0x46ab00 game/net/net_small.cpp
@@ -253,7 +255,7 @@ std::uint32_t __fastcall MenuDrawThread_OnLobbyResult(menus::CDrawThread* self, 
 void __cdecl CDrawThread_vf24();  // 0x495fa0 game/ui/ui_constant_slots.cpp
 std::uint32_t __fastcall MenuDrawThread_OnGameSetupResult(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495fb0 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnModalDialogResult(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495d00 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x496190 game/ui/draw_thread_game_ended.cpp
+std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x496190 game/ui/draw_thread_game_ended.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCreditsResult(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496170 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCampaignEndResult(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496c30 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void*);  // 0x498690 game/ui/menu_thread_members.cpp
@@ -317,9 +319,9 @@ std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(void*, void*, void*);  // 0
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(void*, void*, void*, std::uint32_t active, std::uint32_t);  // 0x5b9000 game/framework/win32_windows.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void*, void*, void* window);  // 0x5b5dc0 game/framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void*, void*, void* window, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // 0x5b5e20 game/framework/directx_gamebase.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);  // 0x5b6160 game/framework/directx_com_start.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(void* self, void*);  // 0x5b65d0 game/framework/directx_draw_thread.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(void* self, void*);  // 0x5b6670 game/framework/directx_draw_thread.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void*);  // 0x5b6160 game/framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void*);  // 0x5b65d0 game/framework/directx_draw_thread.cpp
+std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void*);  // 0x5b6670 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void*);  // 0x5b72e0 game/framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void*, std::uint32_t);  // 0x5b7170 game/framework/directx_drawer.cpp
 s3re::msvc6::String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void*, s3re::msvc6::String* result);  // 0x5b89e0 game/framework/win32_describe.cpp

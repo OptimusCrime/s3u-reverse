@@ -35,6 +35,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_drawer.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
@@ -152,7 +153,9 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     if (hadSurfaces) {
         result = CallSlot(self, kSlotCreateSurfaces, 1);
         if (g_drawThread.get() != nullptr) {
-            result = S3RE_CALL(kRequestFullRedraw, DirectX_CGameDrawThread_RequestFullRedraw)(g_drawThread.get(), nullptr);
+            result = reinterpret_cast<framework::CGameDrawThread*>(
+                         reinterpret_cast<framework::CGameDrawThread*>(g_drawThread.get()))
+                         ->RequestFullRedraw();
         }
     }
     return result;

@@ -1075,9 +1075,9 @@ void KeepMenusStepping(game::menus::CDrawThread* thread) {
             CloseHandle(watchdog);
         }
     }
-    if (thread->wait_while_inactive != 0) {
+    if (thread->wait_inactive != 0) {
         S3RE_LOG("stay-active: the menus' draw thread keeps stepping while the game is inactive");
-        thread->wait_while_inactive = 0;
+        thread->wait_inactive = 0;
     }
     const std::uintptr_t app = reinterpret_cast<std::uintptr_t>(game::g_app.get());
     const int active = app != 0 ? static_cast<std::uint8_t>(Call0(kAppIsActive, app)) : -1;

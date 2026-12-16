@@ -47,6 +47,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/win32_timer.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -95,7 +96,6 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_draw_thread.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);
 // framework/game_config.cpp
@@ -333,7 +333,7 @@ void AddWaitables(CDrawThread* thread) {
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
 std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
-    const std::uintptr_t thread = reinterpret_cast<std::uintptr_t>(self);
+    auto* thread = reinterpret_cast<framework::CGameDrawThread*>(self);
     S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(0)));
     self->resources = NewObject(kGraphicsDataBytes, [](std::uint32_t block) {
         return reinterpret_cast<std::uint32_t>(
@@ -345,9 +345,9 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
             reinterpret_cast<sound::CSoundData*>(block)->Construct());
     });
     VerifyNotNull(self->unk0f8, texts::kSoundDataNotNull, kLineSoundData);
-    Call0(S3RE_CALL(kGameDrawThreadOnStart, DirectX_CGameDrawThread_OnStart), thread);
+    thread->OnStart();
     const std::uint32_t graphics = self->resources;
-    const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), self->drawer);
+    const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), Address(self->drawer));
     S3RE_CALL(kInitDialogs, CScreen_InitDialogs)(Address(self->screen), nullptr, surface, graphics);
 
     self->current_screen = FirstScreen(self);

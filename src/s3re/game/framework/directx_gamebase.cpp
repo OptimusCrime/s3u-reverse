@@ -2,7 +2,7 @@
 // and main loop (DirectX::CGameThread), the main window's message handlers
 // (DirectX::CGameMainWindow) and GetApplication.
 //
-// DirectX::CGameThread (layout: GameThreadView below):
+// DirectX::CGameThread (layout: CGameThread below):
 //   RequestQuit (0x005b6490): under the critical section (+0x34; Enter /
 //     Leave 0x60d670 / 0x60d680) sets request bit 1 (+0x2c). EAX = Leave's.
 //   SetActive (0x005b64b0): (bool active) ret 4: under the section: +0x30 =
@@ -36,6 +36,7 @@
 #include "hooks.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,26 +48,7 @@ std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                
 
 namespace {
 
-#pragma pack(push, 1)
-// DirectX::CGameThread's own fields (the object as its members get it).
-struct GameThreadView {
-    void* const* vtable;       // +0x00
-    std::uint8_t unk04[0x28 - 0x04];
-    std::uint8_t active;       // +0x28 (CGameDrawThread's notes: the active byte)
-    std::uint8_t waitInactive;  // +0x29 an inactive thread waits on its event instead of stepping
-    std::uint8_t unk2a[2];
-    std::uint32_t requests;    // +0x2c bit 1 quit, 2 activation change, 4 stop
-    std::uint8_t requestedActive;  // +0x30 the activation SetActive asked for
-    std::uint8_t unk31[3];
-    void* section;             // +0x34 Win32::CCriticalSection*
-    void* event;               // +0x38 Win32::CEvent* (set while active)
-    std::uint32_t stopResult;  // +0x3c what Main returns after a stop request
-};
-#pragma pack(pop)
-static_assert(offsetof(GameThreadView, active) == 0x28);
-static_assert(offsetof(GameThreadView, requests) == 0x2c);
-static_assert(offsetof(GameThreadView, section) == 0x34);
-static_assert(offsetof(GameThreadView, stopResult) == 0x3c);
+using framework::CGameThread;
 
 S3RE_CODE_CONSTANT std::uintptr_t kEventSet = S3RE_CODE(0x0042cf80, Win32_CEvent_Set);    // Win32::CEvent::Set
 S3RE_CODE_CONSTANT std::uintptr_t kEventReset = S3RE_CODE(0x00523110, Win32_CEvent_Reset);  // Win32::CEvent::Reset
@@ -89,13 +71,13 @@ constexpr std::uint32_t kPaintStructBytes = 0x40;
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-GameThreadView* AsThread(void* self) { return static_cast<GameThreadView*>(self); }
+CGameThread* AsThread(void* self) { return static_cast<CGameThread*>(self); }
 
-std::uint32_t Enter(GameThreadView* thread) {
-    return reinterpret_cast<framework::CCriticalSection*>(thread->section)->Enter();
+std::uint32_t Enter(CGameThread* thread) {
+    return thread->section->Enter();
 }
-std::uint32_t Leave(GameThreadView* thread) {
-    return reinterpret_cast<framework::CCriticalSection*>(thread->section)->Leave();
+std::uint32_t Leave(CGameThread* thread) {
+    return thread->section->Leave();
 }
 
 std::uint32_t CallSlot(void* object, std::uint32_t slot) {
@@ -115,17 +97,15 @@ std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) {
 
 }  // namespace
 
-using GameThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using GameThreadArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using WindowHandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window);
 using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window, std::uint32_t a,
                                                     std::uint32_t b, std::uint32_t c);
 using GetApplicationFn = std::uint8_t*(__cdecl*)();
 
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameThread_SetActive(void* self, void* edx, std::uint32_t active);
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall DirectX_CGameThread_Main(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
+std::uint32_t __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(void* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void* self, void* edx, void* window,
@@ -135,74 +115,70 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(void* self, void* 
                                                               std::uint32_t command, std::uint32_t x, std::uint32_t y);
 std::uint8_t* __cdecl DirectX_GetApplication();
 
-S3RE_HOOK(0x005b6490, DirectX_CGameThread_RequestQuit, GameThreadFn, Original_DirectX_CGameThread_RequestQuit,
+S3RE_HOOK(0x005b6490, DirectX_CGameThread_RequestQuit, decltype(&DirectX_CGameThread_RequestQuit), Original_DirectX_CGameThread_RequestQuit,
           DirectX_CGameThread_RequestQuit);
 
 // Purpose: asks a game thread to end (its loop returns 0).
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(void* self, void* /*edx*/) {
-    GameThreadView* const thread = AsThread(self);
-    Enter(thread);
-    thread->requests |= kRequestQuit;
-    return Leave(thread);
+std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* /*edx*/) {
+    Enter(self);
+    self->requests |= kRequestQuit;
+    return Leave(self);
 }
 
-S3RE_HOOK(0x005b64b0, DirectX_CGameThread_SetActive, GameThreadArgFn, Original_DirectX_CGameThread_SetActive,
+S3RE_HOOK(0x005b64b0, DirectX_CGameThread_SetActive, decltype(&DirectX_CGameThread_SetActive), Original_DirectX_CGameThread_SetActive,
           DirectX_CGameThread_SetActive);
 
 // Purpose: tells a game thread that the application was (de)activated; the
 // thread's loop passes it on to the thread's OnActivate, and an inactive
 // thread's event is reset so that it waits.
-std::uint32_t __fastcall DirectX_CGameThread_SetActive(void* self, void* /*edx*/, std::uint32_t active) {
-    GameThreadView* const thread = AsThread(self);
+std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* /*edx*/, std::uint32_t active) {
     const auto flag = static_cast<std::uint8_t>(active);
-    Enter(thread);
-    thread->requestedActive = flag;
-    thread->requests |= kRequestActivation;
-    Leave(thread);
-    return reinterpret_cast<ThisFn>(flag != 0 ? kEventSet : kEventReset)(thread->event, nullptr);
+    Enter(self);
+    self->requested_active = flag;
+    self->requests |= kRequestActivation;
+    Leave(self);
+    return reinterpret_cast<ThisFn>(flag != 0 ? kEventSet : kEventReset)(self->event, nullptr);
 }
 
-S3RE_HOOK(0x005b64f0, DirectX_CGameThread_RequestStop, GameThreadArgFn, Original_DirectX_CGameThread_RequestStop,
+S3RE_HOOK(0x005b64f0, DirectX_CGameThread_RequestStop, decltype(&DirectX_CGameThread_RequestStop), Original_DirectX_CGameThread_RequestStop,
           DirectX_CGameThread_RequestStop);
 
 // Purpose: asks a game thread to stop with a result (its loop returns it).
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(void* self, void* /*edx*/, std::uint32_t result) {
-    GameThreadView* const thread = AsThread(self);
-    Enter(thread);
-    thread->stopResult = result;
-    thread->requests |= kRequestStop;
-    return Leave(thread);
+std::uint32_t __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* /*edx*/, std::uint32_t result) {
+    Enter(self);
+    self->stop_result = result;
+    self->requests |= kRequestStop;
+    return Leave(self);
 }
 
-S3RE_HOOK(0x005b63d0, DirectX_CGameThread_Main, GameThreadFn, Original_DirectX_CGameThread_Main,
+S3RE_HOOK(0x005b63d0, DirectX_CGameThread_Main, decltype(&DirectX_CGameThread_Main), Original_DirectX_CGameThread_Main,
           DirectX_CGameThread_Main);
 
 // Purpose: the main loop of the logic, draw and network threads: handles
 // the quit / stop / activation requests and otherwise runs one Step (or
 // waits while the application is inactive).
-std::uint32_t __fastcall DirectX_CGameThread_Main(void* self, void* /*edx*/) {
-    GameThreadView* const thread = AsThread(self);
+std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* /*edx*/) {
     for (;;) {
-        Enter(thread);
-        if ((thread->requests & kRequestQuit) != 0) {
-            Leave(thread);
+        Enter(self);
+        if ((self->requests & kRequestQuit) != 0) {
+            Leave(self);
             return 0;
         }
-        if ((thread->requests & kRequestStop) != 0) {
-            thread->requests &= ~kRequestStop;
-            Leave(thread);
-            return thread->stopResult;
+        if ((self->requests & kRequestStop) != 0) {
+            self->requests &= ~kRequestStop;
+            Leave(self);
+            return self->stop_result;
         }
-        if ((thread->requests & kRequestActivation) != 0) {
-            thread->requests &= ~kRequestActivation;
+        if ((self->requests & kRequestActivation) != 0) {
+            self->requests &= ~kRequestActivation;
             // (the pushed dword: the flags' upper bytes, the requested state in AL)
-            CallSlot(self, kSlotOnActivate, (thread->requests & 0xFFFFFF00u) | thread->requestedActive);
-            Leave(thread);
+            CallSlot(self, kSlotOnActivate, (self->requests & 0xFFFFFF00u) | self->requested_active);
+            Leave(self);
             continue;
         }
-        Leave(thread);
-        if (thread->active == 0 && thread->waitInactive != 0) {
-            void* const event = thread->event;
+        Leave(self);
+        if (self->active == 0 && self->wait_inactive != 0) {
+            void* const event = self->event;
             using GetTimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
             CallSlot(event, kSlotWait, S3RE_CALL_AS(kGetTimeout, DirectX_GetTimeout, GetTimeoutFn)(kTimeoutKind), 0);
         } else {

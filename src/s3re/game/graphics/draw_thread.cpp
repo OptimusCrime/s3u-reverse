@@ -4,6 +4,7 @@
 //   (0x42cf80) on the event at +0x64 (mov ecx, [ecx+0x64]; jmp Set): tells
 //   the logic thread that the draw data was taken. EAX = Set's.
 
+#include "game/graphics/draw_thread_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "hooks.h"
@@ -23,18 +24,12 @@ namespace {
 
 constexpr std::uintptr_t kEventSet = 0x0042cf80;  // Win32::CEvent::Set (thiscall)
 
-#pragma pack(push, 1)
-struct DrawThreadView {
-    std::uint8_t unk00[0x64];
-    void* frame_done;  // +0x64 the CEvent set when a frame's draw data was taken
-};
-#pragma pack(pop)
-static_assert(offsetof(DrawThreadView, frame_done) == 0x64);
+using gfx::CDrawThread;
 
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void* edx);
+std::uint32_t __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* edx);
 using SignalFrameDoneFn = decltype(&CDrawThread_SignalFrameDone);
 
 S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, SignalFrameDoneFn, Original_CDrawThread_SignalFrameDone,
@@ -42,10 +37,8 @@ S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, SignalFrameDoneFn, Original_C
 
 // Purpose: tells the logic thread that the draw thread has taken the
 // current draw data (so it may fill the next one).
-std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void* /*edx*/) {
-    return reinterpret_cast<framework::CEvent*>(
-               reinterpret_cast<framework::CEvent*>(static_cast<DrawThreadView*>(self)->frame_done))
-        ->Set();
+std::uint32_t __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* /*edx*/) {
+    return reinterpret_cast<CDrawThread*>(self)->frame_done->Set();
 }
 
 #if S3RE_WITH_TESTS
@@ -60,7 +53,7 @@ struct SetCall {
     std::vector<test::StubCall> calls;
 };
 
-SetCall RunSignal(SignalFrameDoneFn fn, DrawThreadView* thread) {
+SetCall RunSignal(SignalFrameDoneFn fn, CDrawThread* thread) {
     test::CalleeStubs stubs;
     stubs.SetWorld(nullptr);
     stubs.Install<0, kEventSet>([](game::CGameData*, std::uint32_t self, const std::uint32_t*) {
@@ -73,7 +66,7 @@ SetCall RunSignal(SignalFrameDoneFn fn, DrawThreadView* thread) {
 }
 
 void CompareSignal(test::Context& ctx, SignalFrameDoneFn candidate, int cases) {
-    DrawThreadView thread{};
+    CDrawThread thread{};
     for (int n = 0; n < cases; ++n) {
         ctx.rng().Fill(&thread, sizeof(thread));
         const SetCall a = RunSignal(Original_CDrawThread_SignalFrameDone, &thread);
@@ -99,7 +92,7 @@ S3RE_TEST(DrawThreadSignal_MatchesOriginal) {
 
 S3RE_TEST(DrawThreadSignal_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSignal(probe, &WrongSignalFrameDone, 50);
+    CompareSignal(probe, reinterpret_cast<SignalFrameDoneFn>(&WrongSignalFrameDone), 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

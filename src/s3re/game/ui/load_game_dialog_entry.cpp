@@ -81,8 +81,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
@@ -223,7 +221,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                     if (cd != 0) {
                         const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
                         const auto* path = reinterpret_cast<const String*>(
-                            CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), drawThread, &frame.temp, cd, 1));
+                            reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, cd, 1));
                         state = base;
                         msvc6::String_AssignSubstr(&frame.chosen, nullptr, path, 0, msvc6::detail::Npos());
                         state = base + 1;
@@ -239,8 +237,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                 }
             } else if (index != kNoEntry) {
                 // 0x47aa85: a savegame.
-                const auto* path = reinterpret_cast<const String*>(CallThis(
-                    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), drawThread, &frame.temp, kSaveGameCD, 1));
+                const auto* path = reinterpret_cast<const String*>(
+                    reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, kSaveGameCD, 1));
                 state = 7;
                 const bool haveCD = !IsEmptyText(path);
                 state = 8;

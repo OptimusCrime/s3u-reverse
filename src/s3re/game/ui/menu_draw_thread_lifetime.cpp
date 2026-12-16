@@ -34,6 +34,7 @@
 //   +0x80 (the part's address null-checked by the compiler); then
 //   ~CGameDrawThread 0x5b65a0 on the handle part. EAX = its.
 
+#include "game/framework/thread_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -70,7 +71,6 @@ namespace s3re::game {
 void NoOp();
 // framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void*);
-void* __fastcall DirectX_CGameDrawThread_Construct(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
 // framework/win32_classes.cpp
@@ -202,7 +202,7 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
         Dword(object + kScreenVbPtr) = vtables::kMenusCDrawThread_vbtable;
         reinterpret_cast<ui::CScreenElement*>(object + kElementPart)->Construct();
     }
-    Call0(S3RE_CALL(kGameDrawThreadConstruct, DirectX_CGameDrawThread_Construct), object);
+    reinterpret_cast<framework::CGameDrawThread*>(object)->Construct();
     Call1(S3RE_CALL(kScreenConstruct, CScreen_Construct), object + kScreenPart, 0);
     self->unk0ec = a2;
     self->event_queue = eventQueue;
@@ -228,7 +228,7 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
     self->unk148 = 0;
     self->unk144 = g_campaignMission.get() - 1;
     StoreVtables(object);
-    self->wait_while_inactive = 1;
+    self->wait_inactive = 1;
     std::uint32_t timer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kTimerBytes));
     if (timer != 0) {
         timer = Call1(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct), timer, 0);

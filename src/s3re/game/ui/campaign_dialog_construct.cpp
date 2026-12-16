@@ -59,6 +59,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -95,8 +96,6 @@ std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_dialog_setters.cpp
@@ -449,8 +448,8 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             if (current >= 0 && current < kGroupSize) {
                 const std::uint32_t cd =
                     g_config.get().CampaignMissionCD(current);
-                const auto* path = reinterpret_cast<const String*>(CallThis(
-                    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), Field(self, kDrawThread), &frame.chars, cd, 1));
+                const auto* path = reinterpret_cast<const String*>(
+                    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->PromptForCD(&frame.chars, cd, 1));
                 state = 27;
                 const bool haveCD = HasPath(path);
                 state = 28;
@@ -486,8 +485,8 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
                 const std::uint32_t cd =
                     g_config.get().CampaignMissionCD(current);
-                const auto* path = reinterpret_cast<const String*>(CallThis(
-                    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), Field(self, kDrawThread), &frame.chars, cd, 1));
+                const auto* path = reinterpret_cast<const String*>(
+                    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->PromptForCD(&frame.chars, cd, 1));
                 state = 33;
                 const bool haveCD = HasPath(path);
                 state = 34;

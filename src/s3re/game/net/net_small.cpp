@@ -126,6 +126,7 @@
 #include "game/framework/directx_drawer.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
 #include "game/globals.h"
@@ -158,7 +159,7 @@ namespace s3re::game {
 std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*,
                                                    std::uint32_t value);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*);    // game/net/net_player_setup.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);   // game/framework/win32_synchronize.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);   // game/framework/win32_synchronize.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 }  // namespace s3re::game
@@ -380,8 +381,7 @@ std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t 
 // Purpose: The in-game network thread's shutdown: finishes the `-record`
 // event file (its header gets the last step) or closes the `-play` one.
 std::uint32_t __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
-    const std::uint32_t result = S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(
-        self, nullptr);
+    const std::uint32_t result = reinterpret_cast<framework::CGameThread*>(self)->OnExit();
     const NetThread* const thread = self;
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->last_step);
     return result;
@@ -390,8 +390,7 @@ std::uint32_t __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
 // Purpose: The echo thread's shutdown: finishes or closes the event file
 // like CNetThread::OnExit.
 std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*) {
-    const std::uint32_t result = S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+    const std::uint32_t result = reinterpret_cast<framework::CGameThread*>(self)->OnExit();
     const BounceThread* const thread = As<BounceThread>(self);
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->step + kBounceHeaderExtra);
     return result;
@@ -605,7 +604,7 @@ std::uint32_t __fastcall MenuCNetThread_OnExit(std::uintptr_t self, void*) {
     MenuNetThread* const thread = As<MenuNetThread>(self);
     Call0(kListClearAndDestroy, reinterpret_cast<std::uintptr_t>(thread->list));
     Call0(kTimerStop, thread->timer);
-    return Call0(kGameThreadOnExit, self);
+    return reinterpret_cast<framework::CGameThread*>(self)->OnExit();
 }
 
 // Purpose: Leaves the network session for the menus (net state 6).

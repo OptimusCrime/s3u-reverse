@@ -9,6 +9,7 @@
 // (their IAT slots patched), g_app a fake object whose slot 3 logs.
 // Compared: the logs, the object, EAX.
 
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -27,10 +28,10 @@ using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, void*
                                                     std::uint32_t b, std::uint32_t c);
 using GetApplicationFn = std::uint8_t*(__cdecl*)();
 
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameThread_SetActive(void* self, void* edx, std::uint32_t active);
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall DirectX_CGameThread_Main(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
+std::uint32_t __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(void* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void* self, void* edx, void* window,
@@ -40,10 +41,10 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(void* self, void* 
                                                               std::uint32_t command, std::uint32_t x, std::uint32_t y);
 std::uint8_t* __cdecl DirectX_GetApplication();
 
-extern GameThreadFn Original_DirectX_CGameThread_RequestQuit;
-extern GameThreadArgFn Original_DirectX_CGameThread_SetActive;
-extern GameThreadArgFn Original_DirectX_CGameThread_RequestStop;
-extern GameThreadFn Original_DirectX_CGameThread_Main;
+extern decltype(&DirectX_CGameThread_RequestQuit) Original_DirectX_CGameThread_RequestQuit;
+extern decltype(&DirectX_CGameThread_SetActive) Original_DirectX_CGameThread_SetActive;
+extern decltype(&DirectX_CGameThread_RequestStop) Original_DirectX_CGameThread_RequestStop;
+extern decltype(&DirectX_CGameThread_Main) Original_DirectX_CGameThread_Main;
 extern WindowHandlerFn Original_DirectX_CGameMainWindow_OnClose;
 extern WindowHandlerFn Original_DirectX_CGameMainWindow_OnPaint;
 extern WindowHandler4Fn Original_DirectX_CGameMainWindow_OnSetCursor;
@@ -124,16 +125,16 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_DirectX_CGameThread_RequestQuit, Original_DirectX_CGameThread_SetActive,
-            Original_DirectX_CGameThread_RequestStop, Original_DirectX_CGameThread_Main,
+    return {test::AnyFunction(Original_DirectX_CGameThread_RequestQuit), test::AnyFunction(Original_DirectX_CGameThread_SetActive),
+            test::AnyFunction(Original_DirectX_CGameThread_RequestStop), test::AnyFunction(Original_DirectX_CGameThread_Main),
             Original_DirectX_CGameMainWindow_OnClose, Original_DirectX_CGameMainWindow_OnPaint,
             Original_DirectX_CGameMainWindow_OnSetCursor, Original_DirectX_CGameMainWindow_OnSysCommand,
             Original_DirectX_GetApplication};
 }
 
 Functions Ours() {
-    return {&DirectX_CGameThread_RequestQuit, &DirectX_CGameThread_SetActive, &DirectX_CGameThread_RequestStop,
-            &DirectX_CGameThread_Main, &DirectX_CGameMainWindow_OnClose, &DirectX_CGameMainWindow_OnPaint,
+    return {test::AnyFunction(&DirectX_CGameThread_RequestQuit), test::AnyFunction(&DirectX_CGameThread_SetActive), test::AnyFunction(&DirectX_CGameThread_RequestStop),
+            test::AnyFunction(&DirectX_CGameThread_Main), &DirectX_CGameMainWindow_OnClose, &DirectX_CGameMainWindow_OnPaint,
             &DirectX_CGameMainWindow_OnSetCursor, &DirectX_CGameMainWindow_OnSysCommand, &DirectX_GetApplication};
 }
 
@@ -194,7 +195,7 @@ Run RunOp(const Functions& f, std::uint32_t op, const std::uint32_t* start, cons
             case 1: run.eax = f.setActive(run.object, nullptr, args[0]); break;
             case 2: run.eax = f.stop(run.object, nullptr, args[0]); break;
             case 3:
-                if (f.main == Original_DirectX_CGameThread_Main) {
+                if (f.main == reinterpret_cast<GameThreadFn>(Original_DirectX_CGameThread_Main)) {
                     run.eax = RunOriginalMain(run.object);
                 } else {
                     run.eax = f.main(run.object, nullptr);
@@ -252,7 +253,7 @@ void Compare(test::Context& ctx, const Functions& candidate, int cases) {
 
 // Wrong: a stop request is not cleared.
 std::uint32_t __fastcall WrongMain(void* self, void* edx) {
-    const std::uint32_t eax = DirectX_CGameThread_Main(self, edx);
+    const std::uint32_t eax = DirectX_CGameThread_Main(reinterpret_cast<framework::CGameThread*>(self), edx);
     static_cast<std::uint32_t*>(self)[kRequestsWord] |= 4;
     return eax;
 }

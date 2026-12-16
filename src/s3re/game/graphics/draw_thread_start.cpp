@@ -29,6 +29,7 @@
 // original, and a rethrow raises the saved exception again
 // (msvc6::Rethrow; b2-part4, was done in the filter before).
 
+#include "game/graphics/draw_thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -57,7 +58,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
-std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void*);  // graphics/draw_thread.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win32_exception_copies.cpp
 
 namespace {
@@ -78,18 +78,7 @@ constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 constexpr char kWin32ExceptionName[] = ".PAVCException@Win32@@";
 
-#pragma pack(push, 1)
-struct DrawThreadStart {
-    void* const* vtable;          // +0x00
-    std::uint8_t unk04[0x68 - 0x04];
-    std::uint8_t no_drawer;       // +0x68 the menus' draw thread (CGameThread's OnStart)
-    std::uint8_t initialized;     // +0x69
-    std::uint8_t unk6a[2];
-    std::uint32_t start_wparam;   // +0x6c
-};
-#pragma pack(pop)
-static_assert(offsetof(DrawThreadStart, no_drawer) == 0x68);
-static_assert(offsetof(DrawThreadStart, start_wparam) == 0x6c);
+using gfx::CDrawThread;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t message, std::uint32_t wParam,
@@ -103,11 +92,11 @@ Fn Slot(void* object, std::uint32_t slot) {
 }
 
 // The try block (0x42c3ba..0x42c3fa).
-void Start(DrawThreadStart* self) {
+void Start(CDrawThread* self) {
     reinterpret_cast<MemberFn>(self->no_drawer != 0 ? kGameThreadOnStart : kGameDrawThreadOnStart)(self, nullptr);
     S3RE_CALL_AS(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage, PostFn)(reinterpret_cast<std::uintptr_t>(g_app.get()) + kAppMessageThread,
                                                  nullptr, kMessageThreadStarted, self->start_wparam, 0);
-    S3RE_CALL(kSignalFrameDone, CDrawThread_SignalFrameDone)(self, nullptr);
+    self->SignalFrameDone();
     GameDebugLog(texts::kDrawInitDone);
     self->initialized = 1;
 }
@@ -204,24 +193,24 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
 
 }  // namespace
 
-using OnStartFn = void(__fastcall*)(void* self, void* edx);
+using OnStartFn = void(__fastcall*)(gfx::CDrawThread* self, void* edx);
 
 // Purpose: Starts the draw thread: the DirectX thread start (with or
 // without the in-game drawer), tells the application thread, signals the
 // first frame; a lost exclusive mode or an inactive application is logged
 // and tolerated.
-void __fastcall CDrawThread_OnStart(void* self, void* /*edx*/) {
+void __fastcall CDrawThread_OnStart(gfx::CDrawThread* self, void* /*edx*/) {
     Catch caught;
     msvc6::SavedException saved;
     saved.saved = false;
     __try {
-        Start(static_cast<DrawThreadStart*>(self));
+        Start(reinterpret_cast<CDrawThread*>(self));
     } __except (StartFilter(GetExceptionInformation(), &caught, &saved)) {
         HandleStartException(caught, &saved);
     }
 }
 
-S3RE_HOOK(0x0042c390, CDrawThread_OnStart, OnStartFn, Original_CDrawThread_OnStart, CDrawThread_OnStart);
+S3RE_HOOK(0x0042c390, CDrawThread_OnStart, decltype(&CDrawThread_OnStart), Original_CDrawThread_OnStart, CDrawThread_OnStart);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -323,7 +312,7 @@ int EscapedFilter(const EXCEPTION_RECORD* record) {
 
 int RunGuarded(OnStartFn fn, void* image) {
     __try {
-        fn(image, nullptr);
+        fn(static_cast<CDrawThread*>(image), nullptr);
     } __except (EscapedFilter(GetExceptionInformation()->ExceptionRecord)) {
         return 1;
     }
@@ -380,9 +369,9 @@ bool Compare(test::Context& ctx, OnStartFn ours, int cases) {
 }
 
 // Wrong: a lost exclusive mode is rethrown like any DirectDraw error.
-void __fastcall WrongOnStart(void* self, void*) {
+void __fastcall WrongOnStart(gfx::CDrawThread* self, void*) {
     __try {
-        Start(static_cast<DrawThreadStart*>(self));
+        Start(static_cast<CDrawThread*>(self));
     } __except (EXCEPTION_CONTINUE_SEARCH) {
     }
 }
@@ -402,12 +391,12 @@ int LogWin32First(const EXCEPTION_POINTERS* info, Catch* caught, msvc6::SavedExc
     return StartFilter(info, caught, saved);
 }
 
-void __fastcall WrongOnStartLogFirst(void* self, void*) {
+void __fastcall WrongOnStartLogFirst(gfx::CDrawThread* self, void*) {
     Catch caught;
     msvc6::SavedException saved;
     saved.saved = false;
     __try {
-        Start(static_cast<DrawThreadStart*>(self));
+        Start(static_cast<CDrawThread*>(self));
     } __except (LogWin32First(GetExceptionInformation(), &caught, &saved)) {
         HandleStartException(caught, &saved);
     }

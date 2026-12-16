@@ -45,6 +45,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_new_game.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -91,8 +92,6 @@ std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t 
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -195,8 +194,8 @@ bool CdPresent(const CampaignDialogStart* dialog) {
     String cd;
     bool present = false;
     const std::uint32_t which = MissionCd(dialog->mission);
-    const String* got =
-        S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD)(dialog->drawThread, nullptr, &cd, which, kCdPromptFlag);
+    const String* got = reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+                            ->PromptForCD(&cd, which, kCdPromptFlag);
     __try {  // state 2 from here
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {

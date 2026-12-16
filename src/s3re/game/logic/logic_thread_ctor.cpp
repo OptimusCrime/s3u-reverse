@@ -36,6 +36,7 @@
 // base (~CGameThread 0x5b60a0 on the CWin32Handle part this + 4, state 0).
 // Ours: one __finally per state, in that order (b2-part4).
 
+#include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
@@ -87,7 +88,6 @@ namespace s3re::game {
 framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
-void* __fastcall DirectX_CGameThread_Construct(void* self, void*);  // framework/win32_thread_members.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
@@ -248,7 +248,7 @@ void ConstructMembers(CLogicThread* self) {
 // Purpose: Builds the logic thread object (the simulation's thread) with its
 // message lines, wait set and 64 ms timer, before the game starts it.
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/) {
-    S3RE_CALL(kGameThreadConstruct, DirectX_CGameThread_Construct)(self, nullptr);
+    static_cast<framework::CGameThread*>(self)->Construct();
     __try {
         self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
         self->last_game_end_check = 0;

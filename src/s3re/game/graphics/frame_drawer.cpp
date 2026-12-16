@@ -81,6 +81,7 @@
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
+#include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/text_surface.h"
@@ -137,7 +138,6 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataV
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
 std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataSounds* data);  // graphics/screen_layout.cpp
 void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
-std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void*);  // graphics/draw_thread.cpp
 void __fastcall CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, void*, const DrawDataView* data);  // graphics/landscape_render.cpp
 std::uint32_t __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void*);  // graphics/landscape_blit.cpp
 void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_objects.cpp
@@ -146,7 +146,6 @@ void __fastcall CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* d
 
 namespace {
 
-constexpr std::uintptr_t kSignalFrameDone = 0x0042c810;
 constexpr std::uintptr_t kChangeDisplayMode = 0x004c7490;
 constexpr std::uintptr_t kRenderTerrain = 0x0054cbd0;
 constexpr std::uintptr_t kBlitVisibleArea = 0x0054c9d0;
@@ -995,7 +994,7 @@ S3RE_HOOK(0x004b26c0, CDrawer_DrawFrame, DrawFrameFn, Original_CDrawer_DrawFrame
 // panel, every object, building and settler of the visible cells, texts,
 // the play time, and shows it.
 std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDataView* data, std::uint32_t fullRedraw) {
-    S3RE_CALL(kSignalFrameDone, CDrawThread_SignalFrameDone)(self->draw_thread, nullptr);
+    reinterpret_cast<gfx::CDrawThread*>(reinterpret_cast<gfx::CDrawThread*>(self->draw_thread))->SignalFrameDone();
     self->race_table = data->race_table;
     if (fullRedraw != 0) {
         data->redraw_minimap = 1;

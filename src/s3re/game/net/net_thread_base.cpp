@@ -25,6 +25,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -39,10 +40,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall DirectX_CGameThread_Construct(void* self, void*);  // game/framework/win32_thread_members.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);  // game/framework/directx_com_start.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     void* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
@@ -71,8 +70,8 @@ std::uintptr_t Address(const void* p) {
 }
 
 void SetVtables(NetThreadBase* self) {
-    self->vtable = vtables::kCNetThreadBase;
-    self->handle_vtable = vtables::kCNetThreadBase_sub4;
+    self->waitable.vtable = vtables::kCNetThreadBase;
+    self->waitable.handle.vtable = vtables::kCNetThreadBase_sub4;
 }
 
 NetThreadBase* FromHandlePart(std::uintptr_t part) {
@@ -83,8 +82,7 @@ NetThreadBase* FromHandlePart(std::uintptr_t part) {
 
 // Purpose: Builds the common part of the in-game network threads.
 NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
-    S3RE_CALL(kGameThreadConstruct, DirectX_CGameThread_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    static_cast<framework::CGameThread*>(self)->Construct();
     SetVtables(self);
     return self;
 }
@@ -120,8 +118,7 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, std::u
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
 std::uint32_t __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
-    S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    reinterpret_cast<framework::CGameThread*>(self)->OnStart();
     reinterpret_cast<framework::CThread*>(self)->SetPriority(kNetThreadPriority);
     const std::uint32_t result = S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(g_app.get()) + kAppMessageThread)), nullptr,
@@ -240,9 +237,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong: the handle part's vtable not stored.
 NetThreadBase* __fastcall WrongConstruct(NetThreadBase* self, void* edx) {
-    const std::uint32_t handle = self->handle_vtable;
+    const std::uint32_t handle = self->waitable.handle.vtable;
     CNetThreadBase_Construct(self, edx);
-    self->handle_vtable = handle;
+    self->waitable.handle.vtable = handle;
     return self;
 }
 // Wrong: the queues swapped.

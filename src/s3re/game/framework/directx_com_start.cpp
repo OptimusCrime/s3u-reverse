@@ -27,6 +27,7 @@
 //   bytes the caller's. Every caller uses AL only (test/cmp al, or push eax
 //   into CGameThread::SetActive, which keeps the low byte); ours are 0.
 
+#include "game/framework/thread_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -59,18 +60,12 @@ namespace {
 using msvc6::String;
 
 #pragma pack(push, 1)
-// DirectX::CGameThread as OnStart sees it.
-struct GameThreadComView {
-    std::uint8_t unk00[0x40];
-    std::uint32_t coInitOpen;  // +0x40 iCoInitOpen: COM initializations not undone yet
-};
 // DirectX::CApplication's primary object.
 struct ApplicationView {
     std::uint8_t unk00[0x1c];
     std::uint8_t active;  // +0x1c the application is active (the constructor sets 0)
 };
 #pragma pack(pop)
-static_assert(offsetof(GameThreadComView, coInitOpen) == 0x40);
 static_assert(offsetof(ApplicationView, active) == 0x1c);
 
 constexpr std::uintptr_t kThreadOnStart = 0x0060e5d0;       // Win32::CThread::OnStart (jmp thunk)
@@ -112,21 +107,21 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
 using ComStartFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppSetActiveFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t active);
 
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CApplication_OnStart(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* edx);
 
-S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart, ComStartFn, Original_DirectX_CGameThread_OnStart,
+S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart, decltype(&DirectX_CGameThread_OnStart), Original_DirectX_CGameThread_OnStart,
           DirectX_CGameThread_OnStart);
 
 // Purpose: start-up of every game thread (logic, draw, network): the base
 // thread's start-up, then COM for this thread (counted, so that the
 // destructor can check it was undone).
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void* /*edx*/) {
+std::uint32_t __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* /*edx*/) {
     S3RE_CALL_AS(kThreadOnStart, msvc6::JmpThunk_60e5d0, ThisFn)(self, nullptr);
     InitializeCom(texts::kGamebaseFile.c_str(), kLineGamebase);
-    return ++static_cast<GameThreadComView*>(self)->coInitOpen;
+    return ++reinterpret_cast<framework::CGameThread*>(self)->com_count;
 }
 
 S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, ComStartFn, Original_DirectX_CApplication_OnStart,
@@ -257,7 +252,7 @@ ComRun RunCom(const ComFunctions& f, std::uint32_t op, const std::uint8_t* start
 }
 
 int CompareCom(test::Context& ctx, const ComFunctions& candidate, int cases) {
-    const ComFunctions original{Original_DirectX_CGameThread_OnStart, Original_DirectX_CApplication_OnStart,
+    const ComFunctions original{reinterpret_cast<ComStartFn>(Original_DirectX_CGameThread_OnStart), Original_DirectX_CApplication_OnStart,
                                 Original_DirectX_CApplication_SetActive, Original_DirectX_CApplication_IsActive};
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
@@ -294,7 +289,7 @@ std::uint32_t __fastcall WrongAppStart(void* self, void*) {
 
 S3RE_TEST(DirectXComStart_MatchOriginal) {
     CompareCom(ctx,
-               {&DirectX_CGameThread_OnStart, &DirectX_CApplication_OnStart, &DirectX_CApplication_SetActive,
+               {reinterpret_cast<ComStartFn>(&DirectX_CGameThread_OnStart), &DirectX_CApplication_OnStart, &DirectX_CApplication_SetActive,
                 &DirectX_CApplication_IsActive},
                2000);
 }
@@ -302,7 +297,7 @@ S3RE_TEST(DirectXComStart_MatchOriginal) {
 S3RE_TEST(DirectXComStart_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareCom(probe,
-                           {&DirectX_CGameThread_OnStart, &WrongAppStart, &DirectX_CApplication_SetActive,
+                           {reinterpret_cast<ComStartFn>(&DirectX_CGameThread_OnStart), &WrongAppStart, &DirectX_CApplication_SetActive,
                             &DirectX_CApplication_IsActive},
                            400) > 0);
 }
