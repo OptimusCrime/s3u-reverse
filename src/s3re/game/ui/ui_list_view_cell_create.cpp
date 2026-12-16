@@ -193,7 +193,7 @@ std::uintptr_t ElementOrNull(std::uint32_t control) {
     return control == 0 ? 0 : VirtualBase(control, off::kElementVbPtr);
 }
 
-void SetFlag1F(std::uintptr_t element) { Slot<Thiscall1>(element, kSetFlag1FSlot)(element, nullptr, 1); }
+void SetFlag1F(std::uintptr_t element) { reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFlag1F(1); }
 
 void SetTooltip(std::uint32_t control, std::uint32_t textId) { CallAt(kSetTooltip)(control, nullptr, textId); }
 
@@ -283,7 +283,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         if (edit == 0) {
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
         }
-        Slot<Thiscall1>(edit, kSetEnabledSlot)(edit, nullptr, 1);
+        reinterpret_cast<ui::CControl*>(edit)->ControlVirtual().SetEnabled(1);
         cell = FinishControl(reinterpret_cast<std::uintptr_t>(self), edit, column);
         break;
     }
@@ -357,7 +357,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
     *reinterpret_cast<volatile std::uint32_t*>(static_cast<std::uintptr_t>(CellSlot(reinterpret_cast<std::uintptr_t>(self), CellKey(line, column)))) =
         cell;
     const auto group = Field<std::uint32_t>(LineBare(reinterpret_cast<std::uintptr_t>(self), line), off::kLineGroup);
-    Slot<Thiscall1>(group, kAddChildSlot)(group, nullptr, cell);
+    reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(reinterpret_cast<ui::CScreenElement*>(cell));
 }
 
 using CreateCellFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);

@@ -143,7 +143,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
         CallThis(S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize), self, 1u) == 0) {
         return 0;
     }
-    CallVirtual(self, kVectorSlotGrow, 0u);
+    watcom::VectorAt(self).LengthChanged(0);
     list.length = 1;
     return 0;
 }

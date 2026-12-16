@@ -198,7 +198,7 @@ std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, std::ui
                                             std::uint32_t c) {
     Call3(S3RE_CALL(kScreenGroupDraw, CScreenGroup_Draw), self - kCreditsGroupPart, a, b, c);
     Call0(S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw), self - kCreditsViewPart);
-    return CallSlot0(VirtualBase(self - kCreditsVbptrPart), kInvalidateSlot);
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self - kCreditsVbptrPart))->Virtual().Invalidate();
 }
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
@@ -210,7 +210,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, voi
     } else {
         g_gameSettings.get().Reset();
     }
-    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self) + 4))->PostCommand(kResultBack, 0);
+    return self->Element()->PostCommand(kResultBack, 0);
 }
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
@@ -399,7 +399,7 @@ std::uint32_t __fastcall WrongOnMessage20(std::uintptr_t self, void*, std::uint3
 std::uint32_t __fastcall WrongDraw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     Call3(kScreenGroupDraw, self - kCreditsGroupPart, a, c, b);
     Call0(kCreditsViewDraw, self - kCreditsViewPart);
-    return CallSlot0(VirtualBase(self - kCreditsVbptrPart), kInvalidateSlot);
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self - kCreditsVbptrPart))->Virtual().Invalidate();
 }
 std::uint32_t __fastcall WrongOnCancel(std::uintptr_t self, void*, std::uint32_t) {
     Call0(kRequestLeaveSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(self)->shared)));

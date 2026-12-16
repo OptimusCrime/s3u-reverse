@@ -232,13 +232,11 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* se
     constexpr std::uintptr_t kExtraControl = 0x1e8;  // shown through its element
     constexpr std::uintptr_t kExtraText = 0x300;     // shown directly
     constexpr std::uintptr_t kThirdButton = 0x46c;   // hidden
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroupPart);
-    group->ShowChild(1, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
-                            ElementOf(reinterpret_cast<std::uintptr_t>(self) + kExtraControl))));
+    ui::CScreenGroup* const group = self;
+    group->ShowChild(1, self->edit_c.Element());
     group->ShowChild(1, reinterpret_cast<ui::CScreenElement*>(
                             static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self) + kExtraText)));
-    group->ShowChild(0, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
-                            ElementOf(reinterpret_cast<std::uintptr_t>(self) + kThirdButton))));
+    group->ShowChild(0, self->third_button.Element());
     std::uint32_t image;  // GuiImagePointer's output (an uninitialized local in the original)
     const std::uint32_t got =
         reinterpret_cast<gfx::CGraphicsData*>(*As<const std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kGraphicsData))

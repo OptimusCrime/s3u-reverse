@@ -119,8 +119,7 @@ using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 
 std::uint32_t FindChild(std::uintptr_t group, std::uint32_t* child, std::uint32_t occurrence, std::int32_t* index) {
     const std::uintptr_t children = group + off::kChildren;
-    return Slot<Thiscall3>(children, kVectorFindSlot)(children, nullptr, AddressOf(child), occurrence,
-                                                      AddressOf(index));
+    return watcom::VectorAt(children).Find(child, occurrence, index);
 }
 
 // A new link for `value` pushed on the list at `list` (none: nothing).
@@ -130,14 +129,6 @@ void Push(std::uintptr_t list, std::uintptr_t newLink, std::uint32_t valueAddres
         S3RE_CALL(kIsvListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(list), nullptr, link);
     }
 }
-
-struct Message {  // 20 bytes, passed by value
-    std::uint8_t type;
-    std::uint8_t unk01[11];
-    std::uint32_t a;  // 0x0c
-    std::uint32_t b;  // 0x10
-};
-static_assert(sizeof(Message) == 20);
 
 }  // namespace
 
@@ -186,9 +177,11 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
         ++children.length;
         ++children.filled;
     }
-    Slot<Thiscall1>(reinterpret_cast<std::uintptr_t>(child), ui::element_slot::kSetParent)(reinterpret_cast<std::uintptr_t>(child), nullptr, reinterpret_cast<std::uint32_t>(self));
-    const std::uintptr_t element = ElementPart(reinterpret_cast<std::uintptr_t>(self));
-    return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
+    reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(child))
+        ->Virtual()
+        .SetParent(reinterpret_cast<std::uint32_t>(self));
+    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 // Purpose: Takes a child element out of a UI group (dropping the focus if
@@ -196,9 +189,9 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
 std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
     std::uint32_t address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
     if (self->focus == address) {
-        Slot<Thiscall0>(reinterpret_cast<std::uintptr_t>(child), ui::element_slot::kKillFocus)(reinterpret_cast<std::uintptr_t>(child), nullptr);
-        const std::uintptr_t element = ElementPart(reinterpret_cast<std::uintptr_t>(self));
-        Slot<Thiscall1>(element, ui::element_slot::kSetFocus)(element, nullptr, 0);
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(child))->Virtual().KillFocus();
+        const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
+        reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFocus(nullptr);
     }
     auto& children = Field<watcom::VectorBase>(reinterpret_cast<std::uintptr_t>(self), off::kChildren);
     std::int32_t index = 0;
@@ -211,9 +204,9 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
         --children.length;
         --children.filled;
     }
-    Slot<Thiscall1>(reinterpret_cast<std::uintptr_t>(child), ui::element_slot::kSetParent)(reinterpret_cast<std::uintptr_t>(child), nullptr, 0);
-    const std::uintptr_t element = ElementPart(reinterpret_cast<std::uintptr_t>(self));
-    return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
+    reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(child))->Virtual().SetParent(0);
+    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
@@ -228,7 +221,7 @@ std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, u
     if (children.length != 0 && FindChild(reinterpret_cast<std::uintptr_t>(self), &child, 0, &index) != 0) {
         added = 0;
     } else {
-        Slot<Thiscall1>(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kAddChild)(reinterpret_cast<std::uintptr_t>(self), nullptr, child);
+        self->GroupVirtual().AddChild(element);
         added = 1;
     }
     Push(reinterpret_cast<std::uintptr_t>(self) + off::kSavedAdded, kBoolListNewLink, AddressOf(&added));
@@ -236,7 +229,7 @@ std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, u
         reinterpret_cast<void*>(child), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenGroup), 0));
-    Slot<Thiscall1>(child, ui::element_slot::kSetFocus)(child, nullptr, Field<std::uint32_t>(group, off::kFocus));
+    reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(Field<ui::CScreenElement*>(group, off::kFocus));
     self->captured = child;
     return child;
 }
@@ -244,12 +237,11 @@ std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, u
 // Purpose: Sends a command notification (a type 0x40 message with two
 // values) up to the screen's message queue.
 std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b) {
-    Message message;  // bytes 1..11 uninitialized, as in the original
+    ui::Message message;  // bytes 1..11 uninitialized, as in the original
     message.type = ui::message_type::kCommand;
-    message.a = a;
-    message.b = b;
-    using PostMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-    return Slot<PostMessageFn>(reinterpret_cast<std::uintptr_t>(self), ui::element_slot::kPostMessage)(reinterpret_cast<std::uintptr_t>(self), nullptr, message);
+    message.command = a;
+    message.argument = b;
+    return self->Virtual().Post(message);
 }
 
 S3RE_HOOK(0x00416f10, CScreenGroup_AddChild, decltype(&CScreenGroup_AddChild), Original_CScreenGroup_AddChild, CScreenGroup_AddChild);
@@ -348,8 +340,8 @@ constexpr std::uint32_t kPostMessageId = 0xc000007cu;
 
 // PostMessage(message by value): records the type and the two values, not
 // the uninitialized bytes 1..11.
-std::uint32_t __fastcall PostMessageStub(std::uint32_t self, void*, Message message) {
-    const std::uint32_t args[3] = {message.type, message.a, message.b};
+std::uint32_t __fastcall PostMessageStub(std::uint32_t self, void*, ui::Message message) {
+    const std::uint32_t args[3] = {message.type, message.command, message.argument};
     return kit::Record(kPostMessageId, self, args, 3, false);
 }
 

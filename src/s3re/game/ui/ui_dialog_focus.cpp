@@ -39,10 +39,11 @@
 //   start without one, nothing. AL = 1 for Tab, Enter and Escape, 0 for any
 //   other key (upper bytes left over: mask 0xff).
 
+#include "watcom/vector_base.h"
 #include "game/call.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -110,11 +111,11 @@ void __fastcall CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::ui
             continue;
         }
         const std::uintptr_t control = AsControl(ChildAt(children, InlinedResizeIndex(children, i)));
-        Slot<Thiscall1>(control, kSetEnabledSlot)(control, nullptr, enabled);
+        reinterpret_cast<ui::CControl*>(control)->ControlVirtual().SetEnabled(enabled);
     }
 }
 
-// DialogKeyMessage: game/ui/ui_message_views.h.
+// ui::Message: game/ui/ui_message.h.
 
 namespace {
 
@@ -130,9 +131,7 @@ void MoveFocus(ui::CGroupControl* self, bool backwards) {
     std::uint32_t start = 0xffffffffu;
     if (focus != 0 && length > 0) {
         std::uint32_t found = 0;
-        using FindFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t* value,
-                                                  std::uint32_t occurrence, std::uint32_t* index);
-        if (Slot<FindFn>(children, kFindSlot)(children, nullptr, &focus, 1, &found) != 0) {
+        if (watcom::VectorAt(children).Find(&focus, 1, &found) != 0) {
             start = found;
         }
     }
@@ -144,7 +143,7 @@ void MoveFocus(ui::CGroupControl* self, bool backwards) {
             start = 0;
         }
         const std::uintptr_t child = ChildAt(children, CalledResizeIndex(children, index));
-        if (static_cast<std::uint8_t>(Slot<Thiscall0>(child, kAcceptsFocusSlot)(child, nullptr)) != 0) {
+        if (static_cast<std::uint8_t>(reinterpret_cast<ui::CScreenElement*>(child)->Virtual().AcceptsFocus()) != 0) {
             break;
         }
         if (index == start) {
@@ -155,7 +154,7 @@ void MoveFocus(ui::CGroupControl* self, bool backwards) {
         return;
     }
     const std::uintptr_t next = ChildAt(children, InlinedResizeIndex(children, index));
-    Slot<Thiscall1>(next, kSetFocusSlot)(next, nullptr, 0);
+    reinterpret_cast<ui::CScreenElement*>(next)->Virtual().SetFocus(nullptr);
 }
 
 void ClickIfSet(ui::CGroupControl* self, std::int32_t button) {
@@ -170,7 +169,7 @@ void ClickIfSet(ui::CGroupControl* self, std::int32_t button) {
 // Purpose: A dialog's keys: Tab moves the focus between its controls (Shift
 // probably backwards), Enter presses the default button, Escape the cancel
 // button.
-std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, DialogKeyMessage message) {
+std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, ui::Message message) {
     switch (message.key) {
     case kKeyTab:
         MoveFocus(reinterpret_cast<ui::CGroupControl*>(self), (message.flags & 1) != 0);
@@ -187,7 +186,7 @@ std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, DialogKey
 }
 
 using SetEnabledFn = void(__fastcall*)(ui::CGroupControl* self, void* edx, std::uint32_t enabled);
-using DialogKeyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, DialogKeyMessage message);
+using DialogKeyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
 
 S3RE_HOOK(0x0041a680, CGroupControl_SetEnabled, decltype(&CGroupControl_SetEnabled), Original_CGroupControl_SetEnabled,
           CGroupControl_SetEnabled);
@@ -332,7 +331,7 @@ void CompareFocus(test::Context& ctx, const FocusFns& ours, int cases) {
     auto key = [](DialogKeyFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             static const std::uint8_t kKeys[] = {kKeyTab, kKeyTab, kKeyTab, kKeyEnter, kKeyEscape, 0x20, 0x89};
-            DialogKeyMessage message{};
+            ui::Message message{};
             std::uint32_t words[5];
             for (std::uint32_t& w : words) {
                 w = r.Next32();
@@ -352,14 +351,14 @@ void __fastcall WrongGroupSetEnabled(ui::CGroupControl* self, void*, std::uint32
     for (std::uint32_t i = 0; i < Field<std::uint32_t>(children, off::kVectorLength); ++i) {
         if (AsControl(ChildAt(children, CalledResizeIndex(children, i))) != 0) {
             const std::uintptr_t control = AsControl(ChildAt(children, InlinedResizeIndex(children, i)));
-            Slot<Thiscall1>(control, kSetEnabledSlot)(control, nullptr, enabled);
+            reinterpret_cast<ui::CControl*>(control)->ControlVirtual().SetEnabled(enabled);
         }
     }
     CallAt(kControlSetEnabled)(reinterpret_cast<std::uintptr_t>(self), nullptr, enabled);
 }
 
 // Wrong: Tab ignores the direction flag.
-std::uint32_t __fastcall WrongDialogOnKeyDown(std::uintptr_t self, void* edx, DialogKeyMessage message) {
+std::uint32_t __fastcall WrongDialogOnKeyDown(std::uintptr_t self, void* edx, ui::Message message) {
     message.flags = 0;
     return CDialog_OnKeyDown(self, edx, message);
 }

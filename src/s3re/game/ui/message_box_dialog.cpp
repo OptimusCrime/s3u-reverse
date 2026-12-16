@@ -323,7 +323,10 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             if ((flags & kFlagInputOption2) != 0) {
                 Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field)), kEditFlags + 2) = 1;
             }
-            VirtualCall(ElementOf(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field))), kSlotShow, 0);
+            reinterpret_cast<ui::CScreenElement*>(
+                ElementOf(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field))))
+                ->Virtual()
+                .SetFlag1F(0);
             const std::uintptr_t textBlock = New(kStaticTextSize);
             pending = textBlock;
             state = 6;
@@ -348,10 +351,16 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
         }
         dialog->text_control->SetFormat(kTextFormat);
-        VirtualCall(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->text_control)), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->text_control)))
+            ->Virtual()
+            .SetFlag1F(1);
         dialog->AddChild(dialog->text_control);
         if (dialog->input_field != 0) {
-            VirtualCall(ElementOf(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field))), kSlotFocus, 0);
+            reinterpret_cast<ui::CScreenElement*>(
+                ElementOf(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field))))
+                ->Virtual()
+                .SetFocus(nullptr);
         }
     } __finally {
         if (AbnormalTermination()) {

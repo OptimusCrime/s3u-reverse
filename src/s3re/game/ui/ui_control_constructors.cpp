@@ -207,7 +207,7 @@ void AddChild(std::uintptr_t self, std::uintptr_t child) {
     CallAt(kGroupAddChild)(self + kGroupPart, nullptr, static_cast<std::uint32_t>(child));
 }
 
-void SetFlag1F(std::uintptr_t element) { Slot<Thiscall1>(element, kSetFlag1FSlot)(element, nullptr, 1); }
+void SetFlag1F(std::uintptr_t element) { reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFlag1F(1); }
 
 // A callback object {vtable, owner, member function pointer (3 dwords)}.
 void SetCallback(std::uintptr_t at, std::uint32_t vtable, std::uintptr_t owner, std::uintptr_t method) {

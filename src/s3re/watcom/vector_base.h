@@ -25,6 +25,17 @@
 
 namespace s3re::watcom {
 
+// The vectors' virtual functions, in the order of their vtables.
+struct VectorVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;                        // +0x00
+    virtual std::uint32_t LengthChanged(std::uint32_t length) = 0;                            // +0x04
+    virtual std::uint32_t Equals(const void* a, const void* b) = 0;                           // +0x08
+    virtual std::uint32_t Find(const void* value, std::uint32_t occurrence, void* index) = 0; // +0x0c
+};
+
+// The vector at an address, for calls through its vtable.
+inline VectorVirtuals& VectorAt(std::uintptr_t vector) { return *reinterpret_cast<VectorVirtuals*>(vector); }
+
 #pragma pack(push, 1)
 struct VectorBase {
     std::uint32_t vtable;
@@ -34,6 +45,8 @@ struct VectorBase {
     std::int32_t filled;
     std::uint32_t length;
     std::uint32_t grow;
+
+    VectorVirtuals& Virtual() { return *reinterpret_cast<VectorVirtuals*>(this); }
 };
 #pragma pack(pop)
 static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");

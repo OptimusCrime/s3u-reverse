@@ -187,7 +187,7 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
     self->state = -1;
     self->shared->DisconnectFromLobby();
     GameDebugLog(texts::kSurvived);
-    reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), ls::kVbPtr))->PostCommand(command, 0u);
+    self->Element()->PostCommand(command, 0u);
     const auto text =
         reinterpret_cast<const char*>(self->graphics
                                           ->TextAddress(ls::kClosedTextId, 0xffffffffu));
@@ -427,7 +427,7 @@ void StatusSetup(test::Rng& rng, std::uint8_t* b) {
 
 // Wrong: the command posted with 1 as its second value.
 std::uint32_t __fastcall WrongClose(CLogonStatusDialog* self, void* edx, std::uint32_t command) {
-    CallThis(callee::kPostCommand, VirtualBase(reinterpret_cast<std::uintptr_t>(self), logon_status::kVbPtr), command, 1u);
+    CallThis(callee::kPostCommand, reinterpret_cast<std::uintptr_t>(self->Element()), command, 1u);
     return CLogonStatusDialog_Close(self, edx, command);
 }
 

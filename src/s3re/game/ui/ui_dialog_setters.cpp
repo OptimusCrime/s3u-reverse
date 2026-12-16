@@ -96,7 +96,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -232,12 +232,12 @@ using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 std::uint32_t Invalidate(std::uintptr_t element) {
-    return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 }  // namespace
@@ -330,27 +330,27 @@ std::uint32_t __fastcall CDialog_SetCancelButton(ui::CDialog* self, void*, std::
 // Purpose: Highlights a static text (a list view's selected line) or not.
 std::uint32_t __fastcall CStaticText_SetHighlight(ui::CStaticText* self, void*, std::uint32_t highlight) {
     self->unk38 = static_cast<std::uint8_t>(highlight);
-    return Invalidate(reinterpret_cast<std::uintptr_t>(self));
+    return reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self))->Virtual().Invalidate();
 }
 
 // Purpose: Gives a static text its own colour.
 std::uint32_t __fastcall CStaticText_SetColor(ui::CStaticText* self, void*, std::uint32_t colour) {
     self->unk20 = 1;
     self->text_colour = colour;
-    return Invalidate(reinterpret_cast<std::uintptr_t>(self));
+    return reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self))->Virtual().Invalidate();
 }
 
 // Purpose: Changes the GUI image a static image shows.
 std::uint32_t __fastcall CStaticImage_SetImage(std::uintptr_t self, void*, std::uint32_t image) {
     Field<std::uint32_t>(self, off::kStaticImage) = image;
-    return Invalidate(self);
+    return reinterpret_cast<ui::CScreenElement*>(self)->Virtual().Invalidate();
 }
 
 // Purpose: Changes the sprite (file, frame) a static frame shows.
 std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame) {
     Field<std::uint32_t>(self, off::kStaticImage) = file;
     Field<std::uint32_t>(self, off::kStaticImage + 4) = frame;
-    return Invalidate(self);
+    return reinterpret_cast<ui::CScreenElement*>(self)->Virtual().Invalidate();
 }
 
 // Purpose: Changes the palette-indexed image a static frame shows.
@@ -359,7 +359,7 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_SetFrame(std::uintptr_t self, 
     Field<std::uint32_t>(self, off::kStaticImage) = a;
     Field<std::uint32_t>(self, off::kStaticImage + 4) = b;
     Field<std::uint32_t>(self, off::kStaticImage + 8) = c;
-    return Invalidate(self);
+    return reinterpret_cast<ui::CScreenElement*>(self)->Virtual().Invalidate();
 }
 
 // Purpose: Sets an image button's GFX file and its normal, pressed and hover frames.
@@ -369,18 +369,19 @@ std::uint32_t __fastcall CImageButton_SetImages(ui::CImageButton* self, void*, s
     self->normal = normal;
     self->pressed = pressed;
     self->hover = hover;
-    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
+    return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Sets a text button's text style.
 std::uint32_t __fastcall CTextButton_SetStyle(ui::CTextButton* self, void*, std::uint32_t style) {
     self->style = style;
-    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
+    return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Redraws an edit field when it gains or loses the focus (the cursor).
 std::uint32_t __fastcall CEditControl_OnFocusChanged(std::uintptr_t self, void*, std::uint32_t /*focused*/) {
-    const std::uint32_t result = Invalidate(VirtualBase(self, off::kEditVbPtr));
+    const std::uint32_t result =
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, off::kEditVbPtr))->Virtual().Invalidate();
     return (result & 0xffffff00u) | 1;  // mov al, 1 over Invalidate's EAX
 }
 
@@ -415,7 +416,7 @@ std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
 std::uint32_t ScrollAndRedraw(std::uintptr_t self, std::int32_t scrollBar, std::uint32_t line) {
     S3RE_CALL(kScrollSetPosition, CVScrollBar_SetPosition)(reinterpret_cast<CVScrollBar*>(self + scrollBar), nullptr,
                                                            static_cast<std::int32_t>(line));
-    return Invalidate(VirtualBase(self, 4));
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, 4))->Virtual().Invalidate();
 }
 
 // Purpose: Scrolls a text view so that `line` is its first visible line.
@@ -435,25 +436,24 @@ std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std
     const std::uint32_t text = (graphics)->TextAddress(textId, kNoTextVariant);
     (&self->text)
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));
-    return Invalidate(reinterpret_cast<std::uintptr_t>(self));
+    return reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self))->Virtual().Invalidate();
 }
 
 // Purpose: Enables or disables a dropdown together with its drop list.
 std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled) {
     self->ui::CControl::SetEnabled(enabled);
     const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + off::kDropdownList;
-    return Slot<Thiscall1>(list, 0)(list, nullptr, enabled);
+    return reinterpret_cast<ui::CControl*>(list)->ControlVirtual().SetEnabled(enabled);
 }
 
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
 std::uint32_t __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
-    const std::uintptr_t functor = self->reject_functor;
+    const std::uint32_t functor = self->reject_functor;
     if (functor == 0) {
         return reinterpret_cast<std::uint32_t>(self);
     }
-    const std::uint32_t element = self == 0 ? 0 : static_cast<std::uint32_t>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
-    return Slot<Thiscall1>(functor, 0)(functor, nullptr, element);
+    return ui::InvokeFunctor(functor, self == nullptr ? nullptr : self->Element());
 }
 
 // Purpose: Calls the member function a two-argument UI callback (button
@@ -595,7 +595,8 @@ std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, vo
                                                                                  texts::kDialogFile, kPostMessageLine);
     }
     const std::uintptr_t element = VirtualBase(parent, 4);
-    return Slot<MessageFn>(element, ui::element_slot::kPostMessage)(element, nullptr, message);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Post(
+        message);
 }
 
 S3RE_HOOK(0x00417f90, CScreen_GetScreen, GetFn, Original_CScreen_GetScreen, CScreen_GetScreen);
@@ -959,14 +960,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](std::uintptr_t base, test::Rng& r) {
             Message m{};
-            for (auto& w : m.words) {
+            for (auto& w : ui::MessageWords(m)) {
                 w = Arg(r);
             }
             return Original_CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m);
         },
         [&](std::uintptr_t base, test::Rng& r) {
             Message m{};
-            for (auto& w : m.words) {
+            for (auto& w : ui::MessageWords(m)) {
                 w = Arg(r);
             }
             return CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m);

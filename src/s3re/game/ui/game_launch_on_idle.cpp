@@ -583,9 +583,8 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*
     message.allocator = 0;
     message.Tidy(0u);
     self->CheckLobbyConnection();
-    const std::uintptr_t amazons = ElementOf(reinterpret_cast<std::uintptr_t>(self), kAmazonsControl);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
-        ->ShowChild(CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons),
+    const std::uintptr_t amazons = reinterpret_cast<std::uintptr_t>(self->race_button4.Element());
+    self->ShowChild(CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons),
                              reinterpret_cast<std::uintptr_t>(Settings())) &
                         0xff, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(amazons)));
 

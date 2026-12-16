@@ -45,8 +45,7 @@ std::uint32_t __fastcall CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }
-    const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + 4);
-    return (reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self) + 4 + vbptr[1]))->PostCommand(kCommandSinglePlayer, 0);
+    return self->Element()->PostCommand(kCommandSinglePlayer, 0);
 }
 
 using OnSinglePlayerButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
@@ -108,8 +107,7 @@ std::uint32_t __fastcall WrongOnSinglePlayerButton(CMainMenu* self, void*, std::
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }
-    const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(self + 4);
-    return (reinterpret_cast<ui::CScreenElement*>(self + 4 + vbptr[1]))->PostCommand(kCommandSinglePlayer + 1, 0);
+    return self->Element()->PostCommand(kCommandSinglePlayer + 1, 0);
 }
 
 }  // namespace

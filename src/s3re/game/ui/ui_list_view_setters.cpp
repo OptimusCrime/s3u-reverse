@@ -75,11 +75,10 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -155,8 +154,8 @@ constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line
 constexpr std::int32_t kElementRect = -0xbc;       // from the element part: the element's rect
 constexpr std::int32_t kControlFromElement = -0x560;  // from the element part: the CControl base
 
-// The message of the element handlers (5 dwords by value): ListMessage,
-// game/ui/ui_message_views.h.
+// The message of the element handlers (5 dwords by value): ui::Message,
+// game/ui/ui_message.h.
 
 // The inlined WCValSkipListDictIter (watcom/list_iterators.cpp).
 struct CellsIter {
@@ -180,7 +179,7 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
 void DeleteCell(ui::CListView* self, std::uint32_t key) {
     const std::uint32_t cell = LookUpCell(reinterpret_cast<std::uintptr_t>(self), key);
     if (cell != 0) {
-        Slot<Thiscall1>(cell, 0)(cell, nullptr, kDeleteFlag);
+        reinterpret_cast<ui::CScreenElement*>(cell)->Virtual().DeletingDestructor(kDeleteFlag);
     }
     const std::uintptr_t cells = reinterpret_cast<std::uintptr_t>(self) + off::kCells;
     std::uint32_t& searchKey = Field<std::uint32_t>(cells, off::kCellsSearchKey);
@@ -360,11 +359,11 @@ std::uint32_t __fastcall CListView_LayoutCells(ui::CListView* self, void*) {
 
 // Purpose: Handles a left click on a list view: selects the line under the
 // mouse; true if a text or image cell was hit.
-std::uint32_t __fastcall CListView_OnLButtonDown(std::uintptr_t element, void*, ListMessage message) {
+std::uint32_t __fastcall CListView_OnLButtonDown(std::uintptr_t element, void*, ui::Message message) {
     const std::uintptr_t self = ListViewOf(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
-    using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ListMessage message);
+    using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
     S3RE_CALL_AS(kControlOnLButtonDown, CControl_OnLButtonDown, MessageFn)(element + kControlFromElement, nullptr,
                                                                            message);
     if (PtInRect(&Field<RECT>(element, kElementRect), POINT{x, y}) == 0) {
@@ -396,12 +395,12 @@ std::uint32_t __fastcall CListView_OnLButtonDown(std::uintptr_t element, void*, 
 // Purpose: Probably handles a double click on a list view: tells the
 // activate listener which line (or -1) it was; true if a text or image cell
 // was hit.
-std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, ListMessage message) {
+std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, ui::Message message) {
     const std::uintptr_t self = ListViewOf(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
-    using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ListMessage message);
+    using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
     S3RE_CALL_AS(kElementOnMessage13, CScreenElement_OnLButtonDown, MessageFn)(ElementOf(self), nullptr, message);
     if (PtInRect(&Field<RECT>(element, kElementRect), POINT{x, y}) == 0) {
         return result;
@@ -468,7 +467,8 @@ void __fastcall CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t l
     const auto group = Field<std::uint32_t>(LineBare(reinterpret_cast<std::uintptr_t>(self), line), off::kLineGroup);
     const std::uintptr_t groupElement = group == 0 ? 0 : VirtualBase(group, off::kElementVbPtr);
     const std::uintptr_t rows = reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup;
-    Slot<Thiscall1>(rows, kRemoveChildSlot)(rows, nullptr, static_cast<std::uint32_t>(groupElement));
+    reinterpret_cast<ui::CScreenGroup*>(rows)->GroupVirtual().RemoveChild(
+        reinterpret_cast<ui::CScreenElement*>(groupElement));
     RemoveAt(LinesOf(reinterpret_cast<std::uintptr_t>(self)), static_cast<std::int32_t>(line), kLineBytes, kLineAssign, kLineDestroy);
     self->LayoutLines();
     self->LayoutCells();
@@ -482,7 +482,7 @@ using SetFrameFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32
                                      std::uint32_t a, std::uint32_t b, std::uint32_t c);
 using OneArgFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t a);
 using LayoutFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx);
-using HandlerFn = std::uint32_t(__fastcall*)(std::uintptr_t element, void* edx, ListMessage message);
+using HandlerFn = std::uint32_t(__fastcall*)(std::uintptr_t element, void* edx, ui::Message message);
 
 S3RE_HOOK(0x004245c0, CListView_SetCellText, decltype(&CListView_SetCellText), Original_CListView_SetCellText, CListView_SetCellText);
 S3RE_HOOK(0x004248e0, CListView_SetCellImage, decltype(&CListView_SetCellImage), Original_CListView_SetCellImage, CListView_SetCellImage);
@@ -638,14 +638,14 @@ std::uint32_t Index(test::Rng& r) {
     return static_cast<std::uint32_t>(r.Chance(1, 8) ? static_cast<std::int32_t>(r.Next32()) : r.Range(-2, 9));
 }
 
-ListMessage MessageFrom(test::Rng& r) {
-    ListMessage m{};
-    m.unk00[0] = r.Next32();
-    m.unk00[1] = r.Next32();
+ui::Message MessageFrom(test::Rng& r) {
+    ui::Message m{};
+    ui::MessageWords(m)[0] = r.Next32();
+    ui::MessageWords(m)[1] = r.Next32();
     m.x = static_cast<std::uint16_t>(r.Chance(1, 8) ? r.Next32() : r.Below(300));
     m.y = static_cast<std::uint16_t>(r.Chance(1, 8) ? r.Next32() : r.Below(300));
-    m.unk0c[0] = r.Next32();
-    m.unk0c[1] = r.Next32();
+    ui::MessageWords(m)[3] = r.Next32();
+    ui::MessageWords(m)[4] = r.Next32();
     return m;
 }
 
@@ -827,11 +827,11 @@ void __fastcall WrongClicked(ui::CListView* self, void* edx, std::uint32_t cell)
 std::uint32_t __fastcall WrongLayout(ui::CListView* self, void* edx) {
     return CListView_LayoutCells(self, edx) + 1;
 }
-std::uint32_t __fastcall WrongDown(std::uintptr_t element, void* edx, ListMessage message) {
+std::uint32_t __fastcall WrongDown(std::uintptr_t element, void* edx, ui::Message message) {
     ++message.y;  // one pixel lower
     return CListView_OnLButtonDown(element, edx, message);
 }
-std::uint32_t __fastcall WrongMessage13(std::uintptr_t element, void* edx, ListMessage message) {
+std::uint32_t __fastcall WrongMessage13(std::uintptr_t element, void* edx, ui::Message message) {
     message.x = static_cast<std::uint16_t>(message.x / 2);  // the column hit test at half the x
     return CListView_OnMessage13(element, edx, message);
 }

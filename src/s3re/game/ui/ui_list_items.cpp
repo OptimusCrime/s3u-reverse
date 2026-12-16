@@ -299,7 +299,7 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
     self->list.listener = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectBValue);
     self->arrow.click_functor = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectAValue);
     const std::uint32_t count = Field<std::uint32_t>(items, off::kVectorLength);
-    const std::uintptr_t element = VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kElementVbPtr);
+    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
     if (count != 0) {
         const std::uint32_t height = CallAt(kGetLineHeight)(element, nullptr, kLineHeightFont);
         self->list_height = height * count;
@@ -314,7 +314,7 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
     BuildString(&empty, texts::kEmpty.c_str());
     CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, Address(&empty));
     reinterpret_cast<msvc6::String*>(Address(&empty))->Destroy();
-    const std::uint32_t height = CallAt(kGetLineHeight)(VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kElementVbPtr), nullptr, kLineHeightFont);
+    const std::uint32_t height = CallAt(kGetLineHeight)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, kLineHeightFont);
     self->list_height = height * kEmptyListLines;
     return height;
 }

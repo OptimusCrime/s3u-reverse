@@ -229,7 +229,7 @@ Remove the fixed addresses one kind at a time, each with a lint in
    table as our functions (`ForEachCppInitializer`, generated
    `msvc6/static_init_table.cpp`; test StaticInitTable_MatchesImage). The
    UI message views passed by value moved to
-   `game/ui/ui_message_views.h` for this. Left: the import thunks (jumps
+   `game/ui/ui_message.h` for this. Left: the import thunks (jumps
    through S3.EXE's import table: step 4), the small C initializer and
    terminator tables (C runtime functions the host skips but reads from
    S3.EXE's data), and turning the stubs into real static objects and

@@ -62,12 +62,12 @@
 //   (the vbptr re-read) the element's SetFocus (slot 0xc) with this-0x64
 //   (probably the dialog's default control). EAX = SetFocus's.
 
+#include "watcom/vector_base.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -114,8 +114,8 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 constexpr std::uintptr_t kRemoveChild = 0x00416fe0;      // CScreenGroup::RemoveChild (slot 1 of 0x655b70)
@@ -137,10 +137,6 @@ constexpr std::int32_t kTextInset = 4;            // the list box's text rectang
 constexpr std::int32_t kScrollBarSpace = 16;      // right inset with the scroll bar shown
 constexpr std::int32_t kResizedMargin = 2;        // OnResized's vertical margin
 
-std::uint32_t VirtualAt(std::uintptr_t object, std::uint32_t slotOffset) {
-    return *reinterpret_cast<const std::uint32_t*>(Field<std::uint32_t>(object, 0) + slotOffset);
-}
-
 // The element reached through the vbptr at `vbptrAt`: vbptrAt + vbtable[1].
 std::uintptr_t ElementThrough(std::uintptr_t vbptrAt) {
     return vbptrAt + reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(vbptrAt, 0))[1];
@@ -150,9 +146,7 @@ std::uintptr_t ElementThrough(std::uintptr_t vbptrAt) {
 std::uint32_t FindChild(std::uintptr_t vector, std::uint32_t value) {
     std::uint32_t index = 0;
     std::uint32_t key = value;
-    return reinterpret_cast<Thiscall3>(VirtualAt(vector, kVectorFindSlot))(
-        vector, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&key)), 0,
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&index)));
+    return watcom::VectorAt(vector).Find(&key, 0, &index);
 }
 
 }  // namespace
@@ -224,7 +218,8 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
     while (children.length != 0) {
         const std::uint32_t index = reinterpret_cast<watcom::PtrVector*>(&children)->Index(0);
         const std::uint32_t child = children.data[index];
-        reinterpret_cast<Thiscall1>(VirtualAt(group, ui::group_slot::kRemoveChild))(group, nullptr, child);
+        reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
+            reinterpret_cast<ui::CScreenElement*>(child));
     }
 
     DestroyWatcomList(self - 0x1c, vtables::kWCValListBase_bool, vtables::kWCIsvSListBase_bool);
@@ -256,12 +251,16 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*
                 return found;
             }
         }
-        return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kAddChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, address);
+        return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self))
+            ->GroupVirtual()
+            .AddChild(reinterpret_cast<ui::CScreenElement*>(address));
     }
     if (children.length == 0 || FindChild(vector, address) == 0) {
         return 0;
     }
-    return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kRemoveChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, address);
+    return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self))
+        ->GroupVirtual()
+        .RemoveChild(reinterpret_cast<ui::CScreenElement*>(address));
 }
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
@@ -270,7 +269,8 @@ std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/
     const auto scrollBar = static_cast<std::uint32_t>(ElementThrough(reinterpret_cast<std::uintptr_t>(self) + 0xc4));
     const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + 0x38;
     if (Field<watcom::PtrVector>(reinterpret_cast<std::uintptr_t>(self), 0x44).length != 0 && FindChild(reinterpret_cast<std::uintptr_t>(self) + 0x44, scrollBar) != 0) {
-        reinterpret_cast<Thiscall1>(VirtualAt(group, ui::group_slot::kRemoveChild))(group, nullptr, scrollBar);
+        reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
+            reinterpret_cast<ui::CScreenElement*>(scrollBar));
     }
     // The element's rectangle (through the vbptr +4, re-read per field as
     // the original does).
@@ -285,7 +285,8 @@ std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x404) = elementRect(8) - (scrollBarShown ? kScrollBarSpace : kTextInset);
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x408) = elementRect(12) - kTextInset;
     if (scrollBarShown) {
-        return reinterpret_cast<Thiscall1>(VirtualAt(group, ui::group_slot::kAddChild))(group, nullptr, scrollBar);
+        return reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(
+            reinterpret_cast<ui::CScreenElement*>(scrollBar));
     }
     return static_cast<std::uint32_t>(reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 4))[1]);
 }
@@ -338,8 +339,7 @@ std::uintptr_t __fastcall CLine_ConstructDefault(std::uintptr_t self, void* /*ed
 std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void* /*edx*/) {
     std::uint32_t eax = 0;
     if (const std::uint32_t header = Field<std::uint32_t>(self, 0x1c); header != 0) {
-        eax = reinterpret_cast<Thiscall1>(VirtualAt(header, ui::element_slot::kDeletingDestructor))(
-            header, nullptr, kDeletingDestructorFlag);
+        eax = reinterpret_cast<ui::CScreenElement*>(header)->Virtual().DeletingDestructor(kDeletingDestructorFlag);
     }
     Field<std::uint32_t>(self, 0x1c) = 0;
     return eax;
@@ -351,8 +351,7 @@ std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void* /*edx*/) {
     std::uint32_t eax = 0;
     if (const std::uint32_t cells = Field<std::uint32_t>(self, 0x10); cells != 0) {
         const std::uintptr_t element = ElementThrough(cells + 4);
-        eax = reinterpret_cast<Thiscall1>(VirtualAt(element, ui::element_slot::kDeletingDestructor))(
-            element, nullptr, kDeletingDestructorFlag);
+        eax = reinterpret_cast<ui::CScreenElement*>(element)->Virtual().DeletingDestructor(kDeletingDestructorFlag);
     }
     Field<std::uint32_t>(self, 0x10) = 0;
     return eax;
@@ -364,7 +363,7 @@ namespace {
 void InvalidateIfHoverImage(std::uintptr_t self) {
     if (Field<std::int32_t>(self, -8) != kNoHoverImage) {
         const std::uintptr_t element = ElementThrough(self - 0x5c);
-        reinterpret_cast<Thiscall0>(VirtualAt(element, ui::element_slot::kInvalidate))(element, nullptr);
+        reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
     }
 }
 
@@ -389,8 +388,7 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
     (reinterpret_cast<ui::CScreenElement*>(ElementThrough(self - 0xc0)))->SetParent(parent);
     const std::uintptr_t element = ElementThrough(self - 0xc0);
-    return reinterpret_cast<Thiscall1>(VirtualAt(element, ui::element_slot::kSetFocus))(
-        element, nullptr, Field<std::uint32_t>(self, -0x64));
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFocus(Field<ui::CScreenElement*>(self, -0x64));
 }
 
 #if S3RE_WITH_TESTS

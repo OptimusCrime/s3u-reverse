@@ -434,17 +434,23 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
 
     const std::uint32_t edit =
         list->GetCellEdit(row, static_cast<std::uint32_t>(kChat));
-    CallVirtual(ElementAt(edit + 4), 6, 1u);
+    reinterpret_cast<ui::CScreenElement*>(ElementAt(edit + 4))->Virtual().SetFlag1F(1);
     Byte(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), kEditFlag48) = 1;
     const std::uint32_t local = reinterpret_cast<GameSettings*>(Settings())->LocalPlayerId();
     if (Of(l, kPlayerId) == local) {
         Byte(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), kEditFlag44) = 0;
-        CallVirtual(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), 0, 1u);
+        reinterpret_cast<ui::CControl*>(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)))
+            ->ControlVirtual()
+            .SetEnabled(1);
         if (self->hover == 0) {
-            CallVirtual(list->GetCell(row, static_cast<std::uint32_t>(kChat)), 3, 0u);
+            reinterpret_cast<ui::CScreenElement*>(list->GetCell(row, static_cast<std::uint32_t>(kChat)))
+                ->Virtual()
+                .SetFocus(nullptr);
         }
     } else {
-        CallVirtual(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), 0, 0u);
+        reinterpret_cast<ui::CControl*>(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)))
+            ->ControlVirtual()
+            .SetEnabled(0);
     }
 
     if (self->in_lobby != 0) {

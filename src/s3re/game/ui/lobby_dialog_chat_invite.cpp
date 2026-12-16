@@ -177,7 +177,7 @@ std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
         WatcomVector& players = Vector(reinterpret_cast<std::uintptr_t>(self), kPlayers);
         std::uint32_t found = 0;
         if (players.length != 0 &&
-            CallVirtual(reinterpret_cast<std::uintptr_t>(&players), kFindSlot / 4, player, 1u, &found) != 0) {
+            watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&players)).Find(player, 1, &found) != 0) {
             index = found;
         }
     } __finally {

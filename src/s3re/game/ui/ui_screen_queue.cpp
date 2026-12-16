@@ -25,11 +25,10 @@
 //   the list was empty).
 
 #include "game/call.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -85,8 +84,8 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 
 std::uint32_t TakeFirst(std::uintptr_t list) {
     return reinterpret_cast<std::uint32_t>(
@@ -168,7 +167,9 @@ std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, st
         const std::uint8_t added = Field<std::uint8_t>(link, 4);
         DeleteLink(savedAdded, link);
         if (added != 0) {
-            Slot<Thiscall1>(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kRemoveChild)(reinterpret_cast<std::uintptr_t>(self), nullptr, child);
+            reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self))
+                ->GroupVirtual()
+                .RemoveChild(reinterpret_cast<ui::CScreenElement*>(child));
         }
     }
 
@@ -182,7 +183,7 @@ std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, st
     if (focus == 0) {
         return deleted;
     }
-    return Slot<Thiscall1>(focus, ui::element_slot::kSetFocus)(focus, nullptr, 0);
+    return reinterpret_cast<ui::CScreenElement*>(focus)->Virtual().SetFocus(nullptr);
 }
 
 S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, ProcessFn, Original_CScreen_ProcessQueuedMessage,
@@ -236,7 +237,7 @@ struct Members {
 
 Message RandomMessage(test::Rng& r) {
     Message m{};
-    for (auto& w : m.words) {
+    for (auto& w : ui::MessageWords(m)) {
         w = r.Next32();
     }
     return m;

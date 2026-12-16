@@ -34,11 +34,10 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -122,11 +121,11 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 
 std::uint32_t Invalidate(std::uintptr_t element) {
-    return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 void SetScrollRange(std::uintptr_t view) {
@@ -156,11 +155,11 @@ std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
     client.bottom = rect().bottom - kClientInset;
     const std::uintptr_t bar = reinterpret_cast<std::uintptr_t>(self) + off::kScrollBar;  // a member: never null
     const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarVbPtr);
-    (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
+    (static_cast<ui::CScreenGroup*>(self))
         ->ShowChild(showBar ? 1 : 0, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(barElement)));
     self->Reflow();
     SetScrollRange(reinterpret_cast<std::uintptr_t>(self));
-    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
+    return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Lays a text view out for its new size; a view that showed the
@@ -193,8 +192,8 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
 
 // Purpose: Selects the list box item that was clicked and tells the listener.
 std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Message message) {
-    const auto x = static_cast<LONG>(message.words[2] & 0xffff);
-    const auto y = static_cast<LONG>(message.words[2] >> 16);
+    const auto x = static_cast<LONG>(message.x);
+    const auto y = static_cast<LONG>(message.y);
     const std::uint32_t handled =
         S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self + lb::kControl), nullptr, ui::AsMessage(message));
     if (Field<std::uint8_t>(self, lb::kDisabled) != 0) {
@@ -212,10 +211,12 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Mess
     if (const std::uintptr_t listener = Field<std::uint32_t>(self, lb::kListener); listener != 0) {
         // The element of the list box (its null test is dead: it is `this`'s own).
         const std::uintptr_t element = self + lb::kVbPtr - 4 == 0 ? 0 : VirtualBase(self, lb::kVbPtr);
-        Slot<Thiscall2>(listener, 0)(listener, nullptr, static_cast<std::uint32_t>(element),
+        ui::InvokeFunctor(static_cast<std::uint32_t>(listener), reinterpret_cast<ui::CScreenElement*>(element),
                                      static_cast<std::uint32_t>(selection));
     }
-    return (Invalidate(VirtualBase(self, lb::kVbPtr)) & 0xffffff00u) | 1;
+    return (reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, lb::kVbPtr))->Virtual().Invalidate() &
+            0xffffff00u) |
+           1;
 }
 
 S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, decltype(&CTextView_UpdateLayout), Original_CTextView_UpdateLayout, CTextView_UpdateLayout);
@@ -291,11 +292,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     auto click = [](OnLButtonDownFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             Message m{};
-            for (auto& w : m.words) {
+            for (auto& w : ui::MessageWords(m)) {
                 w = r.Next32();
             }
-            m.words[2] = static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff;
-            m.words[2] |= (static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff) << 16;
+            ui::MessageWords(m)[2] = static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff;
+            ui::MessageWords(m)[2] |= (static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff) << 16;
             return fn(base + kThis, nullptr, m);
         };
     };
@@ -335,7 +336,7 @@ std::uint32_t __fastcall WrongResized(std::uintptr_t self, void* edx, const RECT
     return CTextView_OnResized(self, edx, &shifted, delta);
 }
 std::uint32_t __fastcall WrongClick(std::uintptr_t self, void* edx, Message message) {
-    message.words[2] += 0x10000;  // one pixel lower
+    ui::MessageWords(message)[2] += 0x10000;  // one pixel lower
     return CListBox_OnLButtonDown(self, edx, message);
 }
 

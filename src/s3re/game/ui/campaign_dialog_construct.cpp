@@ -410,7 +410,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             FillView(builder, kBriefingView, text, middle ? 7 : 12, middle);
         }
         dialog->briefing_view.ScrollTo(0);
-        CallVirtual(ElementAt(self + kBriefingView + 4), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kBriefingView + 4))->Virtual().SetFlag1F(1);
         // 0x47904a: the lower text view.
         {
             const bool middle = IsMiddleGroup(dialog->mission);
@@ -418,7 +418,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             FillView(builder, kSecondView, text, middle ? 17 : 22, false);
         }
         dialog->goals_view.ScrollTo(0);
-        CallVirtual(ElementAt(self + kSecondView + 4), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kSecondView + 4))->Virtual().SetFlag1F(1);
 
         // 0x4792c3: the campaign's picture.
         {

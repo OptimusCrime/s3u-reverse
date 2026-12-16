@@ -28,11 +28,10 @@
 
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -97,11 +96,11 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 
 std::uint32_t Invalidate(std::uintptr_t element) {
-    return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 std::uint32_t WithAlOne(std::uint32_t eax) {
@@ -124,8 +123,8 @@ using OnTimerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
 // Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, Message message) {
-    const auto x = static_cast<LONG>(message.words[2] & 0xffff);
-    const auto y = static_cast<std::int32_t>(message.words[2] >> 16);
+    const auto x = static_cast<LONG>(message.x);
+    const auto y = static_cast<std::int32_t>(message.y);
     S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self + sb::kControl), nullptr, ui::AsMessage(message));
     const BOOL inside = PtInRect(&Field<RECT>(self, sb::kTrack), POINT{x, y});
     if (inside == 0) {
@@ -154,10 +153,13 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, M
     if (const std::uintptr_t listener = Field<std::uint32_t>(self, sb::kListener); listener != 0) {
         // The element's null test is dead (it is this scroll bar's own).
         const std::uintptr_t element = self + sb::kVbPtr - 4 == 0 ? 0 : VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr);
-        Slot<Thiscall2>(listener, 0)(listener, nullptr, static_cast<std::uint32_t>(element),
+        ui::InvokeFunctor(static_cast<std::uint32_t>(listener), reinterpret_cast<ui::CScreenElement*>(element),
                                      static_cast<std::uint32_t>(position));
     }
-    return WithAlOne(Invalidate(VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr)));
+    return WithAlOne(
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr))
+            ->Virtual()
+            .Invalidate());
 }
 
 // Purpose: Animates a button: steps its frames and switches between the
@@ -216,7 +218,10 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }
     }
-    return WithAlOne(Invalidate(VirtualBase(reinterpret_cast<ui::CControl*>(self), ab::kVbPtr)));
+    return WithAlOne(
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<ui::CControl*>(self), ab::kVbPtr))
+            ->Virtual()
+            .Invalidate());
 }
 
 S3RE_HOOK(0x0041e470, CVScrollBar_OnLButtonDown, OnLButtonDownFn, Original_CVScrollBar_OnLButtonDown,
@@ -260,10 +265,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     auto click = [](OnLButtonDownFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             Message m{};
-            for (auto& w : m.words) {
+            for (auto& w : ui::MessageWords(m)) {
                 w = r.Next32();
             }
-            m.words[2] = (static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff) |
+            ui::MessageWords(m)[2] = (static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff) |
                          ((static_cast<std::uint32_t>(r.Range(-5, 220)) & 0xffff) << 16);
             return fn(base + kThis, nullptr, m);
         };

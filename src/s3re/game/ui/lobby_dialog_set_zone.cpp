@@ -118,11 +118,10 @@ bool Contains(CLobbyDialog* self, std::uintptr_t* element) {
 // games, game setup): shows that zone's panel, resets the chat input
 // outside the chat zone and presses the matching tab button.
 std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
-    std::uintptr_t chatPanel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
+    std::uintptr_t chatPanel = reinterpret_cast<std::uintptr_t>(self->chat_page.Element());
     const bool chatShown = Contains(self, &chatPanel);
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + sz::kZoneGroup);
-    group->ShowChild(1u, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
-                             Element(reinterpret_cast<std::uintptr_t>(self), sz::kAlwaysShown))));
+    ui::CScreenGroup* const group = self;
+    group->ShowChild(1u, self->menu_page.Element());
     for (std::size_t k = 0; k < 5; ++k) {
         group->ShowChild(zone == sz::kPanelZones[k] ? 1u : 0u,
                          reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
@@ -158,9 +157,11 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::ui
     if (!chatShown) {
         // 0x448251..0x4482af: when the chat panel is (now) in the container,
         // the chat input's element gets slot 3 (0).
-        std::uintptr_t panel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
+        std::uintptr_t panel = reinterpret_cast<std::uintptr_t>(self->chat_page.Element());
         if (Contains(self, &panel)) {
-            CallVirtual(Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatEdit), sz::kSlotFocus, 0u);
+            reinterpret_cast<ui::CScreenElement*>(Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatEdit))
+                ->Virtual()
+                .SetFocus(nullptr);
         }
     }
     return 0;

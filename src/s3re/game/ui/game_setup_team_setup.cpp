@@ -130,7 +130,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* 
         int endState = 2;
         if (self->updating == 0) {
             self->ReadControls();
-            if (element == ElementOf(reinterpret_cast<std::uintptr_t>(self), kTeamSetup)) {
+            if (element == reinterpret_cast<std::uintptr_t>(self->team_setup_dropdown.Element())) {
                 self->team_variant = 0;
                 if (self->single_player != 0 && self->team_setup == 1) {
                     self->team_variant = 1;

@@ -246,7 +246,7 @@ std::uint32_t Text(CGameSetupDialog* self, std::uint32_t id) {
 
 // Slot 0 of a control: enables or disables it.
 void Enable(std::uintptr_t control, bool enable) {
-    CallVirtual(control, 0, static_cast<std::uint32_t>(enable ? 1 : 0));
+    reinterpret_cast<ui::CControl*>(control)->ControlVirtual().SetEnabled(enable ? 1 : 0);
 }
 
 // 0x488e83 and the like: the text `id` appended to the list (through

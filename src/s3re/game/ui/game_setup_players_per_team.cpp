@@ -168,11 +168,11 @@ std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDial
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
     self->ReadControls();
-    if (sender == static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self), kPlayersPerTeam))) {
+    if (sender == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->humans_updown.Element()))) {
         for (std::int32_t row = 0; row < LineCount(self); ++row) {
             UpdateTeamRow(self, row);
         }
-    } else if (sender == static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self), kSecondUpDown))) {
+    } else if (sender == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->computers_updown.Element()))) {
         for (std::int32_t row = 0; row < LineCount(self); ++row) {
             UpdateSecondRow(self, row);
         }

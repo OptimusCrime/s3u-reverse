@@ -254,7 +254,7 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         dialog->list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
         dialog->list.SetTooltipTextId(kListTooltip);
         dialog->list.selection_listener = Arg(&dialog->select_functor);
-        CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kList + 4))->Virtual().SetFlag1F(1);
         dialog->title.SetFontType(7);
         dialog->title.SetFormat(0x25);
         dialog->saved_games_button.click_functor = Arg(&dialog->tab_functor);

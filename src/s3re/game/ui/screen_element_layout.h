@@ -13,6 +13,7 @@
 // of the CScreenElement part as "this" (GroupOf / ControlOf go back).
 
 #include "game/class_types.h"
+#include "game/ui/element_virtuals.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 
@@ -40,6 +41,9 @@ struct CScreenElement {
     std::uint8_t mouse_inside;  // 0x1d
     std::uint8_t needs_redraw;  // 0x1e
     std::uint8_t flag1f;        // 0x1f set by vf06; probably "transparent" (no background fill)
+
+    // A call through the vtable.
+    ElementVirtuals& Virtual() { return *reinterpret_cast<ElementVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
@@ -127,6 +131,7 @@ struct CScreenGroup {
     std::uint8_t unk4c[0x18];      // 0x4c a Watcom container (vtable 0x655b8c)
     std::uint8_t unk64[0x18];      // 0x64 a Watcom container (vtable 0x655b7c)
 
+    GroupVirtuals& GroupVirtual() { return *reinterpret_cast<GroupVirtuals*>(this); }
     // The CScreenElement virtual base (the vbtable's displacement counts
     // from the vbptr).
     CScreenElement* Element() const {
@@ -187,6 +192,7 @@ struct CControl {
     std::uint32_t tooltip_x;       // 0x30 (this-0xc) where the mouse was when the tooltip opened
     std::uint32_t tooltip_y;       // 0x34 (this-0x8)
 
+    ControlVirtuals& ControlVirtual() { return *reinterpret_cast<ControlVirtuals*>(this); }
     // The CScreenElement virtual base (the vbtable's displacement counts
     // from the vbptr).
     CScreenElement* Element() const {

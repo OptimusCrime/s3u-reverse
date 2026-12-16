@@ -21,7 +21,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/ui/ui_message.h"
-#include "game/ui/ui_message_views.h"
 #include <windows.h>
 
 #include <cstdint>
@@ -130,7 +129,7 @@ std::uint32_t __fastcall CScreenElement_OnParentChanged(ui::CScreenElement* self
 void __cdecl NoOp_ret4();  // 0x582530 game/ai/ai_constant_slots.cpp
 void __cdecl NoOp_ret8();  // 0x45c380 game/ui/ui_constant_slots.cpp
 std::uint32_t __fastcall CScreenElement_GetScreen(ui::CScreenElement* self, void*);  // 0x4160d0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, void*, s3re::game::ControlMessage message);  // 0x4160f0 game/ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x4160f0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child);  // 0x416f10 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child);  // 0x416fe0 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void*, void* link);  // 0x5b7ff0 game/framework/win32_app_destructors.cpp

@@ -23,6 +23,7 @@
 //   entries); then the dropdown's listener (+0xb4) slot 0 with (the
 //   element (vbptr +4), index). EAX = the listener's, else SetText's.
 
+#include "watcom/vector_base.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "msvc6/string.h"
@@ -131,7 +132,7 @@ std::uint32_t StringIndex(std::uintptr_t vector, std::int32_t index) {
             length = 1;
         }
     }
-    Slot<Thiscall1>(vector, kVectorLengthChanged)(vector, nullptr, 0);
+    watcom::VectorAt(vector).LengthChanged(0);
     length = 1;
     return 0;
 }
@@ -168,9 +169,10 @@ std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std
 std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uint32_t /*list*/,
                                                 std::uint32_t index) {
     const std::uintptr_t listBox = reinterpret_cast<std::uintptr_t>(self) + off::kListBox;  // a member: never null
-    const std::uintptr_t listElement = listBox == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kListBoxVbPtr);
+    const std::uintptr_t listElement = listBox == 0 ? 0 : reinterpret_cast<std::uintptr_t>(self->list.Element());
     const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + off::kGroup;
-    Slot<Thiscall1>(group, ui::group_slot::kRemoveChild)(group, nullptr, static_cast<std::uint32_t>(listElement));
+    reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
+        reinterpret_cast<ui::CScreenElement*>(listElement));
     self->open = 0;
     const std::uintptr_t items = reinterpret_cast<ui::CListBox*>(listBox)->GetItems();
     const std::uint32_t i = StringIndex(items, static_cast<std::int32_t>(index));
@@ -181,8 +183,8 @@ std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uin
     if (listener == 0) {
         return result;
     }
-    const std::uintptr_t element = self == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4);  // a null `this` is dead
-    return Slot<Thiscall2>(listener, 0)(listener, nullptr, static_cast<std::uint32_t>(element), index);
+    // (a null `this` is dead)
+    return ui::InvokeFunctor(static_cast<std::uint32_t>(listener), self == nullptr ? nullptr : self->Element(), index);
 }
 
 S3RE_HOOK(0x00418b40, CEditControl_SetText, decltype(&CEditControl_SetText), Original_CEditControl_SetText, CEditControl_SetText);

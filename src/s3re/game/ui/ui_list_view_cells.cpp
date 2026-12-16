@@ -175,7 +175,7 @@ std::uint32_t ColumnIndex(std::uintptr_t columns, std::int32_t index) {
             length = 1;
         }
     }
-    Slot<Thiscall1>(columns, kVectorLengthChanged)(columns, nullptr, 0);
+    watcom::VectorAt(columns).LengthChanged(0);
     length = 1;
     return 0;
 }
@@ -299,7 +299,7 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
     // The bar's element (a null scroll bar would give 0: dead, it is a member).
     const std::uintptr_t barElement =
         scrollBar == 0 ? 0 : reinterpret_cast<std::uintptr_t>(self) + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-    return (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
+    return (static_cast<ui::CScreenGroup*>(self))
         ->ShowChild(self->scroll_bar_shown,
                     reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(barElement)));
 }

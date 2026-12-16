@@ -133,7 +133,8 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, std::uint32_t listen
     if (self->headers_shown != 0) {
         const auto header = Field<std::uint32_t>(ColumnBare(reinterpret_cast<std::uintptr_t>(self), index), off::kColumnHeader);
         const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + kHeaderGroup;
-        Slot<Thiscall1>(group, kAddChildSlot)(group, nullptr, header);
+        reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(
+            reinterpret_cast<ui::CScreenElement*>(header));
     }
     reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->LayoutColumns();
     reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->LayoutCells();
@@ -163,7 +164,7 @@ void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t ty
 void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, std::uint32_t listener) {
     String caption = EmptyString(textId);
-    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(ElementOf(reinterpret_cast<std::uintptr_t>(self)), nullptr));
+    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr));
     const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
         (graphics)->TextAddress(textId, kAnyLanguage)));
     if (text != nullptr) {

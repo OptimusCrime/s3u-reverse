@@ -79,13 +79,11 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* se
         reinterpret_cast<CButton*>(reinterpret_cast<std::uintptr_t>(self) + kTabButtons[type])
             ->SetChecked(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == type ? 1 : 0));
     }
-    const std::uintptr_t random = ElementOf(reinterpret_cast<std::uintptr_t>(self), kRandomSettings);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
-        ->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeRandom ? 1 : 0),
+    const std::uintptr_t random = reinterpret_cast<std::uintptr_t>(self->random_page.Element());
+    self->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeRandom ? 1 : 0),
                     reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(random)));
-    const std::uintptr_t saved = ElementOf(reinterpret_cast<std::uintptr_t>(self), kSavedGameInfo);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroup)
-        ->ShowChild(
+    const std::uintptr_t saved = reinterpret_cast<std::uintptr_t>(self->saved_page.Element());
+    self->ShowChild(
             static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeSavedMulti ? 1 : 0),
             reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(saved)));
 

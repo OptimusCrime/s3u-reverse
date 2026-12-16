@@ -174,10 +174,8 @@ std::uint32_t __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
             PlacePart(self, cols::kParts[column][2], barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + cols::kOuterGroup)
-        ->ShowChild(static_cast<std::uint32_t>(count),
-                    reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
-                        Element(reinterpret_cast<std::uintptr_t>(self), cols::kColumnGroup))));
+    return self->ShowChild(static_cast<std::uint32_t>(count),
+                    self->spare_page.Element());
 }
 
 using LayoutColumnsFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);
@@ -206,10 +204,10 @@ std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) 
     auto show = [&](std::uint32_t visible, std::uintptr_t element) {
         group->ShowChild(visible, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
     };
-    show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kChatView));
+    show(1, reinterpret_cast<std::uintptr_t>(self->chat_view.Element()));
     show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kChatEdit));
     show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kPart2aec));
-    show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kPart2b70));
+    show(1, reinterpret_cast<std::uintptr_t>(self->player_list.Element()));
     for (const std::int32_t part : chat::kHidden) {
         show(0, Element(reinterpret_cast<std::uintptr_t>(self), part));
     }
@@ -221,14 +219,14 @@ std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) 
     std::uint32_t top = 0;
     const std::uint32_t count = self->games.length;
     if (count == 0) {
-        show(0, Element(reinterpret_cast<std::uintptr_t>(self), chat::kList));
+        show(0, reinterpret_cast<std::uintptr_t>(self->room_game_list.Element()));
         show(0, reinterpret_cast<std::uintptr_t>(self) + chat::kPlain32f8);
     } else {
         const std::uint32_t rows = count > chat::kMaxRows ? chat::kMaxRows : count;
         const std::uint32_t lines = self->room_game_list.GetDefaultLineHeight() * rows;
         const std::uint32_t size = (lines + CallThis(chat::kHeaderHeight, reinterpret_cast<std::uintptr_t>(self) + chat::kList) + 11) >> 2;
         top = size + 4;
-        show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kList));
+        show(1, reinterpret_cast<std::uintptr_t>(self->room_game_list.Element()));
         show(1, reinterpret_cast<std::uintptr_t>(self) + chat::kPlain32f8);
         PlacePart(self, chat::kList, 30, 15, 195, static_cast<std::int32_t>(size + 15));
         PlaceElement(self, chat::kPlain32f8, 30, static_cast<std::int32_t>(size + 15), 195,

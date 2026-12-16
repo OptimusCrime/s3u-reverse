@@ -362,11 +362,11 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
              reinterpret_cast<std::uintptr_t>(self) + kSelectedFlag, reinterpret_cast<std::uintptr_t>(self) + kMapFile);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(self)) {
-            self->OnOk(Element(reinterpret_cast<std::uintptr_t>(self)));
+            self->OnOk(reinterpret_cast<std::uintptr_t>(self->Element()));
         } else {
             ApplyChosenMap(self);
         }
-    } else if (sender == Element(reinterpret_cast<std::uintptr_t>(self))) {
+    } else if (sender == reinterpret_cast<std::uintptr_t>(self->Element())) {
         reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + 4))->PostCommand(kCommandCancel, 0u);
     }
     String argument{};

@@ -171,7 +171,7 @@ std::uint32_t CheckedIndex(GroupVector* v, std::uint32_t index) {
             v->length = 1;
         }
     }
-    CallVirtual(reinterpret_cast<std::uintptr_t>(v), kLengthChangedSlot, 0u);
+    watcom::VectorAt(reinterpret_cast<std::uintptr_t>(v)).LengthChanged(0);
     v->length = 1;
     return 0;
 }

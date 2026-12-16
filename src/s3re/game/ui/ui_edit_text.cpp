@@ -77,7 +77,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/tables.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "msvc6/string.h"
@@ -509,12 +509,12 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     return S3RE_CALL_AS(kWideTidy, msvc6::WString_Tidy, WideTidyResultFn)(&visible, nullptr, 1);
 }
 
-// KeyMessage: game/ui/ui_message_views.h.
+// ui::Message: game/ui/ui_message.h.
 
 // Purpose: Moves the edit control's cursor with End/Home/Left/Right and
 // deletes the character under it (or the whole text) with Delete.
-std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, KeyMessage message) {
-    const std::int32_t key = message.key;
+std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, ui::Message message) {
+    const std::int32_t key = static_cast<std::int8_t>(message.key);
     auto& cursor = Field<std::uint32_t>(self, ed::kCursor);
     auto* text = &Field<WString>(self, ed::kText);
     const bool cursorKeys = Field<std::uint8_t>(self, ed::kCursorKeys) != 0;
@@ -563,7 +563,7 @@ std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, KeyM
 // Purpose: Types a character into the edit control at the cursor (if the
 // control accepts it and there is room), or removes the one before the
 // cursor on Backspace.
-std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, KeyMessage message) {
+std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, ui::Message message) {
     std::uint8_t handled = 0;
     if (Field<std::uint8_t>(self, ed::kDisabled) == 0) {
         std::uint32_t c;
@@ -592,7 +592,7 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, KeyMess
                 NotifyChange(reinterpret_cast<ui::CEditControl*>(self));
             }
         } else {
-            if (static_cast<std::uint8_t>(message.key) != kBackspace) {
+            if (static_cast<std::uint8_t>(static_cast<std::int8_t>(message.key)) != kBackspace) {
                 return static_cast<std::uint32_t>(last) & 0xffffff00u;
             }
             if (static_cast<std::int32_t>(cursor) > 0) {
@@ -605,7 +605,7 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, KeyMess
     return (Refresh(reinterpret_cast<ui::CEditControl*>(self)) & 0xffffff00u) | handled;
 }
 
-using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, KeyMessage message);
+using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
 
 using EditDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
                                               std::uint32_t b);

@@ -64,11 +64,10 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/globals.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -97,8 +96,8 @@ void CScreenElement_OnFocusChanged();
 
 namespace {
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 
 
 S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);     // CScreenElement::SetRect (ours)
@@ -146,15 +145,15 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 }
 
 std::uint32_t Invalidate(std::uintptr_t element) {
-    return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 // A functor's slot 0 with the element (and an argument).
 void Notify(std::uint32_t functor, std::uintptr_t element) {
-    Slot<Thiscall1>(functor, 0)(functor, nullptr, static_cast<std::uint32_t>(element));
+    ui::InvokeFunctor(functor, reinterpret_cast<ui::CScreenElement*>(element));
 }
 void Notify(std::uint32_t functor, std::uintptr_t element, std::uint32_t value) {
-    Slot<Thiscall2>(functor, 0)(functor, nullptr, static_cast<std::uint32_t>(element), value);
+    ui::InvokeFunctor(functor, reinterpret_cast<ui::CScreenElement*>(element), value);
 }
 
 CButton& ButtonOf(std::uintptr_t element) {
@@ -169,7 +168,7 @@ std::uint32_t Release(CButton& button) {
     if (button.state_functor != 0) {
         Notify(button.state_functor, ElementOf(object));
     }
-    return Invalidate(ElementAt(object));
+    return reinterpret_cast<ui::CScreenElement*>(ElementAt(object))->Virtual().Invalidate();
 }
 
 // 0x42277a..0x4227a5: closes the open list of a dropdown that is not the
@@ -203,10 +202,11 @@ std::uint32_t __fastcall CButton_Click(CButton* self, void*) {
         return 0;
     }
     Message message{};  // (only the type byte and the id are set in the original)
-    message.words[0] = kCommandMessage;
-    message.words[3] = self->command_id;
+    message.type = kCommandMessage;
+    message.command = self->command_id;
     const std::uintptr_t element = ElementAt(object);
-    return Slot<MessageFn>(element, ui::element_slot::kPostMessage)(element, nullptr, message);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Post(
+        message);
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
@@ -244,7 +244,7 @@ std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Messa
     if (button.press_functor != 0) {
         Notify(button.press_functor, ElementOf(object));
     }
-    Invalidate(ElementAt(object));
+    reinterpret_cast<ui::CScreenElement*>(ElementAt(object))->Virtual().Invalidate();
     return 1;
 }
 
@@ -281,7 +281,7 @@ std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
     if (bar->scroll_functor != 0) {
         Notify(bar->scroll_functor, ElementOf(object), static_cast<std::uint32_t>(position));
     }
-    return Invalidate(ElementAt(object));
+    return reinterpret_cast<ui::CScreenElement*>(ElementAt(object))->Virtual().Invalidate();
 }
 
 }  // namespace
@@ -342,14 +342,14 @@ std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::u
                         self->list_height + field.bottom + kListExtra};
         reinterpret_cast<ui::CScreenElement*>(ElementAt(listObject))
             ->SetRect(&list);
-        const std::uint32_t result = Slot<Thiscall1>(group, ui::group_slot::kAddChild)(
-            group, nullptr, static_cast<std::uint32_t>(ElementOf(listObject)));
+        const std::uint32_t result = reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(
+            reinterpret_cast<ui::CScreenElement*>(ElementOf(listObject)));
         self->open = 1;
         g_openDropdown.get() = static_cast<std::uint32_t>(dropdown);
         return result;
     }
-    const std::uint32_t result = Slot<Thiscall1>(group, ui::group_slot::kRemoveChild)(
-        group, nullptr, static_cast<std::uint32_t>(ElementOf(listObject)));
+    const std::uint32_t result = reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
+        reinterpret_cast<ui::CScreenElement*>(ElementOf(listObject)));
     self->open = 0;
     return result;
 }
@@ -450,7 +450,7 @@ std::uint32_t __fastcall InvalidateStub(std::uint32_t self, void*) {
 }
 std::uint32_t __fastcall PostMessageStub(std::uint32_t self, void*, Message message) {
     // Only the type byte and the id are defined in the original's message.
-    Log({2, self, message.words[0] & 0xff, message.words[3]});
+    Log({2, self, ui::MessageWords(message)[0] & 0xff, ui::MessageWords(message)[3]});
     return Result(2);
 }
 std::uint32_t __fastcall AddChildStub(std::uint32_t self, void*, std::uint32_t child) {
@@ -485,7 +485,7 @@ std::uint32_t __fastcall GroupDrawStub(std::uint32_t self, void*, std::uint32_t 
 }
 template <std::uint32_t Id>
 std::uint32_t __fastcall ControlMessageStub(std::uint32_t self, void*, Message message) {
-    Log({Id, self, message.words[0], message.words[1], message.words[2], message.words[3], message.words[4]});
+    Log({Id, self, ui::MessageWords(message)[0], ui::MessageWords(message)[1], ui::MessageWords(message)[2], ui::MessageWords(message)[3], ui::MessageWords(message)[4]});
     return Result(Id);
 }
 
@@ -639,7 +639,7 @@ std::uint32_t Arg(std::uint64_t seed, int k) {
 Message ArgMessage(std::uint64_t seed) {
     Message m;
     for (int k = 0; k < 5; ++k) {
-        m.words[k] = Arg(seed, 10 + k);
+        ui::MessageWords(m)[k] = Arg(seed, 10 + k);
     }
     return m;
 }

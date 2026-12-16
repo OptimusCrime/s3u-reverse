@@ -617,12 +617,12 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
 
         // 0x47d37c: the children's settings.
         dialog->cancel_button->command_id = 1;
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->address_edit) + 4), kSlotShow, 1u);
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->name_edit) + 4), kSlotShow, 1u);
+        dialog->address_edit->Element()->Virtual().SetFlag1F(1u);
+        dialog->name_edit->Element()->Virtual().SetFlag1F(1u);
         dialog->name_edit->SetMaxLength(kNameLength);
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->provider_list) + 4), kSlotShow, 1u);
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->game_list) + 4), kSlotShow, 1u);
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->player_list) + 4), kSlotShow, 1u);
+        dialog->provider_list->Element()->Virtual().SetFlag1F(1u);
+        dialog->game_list->Element()->Virtual().SetFlag1F(1u);
+        dialog->player_list->Element()->Virtual().SetFlag1F(1u);
         dialog->provider_list->listener = Arg(&dialog->provider_functor);
         dialog->game_list->listener = Arg(&dialog->game_functor);
         Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->game_list)), kListIdleFunctor) =

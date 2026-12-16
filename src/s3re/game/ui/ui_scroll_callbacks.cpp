@@ -77,12 +77,12 @@ std::uint32_t Notify(std::uintptr_t self, std::int32_t listenerAt, std::uint32_t
     if (listener == 0) {
         return fallback;
     }
-    return Slot<Thiscall2>(listener, kNotifySlot)(listener, nullptr, ElementOrNull(self), value);
+    return ui::InvokeFunctor(listener, reinterpret_cast<ui::CScreenElement*>(ElementOrNull(self)), value);
 }
 
 std::uint32_t Invalidate(std::uintptr_t self) {
     const std::uintptr_t element = ElementOf(self);
-    return Slot<Thiscall0>(element, kInvalidateSlot)(element, nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 // The list box's and text view's callback.

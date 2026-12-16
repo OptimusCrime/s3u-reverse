@@ -378,7 +378,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
             }
         }
 
-        CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kList + 4))->Virtual().SetFlag1F(1);
         dialog->close_button.command_id = 2;
         dialog->AddChild(&dialog->title);
         dialog->AddChild(dialog->list.Element());

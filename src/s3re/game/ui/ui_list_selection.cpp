@@ -24,6 +24,7 @@
 //   (slot 3: (string, 1, &index)); found: SetSelection 0x41f3b0(index,
 //   bool), otherwise (or without items) SetSelection(-1, bool). EAX = its.
 
+#include "watcom/vector_base.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
@@ -113,7 +114,7 @@ using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
                                              std::uint32_t c);
 
 std::uint32_t Invalidate(std::uintptr_t element) {
-    return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
 }
 
 // CListView::GetCell's lookup (0x424e60, inlined in the typed getters).
@@ -202,7 +203,7 @@ std::uint32_t __fastcall CListView_SelectLine(ui::CListView* self, void*, std::u
         EnsureVisible(reinterpret_cast<std::uintptr_t>(self), off::kListViewSelection, off::kListViewTopLine, off::kListViewVisible,
                       [&](std::uint32_t top) { self->ScrollTo(top); });
     }
-    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
+    return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
@@ -213,7 +214,7 @@ std::uint32_t __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::u
         EnsureVisible(reinterpret_cast<std::uintptr_t>(self), off::kListBoxSelection, off::kListBoxTop, off::kListBoxVisible,
                       [&](std::uint32_t top) { reinterpret_cast<ui::CTextView*>(self)->ScrollTo(top); });
     }
-    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
+    return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
@@ -223,8 +224,7 @@ std::uint32_t __fastcall CListBox_SelectString(ui::CListBox* self, void*, std::u
     std::uint32_t found = 0;
     if (self->items.length != 0) {
         const std::uintptr_t items = reinterpret_cast<std::uintptr_t>(self) + off::kListBoxItems;
-        const auto indexAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&index));
-        found = Slot<Thiscall3>(items, kVectorFind)(items, nullptr, text, 1, indexAddress);
+        found = watcom::VectorAt(items).Find(reinterpret_cast<const void*>(text), 1, &index);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
     return self->SetSelection(selection, ensureVisible);
@@ -388,8 +388,7 @@ std::uint32_t __fastcall WrongSelectLine(std::uintptr_t self, void* edx, std::ui
 std::uint32_t __fastcall WrongSelectString(std::uintptr_t self, void* edx, std::uint32_t text, std::uint32_t flag) {
     std::uint32_t index = 0;
     const std::uintptr_t items = self + off::kListBoxItems;
-    const auto indexAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&index));
-    const std::uint32_t found = Slot<Thiscall3>(items, kVectorFind)(items, nullptr, text, 1, indexAddress);  // no count check
+    const std::uint32_t found = watcom::VectorAt(items).Find(reinterpret_cast<const void*>(text), 1, &index);  // no count check
     (void)edx;
     return S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(reinterpret_cast<ui::CListBox*>(self), nullptr, found != 0 ? index : 0xffffffffu, flag);
 }

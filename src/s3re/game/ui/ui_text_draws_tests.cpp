@@ -10,7 +10,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/member_test_kit.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "test/difftest.h"
@@ -36,10 +36,10 @@ std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, std::uint
                                        std::uint32_t b);
 std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
                                       std::uint32_t b);
-std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void* edx, KeyMessage message);
+std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void* edx, ui::Message message);
 using OnKeyDownFn = decltype(&CEditControl_OnKeyDown);
 extern OnKeyDownFn Original_CEditControl_OnKeyDown;
-std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void* edx, KeyMessage message);
+std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void* edx, ui::Message message);
 extern OnKeyDownFn Original_CEditControl_OnChar;
 std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void* edx);
 using ScrollToCursorFn = decltype(&CEditControl_ScrollToCursor);
@@ -363,10 +363,10 @@ void SetUpEditChar(test::Rng& rng, std::uint8_t* buffer) {
 }
 
 // A character message: the backspace byte (+4) and the character (+6).
-KeyMessage RandomChar(test::Rng& args) {
+ui::Message RandomChar(test::Rng& args) {
     static const std::uint16_t kChars[] = {0x41, 0x7a, 0x35, 0x20, 0x2e, 0x08, 0x0d, 0x7f, 0xe4, 0xdf, 0xa0,
                                            0xffff, 0x3042, 0x20ac};
-    KeyMessage message{};
+    ui::Message message{};
     args.Fill(&message, sizeof(message));
     message.key = static_cast<std::int8_t>(args.Chance(1, 2) ? 8 : args.Next32());
     const std::uint16_t c = args.Chance(1, 4) ? static_cast<std::uint16_t>(args.Below(0x100)) : kChars[args.Below(14)];
@@ -427,9 +427,9 @@ void SetUpEditDraw(test::Rng& rng, std::uint8_t* buffer) {
     kit::Put(buffer, kit::kThis - 0x10, first + rng.Below(length + 1 - first));
 }
 
-KeyMessage RandomKey(test::Rng& args) {
+ui::Message RandomKey(test::Rng& args) {
     static const std::int8_t kKeys[] = {0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2d, 0x2e, 0x2e, 0x22, 0x2f, 0x41, -0x70};
-    KeyMessage message{};
+    ui::Message message{};
     args.Fill(&message, sizeof(message));
     message.key = kKeys[args.Below(13)];
     return message;
@@ -547,7 +547,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 
     auto keyDown = [](OnKeyDownFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
-            const KeyMessage message = RandomKey(args);
+            const ui::Message message = RandomKey(args);
             const std::uint32_t eax = fn(base + kit::kThis, nullptr, message);
             CanonicalWideText(base);
             return eax;
@@ -558,7 +558,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 
     auto onChar = [](OnKeyDownFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
-            const KeyMessage message = RandomChar(args);
+            const ui::Message message = RandomChar(args);
             const std::uint32_t eax = fn(base + kit::kThis, nullptr, message);
             CanonicalWideText(base);
             return eax;
@@ -638,13 +638,13 @@ std::int32_t __fastcall WrongTextButtonDraw(std::uintptr_t self, void* edx, std:
     checked = saved;
     return result;
 }
-std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t self, void* edx, KeyMessage message) {
+std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t self, void* edx, ui::Message message) {
     if (message.key == 0x25) {  // noqa-style: a virtual key code
         message.key = 0x24;  // Left goes to the start
     }
     return CEditControl_OnKeyDown(self, edx, message);
 }
-std::uint32_t __fastcall WrongOnChar(std::uintptr_t self, void* edx, KeyMessage message) {
+std::uint32_t __fastcall WrongOnChar(std::uintptr_t self, void* edx, ui::Message message) {
     auto& maximum = *reinterpret_cast<std::uint32_t*>(self - 0x8);
     const std::uint32_t saved = maximum;
     maximum = 0xffffffffu;  // no length limit

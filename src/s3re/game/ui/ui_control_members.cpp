@@ -94,12 +94,11 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -107,6 +106,8 @@
 
 #include <windows.h>
 
+#include <bit>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -173,8 +174,8 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 using MessageHandlerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 constexpr std::uintptr_t kDrawRect = 0x00415af0;              // CScreenElement::DrawRect (ours)
@@ -635,9 +636,9 @@ std::uint32_t __fastcall RecordingStub(std::uint32_t self, void*, Dword<I>... ar
 // A stub that takes a 20-byte message by value (5 dwords).
 template <std::uintptr_t Callee>
 std::uint32_t __fastcall MessageStub(std::uint32_t self, void*, Message message) {
-    CallLog entry{Callee, Normalize(self), {message.words[0], message.words[1], message.words[2], message.words[3]},
+    CallLog entry{Callee, Normalize(self), {ui::MessageWords(message)[0], ui::MessageWords(message)[1], ui::MessageWords(message)[2], ui::MessageWords(message)[3]},
                   {}};
-    std::memcpy(entry.pointee, &message.words[4], 4);
+    std::memcpy(entry.pointee, &ui::MessageWords(message)[4], 4);
     g_log->push_back(entry);
     return static_cast<std::uint32_t>(Callee) ^ Normalize(self);
 }
@@ -872,11 +873,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             buf[kThis - 0x64] = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            const Message m{{arg(s, 0), arg(s, 1), arg(s, 2), arg(s, 3), arg(s, 4)}};
+            const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{arg(s, 0), arg(s, 1), arg(s, 2), arg(s, 3), arg(s, 4)});
             return Original_CEditControl_OnLButtonDown(at(base, kThis), nullptr, m);
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            const Message m{{arg(s, 0), arg(s, 1), arg(s, 2), arg(s, 3), arg(s, 4)}};
+            const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{arg(s, 0), arg(s, 1), arg(s, 2), arg(s, 3), arg(s, 4)});
             return ours.onLButtonDown(at(base, kThis), nullptr, m);
         },
         cases);

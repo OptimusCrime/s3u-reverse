@@ -148,7 +148,7 @@ CColumn* __fastcall CListView_CColumn_CColumn(CColumn* self, void*, std::uint32_
     if (self->header == 0) {
         ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
     }
-    Slot<Thiscall1>(self->header, ui::element_slot::kSetFlag1F)(self->header, nullptr, 1);
+    reinterpret_cast<ui::CScreenElement*>(self->header)->Virtual().SetFlag1F(1);
     return self;
 }
 
@@ -166,7 +166,7 @@ CLine* __fastcall CListView_CLine_CLine(CLine* self, void*, std::uint32_t a, std
     }
     const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self->group + 4);
     const std::uintptr_t element = self->group + 4 + vbtable[1];
-    Slot<Thiscall1>(element, ui::element_slot::kSetFlag1F)(element, nullptr, 1);
+    reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFlag1F(1);
     return self;
 }
 

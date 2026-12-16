@@ -107,7 +107,7 @@ std::uint32_t CheckIndex(VectorBase* self, std::int32_t index, std::uintptr_t ba
             self->length = 1;
         }
     }
-    VirtualSlot<Thiscall1>(self, kLengthChangedSlot)(AddressOf(self), nullptr, 0);
+    self->Virtual().LengthChanged(0);
     self->length = 1;
     return 0;
 }
@@ -253,7 +253,7 @@ std::uint32_t __fastcall WCOrderedVectorBase_base_find(VectorBase* self, void*, 
                                                        std::int32_t* index) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
         const std::uint32_t element = self->data + static_cast<std::uint32_t>(i) * kLineBytes;
-        if (VirtualSlot<Thiscall2>(self, kEqualsSlot)(AddressOf(self), nullptr, element, value) != 0) {
+        if (self->Virtual().Equals(reinterpret_cast<const void*>(element), reinterpret_cast<const void*>(value)) != 0) {
             *index = i;
             return 1;
         }

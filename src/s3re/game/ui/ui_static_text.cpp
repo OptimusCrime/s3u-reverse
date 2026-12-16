@@ -136,7 +136,7 @@ void Invalidate(void* self) {
 // list cells, dialog titles.
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void* /*edx*/, String text) {
     msvc6::String_AssignSubstr(&self->text, nullptr, &text, 0, msvc6::detail::Npos());
-    Invalidate(self);
+    self->Virtual().Invalidate();
     // The by-value argument's destructor (0x41c93f..0x41c9d7).
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&text);

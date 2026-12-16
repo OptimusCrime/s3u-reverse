@@ -829,7 +829,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMapFile.c_str(),
                                                                  texts::kNetdialogsFile.c_str(), kMapFileLine);
         }
-        CallVirtual(ElementAt(self + kNameEdit + 4), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kNameEdit + 4))->Virtual().SetFlag1F(1);
 
         // 0x485353: the dropdowns' items and the controls' functors.
         int item = 0;
@@ -859,20 +859,20 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         // 0x4861c1: the up-downs and the team list.
         dialog->team_count_updown.SetValue(kInitialTeamCount);
         dialog->team_count_updown.listener = Arg(&dialog->team_count_functor);
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(&dialog->team_count_updown.vbptr)), kSlotShow, 1);
+        dialog->team_count_updown.Element()->Virtual().SetFlag1F(1);
         reinterpret_cast<ui::CControl*>(&dialog->team_count_updown)->SetTooltipTextId(0x90119);
         dialog->humans_updown.listener = Arg(&dialog->per_team_functor);
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(&dialog->humans_updown.vbptr)), kSlotShow, 1);
+        dialog->humans_updown.Element()->Virtual().SetFlag1F(1);
         reinterpret_cast<ui::CControl*>(&dialog->humans_updown)->SetTooltipTextId(0x9011a);
         dialog->computers_updown.listener = Arg(&dialog->per_team_functor);
-        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(&dialog->computers_updown.vbptr)), kSlotShow, 1);
+        dialog->computers_updown.Element()->Virtual().SetFlag1F(1);
         reinterpret_cast<ui::CControl*>(&dialog->computers_updown)->SetTooltipTextId(0x9011b);
         auto* teamList = &dialog->team_list;
         teamList->AddColumn(5, 32, 0, 0);
         teamList->AddColumnWithTextId(0x900cd, 6, 76, 38, 0);
         teamList->AddColumnWithTextId(0x900ce, 6, 76, 38, 0);
         dialog->team_list.cell_listener = Arg(&dialog->team_list_functor);
-        CallVirtual(ElementAt(self + kTeamList + 4), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kTeamList + 4))->Virtual().SetFlag1F(1);
         teamList->SetColumnTooltip(1, 0x9011c);
         teamList->SetColumnTooltip(2, 0x9011d);
 

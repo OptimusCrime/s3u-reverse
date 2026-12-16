@@ -422,7 +422,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         StoreFunctor(self, kFunctorHoverOff, vtables::kGameLaunchDefaultFunctor, kOnHoverOff);
         StoreDialogVtables(self, vtables::kCGameLaunchDialog, vtables::kCGameLaunchDialog_group,
                            vtables::kCGameLaunchDialog_element, kVtorDispBase);
-        CallVirtual(ElementAt(self + kPlayerList + 4), kSlotShow, 1);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kPlayerList + 4))->Virtual().SetFlag1F(1);
 
         // 0x48c0d9: the player list's columns.
         auto* list = &dialog->player_list;

@@ -337,7 +337,7 @@ std::uint32_t ShortcutAt(std::uint32_t shared, std::uint32_t i) {
 // The vector's find(value, 1, &index): the index, or -1.
 std::uint32_t Find(std::uint32_t vector, std::uint32_t value, std::uint32_t count, Frame& f) {
     f.flag = 0;
-    if (count != 0 && CallVirtual(vector, kFindSlot, value, 1u, &f.flag) != 0) {
+    if (count != 0 && watcom::VectorAt(vector).Find(reinterpret_cast<const void*>(value), 1, &f.flag) != 0) {
         return f.flag;
     }
     return kNone;
@@ -358,8 +358,8 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
         if (element != 0) {
             element += 4 + static_cast<std::uint32_t>(Displacement(element + 4));
         }
-        CallVirtual(reinterpret_cast<std::uintptr_t>(self) + kGroup, kShowSlot, element);
-        CallVirtual(reinterpret_cast<std::uintptr_t>(self) + kGroup, kShowSlot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->address_label)));
+        self->GroupVirtual().AddChild(reinterpret_cast<ui::CScreenElement*>(element));
+        self->GroupVirtual().AddChild(self->address_label);
         self->provider_list->SetSelection(kNone, kSelect);
         for (std::uint32_t j = 0; j < Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedShortcuts + kVectorCount); ++j) {
             if (IsTcpIp(CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),

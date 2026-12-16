@@ -120,7 +120,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/ui/ui_message_views.h"
+#include "game/ui/ui_message.h"
 #include "watcom/vector_base.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -135,6 +135,8 @@
 
 #include <windows.h>
 
+#include <bit>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -252,8 +254,8 @@ struct ScreenQueueFields {
 static_assert(sizeof(ScreenQueueFields) == 0x18);
 #pragma pack(pop)
 
-// The message as five words (by value): game/ui/ui_message_views.h.
-using Message = ControlMessage;
+// The message as five words (by value): game/ui/ui_message.h.
+using Message = ui::Message;
 
 // Where each class's element part (its "this") sits in the object.
 constexpr std::uint32_t kControlElement = 0x3c;
@@ -365,11 +367,6 @@ void EmptyString(msvc6::String& text, std::uint32_t allocator) {
     text.res = 0;
 }
 
-std::uint32_t CallSlot0(std::uint32_t object, std::uint32_t argument) {
-    const auto* vtable = Field<const Thiscall1*>(object);
-    return vtable[0](object, nullptr, argument);
-}
-
 }  // namespace
 
 namespace {
@@ -423,7 +420,9 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*) {
     auto* control = reinterpret_cast<ui::CControl*>(object);
     StoreVtables(object, vtables::kCControl, vtables::kCControl_element, kControlElement);
     if (control->tooltip != 0) {
-        CallSlot0(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(control->tooltip)), 1);  // its scalar deleting destructor
+        reinterpret_cast<ui::CScreenElement*>(control->tooltip)
+            ->Virtual()
+            .DeletingDestructor(1);  // its scalar deleting destructor
     }
     msvc6::String_Destroy(&control->tooltip_text, nullptr);
 }
@@ -449,7 +448,7 @@ std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*) {
         return 0;
     }
     const std::uint32_t argument = object == 0 ? 0 : static_cast<std::uint32_t>(VirtualBase(object + 4));
-    return (CallSlot0(control->timer_functor, argument) & ~0xffu) | 1;
+    return (ui::InvokeFunctor(control->timer_functor, reinterpret_cast<ui::CScreenElement*>(argument)) & ~0xffu) | 1;
 }
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
@@ -492,7 +491,7 @@ std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*) {
     const auto* button = reinterpret_cast<const CButtonFields*>(object);
     if (button->pressed != 0 && button->state_functor != 0) {
         const std::uint32_t argument = object == 0 ? 0 : static_cast<std::uint32_t>(VirtualBase(object + 4));
-        CallSlot0(button->state_functor, argument);
+        ui::InvokeFunctor(button->state_functor, reinterpret_cast<ui::CScreenElement*>(argument));
     }
     return S3RE_CALL_AS(kControlDestroy, CControl_Destroy, Thiscall0)(object + kControlElement, nullptr);
 }
@@ -524,7 +523,7 @@ MessageLink* __fastcall MsgConsoleList_NewLink(MessageQueue* self, void*, const 
                             : static_cast<MessageLink*>(msvc6::GameOperatorNew(kLinkBytes));
     if (link != nullptr) {
         link->next = 0;
-        std::memcpy(link->message, message->words, sizeof(link->message));
+        std::memcpy(link->message, message, sizeof(link->message));
     }
     return link;
 }
@@ -1381,11 +1380,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     Compare(
         ctx, "CScreen::PostMessage", 0, cases, RandomArena,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
-            const Message m{{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)}};
+            const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)});
             return Original_CScreen_PostMessage(reinterpret_cast<std::uintptr_t>(b + kObject), nullptr, m);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
-            const Message m{{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)}};
+            const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)});
             return g_members->postMessage(reinterpret_cast<std::uintptr_t>(b + kObject), nullptr, m);
         }});
 
@@ -1540,7 +1539,8 @@ std::uint32_t __fastcall WrongOnTimer(std::uintptr_t self, void*) {
     if (control->timer_functor == 0) {
         return 0;
     }
-    return CallSlot0(control->timer_functor, static_cast<std::uint32_t>(VirtualBase(object + 4))) | 1;
+    return ui::InvokeFunctor(control->timer_functor, reinterpret_cast<ui::CScreenElement*>(VirtualBase(object + 4))) |
+           1;
 }
 std::uintptr_t __fastcall WrongAnimatedButton(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t toggle,
                                              std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
