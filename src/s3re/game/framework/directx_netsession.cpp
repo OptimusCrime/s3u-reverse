@@ -62,6 +62,7 @@
 // Callers of the bool members read AL only (asm_tools eax-use); ours
 // return 0 / 1.
 
+#include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -101,13 +102,6 @@ using framework::Guid;
 using framework::CRunningSession;
 using msvc6::String;
 
-// DirectPlay's DPNAME.
-struct DirectPlayName {
-    std::uint32_t size;      // +0x00
-    std::uint32_t flags;     // +0x04
-    const char* shortName;   // +0x08 lpszShortNameA
-    const char* longName;    // +0x0c lpszLongNameA
-};
 
 constexpr std::uintptr_t kShortcutDestroyThunk = 0x00460110;  // jmp ~CConnectionShortcut
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
@@ -207,7 +201,7 @@ void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(framework:
 // Purpose: the record of one DirectPlay connection as EnumConnections
 // reports it (service provider, address data, names, flags).
 void* __fastcall DirectX_CConnectionShortcut_Construct(s3re::game::framework::CConnectionShortcut* self, void*, const Guid* provider, const void* data,
-                                                       std::uint32_t size, const DirectPlayName* name,
+                                                       std::uint32_t size, const framework::DirectPlayName* name,
                                                        std::uint32_t flags) {
     CConnectionShortcut* const shortcut = self;
     shortcut->connectionSize = size;
@@ -302,7 +296,7 @@ Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConn
 }
 
 // Purpose: destroys a TCP/IP connection record and frees it when asked.
-void* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
+void* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
     S3RE_CALL_AS(kShortcutDestroyThunk, msvc6::JmpThunk_460110, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         DeleteBlock(self);
@@ -311,9 +305,9 @@ void* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(void* s
 }
 
 using CtorFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx);
-using ScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
+using ScalarDtorFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, std::uint32_t flags);
 using ShortcutCtorFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, const Guid* provider, const void* data,
-                                          std::uint32_t size, const DirectPlayName* name, std::uint32_t flags);
+                                          std::uint32_t size, const framework::DirectPlayName* name, std::uint32_t flags);
 using ShortcutCopyFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, const CConnectionShortcut* other);
 using ShortcutDtorFn = std::uint32_t(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx);
 
@@ -336,7 +330,7 @@ S3RE_HOOK(0x005bac70, DirectX_CConnectionShortcut_GetShortName, decltype(&Direct
           Original_DirectX_CConnectionShortcut_GetShortName, DirectX_CConnectionShortcut_GetShortName);
 S3RE_HOOK(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider, decltype(&DirectX_CConnectionShortcut_GetServiceProvider),
           Original_DirectX_CConnectionShortcut_GetServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider);
-S3RE_HOOK(0x005bac90, DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor, ScalarDtorFn,
+S3RE_HOOK(0x005bac90, DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor, decltype(&DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor),
           Original_DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor,
           DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor);
 

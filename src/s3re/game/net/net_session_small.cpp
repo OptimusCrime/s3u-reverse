@@ -87,7 +87,7 @@ std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/n
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
 void* __fastcall DirectX_CGameRemotePlayer_Construct(
-    s3re::game::framework::CPlayer* self, void*, std::uint32_t id, std::uint32_t name);  // game/framework/directx_netsession_game.cpp
+    s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* name);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -129,25 +129,12 @@ constexpr std::uint32_t kHandlePart = 4;
 
 #pragma pack(push, 1)
 static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
-// A player's "max execute to" message.
-struct MaxExecuteToMessage {
-    std::uint8_t header[4];
-    std::uint32_t execute_to;  // +0x04
-    std::uint32_t step;        // +0x08
-};
-// DPNAME
-struct DirectPlayName {
-    std::uint32_t size;
-    std::uint32_t flags;
-    const char* shortName;
-    const char* longName;
-};
 // DPLCONNECTION (the part used).
 struct ConnectionSettings {
     std::uint32_t size;          // +0x00
     std::uint32_t flags;         // +0x04
     std::uint32_t session_desc;  // +0x08 a framework::SessionDescription
-    const DirectPlayName* player_name;  // +0x0c
+    const framework::DirectPlayName* player_name;  // +0x0c
 };
 // The members of CNetSession used here.
 #pragma pack(pop)
@@ -180,17 +167,16 @@ net::NetSession* AsSession(std::uintptr_t self) {
 
 // Purpose: Takes a player's "max execute to" message: up to which step the
 // player may run, and its current step (lockstep pacing in multiplayer).
-std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, std::uint32_t message,
+std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, const s3re::game::net::MaxExecuteToMessage* message,
                                                    std::uint32_t player) {
-    const auto* const limits = reinterpret_cast<const MaxExecuteToMessage*>(static_cast<std::uintptr_t>(message));
-    const std::uint32_t executeTo = limits->execute_to;
-    const std::uint32_t step = limits->step;
+    const std::uint32_t executeTo = message->execute_to;
+    const std::uint32_t step = message->step;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetMaxExecuteToReceived, executeTo, step);
     }
     self->max_execute_received[player] = 1;
-    self->max_execute_to[player] = limits->execute_to;
-    self->player_steps[player] = limits->step;
+    self->max_execute_to[player] = message->execute_to;
+    self->player_steps[player] = message->step;
     return self->BroadcastCorrectExecuteTo();
 }
 
@@ -212,7 +198,7 @@ std::uint32_t __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, st
     message[2] = self->player_steps[self->local_index];
     if (self->is_host != 0) {
         self->host_index = self->local_index;
-        return self->OnMaxExecuteTo(Address(message), self->local_index);
+        return self->OnMaxExecuteTo(reinterpret_cast<const net::MaxExecuteToMessage*>(message), self->local_index);
     }
     self->host_player = self->session->PlayerOfId(player);
     self->host_index = g_gameSettings->NetIdOfPlayer(self->host_player->id);
@@ -319,7 +305,7 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, v
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
     const std::uint32_t player =
         block != nullptr ? Address(S3RE_CALL(kRemotePlayerConstruct, DirectX_CGameRemotePlayer_Construct)(
-                               static_cast<s3re::game::framework::CPlayer*>(block), nullptr, id, data))
+                               static_cast<s3re::game::framework::CPlayer*>(block), nullptr, id, reinterpret_cast<const s3re::game::framework::DirectPlayName*>(data)))
                          : 0;
     if (player == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
@@ -493,7 +479,7 @@ std::uint32_t __fastcall GetConnectionStub(std::uint32_t self, void*, std::uint3
     settings->flags = 0x22;
     settings->session_desc = BufferAddress(kOther);
     settings->player_name =
-        reinterpret_cast<const DirectPlayName*>(static_cast<std::uintptr_t>(BufferAddress(kOther + 0x80)));
+        reinterpret_cast<const framework::DirectPlayName*>(static_cast<std::uintptr_t>(BufferAddress(kOther + 0x80)));
     const std::uint32_t args[2] = {id, DwordAt(size)};
     return kit::Record(kGetConnectionSettings, self, args, 2, false);
 }
@@ -728,10 +714,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Wrong: the player's step taken from the message's +4.
-std::uint32_t __fastcall WrongMaxExecute(net::NetThread* self, void* edx, std::uint32_t message,
+std::uint32_t __fastcall WrongMaxExecute(net::NetThread* self, void* edx, const s3re::game::net::MaxExecuteToMessage* message,
                                          std::uint32_t player) {
     const std::uint32_t result = CNetThread_OnMaxExecuteTo(self, edx, message, player);
-    self->player_steps[player] = DwordAt(message + 4);
+    self->player_steps[player] = DwordAt(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)) + 4);
     return result;
 }
 // Wrong: the minimum player count ignored.

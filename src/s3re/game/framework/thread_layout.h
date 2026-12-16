@@ -104,7 +104,7 @@ struct CEvent {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CEvent* Construct();
-    std::uint32_t Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, std::uint32_t name);
+    std::uint32_t Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
     std::uint32_t Pulse();
     std::uint32_t Reset();
     std::uint32_t Set();

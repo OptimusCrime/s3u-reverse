@@ -101,8 +101,8 @@ struct CRegistryKey {
     std::uint32_t Create(std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);
     std::uint32_t DeleteSubKey(std::uint32_t subKey);
     std::uint32_t Destroy();
-    std::uint32_t EnumKey(std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t keyClass, std::uint32_t classLength, std::uint32_t lastWrite);
-    std::uint32_t EnumValue(std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
+    std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t nameLength, std::uint32_t keyClass, std::uint32_t classLength, std::uint32_t lastWrite);
+    std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t nameLength, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
     std::uint32_t GetSubKey(std::uint32_t result, std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
@@ -111,10 +111,10 @@ struct CRegistryKey {
     std::uint32_t QueryDword(const s3re::msvc6::String* name);
     std::uint32_t QueryInfo(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
     s3re::msvc6::String* QueryString(s3re::msvc6::String* result, const s3re::msvc6::String* name);
-    std::uint32_t QueryValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
+    std::uint32_t QueryValue(const char* name, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
     std::uint32_t SetDword(const s3re::msvc6::String* name, std::uint32_t value);
-    std::uint32_t SetValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t size);
-    std::uint32_t ValueExists(std::uint32_t name);
+    std::uint32_t SetValue(const char* name, std::uint32_t type, std::uint32_t data, std::uint32_t size);
+    std::uint32_t ValueExists(const char* name);
     // </generated methods>
 };
 
@@ -499,10 +499,10 @@ struct CPlayer {
     std::uint32_t Equals(const s3re::game::framework::CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
     std::uint32_t GetName();
-    std::uint32_t GetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags);
+    std::uint32_t GetPlayerData(void* data, std::uint32_t size, std::uint32_t flags);
     std::uint32_t Less(const s3re::game::framework::CPlayer* other);
     std::uint32_t SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay);
-    std::uint32_t SetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags);
+    std::uint32_t SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(CPlayer) == 0x2c);

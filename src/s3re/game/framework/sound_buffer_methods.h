@@ -18,7 +18,7 @@ void* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(s3re::game::fram
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::int32_t* volume);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
-void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void* self, void* edx);

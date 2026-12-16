@@ -187,7 +187,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SetTimer_6062f0(lobby_protocol::P
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
@@ -198,7 +198,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_prot
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void* edx);
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(void* self, void* edx, std::uint32_t x);
+std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void* edx, std::uint32_t x);
 std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
 
@@ -352,11 +352,11 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void* /*edx*/) {
     return reinterpret_cast<This1Fn>(static_cast<std::uintptr_t>(deleter))(owned, nullptr, kDeleteFlag);
 }
 
-S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, This1Fn,
+S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, decltype(&Lobby_CPlayerIndex_ScalarDeletingDestructor),
           Original_Lobby_CPlayerIndex_ScalarDeletingDestructor, Lobby_CPlayerIndex_ScalarDeletingDestructor);
 
 // Purpose: Destroys a player index entry and frees it when asked.
-std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(void* self, void* /*edx*/,
+std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/,
                                                                      std::uint32_t flags) {
     S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
@@ -461,12 +461,12 @@ std::uint32_t ResizeVector(void* self, std::uintptr_t reallocate, std::uint32_t 
 
 }  // namespace
 
-S3RE_HOOK(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0, This1Fn, Original_Lobby_MessageVector_Resize_60b1c0,
+S3RE_HOOK(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0, decltype(&Lobby_MessageVector_Resize_60b1c0), Original_Lobby_MessageVector_Resize_60b1c0,
           Lobby_MessageVector_Resize_60b1c0);
 
 // Purpose: Resizes a vector of protocol messages (the length is cut to
 // the new size).
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(void* self, void* /*edx*/, std::uint32_t x) {
+std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
     return ResizeVector(self, kReallocate_60a1d0, x);
 }
 
@@ -545,7 +545,7 @@ Ops OriginalOps() {
             reinterpret_cast<ThisFn>(Original_Lobby_CPlayerProtocol_IsIdle_606550),
             reinterpret_cast<ThisFn>(Original_Lobby_CPlayerProtocol_GetState),
             reinterpret_cast<This1Fn>(Original_Lobby_CPlayerProtocol_AdjustConnectionTimeout),
-            Original_Lobby_CPlayerIndex_ScalarDeletingDestructor,
+            test::AnyFunction(Original_Lobby_CPlayerIndex_ScalarDeletingDestructor),
             Original_Lobby_CPlayerIndex_Destroy,
             reinterpret_cast<This1Fn>(Original_Lobby_CLobbyProtocol_Update_608ea0),
             reinterpret_cast<This1Fn>(Original_Lobby_CLobbyProtocol_Update_608ec0),
@@ -554,7 +554,7 @@ Ops OriginalOps() {
             reinterpret_cast<ThisFn>(Original_Lobby_CLobbyProtocol_GetPlayerCount),
             Original_Lobby_RemoveKey_609c10,
             Original_Lobby_MessageBlockNode_Construct,
-            Original_Lobby_MessageVector_Resize_60b1c0,
+            test::AnyFunction(Original_Lobby_MessageVector_Resize_60b1c0),
             Original_Lobby_PlayerIndexVector_Resize_60b280,
             test::AnyFunction(Original_WCIsvSListBase_Find)};
 }
@@ -572,7 +572,7 @@ Ops OurOps() {
             reinterpret_cast<ThisFn>(&Lobby_CPlayerProtocol_IsIdle_606550),
             reinterpret_cast<ThisFn>(&Lobby_CPlayerProtocol_GetState),
             reinterpret_cast<This1Fn>(&Lobby_CPlayerProtocol_AdjustConnectionTimeout),
-            &Lobby_CPlayerIndex_ScalarDeletingDestructor,
+            test::AnyFunction(&Lobby_CPlayerIndex_ScalarDeletingDestructor),
             &Lobby_CPlayerIndex_Destroy,
             reinterpret_cast<This1Fn>(&Lobby_CLobbyProtocol_Update_608ea0),
             reinterpret_cast<This1Fn>(&Lobby_CLobbyProtocol_Update_608ec0),
@@ -581,7 +581,7 @@ Ops OurOps() {
             reinterpret_cast<ThisFn>(&Lobby_CLobbyProtocol_GetPlayerCount),
             &Lobby_RemoveKey_609c10,
             &Lobby_MessageBlockNode_Construct,
-            &Lobby_MessageVector_Resize_60b1c0,
+            test::AnyFunction(&Lobby_MessageVector_Resize_60b1c0),
             &Lobby_PlayerIndexVector_Resize_60b280,
             test::AnyFunction(&WCIsvSListBase_Find)};
 }

@@ -126,8 +126,8 @@ std::uint32_t __fastcall IsPathOnRemovableDrive(void*, void*, const msvc6::Strin
 std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr, const msvc6::String* location);  // framework/win32_throwers.cpp
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
-std::uint32_t __fastcall Win32_CFile_Open(void* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
 void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 

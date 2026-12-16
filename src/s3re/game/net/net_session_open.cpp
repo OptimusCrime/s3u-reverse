@@ -103,10 +103,10 @@ std::uint32_t TextOf(const msvc6::String* text) {
 
 }  // namespace
 
-using OpenGameFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t session,
+using OpenGameFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, framework::CRunningSession* session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate);
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, std::uint32_t session,
+std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate);
 
@@ -114,7 +114,7 @@ S3RE_HOOK(0x0046ff80, CNetSession_OpenGame, decltype(&CNetSession_OpenGame), Ori
 
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, std::uint32_t session,
+std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re::game::framework::CRunningSession* session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate) {
     DpCaps caps{};
@@ -140,12 +140,14 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, std:
         desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
-        return (reinterpret_cast<framework::CGameNetSession*>(self))->Open(Word(&desc), kOpenCreate);
+        return (reinterpret_cast<framework::CGameNetSession*>(self))
+            ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenCreate);
     }
     const auto* const instance = reinterpret_cast<const std::uint32_t*>(S3RE_CALL(kGetInstance, DirectX_CRunningSession_GetInstance)(
-            reinterpret_cast<s3re::game::framework::CRunningSession*>(static_cast<std::uintptr_t>(session)), nullptr));
+            session, nullptr));
     std::memcpy(desc.instance, instance, sizeof(desc.instance));
-    return (reinterpret_cast<framework::CGameNetSession*>(self))->Open(Word(&desc), kOpenJoin);
+    return (reinterpret_cast<framework::CGameNetSession*>(self))
+        ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenJoin);
 }
 
 #if S3RE_WITH_TESTS
@@ -210,7 +212,7 @@ int Compare(test::Context& ctx, OpenGameFn ours, int cases) {
     kit::Stubs stubs;
     stubs.This<kGetCaps, 2>().This<kHumanPlayerCount, 0>().This<kRandomRaceAmazons, 0>().This<kGetInstance, 0>().This<kOpen, 2>();
     const auto call = [](OpenGameFn fn, std::uintptr_t base, test::Rng& r) {
-        const std::uint32_t session = r.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(base + kSession);
+        auto* const session = r.Chance(1, 2) ? nullptr : reinterpret_cast<framework::CRunningSession*>(base + kSession);
         return fn(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr, session,
                   reinterpret_cast<const msvc6::String*>(base + kName),
                   reinterpret_cast<const msvc6::String*>(base + kPassword), r.Chance(1, 2) ? 0 : r.Next32());
@@ -223,7 +225,7 @@ int Compare(test::Context& ctx, OpenGameFn ours, int cases) {
 }
 
 // Wrong: the protocol flag without the version check.
-std::uint32_t __fastcall WrongOpenGame(net::NetSession* self, void* edx, std::uint32_t session,
+std::uint32_t __fastcall WrongOpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
                                        const msvc6::String* name, const msvc6::String* password,
                                        std::uint32_t isPrivate) {
     auto* const view = self;
@@ -242,7 +244,7 @@ S3RE_TEST(NetSessionOpen_MatchOriginal) {
 
 S3RE_TEST(NetSessionOpen_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOpenGame, 4000) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongOpenGame), 4000) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

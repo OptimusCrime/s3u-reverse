@@ -57,20 +57,20 @@ std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey*, void
 std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                                       std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey*, void*, std::uint32_t, char*, std::uint32_t,
                                                     std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(framework::CRegistryKey*, void*, std::uint32_t, char*, std::uint32_t,
                                                       std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey*, void*, const char*, std::uint32_t, std::uint32_t,
                                                        std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey*, void*, const char*, std::uint32_t, std::uint32_t,
                                                      std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey*, void*, std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey*, void*, const char*);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey*, void*, const s3re::msvc6::String*);
 std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey*, void*, const s3re::msvc6::String*, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void*, void*);
+std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey*, void*);
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey*, void*, std::uint32_t);
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey*, void*, std::uint32_t);
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*, void*, s3re::msvc6::String*, const s3re::msvc6::String*);
@@ -94,7 +94,7 @@ extern decltype(&Win32_CRegistryKey_GetSubKeyCount) Original_Win32_CRegistryKey_
 extern decltype(&Win32_CRegistryKey_GetValueCount) Original_Win32_CRegistryKey_GetValueCount;
 extern decltype(&Win32_CRegistryKey_QueryDword) Original_Win32_CRegistryKey_QueryDword;
 extern decltype(&Win32_CRegistryKey_SetDword) Original_Win32_CRegistryKey_SetDword;
-extern MemberFn Original_Win32_CRegistryKey_Destroy;
+extern decltype(&Win32_CRegistryKey_Destroy) Original_Win32_CRegistryKey_Destroy;
 extern decltype(&Win32_CRegistryKey_Copy) Original_Win32_CRegistryKey_Copy;
 extern decltype(&Win32_CRegistryKey_Assign) Original_Win32_CRegistryKey_Assign;
 extern decltype(&Win32_CRegistryKey_QueryString) Original_Win32_CRegistryKey_QueryString;
@@ -133,7 +133,7 @@ Functions Originals() {
             test::AnyFunction(Original_Win32_CRegistryKey_SetValue),      test::AnyFunction(Original_Win32_CRegistryKey_ValueExists),
             test::AnyFunction(Original_Win32_CRegistryKey_GetSubKeyCount), test::AnyFunction(Original_Win32_CRegistryKey_GetValueCount),
             test::AnyFunction(Original_Win32_CRegistryKey_QueryDword),    test::AnyFunction(Original_Win32_CRegistryKey_SetDword),
-            Original_Win32_CRegistryKey_Destroy,       test::AnyFunction(Original_Win32_CRegistryKey_Copy),
+            test::AnyFunction(Original_Win32_CRegistryKey_Destroy),       test::AnyFunction(Original_Win32_CRegistryKey_Copy),
             test::AnyFunction(Original_Win32_CRegistryKey_Assign),        test::AnyFunction(Original_Win32_CRegistryKey_QueryString),
             test::AnyFunction(Original_Win32_CRegistryKey_SetString),     test::AnyFunction(Original_Win32_CRegistryKey_GetSubKey),
             test::AnyFunction(Original_Win32_CRegistryKey_GetValueInfo),  test::AnyFunction(Original_Win32_CRegistryValueInfo_Destroy)};
@@ -145,7 +145,7 @@ Functions Ours() {
             test::AnyFunction(&Win32_CRegistryKey_EnumValue),     test::AnyFunction(&Win32_CRegistryKey_QueryValue),   test::AnyFunction(&Win32_CRegistryKey_SetValue),
             test::AnyFunction(&Win32_CRegistryKey_ValueExists),   test::AnyFunction(&Win32_CRegistryKey_GetSubKeyCount),
             test::AnyFunction(&Win32_CRegistryKey_GetValueCount), test::AnyFunction(&Win32_CRegistryKey_QueryDword),   test::AnyFunction(&Win32_CRegistryKey_SetDword),
-            &Win32_CRegistryKey_Destroy,       test::AnyFunction(&Win32_CRegistryKey_Copy),         test::AnyFunction(&Win32_CRegistryKey_Assign),
+            test::AnyFunction(&Win32_CRegistryKey_Destroy),       test::AnyFunction(&Win32_CRegistryKey_Copy),         test::AnyFunction(&Win32_CRegistryKey_Assign),
             test::AnyFunction(&Win32_CRegistryKey_QueryString),   test::AnyFunction(&Win32_CRegistryKey_SetString),    test::AnyFunction(&Win32_CRegistryKey_GetSubKey),
             test::AnyFunction(&Win32_CRegistryKey_GetValueInfo),  test::AnyFunction(&Win32_CRegistryValueInfo_Destroy)};
 }
@@ -642,7 +642,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: ValueExists treats every error as "not there".
-std::uint32_t __fastcall WrongValueExists(framework::CRegistryKey* self, void* edx, std::uint32_t name) {
+std::uint32_t __fastcall WrongValueExists(framework::CRegistryKey* self, void* edx, const char* name) {
     __try {
         return Win32_CRegistryKey_ValueExists(self, edx, name);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -651,7 +651,7 @@ std::uint32_t __fastcall WrongValueExists(framework::CRegistryKey* self, void* e
 }
 
 // Wrong: EnumKey returns the flag in all of EAX.
-std::uint32_t __fastcall WrongEnumKey(framework::CRegistryKey* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+std::uint32_t __fastcall WrongEnumKey(framework::CRegistryKey* self, void* edx, std::uint32_t a, char* b, std::uint32_t c,
                                       std::uint32_t d, std::uint32_t e, std::uint32_t f) {
     return Win32_CRegistryKey_EnumKey(self, edx, a, b, c, d, e, f) & 0xFF;
 }

@@ -167,10 +167,10 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);  // framework/win32_describe.cpp
 s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* /*edx*/);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CFile_Open(void* self, void* /*edx*/, const char* name, std::uint32_t access,
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* /*edx*/,
                                              std::uint32_t* high);  // framework/win32_mapping.cpp
 
 namespace {
@@ -573,8 +573,8 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 }  // namespace
 
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
+void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
@@ -632,11 +632,11 @@ S3RE_HOOK(0x005fdc90, CSoundData_Destroy, SndDestroyFn, Original_CSoundData_Dest
 
 // Purpose: destructor of the sound data: closes everything and deletes the
 // mapping objects.
-std::uint32_t __fastcall CSoundData_Destroy(void* self, void* /*edx*/) {
-    CSoundData* const sound = AsSound(self);
+std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*edx*/) {
+    CSoundData* const sound = self;
     sound->base.vtable = vtables::kCSoundData;
     if (sound->views[0] != 0) {
-        reinterpret_cast<sound::CSoundData*>(self)->Close();
+        self->Close();
     }
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         void* const mapping = reinterpret_cast<void*>(sound->mappings[file]);
@@ -654,7 +654,7 @@ S3RE_HOOK(0x005fdc70, CSoundData_DeletingDestroy, SndDeletingFn, Original_CSound
           CSoundData_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-void* __fastcall CSoundData_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
+void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* /*edx*/, std::uint32_t flags) {
     CSoundData_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

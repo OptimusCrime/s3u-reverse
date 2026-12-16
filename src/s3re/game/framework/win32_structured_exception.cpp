@@ -115,7 +115,7 @@ void* __fastcall Win32_CStructuredException_Construct(
 void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // framework/win32_exceptions.cpp
 msvc6::String* __fastcall Win32_CStructuredException_Describe(
-    void* self, void* /*edx*/, msvc6::String* result);  // framework/win32_structured_exception.cpp
+    s3re::game::framework::CStructuredException* self, void* /*edx*/, msvc6::String* result);  // framework/win32_structured_exception.cpp
 
 namespace {
 
@@ -261,7 +261,7 @@ void* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CSt
                                                       const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived);
 void* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived);
-String* __fastcall Win32_CStructuredException_Describe(void* self, void* edx, String* result);
+String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* edx, String* result);
 std::uint32_t __fastcall OstrstreamCompleteDestructor(std::uintptr_t self, void* edx);
 void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
 void* __fastcall CTrace_CopyConstruct(void* self, void* edx, const void* other);
@@ -417,7 +417,7 @@ String* DescribeStructured(void* self, String* result, int wrongStreambufByte) {
 // Purpose: the error report's text for a structured exception: its code and
 // address, for an access violation the address read or written, else the
 // kind of arithmetic error.
-String* __fastcall Win32_CStructuredException_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* /*edx*/, String* result) {
     return DescribeStructured(self, result, -1);
 }
 
@@ -691,7 +691,7 @@ DescribeState RunDescribe(StructuredDescribeFn fn, const std::uint8_t* object) {
     String result;
     std::memset(&result, 0xcd, sizeof(result));
     DescribeState state;
-    state.eax = Word(fn(const_cast<std::uint8_t*>(object), nullptr, &result)) - Word(&result);
+    state.eax = Word(fn(reinterpret_cast<s3re::game::framework::CStructuredException*>(const_cast<std::uint8_t*>(object)), nullptr, &result)) - Word(&result);
     state.result = StateOf(result);
     state.result.allocator = 0;
     msvc6::String_Tidy(&result, nullptr, 1);
@@ -724,7 +724,7 @@ int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int case
 }
 
 // Wrong: "Read from " and "Write to " swapped (a different text).
-String* __fastcall WrongStructuredDescribe(void* self, void* edx, String* result) {
+String* __fastcall WrongStructuredDescribe(s3re::game::framework::CStructuredException* self, void* edx, String* result) {
     CStructuredException* const exception = AsStructured(self);
     exception->record.ExceptionInformation[0] = exception->record.ExceptionInformation[0] == 0 ? 1 : 0;
     String* const r = Win32_CStructuredException_Describe(self, edx, result);

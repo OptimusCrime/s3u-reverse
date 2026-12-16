@@ -511,10 +511,10 @@ S3RE_TEST(AiRequestAgents_ComparisonDetectsWrongImplementation) {
 
 using TakeNoteFn = std::uint32_t(__fastcall*)(void* self, void* edx, RequestNote* note);
 
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(void* self, void* edx, RequestNote* note);
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, RequestNote* note);
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* edx, RequestNote* note);
 
-S3RE_HOOK(0x005654d0, T_DO_BUILD_HOUSE_AGENT_TakeNote, TakeNoteFn, Original_T_DO_BUILD_HOUSE_AGENT_TakeNote,
+S3RE_HOOK(0x005654d0, T_DO_BUILD_HOUSE_AGENT_TakeNote, decltype(&T_DO_BUILD_HOUSE_AGENT_TakeNote), Original_T_DO_BUILD_HOUSE_AGENT_TakeNote,
           T_DO_BUILD_HOUSE_AGENT_TakeNote);
 S3RE_HOOK(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote, TakeNoteFn, Original_HOUSE_REQUEST_AGENT_TakeNote,
           HOUSE_REQUEST_AGENT_TakeNote);
@@ -565,7 +565,7 @@ void TakeNote(void* self, RequestNote* note) {
 
 // Purpose: The build agent takes an order to build a house and asks for
 // the house (a HOUSE_REQUEST_NOTE under it).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(void* self, void* /*edx*/, RequestNote* note) {
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/, RequestNote* note) {
     TakeNote(self, note);
     void* request = NewNote(kHouseRequestNoteBytes);
     if (request != nullptr) {
@@ -721,7 +721,7 @@ std::uint32_t __fastcall WrongHouseTakeNote(void* self, void* edx, RequestNote* 
 }  // namespace
 
 S3RE_TEST(AiTakeNote_MatchOriginal) {
-    CompareTakeNote(ctx, &T_DO_BUILD_HOUSE_AGENT_TakeNote, Original_T_DO_BUILD_HOUSE_AGENT_TakeNote, 300);
+    CompareTakeNote(ctx, test::AnyFunction(&T_DO_BUILD_HOUSE_AGENT_TakeNote), test::AnyFunction(Original_T_DO_BUILD_HOUSE_AGENT_TakeNote), 300);
     CompareTakeNote(ctx, &HOUSE_REQUEST_AGENT_TakeNote, Original_HOUSE_REQUEST_AGENT_TakeNote, 300);
 }
 

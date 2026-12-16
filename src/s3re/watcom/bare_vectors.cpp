@@ -137,7 +137,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct CTeam;
-void __fastcall DirkPlayer_Destruct(void* self, void* edx);      // framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);      // framework/framework_helpers.cpp
 std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void* edx);  // ui/game_teams.cpp
 }  // namespace s3re::game
 
@@ -161,7 +161,7 @@ constexpr std::uint32_t kPlayerSize = 0xcc;
 
 std::uint32_t DestroyPlayerVector(VectorBase* self) {
     return DestroyVector(self, vt::kWCBareVectorBase_CPlayer, vt::kWCExcept, kPlayerSize, [](std::uint32_t player) {
-        S3RE_CALL(kDestroyPlayer, game::DirkPlayer_Destruct)(reinterpret_cast<void*>(player), nullptr);
+        S3RE_CALL(kDestroyPlayer, game::DirkPlayer_Destruct)(reinterpret_cast<s3re::game::DirkPlayer*>(player), nullptr);
     });
 }
 

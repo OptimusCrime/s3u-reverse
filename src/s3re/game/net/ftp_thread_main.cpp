@@ -95,7 +95,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, void* result, const char* server,
+void* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,
                                                       std::uint32_t flags);  // game/framework/win32_internet.cpp
 void* __fastcall Win32_CInternetHandle_Assign(s3re::game::framework::CInternetHandle* self, void*,
@@ -107,7 +107,7 @@ std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSe
                                                    std::uint32_t failIfExists, std::uint32_t attributes,
                                                    std::uint32_t flags);  // game/framework/win32_internet.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);              // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Win32_CInternetConnection_Open(void* self, void*, const char* agent,
+std::uint32_t __fastcall Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, void*, const char* agent,
                                                         std::uint32_t accessType, const char* proxy,
                                                         const char* proxyBypass,
                                                         std::uint32_t flags);  // game/framework/win32_internet.cpp

@@ -133,7 +133,7 @@ std::uint32_t CopyMessages(void* self, const void* other) {
 }  // namespace
 
 std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, void* edx, std::uint32_t index);
@@ -154,11 +154,11 @@ std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* s
     return CopyMessages(self, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(other)));
 }
 
-S3RE_HOOK(0x0060a350, Lobby_MessageVector_CopyContents_60a350, This1Fn, Original_Lobby_MessageVector_CopyContents_60a350, Lobby_MessageVector_CopyContents_60a350);
+S3RE_HOOK(0x0060a350, Lobby_MessageVector_CopyContents_60a350, decltype(&Lobby_MessageVector_CopyContents_60a350), Original_Lobby_MessageVector_CopyContents_60a350, Lobby_MessageVector_CopyContents_60a350);
 
 // Purpose: Copies another vector of protocol messages into this one (the
 // copy constructor's part).
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t other) {
     return CopyMessages(self, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(other)));
 }
 
@@ -239,12 +239,12 @@ struct Ops {
 };
 
 Ops OriginalOps() {
-    return {test::AnyFunction(Original_Lobby_MessageVector_Assign_60a2f0), Original_Lobby_MessageVector_CopyContents_60a350, Original_Lobby_DictFindOrInsert_60a7a0,
+    return {test::AnyFunction(Original_Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(Original_Lobby_MessageVector_CopyContents_60a350), Original_Lobby_DictFindOrInsert_60a7a0,
             Original_Lobby_DwordVector_RemoveAt_60b1e0, Original_Lobby_PlayerIndexVector_RemoveAt_60b220};
 }
 
 Ops OurOps() {
-    return {test::AnyFunction(&Lobby_MessageVector_Assign_60a2f0), &Lobby_MessageVector_CopyContents_60a350, &Lobby_DictFindOrInsert_60a7a0,
+    return {test::AnyFunction(&Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(&Lobby_MessageVector_CopyContents_60a350), &Lobby_DictFindOrInsert_60a7a0,
             &Lobby_DwordVector_RemoveAt_60b1e0, &Lobby_PlayerIndexVector_RemoveAt_60b220};
 }
 

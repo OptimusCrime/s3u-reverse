@@ -37,8 +37,10 @@ struct ConsoleThreadFields {
     std::uint32_t vtable;         // +0x00 0x6553fc
     std::uint8_t unk004[4];
     std::uint32_t value08;        // +0x08 EnterState passes it to CCDAudio::Init (with the window's HWND)
-    std::uint8_t unk00c[0x44 - 0xc];
-    std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState)
+    std::uint8_t unk00c[0x14 - 0xc];
+    const char* command_line;     // +0x14 the program's command line (ParseCommandLine)
+    std::uint8_t unk018[0x44 - 0x18];
+    std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
     std::uint32_t console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
                                   //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
                                   //       LeaveState deletes it through its +4 subobject
@@ -72,6 +74,7 @@ struct ConsoleThreadFields {
     std::uint32_t steps_b4;       // +0xb4 CountStartupStep's counter
     std::uint32_t step_key_b8;    // +0xb8 the value CountStartupStep counts
     std::uint32_t value_bc;       // +0xbc 14 or 15 (SetGameState from state 1)
+    std::uint8_t mutex_c0[0x18];  // +0xc0 a Win32::CMutex; the virtual bases follow
 };
 #pragma pack(pop)
 static_assert(offsetof(ConsoleThreadFields, game_state) == 0x44);
@@ -94,6 +97,7 @@ static_assert(offsetof(ConsoleThreadFields, lobby_manager) == 0xac);
 static_assert(offsetof(ConsoleThreadFields, ready_b0) == 0xb0);
 static_assert(offsetof(ConsoleThreadFields, network_b2) == 0xb2);
 static_assert(offsetof(ConsoleThreadFields, value_bc) == 0xbc);
-static_assert(sizeof(ConsoleThreadFields) == 0xc0);
+static_assert(offsetof(ConsoleThreadFields, command_line) == 0x14);
+static_assert(offsetof(ConsoleThreadFields, mutex_c0) == 0xc0);
 
 }  // namespace s3re::game

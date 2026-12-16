@@ -115,7 +115,7 @@ using ThisFn = void*(__fastcall*)(void* self, void* edx);
 using VoidThisFn = void(__fastcall*)(void* self, void* edx);
 using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using CalcDestBppFn = std::int32_t(__fastcall*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
-using CreateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t width, std::int32_t height,
+using CreateFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
                                             std::uint32_t bpp, std::uint32_t alpha);
 using VoidCreateFn = void(__fastcall*)(void* self, void* edx, std::int32_t width, std::int32_t height,
                                        std::uint32_t bpp, std::uint32_t alpha);
@@ -130,7 +130,7 @@ std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* s
 void* __fastcall CBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);
 void* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* edx, std::uint32_t flags);
 void __fastcall CBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);
-std::uint32_t __fastcall CBmp_Create(void* self, void* edx, std::int32_t width, std::int32_t height,
+std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
                                      std::uint32_t bpp, std::uint32_t alpha);
 void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                                 std::uint32_t alpha);
@@ -249,7 +249,7 @@ void* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*e
 
 // Purpose: (Re)creates the bitmap with a new size and depth: frees the old
 // pixels, allocates new ones.
-std::uint32_t __fastcall CBmp_Create(void* self, void* /*edx*/, std::int32_t width, std::int32_t height,
+std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
                                      std::uint32_t bpp, std::uint32_t alpha) {
     Virtual<MemberFn>(self, kSlotFreeMembers)(self, nullptr);
     return Virtual<CreateFn>(self, kSlotInternalCreate)(self, nullptr, width, height, bpp, alpha);
@@ -521,7 +521,7 @@ std::uint32_t RunPaintlib(const PaintlibFunctions& f, int op, Object& o, std::ui
         case 5: result = f.bmpDeleting(&o, nullptr, 0) == &o; break;
         case 6:
             bmp->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
-            result = f.create(&o, nullptr, static_cast<std::int32_t>(v[0]), static_cast<std::int32_t>(v[1]), v[2], v[3]);
+            result = f.create(reinterpret_cast<s3re::thirdparty::CBmp*>(&o), nullptr, static_cast<std::int32_t>(v[0]), static_cast<std::int32_t>(v[1]), v[2], v[3]);
             break;
         case 7:
             bmp->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));

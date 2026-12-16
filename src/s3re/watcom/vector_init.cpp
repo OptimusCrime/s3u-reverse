@@ -73,10 +73,10 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lo
 void* __fastcall LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void*);                // net/lobby_server.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void*);             // net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void*);        // net/lobby_private_chat.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void*);           // net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void*);           // net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void*, std::uint32_t key,
                                                          std::uint32_t messageId);  // net/protocol_messages.cpp
-void* __fastcall Lobby_CSocketAddress_Construct(void* self, void*, std::uint32_t address,
+void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address,
                                                 std::uint32_t port);  // net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);    // framework/framework_helpers.cpp

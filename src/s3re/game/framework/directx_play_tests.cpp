@@ -112,9 +112,9 @@ void* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self,
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
 std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t size,
                                                        std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, const void* data, std::uint32_t size,
                                                        std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);

@@ -80,28 +80,28 @@ using ExceptionCopyFn = void*(__fastcall*)(void* self, void* edx, const s3re::ga
 using StringGetterFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using DwordGetterFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-void* __fastcall Win32_CException_CopyConstruct(void* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
-void* __fastcall Win32_CRunTimeError_CopyConstruct(void* self, void* edx, const s3re::game::framework::CException* other,
+void* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
+void* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other,
                                                    std::uint32_t mostDerived);
 String* __fastcall GetMemberString1c(void* self, void* edx, String* result);
 std::uint32_t __fastcall GetMemberDword18(void* self, void* edx);
 
-S3RE_HOOK(0x00610690, Win32_CException_CopyConstruct, ExceptionCopyFn, Original_Win32_CException_CopyConstruct,
+S3RE_HOOK(0x00610690, Win32_CException_CopyConstruct, decltype(&Win32_CException_CopyConstruct), Original_Win32_CException_CopyConstruct,
           Win32_CException_CopyConstruct);
-S3RE_HOOK(0x00610510, Win32_CRunTimeError_CopyConstruct, ExceptionCopyFn, Original_Win32_CRunTimeError_CopyConstruct,
+S3RE_HOOK(0x00610510, Win32_CRunTimeError_CopyConstruct, decltype(&Win32_CRunTimeError_CopyConstruct), Original_Win32_CRunTimeError_CopyConstruct,
           Win32_CRunTimeError_CopyConstruct);
 S3RE_HOOK(0x00613910, GetMemberString1c, StringGetterFn, Original_GetMemberString1c, GetMemberString1c);
 S3RE_HOOK(0x00613900, GetMemberDword18, DwordGetterFn, Original_GetMemberDword18, GetMemberDword18);
 
 // Purpose: copies a framework exception (its message).
-void* __fastcall Win32_CException_CopyConstruct(void* self, void* /*edx*/, const s3re::game::framework::CException* other,
+void* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* /*edx*/, const s3re::game::framework::CException* other,
                                                 std::uint32_t mostDerived) {
     return CopyException(self, other, mostDerived, vbtables::kCException,
                          vtables::kCException);
 }
 
 // Purpose: copies a run-time error exception (its message).
-void* __fastcall Win32_CRunTimeError_CopyConstruct(void* self, void* /*edx*/, const s3re::game::framework::CException* other,
+void* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CException* self, void* /*edx*/, const s3re::game::framework::CException* other,
                                                    std::uint32_t mostDerived) {
     return CopyException(self, other, mostDerived, vbtables::kCRunTimeError,
                          vtables::kCRunTimeError);
@@ -185,8 +185,8 @@ bool CompareOnce(test::Context& ctx, ExceptionCopyFn exceptionCopy, ExceptionCop
     switch (op) {
         case 0:
         case 1: {
-            const ExceptionCopyFn original = op == 0 ? Original_Win32_CException_CopyConstruct
-                                                     : Original_Win32_CRunTimeError_CopyConstruct;
+            const ExceptionCopyFn original = op == 0 ? static_cast<ExceptionCopyFn>(test::AnyFunction(Original_Win32_CException_CopyConstruct))
+                                                     : static_cast<ExceptionCopyFn>(test::AnyFunction(Original_Win32_CRunTimeError_CopyConstruct));
             const ExceptionCopyFn ours = op == 0 ? exceptionCopy : runTimeCopy;
             eaxA = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(original(ta + kGuard, nullptr, test::AnyPointer(sa.bytes),
                                                                                         mostDerived)) -
@@ -251,7 +251,7 @@ void Compare(test::Context& ctx, ExceptionCopyFn exceptionCopy, ExceptionCopyFn 
     }
 }
 
-void* __fastcall WrongRunTimeCopy(void* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived) {
+void* __fastcall WrongRunTimeCopy(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived) {
     return Win32_CException_CopyConstruct(self, edx, other, mostDerived);  // wrong: CException's vtables
 }
 
@@ -263,20 +263,20 @@ String* __fastcall WrongStringGetter(void* self, void* /*edx*/, String* result) 
 }  // namespace
 
 S3RE_TEST(Win32ExceptionCopies_MatchOriginal) {
-    Compare(ctx, &Win32_CException_CopyConstruct, &Win32_CRunTimeError_CopyConstruct, &GetMemberString1c,
+    Compare(ctx, test::AnyFunction(&Win32_CException_CopyConstruct), test::AnyFunction(&Win32_CRunTimeError_CopyConstruct), &GetMemberString1c,
             &GetMemberDword18, 20000);
 }
 
 S3RE_TEST(Win32ExceptionCopies_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        Compare(probe, &Win32_CException_CopyConstruct, &WrongRunTimeCopy, &GetMemberString1c, &GetMemberDword18,
+        Compare(probe, test::AnyFunction(&Win32_CException_CopyConstruct), test::AnyFunction(&WrongRunTimeCopy), &GetMemberString1c, &GetMemberDword18,
                 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        Compare(probe, &Win32_CException_CopyConstruct, &Win32_CRunTimeError_CopyConstruct, &WrongStringGetter,
+        Compare(probe, test::AnyFunction(&Win32_CException_CopyConstruct), test::AnyFunction(&Win32_CRunTimeError_CopyConstruct), test::AnyFunction(&WrongStringGetter),
                 &GetMemberDword18, 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }

@@ -132,36 +132,36 @@ using ExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* 
 using FileNotFoundCtorFn = void*(__fastcall*)(void* self, void* edx, const char* name, std::uint32_t mostDerived);
 using FileNotFoundDtorFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-String* __fastcall Win32_CException_Describe(void* self, void* edx, String* result);
-String* __fastcall Win32_CRunTimeError_Describe(void* self, void* edx, String* result);
-String* __fastcall Win32_CProgrammingError_Describe(void* self, void* edx, String* result);
-String* __fastcall Win32_CTimeout_Describe(void* self, void* edx, String* result);
+String* __fastcall Win32_CException_Describe(s3re::game::framework::CException* self, void* edx, String* result);
+String* __fastcall Win32_CRunTimeError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
+String* __fastcall Win32_CProgrammingError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
+String* __fastcall Win32_CTimeout_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void* edx, String* result);
-String* __fastcall Lobby_CDataError_Describe(void* self, void* edx, String* result);
-String* __fastcall Lobby_CSyncError_Describe(void* self, void* edx, String* result);
-String* __fastcall Lobby_CReparseError_Describe(void* self, void* edx, String* result);
-String* __fastcall Win32_COutOfMemory_Describe(void* self, void* edx, String* result);
+String* __fastcall Lobby_CDataError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
+String* __fastcall Lobby_CSyncError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
+String* __fastcall Lobby_CReparseError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
+String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Win32_CFileNotFound_Describe(void* self, void* edx, String* result);
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* edx, const char* name, std::uint32_t mostDerived);
 std::uint32_t __fastcall Win32_CFileNotFound_Destroy(void* self, void* edx);
 
-S3RE_HOOK(0x00611b90, Win32_CException_Describe, ExceptionDescribeFn, Original_Win32_CException_Describe,
+S3RE_HOOK(0x00611b90, Win32_CException_Describe, decltype(&Win32_CException_Describe), Original_Win32_CException_Describe,
           Win32_CException_Describe);
-S3RE_HOOK(0x00614c90, Win32_CRunTimeError_Describe, ExceptionDescribeFn, Original_Win32_CRunTimeError_Describe,
+S3RE_HOOK(0x00614c90, Win32_CRunTimeError_Describe, decltype(&Win32_CRunTimeError_Describe), Original_Win32_CRunTimeError_Describe,
           Win32_CRunTimeError_Describe);
-S3RE_HOOK(0x00614f00, Win32_CProgrammingError_Describe, ExceptionDescribeFn,
+S3RE_HOOK(0x00614f00, Win32_CProgrammingError_Describe, decltype(&Win32_CProgrammingError_Describe),
           Original_Win32_CProgrammingError_Describe, Win32_CProgrammingError_Describe);
-S3RE_HOOK(0x00615270, Win32_CTimeout_Describe, ExceptionDescribeFn, Original_Win32_CTimeout_Describe,
+S3RE_HOOK(0x00615270, Win32_CTimeout_Describe, decltype(&Win32_CTimeout_Describe), Original_Win32_CTimeout_Describe,
           Win32_CTimeout_Describe);
 S3RE_HOOK(0x005b89e0, DirectX_CAppNotActiveException_GetDescription, ExceptionDescribeFn,
           Original_DirectX_CAppNotActiveException_GetDescription, DirectX_CAppNotActiveException_GetDescription);
-S3RE_HOOK(0x00600500, Lobby_CDataError_Describe, ExceptionDescribeFn, Original_Lobby_CDataError_Describe,
+S3RE_HOOK(0x00600500, Lobby_CDataError_Describe, decltype(&Lobby_CDataError_Describe), Original_Lobby_CDataError_Describe,
           Lobby_CDataError_Describe);
-S3RE_HOOK(0x00600870, Lobby_CSyncError_Describe, ExceptionDescribeFn, Original_Lobby_CSyncError_Describe,
+S3RE_HOOK(0x00600870, Lobby_CSyncError_Describe, decltype(&Lobby_CSyncError_Describe), Original_Lobby_CSyncError_Describe,
           Lobby_CSyncError_Describe);
-S3RE_HOOK(0x00600be0, Lobby_CReparseError_Describe, ExceptionDescribeFn, Original_Lobby_CReparseError_Describe,
+S3RE_HOOK(0x00600be0, Lobby_CReparseError_Describe, decltype(&Lobby_CReparseError_Describe), Original_Lobby_CReparseError_Describe,
           Lobby_CReparseError_Describe);
-S3RE_HOOK(0x00612890, Win32_COutOfMemory_Describe, ExceptionDescribeFn, Original_Win32_COutOfMemory_Describe,
+S3RE_HOOK(0x00612890, Win32_COutOfMemory_Describe, decltype(&Win32_COutOfMemory_Describe), Original_Win32_COutOfMemory_Describe,
           Win32_COutOfMemory_Describe);
 S3RE_HOOK(0x006121f0, Win32_CFileNotFound_Describe, ExceptionDescribeFn, Original_Win32_CFileNotFound_Describe,
           Win32_CFileNotFound_Describe);
@@ -172,22 +172,22 @@ S3RE_HOOK(0x00612060, Win32_CFileNotFound_Destroy, FileNotFoundDtorFn, Original_
 
 // Purpose: the error report's text for an exception of the framework's base
 // class: "Unspecified exception occured at " and the message.
-String* __fastcall Win32_CException_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Win32_CException_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kUnspecifiedExceptionAt.c_str(), true);
 }
 
 // Purpose: the error report's text for a run-time error.
-String* __fastcall Win32_CRunTimeError_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Win32_CRunTimeError_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kRunTimeErrorAt.c_str(), true);
 }
 
 // Purpose: the error report's text for a programming error.
-String* __fastcall Win32_CProgrammingError_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Win32_CProgrammingError_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kProgrammingErrorAt.c_str(), true);
 }
 
 // Purpose: the error report's text for an elapsed wait (CTimeout).
-String* __fastcall Win32_CTimeout_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Win32_CTimeout_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kTimeoutAt.c_str(), true);
 }
 
@@ -199,24 +199,24 @@ String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, voi
 
 // Purpose: the error report's text for the lobby's data error (malformed
 // data files or messages).
-String* __fastcall Lobby_CDataError_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Lobby_CDataError_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kDataErrorAt.c_str(), true);
 }
 
 // Purpose: the error report's text for the lobby's sync error.
-String* __fastcall Lobby_CSyncError_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Lobby_CSyncError_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kSyncErrorAt.c_str(), true);
 }
 
 // Purpose: the error report's text for the lobby's "message should be
 // reparsed" exception.
-String* __fastcall Lobby_CReparseError_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Lobby_CReparseError_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kReparseErrorAt.c_str(), true);
 }
 
 // Purpose: the error report's text for an out-of-memory error (a fixed
 // hint about virtual memory and disk space).
-String* __fastcall Win32_COutOfMemory_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kNotEnoughMemory.c_str(), false);
 }
 
@@ -368,20 +368,20 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {{Original_Win32_CException_Describe, Original_Win32_CRunTimeError_Describe,
-             Original_Win32_CProgrammingError_Describe, Original_Win32_CTimeout_Describe,
-             Original_DirectX_CAppNotActiveException_GetDescription, Original_Lobby_CDataError_Describe,
-             Original_Lobby_CSyncError_Describe, Original_Lobby_CReparseError_Describe,
-             Original_Win32_COutOfMemory_Describe,
+    return {{test::AnyFunction(Original_Win32_CException_Describe), test::AnyFunction(Original_Win32_CRunTimeError_Describe),
+             test::AnyFunction(Original_Win32_CProgrammingError_Describe), test::AnyFunction(Original_Win32_CTimeout_Describe),
+             Original_DirectX_CAppNotActiveException_GetDescription, test::AnyFunction(Original_Lobby_CDataError_Describe),
+             test::AnyFunction(Original_Lobby_CSyncError_Describe), test::AnyFunction(Original_Lobby_CReparseError_Describe),
+             test::AnyFunction(Original_Win32_COutOfMemory_Describe),
              Original_Win32_CFileNotFound_Describe},
             Original_Win32_CFileNotFound_Construct,
             Original_Win32_CFileNotFound_Destroy};
 }
 
 Functions Ours() {
-    return {{&Win32_CException_Describe, &Win32_CRunTimeError_Describe, &Win32_CProgrammingError_Describe,
-             &Win32_CTimeout_Describe, &DirectX_CAppNotActiveException_GetDescription, &Lobby_CDataError_Describe,
-             &Lobby_CSyncError_Describe, &Lobby_CReparseError_Describe, &Win32_COutOfMemory_Describe,
+    return {{test::AnyFunction(&Win32_CException_Describe), test::AnyFunction(&Win32_CRunTimeError_Describe), test::AnyFunction(&Win32_CProgrammingError_Describe),
+             test::AnyFunction(&Win32_CTimeout_Describe), &DirectX_CAppNotActiveException_GetDescription, test::AnyFunction(&Lobby_CDataError_Describe),
+             test::AnyFunction(&Lobby_CSyncError_Describe), test::AnyFunction(&Lobby_CReparseError_Describe), test::AnyFunction(&Win32_COutOfMemory_Describe),
              &Win32_CFileNotFound_Describe},
             &Win32_CFileNotFound_Construct,
             &Win32_CFileNotFound_Destroy};
@@ -475,7 +475,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
     }
 }
 
-String* __fastcall WrongTimeoutDescribe(void* self, void* edx, String* result) {
+String* __fastcall WrongTimeoutDescribe(s3re::game::framework::CException* self, void* edx, String* result) {
     return Win32_CRunTimeError_Describe(self, edx, result);  // wrong: another class's text
 }
 
@@ -495,7 +495,7 @@ S3RE_TEST(Win32Describe_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Functions wrong = Ours();
-        wrong.describe[3] = &WrongTimeoutDescribe;
+        wrong.describe[3] = test::AnyFunction(&WrongTimeoutDescribe);
         Compare(probe, wrong, 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }

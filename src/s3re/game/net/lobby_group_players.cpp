@@ -93,7 +93,7 @@ S3RE_CODE_CONSTANT PlayerHandler kMessage38{Shape::Message38, 1964, kTidyTemps, 
                                    S3RE_CODE(0x005e6dc0, Lobby_CLMMessage38_GetAddress), S3RE_CODE(0x005e7040, Lobby_CLMMessage38_GetText1), S3RE_CODE(0x005e7720, Lobby_CLMMessage38_GetText3), S3RE_CODE(0x005e7530, Lobby_CLMMessage38_GetCount), S3RE_CODE(0x005e7900, Lobby_CLMMessage38_GetCount2)};
 
 // The player made from the message and inserted into group `index`.
-std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t message, std::uint32_t index,
+std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t index,
                         const PlayerHandler& h) {
     const int base = c.Depth();
     String empty{};
@@ -151,7 +151,7 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t messag
     return 0;
 }
 
-std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, std::uint32_t message, const PlayerHandler& h) {
+std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const PlayerHandler& h) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     lobby::Player unused{};
@@ -175,14 +175,14 @@ std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, std::uint32_
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, std::uint32_t message);
+using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(void* self, void* edx, std::uint32_t sender,
-                                                                      std::uint32_t message);
+                                                                      s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage37(void* self, void* edx, std::uint32_t sender,
-                                                               std::uint32_t message);
+                                                               s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void* edx, std::uint32_t sender,
-                                                               std::uint32_t message);
+                                                               s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup, HandlerFn,
           Original_LobbyClient_CLobbySession_OnAddPlayerToGroup, LobbyClient_CLobbySession_OnAddPlayerToGroup);
@@ -194,7 +194,7 @@ S3RE_HOOK(0x005d6520, LobbyClient_CLobbySession_OnMessage38, HandlerFn, Original
 // Purpose: the lobby server added a player to a group: the session's copy
 // of the group gets the player.
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(void* self, void* /*edx*/, std::uint32_t sender,
-                                                                      std::uint32_t message) {
+                                                                      s3re::game::framework::CLMGeneric* message) {
     return HandlePlayerToGroup(self, sender, message, kAddPlayer);
 }
 
@@ -202,13 +202,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(void* self
 // (message 37: a player with two texts and a count) added to the session's
 // copy of the group.
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage37(void* self, void* /*edx*/, std::uint32_t sender,
-                                                               std::uint32_t message) {
+                                                               s3re::game::framework::CLMGeneric* message) {
     return HandlePlayerToGroup(self, sender, message, kMessage37);
 }
 
 // Purpose: as message 37 with one more count (message 38).
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void* /*edx*/, std::uint32_t sender,
-                                                               std::uint32_t message) {
+                                                               s3re::game::framework::CLMGeneric* message) {
     return HandlePlayerToGroup(self, sender, message, kMessage38);
 }
 
@@ -346,7 +346,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const Playe
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr, sender,
-                         test::scene::SceneAt(kMessageAt));
+                         reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -358,7 +358,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const Playe
 }
 
 // Wrong: message 37's texts passed in the other order.
-std::uint32_t __fastcall WrongMessage37(void* self, void* /*edx*/, std::uint32_t sender, std::uint32_t message) {
+std::uint32_t __fastcall WrongMessage37(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     PlayerHandler h = kMessage37;
     std::swap(h.readTextA, h.readTextB);
     return HandlePlayerToGroup(self, sender, message, h);

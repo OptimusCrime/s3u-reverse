@@ -37,6 +37,7 @@ struct CConnectionShortcut {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CConnectionShortcut* Assign(const s3re::game::framework::CConnectionShortcut* other);
+    void* Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
     void* ConstructEmpty();
     void* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
     std::uint32_t Destroy();
@@ -50,6 +51,27 @@ static_assert(offsetof(CConnectionShortcut, connection) == 0x14);
 static_assert(offsetof(CConnectionShortcut, shortName) == 0x1c);
 static_assert(offsetof(CConnectionShortcut, longName) == 0x2c);
 static_assert(sizeof(CConnectionShortcut) == 0x40);
+
+// DirectPlay's DPNAME.
+struct DirectPlayName {
+    std::uint32_t size;      // +0x00
+    std::uint32_t flags;     // +0x04
+    const char* shortName;   // +0x08 lpszShortNameA
+    const char* longName;    // +0x0c lpszLongNameA
+};
+static_assert(sizeof(DirectPlayName) == 0x10);
+
+// The system message DPMSG_CREATEPLAYERORGROUP (the start of it).
+struct CreatePlayerMessage {
+    std::uint32_t type;             // +0x00 DPSYS_CREATEPLAYERORGROUP
+    std::uint32_t player_type;      // +0x04 DPPLAYERTYPE_*
+    std::uint32_t id;               // +0x08
+    std::uint32_t current_players;  // +0x0c
+    const void* data;               // +0x10
+    std::uint32_t data_size;        // +0x14
+    DirectPlayName name;            // +0x18
+};
+static_assert(offsetof(CreatePlayerMessage, name) == 0x18);
 
 // DirectPlay's DPSESSIONDESC2; the four dwUser fields as the game uses them.
 struct SessionDescription {

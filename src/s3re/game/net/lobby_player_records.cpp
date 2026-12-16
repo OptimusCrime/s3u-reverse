@@ -91,7 +91,7 @@ using msvc6::String;
 
 using Record0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx);
 using Record1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a);
-using Record3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+using Record3Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 using PlayerFullFn = std::uint32_t(__fastcall*)(s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08,
                                                 const String* name, const String* text, SocketAddress address,
@@ -105,7 +105,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* se
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, std::uint32_t result);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(void* self, void* edx, std::uint32_t text,
+std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t result);
@@ -441,13 +441,13 @@ S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Origin
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(void* self, void* /*edx*/, std::uint32_t text,
+std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/, std::uint32_t text,
                                                                 std::uint32_t code, std::uint32_t mostDerived) {
-    CLobbyClientError* const error = static_cast<CLobbyClientError*>(self);
+    CLobbyClientError* const error = self;
     if (mostDerived != 0) {
         error->vbtable = vbtables::kCLobbyClientError;
     }
-    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(static_cast<s3re::game::framework::CException*>(self), nullptr, AsPointer<const String>(text), 0);
+    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(reinterpret_cast<s3re::game::framework::CException*>(self), nullptr, AsPointer<const String>(text), 0);
     error->code = code;
     error->vtable = vtables::kCLobbyClientError;
     DescribeAndDropGuarded(self);
@@ -631,7 +631,7 @@ bool RunGuarded(void* fn, int op, std::uint8_t* base, std::uint32_t* eax) {
                                                                                          : base + kResultAt));
             break;
         case kErrorConstruct:
-            *eax = reinterpret_cast<Record3Fn>(fn)(self, nullptr, g_case.args[0], g_case.args[1], g_case.args[3]);
+            *eax = reinterpret_cast<Record3Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr, g_case.args[0], g_case.args[1], g_case.args[3]);
             break;
         default:
             *eax = reinterpret_cast<Record0Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr);

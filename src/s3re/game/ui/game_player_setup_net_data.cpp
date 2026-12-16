@@ -64,13 +64,13 @@ std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*);
 std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);
 std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);
 // net/net_help_types.cpp
-std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size);
-std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*);
 std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uint32_t resultAddress);
-std::uint32_t __fastcall CLMPlayerdata_Value4(std::uintptr_t self, void*);
-std::uint32_t __fastcall CLMPlayerdata_Value5(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t __fastcall CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*);
 // net/net_player_setup_chat.cpp
 // ui/game_player_setup_net_data.cpp
 std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);

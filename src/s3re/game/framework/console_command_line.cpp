@@ -25,6 +25,7 @@
 // The allocator bytes of the locals are uninitialized stack bytes in the
 // original (0 in ours); they never leave the function.
 
+#include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -80,17 +81,6 @@ constexpr std::uint32_t kDetachNever = 1;   //   never
 constexpr std::uint8_t kAllocator = 0;      // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
 
-#pragma pack(push, 1)
-struct ConsoleThreadFields {
-    std::uint8_t unk000[0x14];
-    const char* commandLine;  // 0x14
-    std::uint8_t unk018[0x2c];
-    std::uint32_t demo;       // 0x44 set by -demo
-};
-#pragma pack(pop)
-static_assert(offsetof(ConsoleThreadFields, commandLine) == 0x14);
-static_assert(offsetof(ConsoleThreadFields, demo) == 0x44);
-
 template <typename R, typename Target, typename... Args>
 R CallThis(Target address, const void* self, Args... args) {
     using Fn = R(__fastcall*)(const void*, void*, Args...);
@@ -125,7 +115,7 @@ void PrintHelp() {
 // and quits).
 std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, void*) {
     auto* thread = reinterpret_cast<ConsoleThreadFields*>(self);
-    const char* commandLine = thread->commandLine;
+    const char* commandLine = thread->command_line;
     String line;
     line.Default(&kAllocatorByte);
     if (commandLine != nullptr) {
@@ -151,7 +141,7 @@ std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, vo
     }
     if (Has(&line, texts::kOptionDemo.c_str())) {
         g_optionDemo = 1;
-        thread->demo = 1;
+        thread->game_state = 1;
     }
     if (Has(&line, texts::kOptionDetach.c_str())) {
         g_config.get().SetDword2C(kDetachAlways);
@@ -299,7 +289,7 @@ void Compare(test::Context& ctx, ParseFn ours, int cases) {
 std::uint32_t __fastcall WrongParse(std::uintptr_t self, void* edx) {
     const std::uint32_t eax = CConsoleThread_ParseCommandLine(self, edx);
     const auto* thread = reinterpret_cast<const ConsoleThreadFields*>(self);
-    if (thread->commandLine != nullptr && std::strstr(thread->commandLine, "-nodetach") != nullptr) {
+    if (thread->command_line != nullptr && std::strstr(thread->command_line, "-nodetach") != nullptr) {
         CallThis<std::uint32_t>(kSetDword2C, &g_config.get(), kDetachAlways);
     }
     return eax;

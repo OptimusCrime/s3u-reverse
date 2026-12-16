@@ -243,19 +243,19 @@ using DIExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::in
 using DIDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using DIErrorCodeToStringFn = String*(__fastcall*)(String* result, std::int32_t code);
 using DICheckResultFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-using DIThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using DIThisFn = std::uint32_t(__fastcall*)(s3re::game::framework::CDIMouse* self, void* edx);
 using DIStatusFn = std::int32_t(__fastcall*)(void* self, void* edx);
 using DICreateFn = std::uint32_t(__fastcall*)(s3re::game::framework::CDirectInputDevice* self, void* edx, const void* guid);
 using DIGetDeviceDataFn = std::int32_t(__fastcall*)(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t size, void* data,
                                                     std::uint32_t* count, std::uint32_t flags);
 using DIArg1Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using DIArg2Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using DIReadFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* data, std::uint32_t count,
+using DIReadFn = std::uint32_t(__fastcall*)(s3re::game::framework::CDIMouse* self, void* edx, void* data, std::uint32_t count,
                                             std::uint32_t flags);
 
-void* __fastcall DirectX_CDirectInputException_Construct(void* self, void* edx, std::int32_t hr,
+void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
-String* __fastcall DirectX_CDirectInputException_GetDescription(void* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* edx, String* result);
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* edx, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void* edx, String* result);
@@ -284,20 +284,20 @@ std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::fra
 std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(void* self, void* edx, void* data, std::uint32_t count,
+std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* edx);
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, void* data, std::uint32_t count,
                                                            std::uint32_t flags);
 
 // ---------------------------------------------------------------------------
 // CDirectInputException and CheckResult
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005b9160, DirectX_CDirectInputException_Construct, DIExceptionConstructFn,
+S3RE_HOOK(0x005b9160, DirectX_CDirectInputException_Construct, decltype(&DirectX_CDirectInputException_Construct),
           Original_DirectX_CDirectInputException_Construct, DirectX_CDirectInputException_Construct);
 
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
-void* __fastcall DirectX_CDirectInputException_Construct(void* self, void* /*edx*/, std::int32_t hr,
+void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* /*edx*/, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived) {
     return ConstructResultException(self, hr, where, mostDerived, vbtables::kCDirectInputException,
                                     vtables::kCDirectInputException, kGetDescription);
@@ -356,12 +356,12 @@ String* DescribeResultException(const void* self, String* result, const char* he
 
 }  // namespace
 
-S3RE_HOOK(0x005b95c0, DirectX_CDirectInputException_GetDescription, DIDescribeFn,
+S3RE_HOOK(0x005b95c0, DirectX_CDirectInputException_GetDescription, decltype(&DirectX_CDirectInputException_GetDescription),
           Original_DirectX_CDirectInputException_GetDescription, DirectX_CDirectInputException_GetDescription);
 
 // Purpose: the text of a DirectInput error for the error report:
 // "DirectInput Error <name of the code> occured at <call>".
-String* __fastcall DirectX_CDirectInputException_GetDescription(void* self, void* /*edx*/, String* result) {
+String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* /*edx*/, String* result) {
     return DescribeResultException(self, result, texts::kDirectInputError.c_str(), kErrorCodeToString);
 }
 
@@ -752,10 +752,10 @@ S3RE_HOOK(0x005ba260, DirectX_CDIMouse_HasBufferedData, DIThisFn, Original_Direc
           DirectX_CDIMouse_HasBufferedData);
 
 // Purpose: whether mouse input is waiting in DirectInput's buffer.
-std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(void* self, void* /*edx*/) {
+std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     std::uint32_t count = kAllItems;
     S3RE_CALL_AS(kGetDeviceData, DirectX_CDirectInputDevice_DIGetDeviceData, DIGetDeviceDataFn)(
-        static_cast<s3re::game::framework::CDirectInputDevice*>(self), nullptr, kObjectDataBytes, nullptr, &count, kPeek);
+        reinterpret_cast<s3re::game::framework::CDirectInputDevice*>(self), nullptr, kObjectDataBytes, nullptr, &count, kPeek);
     return count != 0 ? 1 : 0;
 }
 
@@ -764,10 +764,10 @@ S3RE_HOOK(0x005ba290, DirectX_CDIMouse_ReadBufferedData, DIReadFn, Original_Dire
 
 // Purpose: reads up to `count` buffered mouse events; returns how many were
 // read.
-std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(void* self, void* /*edx*/, void* data, std::uint32_t count,
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/, void* data, std::uint32_t count,
                                                            std::uint32_t flags) {
     S3RE_CALL_AS(kGetDeviceData, DirectX_CDirectInputDevice_DIGetDeviceData, DIGetDeviceDataFn)(
-        static_cast<s3re::game::framework::CDirectInputDevice*>(self), nullptr, kObjectDataBytes, data, &count, flags);
+        reinterpret_cast<s3re::game::framework::CDirectInputDevice*>(self), nullptr, kObjectDataBytes, data, &count, flags);
     return count;
 }
 

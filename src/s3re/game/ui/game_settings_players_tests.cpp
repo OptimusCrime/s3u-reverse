@@ -67,7 +67,7 @@ DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::
 using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id);
 extern SetupConstructIdFn Original_DirkPlayer_ConstructId;
 extern SaveSetupFn Original_GameSettings_SaveSetup;
-void __fastcall DirkPlayer_Destruct(void* self, void* edx);
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);
 using SetupSetFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type,
                                              std::uint32_t byte60, std::uint32_t party, std::uint32_t race,
                                              std::uint32_t raceByte, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -879,7 +879,7 @@ void FillTeam(test::Rng& rng, CTeam* team) {
 
 void DestroyPlayers(VectorBase& v) {
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        DirkPlayer_Destruct(reinterpret_cast<void*>(Address(v.data) + 0xccu * i), nullptr);
+        DirkPlayer_Destruct(reinterpret_cast<s3re::game::DirkPlayer*>(Address(v.data) + 0xccu * i), nullptr);
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(Address(v.data)));
     v.data = 0;
@@ -985,7 +985,7 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
                 DestroyTeams(v);
             } else {
                 AppendPlayer(out.state, reinterpret_cast<DirkPlayer*>(value));
-                DirkPlayer_Destruct(value, nullptr);
+                DirkPlayer_Destruct(reinterpret_cast<s3re::game::DirkPlayer*>(value), nullptr);
                 DestroyPlayers(v);
             }
             break;

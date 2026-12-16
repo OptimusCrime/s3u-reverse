@@ -40,7 +40,7 @@ struct CGameNetSession {
     std::uint32_t Close();
     std::uint32_t Connect(const s3re::game::framework::CConnectionShortcut* shortcut);
     s3re::game::framework::CGameNetSession* Construct(std::uint32_t value);
-    std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t name);
+    std::uint32_t CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* name);
     void DPClose();
     std::uint32_t Destroy();
     std::uint8_t FindSession(std::uint32_t* desc, std::uint32_t flags);
@@ -48,12 +48,12 @@ struct CGameNetSession {
     std::uint32_t GetPlayer(std::uint32_t id);
     void* GetSessionDesc(void* out);
     std::uint8_t IsLobbyConnected();
-    std::uint32_t OnCreatePlayer(std::uint32_t message);
+    std::uint32_t OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message);
     std::uint32_t OnDestroyPlayer(const std::uint32_t* message);
     void OnHost(std::uint32_t arg2);
     void OnSessionLost(std::uint32_t arg2);
     void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg3);
-    std::uint32_t Open(std::uint32_t desc, std::uint32_t flags);
+    std::uint32_t Open(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
     std::uint32_t OpenFromLobby(std::uint32_t value);
     std::uint32_t ReportError(std::uint32_t code);
     std::uint32_t ResizeIndex(std::uint32_t count);

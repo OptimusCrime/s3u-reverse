@@ -362,7 +362,7 @@ void* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInterne
 }
 
 // Purpose: destroys an Internet handle object and frees it when asked.
-void* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
+void* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags) {
     S3RE_CALL_AS(kHandleDestroy, Win32_CInternetHandle_Destroy, MemberFn)(self, nullptr);
     if ((flags & 1) != 0) {
         S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(self);
@@ -435,7 +435,7 @@ using StatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CInte
 
 S3RE_HOOK(0x00618510, Win32_CInternetHandle_Construct, decltype(&Win32_CInternetHandle_Construct), Original_Win32_CInternetHandle_Construct,
           Win32_CInternetHandle_Construct);
-S3RE_HOOK(0x00618540, Win32_CInternetHandle_ScalarDeletingDestructor, HandleScalarDtorFn,
+S3RE_HOOK(0x00618540, Win32_CInternetHandle_ScalarDeletingDestructor, decltype(&Win32_CInternetHandle_ScalarDeletingDestructor),
           Original_Win32_CInternetHandle_ScalarDeletingDestructor, Win32_CInternetHandle_ScalarDeletingDestructor);
 S3RE_HOOK(0x00618560, Win32_CInternetHandle_Destroy, decltype(&Win32_CInternetHandle_Destroy), Original_Win32_CInternetHandle_Destroy,
           Win32_CInternetHandle_Destroy);
@@ -477,7 +477,7 @@ void* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInt
 
 // Purpose: destroys a session or FTP connection object and frees it when
 // asked.
-void* __fastcall Win32_CInternetConnection_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
+void* __fastcall Win32_CInternetConnection_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags) {
     S3RE_CALL_AS(kHandleDestroyThunk, msvc6::JmpThunk_464de0, MemberFn)(self, nullptr);
     if ((flags & 1) != 0) {
         S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(self);
@@ -486,7 +486,7 @@ void* __fastcall Win32_CInternetConnection_ScalarDeletingDestructor(void* self, 
 }
 
 // Purpose: opens the WinINet session (InternetOpenA) the FTP download uses.
-std::uint32_t __fastcall Win32_CInternetConnection_Open(void* self, void*, const char* agent,
+std::uint32_t __fastcall Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, void*, const char* agent,
                                                         std::uint32_t accessType, const char* proxy,
                                                         const char* proxyBypass, std::uint32_t flags) {
     void* const handle =
@@ -494,13 +494,13 @@ std::uint32_t __fastcall Win32_CInternetConnection_Open(void* self, void*, const
     if (handle == nullptr) {
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineOpen);
     }
-    return S3RE_CALL_AS(kAttach, Win32_CInternetHandle_Attach, AttachFn)(static_cast<s3re::game::framework::CInternetHandle*>(self), nullptr, handle, 1);
+    return S3RE_CALL_AS(kAttach, Win32_CInternetHandle_Attach, AttachFn)(self, nullptr, handle, 1);
 }
 
 // Purpose: connects the session to an FTP server and returns the
 // connection; a refused connection becomes an exception with the server's
 // answer.
-void* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, void* result, const char* server,
+void* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,
                                                       std::uint32_t flags) {
     void* const connection = S3RE_CALL_AS(kConnect, Win32_CWininetLoader_InternetConnectA, ConnectFn)(
@@ -512,7 +512,7 @@ void* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CIn
         }
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineConnect);
     }
-    S3RE_CALL_AS(kFtpSessionConstruct, Win32_CFTPSession_Construct, FtpSessionCtorFn)(static_cast<s3re::game::framework::CFTPSession*>(result), nullptr, connection);
+    S3RE_CALL_AS(kFtpSessionConstruct, Win32_CFTPSession_Construct, FtpSessionCtorFn)(result, nullptr, connection);
     return result;
 }
 
@@ -545,7 +545,7 @@ std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSe
     return result;
 }
 
-using ConnectionOpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* agent, std::uint32_t accessType,
+using ConnectionOpenFn = std::uint32_t(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, const char* agent, std::uint32_t accessType,
                                                     const char* proxy, const char* proxyBypass, std::uint32_t flags);
 using FTPConnectFn = void*(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, void* result, const char* server, std::uint32_t port,
                                         const char* user, const char* password, std::uint32_t flags);
@@ -555,10 +555,10 @@ using GetFileFn = std::uint32_t(__fastcall*)(s3re::game::framework::CFTPSession*
 
 S3RE_HOOK(0x00618a50, Win32_CInternetConnection_Construct, decltype(&Win32_CInternetConnection_Construct), Original_Win32_CInternetConnection_Construct,
           Win32_CInternetConnection_Construct);
-S3RE_HOOK(0x00618a70, Win32_CInternetConnection_ScalarDeletingDestructor, HandleScalarDtorFn,
+S3RE_HOOK(0x00618a70, Win32_CInternetConnection_ScalarDeletingDestructor, decltype(&Win32_CInternetConnection_ScalarDeletingDestructor),
           Original_Win32_CInternetConnection_ScalarDeletingDestructor,
           Win32_CInternetConnection_ScalarDeletingDestructor);
-S3RE_HOOK(0x00618a90, Win32_CInternetConnection_Open, ConnectionOpenFn, Original_Win32_CInternetConnection_Open,
+S3RE_HOOK(0x00618a90, Win32_CInternetConnection_Open, decltype(&Win32_CInternetConnection_Open), Original_Win32_CInternetConnection_Open,
           Win32_CInternetConnection_Open);
 S3RE_HOOK(0x00618cf0, Win32_CInternetConnection_FTPConnect, decltype(&Win32_CInternetConnection_FTPConnect),
           Original_Win32_CInternetConnection_FTPConnect, Win32_CInternetConnection_FTPConnect);

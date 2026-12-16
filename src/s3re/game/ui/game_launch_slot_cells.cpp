@@ -81,7 +81,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(void* self, void*);
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
 // framework/framework_small.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp

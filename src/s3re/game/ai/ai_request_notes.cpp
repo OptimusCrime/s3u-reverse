@@ -67,14 +67,14 @@ using Init4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t 
                                            std::uint32_t y, std::uint32_t value);
 
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_Construct(void* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Construct(void* self, void* edx);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Construct(s3re::game::ai::BlackBoardAgent* self, void* edx);
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Construct(void* self, void* edx);
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Construct(void* self, void* edx);
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Construct(s3re::game::ai::BlackBoardAgent* self, void* edx);
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_NOTE_Init(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x,
                                                      std::uint32_t y);
 std::uint32_t __fastcall HOUSE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x,
                                                 std::uint32_t y, std::uint32_t value);
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x,
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t value);
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type,
                                                         std::uint32_t x, std::uint32_t y, std::uint32_t value);
@@ -121,12 +121,12 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_Construct(void* self, void* /*
     return 0;
 }
 
-S3RE_HOOK(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Construct, ThisFn, Original_HOUSE_GROUND_REQUEST_AGENT_Construct,
+S3RE_HOOK(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Construct, decltype(&HOUSE_GROUND_REQUEST_AGENT_Construct), Original_HOUSE_GROUND_REQUEST_AGENT_Construct,
           HOUSE_GROUND_REQUEST_AGENT_Construct);
 
 // Purpose: Constructor of the agent that finds ground for a requested
 // building, probably (kind 1).
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Construct(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::HouseGroundRequest);
     return 0;
 }
@@ -141,12 +141,12 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Construct(void* self, void* /*edx*/
     return 0;
 }
 
-S3RE_HOOK(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Construct, ThisFn, Original_T_DO_BUILD_HOUSE_AGENT_Construct,
+S3RE_HOOK(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Construct, decltype(&T_DO_BUILD_HOUSE_AGENT_Construct), Original_T_DO_BUILD_HOUSE_AGENT_Construct,
           T_DO_BUILD_HOUSE_AGENT_Construct);
 
 // Purpose: Constructor of the agent that carries out "build this house"
 // orders (kind 4; it turns them into building requests).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Construct(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::DoBuildHouse);
     return 0;
 }
@@ -178,12 +178,12 @@ std::uint32_t __fastcall HOUSE_REQUEST_NOTE_Init(void* self, void* /*edx*/, std:
     return 0;
 }
 
-S3RE_HOOK(0x00565470, T_DO_BUILD_HOUSE_NOTE_Init, Init4Fn, Original_T_DO_BUILD_HOUSE_NOTE_Init,
+S3RE_HOOK(0x00565470, T_DO_BUILD_HOUSE_NOTE_Init, decltype(&T_DO_BUILD_HOUSE_NOTE_Init), Original_T_DO_BUILD_HOUSE_NOTE_Init,
           T_DO_BUILD_HOUSE_NOTE_Init);
 
 // Purpose: Sets up an order to build a house (e.g. a small tower to expand
 // the land, 0x56d510).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(void* self, void* /*edx*/, std::uint32_t buildingType,
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void* /*edx*/, std::uint32_t buildingType,
                                                    std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     SetRequest(self, NoteType::DoBuildHouse, buildingType, x, y, value);
     return 0;
@@ -313,11 +313,11 @@ struct RequestFunctions {
 };
 
 RequestFunctions OriginalRequests() {
-    return {{Original_LOCAL_WARE_REQUEST_AGENT_Construct, Original_HOUSE_GROUND_REQUEST_AGENT_Construct,
-             Original_HOUSE_REQUEST_AGENT_Construct, Original_T_DO_BUILD_HOUSE_AGENT_Construct},
+    return {{Original_LOCAL_WARE_REQUEST_AGENT_Construct, test::AnyFunction(Original_HOUSE_GROUND_REQUEST_AGENT_Construct),
+             Original_HOUSE_REQUEST_AGENT_Construct, test::AnyFunction(Original_T_DO_BUILD_HOUSE_AGENT_Construct)},
             test::AnyFunction(Original_LOCAL_WARE_REQUEST_NOTE_Init),
             Original_HOUSE_REQUEST_NOTE_Init,
-            Original_T_DO_BUILD_HOUSE_NOTE_Init,
+            test::AnyFunction(Original_T_DO_BUILD_HOUSE_NOTE_Init),
             test::AnyFunction(Original_T_DO_BUILD_HOUSE_NOTE_Construct),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_Construct),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_Destroy),
@@ -326,11 +326,11 @@ RequestFunctions OriginalRequests() {
 }
 
 RequestFunctions OurRequests() {
-    return {{&LOCAL_WARE_REQUEST_AGENT_Construct, &HOUSE_GROUND_REQUEST_AGENT_Construct,
-             &HOUSE_REQUEST_AGENT_Construct, &T_DO_BUILD_HOUSE_AGENT_Construct},
+    return {{&LOCAL_WARE_REQUEST_AGENT_Construct, test::AnyFunction(&HOUSE_GROUND_REQUEST_AGENT_Construct),
+             &HOUSE_REQUEST_AGENT_Construct, test::AnyFunction(&T_DO_BUILD_HOUSE_AGENT_Construct)},
             test::AnyFunction(&LOCAL_WARE_REQUEST_NOTE_Init),
             &HOUSE_REQUEST_NOTE_Init,
-            &T_DO_BUILD_HOUSE_NOTE_Init,
+            test::AnyFunction(&T_DO_BUILD_HOUSE_NOTE_Init),
             test::AnyFunction(&T_DO_BUILD_HOUSE_NOTE_Construct),
             test::AnyFunction(&BLACK_BOARD_NOTE_Construct),
             test::AnyFunction(&BLACK_BOARD_NOTE_Destroy),

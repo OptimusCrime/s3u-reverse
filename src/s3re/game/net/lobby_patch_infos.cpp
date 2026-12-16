@@ -76,13 +76,13 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
-    void* self, void*, std::uint32_t text, std::uint32_t code,
+    s3re::game::lobby::CLobbyClientError* self, void*, std::uint32_t text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
     lobby::SocketAddress* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
-void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,

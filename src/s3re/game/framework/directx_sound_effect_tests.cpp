@@ -71,7 +71,7 @@ std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::fileformats::S
                                                       std::uint32_t level);
 void* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
 s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
-void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data,
+void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 
 namespace {
@@ -118,7 +118,7 @@ Functions Ours() {
             test::AnyFunction(&EffectBufferDict_DestroyNode),
             test::AnyFunction(&EffectBufferDict_Index),
             test::AnyFunction(&EffectBufferDictIter_Value),
-            &DirectX_CMemorySoundFile_Construct};
+            test::AnyFunction(&DirectX_CMemorySoundFile_Construct)};
 }
 
 // ---------------------------------------------------------------------------

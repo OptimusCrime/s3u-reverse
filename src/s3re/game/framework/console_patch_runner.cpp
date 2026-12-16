@@ -253,11 +253,11 @@ struct Runner {
 // 0x407d15..0x407e25: the first try block's body.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(r->patches.ValueExists(Word(CStr(&g_patchInPatchValueName.get()))))) {
+    if (AlOf(r->patches.ValueExists(CStr(&g_patchInPatchValueName.get())))) {
         r->inPatch = r->patches
                          .QueryDword(ValueName(g_patchInPatchValueName));
     }
-    if (!AlOf(r->patches.ValueExists(Word(CStr(&g_patchConvertValueName.get()))))) {
+    if (!AlOf(r->patches.ValueExists(CStr(&g_patchConvertValueName.get())))) {
         return;
     }
     ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
@@ -360,7 +360,7 @@ void FindPendingPatch(Runner* r) {
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
-        if (!AlOf(r->patches.EnumKey(i, Word(name), Word(&size), 0, 0, 0))) {
+        if (!AlOf(r->patches.EnumKey(i, name, Word(&size), 0, 0, 0))) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(name));
@@ -565,7 +565,7 @@ void RunWithStrings(Runner* r) {
 // Update.exe, or FileConvert.exe when the registry asks for a graphics
 // conversion, and handles an update that failed; the game ends when one
 // is started.
-void __fastcall CConsoleThread_RunPatches(void* self, void*) {
+void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void*) {
     Runner r{};
     r.self = self;
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
@@ -588,7 +588,7 @@ void __fastcall CConsoleThread_RunPatches(void* self, void*) {
     }
 }
 
-using RunPatchesFn = void(__fastcall*)(void* self, void* edx);
+using RunPatchesFn = void(__fastcall*)(s3re::game::ConsoleThreadFields* self, void* edx);
 S3RE_HOOK(0x00407c30, CConsoleThread_RunPatches, RunPatchesFn, Original_CConsoleThread_RunPatches,
           CConsoleThread_RunPatches);
 
@@ -903,7 +903,7 @@ void PatchRunnerCompare(test::Context& ctx, RunPatchesFn ours, int cases) {
                 g_exited = false;
                 noPatch = caseNoPatch;
                 std::memcpy(&folder, scene::ScenePtr(kFolderOffset), sizeof(String));
-                fn(self, nullptr);
+                fn(static_cast<s3re::game::ConsoleThreadFields*>(self), nullptr);
                 return 0u;
             });
         };
@@ -923,7 +923,7 @@ void PatchRunnerCompare(test::Context& ctx, RunPatchesFn ours, int cases) {
 }
 
 // Wrong: one more DebugLog line after a normal return.
-void __fastcall WrongRunPatches(void* self, void* edx) {
+void __fastcall WrongRunPatches(s3re::game::ConsoleThreadFields* self, void* edx) {
     CConsoleThread_RunPatches(self, edx);
     GameDebugLog(texts::kPatchRunLog, 4);
 }

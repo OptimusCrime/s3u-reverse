@@ -75,8 +75,8 @@ void __fastcall ShadowSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA,
 std::uint32_t __fastcall GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_GuiRleData(void* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_SpriteRleData(void* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
 
 namespace {
 

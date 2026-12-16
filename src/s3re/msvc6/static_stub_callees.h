@@ -41,6 +41,7 @@ struct WrappedPos;
 }  // namespace ai
 namespace framework {
 struct CCDAudio;
+struct CStructuredException;
 }  // namespace framework
 }  // namespace s3re::game
 
@@ -89,7 +90,7 @@ ai::WrappedPos* __fastcall AI_WrappedPos_Construct(ai::WrappedPos* self, void*);
 void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void*);            // framework/win32_cdaudio.cpp 0x6154c0
 std::uint32_t __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void*);      // 0x615500
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);  // ui/game_settings_load.cpp 0x4318a0
-std::uint32_t __fastcall Win32_CStructuredException_Destroy(void* self, void*);  // framework/win32_throwers.cpp 0x60e490
+std::uint32_t __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // framework/win32_throwers.cpp 0x60e490
 std::uint32_t __fastcall Win32_CThread_Execute(void* self, void*);       // framework/win32_thread_execute.cpp 0x60e2d0
 namespace credits {
 void* __fastcall Credits_FontCache_Destroy(void* self, void*);  // ui/credits_layout.cpp 0x5a1a60

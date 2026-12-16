@@ -64,8 +64,8 @@ namespace s3re::game {
 using msvc6::String;
 
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
+void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
@@ -200,8 +200,10 @@ struct Call {
 
 std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
-        case Op::Destroy: return f->destroy(call->self, nullptr);
-        case Op::Deleting: return reinterpret_cast<std::uint32_t>(f->deleting(call->self, nullptr, call->a));
+        case Op::Destroy: return f->destroy(static_cast<s3re::game::sound::CSoundData*>(call->self), nullptr);
+        case Op::Deleting:
+            return reinterpret_cast<std::uint32_t>(
+                f->deleting(static_cast<s3re::game::sound::CSoundData*>(call->self), nullptr, call->a));
         case Op::Close: f->close(test::AnyPointer(call->self), nullptr); return 0;
         case Op::ReleaseBuffers: f->releaseBuffers(test::AnyPointer(call->self), nullptr); return 0;
         case Op::Restore: f->restore(test::AnyPointer(call->self), nullptr); return 0;

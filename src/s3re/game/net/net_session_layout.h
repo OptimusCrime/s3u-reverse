@@ -88,7 +88,7 @@ struct NetSession {
     std::uint32_t KillPlayer(std::uint32_t target, std::uint32_t reason);
     std::uint32_t OnCreatePlayer(std::uint32_t player);
     std::uint32_t OnDeletePlayer(std::uintptr_t player);
-    std::uint32_t OpenGame(std::uint32_t session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
+    std::uint32_t OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
     std::uint32_t RememberRemotePlayer(std::uint32_t player);

@@ -22,19 +22,19 @@
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* edx);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
+std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
                                                                 void* edx);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
-    void* self, void* edx, std::uint32_t value);  // game/net/protocol_messages.cpp
+    s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self,
                                                                void* edx);  // game/net/lobby_client_objects.cpp
-void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
-void* __fastcall Lobby_CLMLogon_Construct(void* self, void*, const ::s3re::msvc6::String* user,
+void* __fastcall Lobby_CLMLogon_Construct(s3re::game::framework::CLMGeneric* self, void*, const ::s3re::msvc6::String* user,
                                           const ::s3re::msvc6::String* password, std::uint32_t version,
                                           const ::s3re::msvc6::String* serial);  // game/net/lobby_messages.cpp
-void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
+void* __fastcall Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
                                            std::uint32_t b);  // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 

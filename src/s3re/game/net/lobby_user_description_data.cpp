@@ -143,19 +143,19 @@ using GetterFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 // Purpose: The user description bytes of a lobby group update message
 // (after its three texts and fixed fields), or null without any.
-std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return GetUserDescriptionData(self, kUpdateGroup);
 }
 
 // Purpose: The same for lobby message 33 (another group/user description
 // message, probably).
-std::uint32_t __fastcall Lobby_CLMMessage33_GetUserDescriptionData(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return GetUserDescriptionData(self, kMessage33);
 }
 
-S3RE_HOOK(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData, GetterFn,
+S3RE_HOOK(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData, decltype(&Lobby_CLMUpdateGroup_GetUserDescriptionData),
           Original_Lobby_CLMUpdateGroup_GetUserDescriptionData, Lobby_CLMUpdateGroup_GetUserDescriptionData);
-S3RE_HOOK(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData, GetterFn,
+S3RE_HOOK(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData, decltype(&Lobby_CLMMessage33_GetUserDescriptionData),
           Original_Lobby_CLMMessage33_GetUserDescriptionData, Lobby_CLMMessage33_GetUserDescriptionData);
 
 #if S3RE_WITH_TESTS
@@ -240,16 +240,16 @@ std::uint32_t __fastcall WrongGet(void* self, void* /*edx*/) {
 
 void CompareBoth(test::Context& ctx, GetterFn updateGroup, int cases) {
     Compare<0x005ea450, 0x005ea580, 0x005ea720, 0x005eac10>(
-        ctx, kUpdateGroup.fixedBytes, Original_Lobby_CLMUpdateGroup_GetUserDescriptionData, updateGroup, cases);
+        ctx, kUpdateGroup.fixedBytes, test::AnyFunction(Original_Lobby_CLMUpdateGroup_GetUserDescriptionData), updateGroup, cases);
     Compare<0x005eb1c0, 0x005eb2f0, 0x005eb490, 0x005eb9c0>(ctx, kMessage33.fixedBytes,
-                                                            Original_Lobby_CLMMessage33_GetUserDescriptionData,
-                                                            &Lobby_CLMMessage33_GetUserDescriptionData, cases);
+                                                            test::AnyFunction(Original_Lobby_CLMMessage33_GetUserDescriptionData),
+                                                            test::AnyFunction(&Lobby_CLMMessage33_GetUserDescriptionData), cases);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyUserDescriptionData_MatchOriginal) {
-    CompareBoth(ctx, &Lobby_CLMUpdateGroup_GetUserDescriptionData, 2000);
+    CompareBoth(ctx, test::AnyFunction(&Lobby_CLMUpdateGroup_GetUserDescriptionData), 2000);
 }
 
 S3RE_TEST(LobbyUserDescriptionData_ComparisonDetectsWrongImplementation) {

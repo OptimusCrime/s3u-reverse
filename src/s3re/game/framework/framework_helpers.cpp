@@ -141,7 +141,7 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void* edx, std::uint32_t a);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
-std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* edx);
+std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
 s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
@@ -220,11 +220,11 @@ std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* /*edx*/) {
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, ObjFn, Original_Credits_TextStyle_Construct, Credits_TextStyle_Construct);
+S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, decltype(&Credits_TextStyle_Construct), Original_Credits_TextStyle_Construct, Credits_TextStyle_Construct);
 
 // Purpose: Sets up a text record of the credits screen with its defaults
 // (face "Times New Roman", height 12, colour 255).
-std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* /*edx*/) {
     CreditsTextStyle* const style = As<CreditsTextStyle>(self);
     style->unk10 = 0;
     style->unk14 = 0;
@@ -360,7 +360,7 @@ FrameworkFunctions OriginalFramework() {
     return {Original_Net_DeletePointee_49d980, Original_NetSession_SetPair_5bd200,
             Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
             test::AnyFunction(Original_Lobby_CMemoryBlock_Construct), Original_Lobby_ZeroSixDwords_5ec1e0,
-            Original_Credits_TextStyle_Construct, test::AnyFunction(Original_Win32_CFile_Construct),
+            test::AnyFunction(Original_Credits_TextStyle_Construct), test::AnyFunction(Original_Win32_CFile_Construct),
             test::AnyFunction(Original_DirectX_CRunningSession_ConstructEmpty), Original_Lobby_Init_5ebfb0,
             test::AnyFunction(Original_Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(Original_DirectX_CPlayer_Clear),
             reinterpret_cast<ObjFn>(Original_Win32_CWin32Handle_Close), test::AnyFunction(Original_Win32_CThread_Construct)};
@@ -369,7 +369,7 @@ FrameworkFunctions OriginalFramework() {
 FrameworkFunctions OurFramework() {
     return {&Net_DeletePointee_49d980, &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, test::AnyFunction(&Lobby_CMemoryBlock_Construct), &Lobby_ZeroSixDwords_5ec1e0,
-            &Credits_TextStyle_Construct, test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), &Lobby_Init_5ebfb0,
+            test::AnyFunction(&Credits_TextStyle_Construct), test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), &Lobby_Init_5ebfb0,
             test::AnyFunction(&Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
             test::AnyFunction(&Win32_CThread_Construct)};
 }
@@ -550,8 +550,8 @@ S3RE_TEST(FrameworkHelpers_ComparisonDetectsWrongImplementation) {
 //   - ~string of +0x18 (inlined the same way).
 // EAX is not used by callers.
 
-using DestroyMembersFn = void(__fastcall*)(void* self, void* edx);
-void __fastcall DirkPlayer_Destruct(void* self, void* edx);
+using DestroyMembersFn = void(__fastcall*)(s3re::game::DirkPlayer* self, void* edx);
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);
 
 namespace {
 
@@ -562,7 +562,7 @@ S3RE_HOOK(0x0049ec80, DirkPlayer_Destruct, DestroyMembersFn, Original_DirkPlayer
 
 // Purpose: Destructor of a network helper record with three texts and a
 // list (probably a message or session description of the network code).
-void __fastcall DirkPlayer_Destruct(void* self, void* /*edx*/) {
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/) {
     NetHelpRecord* const record = As<NetHelpRecord>(self);
     msvc6::String_Destroy(&record->textBc, nullptr);
     record->vector38.vtable = vtables::kWCBareVectorBase_ushort;
@@ -645,8 +645,8 @@ void CompareSetupDestruct(test::Context& ctx, DestroyMembersFn candidate, int ca
         std::memcpy(b, a, sizeof(b));
         const NetBuffers ba = PrepareNet(a, mode, counts, length);
         const NetBuffers bb = PrepareNet(b, mode, counts, length);
-        Original_DirkPlayer_Destruct(a, nullptr);
-        candidate(b, nullptr);
+        Original_DirkPlayer_Destruct(reinterpret_cast<s3re::game::DirkPlayer*>(a), nullptr);
+        candidate(reinterpret_cast<s3re::game::DirkPlayer*>(b), nullptr);
         bool same = true;
         // Count bytes of the buffers that survive (shared ones are only
         // released): the strings' buffers are freed or split away; compare
@@ -671,7 +671,7 @@ void CompareSetupDestruct(test::Context& ctx, DestroyMembersFn candidate, int ca
     }
 }
 
-void __fastcall WrongNetDestroy(void* self, void* edx) {
+void __fastcall WrongNetDestroy(s3re::game::DirkPlayer* self, void* edx) {
     DirkPlayer_Destruct(self, edx);
     As<NetHelpRecord>(self)->vector38.vtable = vtables::kWCBareVectorBase_ushort;  // wrong: the base vtable is not restored
 }

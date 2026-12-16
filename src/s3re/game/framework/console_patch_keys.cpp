@@ -76,9 +76,9 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* s
                                                       std::uint32_t index);  // framework/win32_registry.cpp
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* /*edx*/,
                                                    std::uint32_t other);                // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);         // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/);         // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, char* name,
                                                     std::uint32_t nameLength, std::uint32_t keyClass,
                                                     std::uint32_t classLength,
                                                     std::uint32_t lastWrite);      // framework/win32_registry.cpp

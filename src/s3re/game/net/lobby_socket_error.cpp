@@ -119,18 +119,18 @@ using DescribeFn = String*(__fastcall*)(s3re::game::lobby::CSocketError* self, v
 
 }  // namespace
 
-void* __fastcall Lobby_CSocketError_Construct(void* self, void* edx, const String* message, std::int32_t code,
+void* __fastcall Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, void* edx, const String* message, std::int32_t code,
                                               std::uint32_t mostDerived);
 std::uint32_t __fastcall Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self, void* edx);
-void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, void* edx, std::uint32_t flags);
 String* __fastcall Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void* edx, String* result);
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);
 void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);
 
-using ConstructFn = void*(__fastcall*)(void*, void*, const String*, std::int32_t, std::uint32_t);
+using ConstructFn = void*(__fastcall*)(s3re::game::lobby::CSocketError*, void*, const String*, std::int32_t, std::uint32_t);
 using DestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CSocketError*, void*);
-using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
+using DeletingFn = void*(__fastcall*)(s3re::game::lobby::CSocketError*, void*, std::uint32_t);
 using ThrowFn = void(__fastcall*)(const char*, const char*, std::int32_t, std::int32_t);
 using ResolveFn = void(__fastcall*)(lobby::SocketAddress*, void*);
 
@@ -148,17 +148,17 @@ S3RE_HOOK(0x005ed710, Lobby_CSocketAddress_Resolve, decltype(&Lobby_CSocketAddre
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-void* __fastcall Lobby_CSocketError_Construct(void* self, void* /*edx*/, const String* message, std::int32_t code,
+void* __fastcall Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, void* /*edx*/, const String* message, std::int32_t code,
                                               std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsError(self)->vbase = vbtables::kCSocketError;
+        self->vbase = vbtables::kCSocketError;
     }
-    Win32_CRunTimeError_Construct(static_cast<s3re::game::framework::CException*>(self), nullptr, message, 0);
-    AsError(self)->code = code;
-    AsError(self)->vtable = vtables::kCSocketError;
+    Win32_CRunTimeError_Construct(reinterpret_cast<s3re::game::framework::CException*>(self), nullptr, message, 0);
+    self->code = code;
+    self->vtable = vtables::kCSocketError;
     // The description is made and thrown away (a removed log call).
     String description;
-    S3RE_CALL(kDescribe, Lobby_CSocketError_Describe)(static_cast<s3re::game::lobby::CSocketError*>(self), nullptr, &description);
+    S3RE_CALL(kDescribe, Lobby_CSocketError_Describe)(self, nullptr, &description);
     framework::EraseAndFree(&description);
     return self;
 }
@@ -171,8 +171,8 @@ std::uint32_t __fastcall Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketEr
 }
 
 // Purpose: The deleting destructor of the lobby's WinSock exception.
-void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
-    Lobby_CSocketError_Destroy(static_cast<s3re::game::lobby::CSocketError*>(self), nullptr);
+void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, void* /*edx*/, std::uint32_t flags) {
+    Lobby_CSocketError_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -224,7 +224,7 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
         framework::CallEraseAndFree(s);
     }
     void* error = msvc6::GameOperatorNew(kSocketErrorBytes);
-    void* thrown = error != nullptr ? Lobby_CSocketError_Construct(error, nullptr, &message, code, 1) : nullptr;
+    void* thrown = error != nullptr ? Lobby_CSocketError_Construct(static_cast<s3re::game::lobby::CSocketError*>(error), nullptr, &message, code, 1) : nullptr;
     S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
         &thrown, reinterpret_cast<const void*>(throw_info::kCSocketError));
     __assume(0);  // _CxxThrowException never returns
@@ -417,7 +417,8 @@ int CompareErrors(test::Context& ctx, const Functions& ours, int cases) {
             void* hb = msvc6::GameOperatorNew(sizeof(CSocketError));
             std::memcpy(ha, &a, sizeof(a));
             std::memcpy(hb, &b, sizeof(b));
-            same &= S3RE_EXPECT(originals.deleting(ha, nullptr, flags) == ha && ours.deleting(hb, nullptr, flags) == hb);
+            same &= S3RE_EXPECT(originals.deleting(static_cast<CSocketError*>(ha), nullptr, flags) == ha &&
+                                ours.deleting(static_cast<CSocketError*>(hb), nullptr, flags) == hb);
             if ((flags & 1) == 0) {
                 same &= SameError(ctx, *static_cast<CSocketError*>(ha), *static_cast<CSocketError*>(hb));
                 msvc6::GameOperatorDelete(ha);

@@ -49,8 +49,8 @@ std::uint32_t __fastcall Lobby_Winsock_inet_addr(std::uint32_t text);
 
 using msvc6::String;
 
-using AddressFromTextFn = void*(__fastcall*)(void* self, void* edx, const String* text);
-void* __fastcall Lobby_CSocketAddress_ConstructFromText(void* self, void* edx, const String* text);
+using AddressFromTextFn = void*(__fastcall*)(s3re::game::lobby::SocketAddress* self, void* edx, const String* text);
+void* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text);
 S3RE_HOOK(0x005eca70, Lobby_CSocketAddress_ConstructFromText, AddressFromTextFn,
           Original_Lobby_CSocketAddress_ConstructFromText, Lobby_CSocketAddress_ConstructFromText);
 
@@ -109,8 +109,8 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 
 // Purpose: makes a lobby socket address from "host:port" text (the host
 // either a dotted IPv4 address or a name resolved later).
-void* __fastcall Lobby_CSocketAddress_ConstructFromText(void* self, void* /*edx*/, const String* text) {
-    auto* const a = static_cast<TextAddress*>(self);
+void* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
+    auto* const a = reinterpret_cast<TextAddress*>(self);
     const auto textByte = static_cast<std::uint8_t>(Word(text));  // (the argument's stack slot)
     a->vtable = vtables::kCAddress;
     Lobby_CWinsockLoader_Construct(&a->family, nullptr);
@@ -203,7 +203,7 @@ Run RunOne(AddressFromTextFn fn, const std::uint8_t (&start)[sizeof(TextAddress)
         text->res = length;
     }
     Run run;
-    run.eax = Word(fn(object, nullptr, text)) - Word(object);
+    run.eax = Word(fn(reinterpret_cast<s3re::game::lobby::SocketAddress*>(object), nullptr, text)) - Word(object);
     auto* const a = reinterpret_cast<TextAddress*>(object);
     String host = a->host;
     std::memset(&a->host, 0, sizeof(String));
@@ -236,9 +236,9 @@ bool Compare(test::Context& ctx, AddressFromTextFn fn, int cases) {
 }
 
 // Wrong: the port not converted to network order.
-void* __fastcall WrongFromText(void* self, void* edx, const String* text) {
+void* __fastcall WrongFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text) {
     void* const eax = Lobby_CSocketAddress_ConstructFromText(self, edx, text);
-    auto* const a = static_cast<TextAddress*>(self);
+    auto* const a = reinterpret_cast<TextAddress*>(self);
     a->port = static_cast<std::uint16_t>((a->port >> 8) | (a->port << 8));
     return eax;
 }

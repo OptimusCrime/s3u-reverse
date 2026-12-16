@@ -64,10 +64,10 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
+std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
                                                                 void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
-    void* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
+    s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void*);        // game/net/protocol_messages.cpp

@@ -14,7 +14,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Close(s3re::game::framework::CFileMa
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(s3re::game::framework::CFileMapping* self, void* edx, void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
 void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_MapView(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
 std::uint32_t __fastcall Win32_CFileMapping_UnmapView(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t view);
 

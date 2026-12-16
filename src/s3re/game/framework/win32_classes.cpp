@@ -72,7 +72,7 @@ void* AsPointer(std::uint32_t value) {
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
 using DtorFn = void(__fastcall*)(void* self, void* edx);
-using DeletingDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
+using DeletingDtorFn = void*(__fastcall*)(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
 using Ctor1Fn = s3re::game::framework::CMessageQueue*(__fastcall*)(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t a);
 using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Ctor4Fn = s3re::game::framework::CSimpleSurface*(__fastcall*)(s3re::game::framework::CSimpleSurface* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -80,7 +80,7 @@ using Ctor4Fn = s3re::game::framework::CSimpleSurface*(__fastcall*)(s3re::game::
 
 void* __fastcall Win32_CObject_Construct(void* self, void* edx);
 void __fastcall Win32_CObject_Destroy(void* self, void* edx);
-void* __fastcall Win32_CObject_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
@@ -114,7 +114,7 @@ S3RE_HOOK(0x0060bfc0, Win32_CObject_DeletingDestroy, DeletingDtorFn, Original_Wi
 
 // Purpose: The compiler-generated "delete this object" entry of the root
 // class's vtable: destroys the object and frees it if asked to.
-void* __fastcall Win32_CObject_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
+void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* /*edx*/, std::uint32_t flags) {
     Win32_CObject_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -272,7 +272,7 @@ std::uintptr_t RunWin32(const Win32Functions& f, int op, std::uint8_t* object, c
     switch (op) {
         case 0: return reinterpret_cast<std::uintptr_t>(f.objectCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
         case 1: f.objectDtor(object, nullptr); return 0;
-        case 2: return reinterpret_cast<std::uintptr_t>(f.objectDeletingDtor(object, nullptr, args[0] & ~1u)) - reinterpret_cast<std::uintptr_t>(object);
+        case 2: return reinterpret_cast<std::uintptr_t>(f.objectDeletingDtor(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr, args[0] & ~1u)) - reinterpret_cast<std::uintptr_t>(object);
         case 3: return reinterpret_cast<std::uintptr_t>(f.handleCtor(object, nullptr, args[0], args[1])) - reinterpret_cast<std::uintptr_t>(object);
         case 4: return reinterpret_cast<std::uintptr_t>(f.waitableCtor(object, nullptr, args[0], args[1])) - reinterpret_cast<std::uintptr_t>(object);
         case 5: return reinterpret_cast<std::uintptr_t>(f.windowBaseCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
@@ -312,8 +312,8 @@ void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases
         void* blockA = msvc6::GameOperatorNew(8);
         void* blockB = msvc6::GameOperatorNew(8);
         const std::uint32_t flags = ctx.rng().Next32() | 1u;
-        void* ra = original.objectDeletingDtor(blockA, nullptr, flags);
-        void* rb = candidate.objectDeletingDtor(blockB, nullptr, flags);
+        void* ra = original.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockA), nullptr, flags);
+        void* rb = candidate.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockB), nullptr, flags);
         if (!S3RE_EXPECT(ra == blockA && rb == blockB)) {
             return;
         }

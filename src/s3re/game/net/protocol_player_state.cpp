@@ -119,15 +119,15 @@ std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void*,
                                               std::uint32_t t);  // game/net/protocol_players.cpp
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void*,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
 void* __fastcall Lobby_CReparseError_Construct(s3re::game::framework::CException* self, void*, const ::s3re::msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
+std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
                                                                 void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
-    void* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(void* self, void*,
+    s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void*, std::uint32_t key,
@@ -393,7 +393,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProto
     }
     std::uint32_t message[5];  // Lobby::CLMCloseConnection (a CLMGeneric)
     const std::uint32_t built =
-        S3RE_CALL(kCloseConnectionConstruct, Lobby_CLMCloseConnection_Construct)(message, nullptr);
+        S3RE_CALL(kCloseConnectionConstruct, Lobby_CLMCloseConnection_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr);
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     const std::int32_t state = p->state;
@@ -544,8 +544,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protoc
     std::uint32_t acknowledge[5];    // Lobby::CLMAcknowledgeMessages
     std::uint32_t minMissing[5];     // Lobby::CLMMinMissingAcknowledge
     reinterpret_cast<framework::CLMMessageBlock*>(block)->Construct(p->key, 0);
-    S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct)(acknowledge, nullptr);
-    S3RE_CALL(kMinMissingConstruct, Lobby_CLMMinMissingAcknowledge_Construct)(minMissing, nullptr, 0);
+    S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(acknowledge), nullptr);
+    S3RE_CALL(kMinMissingConstruct, Lobby_CLMMinMissingAcknowledge_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(minMissing), nullptr, 0);
     (reinterpret_cast<framework::CLMMessageBlock*>(block))->AppendMessageId(p->unk274);
     watcom::VectorBase* const pending = &p->pending;
     if (pending->length != 0) {

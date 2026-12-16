@@ -61,7 +61,7 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBas
 }  // namespace s3re::watcom
 namespace s3re::game {
 void* __fastcall Lobby_CSocketAddress_ConstructFromText(
-    void* self, void*, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
+    s3re::game::lobby::SocketAddress* self, void*, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

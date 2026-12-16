@@ -12,8 +12,8 @@ namespace s3re::game {
 
 void __fastcall CSoundData_Close(s3re::game::sound::CSoundData* self, void* edx);
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
+void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_DetachFromMedium(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t otherwise);
 s3re::msvc6::String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
 void* __fastcall CSoundData_GetEffect(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);

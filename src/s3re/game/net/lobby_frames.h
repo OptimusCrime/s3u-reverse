@@ -30,6 +30,7 @@
 // function says where such a byte can be seen.
 
 #include "game/call.h"
+#include "game/class_types.h"
 #include "msvc6/string.h"
 
 #include <windows.h>
@@ -286,9 +287,9 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kMessageGetSize = S3RE_CODE(0x006021b0,
 inline S3RE_CODE_CONSTANT std::uintptr_t kMessageGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);  // CLMGeneric::GetData() (its CMemoryBlock)
 inline S3RE_CODE_CONSTANT std::uintptr_t kBlockCheckedAt = S3RE_CODE(0x00600f10, Lobby_MemoryBlock_CheckedAt);  // CMemoryBlock::CheckedAt(offset)
 
-inline std::uint32_t MessageSize(std::uint32_t message) { return Call(kMessageGetSize, message); }
+inline std::uint32_t MessageSize(s3re::game::framework::CLMGeneric* message) { return Call(kMessageGetSize, message); }
 // The address of the message's byte at `offset` (GetData, then CheckedAt).
-inline std::uint32_t MessageAt(std::uint32_t message, std::uint32_t offset) {
+inline std::uint32_t MessageAt(s3re::game::framework::CLMGeneric* message, std::uint32_t offset) {
     return Call(kBlockCheckedAt, Call(kMessageGetData, message), offset);
 }
 

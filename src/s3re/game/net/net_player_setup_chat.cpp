@@ -334,7 +334,7 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     const std::uint32_t block = Word(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
     const std::uint32_t data = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
-    setup->net_player->SetPlayerData(data, size, 0);
+    setup->net_player->SetPlayerData(reinterpret_cast<const void*>(data), size, 0);
     return reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 

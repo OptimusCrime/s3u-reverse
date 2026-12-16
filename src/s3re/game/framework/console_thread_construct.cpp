@@ -36,6 +36,7 @@
 // The EH states only unwind on an exception (out of memory); ours has no
 // unwinding.
 
+#include "game/framework/console_thread_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -88,36 +89,6 @@ constexpr std::uint32_t kValueBc = 13;
 
 constexpr std::size_t kLeftoverBytes = 200;           // the original's local char buffer
 constexpr std::size_t kLeftoverBelowEntry = 0xd4;     // its distance below the entry ESP (in the thunk as a literal)
-
-#pragma pack(push, 1)
-struct ConsoleThreadFields {
-    std::uint8_t unk00[0x44];
-    std::uint32_t zero44[8];    // +0x44..+0x60
-    std::uint8_t event64[0x14];  // +0x64 Win32::CEvent
-    std::uint8_t event78[0x14];  // +0x78 Win32::CEvent
-    std::uint32_t unk8c;         // +0x8c
-    std::uint32_t unk90;         // +0x90
-    std::uint32_t unk94;         // +0x94
-    std::uint32_t unk98;
-    std::uint32_t unk9c;         // +0x9c
-    std::uint32_t unka0;         // +0xa0
-    std::uint32_t unka4;
-    std::uint32_t unka8;         // +0xa8
-    std::uint32_t unkac;         // +0xac
-    std::uint8_t flagsb0[4];     // +0xb0..+0xb3
-    std::uint32_t unkb4;         // +0xb4 (1)
-    std::uint32_t unkb8;         // +0xb8
-    std::uint32_t unkbc;         // +0xbc (13)
-    std::uint8_t mutexc0[0x18];  // +0xc0 Win32::CMutex
-};
-#pragma pack(pop)
-static_assert(offsetof(ConsoleThreadFields, event64) == 0x64);
-static_assert(offsetof(ConsoleThreadFields, event78) == 0x78);
-static_assert(offsetof(ConsoleThreadFields, unk8c) == 0x8c);
-static_assert(offsetof(ConsoleThreadFields, unkac) == 0xac);
-static_assert(offsetof(ConsoleThreadFields, unkb4) == 0xb4);
-static_assert(offsetof(ConsoleThreadFields, unkbc) == 0xbc);
-static_assert(offsetof(ConsoleThreadFields, mutexc0) == 0xc0);
 
 std::uint32_t Arg(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -210,22 +181,30 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
         Call(S3RE_CALL(kQueueConstruct, Win32_CMessageQueue_Construct), object + kQueuePart, 0u);
     }
     Call(S3RE_CALL(kGameAppDrawConstruct, DirectX_CGameAppDraw_Construct), self, instance, cmdLine, showCmd, 0u);
-    for (std::uint32_t& word : fields->zero44) {
-        word = 0;
-    }
-    reinterpret_cast<framework::CEvent*>(fields->event64)->Construct();
-    reinterpret_cast<framework::CEvent*>(fields->event78)->Construct();
-    fields->unk8c = 0;
-    fields->unk90 = 0;
-    fields->unk94 = 0;
-    fields->unk9c = 0;
-    fields->unka0 = 0;
-    fields->unka8 = 0;
-    fields->unkac = 0;
-    std::memset(fields->flagsb0, 0, sizeof(fields->flagsb0));
-    fields->unkb4 = kStateB4;
-    fields->unkb8 = 0;
-    Call(S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct), fields->mutexc0);
+    fields->game_state = 0;
+    fields->console_queue = 0;
+    fields->object4c = 0;
+    fields->object50 = 0;
+    fields->main_window = 0;
+    fields->direct_draw = 0;
+    fields->mouse = 0;
+    fields->object60 = 0;
+    reinterpret_cast<framework::CEvent*>(&fields->event64)->Construct();
+    reinterpret_cast<framework::CEvent*>(&fields->event78)->Construct();
+    fields->value8c = 0;
+    fields->logic_90 = nullptr;
+    fields->value94 = 0;
+    fields->net_session = 0;
+    fields->net_a0 = 0;
+    fields->lobby = nullptr;
+    fields->lobby_manager = 0;
+    fields->ready_b0 = 0;
+    fields->exiting_b1 = 0;
+    fields->network_b2 = 0;
+    fields->winsock_b3 = 0;
+    fields->steps_b4 = kStateB4;
+    fields->step_key_b8 = 0;
+    Call(S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct), fields->mutex_c0);
 
     // The vtables and vtordisps (0x40450e).
     std::uint8_t* const vbptr = object + 4;
@@ -235,7 +214,7 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
     Store(vbptr + Entry(vbptr, 2), vtables::kCConsoleThread_queue);
     Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - kThreadDistance));
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - kQueueDistance));
-    fields->unkbc = kValueBc;
+    fields->value_bc = kValueBc;
 
     // The game folder (0x404569).
     String* const folder = &g_gameFolder;
@@ -360,7 +339,7 @@ void* __fastcall WrongConstruct(void* self, void* edx, std::uint32_t instance, s
                                 std::uint32_t showCmd, std::uint32_t mostDerived) {
     void* const result = CConsoleThread_Construct(self, edx, instance, cmdLine, showCmd, mostDerived);
     Call(kStringAssign, &g_gameFolder, Arg(&g_gameFolder), 0u, msvc6::detail::Npos());
-    static_cast<ConsoleThreadFields*>(self)->unkbc += 1;
+    static_cast<ConsoleThreadFields*>(self)->value_bc += 1;
     return result;
 }
 

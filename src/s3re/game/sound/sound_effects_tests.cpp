@@ -53,7 +53,7 @@ void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::u
 void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep);
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
 void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const msvc6::String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 

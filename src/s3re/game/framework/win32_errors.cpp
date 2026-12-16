@@ -145,14 +145,14 @@ void CallEraseAndFree(String* s) {
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using DescribeFn = String*(__fastcall*)(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
-using AssertCtorFn = void*(__fastcall*)(void* self, void* edx, const char* expression, const char* file,
+using AssertCtorFn = void*(__fastcall*)(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression, const char* file,
                                         std::uint32_t line, std::uint32_t mostDerived);
 using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
 void* __fastcall Win32_CProgrammingError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                    std::uint32_t mostDerived);
 String* __fastcall Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
-void* __fastcall Win32_CAssertmentFailed_Construct(void* self, void* edx, const char* expression,
+void* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived);
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 void* __fastcall Win32_COutOfMemory_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
@@ -215,7 +215,7 @@ S3RE_HOOK(0x00612a20, Win32_CAssertmentFailed_Construct, AssertCtorFn, Original_
 
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
-void* __fastcall Win32_CAssertmentFailed_Construct(void* self, void* /*edx*/, const char* expression,
+void* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* /*edx*/, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         AsException(self)->vbase = vbtables::kCAssertmentFailed;
@@ -238,15 +238,15 @@ void* __fastcall Win32_CAssertmentFailed_Construct(void* self, void* /*edx*/, co
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
     }
-    Win32_CProgrammingError_Construct(static_cast<s3re::game::framework::CException*>(self), nullptr, &message, 0);
+    Win32_CProgrammingError_Construct(reinterpret_cast<s3re::game::framework::CException*>(self), nullptr, &message, 0);
     EraseAndFree(&message);
-    CAssertmentFailed* const failed = AsAssertment(self);
+    CAssertmentFailed* const failed = self;
     failed->expression = expression;
     failed->file = file;
     failed->line = line;
     failed->base.vtable = vtables::kCAssertmentFailed;
     String description;
-    Win32_CAssertmentFailed_Describe(static_cast<s3re::game::framework::CAssertmentFailed*>(self), nullptr, &description);
+    Win32_CAssertmentFailed_Describe(self, nullptr, &description);
     msvc6::String_Split(&description, nullptr);
     EraseAndFree(&description);
     return self;
@@ -262,7 +262,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
     // 0, funclet 0x652f90).
     void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
         return S3RE_CALL_AS(kAssertmentFailedCtor, Win32_CAssertmentFailed_Construct, AssertCtorFn)(
-            block, nullptr, expression, file, static_cast<std::uint32_t>(line), 1);
+            static_cast<s3re::game::framework::CAssertmentFailed*>(block), nullptr, expression, file, static_cast<std::uint32_t>(line), 1);
     });
     Throw(thrown, throw_info::kCAssertmentFailed);
 }
@@ -436,9 +436,9 @@ void CompareObjects(test::Context& ctx, const Candidate& candidate, int cases) {
             ra = Original_Win32_COutOfMemory_Construct(reinterpret_cast<s3re::game::framework::CException*>(a + kGuard), nullptr, &msgA, mostDerived);
             rb = candidate.outOfMemory(b + kGuard, nullptr, &msgB, mostDerived);
         } else if (op == 2) {
-            ra = Original_Win32_CAssertmentFailed_Construct(a + kGuard, nullptr, expressionArg, fileArg, line,
+            ra = Original_Win32_CAssertmentFailed_Construct(reinterpret_cast<s3re::game::framework::CAssertmentFailed*>(a + kGuard), nullptr, expressionArg, fileArg, line,
                                                             mostDerived);
-            rb = candidate.assertment(b + kGuard, nullptr, expressionArg, fileArg, line, mostDerived);
+            rb = candidate.assertment(reinterpret_cast<s3re::game::framework::CAssertmentFailed*>(b + kGuard), nullptr, expressionArg, fileArg, line, mostDerived);
         } else {
             AsAssertment(a + kGuard)->expression = AsAssertment(b + kGuard)->expression = expressionArg;
             AsAssertment(a + kGuard)->file = AsAssertment(b + kGuard)->file = fileArg;

@@ -167,7 +167,7 @@ void AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t v
 
 // The group the message describes; `use(made)` runs while it lives.
 template <class Use>
-void MakeGroup(Cleanups& c, std::uint32_t message, const AddGroupHandler& h, std::uint32_t topLevel, Use&& use) {
+void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h, std::uint32_t topLevel, Use&& use) {
     std::uint8_t received[kEntryBytes] = {};
     std::uint8_t entry[kEntryBytes] = {};
     std::uint8_t group[kGroupBytes] = {};
@@ -214,7 +214,7 @@ void MakeGroup(Cleanups& c, std::uint32_t message, const AddGroupHandler& h, std
 }
 
 // A group inside a group we know.
-void AddToParent(Cleanups& c, LobbySession* session, std::uint32_t message, const AddGroupHandler& h) {
+void AddToParent(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
     std::uint32_t index = kNotFound;
     SearchGroup(c, session, message, kReadParentId, kParentSearch,
                 [&](bool hit, std::uint32_t found) { index = hit ? found : kNotFound; });
@@ -227,7 +227,7 @@ void AddToParent(Cleanups& c, LobbySession* session, std::uint32_t message, cons
 }
 
 // A new top-level group.
-void AddTopLevel(Cleanups& c, LobbySession* session, std::uint32_t message, const AddGroupHandler& h) {
+void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
     if (SearchGroup(c, session, message, kReadGroupId, kJoinedSearch, [](bool, std::uint32_t) {})) {
         Assert(kDefaultTemps, texts::kNotJoinedGroupsContain, kDefaultTemps, kThrowSyncError, h.firstLine + 8);
     }
@@ -254,7 +254,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, std::uint32_t message, cons
 VectorBase* PlayersOf(std::uint8_t* group) { return static_cast<VectorBase*>(Pointer(Call(kGroupPlayers, group))); }
 
 // A player opens a private chat with us.
-void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, std::uint32_t message,
+void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                      const AddGroupHandler& h, std::uint8_t* group, std::uint8_t* player) {
     if (Call(kReadGroupId, message) != 0) {
         Assert(kDefaultTemps, texts::kGroupIdIsZero, kDefaultTemps, kThrowDataError, h.firstLine + 24);
@@ -307,7 +307,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     AppendStatus(session, kStatusPrivateChat, Call(kGetMember4, player));
 }
 
-std::uint32_t HandleAddGroup(void* self, std::uint32_t sender, std::uint32_t message, const AddGroupHandler& h) {
+std::uint32_t HandleAddGroup(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     std::uint8_t player[kPlayerBytes] = {};
@@ -337,12 +337,12 @@ std::uint32_t HandleAddGroup(void* self, std::uint32_t sender, std::uint32_t mes
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, std::uint32_t message);
+using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(void* self, void* edx, std::uint32_t sender,
-                                                                     std::uint32_t message);
+                                                                     s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(void* self, void* edx, std::uint32_t sender,
-                                                                      std::uint32_t message);
+                                                                      s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005d2790, LobbyClient_CLobbySession_OnAddGroupToGroup, HandlerFn,
           Original_LobbyClient_CLobbySession_OnAddGroupToGroup, LobbyClient_CLobbySession_OnAddGroupToGroup);
@@ -354,14 +354,14 @@ S3RE_HOOK(0x005d3b50, LobbyClient_CLobbySession_OnAddGroupToGroup2, HandlerFn,
 // images); from another player, the request to open a private chat with
 // us inside a group we share.
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(void* self, void* /*edx*/, std::uint32_t sender,
-                                                                     std::uint32_t message) {
+                                                                     s3re::game::framework::CLMGeneric* message) {
     return HandleAddGroup(self, sender, message, kAddGroup);
 }
 
 // Purpose: as OnAddGroupToGroup for the second message class (its group
 // entry is used as read, not copied).
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(void* self, void* /*edx*/, std::uint32_t sender,
-                                                                      std::uint32_t message) {
+                                                                      s3re::game::framework::CLMGeneric* message) {
     return HandleAddGroup(self, sender, message, kAddGroup2);
 }
 
@@ -534,7 +534,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const AddGr
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr, sender,
-                         test::scene::SceneAt(kMessageAt));
+                         reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -546,7 +546,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const AddGr
 }
 
 // Wrong: a new top-level group made with the second argument 0.
-std::uint32_t __fastcall WrongAddGroup(void* self, void* /*edx*/, std::uint32_t sender, std::uint32_t message) {
+std::uint32_t __fastcall WrongAddGroup(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     AddGroupHandler h = kAddGroup2;
     h.wrongTopLevelFlag = true;
     return HandleAddGroup(self, sender, message, h);

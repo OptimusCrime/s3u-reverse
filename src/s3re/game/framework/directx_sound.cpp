@@ -317,11 +317,11 @@ std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* /*
     return DirectX_CDirectSoundBuffer_Release(reinterpret_cast<framework::CDirectSoundBuffer*>(self), nullptr);
 }
 
-S3RE_HOOK(0x005c1f90, DirectX_CDirectSoundBuffer_DeletingDestroy, DSDeletingFn,
+S3RE_HOOK(0x005c1f90, DirectX_CDirectSoundBuffer_DeletingDestroy, decltype(&DirectX_CDirectSoundBuffer_DeletingDestroy),
           Original_DirectX_CDirectSoundBuffer_DeletingDestroy, DirectX_CDirectSoundBuffer_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
+void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/, std::uint32_t flags) {
     DirectX_CDirectSoundBuffer_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -329,12 +329,12 @@ void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(void* self, void* /*
     return self;
 }
 
-S3RE_HOOK(0x005c21a0, DirectX_CPrimaryBuffer_DeletingDestroy, DSDeletingFn,
+S3RE_HOOK(0x005c21a0, DirectX_CPrimaryBuffer_DeletingDestroy, decltype(&DirectX_CPrimaryBuffer_DeletingDestroy),
           Original_DirectX_CPrimaryBuffer_DeletingDestroy, DirectX_CPrimaryBuffer_DeletingDestroy);
 
 // Purpose: the "delete this object" entry of the primary and secondary
 // buffers' vtables (their destructor is the base one).
-void* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
+void* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/, std::uint32_t flags) {
     DirectX_CDirectSoundBuffer_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

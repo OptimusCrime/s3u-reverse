@@ -13,7 +13,7 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CGameNetSession_Close(s3re::game::framework::CGameNetSession* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameNetSession_Connect(s3re::game::framework::CGameNetSession* self, void* edx, const s3re::game::framework::CConnectionShortcut* shortcut);
 s3re::game::framework::CGameNetSession* __fastcall DirectX_CGameNetSession_Construct(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t id, std::uint32_t name);
+std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t id, const s3re::game::framework::DirectPlayName* name);
 void __fastcall DirectX_CGameNetSession_DPClose(s3re::game::framework::CGameNetSession* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameNetSession_Destroy(s3re::game::framework::CGameNetSession* self, void* edx);
 std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t* desc, std::uint32_t flags);
@@ -21,12 +21,12 @@ s3re::watcom::VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(s3re
 std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t id);
 void* __fastcall DirectX_CGameNetSession_GetSessionDesc(s3re::game::framework::CGameNetSession* self, void* edx, void* out);
 std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(s3re::game::framework::CGameNetSession* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t message);
+std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(s3re::game::framework::CGameNetSession* self, void* edx, const s3re::game::framework::CreatePlayerMessage* message);
 std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(s3re::game::framework::CGameNetSession* self, void* edx, const std::uint32_t* message);
 void __fastcall DirectX_CGameNetSession_OnHost(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t arg2);
 void __fastcall DirectX_CGameNetSession_OnSessionLost(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t arg2);
 void __fastcall DirectX_CGameNetSession_OnSystemMessage(s3re::game::framework::CGameNetSession* self, void* edx, const std::uint32_t* message, std::uint32_t arg3);
-std::uint32_t __fastcall DirectX_CGameNetSession_Open(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t desc, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CGameNetSession_Open(s3re::game::framework::CGameNetSession* self, void* edx, s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t code);
 std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t count);
@@ -46,7 +46,7 @@ __forceinline std::uint32_t CGameNetSession::Connect(const s3re::game::framework
 __forceinline s3re::game::framework::CGameNetSession* CGameNetSession::Construct(std::uint32_t value) {
     return S3RE_CALL(0x005bb410, s3re::game::DirectX_CGameNetSession_Construct)(this, nullptr, value);
 }
-__forceinline std::uint32_t CGameNetSession::CreateRemotePlayer(std::uint32_t id, std::uint32_t name) {
+__forceinline std::uint32_t CGameNetSession::CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* name) {
     return S3RE_CALL(0x005bc8e0, s3re::game::DirectX_CGameNetSession_CreateRemotePlayer)(this, nullptr, id, name);
 }
 __forceinline void CGameNetSession::DPClose() {
@@ -70,7 +70,7 @@ __forceinline void* CGameNetSession::GetSessionDesc(void* out) {
 __forceinline std::uint8_t CGameNetSession::IsLobbyConnected() {
     return S3RE_CALL(0x005bb800, s3re::game::DirectX_CGameNetSession_IsLobbyConnected)(this, nullptr);
 }
-__forceinline std::uint32_t CGameNetSession::OnCreatePlayer(std::uint32_t message) {
+__forceinline std::uint32_t CGameNetSession::OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message) {
     return S3RE_CALL(0x005bc950, s3re::game::DirectX_CGameNetSession_OnCreatePlayer)(this, nullptr, message);
 }
 __forceinline std::uint32_t CGameNetSession::OnDestroyPlayer(const std::uint32_t* message) {
@@ -85,7 +85,7 @@ __forceinline void CGameNetSession::OnSessionLost(std::uint32_t arg2) {
 __forceinline void CGameNetSession::OnSystemMessage(const std::uint32_t* message, std::uint32_t arg3) {
     return S3RE_CALL(0x005bcdc0, s3re::game::DirectX_CGameNetSession_OnSystemMessage)(this, nullptr, message, arg3);
 }
-__forceinline std::uint32_t CGameNetSession::Open(std::uint32_t desc, std::uint32_t flags) {
+__forceinline std::uint32_t CGameNetSession::Open(s3re::game::framework::SessionDescription* desc, std::uint32_t flags) {
     return S3RE_CALL(0x005bb840, s3re::game::DirectX_CGameNetSession_Open)(this, nullptr, desc, flags);
 }
 __forceinline std::uint32_t CGameNetSession::OpenFromLobby(std::uint32_t value) {

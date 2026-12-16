@@ -116,9 +116,9 @@ constexpr std::size_t kAddressTempAllocatorAt = 0x11;  // the address's temporar
 
 }  // namespace
 
-using GetServersFn = VectorBase*(__fastcall*)(std::uint32_t message, void* edx, VectorBase* result);
+using GetServersFn = VectorBase*(__fastcall*)(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result);
 void Lobby_CLMLobbyServerList_GetServers();
-std::uint32_t __fastcall GetServersBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args);
+std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args);
 
 S3RE_FRAME_THUNK(Lobby_CLMLobbyServerList_GetServers, GetServersBody, 0xe4, 4)
 
@@ -128,7 +128,7 @@ S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,
 
 // Purpose: reads the lobby server list (pairs of texts, probably name and
 // address of each server) out of the lobby server's answer to the logon.
-std::uint32_t __fastcall GetServersBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args) {
+std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const result = static_cast<VectorBase*>(Pointer(args[0]));
     ServerData& pair = *FrameAt<ServerData>(frame, kPairAt);
     VectorBase& list = *FrameAt<VectorBase>(frame, kListAt);
@@ -228,7 +228,7 @@ void Compare(test::Context& ctx, GetServersFn ours, int cases) {
                 test::scene::Put32(kMessage + 0xc, used);
                 test::scene::Put32(kMessage + 0x10, used);
                 test::ZeroStackBelow();
-                return Address(f(test::scene::SceneAt(kMessage), nullptr,
+                return Address(f(reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr,
                                  reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
                        test::scene::SceneAt(0);
             });
@@ -242,7 +242,7 @@ void Compare(test::Context& ctx, GetServersFn ours, int cases) {
 }
 
 // Wrong: the local vector's +4 left at 0 (it is copied into the result).
-VectorBase* __fastcall WrongGetServers(std::uint32_t message, void* edx, VectorBase* result) {
+VectorBase* __fastcall WrongGetServers(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result) {
     reinterpret_cast<GetServersFn>(&Lobby_CLMLobbyServerList_GetServers)(message, edx, result);
     result->capacity += 1;
     return result;

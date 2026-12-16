@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
+void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
 std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void* edx, void* format, std::uint32_t* bytes);
 void* __fastcall DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 void __fastcall DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self, void* edx);

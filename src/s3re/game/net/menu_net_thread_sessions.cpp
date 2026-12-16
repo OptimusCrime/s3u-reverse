@@ -83,9 +83,9 @@ struct SessionDescValue;  // the by-value DPSESSIONDESC2, game/framework/directx
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
-std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
+std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t n);  // game/net/net_small.cpp
-std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*,
+std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t other);  // game/net/net_small.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);         // game/framework/framework_helpers.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
@@ -238,8 +238,8 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
             S3RE_CALL_AS(kEnumSessions, DirectX_CDirectPlay_EnumSessions, EnumSessionsFn)(
                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), nullptr, Word(&result), value, kEnumFlags)));
         if (found != list) {
-            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(Word(list), nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(Word(list), nullptr, Word(found));
+            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(reinterpret_cast<s3re::watcom::VectorBase*>(list), nullptr, 0);
+            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(list), nullptr, Word(found));
         }
         result.vtable = vtables::kWCSortedVectorBase_CRunningSession;
         S3RE_CALL(kSessionsDestroy, watcom::ElementVectorDestructor_463730)(
@@ -389,8 +389,8 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* s
         }
         VectorBase* const sessions = &thread->shared->sessions;
         if (sessions != &list) {
-            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(Word(sessions), nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(Word(sessions), nullptr, Word(&list));
+            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(reinterpret_cast<s3re::watcom::VectorBase*>(sessions), nullptr, 0);
+            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(sessions), nullptr, Word(&list));
         }
     }
     {

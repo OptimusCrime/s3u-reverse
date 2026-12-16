@@ -528,13 +528,13 @@ std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uin
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
-std::uint32_t __fastcall ConnectionShortcutVector_Assign(std::uintptr_t self, void*, std::uint32_t other) {
-    return AssignPtrVector(self, other, kNetVectorAssignBase);
+std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, std::uint32_t other) {
+    return AssignPtrVector(reinterpret_cast<std::uintptr_t>(self), other, kNetVectorAssignBase);
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CRunningSession> (0x60-byte elements; the session list).
-std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*, std::uint32_t other) {
-    return AssignPtrVector(self, other, kMenuVectorAssignBase);
+std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, std::uint32_t other) {
+    return AssignPtrVector(reinterpret_cast<std::uintptr_t>(self), other, kMenuVectorAssignBase);
 }
 
 // Purpose: Removes one entry of a Watcom pointer vector and returns it.
@@ -611,11 +611,10 @@ std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::
 }
 
 // Purpose: Resizes the vector of running sessions, clamping its length.
-std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n) {
-    const std::uint32_t result = Call1(kBareResize463510, self, n);
-    PtrVector* const vector = As<PtrVector>(self);
-    if (result != 0 && static_cast<std::uint32_t>(vector->length) > n) {
-        vector->length = static_cast<std::int32_t>(n);
+std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n) {
+    const std::uint32_t result = Call1(kBareResize463510, reinterpret_cast<std::uintptr_t>(self), n);
+    if (result != 0 && self->length > n) {
+        self->length = n;
     }
     return result;
 }
@@ -737,8 +736,8 @@ S3RE_HOOK(0x00472020, Net_EqualsKey20, Std2, Original_Net_EqualsKey20, Net_Equal
 S3RE_HOOK(0x00472040, Net_LessKey20, Std2, Original_Net_LessKey20, Net_LessKey20);
 S3RE_HOOK(0x00472420, Net_LessKey, Std2, Original_Net_LessKey, Net_LessKey);
 S3RE_HOOK(0x00472100, Net_InsertRecord20, Member1, Original_Net_InsertRecord20, Net_InsertRecord20);
-S3RE_HOOK(0x00472ad0, ConnectionShortcutVector_Assign, Member1, Original_ConnectionShortcutVector_Assign, ConnectionShortcutVector_Assign);
-S3RE_HOOK(0x00463b80, RunningSessionVector_Assign, Member1, Original_RunningSessionVector_Assign, RunningSessionVector_Assign);
+S3RE_HOOK(0x00472ad0, ConnectionShortcutVector_Assign, decltype(&ConnectionShortcutVector_Assign), Original_ConnectionShortcutVector_Assign, ConnectionShortcutVector_Assign);
+S3RE_HOOK(0x00463b80, RunningSessionVector_Assign, decltype(&RunningSessionVector_Assign), Original_RunningSessionVector_Assign, RunningSessionVector_Assign);
 using IndexFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::int32_t index);
 S3RE_HOOK(0x004730c0, Net_PtrVectorRemoveAt, IndexFn, Original_Net_PtrVectorRemoveAt, Net_PtrVectorRemoveAt);
 S3RE_HOOK(0x0045f4a0, MenuCNetThread_OnExit, decltype(&MenuCNetThread_OnExit), Original_MenuCNetThread_OnExit, MenuCNetThread_OnExit);
@@ -746,7 +745,7 @@ S3RE_HOOK(0x004619d0, Menu_LeaveSessionState, Member0, Original_Menu_LeaveSessio
 S3RE_HOOK(0x00462ff0, Menu_RemoveWaitable, Member1, Original_Menu_RemoveWaitable, Menu_RemoveWaitable);
 S3RE_HOOK(0x004628d0, Menu_SameWaitable, Std2, Original_Menu_SameWaitable, Menu_SameWaitable);
 S3RE_HOOK(0x00463960, Menu_VectorGrowZeroed, IndexFn, Original_Menu_VectorGrowZeroed, Menu_VectorGrowZeroed);
-S3RE_HOOK(0x00463bc0, RunningSessionVector_Resize, Member1, Original_RunningSessionVector_Resize, RunningSessionVector_Resize);
+S3RE_HOOK(0x00463bc0, RunningSessionVector_Resize, decltype(&RunningSessionVector_Resize), Original_RunningSessionVector_Resize, RunningSessionVector_Resize);
 S3RE_HOOK(0x004653a0, Menu_FtpPosition, Member0, Original_Menu_FtpPosition, Menu_FtpPosition);
 S3RE_HOOK(0x004653c0, Menu_FtpByte8C, Member0, Original_Menu_FtpByte8C, Menu_FtpByte8C);
 S3RE_HOOK(0x004653d0, Menu_FtpCloseHandle, Member0, Original_Menu_FtpCloseHandle, Menu_FtpCloseHandle);
@@ -854,7 +853,7 @@ struct Functions {
     Member3 sendKill = reinterpret_cast<Member3>(&CNetSession_SendKillPlayer);
     IndexFn removeAt = &Net_PtrVectorRemoveAt;
     IndexFn growZeroed = &Menu_VectorGrowZeroed;
-    Member1 vectorAssign = &ConnectionShortcutVector_Assign;
+    Member1 vectorAssign = test::AnyFunction(&ConnectionShortcutVector_Assign);
     Member2 currentStep = reinterpret_cast<Member2>(&CNetThread_OnNetCurrentStep);
     Member1 postStatus = reinterpret_cast<Member1>(&CNetThread_PostStatus);
 };
@@ -1100,13 +1099,13 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const auto other = [](Member1 fn, std::uintptr_t base, test::Rng&) {
             return fn(base + kThis, nullptr, Ptr(base, kOther));
         };
-        Pair(ctx, "Net vector assign", cases, VectorSetup, Original_ConnectionShortcutVector_Assign, f.vectorAssign, other);
-        Pair(ctx, "Menu vector assign", cases, VectorSetup, Original_RunningSessionVector_Assign,
-             Member1{&RunningSessionVector_Assign}, other);
+        Pair(ctx, "Net vector assign", cases, VectorSetup, static_cast<Member1>(test::AnyFunction(Original_ConnectionShortcutVector_Assign)), f.vectorAssign, other);
+        Pair(ctx, "Menu vector assign", cases, VectorSetup, static_cast<Member1>(test::AnyFunction(Original_RunningSessionVector_Assign)),
+             Member1{test::AnyFunction(&RunningSessionVector_Assign)}, other);
         const kit::Effect sometimesZero = [](const kit::Call& call, const std::uint32_t*) -> std::uint32_t {
             return (call.args[0] % 3) == 0 ? 0 : call.args[0] + 1;
         };
-        Pair(ctx, "VectorResize", cases, VectorSetup, Original_RunningSessionVector_Resize, Member1{&RunningSessionVector_Resize},
+        Pair(ctx, "VectorResize", cases, VectorSetup, static_cast<Member1>(test::AnyFunction(Original_RunningSessionVector_Resize)), Member1{test::AnyFunction(&RunningSessionVector_Resize)},
              [](Member1 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Chance(1, 8) ? r.Next32() : r.Below(32));
              },

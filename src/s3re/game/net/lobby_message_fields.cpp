@@ -105,7 +105,7 @@ namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 namespace {
 
@@ -565,38 +565,38 @@ S3RE_LOBBY_GROUP(Lobby_CLMMessage33_GetGroup, kMessage33Texts, Record::kEntry, A
 
 // Purpose: The optional value behind a group record of a lobby server
 // message (0 when the flags say there is none).
-std::uint32_t __fastcall Lobby_CLMAddGroupToGroup_GetValue(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMAddGroupToGroup_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return ValueAfterGroup(self, kAddGroupTexts, kGroupInfoReadBytes);
 }
 // Purpose: As Lobby_CLMAddGroupToGroup_GetValue, for the larger records.
-std::uint32_t __fastcall Lobby_CLMAddGroupToGroup2_GetValue(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMAddGroupToGroup2_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return ValueAfterGroup(self, kAddGroup2Texts, kGroupEntryReadBytes);
 }
 // Purpose: The optional data behind a group record of a lobby server
 // message (null when the flags say there is none).
-const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup_GetData(void* self, void* /*edx*/) {
+const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return PointerAfterGroup(self, kAddGroupTexts, kGroupInfoReadBytes);
 }
 // Purpose: As Lobby_CLMAddGroupToGroup_GetData, for the larger records.
-const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup2_GetData(void* self, void* /*edx*/) {
+const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup2_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return PointerAfterGroup(self, kAddGroup2Texts, kGroupEntryReadBytes);
 }
 
 // Purpose (each): Reads a count (probably of the entries that follow) behind
 // the texts of a lobby server message.
-std::uint32_t __fastcall Lobby_CLMMessage37_GetCount(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMMessage37_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, kMessage37Texts, 0x1a);
 }
-std::uint32_t __fastcall Lobby_CLMMessage38_GetCount(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMMessage38_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, kMessage38Texts2, 0x1a);
 }
-std::uint32_t __fastcall Lobby_CLMMessage38_GetCount2(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMMessage38_GetCount2(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, kMessage38Texts, 0x1f);
 }
-std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetCount(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, kUpdateGroupTexts, 0x3f);
 }
-std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, kMessage33Texts, 0x47);
 }
 
@@ -605,15 +605,15 @@ S3RE_HOOK(0x005e3340, Lobby_CLMAddGroupToGroup_GetGroup, AddressGetterFn, Origin
 S3RE_HOOK(0x005e4160, Lobby_CLMAddGroupToGroup2_GetGroup, AddressGetterFn, Original_Lobby_CLMAddGroupToGroup2_GetGroup, Lobby_CLMAddGroupToGroup2_GetGroup);
 S3RE_HOOK(0x005ea900, Lobby_CLMUpdateGroup_GetGroup, AddressGetterFn, Original_Lobby_CLMUpdateGroup_GetGroup, Lobby_CLMUpdateGroup_GetGroup);
 S3RE_HOOK(0x005eb670, Lobby_CLMMessage33_GetGroup, AddressGetterFn, Original_Lobby_CLMMessage33_GetGroup, Lobby_CLMMessage33_GetGroup);
-S3RE_HOOK(0x005e3660, Lobby_CLMAddGroupToGroup_GetValue, DwordGetterFn, Original_Lobby_CLMAddGroupToGroup_GetValue, Lobby_CLMAddGroupToGroup_GetValue);
-S3RE_HOOK(0x005e44c0, Lobby_CLMAddGroupToGroup2_GetValue, DwordGetterFn, Original_Lobby_CLMAddGroupToGroup2_GetValue, Lobby_CLMAddGroupToGroup2_GetValue);
-S3RE_HOOK(0x005e3880, Lobby_CLMAddGroupToGroup_GetData, PointerGetterFn, Original_Lobby_CLMAddGroupToGroup_GetData, Lobby_CLMAddGroupToGroup_GetData);
-S3RE_HOOK(0x005e46e0, Lobby_CLMAddGroupToGroup2_GetData, PointerGetterFn, Original_Lobby_CLMAddGroupToGroup2_GetData, Lobby_CLMAddGroupToGroup2_GetData);
-S3RE_HOOK(0x005e6550, Lobby_CLMMessage37_GetCount, DwordGetterFn, Original_Lobby_CLMMessage37_GetCount, Lobby_CLMMessage37_GetCount);
-S3RE_HOOK(0x005e7530, Lobby_CLMMessage38_GetCount, DwordGetterFn, Original_Lobby_CLMMessage38_GetCount, Lobby_CLMMessage38_GetCount);
-S3RE_HOOK(0x005e7900, Lobby_CLMMessage38_GetCount2, DwordGetterFn, Original_Lobby_CLMMessage38_GetCount2, Lobby_CLMMessage38_GetCount2);
-S3RE_HOOK(0x005eac10, Lobby_CLMUpdateGroup_GetCount, DwordGetterFn, Original_Lobby_CLMUpdateGroup_GetCount, Lobby_CLMUpdateGroup_GetCount);
-S3RE_HOOK(0x005eb9c0, Lobby_CLMMessage33_GetCount, DwordGetterFn, Original_Lobby_CLMMessage33_GetCount, Lobby_CLMMessage33_GetCount);
+S3RE_HOOK(0x005e3660, Lobby_CLMAddGroupToGroup_GetValue, decltype(&Lobby_CLMAddGroupToGroup_GetValue), Original_Lobby_CLMAddGroupToGroup_GetValue, Lobby_CLMAddGroupToGroup_GetValue);
+S3RE_HOOK(0x005e44c0, Lobby_CLMAddGroupToGroup2_GetValue, decltype(&Lobby_CLMAddGroupToGroup2_GetValue), Original_Lobby_CLMAddGroupToGroup2_GetValue, Lobby_CLMAddGroupToGroup2_GetValue);
+S3RE_HOOK(0x005e3880, Lobby_CLMAddGroupToGroup_GetData, decltype(&Lobby_CLMAddGroupToGroup_GetData), Original_Lobby_CLMAddGroupToGroup_GetData, Lobby_CLMAddGroupToGroup_GetData);
+S3RE_HOOK(0x005e46e0, Lobby_CLMAddGroupToGroup2_GetData, decltype(&Lobby_CLMAddGroupToGroup2_GetData), Original_Lobby_CLMAddGroupToGroup2_GetData, Lobby_CLMAddGroupToGroup2_GetData);
+S3RE_HOOK(0x005e6550, Lobby_CLMMessage37_GetCount, decltype(&Lobby_CLMMessage37_GetCount), Original_Lobby_CLMMessage37_GetCount, Lobby_CLMMessage37_GetCount);
+S3RE_HOOK(0x005e7530, Lobby_CLMMessage38_GetCount, decltype(&Lobby_CLMMessage38_GetCount), Original_Lobby_CLMMessage38_GetCount, Lobby_CLMMessage38_GetCount);
+S3RE_HOOK(0x005e7900, Lobby_CLMMessage38_GetCount2, decltype(&Lobby_CLMMessage38_GetCount2), Original_Lobby_CLMMessage38_GetCount2, Lobby_CLMMessage38_GetCount2);
+S3RE_HOOK(0x005eac10, Lobby_CLMUpdateGroup_GetCount, decltype(&Lobby_CLMUpdateGroup_GetCount), Original_Lobby_CLMUpdateGroup_GetCount, Lobby_CLMUpdateGroup_GetCount);
+S3RE_HOOK(0x005eb9c0, Lobby_CLMMessage33_GetCount, decltype(&Lobby_CLMMessage33_GetCount), Original_Lobby_CLMMessage33_GetCount, Lobby_CLMMessage33_GetCount);
 // clang-format on
 
 // ---------------------------------------------------------------------------
@@ -878,7 +878,7 @@ int CompareGetters(test::Context& ctx, const std::vector<Getter>& getters, int r
                 ++failures;
             }
         }
-        Lobby_CLMGeneric_Destroy(&message, nullptr);
+        Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&message), nullptr);
     }
     return failures;
 }
@@ -950,7 +950,7 @@ using TextListFn = s3re::watcom::VectorBase*(__fastcall*)(const void* self, void
 
 s3re::watcom::VectorBase* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* edx, s3re::watcom::VectorBase* result);
 
-S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, TextListFn, Original_Lobby_CLMMessage35_GetTexts,
+S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, decltype(&Lobby_CLMMessage35_GetTexts), Original_Lobby_CLMMessage35_GetTexts,
           Lobby_CLMMessage35_GetTexts);
 
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts

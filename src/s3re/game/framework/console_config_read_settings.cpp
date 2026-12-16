@@ -152,7 +152,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
-    return (reinterpret_cast<framework::CRegistryKey*>(key)->ValueExists(Word(CStr(name))) & 0xFF) != 0;
+    return (reinterpret_cast<framework::CRegistryKey*>(key)->ValueExists(CStr(name)) & 0xFF) != 0;
 }
 
 // How a block starts its name string.

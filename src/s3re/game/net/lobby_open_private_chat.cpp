@@ -60,7 +60,7 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framewor
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);      // game/framework/win32_locks.cpp
@@ -209,8 +209,8 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
             session->connection->OpenPlayer(peer);
             SendOpenMessage(c, frame, session, peer, group, args[2]);
             std::uint8_t* const chat = FrameAt<std::uint8_t>(frame, kChatAt);
-            const std::uint32_t made =
-                reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructFrom(group, Address(local), peer, kChatOpened);
+            const std::uint32_t made = reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructFrom(
+                reinterpret_cast<const s3re::game::lobby::Group*>(group), local, peer, kChatOpened);
             c.Push(kChatDestroy, chat);
             auto* const chats = &session->privateChats;
             Call(S3RE_CALL(kChatsInsertAt, watcom::PrivateChatVector_InsertAt), chats, chats->length, made);

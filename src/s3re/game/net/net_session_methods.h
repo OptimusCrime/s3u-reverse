@@ -22,7 +22,7 @@ s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(s3re::game
 std::uint32_t __fastcall CNetSession_KillPlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t target, std::uint32_t reason);
 std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void* edx, std::uintptr_t player);
-std::uint32_t __fastcall CNetSession_OpenGame(s3re::game::net::NetSession* self, void* edx, std::uint32_t session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
+std::uint32_t __fastcall CNetSession_OpenGame(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_RememberRemotePlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t player);
@@ -77,7 +77,7 @@ __forceinline std::uint32_t NetSession::OnCreatePlayer(std::uint32_t player) {
 __forceinline std::uint32_t NetSession::OnDeletePlayer(std::uintptr_t player) {
     return S3RE_CALL(0x00470980, s3re::game::CNetSession_OnDeletePlayer)(this, nullptr, player);
 }
-__forceinline std::uint32_t NetSession::OpenGame(std::uint32_t session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate) {
+__forceinline std::uint32_t NetSession::OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate) {
     return S3RE_CALL(0x0046ff80, s3re::game::CNetSession_OpenGame)(this, nullptr, session, name, password, isPrivate);
 }
 __forceinline std::uint32_t NetSession::ReadConnectionSettings() {

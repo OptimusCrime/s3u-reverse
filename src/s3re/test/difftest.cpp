@@ -6,6 +6,7 @@
 #include "log.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
+#include "test/scene.h"
 
 #include <windows.h>
 
@@ -474,6 +475,7 @@ int RunAll() {
         }
         ++run;
         Context ctx(test.name, Fnv1a64(SeedName(test.name).c_str()) ^ baseSeed);
+        scene::Reset();
         const DWORD start = GetTickCount();
         const int checksBefore = crash::RuntimeCheckFailures();
         const DWORD exception = RunGuarded(test.fn, &ctx);

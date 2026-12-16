@@ -22,7 +22,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message, std::uint32_t accept);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_ReceiveData(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, std::uint32_t data, std::uint32_t size);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message, std::uint32_t direct);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);

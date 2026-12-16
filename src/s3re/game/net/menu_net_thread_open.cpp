@@ -70,7 +70,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, std::uint32_t session,
+std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate);  // game/net/net_session_open.cpp
 msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(

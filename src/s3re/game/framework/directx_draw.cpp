@@ -674,12 +674,13 @@ S3RE_HOOK(0x005bf5c0, DirectX_CFlipSurface_Construct, decltype(&DirectX_CFlipSur
 
 // Purpose: Constructor of the flip-chain part of a surface (the number of
 // back buffers); the most derived object also builds the CSurface base.
-void* __fastcall DirectX_CFlipSurface_Construct(void* self, void* /*edx*/, std::uint32_t backBuffers,
+void* __fastcall DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, void* /*edx*/, std::uint32_t backBuffers,
                                                 std::uint32_t mostDerived) {
-    auto* const flip = static_cast<CFlipSurface*>(self);
+    auto* const flip = self;
     if (mostDerived != 0) {
         flip->vbtable = vtables::kCFlipSurface_vbtable;
-        reinterpret_cast<framework::CSurface*>(&static_cast<framework::CFlipSurfaceObject*>(self)->base)->Construct();
+        reinterpret_cast<framework::CSurface*>(&reinterpret_cast<framework::CFlipSurfaceObject*>(self)->base)
+            ->Construct();
     }
     flip->backBufferCount = backBuffers;
     flip->unk08 = nullptr;
@@ -751,7 +752,7 @@ S3RE_HOOK(0x005bf740, DirectX_CFlipSurface_DDFlip, decltype(&DirectX_CFlipSurfac
           Original_DirectX_CFlipSurface_DDFlip, DirectX_CFlipSurface_DDFlip);
 
 // Purpose: One attempt to flip the chain (show the back buffer).
-std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(void* self, void* /*edx*/, s3re::game::ddraw::Surface* target, std::uint32_t flags) {
+std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* self, void* /*edx*/, s3re::game::ddraw::Surface* target, std::uint32_t flags) {
     auto* const front = VirtualBase(self)->simple.createdInterface;
     const std::int32_t hr = front->Flip(target, flags);
     if (hr != kOk && hr != kWasStillDrawing) {
@@ -765,7 +766,7 @@ S3RE_HOOK(0x005bf710, DirectX_CFlipSurface_Flip, decltype(&DirectX_CFlipSurface_
 
 // Purpose: Presents the frame in full screen: flips until DirectDraw has
 // done it.
-std::int32_t __fastcall DirectX_CFlipSurface_Flip(void* self, void* /*edx*/, s3re::game::ddraw::Surface* target) {
+std::int32_t __fastcall DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self, void* /*edx*/, s3re::game::ddraw::Surface* target) {
     for (;;) {
         const std::int32_t hr = S3RE_CALL(0x005bf740, DirectX_CFlipSurface_DDFlip)(self, nullptr, target, 0);
         if (hr == kWasStillDrawing) {
@@ -916,9 +917,9 @@ S3RE_HOOK(0x005bfab0, DirectX_COffscreenSurface_Construct, decltype(&DirectX_COf
 
 // Purpose: Constructor of an off-screen surface wrapper (back buffers,
 // the landscape and static images are drawn into such surfaces).
-void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void* /*edx*/) {
+void* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* /*edx*/) {
     reinterpret_cast<framework::CSurface*>(self)->Construct();
-    auto* const surface = static_cast<COffscreenSurface*>(self);
+    auto* const surface = self;
     surface->contentsValid = 0;
     surface->surface.simple.vtable = vtables::kCOffscreenSurface;
     return self;
@@ -930,7 +931,7 @@ S3RE_HOOK(0x005bfad0, DirectX_COffscreenSurface_DeletingDestroy,
 
 // Purpose: The compiler's deleting destructor of the off-screen and overlay
 // surfaces (one folded function; it destroys the CSurface).
-void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
+void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t flags) {
     S3RE_CALL_AS(kSurfaceDestroyThunk, msvc6::JmpThunk_54be60, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -1009,7 +1010,7 @@ S3RE_HOOK(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay, decltype(&DirectX
 // Purpose: Shows, moves or hides the overlay on a destination surface (the
 // screen); retried once after a lost surface.
 std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* /*edx*/, void* sourceRect,
-                                                                 void* destination, void* destinationRect,
+                                                                 s3re::game::framework::CSurface* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx) {
     const auto update = [&](void* destinationInterface) {
         auto* const overlay = self->simple.createdInterface;
@@ -1024,7 +1025,7 @@ std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::fra
         }
         return static_cast<std::uint32_t>(hr);
     }
-    void* const destinationInterface = S3RE_CALL(0x005bf1e0, DirectX_CSimpleSurface_GetInterface)(static_cast<s3re::game::framework::CSurface*>(destination), nullptr);
+    void* const destinationInterface = S3RE_CALL(0x005bf1e0, DirectX_CSimpleSurface_GetInterface)(destination, nullptr);
     if (update(destinationInterface) == kSurfaceLost) {
         update(destinationInterface);
     }
@@ -1036,7 +1037,7 @@ S3RE_HOOK(0x005bfc50, DirectX_COverlaySurface_Hide, decltype(&DirectX_COverlaySu
 
 // Purpose: Hides the overlay (the hardware mouse cursor).
 std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* /*edx*/, void* destination) {
-    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, destination, nullptr,
+    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, static_cast<s3re::game::framework::CSurface*>(destination), nullptr,
                                                                           kOverlayHide, nullptr);
 }
 

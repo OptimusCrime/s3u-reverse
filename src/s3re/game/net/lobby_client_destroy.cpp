@@ -71,18 +71,18 @@ std::uint32_t DestroyVector(void* vector, std::uint32_t baseVtable, std::uintptr
 
 }  // namespace
 
-using LobbyClientDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void* edx);
+using LobbyClientDestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::LobbyClient* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* edx);
 S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, LobbyClientDestroyFn, Original_LobbyClient_CLobbyClient_Destroy,
           LobbyClient_CLobbyClient_Destroy);
 
 // Purpose: tears the lobby client down: logs out and deletes the session,
 // then frees its texts and lists.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void* /*edx*/) {
-    auto* const c = static_cast<LobbyClientParts*>(self);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
+    auto* const c = reinterpret_cast<LobbyClientParts*>(self);
     c->vtable = vtables::kCLobbyClient;
     if (c->session != 0) {
-        (reinterpret_cast<lobby::LobbyClient*>(self))->Logout();
+        self->Logout();
         if (c->session != 0) {
             using DeleteFn = void*(__fastcall*)(std::uint32_t session, void* edx, std::uint32_t flags);
             const auto* const vtable = reinterpret_cast<const DeleteFn*>(
@@ -153,7 +153,7 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
                 }
                 return 0u;
             });
-            return test::scene::Run(initial.data(), options, [&] { return f(test::scene::ScenePtr(0), nullptr); },
+            return test::scene::Run(initial.data(), options, [&] { return f(test::AnyPointer(test::scene::ScenePtr(0)), nullptr); },
                                     &stubs);
         };
         const test::scene::Result a = run(Original_LobbyClient_CLobbyClient_Destroy);
@@ -171,8 +171,8 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
 }
 
 // Wrong: the session's destructor not called.
-std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
-    static_cast<LobbyClientParts*>(self)->session = 0;
+std::uint32_t __fastcall WrongDestroy(s3re::game::lobby::LobbyClient* self, void* edx) {
+    reinterpret_cast<LobbyClientParts*>(self)->session = 0;
     return LobbyClient_CLobbyClient_Destroy(self, edx);
 }
 

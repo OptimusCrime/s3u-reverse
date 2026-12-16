@@ -120,7 +120,7 @@ void __cdecl HostExit(int code);  // ../host/host_mode.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CConsoleThread_CheckWinsock(void* self, void*);             // framework/console_winsock_check.cpp
+void __fastcall CConsoleThread_CheckWinsock(s3re::game::ConsoleThreadFields* self, void*);             // framework/console_winsock_check.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(

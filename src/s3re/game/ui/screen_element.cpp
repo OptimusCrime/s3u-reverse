@@ -109,7 +109,7 @@ R CallVirtual(void* self, std::size_t slot, A... args) {
 // A 20-byte input message, passed by value (game/ui/ui_message.h).
 using ui::Message;
 
-using CtorFn = void*(__fastcall*)(void* self, void* edx);
+using CtorFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
 using CtorRectFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect);
 using DtorFn = std::uint32_t(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
 using DeletingDtorFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
@@ -133,8 +133,8 @@ using Draw3PtrFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx,
                                               const RECT* b);
 using VoidNoArgFn = void(__fastcall*)(s3re::game::ui::CControl* self, void* edx);
 
-void* __fastcall CScreenElement_Construct(void* self, void* edx);
-void* __fastcall CScreenElement_ConstructRect(void* self, void* edx, const RECT* rect);
+void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
+void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
 void* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void* edx);
@@ -222,19 +222,19 @@ void InitScreenElement(void* self) {
 S3RE_HOOK(0x00415610, CScreenElement_Construct, CtorFn, Original_CScreenElement_Construct, CScreenElement_Construct);
 
 // Purpose: Constructor of a UI element with an empty rectangle.
-void* __fastcall CScreenElement_Construct(void* self, void* /*edx*/) {
+void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* /*edx*/) {
     InitScreenElement(self);
     AsElement(self)->flag1f = 0;
     std::memset(&AsElement(self)->rect, 0, sizeof(RECT));
     return self;
 }
 
-S3RE_HOOK(0x00415660, CScreenElement_ConstructRect, CtorRectFn, Original_CScreenElement_ConstructRect,
+S3RE_HOOK(0x00415660, CScreenElement_ConstructRect, decltype(&CScreenElement_ConstructRect), Original_CScreenElement_ConstructRect,
           CScreenElement_ConstructRect);
 
 // Purpose: Constructor of a UI element at a given screen rectangle. Byte
 // +0x1f is left as it was (the original doesn't set it here).
-void* __fastcall CScreenElement_ConstructRect(void* self, void* /*edx*/, const RECT* rect) {
+void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* /*edx*/, const RECT* rect) {
     AsElement(self)->background = kDefaultBackground;
     std::memcpy(&AsElement(self)->rect, rect, sizeof(RECT));
     InitScreenElement(self);
@@ -705,7 +705,7 @@ S3RE_HOOK(0x0041c3c0, CStaticControl_Construct, CtorRectFn, Original_CStaticCont
 // Purpose: Constructor of a static control (probably a text or picture
 // element of a menu) at a screen rectangle.
 void* __fastcall CStaticControl_Construct(void* self, void* /*edx*/, const RECT* rect) {
-    CScreenElement_ConstructRect(self, nullptr, rect);
+    CScreenElement_ConstructRect(static_cast<s3re::game::ui::CScreenElement*>(self), nullptr, rect);
     AsElement(self)->vtable = vtables::kCStaticControl;
     return self;
 }
@@ -1388,8 +1388,8 @@ struct Functions {
 constexpr int kOperations = 58;
 
 Functions OriginalFunctions() {
-    return {Original_CScreenElement_Construct,     Original_CScreenElement_ConstructRect,
-            Original_CScreenElement_Destroy,       Original_CScreenElement_DeletingDestroy,
+    return {test::AnyFunction(Original_CScreenElement_Construct),     test::AnyFunction(Original_CScreenElement_ConstructRect),
+            Original_CScreenElement_Destroy,       test::AnyFunction(Original_CScreenElement_DeletingDestroy),
             Original_CScreenElement_Rect,          Original_CScreenElement_SetRect,
             Original_CScreenElement_MoveBy,        reinterpret_cast<Arg1Fn>(Original_CScreenElement_SetParent),
             Original_CScreenElement_ContainsPoint, reinterpret_cast<NoArgFn>(Original_CScreenElement_NeedsRedraw),
@@ -1420,8 +1420,8 @@ Functions OriginalFunctions() {
 }
 
 Functions OurFunctions() {
-    return {&CScreenElement_Construct,     &CScreenElement_ConstructRect, &CScreenElement_Destroy,
-            &CScreenElement_DeletingDestroy, &CScreenElement_Rect,        &CScreenElement_SetRect,
+    return {test::AnyFunction(&CScreenElement_Construct),     test::AnyFunction(&CScreenElement_ConstructRect), &CScreenElement_Destroy,
+            test::AnyFunction(&CScreenElement_DeletingDestroy), &CScreenElement_Rect,        &CScreenElement_SetRect,
             &CScreenElement_MoveBy,        reinterpret_cast<Arg1Fn>(&CScreenElement_SetParent),     &CScreenElement_ContainsPoint,
             reinterpret_cast<NoArgFn>(&CScreenElement_NeedsRedraw),   reinterpret_cast<NoArgFn>(&CScreenElement_IsOffScreen), reinterpret_cast<MessageFn>(&CScreenElement_OnMessage),
             reinterpret_cast<MessagePtrFn>(&CScreenElement_WantsMessage),  reinterpret_cast<MessageFn>(&CScreenElement_DispatchMessage), &CScreenElement_DrawClipped,
@@ -1467,7 +1467,7 @@ std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inp
     void* group = buffer + kGroup;
     const auto ptr = [](const void* p) { return reinterpret_cast<std::uint32_t>(p); };
     switch (op) {
-        case 0: return ptr(f.construct(element, nullptr));
+        case 0: return ptr(f.construct(static_cast<s3re::game::ui::CScreenElement*>(element), nullptr));
         case 1: return ptr(f.constructRect(element, nullptr, &in.rects[0]));
         case 2: return f.destroy(reinterpret_cast<s3re::game::ui::CScreenElement*>(element), nullptr);
         case 3: return ptr(f.deletingDestroy(static_cast<s3re::game::ui::CScreenElement*>(element), nullptr, in.a & ~1u));

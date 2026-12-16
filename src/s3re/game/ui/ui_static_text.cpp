@@ -71,11 +71,11 @@ CStaticText* TextOf(void* self) {
 
 }  // namespace
 
-using StaticTextCtorFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect, const String* text,
+using StaticTextCtorFn = void*(__fastcall*)(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
                                             std::uint32_t font);
 using SetFontTypeFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-void* __fastcall CStaticText_Construct(void* self, void* edx, const RECT* rect, const String* text,
+void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
                                        std::uint32_t font);
 std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
@@ -96,7 +96,7 @@ S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticT
           CStaticText_Construct);
 
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
-void* __fastcall CStaticText_Construct(void* self, void* /*edx*/, const RECT* rect, const String* text,
+void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const RECT* rect, const String* text,
                                        std::uint32_t font) {
     CStaticControl_Construct(self, nullptr, rect);
     CStaticText* label = TextOf(self);
@@ -194,8 +194,8 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
         const std::uint32_t style = ctx.rng().Next32();
         ctx.rng().Fill(a, sizeof(a));
         std::memcpy(b, a, sizeof(a));
-        void* ra = Original_CStaticText_Construct(a + kGuard, nullptr, rect, &textA, font);
-        void* rb = ctor(b + kGuard, nullptr, rect, &textB, font);
+        void* ra = Original_CStaticText_Construct(reinterpret_cast<s3re::game::ui::CStaticText*>(a + kGuard), nullptr, rect, &textA, font);
+        void* rb = ctor(reinterpret_cast<s3re::game::ui::CStaticText*>(b + kGuard), nullptr, rect, &textB, font);
         bool same = S3RE_EXPECT(ra == a + kGuard && rb == b + kGuard);
         if (ctx.rng().Chance(1, 2)) {
             same &= S3RE_EXPECT_EQ(Original_CStaticText_SetFontType(test::AnyPointer(a + kGuard), nullptr, style),

@@ -111,7 +111,7 @@ std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 void* __stdcall Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
-void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
 namespace {

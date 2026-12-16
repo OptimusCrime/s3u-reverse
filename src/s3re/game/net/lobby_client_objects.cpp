@@ -89,7 +89,7 @@ using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, std::uint32_t value);
@@ -211,14 +211,16 @@ S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked, decltype(&LobbyClien
 
 // Purpose: sends a message to the lobby server, unless the connection is
 // lost (CLobbyClient::Forward_5cba60 0x5dd730).
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t message) {
+std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
     __try {
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
-            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(session->connection, nullptr, session->connectionArg, message);
+            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(
+                session->connection, nullptr, session->connectionArg,
+                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)));
         }
     } __finally {
         if (AbnormalTermination()) {

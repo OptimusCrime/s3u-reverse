@@ -94,8 +94,10 @@ void* SurfaceBase(void* object) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(static_cast<std::uint8_t*>(self->primary_surface) + kFlipSurfacePart,
-                                               nullptr, 0);
+        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(
+            reinterpret_cast<s3re::game::framework::CFlipSurface*>(static_cast<std::uint8_t*>(self->primary_surface) +
+                                                                   kFlipSurfacePart),
+            nullptr, 0);
     }
     const RECT rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {

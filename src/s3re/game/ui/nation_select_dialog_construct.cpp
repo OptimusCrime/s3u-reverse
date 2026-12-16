@@ -78,7 +78,7 @@ s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
-void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
 namespace {

@@ -43,8 +43,8 @@
 namespace s3re::game {
 
 // net/lobby_socket_address.cpp, net/lobby_winsock.cpp, framework/string_members.cpp
-void* __fastcall Lobby_CSocketAddress_Construct(void* self, void* edx, std::uint32_t address, std::uint32_t port);
-void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(void* self, void* edx, const void* sockaddr);
+void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t address, std::uint32_t port);
+void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
 void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
 void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
@@ -154,8 +154,8 @@ void TryOpenTestSocket(ConsoleWinsockFields* console, SocketAddress* local) {
 // Purpose: At startup, checks whether WinSock works (it starts, and a UDP
 // socket can be made and bound to a free port), probably to decide whether
 // the internet lobby can be offered; the result is the flag at +0x39.
-void __fastcall CConsoleThread_CheckWinsock(void* self, void*) {
-    auto* console = static_cast<ConsoleWinsockFields*>(self);
+void __fastcall CConsoleThread_CheckWinsock(s3re::game::ConsoleThreadFields* self, void*) {
+    auto* console = reinterpret_cast<ConsoleWinsockFields*>(self);
     SocketAddress local;
     Lobby_CSocketAddress_Construct(&local, nullptr, 0, 0);
     __try {
@@ -174,7 +174,7 @@ void __fastcall CConsoleThread_CheckWinsock(void* self, void*) {
     }
 }
 
-using CheckWinsockFn = void(__fastcall*)(void* self, void* edx);
+using CheckWinsockFn = void(__fastcall*)(s3re::game::ConsoleThreadFields* self, void* edx);
 S3RE_HOOK(0x004116c0, CConsoleThread_CheckWinsock, CheckWinsockFn, Original_CConsoleThread_CheckWinsock,
           CConsoleThread_CheckWinsock);
 
@@ -297,11 +297,11 @@ void Compare(test::Context& ctx, CheckWinsockFn ours, int cases) {
         test::scene::RunOptions options;
         options.seed = fill.Next64();
         const Result a = test::scene::Run(initial, options, [&] {
-            Original_CConsoleThread_CheckWinsock(self, nullptr);
+            Original_CConsoleThread_CheckWinsock(static_cast<s3re::game::ConsoleThreadFields*>(self), nullptr);
             return 0u;
         });
         const Result b = test::scene::Run(initial, options, [&] {
-            ours(self, nullptr);
+            ours(static_cast<s3re::game::ConsoleThreadFields*>(self), nullptr);
             return 0u;
         });
         if (!test::scene::Same(ctx, a, b, 0, "CConsoleThread_CheckWinsock", i)) {
@@ -312,11 +312,11 @@ void Compare(test::Context& ctx, CheckWinsockFn ours, int cases) {
 }
 
 // Wrong: a failed getsockname is ignored when only the length is wrong.
-void __fastcall WrongCheck(void* self, void* edx) {
+void __fastcall WrongCheck(s3re::game::ConsoleThreadFields* self, void* edx) {
     CConsoleThread_CheckWinsock(self, edx);
     if (g_answers.getsockname == 0 && g_answers.length != 16 && g_answers.startup == 0 &&
         g_answers.socket != kInvalidSocket && g_answers.bind == 0 && !g_answers.bindThrows) {
-        static_cast<ConsoleWinsockFields*>(self)->winsock_ok = 1;
+        reinterpret_cast<ConsoleWinsockFields*>(self)->winsock_ok = 1;
     }
 }
 

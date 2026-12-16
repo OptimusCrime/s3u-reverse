@@ -22,8 +22,8 @@ namespace s3re::game {
 // net/menu_shared_data.cpp, net/net_small.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
                                                                            std::int32_t index);
-std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*, std::uint32_t other);
-std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);
+std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, std::uint32_t other);
+std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);
 
 // The element block of a vector of objects.
 template <typename T>
@@ -51,9 +51,9 @@ inline framework::CPlayer* PlayerAt(watcom::VectorBase& list, std::uint32_t inde
 // The session list's operator=.
 inline void AssignSessions(watcom::VectorBase* to, const watcom::VectorBase* from) {
     if (to != from) {
-        S3RE_CALL(0x00463bc0, RunningSessionVector_Resize)(reinterpret_cast<std::uintptr_t>(to), nullptr, 0);
+        S3RE_CALL(0x00463bc0, RunningSessionVector_Resize)(to, nullptr, 0);
         S3RE_CALL(0x00463b80, RunningSessionVector_Assign)(
-            reinterpret_cast<std::uintptr_t>(to), nullptr,
+            to, nullptr,
             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(from)));
     }
 }

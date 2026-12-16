@@ -34,10 +34,10 @@ using msvc6::String;
 String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result, std::int32_t code);
 String* __fastcall DirectX_CDirectDrawException_ErrorCodeToString(String* result, std::int32_t code);
-String* __fastcall DirectX_CDirectInputException_GetDescription(void* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* edx, String* result);
 String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void* edx, String* result);
 String* __fastcall DirectX_CDirectDrawException_GetDescription(void* self, void* edx, String* result);
-void* __fastcall DirectX_CDirectInputException_Construct(void* self, void* edx, std::int32_t hr,
+void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* edx, std::int32_t hr,
                                                         const char* where, std::uint32_t mostDerived);
@@ -67,10 +67,10 @@ using ReadFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* data, std
 extern ErrorCodeFn Original_DirectX_CDirectInputException_ErrorCodeToString;
 extern ErrorCodeFn Original_DirectX_CDirectPlayException_ErrorCodeToString;
 extern ErrorCodeFn Original_DirectX_CDirectDrawException_ErrorCodeToString;
-extern DescribeFn Original_DirectX_CDirectInputException_GetDescription;
+extern decltype(&DirectX_CDirectInputException_GetDescription) Original_DirectX_CDirectInputException_GetDescription;
 extern DescribeFn Original_DirectX_CDirectPlayException_GetDescription;
 extern DescribeFn Original_DirectX_CDirectDrawException_GetDescription;
-extern ExceptionCtorFn Original_DirectX_CDirectInputException_Construct;
+extern decltype(&DirectX_CDirectInputException_Construct) Original_DirectX_CDirectInputException_Construct;
 extern ExceptionCtorFn Original_DirectX_CDirectPlayException_Construct;
 extern ExceptionCtorFn Original_DirectX_CDirectDrawException_Construct;
 extern CheckFn Original_DirectX_CDirectInputErrorHandler_CheckResult;
@@ -156,10 +156,10 @@ ErrorFunctions OriginalErrors() {
     return {{Original_DirectX_CDirectInputException_ErrorCodeToString,
              Original_DirectX_CDirectPlayException_ErrorCodeToString,
              Original_DirectX_CDirectDrawException_ErrorCodeToString},
-            {Original_DirectX_CDirectInputException_GetDescription,
+            {test::AnyFunction(Original_DirectX_CDirectInputException_GetDescription),
              Original_DirectX_CDirectPlayException_GetDescription,
              Original_DirectX_CDirectDrawException_GetDescription},
-            {Original_DirectX_CDirectInputException_Construct, Original_DirectX_CDirectPlayException_Construct,
+            {test::AnyFunction(Original_DirectX_CDirectInputException_Construct), Original_DirectX_CDirectPlayException_Construct,
              Original_DirectX_CDirectDrawException_Construct},
             Original_DirectX_CDirectInputErrorHandler_CheckResult};
 }
@@ -167,9 +167,9 @@ ErrorFunctions OriginalErrors() {
 ErrorFunctions OurErrors() {
     return {{&DirectX_CDirectInputException_ErrorCodeToString, &DirectX_CDirectPlayException_ErrorCodeToString,
              &DirectX_CDirectDrawException_ErrorCodeToString},
-            {&DirectX_CDirectInputException_GetDescription, &DirectX_CDirectPlayException_GetDescription,
+            {test::AnyFunction(&DirectX_CDirectInputException_GetDescription), &DirectX_CDirectPlayException_GetDescription,
              &DirectX_CDirectDrawException_GetDescription},
-            {&DirectX_CDirectInputException_Construct, &DirectX_CDirectPlayException_Construct,
+            {test::AnyFunction(&DirectX_CDirectInputException_Construct), &DirectX_CDirectPlayException_Construct,
              &DirectX_CDirectDrawException_Construct},
             &DirectX_CDirectInputErrorHandler_CheckResult};
 }
@@ -604,8 +604,8 @@ std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::fra
 std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(void* self, void* edx, void* data, std::uint32_t count,
+std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* edx);
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, void* data, std::uint32_t count,
                                                            std::uint32_t flags);
 
 using DIStatusFn = std::int32_t(__fastcall*)(void* self, void* edx);
@@ -624,7 +624,7 @@ extern decltype(&DirectX_CDIMouse_Construct) Original_DirectX_CDIMouse_Construct
 extern decltype(&DirectX_CDIMouse_Destroy) Original_DirectX_CDIMouse_Destroy;
 extern decltype(&DirectX_CDIMouse_Initialize) Original_DirectX_CDIMouse_Initialize;
 extern decltype(&DirectX_CDIMouse_HasBufferedData) Original_DirectX_CDIMouse_HasBufferedData;
-extern ReadFn Original_DirectX_CDIMouse_ReadBufferedData;
+extern decltype(&DirectX_CDIMouse_ReadBufferedData) Original_DirectX_CDIMouse_ReadBufferedData;
 
 namespace {
 
@@ -641,7 +641,7 @@ DeviceFunctions OriginalDevices() {
             test::AnyFunction(Original_DirectX_CDirectInputDevice_DISetEventNotification),
             test::AnyFunction(Original_DirectX_CDirectInputDevice_DISetProperty), test::AnyFunction(Original_DirectX_CDIMouse_Construct),
             test::AnyFunction(Original_DirectX_CDIMouse_Destroy), test::AnyFunction(Original_DirectX_CDIMouse_Initialize),
-            Original_DirectX_CDIMouse_HasBufferedData, Original_DirectX_CDIMouse_ReadBufferedData};
+            test::AnyFunction(Original_DirectX_CDIMouse_HasBufferedData), test::AnyFunction(Original_DirectX_CDIMouse_ReadBufferedData)};
 }
 
 DeviceFunctions OurDevices() {
@@ -651,7 +651,7 @@ DeviceFunctions OurDevices() {
             test::AnyFunction(&DirectX_CDirectInputDevice_DIGetDeviceData), test::AnyFunction(&DirectX_CDirectInputDevice_DISetCooperativeLevel),
             test::AnyFunction(&DirectX_CDirectInputFormat_DISetDataFormat), test::AnyFunction(&DirectX_CDirectInputDevice_DISetEventNotification),
             test::AnyFunction(&DirectX_CDirectInputDevice_DISetProperty), test::AnyFunction(&DirectX_CDIMouse_Construct), test::AnyFunction(&DirectX_CDIMouse_Destroy),
-            test::AnyFunction(&DirectX_CDIMouse_Initialize), &DirectX_CDIMouse_HasBufferedData, &DirectX_CDIMouse_ReadBufferedData};
+            test::AnyFunction(&DirectX_CDIMouse_Initialize), test::AnyFunction(&DirectX_CDIMouse_HasBufferedData), test::AnyFunction(&DirectX_CDIMouse_ReadBufferedData)};
 }
 
 // Wrong: Release keeps the IDirectInput pointer.
@@ -669,7 +669,7 @@ String* __fastcall WrongDIErrorCodeToStringByte(String* result, std::int32_t cod
     reinterpret_cast<std::uint8_t*>(result)[1] ^= 1;
     return result;
 }
-String* __fastcall WrongDIGetDescriptionByte(void* self, void* edx, String* result) {
+String* __fastcall WrongDIGetDescriptionByte(s3re::game::framework::CDirectInputException* self, void* edx, String* result) {
     DirectX_CDirectInputException_GetDescription(self, edx, result);
     reinterpret_cast<std::uint8_t*>(result)[1] ^= 1;
     return result;

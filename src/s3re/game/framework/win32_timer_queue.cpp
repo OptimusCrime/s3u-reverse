@@ -37,7 +37,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
+std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
@@ -68,7 +68,7 @@ std::uint32_t AddressOf(const void* p) {
 
 // Purpose: The message loop: handles messages until the quit message
 // comes; returns its exit code.
-std::uint32_t __fastcall Win32_CMessageQueue_Run(void* self, void*) {
+std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*) {
     std::uint32_t result = AddressOf(self);
     while (CallThis(S3RE_CALL(kProcessMessage, Win32_CMessageQueue_ProcessMessage), AddressOf(self),
                     AddressOf(&result)) != kQuit) {
@@ -78,7 +78,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_Run(void* self, void*) {
 
 // Purpose: The message loop of a thread with idle work: runs the idle work
 // whenever no message is waiting.
-std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self, void*) {
+std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self, void*) {
     std::uint32_t result = 0;
     for (;;) {
         MSG message;
@@ -88,7 +88,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self, void*) {
                 return result;
             }
         } else {
-            const auto* vtable = *static_cast<const std::uint32_t* const*>(self);
+            const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
             CallThis(vtable[kSlotIdle], AddressOf(self));
         }
     }
@@ -104,7 +104,7 @@ std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint
         const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(a, b, c);
         return handlePart->Set(handle, 1);
     }
-    self->event->Create(a, b, 0, c);
+    self->event->Create(a, b, 0, reinterpret_cast<const char*>(c));
     const std::uint32_t handle = CallThis(S3RE_CALL(kGetMember4, Folded_GetMember4), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4);
     return handlePart->Set(handle, 0);
 }
@@ -122,8 +122,8 @@ using TimerCreateFn = std::uint32_t(__fastcall*)(TimerFields* self, void* edx, s
                                                  std::uint32_t c);
 using StartPeriodicFn = std::uint32_t(__fastcall*)(TimerFields* self, void* edx, std::uint32_t ms);
 
-S3RE_HOOK(0x0060d6b0, Win32_CMessageQueue_Run, LoopFn, Original_Win32_CMessageQueue_Run, Win32_CMessageQueue_Run);
-S3RE_HOOK(0x0060d6d0, Win32_CMessageQueue_RunWithIdle, LoopFn, Original_Win32_CMessageQueue_RunWithIdle,
+S3RE_HOOK(0x0060d6b0, Win32_CMessageQueue_Run, decltype(&Win32_CMessageQueue_Run), Original_Win32_CMessageQueue_Run, Win32_CMessageQueue_Run);
+S3RE_HOOK(0x0060d6d0, Win32_CMessageQueue_RunWithIdle, decltype(&Win32_CMessageQueue_RunWithIdle), Original_Win32_CMessageQueue_RunWithIdle,
           Win32_CMessageQueue_RunWithIdle);
 S3RE_HOOK(0x0060d040, Win32_CTimer_Create, TimerCreateFn, Original_Win32_CTimer_Create, Win32_CTimer_Create);
 S3RE_HOOK(0x0060d3a0, Win32_CTimer_StartPeriodic, StartPeriodicFn, Original_Win32_CTimer_StartPeriodic,
@@ -294,7 +294,7 @@ int CompareTimers(test::Context& ctx, LoopFn run, LoopFn runIdle, TimerCreateFn 
         const std::uint32_t args[3] = {which == 3 ? ms : rng.Next32(), rng.Next32(), rng.Next32()};
         const TimerOutcome expected =
             RunTimer(start, which, processCalls, args, nullptr,
-                     Original_Win32_CMessageQueue_RunWithIdle, Original_Win32_CTimer_Create,
+                     test::AnyFunction(Original_Win32_CMessageQueue_RunWithIdle), Original_Win32_CTimer_Create,
                      Original_Win32_CTimer_StartPeriodic);
         const TimerOutcome actual = RunTimer(start, which, processCalls, args, run, runIdle, create, periodic);
         bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
@@ -329,14 +329,14 @@ std::uint32_t __fastcall WrongCreate(TimerFields* self, void* edx, std::uint32_t
 }  // namespace
 
 S3RE_TEST(Win32TimerQueue_MatchOriginal) {
-    CompareTimers(ctx, &Win32_CMessageQueue_Run, &Win32_CMessageQueue_RunWithIdle, &Win32_CTimer_Create,
+    CompareTimers(ctx, test::AnyFunction(&Win32_CMessageQueue_Run), test::AnyFunction(&Win32_CMessageQueue_RunWithIdle), &Win32_CTimer_Create,
                   &Win32_CTimer_StartPeriodic, 2000);
 }
 
 S3RE_TEST(Win32TimerQueue_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareTimers(probe, &Win32_CMessageQueue_Run, &Win32_CMessageQueue_RunWithIdle, &WrongCreate,
-                              &WrongStartPeriodic, 400) > 0);
+    S3RE_EXPECT(CompareTimers(probe, test::AnyFunction(&Win32_CMessageQueue_Run), test::AnyFunction(&Win32_CMessageQueue_RunWithIdle), test::AnyFunction(&WrongCreate),
+                              test::AnyFunction(&WrongStartPeriodic), 400) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

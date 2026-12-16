@@ -176,7 +176,7 @@ void DeleteDataGuarded(CDrawer* self) {
 
 }  // namespace
 
-void* __fastcall CDrawer_Construct(CDrawer* self, void* edx, void* thread, void* directDraw, std::uint32_t lobby);
+void* __fastcall CDrawer_Construct(CDrawer* self, void* edx, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
 std::uint32_t __fastcall CDrawer_Destroy(CDrawer* self, void* edx);
 
 using ConstructFn = decltype(&CDrawer_Construct);
@@ -187,9 +187,9 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, DestroyFn, Original_CDrawer_Destroy, CDra
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
-void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, void* directDraw, std::uint32_t lobby) {
+void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
     reinterpret_cast<framework::CGameDrawer*>(self)->Construct(
-        static_cast<const s3re::game::framework::CDirectDraw*>(directDraw));
+        directDraw);
     ConstructMembersGuarded(self, thread, lobby);
     return self;
 }
@@ -289,7 +289,7 @@ std::uint32_t CallTarget(const Guarded* g) {
     if (g->construct) {
         const std::uint32_t* a = g->args;
         const void* result = g->constructFn(g->drawer, nullptr, reinterpret_cast<void*>(a[0]),
-                                            reinterpret_cast<void*>(a[1]), a[2]);
+                                            reinterpret_cast<const framework::CDirectDraw*>(a[1]), a[2]);
         return result == g->drawer ? 1 : 0;
     }
     return g->destroyFn(g->drawer, nullptr);

@@ -101,7 +101,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                       // m
 namespace s3re::thirdparty {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall CFileSource_Construct(void* self, void*);                                          // paintlib2.cpp
+void* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
 std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
 void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn,
@@ -368,7 +368,7 @@ DataSource* NewFileSource() {
     }
     DataSource* source = nullptr;
     __try {
-        source = static_cast<DataSource*>(S3RE_CALL(kCFileSourceConstruct, CFileSource_Construct)(block, nullptr));
+        source = static_cast<DataSource*>(S3RE_CALL(kCFileSourceConstruct, CFileSource_Construct)(static_cast<s3re::thirdparty::CFileSource*>(block), nullptr));
     } __finally {
         if (_abnormal_termination()) {
             msvc6::GameOperatorDelete(block);

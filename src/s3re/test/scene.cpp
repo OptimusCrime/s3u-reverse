@@ -123,6 +123,10 @@ int CatchFilter(const EXCEPTION_POINTERS* info, Caught* out) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
     out->threw = true;
     out->code = record->ExceptionCode;
+    out->at = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(record->ExceptionAddress));
+    if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
+        out->accessed = static_cast<std::uint32_t>(record->ExceptionInformation[1]);
+    }
     if (record->ExceptionCode == 0xE06D7363 && record->NumberParameters >= 3) {
         out->info = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
         const auto* thrown = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
@@ -217,9 +221,27 @@ bool Same(Context& ctx, const Result& a, const Result& b, std::uint32_t eaxMask,
         ctx.Fail(__FILE__, __LINE__, "  %s case %d (eax %08x / %08x, threw %d / %d: %08x %08x %08x / %08x %08x %08x)",
                  name, index, a.eax, b.eax, a.caught.threw, b.caught.threw, a.caught.code, a.caught.info,
                  a.caught.object, b.caught.code, b.caught.info, b.caught.object);
+        for (const Caught* caught : {&a.caught, &b.caught}) {
+            if (caught->threw && caught->code == EXCEPTION_ACCESS_VIOLATION) {
+                HMODULE module = nullptr;
+                GetModuleHandleExA(
+                    GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                    reinterpret_cast<const char*>(static_cast<std::uintptr_t>(caught->at)), &module);
+                ctx.Fail(__FILE__, __LINE__, "    access violation at %08x (module %08x + %x), address %08x", caught->at,
+                         Address(module), caught->at - Address(module), caught->accessed);
+            }
+        }
+        // The logs from a little before their first difference.
+        std::size_t first = 0;
+        while (first < a.log.size() && first < b.log.size() && a.log[first] == b.log[first]) {
+            ++first;
+        }
+        const std::size_t begin = first > 24 ? first - 24 : 0;
+        ctx.Fail(__FILE__, __LINE__, "    logs: %zu / %zu words, first difference at %zu, shown from %zu", a.log.size(),
+                 b.log.size(), first, begin);
         for (const auto* log : {&a.log, &b.log}) {
             std::string line;
-            for (std::size_t i = 0; i < log->size() && i < 40; ++i) {
+            for (std::size_t i = begin; i < log->size() && i < begin + 40; ++i) {
                 char text[16];
                 std::snprintf(text, sizeof(text), " %x", (*log)[i]);
                 line += text;

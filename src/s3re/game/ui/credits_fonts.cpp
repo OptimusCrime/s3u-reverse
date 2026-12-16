@@ -44,7 +44,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_helpers.cpp
-std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void*);
+std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
 // ui/credits_debug.cpp
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game

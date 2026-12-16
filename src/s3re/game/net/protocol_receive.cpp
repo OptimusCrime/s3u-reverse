@@ -152,10 +152,10 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t other);  // game/net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(void* self, void*,
+std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
-    void* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
+    s3re::watcom::VectorBase* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
     lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);  // game/net/lobby_socket_address.cpp

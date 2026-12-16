@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Create(s3re::game::framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, std::uint32_t name);
+std::uint32_t __fastcall Win32_CEvent_Create(s3re::game::framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
 std::uint32_t __fastcall Win32_CEvent_Pulse(s3re::game::framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(s3re::game::framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Set(s3re::game::framework::CEvent* self, void* edx);
@@ -23,7 +23,7 @@ namespace s3re::game::framework {
 __forceinline s3re::game::framework::CEvent* CEvent::Construct() {
     return S3RE_CALL(0x0060c510, s3re::game::Win32_CEvent_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CEvent::Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, std::uint32_t name) {
+__forceinline std::uint32_t CEvent::Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, const char* name) {
     return S3RE_CALL(0x0060c530, s3re::game::Win32_CEvent_Create)(this, nullptr, security, manualReset, initialState, name);
 }
 __forceinline std::uint32_t CEvent::Pulse() {

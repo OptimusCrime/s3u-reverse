@@ -81,7 +81,7 @@ std::uint32_t __fastcall GamePlayerStatusIndex(::s3re::watcom::VectorBase* self,
 namespace s3re::game {
 
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 using lobby::GroupRecord;
 
@@ -165,7 +165,7 @@ void AppendGroup(void* self, const GroupRecord* group, bool entry) {
 }
 
 int DestroyAndPass(void* self) {
-    Lobby_CLMGeneric_Destroy(self, nullptr);
+    Lobby_CLMGeneric_Destroy(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -189,7 +189,7 @@ void* Build(void* self, std::uint32_t id, std::uint32_t vtable, Fields fields) {
 
 // Purpose: Builds the lobby logon request (user name, password, version and
 // serial number, probably), sent when the player logs on to the lobby server.
-void* __fastcall Lobby_CLMLogon_Construct(void* self, void*, const String* user, const String* password,
+void* __fastcall Lobby_CLMLogon_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* user, const String* password,
                                           std::uint32_t version, const String* serial) {
     return Build(self, kIdLogon, vtables::kCLMLogon, [&] {
         AppendDword(self, kLogonFormat);
@@ -201,7 +201,7 @@ void* __fastcall Lobby_CLMLogon_Construct(void* self, void*, const String* user,
 }
 
 // Purpose: Builds the lobby's "result" message (two values).
-void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a, std::uint32_t b) {
+void* __fastcall Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b) {
     return Build(self, kIdResult, vtables::kCLMResult, [&] {
         AppendDword(self, a);
         AppendDword(self, b);
@@ -216,7 +216,7 @@ void* __fastcall Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* se
 }
 
 // Purpose: Builds a lobby chat message (three values and the text).
-void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const String* text, std::uint32_t d) {
     return Build(self, kIdChatMessage2, vtables::kCLMChatMessage2, [&] {
         AppendDword(self, a);
@@ -227,7 +227,7 @@ void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_
 }
 
 // Purpose: Builds a lobby chat command (two values and the command text).
-void* __fastcall Lobby_CLMChatCommand_Construct(void* self, void*, std::uint32_t a, const String* text,
+void* __fastcall Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const String* text,
                                                 std::uint32_t c) {
     return Build(self, kIdChatCommand, vtables::kCLMChatCommand, [&] {
         AppendDword(self, a);
@@ -238,7 +238,7 @@ void* __fastcall Lobby_CLMChatCommand_Construct(void* self, void*, std::uint32_t
 
 // Purpose: Builds the request that removes a lobby group from another
 // group (the two ids).
-void* __fastcall Lobby_CLMRemoveGroupFromGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b) {
+void* __fastcall Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b) {
     return Build(self, kIdRemoveGroupFromGroup, vtables::kCLMRemoveGroupFromGroup, [&] {
         AppendField(self, &a, sizeof(a));
         AppendField(self, &b, sizeof(b));
@@ -247,7 +247,7 @@ void* __fastcall Lobby_CLMRemoveGroupFromGroup_Construct(void* self, void*, std:
 
 // Purpose: Builds the request that removes a player from a lobby group
 // (the two ids).
-void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b) {
+void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b) {
     return Build(self, kIdRemovePlayerFromGroup, vtables::kCLMRemovePlayerFromGroup, [&] {
         AppendField(self, &a, sizeof(a));
         AppendField(self, &b, sizeof(b));
@@ -256,7 +256,7 @@ void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(void* self, void*, std
 
 // Purpose: Builds the request that checks a file's version with the lobby
 // server (three values).
-void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c) {
     return Build(self, kIdCheckFileVersion, vtables::kCLMCheckFileVersion, [&] {
         AppendDword(self, a);
@@ -266,12 +266,12 @@ void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uin
 }
 
 // Purpose: Builds the request for a text message of the lobby server (its id).
-void* __fastcall Lobby_CLMGetTextMessage_Construct(void* self, void*, std::uint32_t id) {
+void* __fastcall Lobby_CLMGetTextMessage_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t id) {
     return Build(self, kIdGetTextMessage, vtables::kCLMGetTextMessage, [&] { AppendDword(self, id); });
 }
 
 // Purpose: Builds the request for the lobby server's image list (one value).
-void* __fastcall Lobby_CLMGetImageList_Construct(void* self, void*, std::uint32_t value) {
+void* __fastcall Lobby_CLMGetImageList_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value) {
     return Build(self, kIdGetImageList, vtables::kCLMGetImageList, [&] { AppendDword(self, value); });
 }
 
@@ -299,7 +299,7 @@ void* AddGroup(void* self, std::uint32_t id, std::uint32_t vtable, bool entry, s
 // Purpose: Builds the request that adds a group (its texts and, when the
 // flags say so, its address record) to a lobby group, probably when a game
 // is opened in the lobby.
-void* __fastcall Lobby_CLMAddGroupToGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                     const String* text1, const String* text2, const String* text3,
                                                     std::uint32_t flags, std::uint32_t d, const GroupRecord* group) {
     return AddGroup(self, kIdAddGroupToGroup, vtables::kCLMAddGroupToGroup, false, a, b, text1, text2, text3, flags,
@@ -307,7 +307,7 @@ void* __fastcall Lobby_CLMAddGroupToGroup_Construct(void* self, void*, std::uint
 }
 
 // Purpose: The same request with the larger group record (CGroupEntry).
-void* __fastcall Lobby_CLMAddGroupToGroup2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMAddGroupToGroup2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      const String* text1, const String* text2, const String* text3,
                                                      std::uint32_t flags, std::uint32_t d, const GroupRecord* group) {
     return AddGroup(self, kIdAddGroupToGroup2, vtables::kCLMAddGroupToGroup2, true, a, b, text1, text2, text3,
@@ -316,7 +316,7 @@ void* __fastcall Lobby_CLMAddGroupToGroup2_Construct(void* self, void*, std::uin
 
 // Purpose: Builds the request that adds a player (two values, a text, the
 // network address of the player and a second text) to a lobby group.
-void* __fastcall Lobby_CLMAddPlayerToGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMAddPlayerToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      const String* text1, const void* address,
                                                      const String* text2) {
     return Build(self, kIdAddPlayerToGroup, vtables::kCLMAddPlayerToGroup, [&] {
@@ -330,7 +330,7 @@ void* __fastcall Lobby_CLMAddPlayerToGroup_Construct(void* self, void*, std::uin
 
 // Purpose: Builds the request that updates a lobby group (values, texts,
 // its address record and a block of data).
-void* __fastcall Lobby_CLMUpdateGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                 const String* text1, const String* text2, const String* text3,
                                                 std::uint32_t c, std::uint32_t d, const GroupRecord* group,
                                                 const void* data, std::uint32_t size) {
@@ -372,7 +372,7 @@ std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, std::uintptr_t 
 // Purpose: Builds the lobby's game status message: three values, the
 // game's text and, per player, six values of its status (probably sent by
 // the host of a lobby game).
-void* __fastcall Lobby_CLMGameStatus_Construct(void* self, void*, std::uint32_t a, const String* text,
+void* __fastcall Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const String* text,
                                                VectorBase* players, std::uint32_t b, std::uint32_t c,
                                                std::uint32_t d) {
     return Build(self, kIdGameStatus, vtables::kCLMGameStatus, [&] {
@@ -399,52 +399,52 @@ void* __fastcall Lobby_CLMGameStatus_Construct(void* self, void*, std::uint32_t 
     });
 }
 
-using GameStatusFn = void*(__fastcall*)(void*, void*, std::uint32_t, const String*, VectorBase*, std::uint32_t,
+using GameStatusFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, std::uint32_t, const String*, VectorBase*, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-S3RE_HOOK(0x005ec280, Lobby_CLMGameStatus_Construct, GameStatusFn, Original_Lobby_CLMGameStatus_Construct,
+S3RE_HOOK(0x005ec280, Lobby_CLMGameStatus_Construct, decltype(&Lobby_CLMGameStatus_Construct), Original_Lobby_CLMGameStatus_Construct,
           Lobby_CLMGameStatus_Construct);
 
-using LogonFn = void*(__fastcall*)(void*, void*, const String*, const String*, std::uint32_t, const String*);
+using LogonFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const String*, const String*, std::uint32_t, const String*);
 using TwoFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
 using NoneFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*);
-using ChatMessageFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, std::uint32_t);
-using ChatCommandFn = void*(__fastcall*)(void*, void*, std::uint32_t, const String*, std::uint32_t);
-using ThreeFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
+using ChatMessageFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, std::uint32_t, std::uint32_t, const String*, std::uint32_t);
+using ChatCommandFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, std::uint32_t, const String*, std::uint32_t);
+using ThreeFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using OneFn = void*(__fastcall*)(void*, void*, std::uint32_t);
 using AddGroupFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, const String*,
                                      const String*, std::uint32_t, std::uint32_t, const GroupRecord*);
-using AddPlayerFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, const void*,
+using AddPlayerFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, std::uint32_t, std::uint32_t, const String*, const void*,
                                       const String*);
-using UpdateGroupFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, const String*,
+using UpdateGroupFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, std::uint32_t, std::uint32_t, const String*, const String*,
                                         const String*, std::uint32_t, std::uint32_t, const GroupRecord*, const void*,
                                         std::uint32_t);
 
-S3RE_HOOK(0x005e1d50, Lobby_CLMLogon_Construct, LogonFn, Original_Lobby_CLMLogon_Construct, Lobby_CLMLogon_Construct);
-S3RE_HOOK(0x005e1dd0, Lobby_CLMResult_Construct, TwoFn, Original_Lobby_CLMResult_Construct,
+S3RE_HOOK(0x005e1d50, Lobby_CLMLogon_Construct, decltype(&Lobby_CLMLogon_Construct), Original_Lobby_CLMLogon_Construct, Lobby_CLMLogon_Construct);
+S3RE_HOOK(0x005e1dd0, Lobby_CLMResult_Construct, decltype(&Lobby_CLMResult_Construct), Original_Lobby_CLMResult_Construct,
           Lobby_CLMResult_Construct);
-S3RE_HOOK(0x005e22d0, Lobby_CLMLogout_Construct, NoneFn, Original_Lobby_CLMLogout_Construct,
+S3RE_HOOK(0x005e22d0, Lobby_CLMLogout_Construct, decltype(&Lobby_CLMLogout_Construct), Original_Lobby_CLMLogout_Construct,
           Lobby_CLMLogout_Construct);
-S3RE_HOOK(0x005e2ad0, Lobby_CLMChatMessage2_Construct, ChatMessageFn, Original_Lobby_CLMChatMessage2_Construct,
+S3RE_HOOK(0x005e2ad0, Lobby_CLMChatMessage2_Construct, decltype(&Lobby_CLMChatMessage2_Construct), Original_Lobby_CLMChatMessage2_Construct,
           Lobby_CLMChatMessage2_Construct);
-S3RE_HOOK(0x005e2c80, Lobby_CLMChatCommand_Construct, ChatCommandFn, Original_Lobby_CLMChatCommand_Construct,
+S3RE_HOOK(0x005e2c80, Lobby_CLMChatCommand_Construct, decltype(&Lobby_CLMChatCommand_Construct), Original_Lobby_CLMChatCommand_Construct,
           Lobby_CLMChatCommand_Construct);
-S3RE_HOOK(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct, TwoFn,
+S3RE_HOOK(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct, decltype(&Lobby_CLMRemoveGroupFromGroup_Construct),
           Original_Lobby_CLMRemoveGroupFromGroup_Construct, Lobby_CLMRemoveGroupFromGroup_Construct);
-S3RE_HOOK(0x005e7af0, Lobby_CLMRemovePlayerFromGroup_Construct, TwoFn,
+S3RE_HOOK(0x005e7af0, Lobby_CLMRemovePlayerFromGroup_Construct, decltype(&Lobby_CLMRemovePlayerFromGroup_Construct),
           Original_Lobby_CLMRemovePlayerFromGroup_Construct, Lobby_CLMRemovePlayerFromGroup_Construct);
-S3RE_HOOK(0x005e8380, Lobby_CLMCheckFileVersion_Construct, ThreeFn, Original_Lobby_CLMCheckFileVersion_Construct,
+S3RE_HOOK(0x005e8380, Lobby_CLMCheckFileVersion_Construct, decltype(&Lobby_CLMCheckFileVersion_Construct), Original_Lobby_CLMCheckFileVersion_Construct,
           Lobby_CLMCheckFileVersion_Construct);
-S3RE_HOOK(0x005ea2c0, Lobby_CLMGetTextMessage_Construct, OneFn, Original_Lobby_CLMGetTextMessage_Construct,
+S3RE_HOOK(0x005ea2c0, Lobby_CLMGetTextMessage_Construct, decltype(&Lobby_CLMGetTextMessage_Construct), Original_Lobby_CLMGetTextMessage_Construct,
           Lobby_CLMGetTextMessage_Construct);
-S3RE_HOOK(0x005ebf50, Lobby_CLMGetImageList_Construct, OneFn, Original_Lobby_CLMGetImageList_Construct,
+S3RE_HOOK(0x005ebf50, Lobby_CLMGetImageList_Construct, decltype(&Lobby_CLMGetImageList_Construct), Original_Lobby_CLMGetImageList_Construct,
           Lobby_CLMGetImageList_Construct);
-S3RE_HOOK(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct, AddGroupFn, Original_Lobby_CLMAddGroupToGroup_Construct,
+S3RE_HOOK(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct, decltype(&Lobby_CLMAddGroupToGroup_Construct), Original_Lobby_CLMAddGroupToGroup_Construct,
           Lobby_CLMAddGroupToGroup_Construct);
-S3RE_HOOK(0x005e3b40, Lobby_CLMAddGroupToGroup2_Construct, AddGroupFn, Original_Lobby_CLMAddGroupToGroup2_Construct,
+S3RE_HOOK(0x005e3b40, Lobby_CLMAddGroupToGroup2_Construct, decltype(&Lobby_CLMAddGroupToGroup2_Construct), Original_Lobby_CLMAddGroupToGroup2_Construct,
           Lobby_CLMAddGroupToGroup2_Construct);
-S3RE_HOOK(0x005e4e10, Lobby_CLMAddPlayerToGroup_Construct, AddPlayerFn, Original_Lobby_CLMAddPlayerToGroup_Construct,
+S3RE_HOOK(0x005e4e10, Lobby_CLMAddPlayerToGroup_Construct, decltype(&Lobby_CLMAddPlayerToGroup_Construct), Original_Lobby_CLMAddPlayerToGroup_Construct,
           Lobby_CLMAddPlayerToGroup_Construct);
-S3RE_HOOK(0x005ea320, Lobby_CLMUpdateGroup_Construct, UpdateGroupFn, Original_Lobby_CLMUpdateGroup_Construct,
+S3RE_HOOK(0x005ea320, Lobby_CLMUpdateGroup_Construct, decltype(&Lobby_CLMUpdateGroup_Construct), Original_Lobby_CLMUpdateGroup_Construct,
           Lobby_CLMUpdateGroup_Construct);
 
 #if S3RE_WITH_TESTS
@@ -504,11 +504,11 @@ Fn Pick(bool original, Fn originalFn, Fn ours) {
 }
 
 void* RunLogon(bool o, void* self, const Inputs& in) {
-    return Pick<LogonFn>(o, Original_Lobby_CLMLogon_Construct, &Lobby_CLMLogon_Construct)(self, nullptr, &in.s[0],
+    return Pick<LogonFn>(o, test::AnyFunction(Original_Lobby_CLMLogon_Construct), test::AnyFunction(&Lobby_CLMLogon_Construct))(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, &in.s[0],
                                                                                           &in.s[1], in.d[0], &in.s[2]);
 }
 void* RunResult(bool o, void* self, const Inputs& in) {
-    return Pick<TwoFn>(o, Original_Lobby_CLMResult_Construct, &Lobby_CLMResult_Construct)(self, nullptr, in.d[0],
+    return Pick<TwoFn>(o, test::AnyFunction(Original_Lobby_CLMResult_Construct), test::AnyFunction(&Lobby_CLMResult_Construct))(self, nullptr, in.d[0],
                                                                                          in.d[1]);
 }
 void* RunLogout(bool o, void* self, const Inputs&) {
@@ -516,54 +516,54 @@ void* RunLogout(bool o, void* self, const Inputs&) {
 }
 void* RunChatMessage(bool o, void* self, const Inputs& in) {
     return Pick<ChatMessageFn>(o, Original_Lobby_CLMChatMessage2_Construct, &Lobby_CLMChatMessage2_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], in.d[2]);
+        static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, in.d[0], in.d[1], &in.s[0], in.d[2]);
 }
 void* RunChatCommand(bool o, void* self, const Inputs& in) {
     return Pick<ChatCommandFn>(o, Original_Lobby_CLMChatCommand_Construct, &Lobby_CLMChatCommand_Construct)(
-        self, nullptr, in.d[0], &in.s[0], in.d[1]);
+        static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, in.d[0], &in.s[0], in.d[1]);
 }
 void* RunRemoveGroup(bool o, void* self, const Inputs& in) {
-    return Pick<TwoFn>(o, Original_Lobby_CLMRemoveGroupFromGroup_Construct,
-                       &Lobby_CLMRemoveGroupFromGroup_Construct)(self, nullptr, in.d[0], in.d[1]);
+    return Pick<TwoFn>(o, test::AnyFunction(Original_Lobby_CLMRemoveGroupFromGroup_Construct),
+                       test::AnyFunction(&Lobby_CLMRemoveGroupFromGroup_Construct))(self, nullptr, in.d[0], in.d[1]);
 }
 void* RunRemovePlayer(bool o, void* self, const Inputs& in) {
-    return Pick<TwoFn>(o, Original_Lobby_CLMRemovePlayerFromGroup_Construct,
-                       &Lobby_CLMRemovePlayerFromGroup_Construct)(self, nullptr, in.d[0], in.d[1]);
+    return Pick<TwoFn>(o, test::AnyFunction(Original_Lobby_CLMRemovePlayerFromGroup_Construct),
+                       test::AnyFunction(&Lobby_CLMRemovePlayerFromGroup_Construct))(self, nullptr, in.d[0], in.d[1]);
 }
 void* RunCheckFileVersion(bool o, void* self, const Inputs& in) {
     return Pick<ThreeFn>(o, Original_Lobby_CLMCheckFileVersion_Construct, &Lobby_CLMCheckFileVersion_Construct)(
-        self, nullptr, in.d[0], in.d[1], in.d[2]);
+        static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, in.d[0], in.d[1], in.d[2]);
 }
 void* RunGetTextMessage(bool o, void* self, const Inputs& in) {
-    return Pick<OneFn>(o, Original_Lobby_CLMGetTextMessage_Construct, &Lobby_CLMGetTextMessage_Construct)(
+    return Pick<OneFn>(o, test::AnyFunction(Original_Lobby_CLMGetTextMessage_Construct), test::AnyFunction(&Lobby_CLMGetTextMessage_Construct))(
         self, nullptr, in.d[0]);
 }
 void* RunGetImageList(bool o, void* self, const Inputs& in) {
-    return Pick<OneFn>(o, Original_Lobby_CLMGetImageList_Construct, &Lobby_CLMGetImageList_Construct)(self, nullptr,
+    return Pick<OneFn>(o, test::AnyFunction(Original_Lobby_CLMGetImageList_Construct), test::AnyFunction(&Lobby_CLMGetImageList_Construct))(self, nullptr,
                                                                                                        in.d[0]);
 }
 
 void* RunAddGroup(bool o, void* self, const Inputs& in) {
-    return Pick<AddGroupFn>(o, Original_Lobby_CLMAddGroupToGroup_Construct, &Lobby_CLMAddGroupToGroup_Construct)(
+    return Pick<AddGroupFn>(o, test::AnyFunction(Original_Lobby_CLMAddGroupToGroup_Construct), test::AnyFunction(&Lobby_CLMAddGroupToGroup_Construct))(
         self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group);
 }
 void* RunAddGroup2(bool o, void* self, const Inputs& in) {
-    return Pick<AddGroupFn>(o, Original_Lobby_CLMAddGroupToGroup2_Construct, &Lobby_CLMAddGroupToGroup2_Construct)(
+    return Pick<AddGroupFn>(o, test::AnyFunction(Original_Lobby_CLMAddGroupToGroup2_Construct), test::AnyFunction(&Lobby_CLMAddGroupToGroup2_Construct))(
         self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group);
 }
 void* RunAddPlayer(bool o, void* self, const Inputs& in) {
     return Pick<AddPlayerFn>(o, Original_Lobby_CLMAddPlayerToGroup_Construct, &Lobby_CLMAddPlayerToGroup_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.group, &in.s[1]);
+        static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, in.d[0], in.d[1], &in.s[0], &in.group, &in.s[1]);
 }
 void* RunUpdateGroup(bool o, void* self, const Inputs& in) {
     return Pick<UpdateGroupFn>(o, Original_Lobby_CLMUpdateGroup_Construct, &Lobby_CLMUpdateGroup_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group, in.data,
+        static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group, in.data,
         in.d[3] % (sizeof(in.data) + 1));
 }
 
 void* RunGameStatus(bool o, void* self, const Inputs& in) {
     return Pick<GameStatusFn>(o, Original_Lobby_CLMGameStatus_Construct, &Lobby_CLMGameStatus_Construct)(
-        self, nullptr, in.d[0], &in.s[0], const_cast<VectorBase*>(&in.players), in.d[1], in.d[2], in.d[3]);
+        static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, in.d[0], &in.s[0], const_cast<VectorBase*>(&in.players), in.d[1], in.d[2], in.d[3]);
 }
 
 const Runner kRunners[] = {&RunLogon,       &RunResult,       &RunLogout,           &RunChatMessage,
@@ -608,8 +608,8 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
         if (same && a.block.used != 0) {
             same &= S3RE_EXPECT_MEM_EQ(a.block.data, b.block.data, a.block.used);
         }
-        Lobby_CLMGeneric_Destroy(&a, nullptr);
-        Lobby_CLMGeneric_Destroy(&b, nullptr);
+        Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&a), nullptr);
+        Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&b), nullptr);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, constructor %d", i, which);
             ++failures;

@@ -127,7 +127,7 @@ struct BaseDestructor {
 }  // namespace
 
 using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CCriticalSection* self, void* edx);
 
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
@@ -172,7 +172,7 @@ std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*) {
 }
 
 // Purpose: Frees a Windows critical section.
-std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self, void*) {
+std::uint32_t __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void*) {
     g_importDeleteCriticalSection.get()(self);
     return 0;
 }
@@ -358,7 +358,7 @@ std::uint32_t CallThread(void* self, bool original, std::uint32_t) {
     return 0;  // (EAX not used by the callers)
 }
 std::uint32_t CallCriticalSection(void* self, bool original, std::uint32_t) {
-    (original ? Original_Win32_CCriticalSection_Destroy : &Win32_CCriticalSection_Destroy)(self, nullptr);
+    (original ? Original_Win32_CCriticalSection_Destroy : test::AnyFunction(&Win32_CCriticalSection_Destroy))(static_cast<s3re::game::framework::CCriticalSection*>(self), nullptr);
     return 0;
 }
 std::uint32_t CallGameThread(void* self, bool original, std::uint32_t) {

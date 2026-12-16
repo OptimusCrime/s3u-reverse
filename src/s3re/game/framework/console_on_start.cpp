@@ -84,14 +84,14 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
                                              std::uint32_t initialOwner,
-                                             std::uint32_t name);            // framework/win32_synchronize.cpp
+                                             const char* name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self,
                                                          void*);  // framework/console_command_line.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
                                                    std::uint32_t priority);      // framework/win32_synchronize.cpp
 void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*);  // framework/console_mission_cd.cpp
 void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*);  // framework/console_map_renaming.cpp
-void __fastcall CConsoleThread_RunPatches(void* self, void*);                    // framework/console_patch_runner.cpp
+void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void*);                    // framework/console_patch_runner.cpp
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // net/net_help_types.cpp
 std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp

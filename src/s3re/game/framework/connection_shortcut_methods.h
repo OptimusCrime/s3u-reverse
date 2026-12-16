@@ -11,6 +11,7 @@
 namespace s3re::game {
 
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(s3re::game::framework::CConnectionShortcut* self, void* edx, const s3re::game::framework::CConnectionShortcut* other);
+void* __fastcall DirectX_CConnectionShortcut_Construct(s3re::game::framework::CConnectionShortcut* self, void* edx, const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void* edx);
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void* edx, const s3re::game::framework::CConnectionShortcut* other);
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void* edx);
@@ -25,6 +26,9 @@ namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CConnectionShortcut* CConnectionShortcut::Assign(const s3re::game::framework::CConnectionShortcut* other) {
     return S3RE_CALL(0x005ba9c0, s3re::game::DirectX_CConnectionShortcut_Assign)(this, nullptr, other);
+}
+__forceinline void* CConnectionShortcut::Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags) {
+    return S3RE_CALL(0x005ba380, s3re::game::DirectX_CConnectionShortcut_Construct)(this, nullptr, provider, data, size, name, flags);
 }
 __forceinline void* CConnectionShortcut::ConstructEmpty() {
     return S3RE_CALL(0x005ba300, s3re::game::DirectX_CConnectionShortcut_ConstructEmpty)(this, nullptr);

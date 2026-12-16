@@ -16,10 +16,10 @@ std::uint32_t __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer*
 std::uint32_t __fastcall DirectX_CPlayer_Equals(s3re::game::framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
 std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(s3re::game::framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetName(s3re::game::framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void* edx, void* data, std::uint32_t size, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CPlayer_Less(s3re::game::framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
 std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(s3re::game::framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
-std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(s3re::game::framework::CPlayer* self, void* edx, const void* data, std::uint32_t size, std::uint32_t flags);
 
 }  // namespace s3re::game
 
@@ -43,7 +43,7 @@ __forceinline std::uint32_t CPlayer::GetDirectPlayVersion() {
 __forceinline std::uint32_t CPlayer::GetName() {
     return S3RE_CALL(0x005c0f20, s3re::game::DirectX_CPlayer_GetName)(this, nullptr);
 }
-__forceinline std::uint32_t CPlayer::GetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags) {
+__forceinline std::uint32_t CPlayer::GetPlayerData(void* data, std::uint32_t size, std::uint32_t flags) {
     return S3RE_CALL(0x005c0f30, s3re::game::DirectX_CPlayer_GetPlayerData)(this, nullptr, data, size, flags);
 }
 __forceinline std::uint32_t CPlayer::Less(const s3re::game::framework::CPlayer* other) {
@@ -52,7 +52,7 @@ __forceinline std::uint32_t CPlayer::Less(const s3re::game::framework::CPlayer* 
 __forceinline std::uint32_t CPlayer::SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay) {
     return S3RE_CALL(0x005c0ee0, s3re::game::DirectX_CPlayer_SetDirectPlay)(this, nullptr, directPlay);
 }
-__forceinline std::uint32_t CPlayer::SetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags) {
+__forceinline std::uint32_t CPlayer::SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags) {
     return S3RE_CALL(0x005c0f50, s3re::game::DirectX_CPlayer_SetPlayerData)(this, nullptr, data, size, flags);
 }
 

@@ -78,7 +78,7 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // .
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMessageQueue_Run(void* self, void*);    // framework/win32_timer_queue.cpp
+std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*);    // framework/win32_timer_queue.cpp
 std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
 
 namespace {

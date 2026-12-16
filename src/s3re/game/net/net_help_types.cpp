@@ -208,21 +208,21 @@ std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::
 }
 
 // Purpose: Reads the player-data message's flag (its first value).
-std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(std::uintptr_t self, void*) {
-    return ReadDwordAt(self, kOffsetFlag) != 0 ? 1 : 0;
+std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*) {
+    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetFlag) != 0 ? 1 : 0;
 }
 
 // Purpose: Read the player-data message's fifth and sixth values.
-std::uint32_t __fastcall CLMPlayerdata_Value4(std::uintptr_t self, void*) {
-    return ReadDwordAt(self, kOffsetValue4);
+std::uint32_t __fastcall CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*) {
+    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetValue4);
 }
-std::uint32_t __fastcall CLMPlayerdata_Value5(std::uintptr_t self, void*) {
-    return ReadDwordAt(self, kOffsetValue5);
+std::uint32_t __fastcall CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*) {
+    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetValue5);
 }
 
 // Purpose: Reads the player-data message's clan pack value.
-std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*) {
-    return ReadDwordAt(self, kOffsetClanPack);
+std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*) {
+    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetClanPack);
 }
 
 // Purpose: Reads the player-data message's text.
@@ -281,18 +281,18 @@ std::uint32_t __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* sel
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(key->packet)));
 }
 
-std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(std::uintptr_t self, void*, std::uint32_t flags) {
-    S3RE_CALL(0x0049d7d0, CRequestType_Destroy)(reinterpret_cast<s3re::game::net::CRequestType*>(self), nullptr);  // ~CRequestType
+std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
+    S3RE_CALL(0x0049d7d0, CRequestType_Destroy)(self, nullptr);  // ~CRequestType
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(self));
     }
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Request keys are equal when both packet bytes are.
-std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void*, std::uint32_t other) {
+std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void*, s3re::game::net::CRequestType* other) {
     const CRequestType* const a = self;
-    const CRequestType* const b = As<CRequestType>(other);
+    const CRequestType* const b = other;
     return a->byte4 == b->byte4 && a->byte5 == b->byte5 ? 1 : 0;
 }
 
@@ -324,14 +324,14 @@ std::uint32_t __fastcall CAnnounceType_Equal(std::uintptr_t self, void*, std::ui
 }
 
 // Purpose: Equality and ordering (signed) of the execution list's keys.
-std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void*, std::uint32_t other) {
+std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other) {
     const CExecuteType* const a = self;
-    const CExecuteType* const b = As<CExecuteType>(other);
+    const CExecuteType* const b = other;
     return a->first == b->first && a->second == b->second ? 1 : 0;
 }
-std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void*, std::uint32_t other) {
+std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other) {
     const CExecuteType* const a = self;
-    const CExecuteType* const b = As<CExecuteType>(other);
+    const CExecuteType* const b = other;
     if (a->first != b->first) {
         return a->first < b->first ? 1 : 0;
     }
@@ -437,16 +437,16 @@ std::uint32_t __fastcall CEventFile_Destroy(std::uintptr_t self, void*) {
 S3RE_HOOK(0x0049ca80, CLMPlayerdata_Construct, decltype(&CLMPlayerdata_Construct), Original_CLMPlayerdata_Construct, CLMPlayerdata_Construct);
 S3RE_HOOK(0x0049cb70, CLMPlayerdata_ConstructFromData, decltype(&CLMPlayerdata_ConstructFromData), Original_CLMPlayerdata_ConstructFromData,
           CLMPlayerdata_ConstructFromData);
-S3RE_HOOK(0x0049cba0, CLMPlayerdata_IsFlagSet, Member0, Original_CLMPlayerdata_IsFlagSet, CLMPlayerdata_IsFlagSet);
-S3RE_HOOK(0x0049cbc0, CLMPlayerdata_Value4, Member0, Original_CLMPlayerdata_Value4, CLMPlayerdata_Value4);
-S3RE_HOOK(0x0049cbe0, CLMPlayerdata_Value5, Member0, Original_CLMPlayerdata_Value5, CLMPlayerdata_Value5);
-S3RE_HOOK(0x0049cc00, CLMPlayerdata_ClanPack, Member0, Original_CLMPlayerdata_ClanPack, CLMPlayerdata_ClanPack);
+S3RE_HOOK(0x0049cba0, CLMPlayerdata_IsFlagSet, decltype(&CLMPlayerdata_IsFlagSet), Original_CLMPlayerdata_IsFlagSet, CLMPlayerdata_IsFlagSet);
+S3RE_HOOK(0x0049cbc0, CLMPlayerdata_Value4, decltype(&CLMPlayerdata_Value4), Original_CLMPlayerdata_Value4, CLMPlayerdata_Value4);
+S3RE_HOOK(0x0049cbe0, CLMPlayerdata_Value5, decltype(&CLMPlayerdata_Value5), Original_CLMPlayerdata_Value5, CLMPlayerdata_Value5);
+S3RE_HOOK(0x0049cc00, CLMPlayerdata_ClanPack, decltype(&CLMPlayerdata_ClanPack), Original_CLMPlayerdata_ClanPack, CLMPlayerdata_ClanPack);
 S3RE_HOOK(0x0049cc20, CLMPlayerdata_Text, Member1, Original_CLMPlayerdata_Text, CLMPlayerdata_Text);
 S3RE_HOOK(0x0049d760, CRequestType_Construct, decltype(&CRequestType_Construct), Original_CRequestType_Construct, CRequestType_Construct);
 S3RE_HOOK(0x0049d7b0, CRequestType_ConstructKey, decltype(&CRequestType_ConstructKey), Original_CRequestType_ConstructKey,
           CRequestType_ConstructKey);
 S3RE_HOOK(0x0049d7d0, CRequestType_Destroy, decltype(&CRequestType_Destroy), Original_CRequestType_Destroy, CRequestType_Destroy);
-S3RE_HOOK(0x0049d790, CRequestType_ScalarDeletingDestructor, Member1, Original_CRequestType_ScalarDeletingDestructor,
+S3RE_HOOK(0x0049d790, CRequestType_ScalarDeletingDestructor, decltype(&CRequestType_ScalarDeletingDestructor), Original_CRequestType_ScalarDeletingDestructor,
           CRequestType_ScalarDeletingDestructor);
 S3RE_HOOK(0x0049d7f0, CRequestType_Equal, decltype(&CRequestType_Equal), Original_CRequestType_Equal, CRequestType_Equal);
 S3RE_HOOK(0x0049d900, CAnnounceType_Less, Member1, Original_CAnnounceType_Less, CAnnounceType_Less);
@@ -617,14 +617,14 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             const std::uint32_t offset = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(raw[0]));
             return (offset & 4) == 0 ? 0 : 0x1234567u * (offset + 1);
         };
-        Pair(ctx, "CLMPlayerdata_IsFlagSet", cases, NoSetup, Original_CLMPlayerdata_IsFlagSet,
-             Member0{&CLMPlayerdata_IsFlagSet}, m0, 0xffffffffu, someZero);
-        Pair(ctx, "CLMPlayerdata_Value4", cases, NoSetup, Original_CLMPlayerdata_Value4,
-             Member0{&CLMPlayerdata_Value4}, m0, 0xffffffffu, someZero);
-        Pair(ctx, "CLMPlayerdata_Value5", cases, NoSetup, Original_CLMPlayerdata_Value5,
-             Member0{&CLMPlayerdata_Value5}, m0, 0xffffffffu, someZero);
-        Pair(ctx, "CLMPlayerdata_ClanPack", cases, NoSetup, Original_CLMPlayerdata_ClanPack,
-             Member0{&CLMPlayerdata_ClanPack}, m0, 0xffffffffu, someZero);
+        Pair(ctx, "CLMPlayerdata_IsFlagSet", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CLMPlayerdata_IsFlagSet)),
+             Member0{test::AnyFunction(&CLMPlayerdata_IsFlagSet)}, m0, 0xffffffffu, someZero);
+        Pair(ctx, "CLMPlayerdata_Value4", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CLMPlayerdata_Value4)),
+             Member0{test::AnyFunction(&CLMPlayerdata_Value4)}, m0, 0xffffffffu, someZero);
+        Pair(ctx, "CLMPlayerdata_Value5", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CLMPlayerdata_Value5)),
+             Member0{test::AnyFunction(&CLMPlayerdata_Value5)}, m0, 0xffffffffu, someZero);
+        Pair(ctx, "CLMPlayerdata_ClanPack", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CLMPlayerdata_ClanPack)),
+             Member0{test::AnyFunction(&CLMPlayerdata_ClanPack)}, m0, 0xffffffffu, someZero);
     }
     {
         kit::Stubs stubs;
@@ -646,8 +646,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              Member2{test::AnyFunction(&CRequestType_ConstructKey)}, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Next32(), r.Next32());
              });
-        Pair(ctx, "CRequestType deleting", cases, NoSetup, Original_CRequestType_ScalarDeletingDestructor,
-             Member1{&CRequestType_ScalarDeletingDestructor}, [](Member1 fn, std::uintptr_t base, test::Rng& r) {
+        Pair(ctx, "CRequestType deleting", cases, NoSetup, static_cast<Member1>(test::AnyFunction(Original_CRequestType_ScalarDeletingDestructor)),
+             Member1{test::AnyFunction(&CRequestType_ScalarDeletingDestructor)}, [](Member1 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Below(4));
              });
     }

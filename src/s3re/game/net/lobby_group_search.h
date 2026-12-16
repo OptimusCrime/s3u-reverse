@@ -29,7 +29,7 @@ struct GroupSearch {
 
 // The search (see above); returns whether the group is there.
 template <class Found>
-bool SearchGroup(Cleanups& c, LobbySession* session, std::uint32_t message, std::uintptr_t readId,
+bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uintptr_t readId,
                  const GroupSearch& how, Found&& found) {
     String first{};
     String second{};

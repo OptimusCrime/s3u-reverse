@@ -71,7 +71,7 @@ s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortc
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(
     watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
-std::uint32_t __fastcall ConnectionShortcutVector_Assign(std::uintptr_t self, void*,
+std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t other);  // game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_Connect(
     framework::CGameNetSession* self, void*,
@@ -208,7 +208,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
             if (Word(&list) != from) {
                 S3RE_CALL(kVectorResize, WCValOrderedVector_CConnectionShortcut_resize)(
                     reinterpret_cast<watcom::VectorBase*>(&list), nullptr, 0);
-                S3RE_CALL(kVectorAssign, ConnectionShortcutVector_Assign)(Word(&list), nullptr, from);
+                S3RE_CALL(kVectorAssign, ConnectionShortcutVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(&list), nullptr, from);
             }
             // 0x46fd0f: no modem or serial connections.
             for (std::uint32_t i = 0; i < list.length;) {

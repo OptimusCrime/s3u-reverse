@@ -102,11 +102,11 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(void* self, void*);
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
 // framework/win32_locks.cpp
 // net/lobby_memory_block.cpp
 // net/net_help_types.cpp
-std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
@@ -309,9 +309,9 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
                 }
             }
         } else if (self->by_clan != 0) {
-            const std::uint32_t team =
-                (reinterpret_cast<game::GameSettings*>(Word(self)))
-                    ->FindTeamForClan(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(Word(message), nullptr));
+            const std::uint32_t team = (reinterpret_cast<game::GameSettings*>(Word(self)))
+                                           ->FindTeamForClan(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(
+                                               reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr));
             for (; i < self->player_setups.length; ++i) {
                 if (setupField(kSetupType, i) == kTypeOpen && setupField(kParty, i) == team) {
                     break;
@@ -325,7 +325,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
                     reinterpret_cast<game::CTeam*>(self->teams.data + static_cast<std::uint32_t>(checked) * kTeamBytes);
                 S3RE_CALL(kCheckClans, CTeam_CheckClans)(
                     teamAddress, nullptr,
-                    S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(Word(message), nullptr));
+                    S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr));
             }
         } else {
             for (; i < self->player_setups.length; ++i) {

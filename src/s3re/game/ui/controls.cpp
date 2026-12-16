@@ -178,7 +178,7 @@ s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(s3re::game::ui::
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
-void* __fastcall CScreenElement_Construct(void* self, void*);
+void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void*);
 void* __fastcall CStaticControl_Construct(void* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
 void CScreenElement_AcceptsFocus();
@@ -1490,7 +1490,7 @@ std::uintptr_t __fastcall WrongButtonNoUnwinding(std::uintptr_t self, void*, REC
     // The virtual base is not destroyed when CControl's constructor throws.
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCButton;
-        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kButtonElement), nullptr);
+        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<s3re::game::ui::CScreenElement*>(self + kButtonElement), nullptr);
     }
     S3RE_CALL(kControlConstruct, CControl_Construct)(reinterpret_cast<s3re::game::ui::CControl*>(self), nullptr, rect, 0);
     auto* button = reinterpret_cast<CButton*>(self);

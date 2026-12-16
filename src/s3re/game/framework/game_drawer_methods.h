@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(s3re::game::framework::CGameDrawer* self, void* edx, void* surface);
-void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* edx, const s3re::game::framework::CDirectDraw* directDraw);
+void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* directDraw);
 std::uint32_t __fastcall DirectX_CGameDrawer_Create(s3re::game::framework::CGameDrawer* self, void* edx, const void* guid);
 std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(s3re::game::framework::CGameDrawer* self, void* edx, void* device);
 std::uint32_t __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* edx);

@@ -132,9 +132,9 @@ std::uint32_t __fastcall CAcknowledgeType_Equal(std::uintptr_t self, void*,
 std::uint32_t __fastcall CAnnounceType_Equal(std::uintptr_t self, void*,
                                              std::uint32_t other);                             // net/net_help_types.cpp
 std::uint32_t __fastcall CAnnounceType_Less(std::uintptr_t self, void*, std::uint32_t other);  // net/net_help_types.cpp
-std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void*, std::uint32_t other);  // net/net_help_types.cpp
-std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void*, std::uint32_t other);   // net/net_help_types.cpp
-std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void*, std::uint32_t other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other);   // net/net_help_types.cpp
+std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void*, s3re::game::net::CRequestType* other);  // net/net_help_types.cpp
 std::uint32_t __fastcall Win32_CThread_Equal(game::framework::CThread* self, void*, const void* other);  // framework/win32_app_start.cpp
 // (framework/forwarding_thunks.cpp, a naked thunk)
 void __cdecl Lobby_GetMemberOfPartAt4();
@@ -670,7 +670,7 @@ const std::vector<MemberCase>& MemberCases() {
 
 // Wrong: the pointer form without dereferencing / AL not zero-extended.
 std::uint32_t __stdcall WrongPointerCallback(std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(0x0049d990, game::CExecuteType_Equal)(reinterpret_cast<s3re::game::net::CExecuteType*>(a), nullptr, b);
+    return S3RE_CALL(0x0049d990, game::CExecuteType_Equal)(reinterpret_cast<s3re::game::net::CExecuteType*>(a), nullptr, reinterpret_cast<s3re::game::net::CExecuteType*>(b));
 }
 std::uint32_t __stdcall WrongByteCallback(std::uint32_t a, std::uint32_t b) {
     return ComparePointees(reinterpret_cast<MemberCompareFn>(0x005c0f80), a, b);

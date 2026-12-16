@@ -81,14 +81,14 @@ void __cdecl JmpThunk_434680();                                             // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+void* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);  // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);      // game/framework/folded_getters.cpp
 void NoOp();                                                                 // game/ai/ai_constant_slots.cpp
-void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
+void* __fastcall Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
                                            std::uint32_t b);             // game/net/lobby_messages.cpp
-void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(void* self, void*, std::uint32_t a,
+void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
                                                           std::uint32_t b);  // game/net/lobby_messages.cpp
 ::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
     framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
@@ -252,7 +252,7 @@ namespace {
 void SendToServer(LobbySession* session, void* chat, std::uint32_t text) {
     std::uint8_t message[kGenericBytes];
     const std::uint32_t built = Word(S3RE_CALL(kChatMessage2Construct, Lobby_CLMChatMessage2_Construct)(
-        message, nullptr, kChatMessage2First,
+        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, kChatMessage2First,
         S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(session->ownPlayer), nullptr),
         reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), kChatMessage2Last));
     __try {
@@ -362,7 +362,8 @@ template <typename Pick>
 void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
     std::uint8_t message[kGenericBytes];
     const std::uint32_t built = Word(S3RE_CALL(kResultConstruct, Lobby_CLMResult_Construct)(
-        message, nullptr, code, S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(session->ownPlayer), nullptr)));
+        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, code,
+        S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(session->ownPlayer), nullptr)));
     __try {
         void* const chat = pick();
         const auto* const id = static_cast<const std::uint32_t*>(
@@ -445,7 +446,7 @@ void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
         const std::uint32_t groupId = S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(group), nullptr);
         std::uint8_t message[kGenericBytes];
         const std::uint32_t built = Word(S3RE_CALL(
-            kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(message, nullptr, groupId, own));
+            kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, groupId, own));
         __try {
             reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))))
                 ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);

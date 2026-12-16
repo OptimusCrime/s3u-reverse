@@ -72,7 +72,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
-    void* self, void*, std::uint32_t text, std::uint32_t code,
+    s3re::game::lobby::CLobbyClientError* self, void*, std::uint32_t text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
     s3re::game::framework::CLobbyServer* self, void*, const ::s3re::msvc6::String* first,

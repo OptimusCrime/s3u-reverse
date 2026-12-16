@@ -403,7 +403,17 @@ TYPES = {"CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread"
          "CEventFile": "s3re::game::net::CEventFile",
          "CExecuteType": "s3re::game::net::CExecuteType",
          "CRequestType": "s3re::game::net::CRequestType",
-         "NetPendingPacket": "s3re::game::net::NetPendingPacket"}
+         "MaxExecuteToMessage": "s3re::game::net::MaxExecuteToMessage",
+         "NetPendingPacket": "s3re::game::net::NetPendingPacket",
+         "ConsoleThreadFields": "s3re::game::ConsoleThreadFields",
+         "EconomyAgent": "s3re::game::ai::EconomyAgent",
+         "SafetyAgent": "s3re::game::ai::SafetyAgent",
+         "TextStyle": "s3re::game::credits::TextStyle",
+         "CDirectInputException": "s3re::game::framework::CDirectInputException",
+         "CFlipSurface": "s3re::game::framework::CFlipSurface",
+         "CPlayerIndex": "s3re::game::framework::CPlayerIndex",
+         "CreatePlayerMessage": "s3re::game::framework::CreatePlayerMessage",
+         "DirectPlayName": "s3re::game::framework::DirectPlayName"}
 # Structs our functions take by value.
 BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"

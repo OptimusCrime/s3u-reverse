@@ -263,8 +263,8 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);
 std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self, void* edx);
 std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void* edx, void* link);
-std::uintptr_t __fastcall DirectX_CGameApp_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
-std::uintptr_t __fastcall DirectX_CGameAppDraw_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
+std::uintptr_t __fastcall DirectX_CGameApp_DeletingDestructor(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t flags);
+std::uintptr_t __fastcall DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t flags);
 std::uintptr_t __fastcall DirectX_CApplication_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uintptr_t __fastcall Win32_CMessagedThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uintptr_t __fastcall Win32_CWindowedApp_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
@@ -284,9 +284,9 @@ S3RE_HOOK(0x0060f7c0, Win32_CWindowedApp_Destructor, AppDestroyFn, Original_Win3
           Win32_CWindowedApp_Destructor);
 S3RE_HOOK(0x005b7ff0, WCValListBase_CGameThread_DestroyLink, DestroyLinkFn,
           Original_WCValListBase_CGameThread_DestroyLink, WCValListBase_CGameThread_DestroyLink);
-S3RE_HOOK(0x005b8760, DirectX_CGameApp_DeletingDestructor, AppDeletingFn, Original_DirectX_CGameApp_DeletingDestructor,
+S3RE_HOOK(0x005b8760, DirectX_CGameApp_DeletingDestructor, decltype(&DirectX_CGameApp_DeletingDestructor), Original_DirectX_CGameApp_DeletingDestructor,
           DirectX_CGameApp_DeletingDestructor);
-S3RE_HOOK(0x005b8830, DirectX_CGameAppDraw_DeletingDestructor, AppDeletingFn,
+S3RE_HOOK(0x005b8830, DirectX_CGameAppDraw_DeletingDestructor, decltype(&DirectX_CGameAppDraw_DeletingDestructor),
           Original_DirectX_CGameAppDraw_DeletingDestructor, DirectX_CGameAppDraw_DeletingDestructor);
 S3RE_HOOK(0x005b9100, DirectX_CApplication_DeletingDestructor, AppDeletingFn,
           Original_DirectX_CApplication_DeletingDestructor, DirectX_CApplication_DeletingDestructor);
@@ -387,12 +387,12 @@ std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void*
 }
 
 // Purpose: deleting destructor of the game application.
-std::uintptr_t __fastcall DirectX_CGameApp_DeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
+std::uintptr_t __fastcall DirectX_CGameApp_DeletingDestructor(s3re::game::framework::GameAppView* self, void* /*edx*/, std::uint32_t flags) {
     return VirtualBaseDeletingDestructor(self, flags, 0x44, kGameAppDestroy, 0x6c);
 }
 
 // Purpose: deleting destructor of the drawing game application.
-std::uintptr_t __fastcall DirectX_CGameAppDraw_DeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
+std::uintptr_t __fastcall DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::GameAppView* self, void* /*edx*/, std::uint32_t flags) {
     return VirtualBaseDeletingDestructor(self, flags, 0x4c, kGameAppDrawDestroy, 0x74);
 }
 
@@ -486,7 +486,7 @@ Functions Originals() {
             Original_Win32_CWindowedApp_Destructor,
             Original_Win32_CWin32WaitableBag_Waitable_Destructor,
             Original_WCValListBase_CGameThread_DestroyLink,
-            {Original_DirectX_CGameApp_DeletingDestructor, Original_DirectX_CGameAppDraw_DeletingDestructor,
+            {test::AnyFunction(Original_DirectX_CGameApp_DeletingDestructor), test::AnyFunction(Original_DirectX_CGameAppDraw_DeletingDestructor),
              Original_DirectX_CApplication_DeletingDestructor, Original_Win32_CMessagedThread_DeletingDestructor,
              Original_Win32_CWindowedApp_DeletingDestructor, Original_Win32_CApplication_DeletingDestructor}};
 }
@@ -499,7 +499,7 @@ Functions Ours() {
             &Win32_CWindowedApp_Destructor,
             &Win32_CWin32WaitableBag_Waitable_Destructor,
             &WCValListBase_CGameThread_DestroyLink,
-            {&DirectX_CGameApp_DeletingDestructor, &DirectX_CGameAppDraw_DeletingDestructor,
+            {test::AnyFunction(&DirectX_CGameApp_DeletingDestructor), test::AnyFunction(&DirectX_CGameAppDraw_DeletingDestructor),
              &DirectX_CApplication_DeletingDestructor, &Win32_CMessagedThread_DeletingDestructor,
              &Win32_CWindowedApp_DeletingDestructor, &Win32_CApplication_DeletingDestructor}};
 }

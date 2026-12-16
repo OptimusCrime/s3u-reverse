@@ -32,7 +32,7 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::f
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);      // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState,
-                                             std::uint32_t name);            // framework/win32_synchronize.cpp
+                                             const char* name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void* edx);       // framework/win32_thread_destructors.cpp
 
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);

@@ -162,16 +162,16 @@ void FixAllocators(VectorBase* result, std::uint32_t size, std::uint32_t textAt,
 }  // namespace
 
 using ReaderFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result);
-VectorBase* __fastcall Lobby_CLMImageList_GetImageList(void* self, void* edx, VectorBase* result);
-VectorBase* __fastcall Lobby_CLMTextList_GetTextList(void* self, void* edx, VectorBase* result);
-S3RE_HOOK(0x005ec000, Lobby_CLMImageList_GetImageList, ReaderFn, Original_Lobby_CLMImageList_GetImageList,
+VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
+VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
+S3RE_HOOK(0x005ec000, Lobby_CLMImageList_GetImageList, decltype(&Lobby_CLMImageList_GetImageList), Original_Lobby_CLMImageList_GetImageList,
           Lobby_CLMImageList_GetImageList);
-S3RE_HOOK(0x005ea0f0, Lobby_CLMTextList_GetTextList, ReaderFn, Original_Lobby_CLMTextList_GetTextList,
+S3RE_HOOK(0x005ea0f0, Lobby_CLMTextList_GetTextList, decltype(&Lobby_CLMTextList_GetTextList), Original_Lobby_CLMTextList_GetTextList,
           Lobby_CLMTextList_GetTextList);
 
 // Purpose: Reads the lobby server's image list (per image two values and
 // a name, probably the images the lobby can show) out of its reply message.
-VectorBase* __fastcall Lobby_CLMImageList_GetImageList(void* self, void* /*edx*/, VectorBase* result) {
+VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     VectorBase list;
     ImageDescription image;
     String temp;
@@ -225,7 +225,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(void* self, void* /*edx*/
 
 // Purpose: Reads a list of texts out of a lobby server message (after its
 // first text, which is skipped).
-VectorBase* __fastcall Lobby_CLMTextList_GetTextList(void* self, void* /*edx*/, VectorBase* result) {
+VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     VectorBase list;
     String temp;
     bool tempLive = false;
@@ -379,8 +379,8 @@ int Compare(test::Context& ctx, ReaderFn images, ReaderFn texts, int cases) {
     for (int i = 0; i < cases && failures < 3; ++i) {
         const bool imageCase = ctx.rng().Chance(1, 2);
         const std::vector<std::uint8_t> bytes = MakeBytes(ctx.rng(), imageCase);
-        const Outcome a = RunOne(imageCase ? Original_Lobby_CLMImageList_GetImageList
-                                           : Original_Lobby_CLMTextList_GetTextList,
+        const Outcome a = RunOne(imageCase ? static_cast<ReaderFn>(test::AnyFunction(Original_Lobby_CLMImageList_GetImageList))
+                                           : static_cast<ReaderFn>(test::AnyFunction(Original_Lobby_CLMTextList_GetTextList)),
                                  bytes, imageCase);
         const Outcome b = RunOne(imageCase ? images : texts, bytes, imageCase);
         bool same = S3RE_EXPECT(a.sameEax && b.sameEax);
@@ -395,7 +395,7 @@ int Compare(test::Context& ctx, ReaderFn images, ReaderFn texts, int cases) {
 }
 
 // Wrong: the text list keeps the first (skipped) text.
-VectorBase* __fastcall WrongTextList(void* self, void* edx, VectorBase* result) {
+VectorBase* __fastcall WrongTextList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result) {
     Lobby_CLMTextList_GetTextList(self, edx, result);
     if (result->length != 0) {
         result->length -= 1;
@@ -406,12 +406,12 @@ VectorBase* __fastcall WrongTextList(void* self, void* edx, VectorBase* result) 
 }  // namespace
 
 S3RE_TEST(LobbyMessageReaders_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMImageList_GetImageList, &Lobby_CLMTextList_GetTextList, 3000);
+    Compare(ctx, test::AnyFunction(&Lobby_CLMImageList_GetImageList), test::AnyFunction(&Lobby_CLMTextList_GetTextList), 3000);
 }
 
 S3RE_TEST(LobbyMessageReaders_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &Lobby_CLMImageList_GetImageList, &WrongTextList, 300) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&Lobby_CLMImageList_GetImageList), test::AnyFunction(&WrongTextList), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

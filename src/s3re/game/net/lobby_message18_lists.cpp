@@ -198,7 +198,7 @@ void StartLocalString(Cleanups& c, String* s, const std::uint8_t* allocator) {
 
 // The first list skipped (GetEntryTexts / GetEntryIds): each text read into
 // S after ASSERT(pos < GetSize ()). Returns the offset after it.
-std::uint32_t SkipFirstList(Cleanups& c, std::uint32_t message, String* s, std::int32_t line) {
+std::uint32_t SkipFirstList(Cleanups& c, s3re::game::framework::CLMGeneric* message, String* s, std::int32_t line) {
     std::uint32_t offset = kFirstText;
     for (std::uint32_t count = *static_cast<const std::uint32_t*>(Pointer(MessageAt(message, kCountOffset)));
          count != 0; --count) {
@@ -211,7 +211,7 @@ std::uint32_t SkipFirstList(Cleanups& c, std::uint32_t message, String* s, std::
     return offset;
 }
 
-bool BeyondEnd(std::uint32_t message, std::uint32_t offset) {
+bool BeyondEnd(s3re::game::framework::CLMGeneric* message, std::uint32_t offset) {
     return !(static_cast<std::int32_t>(offset) < static_cast<std::int32_t>(MessageSize(message)));
 }
 
@@ -220,16 +220,16 @@ using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const Str
 
 }  // namespace
 
-using ReaderFn = VectorBase*(__fastcall*)(std::uint32_t message, void* edx, VectorBase* result);
+using ReaderFn = VectorBase*(__fastcall*)(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result);
 
 // The bodies behind the frame thunks (lobby_frames.h): the original's frame
 // F = return address slot - 0xbc / 0xec / 0xf0; the local vector and S at
 // their places there (the vector and string copies take allocator bytes
 // from their addresses), S's allocator byte read where the original reads
 // it.
-std::uint32_t __fastcall GetSortedTextsBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args);
-std::uint32_t __fastcall GetEntryTextsBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args);
-std::uint32_t __fastcall GetEntryIdsBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args);
+std::uint32_t __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args);
+std::uint32_t __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args);
+std::uint32_t __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args);
 
 S3RE_FRAME_THUNK(Lobby_CLMMessage18_GetSortedTexts, GetSortedTextsBody, 0xbc, 4)
 S3RE_FRAME_THUNK(Lobby_CLMMessage18_GetEntryTexts, GetEntryTextsBody, 0xec, 4)
@@ -244,7 +244,7 @@ S3RE_HOOK_NAKED(0x005e9220, Lobby_CLMMessage18_GetEntryIds, ReaderFn, Original_L
 
 // Purpose: reads the first text list of the index server's logon answer,
 // sorted (the session keeps it at +0x84).
-std::uint32_t __fastcall GetSortedTextsBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args) {
+std::uint32_t __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const result = static_cast<VectorBase*>(Pointer(args[0]));
     VectorBase& list = *FrameAt<VectorBase>(frame, 0x54);  // F+0x54
     String& s = *FrameAt<String>(frame, 0x34);           // F+0x34
@@ -289,7 +289,7 @@ std::uint32_t __fastcall GetSortedTextsBody(std::uint32_t message, std::uint8_t*
 
 // Purpose: reads the texts of the entries (text and dword) of the index
 // server's logon answer (the session keeps them at +0xa0).
-std::uint32_t __fastcall GetEntryTextsBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args) {
+std::uint32_t __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const result = static_cast<VectorBase*>(Pointer(args[0]));
     VectorBase& list = *FrameAt<VectorBase>(frame, 0xc4);  // F+0xc4
     String& s = *FrameAt<String>(frame, 0x54);           // F+0x54
@@ -331,7 +331,7 @@ std::uint32_t __fastcall GetEntryTextsBody(std::uint32_t message, std::uint8_t* 
 
 // Purpose: reads the dwords of the entries (text and dword) of the index
 // server's logon answer (the session keeps them at +0xbc).
-std::uint32_t __fastcall GetEntryIdsBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args) {
+std::uint32_t __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const result = static_cast<VectorBase*>(Pointer(args[0]));
     VectorBase& list = *FrameAt<VectorBase>(frame, 0xc8);  // F+0xc8
     String& s = *FrameAt<String>(frame, 0x58);           // F+0x58
@@ -448,7 +448,7 @@ void Compare(test::Context& ctx, ReaderFn original, ReaderFn ours, const char* n
                 test::scene::Put32(kMessage + 0xc, used);
                 test::scene::Put32(kMessage + 0x10, used);
                 test::ZeroStackBelow();
-                return Address(f(test::scene::SceneAt(kMessage), nullptr,
+                return Address(f(reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr,
                                  reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
                        test::scene::SceneAt(0);
             });
@@ -462,7 +462,7 @@ void Compare(test::Context& ctx, ReaderFn original, ReaderFn ours, const char* n
 }
 
 // Wrong: the result's grow step changed.
-VectorBase* __fastcall WrongEntryTexts(std::uint32_t message, void* edx, VectorBase* result) {
+VectorBase* __fastcall WrongEntryTexts(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result) {
     reinterpret_cast<ReaderFn>(&Lobby_CLMMessage18_GetEntryTexts)(message, edx, result);
     ++result->grow;
     return result;

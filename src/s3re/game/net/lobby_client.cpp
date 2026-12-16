@@ -135,7 +135,7 @@ s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbyClient_TakeCh
 std::uint32_t __fastcall LobbyClient_CLobbyClient_SendChatMessage(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const String* text);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const String* password);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_LeaveGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, void* edx, D message);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, void* edx, s3re::game::lobby::StatusMessage* message);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGameGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* parent, const String* name, const String* description, std::uint32_t flags, const String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_UpdateGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, std::uint32_t changes, const String* a2, const String* a3, const String* a4, std::uint32_t flags, std::uint32_t a6, const lobby::GroupRecord* info, std::uint32_t data, std::uint32_t size);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const lobby::Group* parent);
@@ -233,11 +233,11 @@ S3RE_HOOK(0x005dd530, LobbyClient_CLobbyClient_TakeStatusMessage, decltype(&Lobb
 
 // Purpose: takes the oldest status message of the session; a message that
 // reports the end of the login logs out.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, void* /*edx*/, D message) {
+std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, void* /*edx*/, s3re::game::lobby::StatusMessage* message) {
     std::uint32_t eax = (reinterpret_cast<lobby::LobbySession*>(Session(self)))->TakeStatusMessage(message);
     const auto taken = static_cast<std::uint8_t>(eax);
     if (taken != 0) {
-        void* const status = reinterpret_cast<void*>(static_cast<std::uintptr_t>(message));
+        void* const status = reinterpret_cast<void*>(message);
         eax = (reinterpret_cast<DirkPlayer*>(status))->NetPlayer();
         if (eax == kLogoutStatusKind) {
             eax = S3RE_CALL(kFoldedGetMember4, Folded_GetMember4)(status, nullptr);
@@ -354,7 +354,8 @@ S3RE_HOOK(0x005dd730, LobbyClient_CLobbyClient_Forward_5cba60, decltype(&LobbyCl
 // Purpose: passes a value to the session's protocol object (meaning
 // unknown).
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* /*edx*/, D a0) {
-    return (reinterpret_cast<lobby::LobbySession*>(Session(self)))->SendLocked(a0);
+    return (reinterpret_cast<lobby::LobbySession*>(Session(self)))
+        ->SendLocked(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(a0));
 }
 
 S3RE_HOOK(0x005ddb60, Lobby_CallCompare_5ddb60, CallCompareFn, Original_Lobby_CallCompare_5ddb60,

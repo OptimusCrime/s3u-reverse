@@ -321,7 +321,7 @@ FontDictionary* Fonts(CTextSurface* surface) { return reinterpret_cast<FontDicti
 
 }  // namespace
 
-std::uint32_t __fastcall CTextSurface_Construct(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
 std::uint32_t __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = decltype(&CTextSurface_Construct);
@@ -330,7 +330,7 @@ S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_
 
 // Purpose: constructor of the text surface (no bitmap yet, an empty font
 // dictionary).
-std::uint32_t __fastcall CTextSurface_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
     S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(self, nullptr);
     S3RE_CALL_AS(kSkipBaseConstruct, watcom::WCSkipNonTempBase_Construct, Member3Fn)(surface->fonts, nullptr, kFontsProbability, kFontsLevels, 0);

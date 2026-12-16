@@ -113,7 +113,7 @@ using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const voi
 
 // The inlined search (see above). `readId`: the message's reader of the
 // group id. Returns the index or -1. Its objects go on `c` while they live.
-inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, std::uint32_t message, std::uintptr_t readId) {
+inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uintptr_t readId) {
     String first{};
     String second{};
     std::uint8_t entry[0x48] = {};

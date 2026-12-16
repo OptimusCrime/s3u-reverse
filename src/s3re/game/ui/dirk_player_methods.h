@@ -19,7 +19,7 @@ std::uint32_t __fastcall DirkPlayer_Clan(const s3re::game::DirkPlayer* self, voi
 std::uint32_t __fastcall DirkPlayer_Colour(const s3re::game::DirkPlayer* self, void* edx);
 s3re::game::DirkPlayer* __fastcall DirkPlayer_Construct(s3re::game::DirkPlayer* self, void* edx);
 s3re::game::DirkPlayer* __fastcall DirkPlayer_CopyConstruct(s3re::game::DirkPlayer* self, void* edx, const s3re::game::DirkPlayer* from);
-void __fastcall DirkPlayer_Destruct(void* self, void* edx);
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_Equal(const s3re::game::DirkPlayer* self, void* edx, const s3re::game::DirkPlayer* other);
 std::uint32_t __fastcall DirkPlayer_Flag54(s3re::game::DirkPlayer* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_LogSlot(const s3re::game::DirkPlayer* self, void* edx);

@@ -114,7 +114,7 @@ struct NetThread : framework::CGameThread {
     std::uint32_t MarkPlayerAndUpdate(std::uint32_t packet);
     std::uint32_t MinActivePlayerStep();
     std::uint32_t OnExit();
-    std::uint32_t OnMaxExecuteTo(std::uint32_t message, std::uint32_t player);
+    std::uint32_t OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
     std::uint32_t OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
     std::uint32_t OnNetCurrentStep(std::uint32_t message, std::uint32_t player);
     std::uint32_t OnNetExecuteTo(const std::uint8_t* message);
@@ -193,6 +193,12 @@ static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
 // 0x46c6e0 (net_thread_send_mask.cpp), OnLogicCurrentStep 0x46c170
 // (net_thread_tick_message.cpp).
 #pragma pack(push, 1)
+// A player's "max execute to" message.
+struct MaxExecuteToMessage {
+    std::uint8_t header[4];
+    std::uint32_t execute_to;  // +0x04
+    std::uint32_t step;        // +0x08
+};
 struct ExecuteToMessage {
     std::uint8_t header[4];
     std::uint32_t step;  // +4

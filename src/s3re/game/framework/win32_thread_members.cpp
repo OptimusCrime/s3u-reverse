@@ -49,7 +49,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/);    // framework/framework_small.cpp
-void* __fastcall Win32_CCriticalSection_Construct(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
+void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp

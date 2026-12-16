@@ -83,7 +83,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-void* __fastcall CDrawer_Construct(CDrawer* self, void*, void* thread, void* directDraw, std::uint32_t lobby);  // graphics/drawer_lifetime.cpp
+void* __fastcall CDrawer_Construct(CDrawer* self, void*, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);  // graphics/drawer_lifetime.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
 std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void*, DrawDataView* data, std::uint32_t fullRedraw);  // graphics/frame_drawer.cpp
 

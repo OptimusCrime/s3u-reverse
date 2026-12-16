@@ -21,7 +21,7 @@ std::uint32_t __fastcall CNetThread_InitCrcTable(s3re::game::net::NetThread* sel
 std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(s3re::game::net::NetThread* self, void* edx, std::uint32_t packet);
 std::uint32_t __fastcall CNetThread_MinActivePlayerStep(s3re::game::net::NetThread* self, void* edx);
 std::uint32_t __fastcall CNetThread_OnExit(s3re::game::net::NetThread* self, void* edx);
-std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(s3re::game::net::NetThread* self, void* edx, std::uint32_t message, std::uint32_t player);
+std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
 std::uint32_t __fastcall CNetThread_OnNetAcknowledge(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player);
 std::uint32_t __fastcall CNetThread_OnNetCurrentStep(s3re::game::net::NetThread* self, void* edx, std::uint32_t message, std::uint32_t player);
 std::uint32_t __fastcall CNetThread_OnNetExecuteTo(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* message);
@@ -78,7 +78,7 @@ __forceinline std::uint32_t NetThread::MinActivePlayerStep() {
 __forceinline std::uint32_t NetThread::OnExit() {
     return S3RE_CALL(0x0046ab00, s3re::game::CNetThread_OnExit)(this, nullptr);
 }
-__forceinline std::uint32_t NetThread::OnMaxExecuteTo(std::uint32_t message, std::uint32_t player) {
+__forceinline std::uint32_t NetThread::OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player) {
     return S3RE_CALL(0x0046d7c0, s3re::game::CNetThread_OnMaxExecuteTo)(this, nullptr, message, player);
 }
 __forceinline std::uint32_t NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player) {

@@ -171,7 +171,7 @@ Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void*);  // ../msvc6/host_
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* /*edx*/, std::uint32_t message,
+std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* /*edx*/, std::uint32_t message,
                                                        std::uint32_t wParam,
                                                        std::uint32_t lParam);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*edx*/, std::uint32_t message,
@@ -198,14 +198,14 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
 std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std::uint32_t security,
                                                  std::uint32_t initial, std::uint32_t maximum,
-                                                 std::uint32_t name);            // framework/win32_synchronize.cpp
+                                                 const char* name);            // framework/win32_synchronize.cpp
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
 std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/);  // logic/logic_thread_ctor.cpp
 std::uint32_t __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
-void __fastcall CConsoleThread_RunPatches(void* self, void*);                 // framework/console_patch_runner.cpp
+void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void*);                 // framework/console_patch_runner.cpp
 void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception);  // framework/win32_unhandled.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);      // framework/win32_thread_destructors.cpp

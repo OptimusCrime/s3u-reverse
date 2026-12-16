@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void* edx);
+void* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_COffscreenSurface_Create(s3re::game::framework::COffscreenSurface* self, void* edx, std::uint32_t width, std::uint32_t height);
-void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(s3re::game::framework::COffscreenSurface* self, void* edx);
 
 }  // namespace s3re::game

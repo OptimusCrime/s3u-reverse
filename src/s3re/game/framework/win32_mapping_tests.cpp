@@ -38,18 +38,18 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 
-std::uint32_t __fastcall Win32_CFile_Open(void* self, void* edx, const char* name, std::uint32_t access,
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void* edx, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);
-std::uint32_t __fastcall Win32_CFile_Read(void* self, void* edx, void* buffer, std::uint32_t size,
+std::uint32_t __fastcall Win32_CFile_Read(s3re::game::framework::CWin32Handle* self, void* edx, void* buffer, std::uint32_t size,
                                           std::uint32_t* done, void* overlapped);
-std::uint32_t __fastcall Win32_CFile_Write(void* self, void* edx, const void* buffer, std::uint32_t size,
+std::uint32_t __fastcall Win32_CFile_Write(s3re::game::framework::CWin32Handle* self, void* edx, const void* buffer, std::uint32_t size,
                                            std::uint32_t* done, void* overlapped);
-std::uint32_t __fastcall Win32_CFile_Seek(void* self, void* edx, std::int32_t low, std::int32_t* high,
+std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* self, void* edx, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method);
-std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* edx, std::uint32_t* high);
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t* high);
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
-std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
@@ -162,17 +162,20 @@ struct Call {
 std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
     case Op::Open:
-        return f->open(call->self, nullptr, call->name, call->a, call->b, call->p, call->c, call->d, call->q);
+        return f->open(static_cast<s3re::game::framework::CWin32Handle*>(call->self), nullptr, call->name, call->a,
+                       call->b, call->p, call->c, call->d, call->q);
     case Op::Read:
-        return f->read(call->self, nullptr, call->p, call->a, static_cast<std::uint32_t*>(call->q),
-                       reinterpret_cast<void*>(call->b));
+        return f->read(static_cast<s3re::game::framework::CWin32Handle*>(call->self), nullptr, call->p, call->a,
+                       static_cast<std::uint32_t*>(call->q), reinterpret_cast<void*>(call->b));
     case Op::Write:
-        return f->write(call->self, nullptr, call->p, call->a, static_cast<std::uint32_t*>(call->q),
-                        reinterpret_cast<void*>(call->b));
+        return f->write(static_cast<s3re::game::framework::CWin32Handle*>(call->self), nullptr, call->p, call->a,
+                        static_cast<std::uint32_t*>(call->q), reinterpret_cast<void*>(call->b));
     case Op::Seek:
-        return f->seek(call->self, nullptr, static_cast<std::int32_t>(call->a), static_cast<std::int32_t*>(call->q),
-                       call->b);
-    case Op::GetSize: return f->getSize(call->self, nullptr, static_cast<std::uint32_t*>(call->q));
+        return f->seek(static_cast<s3re::game::framework::CWin32Handle*>(call->self), nullptr,
+                       static_cast<std::int32_t>(call->a), static_cast<std::int32_t*>(call->q), call->b);
+    case Op::GetSize:
+        return f->getSize(static_cast<s3re::game::framework::CWin32Handle*>(call->self), nullptr,
+                          static_cast<std::uint32_t*>(call->q));
     case Op::Create:
         return f->create(test::AnyPointer(call->self), nullptr, call->p, call->q, call->a, call->b, call->c, call->name);
     case Op::MapView: return f->mapView(test::AnyPointer(call->self), nullptr, call->a, call->b, call->c, call->d);
@@ -570,7 +573,7 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
         return run;
     }
     run.open.eax = run.open.eax != 0;  // handles differ
-    run.size = f.getSize(file, nullptr, nullptr);
+    run.size = f.getSize(static_cast<s3re::game::framework::CWin32Handle*>(file), nullptr, nullptr);
     // With a high dword: the original's inverted check throws when the
     // last error is 0 (and passes otherwise).
     Call size{};
@@ -589,7 +592,7 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
     read.a = 64;
     read.q = &run.readDone;
     run.read = Run(&f, &read);
-    run.seek = f.seek(file, nullptr, 3, nullptr, FILE_BEGIN);
+    run.seek = f.seek(static_cast<s3re::game::framework::CWin32Handle*>(file), nullptr, 3, nullptr, FILE_BEGIN);
     auto* mapping = static_cast<CFileMapping*>(msvc6::GameOperatorNew(sizeof(CFileMapping)));
     f.construct(mapping, nullptr);
     f.create(mapping, nullptr, file, nullptr, protect, 0, 0, nullptr);

@@ -95,7 +95,7 @@ std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*,
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
 // ui/ui_static_text.cpp
-void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
 namespace {

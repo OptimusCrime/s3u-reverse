@@ -51,7 +51,7 @@ std::uint32_t __fastcall GetMemberDword14(void* self, void*);      // game/frame
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberByte68(void* self, void*);       // game/framework/folded_getters.cpp
-void __fastcall DirkPlayer_Destruct(void* self, void*);                // game/framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);                // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

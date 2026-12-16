@@ -109,7 +109,7 @@ int LogAndPass(const GameText& text) {
 
 }  // namespace
 
-using SizeFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using SizeFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric* self, void* edx);
 using OneArgFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t a);
 using ObjArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* other);
 using AppendBytesFn = std::uint32_t(__fastcall*)(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
@@ -126,7 +126,7 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemor
 std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 S3RE_HOOK(0x00601270, Lobby_MemoryBlock_Size, decltype(&Lobby_MemoryBlock_Size), Original_Lobby_MemoryBlock_Size, Lobby_MemoryBlock_Size);
 
@@ -303,7 +303,7 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, voi
 S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, SizeFn, Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);
 
 // Purpose: Destructor of a protocol message.
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     Generic(self)->vtable = vtables::kCLMGeneric;
     return Lobby_MemoryBlock_Destroy(&Generic(self)->block, nullptr);
 }
@@ -406,8 +406,8 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
             bool compareResult = true;
             switch (op) {
                 case 0:
-                    ra = original.size(BlockOf(a[i]), nullptr);
-                    rb = candidate.size(BlockOf(b[i]), nullptr);
+                    ra = original.size(test::AnyPointer(BlockOf(a[i])), nullptr);
+                    rb = candidate.size(test::AnyPointer(BlockOf(b[i])), nullptr);
                     break;
                 case 1:
                     if (n < a[i].used) {
@@ -458,8 +458,8 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
                     if (i == j) {
                         continue;
                     }
-                    original.destroy(BlockOf(a[i]), nullptr);
-                    candidate.destroy(BlockOf(b[i]), nullptr);
+                    original.destroy(test::AnyPointer(BlockOf(a[i])), nullptr);
+                    candidate.destroy(test::AnyPointer(BlockOf(b[i])), nullptr);
                     ra = original.copy(BlockOf(a[i]), nullptr, BlockOf(a[j])) ==
                          reinterpret_cast<std::uintptr_t>(BlockOf(a[i]));
                     rb = candidate.copy(BlockOf(b[i]), nullptr, BlockOf(b[j])) ==
@@ -476,15 +476,15 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
                     // Destroy and rebuild a message (EAX of the destructor
                     // is FreeBlock's 0; the constructor returns this).
                     const std::uint32_t id = ctx.rng().Next32();
-                    ra = original.genericDestroy(&a[i], nullptr);
-                    rb = candidate.genericDestroy(&b[i], nullptr);
+                    ra = original.genericDestroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&a[i]), nullptr);
+                    rb = candidate.genericDestroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&b[i]), nullptr);
                     ra |= original.construct(test::AnyPointer(&a[i]), nullptr, id) == reinterpret_cast<std::uintptr_t>(&a[i]) ? 2 : 0;
                     rb |= candidate.construct(test::AnyPointer(&b[i]), nullptr, id) == reinterpret_cast<std::uintptr_t>(&b[i]) ? 2 : 0;
                     break;
                 }
                 default:
-                    ra = original.destroy(BlockOf(a[i]), nullptr);
-                    rb = candidate.destroy(BlockOf(b[i]), nullptr);
+                    ra = original.destroy(test::AnyPointer(BlockOf(a[i])), nullptr);
+                    rb = candidate.destroy(test::AnyPointer(BlockOf(b[i])), nullptr);
                     break;
             }
             bool same = !compareResult || S3RE_EXPECT_EQ(ra, rb);
@@ -496,8 +496,8 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
             }
         }
         for (int i = 0; i < kMessages; ++i) {
-            original.genericDestroy(&a[i], nullptr);
-            candidate.genericDestroy(&b[i], nullptr);
+            original.genericDestroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&a[i]), nullptr);
+            candidate.genericDestroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&b[i]), nullptr);
         }
     }
 }

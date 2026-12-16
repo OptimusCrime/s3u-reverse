@@ -35,9 +35,9 @@ namespace s3re::game {
 namespace s3re::game {
 
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(void* self, void* edx, const void* data,
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize);
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 namespace {
 
@@ -56,7 +56,7 @@ void AppendString(void* self, const String* text) {
 }
 
 int DestroyAndPass(void* self) {
-    Lobby_CLMGeneric_Destroy(self, nullptr);
+    Lobby_CLMGeneric_Destroy(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -86,9 +86,9 @@ void* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric*
 }
 
 // Purpose: Rebuilds a received game description message from its bytes.
-void* __fastcall CLMGameDescription_ConstructFromData(void* self, void*, const void* data, std::uint32_t size) {
+void* __fastcall CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size) {
     Lobby_CLMGeneric_ConstructFromData(self, nullptr, data, size, 0);
-    *static_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
+    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
     return self;
 }
 
@@ -106,7 +106,7 @@ String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric*
 }
 
 using ConstructFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const String*, std::uint32_t, std::uint32_t, std::uint32_t);
-using FromDataFn = void*(__fastcall*)(void*, void*, const void*, std::uint32_t);
+using FromDataFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
 using GetNameFn = String*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, String*);
 
 S3RE_HOOK(0x004504e0, CLMGameDescription_Construct, ConstructFn, Original_CLMGameDescription_Construct,
@@ -206,15 +206,15 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
             rng.Fill(&p, sizeof(p));
             q = p;
             const void* data = rng.Chance(1, 5) ? nullptr : x.data;
-            void* rp = Original_CLMGameDescription_ConstructFromData(&p, nullptr, data, x.used);
-            void* rq = oursFromData(&q, nullptr, data, x.used);
+            void* rp = Original_CLMGameDescription_ConstructFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr, data, x.used);
+            void* rq = oursFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&q), nullptr, data, x.used);
             same &= SameMessage(ctx, p, q, rp, rq);
             same &= SameName(ctx, x, oursGetName, rng);
-            Lobby_CLMGeneric_Destroy(&p, nullptr);
-            Lobby_CLMGeneric_Destroy(&q, nullptr);
+            Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr);
+            Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&q), nullptr);
         }
-        Lobby_CLMGeneric_Destroy(&x, nullptr);
-        Lobby_CLMGeneric_Destroy(&y, nullptr);
+        Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&x), nullptr);
+        Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&y), nullptr);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             ++failures;

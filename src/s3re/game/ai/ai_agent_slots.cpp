@@ -79,7 +79,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(void* self, voi
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(void* self, void* edx, std::uint16_t* types);
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(void* self, void* edx, std::uint16_t* types);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(void* self, void* edx, std::uint32_t arg);
+std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* edx, std::uint32_t arg);
 void __fastcall BLACK_BOARD_AGENT_Destructor(void* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall BLACK_BOARD_AGENT_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
@@ -94,7 +94,7 @@ S3RE_HOOK(0x0057ab60, LOCAL_WARE_REQUEST_AGENT_GetNoteTypes, TypesFn, Original_L
           LOCAL_WARE_REQUEST_AGENT_GetNoteTypes);
 S3RE_HOOK(0x00576510, HOUSE_GROUND_REQUEST_AGENT_TakeNote, NoteFn, Original_HOUSE_GROUND_REQUEST_AGENT_TakeNote,
           HOUSE_GROUND_REQUEST_AGENT_TakeNote);
-S3RE_HOOK(0x00567870, T_ECONOMY_AGENT_vf11, ArgFn, Original_T_ECONOMY_AGENT_vf11, T_ECONOMY_AGENT_vf11);
+S3RE_HOOK(0x00567870, T_ECONOMY_AGENT_vf11, decltype(&T_ECONOMY_AGENT_vf11), Original_T_ECONOMY_AGENT_vf11, T_ECONOMY_AGENT_vf11);
 S3RE_HOOK(0x0056fac0, BLACK_BOARD_AGENT_Destructor, VoidFn, Original_BLACK_BOARD_AGENT_Destructor,
           BLACK_BOARD_AGENT_Destructor);
 S3RE_HOOK(0x0056fad0, BLACK_BOARD_AGENT_SubclassDeletingDestructor, ArgFn,
@@ -136,10 +136,10 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* se
 
 // Purpose: Unknown (slot 11 of the economy agent): passes the argument to
 // the empty base slot and clears the agent's dword +0x14.
-std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(void* self, void* /*edx*/, std::uint32_t arg) {
+std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* /*edx*/, std::uint32_t arg) {
     using Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t arg);
     S3RE_CALL_AS(kNoOpRet4, NoOp_ret4, Fn)(self, nullptr, arg);
-    static_cast<AgentDword14*>(self)->value = 0;
+    reinterpret_cast<AgentDword14*>(self)->value = 0;
     return arg;
 }
 
@@ -199,7 +199,7 @@ SlotFunctions OriginalSlots() {
     return {{Original_T_DO_BUILD_HOUSE_AGENT_GetNoteTypes, Original_HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes,
              Original_HOUSE_REQUEST_AGENT_GetNoteTypes, Original_LOCAL_WARE_REQUEST_AGENT_GetNoteTypes},
             Original_HOUSE_GROUND_REQUEST_AGENT_TakeNote,
-            Original_T_ECONOMY_AGENT_vf11,
+            test::AnyFunction(Original_T_ECONOMY_AGENT_vf11),
             Original_BLACK_BOARD_AGENT_Destructor,
             Original_BLACK_BOARD_AGENT_SubclassDeletingDestructor,
             Original_BLACK_BOARD_AGENT_DeletingDestructor};
@@ -209,7 +209,7 @@ SlotFunctions OurSlots() {
     return {{&T_DO_BUILD_HOUSE_AGENT_GetNoteTypes, &HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes,
              &HOUSE_REQUEST_AGENT_GetNoteTypes, &LOCAL_WARE_REQUEST_AGENT_GetNoteTypes},
             &HOUSE_GROUND_REQUEST_AGENT_TakeNote,
-            &T_ECONOMY_AGENT_vf11,
+            test::AnyFunction(&T_ECONOMY_AGENT_vf11),
             &BLACK_BOARD_AGENT_Destructor,
             &BLACK_BOARD_AGENT_SubclassDeletingDestructor,
             &BLACK_BOARD_AGENT_DeletingDestructor};

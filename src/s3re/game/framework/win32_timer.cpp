@@ -187,14 +187,14 @@ std::uint32_t __fastcall Win32_CTimer_Destroy(void* handlePart, void* edx);
 std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
                                             std::uint32_t resume);
 std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void* edx);
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void* edx, std::uint32_t* quitCode);
+std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
 
 using ConstructFn = CTimer*(__fastcall*)(CTimer* self, void* edx, std::uint32_t resolution);
 using DestroyFn = std::uint32_t(__fastcall*)(void* handlePart, void* edx);
 using StartFn = std::uint32_t(__fastcall*)(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
                                            std::uint32_t resume);
 using StopFn = std::uint32_t(__fastcall*)(CTimer* self, void* edx);
-using ProcessMessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t* quitCode);
+using ProcessMessageFn = std::uint32_t(__fastcall*)(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
 
 S3RE_HOOK(0x0060cc70, Win32_CTimer_Construct, ConstructFn, Original_Win32_CTimer_Construct, Win32_CTimer_Construct);
 S3RE_HOOK(0x0060cfa0, Win32_CTimer_Destroy, DestroyFn, Original_Win32_CTimer_Destroy, Win32_CTimer_Destroy);
@@ -366,9 +366,9 @@ std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
 
 // Purpose: waits for the thread's next Windows message and handles it;
 // returns 1 when the quit message came.
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*, std::uint32_t* quitCode) {
+std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*, std::uint32_t* quitCode) {
     MSG message;
-    const std::uint32_t window = static_cast<const std::uint32_t*>(self)[1];
+    const std::uint32_t window = reinterpret_cast<const std::uint32_t*>(self)[1];
     const int result = g_importGetMessageA.get()(&message, PointerAt<void>(window), 0, 0);
     if (result == -1) {
         ThrowLastError(texts::kVerifyGetMessage, kLineGetMessage);
@@ -381,7 +381,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*, s
     }
     g_importTranslateMessage.get()(&message);
     if (message.hwnd == nullptr) {
-        const auto* vtable = *static_cast<const std::uint32_t* const*>(self);
+        const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
         reinterpret_cast<Member3Fn>(vtable[kSlotThreadMessage])(self, nullptr, message.message,
                                                                 static_cast<std::uint32_t>(message.wParam),
                                                                 static_cast<std::uint32_t>(message.lParam));
@@ -533,7 +533,7 @@ std::uint32_t RunCase(const Case& c, const Functions& f, std::uint8_t* image) {
     case 3:
         return f.stop(timer, nullptr);
     default: {
-        const std::uint32_t r = f.process(image, nullptr, c.quitSlot ? &quit : nullptr);
+        const std::uint32_t r = f.process(reinterpret_cast<s3re::game::framework::CMessageQueue*>(image), nullptr, c.quitSlot ? &quit : nullptr);
         g_script->log.push_back(quit);
         return r;
     }
@@ -735,8 +735,8 @@ S3RE_TEST(Win32Timer_MatchOriginal) {
 S3RE_TEST(Win32Timer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe,
-                        {&Win32_CTimer_Construct, &Win32_CTimer_Destroy, &WrongStart, &Win32_CTimer_Stop,
-                         &WrongProcess},
+                        {&Win32_CTimer_Construct, &Win32_CTimer_Destroy, test::AnyFunction(&WrongStart), &Win32_CTimer_Stop,
+                         test::AnyFunction(&WrongProcess)},
                         600) > 0);
 }
 #endif  // S3RE_WITH_TESTS

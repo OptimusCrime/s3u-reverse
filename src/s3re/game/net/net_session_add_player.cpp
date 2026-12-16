@@ -295,13 +295,15 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
     const std::uint32_t id = reinterpret_cast<const DirectPlayPlayerView*>(static_cast<std::uintptr_t>(player))->id;
     if (self->closed != 0) {
         if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) != 0) {
-            (reinterpret_cast<framework::CGameNetSession*>(self))->OnCreatePlayer(player);
+            (reinterpret_cast<framework::CGameNetSession*>(self))
+                ->OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(reinterpret_cast<std::uintptr_t>(self), id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         GameDebugLog(texts::kNetOnAddPlayer, id);
-        (reinterpret_cast<framework::CGameNetSession*>(self))->OnCreatePlayer(player);
+        (reinterpret_cast<framework::CGameNetSession*>(self))
+            ->OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
         net::SyncInfoDictionary* const sync = &self->sync_list;
         sync->key = id;
         if (S3RE_CALL(kSkipListFind, watcom::WCSkipNonTempBase_BaseFind)(sync, nullptr, Word(&sync->key)) != 0) {

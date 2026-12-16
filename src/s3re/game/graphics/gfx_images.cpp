@@ -184,14 +184,14 @@ std::uint32_t RoundUpToEven(std::uint32_t address) {
 }
 
 using Getter0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Getter1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using Getter1Fn = std::uint32_t(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t a);
 using Getter2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Getter3Fn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
 template <typename F, typename... A>
 std::uint32_t Call(std::uintptr_t address, void* self, A... args) {
-    return reinterpret_cast<F>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
+    return reinterpret_cast<F>(address)(static_cast<s3re::game::gfx::GfxDword*>(self), nullptr, static_cast<std::uint32_t>(args)...);
 }
 
 // GfxDword::Construct (0x5fc540) on a temporary: the value it stores.
@@ -224,11 +224,11 @@ std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*
 std::uint32_t __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t out);
 std::uint32_t __fastcall GfxDword_GuiExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_GuiExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_GuiRleData(void* self, void* edx);
+std::uint32_t __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_TextureExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_TextureExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_TextureExtraByte(void* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall GfxDword_TextureRleData(void* self, void* edx);
+std::uint32_t __fastcall GfxDword_TextureExtraByte(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t out, std::uint32_t index);
 std::uint32_t __fastcall GfxDword_SpriteExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_SpriteExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
@@ -236,7 +236,7 @@ std::uint32_t __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* se
 std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t out,
                                                           std::uint32_t index);
 std::uint32_t __fastcall GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall GfxDword_SpriteRleData(void* self, void* edx);
+std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
 
 S3RE_HOOK(0x005f6430, GfxDword_PointAt4, decltype(&GfxDword_PointAt4), Original_GfxDword_PointAt4, GfxDword_PointAt4);
 
@@ -285,10 +285,10 @@ std::uint32_t __fastcall GfxDword_GuiExtraCount(s3re::game::gfx::GfxDword* self,
     return TypedAt<GuiImageHeader>(self->image)->extraCount;
 }
 
-S3RE_HOOK(0x005f64a0, GfxDword_GuiRleData, Getter0Fn, Original_GfxDword_GuiRleData, GfxDword_GuiRleData);
+S3RE_HOOK(0x005f64a0, GfxDword_GuiRleData, decltype(&GfxDword_GuiRleData), Original_GfxDword_GuiRleData, GfxDword_GuiRleData);
 
 // Purpose: where a GUI image's RLE rows start.
-std::uint32_t __fastcall GfxDword_GuiRleData(void* self, void* /*edx*/) {
+std::uint32_t __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
     const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kGuiExtraBytes, GfxDword_GuiExtraBytes)), self);
     return RoundUpToEven(extra + Call<Getter0Fn>(CallAddress(S3RE_CALL(kGuiExtraCount, GfxDword_GuiExtraCount)), self));
 }
@@ -309,22 +309,22 @@ std::uint32_t __fastcall GfxDword_TextureExtraCount(s3re::game::gfx::GfxDword* s
     return TypedAt<TextureHeader>(self->image)->extraCount;
 }
 
-S3RE_HOOK(0x005fc570, GfxDword_TextureExtraByte, Getter1Fn, Original_GfxDword_TextureExtraByte,
+S3RE_HOOK(0x005fc570, GfxDword_TextureExtraByte, decltype(&GfxDword_TextureExtraByte), Original_GfxDword_TextureExtraByte,
           GfxDword_TextureExtraByte);
 
 // Purpose: one extra byte of a landscape texture (the landscape code reads
 // them one by one, probably colour or blending information).
-std::uint32_t __fastcall GfxDword_TextureExtraByte(void* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t __fastcall GfxDword_TextureExtraByte(s3re::game::gfx::GfxDword* self, void* /*edx*/, std::uint32_t index) {
     const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kTextureExtraBytes, GfxDword_TextureExtraBytes)), self);
     // AL is the byte; the rest of EAX is left from the pointer, as the original.
     return (extra & 0xffffff00u) | *TypedAt<std::uint8_t>(extra + index);
 }
 
-S3RE_HOOK(0x005fc580, GfxDword_TextureRleData, Getter0Fn, Original_GfxDword_TextureRleData,
+S3RE_HOOK(0x005fc580, GfxDword_TextureRleData, decltype(&GfxDword_TextureRleData), Original_GfxDword_TextureRleData,
           GfxDword_TextureRleData);
 
 // Purpose: where a landscape texture's RLE rows start.
-std::uint32_t __fastcall GfxDword_TextureRleData(void* self, void* /*edx*/) {
+std::uint32_t __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
     const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kTextureExtraBytes, GfxDword_TextureExtraBytes)), self);
     return RoundUpToEven(extra + Call<Getter0Fn>(CallAddress(S3RE_CALL(kTextureExtraCount, GfxDword_TextureExtraCount)), self));
 }
@@ -394,10 +394,10 @@ std::uint32_t __fastcall GfxDword_Construct_609900(s3re::game::gfx::GfxDword* se
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x005fcda0, GfxDword_SpriteRleData, Getter0Fn, Original_GfxDword_SpriteRleData, GfxDword_SpriteRleData);
+S3RE_HOOK(0x005fcda0, GfxDword_SpriteRleData, decltype(&GfxDword_SpriteRleData), Original_GfxDword_SpriteRleData, GfxDword_SpriteRleData);
 
 // Purpose: where a colour-indexed or shadow sprite's RLE rows start.
-std::uint32_t __fastcall GfxDword_SpriteRleData(void* self, void* /*edx*/) {
+std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
     const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kSpriteExtraBytes, GfxDword_SpriteExtraBytes)), self);
     return RoundUpToEven(extra + Call<Getter0Fn>(CallAddress(S3RE_CALL(kSpriteExtraCount, GfxDword_SpriteExtraCount)), self));
 }
@@ -824,7 +824,7 @@ std::uint32_t Invoke(const Candidate& f, void* self, std::uint32_t a, std::uint3
         return f.g0(self, nullptr);
     }
     if (f.g1) {
-        return f.g1(self, nullptr, a);
+        return f.g1(static_cast<s3re::game::gfx::GfxDword*>(self), nullptr, a);
     }
     if (f.g2) {
         return f.g2(self, nullptr, a, b);

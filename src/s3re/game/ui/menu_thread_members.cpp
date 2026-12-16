@@ -144,7 +144,7 @@ namespace s3re::game {
 // framework/directx_draw_thread.cpp
 // framework/directx_drawer.cpp
 // framework/directx_drawer_lifetime.cpp
-void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, const s3re::game::framework::CDirectDraw* directDraw);
+void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void*, const s3re::game::framework::CDirectDraw* directDraw);
 // framework/directx_gamebase.cpp
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);

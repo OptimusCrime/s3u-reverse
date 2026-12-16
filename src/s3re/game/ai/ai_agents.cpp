@@ -108,7 +108,7 @@ std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(s3re::game::ai::Compute
 std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(s3re::game::ai::MapWorkerAgent* self, void* edx);
 std::uint32_t __fastcall T_ATTACK_AGENT_Construct(void* self, void* edx);
 std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(s3re::game::ai::EconomyAgent* self, void* edx);
-std::uint32_t __fastcall T_SAFETY_AGENT_Construct(void* self, void* edx);
+std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* edx);
 std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* edx);
 std::uint32_t __fastcall std_multimap_end_580220(void* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall std_multimap_empty_580230(void* self, void* edx);
@@ -177,12 +177,12 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(EconomyAgent* agent, void* /*
     return 0;
 }
 
-S3RE_HOOK(0x00586830, T_SAFETY_AGENT_Construct, ThisFn, Original_T_SAFETY_AGENT_Construct, T_SAFETY_AGENT_Construct);
+S3RE_HOOK(0x00586830, T_SAFETY_AGENT_Construct, decltype(&T_SAFETY_AGENT_Construct), Original_T_SAFETY_AGENT_Construct, T_SAFETY_AGENT_Construct);
 
 // Purpose: Constructor of the safety (defence) agent (kind 9).
-std::uint32_t __fastcall T_SAFETY_AGENT_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::Safety);
-    for (std::uint32_t& value : static_cast<SafetyAgentDwords*>(self)->unk08) {
+    for (std::uint32_t& value : reinterpret_cast<SafetyAgentDwords*>(self)->unk08) {
         value = 0;
     }
     return 0;
@@ -272,7 +272,7 @@ struct AgentFunctions {
 AgentFunctions OriginalAgents() {
     return {{test::AnyFunction(Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(Original_COMPUTER_PLAYER_AGENT_Construct),
              test::AnyFunction(Original_T_MAP_WORKER_AGENT_Construct), Original_T_ATTACK_AGENT_Construct,
-             test::AnyFunction(Original_T_ECONOMY_AGENT_Construct), Original_T_SAFETY_AGENT_Construct,
+             test::AnyFunction(Original_T_ECONOMY_AGENT_Construct), test::AnyFunction(Original_T_SAFETY_AGENT_Construct),
              Original_CCentrumCheckAgent_Construct},
             Original_std_multimap_end_580220,
             Original_std_multimap_empty_580230,
@@ -282,7 +282,7 @@ AgentFunctions OriginalAgents() {
 
 AgentFunctions OurAgents() {
     return {{test::AnyFunction(&GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(&COMPUTER_PLAYER_AGENT_Construct), test::AnyFunction(&T_MAP_WORKER_AGENT_Construct),
-             &T_ATTACK_AGENT_Construct, test::AnyFunction(&T_ECONOMY_AGENT_Construct), &T_SAFETY_AGENT_Construct,
+             &T_ATTACK_AGENT_Construct, test::AnyFunction(&T_ECONOMY_AGENT_Construct), test::AnyFunction(&T_SAFETY_AGENT_Construct),
              &CCentrumCheckAgent_Construct},
             &std_multimap_end_580220,
             &std_multimap_empty_580230,

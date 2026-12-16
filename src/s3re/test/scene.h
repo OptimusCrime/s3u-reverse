@@ -65,6 +65,19 @@ inline State& Current() {
     return *state;
 }
 
+// Before every test: no callbacks and no argument counts left from the
+// test before (a callback may refer to that test's dead stack).
+inline void Reset() {
+    State& s = Current();
+    s.comResult = nullptr;
+    s.comEffect = nullptr;
+    s.thisResult = nullptr;
+    for (int i = 0; i < kComSlots; ++i) {
+        s.comArgs[i] = 0;
+        s.thisArgs[i] = 0;
+    }
+}
+
 inline std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -155,6 +168,8 @@ struct Caught {
     std::uint32_t code = 0;    // the SEH exception code
     std::uint32_t info = 0;    // ThrowInfo (C++ exceptions)
     std::uint32_t object = 0;  // the thrown object's first dword (its vtable), or the thrown pointer's target's
+    std::uint32_t at = 0;        // where it was raised (for the failure message, not compared)
+    std::uint32_t accessed = 0;  // an access violation's address (the same)
     bool operator==(const Caught& o) const {
         return threw == o.threw && code == o.code && info == o.info && object == o.object;
     }

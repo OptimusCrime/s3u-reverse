@@ -51,8 +51,8 @@ using PrivateChat4Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::PrivateChat
                                                   std::uint32_t c, std::uint32_t d);
 
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t group,
-                                                               std::uint32_t partner, std::uint32_t value178,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::Group* group,
+                                                               const s3re::game::lobby::Player* partner, std::uint32_t value178,
                                                                std::uint32_t flag175);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
@@ -119,13 +119,13 @@ S3RE_HOOK(0x005dc570, LobbyClient_CPrivateChat_ConstructFrom, decltype(&LobbyCli
 
 // Purpose: constructor of a private chat from its group, the partner and
 // two values.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* /*edx*/, std::uint32_t group,
-                                                               std::uint32_t partner, std::uint32_t value178,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+                                                               const s3re::game::lobby::Player* partner, std::uint32_t value178,
                                                                std::uint32_t flag175) {
     PrivateChat* const chat = self;
-    chat->group.Copy(reinterpret_cast<const s3re::game::lobby::Group*>(group));
+    chat->group.Copy(group);
     BuildPartner(chat, [chat, partner] {
-        chat->partner.Copy(reinterpret_cast<const s3re::game::lobby::Player*>(partner));
+        chat->partner.Copy(partner);
     });
     return Finish(chat, 0, static_cast<std::uint8_t>(flag175), value178);
 }

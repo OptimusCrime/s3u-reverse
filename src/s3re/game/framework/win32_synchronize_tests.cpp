@@ -41,23 +41,23 @@ std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* edx, std::uint32_t count);
 std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
-                                             std::uint32_t initialState, std::uint32_t name);
+                                             std::uint32_t initialState, const char* name);
 std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* edx, std::uint32_t security, std::uint32_t initial,
-                                                 std::uint32_t maximum, std::uint32_t name);
+                                                 std::uint32_t maximum, const char* name);
 std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_t security,
-                                             std::uint32_t initialOwner, std::uint32_t name);
+                                             std::uint32_t initialOwner, const char* name);
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void* edx, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam);
-std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* edx, std::uint32_t message,
+std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, std::uint32_t parameter);
-std::uint32_t __fastcall Win32_CWindowBase_Show(void* self, void* edx);
+std::uint32_t __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __cdecl Win32_HasPendingMessage();
-void* __fastcall Win32_CCriticalSection_Construct(void* self, void* edx);
+void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
 using HasPendingMessageFn = std::uint32_t(__cdecl*)();
 using ConstructFn = void*(__fastcall*)(void* self, void* edx);
@@ -67,17 +67,17 @@ extern decltype(&Win32_CEvent_Reset) Original_Win32_CEvent_Reset;
 extern decltype(&Win32_CEvent_Pulse) Original_Win32_CEvent_Pulse;
 extern MemberArgFn Original_Win32_CSemaphore_Release;
 extern decltype(&Win32_CEvent_Create) Original_Win32_CEvent_Create;
-extern Member4Fn Original_Win32_CSemaphore_Create;
-extern Member3Fn Original_Win32_CMutex_Create;
+extern decltype(&Win32_CSemaphore_Create) Original_Win32_CSemaphore_Create;
+extern decltype(&Win32_CMutex_Create) Original_Win32_CMutex_Create;
 extern decltype(&Win32_CWin32Waitable_Wait) Original_Win32_CWin32Waitable_Wait;
 extern decltype(&Win32_CThread_SetPriority) Original_Win32_CThread_SetPriority;
 extern Member3Fn Original_Win32_CMessagedThread_PostThreadMessage;
-extern Member3Fn Original_Win32_CWindowBase_PostMessage;
+extern decltype(&Win32_CWindowBase_PostMessage) Original_Win32_CWindowBase_PostMessage;
 extern decltype(&Win32_CWindowBase_Destroy) Original_Win32_CWindowBase_Destroy;
 extern decltype(&Win32_CThread_Start) Original_Win32_CThread_Start;
-extern MemberFn Original_Win32_CWindowBase_Show;
+extern decltype(&Win32_CWindowBase_Show) Original_Win32_CWindowBase_Show;
 extern HasPendingMessageFn Original_Win32_HasPendingMessage;
-extern ConstructFn Original_Win32_CCriticalSection_Construct;
+extern decltype(&Win32_CCriticalSection_Construct) Original_Win32_CCriticalSection_Construct;
 extern decltype(&DirectX_CGameThread_OnExit) Original_DirectX_CGameThread_OnExit;
 
 namespace {
@@ -100,20 +100,20 @@ Functions Originals() {
     return {test::AnyFunction(Original_Win32_CEvent_Set),         test::AnyFunction(Original_Win32_CEvent_Reset),
             test::AnyFunction(Original_Win32_CEvent_Pulse),       test::AnyFunction(Original_Win32_CWindowBase_Destroy),
             Original_Win32_CSemaphore_Release, test::AnyFunction(Original_Win32_CThread_SetPriority),
-            test::AnyFunction(Original_Win32_CEvent_Create),      Original_Win32_CSemaphore_Create,
-            Original_Win32_CMutex_Create,      Original_Win32_CMessagedThread_PostThreadMessage,
-            Original_Win32_CWindowBase_PostMessage, test::AnyFunction(Original_Win32_CWin32Waitable_Wait),
-            test::AnyFunction(Original_Win32_CThread_Start), Original_Win32_CWindowBase_Show, Original_Win32_HasPendingMessage,
-            Original_Win32_CCriticalSection_Construct, test::AnyFunction(Original_DirectX_CGameThread_OnExit)};
+            test::AnyFunction(Original_Win32_CEvent_Create),      test::AnyFunction(Original_Win32_CSemaphore_Create),
+            test::AnyFunction(Original_Win32_CMutex_Create),      Original_Win32_CMessagedThread_PostThreadMessage,
+            test::AnyFunction(Original_Win32_CWindowBase_PostMessage), test::AnyFunction(Original_Win32_CWin32Waitable_Wait),
+            test::AnyFunction(Original_Win32_CThread_Start), test::AnyFunction(Original_Win32_CWindowBase_Show), Original_Win32_HasPendingMessage,
+            test::AnyFunction(Original_Win32_CCriticalSection_Construct), test::AnyFunction(Original_DirectX_CGameThread_OnExit)};
 }
 
 Functions Ours() {
     return {test::AnyFunction(&Win32_CEvent_Set),         test::AnyFunction(&Win32_CEvent_Reset),         test::AnyFunction(&Win32_CEvent_Pulse),
             test::AnyFunction(&Win32_CWindowBase_Destroy), &Win32_CSemaphore_Release, test::AnyFunction(&Win32_CThread_SetPriority),
-            test::AnyFunction(&Win32_CEvent_Create),      &Win32_CSemaphore_Create,    &Win32_CMutex_Create,
-            &Win32_CMessagedThread_PostThreadMessage, &Win32_CWindowBase_PostMessage, test::AnyFunction(&Win32_CWin32Waitable_Wait),
-            test::AnyFunction(&Win32_CThread_Start), &Win32_CWindowBase_Show, &Win32_HasPendingMessage,
-            &Win32_CCriticalSection_Construct, test::AnyFunction(&DirectX_CGameThread_OnExit)};
+            test::AnyFunction(&Win32_CEvent_Create),      test::AnyFunction(&Win32_CSemaphore_Create),    test::AnyFunction(&Win32_CMutex_Create),
+            &Win32_CMessagedThread_PostThreadMessage, test::AnyFunction(&Win32_CWindowBase_PostMessage), test::AnyFunction(&Win32_CWin32Waitable_Wait),
+            test::AnyFunction(&Win32_CThread_Start), test::AnyFunction(&Win32_CWindowBase_Show), &Win32_HasPendingMessage,
+            test::AnyFunction(&Win32_CCriticalSection_Construct), test::AnyFunction(&DirectX_CGameThread_OnExit)};
 }
 
 // ---------------------------------------------------------------- the fakes
@@ -417,7 +417,7 @@ std::uint32_t __fastcall WrongWait(framework::CWaitable* self, void* edx, std::u
 }
 
 // Wrong: PostThreadMessage throws without asking GetLastError.
-std::uint32_t __fastcall WrongPostThreadMessage(void* self, void* edx, std::uint32_t message, std::uint32_t wParam,
+std::uint32_t __fastcall WrongPostThreadMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uint32_t wParam,
                                                 std::uint32_t lParam) {
     return Win32_CWindowBase_PostMessage(self, edx, message, wParam, lParam);
 }
@@ -437,7 +437,7 @@ S3RE_TEST(Win32Synchronize_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
     wrong = Ours();
-    wrong.postThreadMessage = &WrongPostThreadMessage;
+    wrong.postThreadMessage = test::AnyFunction(&WrongPostThreadMessage);
     {
         test::Context probe(ctx.name(), 2, /*quiet=*/true);
         Compare(probe, wrong, 2000);

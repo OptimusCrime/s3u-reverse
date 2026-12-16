@@ -117,7 +117,7 @@ s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CT
 // ui/ui_edit_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
-void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_control_constructors.cpp
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,

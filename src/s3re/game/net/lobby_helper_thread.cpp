@@ -32,7 +32,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_OnStart(void* self, void*);  // game/framework/win32_app_start.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(
     framework::CThread* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self,
+std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self,
                                                          void*);  // game/framework/win32_timer_queue.cpp
 }  // namespace s3re::game
 
@@ -84,7 +84,7 @@ S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_L
 
 // Purpose: the worker thread's body: the message loop of its queue.
 std::uint32_t __fastcall LobbyClient_CHelperThread_Main(void* self, void* /*edx*/) {
-    return S3RE_CALL(kRunWithIdle, Win32_CMessageQueue_RunWithIdle)(VirtualBase(self, kMessageQueueBase), nullptr);
+    return S3RE_CALL(kRunWithIdle, Win32_CMessageQueue_RunWithIdle)(static_cast<framework::CMessageQueue*>(VirtualBase(self, kMessageQueueBase)), nullptr);
 }
 
 #if S3RE_WITH_TESTS

@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-void* __fastcall CScreenElement_Construct(void* self, void* edx);
-void* __fastcall CScreenElement_ConstructRect(void* self, void* edx, const RECT* rect);
+void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
+void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CScreenElement_ContainsPoint(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);

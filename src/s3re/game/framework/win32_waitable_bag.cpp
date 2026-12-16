@@ -96,7 +96,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(framework::PtrSList* self, void*,
                                                         std::uint32_t index);  // framework/win32_waitable_bag.cpp
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
+std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
 std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* /*edx*/,
                                              std::uint32_t index);  // net/protocol_players.cpp

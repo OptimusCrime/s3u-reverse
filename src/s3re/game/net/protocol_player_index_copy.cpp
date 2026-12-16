@@ -90,7 +90,7 @@ std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*,
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
-    void* self, void*, std::uint32_t other);                                   // game/net/protocol_lists.cpp
+    s3re::watcom::VectorBase* self, void*, std::uint32_t other);                                   // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void*);  // game/net/protocol_players.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp

@@ -59,7 +59,7 @@ using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, std::uint32_t error);
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
-std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, s3re::game::lobby::StatusMessage* message);
 
 namespace {
 
@@ -136,9 +136,9 @@ S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, decltype(&Lob
 // Purpose: takes the oldest queued status message (connection errors,
 // server notices) for the lobby screens; false when there is none.
 std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* /*edx*/,
-                                                                    std::uint32_t message) {
+                                                                    s3re::game::lobby::StatusMessage* message) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
-    StatusMessage* const out = static_cast<StatusMessage*>(Pointer(message));
+    StatusMessage* const out = static_cast<StatusMessage*>(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))));
     StatusMessage value;
     if (ListWord(session, kStatusListCount) == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
@@ -156,7 +156,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
         reinterpret_cast<Session1Fn>(vtable[kSlotDestroyLink])(list, nullptr, link);
     }
     *out = value;
-    return (message & 0xFFFFFF00u) | 1;  // AL = 1; the upper bytes: the original's EAX held `message`
+    return (Word(message) & 0xFFFFFF00u) | 1;  // AL = 1; the upper bytes: the original's EAX held `message`
 }
 
 #if S3RE_WITH_TESTS

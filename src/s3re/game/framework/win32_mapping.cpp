@@ -232,18 +232,18 @@ void AppendView(WCPtrOrderedVector* views, std::uint32_t view) {
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CFile_Open(void* self, void* edx, const char* name, std::uint32_t access,
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void* edx, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);
-std::uint32_t __fastcall Win32_CFile_Read(void* self, void* edx, void* buffer, std::uint32_t size,
+std::uint32_t __fastcall Win32_CFile_Read(s3re::game::framework::CWin32Handle* self, void* edx, void* buffer, std::uint32_t size,
                                           std::uint32_t* done, void* overlapped);
-std::uint32_t __fastcall Win32_CFile_Write(void* self, void* edx, const void* buffer, std::uint32_t size,
+std::uint32_t __fastcall Win32_CFile_Write(s3re::game::framework::CWin32Handle* self, void* edx, const void* buffer, std::uint32_t size,
                                            std::uint32_t* done, void* overlapped);
-std::uint32_t __fastcall Win32_CFile_Seek(void* self, void* edx, std::int32_t low, std::int32_t* high,
+std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* self, void* edx, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method);
-std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* edx, std::uint32_t* high);
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t* high);
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
-std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
@@ -271,7 +271,7 @@ S3RE_HOOK(0x00619610, Win32_CFile_Open, FileOpenFn, Original_Win32_CFile_Open, W
 
 // Purpose: opens a file (CreateFileA); a missing file or folder throws
 // CFileNotFound, other errors a Win32 error.
-std::uint32_t __fastcall Win32_CFile_Open(void* self, void* /*edx*/, const char* name, std::uint32_t access,
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile) {
     void* const file = g_importCreateFileA.get()(name, access, share, security, disposition, flags, templateFile);
@@ -291,7 +291,7 @@ std::uint32_t __fastcall Win32_CFile_Open(void* self, void* /*edx*/, const char*
 S3RE_HOOK(0x006198d0, Win32_CFile_Read, FileReadFn, Original_Win32_CFile_Read, Win32_CFile_Read);
 
 // Purpose: reads from the file (ReadFile); a failure throws a Win32 error.
-std::uint32_t __fastcall Win32_CFile_Read(void* self, void* /*edx*/, void* buffer, std::uint32_t size,
+std::uint32_t __fastcall Win32_CFile_Read(s3re::game::framework::CWin32Handle* self, void* /*edx*/, void* buffer, std::uint32_t size,
                                           std::uint32_t* done, void* overlapped) {
     const int result = g_importReadFile.get()(HandleOf(self), buffer, size, done, overlapped);
     if (result == 0) {
@@ -303,7 +303,7 @@ std::uint32_t __fastcall Win32_CFile_Read(void* self, void* /*edx*/, void* buffe
 S3RE_HOOK(0x00619b10, Win32_CFile_Write, FileWriteFn, Original_Win32_CFile_Write, Win32_CFile_Write);
 
 // Purpose: writes to the file (WriteFile); a failure throws a Win32 error.
-std::uint32_t __fastcall Win32_CFile_Write(void* self, void* /*edx*/, const void* buffer, std::uint32_t size,
+std::uint32_t __fastcall Win32_CFile_Write(s3re::game::framework::CWin32Handle* self, void* /*edx*/, const void* buffer, std::uint32_t size,
                                            std::uint32_t* done, void* overlapped) {
     const int result = g_importWriteFile.get()(HandleOf(self), buffer, size, done, overlapped);
     if (result == 0) {
@@ -315,7 +315,7 @@ std::uint32_t __fastcall Win32_CFile_Write(void* self, void* /*edx*/, const void
 S3RE_HOOK(0x00619d50, Win32_CFile_Seek, FileSeekFn, Original_Win32_CFile_Seek, Win32_CFile_Seek);
 
 // Purpose: moves the file position (SetFilePointer).
-std::uint32_t __fastcall Win32_CFile_Seek(void* self, void* /*edx*/, std::int32_t low, std::int32_t* high,
+std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* self, void* /*edx*/, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method) {
     const std::uint32_t result = g_importSetFilePointer.get()(HandleOf(self), low, high, method);
     CheckSizeResult(result, high != nullptr, kLineSeek, kLineSeekHigh, method);
@@ -326,7 +326,7 @@ S3RE_HOOK(0x0061a080, Win32_CFile_GetSize, FileGetSizeFn, Original_Win32_CFile_G
 
 // Purpose: the file's size (GetFileSize); the graphics loader records each
 // data file's size with it.
-std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* /*edx*/, std::uint32_t* high) {
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* /*edx*/, std::uint32_t* high) {
     const std::uint32_t result = g_importGetFileSize.get()(HandleOf(self), high);
     CheckSizeResult(result, high != nullptr, kLineGetSize, kLineGetSizeHigh, reinterpret_cast<std::uint32_t>(high));
     return result;
@@ -362,10 +362,10 @@ S3RE_HOOK(0x0061a460, Win32_CFileMapping_Destroy, MappingDestroyFn, Original_Win
 
 // Purpose: destructor of a file mapping: closes the mapping and its file
 // and frees the view list (the views themselves stay mapped).
-std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* /*edx*/) {
-    CFileMapping* const mapping = static_cast<CFileMapping*>(self);
+std::uint32_t __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* /*edx*/) {
+    CFileMapping* const mapping = self;
     mapping->handle.vtable = vtables::kCFileMapping;
-    reinterpret_cast<framework::CFileMapping*>(self)->Close();
+    self->Close();
     WCPtrOrderedVector* const views = &mapping->views;
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(views->data));

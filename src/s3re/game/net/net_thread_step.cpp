@@ -338,7 +338,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->OnNetNewHost(at, sender);
                 break;
             case NetMessage::Type23:
-                self->OnMaxExecuteTo(at, sender);
+                self->OnMaxExecuteTo(reinterpret_cast<const net::MaxExecuteToMessage*>(message), sender);
                 break;
             case NetMessage::CorrectExecuteTo:
                 S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, reinterpret_cast<const net::ExecuteToMessage*>(message));

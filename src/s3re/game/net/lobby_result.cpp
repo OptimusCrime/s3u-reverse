@@ -245,7 +245,7 @@ std::uint32_t TakeServer(LobbySession* session, std::uint32_t sender, std::uint3
 
 // Results 100 and 101: the private chat of GetDword8's player, checked;
 // returns its partner's id.
-std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sender, std::uint32_t message,
+std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
     std::uint8_t key[kPrivateChatBytes] = {};
     reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(Call(kGetResultValue, message));
@@ -270,7 +270,7 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
                 Call(S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner), ChatAt(session, index)));
 }
 
-std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, std::uint32_t message,
+std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                            const Options& options) {
     if (!FromChatPartner(session, sender) && session->connectionArg != 0 && session->connectionArg != sender) {
         Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, kThrowDataError, kFoundLine);
@@ -335,7 +335,7 @@ std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sen
     return eax;
 }
 
-std::uint32_t Handle(void* self, std::uint32_t sender, std::uint32_t message, const Options& options) {
+std::uint32_t Handle(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     std::uint32_t eax = 0;
@@ -345,10 +345,10 @@ std::uint32_t Handle(void* self, std::uint32_t sender, std::uint32_t message, co
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, std::uint32_t message);
+using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* edx, std::uint32_t sender,
-                                                            std::uint32_t message);
+                                                            s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, HandlerFn, Original_LobbyClient_CLobbySession_OnResult,
           LobbyClient_CLobbySession_OnResult);
@@ -358,7 +358,7 @@ S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, HandlerFn, Original_Lo
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* /*edx*/, std::uint32_t sender,
-                                                            std::uint32_t message) {
+                                                            s3re::game::framework::CLMGeneric* message) {
     return Handle(self, sender, message, Options{});
 }
 
@@ -486,7 +486,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr, sender,
-                         test::scene::SceneAt(kMessageAt));
+                         reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -498,7 +498,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
 }
 
 // Wrong: result 2 sets LogonRetval 5 instead of 4.
-std::uint32_t __fastcall WrongResult(void* self, void* /*edx*/, std::uint32_t sender, std::uint32_t message) {
+std::uint32_t __fastcall WrongResult(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     Options options;
     options.wrongRetval = true;
     return Handle(self, sender, message, options);

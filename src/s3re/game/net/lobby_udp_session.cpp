@@ -94,7 +94,7 @@ std::uint32_t __fastcall Lobby_Winsock_select(std::uint32_t count, std::uint32_t
                                               std::uint32_t except,
                                               std::uint32_t timeout);  // game/net/lobby_winsock.cpp
 void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void*);    // game/net/lobby_winsock.cpp
-void* __fastcall Lobby_CSocketAddress_Construct(void* self, void*, std::uint32_t address,
+void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address,
                                                 std::uint32_t port);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type,
                                               std::uint32_t protocol);  // game/net/lobby_winsock.cpp
@@ -109,7 +109,7 @@ std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, std::uint32_t buf
                                               std::uint32_t toLength);  // game/net/lobby_winsock.cpp
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
                                    std::int32_t line);  // game/framework/win32_throwers.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void* edx,
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -268,7 +268,7 @@ std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) 
 
 void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* edx);
 std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
-void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t port);
 std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* edx);
 std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
@@ -279,7 +279,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* 
 
 using ConstructFn = void*(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
 using DestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
-using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
+using DeletingFn = void*(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, std::uint32_t);
 using OpenFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, std::uint32_t);
 using CloseFn = std::int32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
 using SendToFn = std::int32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, s3re::game::lobby::SocketAddress*, const void*, std::uint32_t);
@@ -344,10 +344,10 @@ std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSessio
 }
 
 // Purpose: The deleting destructor of the lobby's UDP socket object.
-void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
+void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* /*edx*/, std::uint32_t flags) {
     // Through the original's address, as the original calls it (the hook
     // runs ours; the emulator spec probes it there).
-    S3RE_CALL(kSessionDestroy, Lobby_CUDPSession_Destroy)(static_cast<s3re::game::lobby::CUDPSession*>(self), nullptr);
+    S3RE_CALL(kSessionDestroy, Lobby_CUDPSession_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -687,7 +687,7 @@ std::uint32_t Invoke(const Functions& f, void* session, const Call& call, Thrown
         switch (call.kind) {
         case 0: eax = Ptr(f.construct(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)); break;
         case 1: f.destroy(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr); break;
-        case 2: eax = Ptr(f.deleting(session, nullptr, call.a)); break;
+        case 2: eax = Ptr(f.deleting(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, call.a)); break;
         case 3: f.open(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, call.a); break;
         case 4: eax = static_cast<std::uint32_t>(f.close(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)); break;
         case 5:

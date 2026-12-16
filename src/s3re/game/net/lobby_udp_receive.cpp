@@ -154,15 +154,15 @@ std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
 
 }  // namespace
 
-using ReceiveFn = std::uint32_t(__fastcall*)(void* self, void* edx, char* buffer, std::uint32_t length,
+using ReceiveFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length,
                                              std::uint32_t* lplpFrom);
 
 // Purpose: Receives one datagram on the lobby's UDP socket and returns the
 // sender's address object (added to the session's sender list the first
 // time it is seen).
-std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void* /*edx*/, char* buffer, std::uint32_t length,
+std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* /*edx*/, char* buffer, std::uint32_t length,
                                                    std::uint32_t* lplpFrom) {
-    auto* const p = static_cast<UdpReceiveFields*>(self);
+    auto* const p = reinterpret_cast<UdpReceiveFields*>(self);
     // `from` at an address with the original's low byte (the constructor
     // stores it as the address string's allocator byte).
     alignas(4) std::uint8_t space[256 + kSockAddrBytes + 4];
@@ -294,7 +294,7 @@ void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
                     p->senders.length = count;
                     p->senders.grow = 5;
                     const std::uint32_t r =
-                        f(p, nullptr, reinterpret_cast<char*>(test::scene::ScenePtr(0x1800)), 512,
+                        f(reinterpret_cast<s3re::game::lobby::CUDPSession*>(p), nullptr, reinterpret_cast<char*>(test::scene::ScenePtr(0x1800)), 512,
                           reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kFromOut)));
                     test::scene::Current().thisResult = nullptr;
                     return r;
@@ -312,7 +312,7 @@ void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
 }
 
 // Wrong: the received length is one more.
-std::uint32_t __fastcall WrongReceive(void* self, void* edx, char* buffer, std::uint32_t length,
+std::uint32_t __fastcall WrongReceive(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length,
                                       std::uint32_t* lplpFrom) {
     return Lobby_CUDPSession_Receive(self, edx, buffer, length, lplpFrom) + 1;
 }

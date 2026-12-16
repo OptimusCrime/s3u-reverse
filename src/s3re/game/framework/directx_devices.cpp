@@ -174,9 +174,9 @@ using EnumDevicesFn = std::uint32_t(__stdcall*)(const void* guid, const char* de
 using EnumModesFn = std::uint32_t(__stdcall*)(const void* desc, void* drawer);
 
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx);
-void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* x);
+void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
-void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* x);
+void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
 std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
@@ -204,9 +204,9 @@ S3RE_HOOK(0x005b69e0, DirectX_CDirectDrawDevice_Assign, decltype(&DirectX_CDirec
 
 // Purpose: assignment of a device record (used when the list shifts its
 // elements).
-void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* x) {
+void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const s3re::game::framework::DirectDrawDevice* x) {
     DirectDrawDevice* const device = self;
-    const auto* const other = static_cast<const DirectDrawDevice*>(x);
+    const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
     msvc6::String_AssignSubstr(&device->description, nullptr, &other->description, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&device->name, nullptr, &other->name, 0, msvc6::detail::Npos());
@@ -230,9 +230,9 @@ S3RE_HOOK(0x005b8560, DirectX_CDirectDrawDevice_CopyConstruct, decltype(&DirectX
 
 // Purpose: copy constructor of a device record (places an element in the
 // device list).
-void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* x) {
+void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const s3re::game::framework::DirectDrawDevice* x) {
     DirectDrawDevice* const device = self;
-    const auto* const other = static_cast<const DirectDrawDevice*>(x);
+    const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(x));
     EmptyString(&device->description, allocator);

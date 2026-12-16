@@ -171,7 +171,7 @@ void AssignOrDefault(Cleanups& c, std::uint8_t* target, bool found, std::uint32_
     Call(destroy, temporary);
 }
 
-void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, const ChatHandler& h,
+void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const ChatHandler& h,
                     std::uint8_t* group, std::uint8_t* player) {
     const bool joined = SearchGroup(c, session, message, h.readGroupId, kJoinedSearch, [](bool, std::uint32_t) {});
     if (!joined) {
@@ -236,7 +236,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, c
     text.Tidy(1);
 }
 
-void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, std::uint32_t message,
+void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                       const ChatHandler& h, std::uint8_t* chat) {
     VectorBase* const chats = &session->privateChats;
     std::uint8_t key[kPrivateChatBytes] = {};
@@ -283,7 +283,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, 
     text.Destroy();
 }
 
-std::uint32_t HandleChat(void* self, std::uint32_t sender, std::uint32_t message, const ChatHandler& h) {
+std::uint32_t HandleChat(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const ChatHandler& h) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     std::uint8_t group[kGroupBytes] = {};
@@ -314,12 +314,12 @@ std::uint32_t HandleChat(void* self, std::uint32_t sender, std::uint32_t message
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, std::uint32_t message);
+using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* edx, std::uint32_t sender,
-                                                                 std::uint32_t message);
+                                                                 s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* edx, std::uint32_t sender,
-                                                                  std::uint32_t message);
+                                                                  s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005d0800, LobbyClient_CLobbySession_OnChatMessage, HandlerFn, Original_LobbyClient_CLobbySession_OnChatMessage,
           LobbyClient_CLobbySession_OnChatMessage);
@@ -331,14 +331,14 @@ S3RE_HOOK(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2, HandlerFn,
 // session's groups and private chats, it is added to the session's chat
 // (unless the sender is on the ignore list).
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* /*edx*/, std::uint32_t sender,
-                                                                 std::uint32_t message) {
+                                                                 s3re::game::framework::CLMGeneric* message) {
     return HandleChat(self, sender, message, kChatMessage);
 }
 
 // Purpose: as OnChatMessage for the second chat message class (its group
 // messages carry one more field).
 std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* /*edx*/, std::uint32_t sender,
-                                                                  std::uint32_t message) {
+                                                                  s3re::game::framework::CLMGeneric* message) {
     return HandleChat(self, sender, message, kChatMessage2);
 }
 
@@ -485,7 +485,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr, sender,
-                         test::scene::SceneAt(kMessageAt));
+                         reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -497,7 +497,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
 }
 
 // Wrong: the ids of the chat message in the other order.
-std::uint32_t __fastcall WrongChatMessage2(void* self, void* /*edx*/, std::uint32_t sender, std::uint32_t message) {
+std::uint32_t __fastcall WrongChatMessage2(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     ChatHandler h = kChatMessage2;
     h.swapIds = true;
     return HandleChat(self, sender, message, h);

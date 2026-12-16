@@ -169,7 +169,7 @@ S3RE_HOOK(0x00452510, CLobbyManager_TakeStatusMessage, TakeStatusMessageFn, Orig
 // reacts to it: a failed group request (keep or leave that group), the
 // chat group closed (back to the zone) or the connection lost (offline).
 std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, StatusMessage* message) {
-    const Dword taken = self->client->TakeStatusMessage(Addr(message)) & 0xff;
+    const Dword taken = self->client->TakeStatusMessage(message) & 0xff;
     if (taken == 0) {
         return taken;
     }

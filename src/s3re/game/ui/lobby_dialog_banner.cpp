@@ -66,12 +66,12 @@ s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* sel
 void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);                                     // thirdparty/paintlib.cpp
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
 void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);  // thirdparty/paintlib2.cpp
-void* __fastcall CPNGDecoder_Construct(void* self, void* edx);                              // thirdparty/paintlib2.cpp
-std::uint32_t __fastcall CPNGDecoder_Destroy(void* self, void* edx);                        // thirdparty/paintlib2.cpp
+void* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);                              // thirdparty/paintlib2.cpp
+std::uint32_t __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
 void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
                                             std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
 void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
-std::uint32_t __fastcall CBmp_Create(void* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                                      std::uint32_t alpha);  // thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty
 
@@ -301,7 +301,7 @@ Dword __fastcall FakeMakeBmp(std::uintptr_t decoder, void*, Dword file, Dword bm
     }
     const std::int32_t w = 1 + static_cast<std::int32_t>(rng.Below(8));
     const std::int32_t h = 1 + static_cast<std::int32_t>(rng.Below(8));
-    S3RE_CALL(0x005a4d20, thirdparty::CBmp_Create)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(bmp)), nullptr, w,
+    S3RE_CALL(0x005a4d20, thirdparty::CBmp_Create)(reinterpret_cast<s3re::thirdparty::CBmp*>(static_cast<std::uintptr_t>(bmp)), nullptr, w,
                                                    h, 32, 0);  // CBmp::Create
     for (std::int32_t y = 0; y < h; ++y) {
         rng.Fill(reinterpret_cast<thirdparty::CBmp*>(static_cast<std::uintptr_t>(bmp))->lines[y],

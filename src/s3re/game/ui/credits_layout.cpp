@@ -87,7 +87,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_helpers.cpp
-std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void*);
+std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
 // ui/credits_debug.cpp
 cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void*, void* owner);
 void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
@@ -219,7 +219,7 @@ Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* edx, TextL
 void __fastcall Credits_Scroller_Tick(Scroller* self, void* edx, std::int32_t now);
 s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void* edx);
 void* __fastcall Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self, void* edx);
-void* __fastcall Credits_TextLayout_Destroy(void* self, void* edx);
+void* __fastcall Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* self, void* edx);
 
 using DeletingDestroyFn = void*(__fastcall*)(TextPiece* self, void* edx, std::uint32_t flags);
 
@@ -258,7 +258,7 @@ S3RE_HOOK(0x005a1b70, Credits_Scroller_Construct, ScrollerConstructFn, Original_
 S3RE_HOOK(0x005a1bb0, Credits_Scroller_Tick, TickFn, Original_Credits_Scroller_Tick, Credits_Scroller_Tick);
 S3RE_HOOK(0x005a3fa0, Credits_CreditsView_Construct, decltype(&Credits_CreditsView_Construct), Original_Credits_CreditsView_Construct,
           Credits_CreditsView_Construct);
-S3RE_HOOK(0x00492600, Credits_TextLayout_Destroy, ObjectFn, Original_Credits_TextLayout_Destroy,
+S3RE_HOOK(0x00492600, Credits_TextLayout_Destroy, decltype(&Credits_TextLayout_Destroy), Original_Credits_TextLayout_Destroy,
           Credits_TextLayout_Destroy);
 S3RE_HOOK(0x005a4220, Credits_CreditsView_ClearSurface, decltype(&Credits_CreditsView_ClearSurface), Original_Credits_CreditsView_ClearSurface,
           Credits_CreditsView_ClearSurface);
@@ -682,8 +682,8 @@ void* __fastcall Credits_TextStueck_Destroy(TextPiece* piece, void* /*edx*/) {
 
 // Purpose: Frees the credits text's piece chain (the layout's head and
 // everything after it; also the owner of AddToken's new piece).
-void* __fastcall Credits_TextLayout_Destroy(void* self, void* /*edx*/) {
-    if (TextPiece* const head = *static_cast<TextPiece**>(self)) {
+void* __fastcall Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* self, void* /*edx*/) {
+    if (TextPiece* const head = *reinterpret_cast<TextPiece**>(self)) {
         CallThis(S3RE_CALL(kPieceDestroy, Credits_TextStueck_Destroy), head);
         msvc6::GameOperatorDelete(head);
     }
