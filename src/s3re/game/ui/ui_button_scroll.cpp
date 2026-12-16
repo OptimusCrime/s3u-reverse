@@ -84,15 +84,17 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnMouseLeave(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseLeave(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnFocusChanged();
+
+using ui::ObjectFromElement;
 
 namespace {
 
@@ -108,11 +110,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kControlOnLButtonDown = S3RE_CODE(0x00418380, 
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnMouseLeave = S3RE_CODE(0x004184e0, CControl_OnMouseLeave);   // CControl::OnMouseLeave (ours)
 
 constexpr std::uint8_t kCommandMessage = 0x40;  // message type of a button's command
-constexpr std::uint32_t kButtonElement = 0x50;  // the button's element part
-constexpr std::uint32_t kButtonControl = 0x3c;  // its CControl handler's `this`
-constexpr std::uint32_t kDropdownElement = 0x66c;
-constexpr std::uint32_t kDropdownGroup = 0x38;
-constexpr std::uint32_t kDropdownGroupThis = 0xb8;  // CScreenGroup::Draw's `this` (the group part + 0x80)
 constexpr LONG kListLeftOverhang = 4;
 constexpr LONG kListGap = 2;
 constexpr LONG kListRightInset = 10;
@@ -123,61 +120,21 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
-// The element part of an object whose vbptr is at +4 (0 for a null object,
-// as the original checks).
-std::uintptr_t ElementOf(std::uintptr_t object) {
-    if (object == 0) {
-        return 0;
-    }
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(object + 4);
-    return object + 4 + vbtable[1];
-}
-// The same without the null check (where the original has none).
-std::uintptr_t ElementAt(std::uintptr_t object) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(object + 4);
-    return object + 4 + vbtable[1];
-}
-
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
-std::uint32_t Invalidate(std::uintptr_t element) {
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
-}
-
-// A functor's slot 0 with the element (and an argument).
-void Notify(ui::CFunctor* functor, std::uintptr_t element) {
-    functor->Invoke(reinterpret_cast<ui::CScreenElement*>(element));
-}
-void Notify(ui::CFunctor* functor, std::uintptr_t element, std::uint32_t value) {
-    functor->Invoke(reinterpret_cast<ui::CScreenElement*>(element), value);
-}
-
-CButton& ButtonOf(std::uintptr_t element) {
-    return *reinterpret_cast<CButton*>(element - kButtonElement);
-}
-
 // 0x41aa4f..0x41aa7f (and the same in OnLButtonUp / OnMouseLeave): a
 // pressed button is released: pressed = 0, the state functor, Invalidate.
 std::uint32_t Release(CButton& button) {
     button.pressed = 0;
-    const auto object = reinterpret_cast<std::uintptr_t>(&button);
     if (button.state_functor != 0) {
-        Notify(button.state_functor, ElementOf(object));
+        button.state_functor->Invoke(button.Element());
     }
-    return reinterpret_cast<ui::CScreenElement*>(ElementAt(object))->Virtual().Invalidate();
+    return button.Element()->Virtual().Invalidate();
 }
 
 // 0x42277a..0x4227a5: closes the open list of a dropdown that is not the
 // global open one.
-void CloseIfNotCurrent(std::uintptr_t element) {
-    const std::uintptr_t dropdown = element - kDropdownElement;
-    if (reinterpret_cast<const CDropdown*>(dropdown)->open != 0 && g_openDropdown.get() != dropdown) {
-        reinterpret_cast<CDropdown*>(dropdown)
-            ->OnArrowClicked(static_cast<std::uint32_t>(ElementOf(dropdown)));
+void CloseIfNotCurrent(CDropdown* dropdown) {
+    if (dropdown->open != 0 && g_openDropdown.get() != reinterpret_cast<std::uintptr_t>(dropdown)) {
+        dropdown->OnArrowClicked(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dropdown->Element())));
     }
 }
 
@@ -194,9 +151,8 @@ std::uint32_t __fastcall CButton_Click(CButton* self, void*) {
     if (self->toggle != 0) {
         self->checked = self->checked == 0 ? 1 : 0;
     }
-    const auto object = reinterpret_cast<std::uintptr_t>(self);
     if (self->click_functor != 0) {
-        Notify(self->click_functor, ElementOf(object));
+        self->click_functor->Invoke(self->Element());
     }
     if (self->command_id == 0) {
         return 0;
@@ -204,9 +160,7 @@ std::uint32_t __fastcall CButton_Click(CButton* self, void*) {
     Message message{};  // (only the type byte and the id are set in the original)
     message.type = kCommandMessage;
     message.command = self->command_id;
-    const std::uintptr_t element = ElementAt(object);
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Post(
-        message);
+    return self->Element()->Virtual().Post(message);
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
@@ -223,35 +177,33 @@ std::uint32_t __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t 
 // Purpose: A button loses the focus: a held button is released without a
 // click.
 std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
-    CButton& button = ButtonOf(self);
-    const auto object = reinterpret_cast<std::uintptr_t>(&button);
+    CButton& button = *ObjectFromElement<CButton>(self);
     if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
     }
-    return (reinterpret_cast<ui::CScreenElement*>(ElementAt(object)))->KillFocus();
+    return button.Element()->KillFocus();
 }
 
 // Purpose: The mouse button goes down on a button: it is pressed (unless
 // disabled).
 std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Message message) {
-    CButton& button = ButtonOf(self);
-    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
+    CButton& button = *ObjectFromElement<CButton>(self);
+    button.ui::CControl::OnLButtonDown(message);
     if (button.disabled != 0) {
         return 0;
     }
     button.pressed = 1;
-    const auto object = reinterpret_cast<std::uintptr_t>(&button);
     if (button.press_functor != 0) {
-        Notify(button.press_functor, ElementOf(object));
+        button.press_functor->Invoke(button.Element());
     }
-    reinterpret_cast<ui::CScreenElement*>(ElementAt(object))->Virtual().Invalidate();
+    button.Element()->Virtual().Invalidate();
     return 1;
 }
 
 // Purpose: The mouse button is released over a button: a pressed button is
 // clicked and released.
 std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message) {
-    CButton& button = ButtonOf(self);
+    CButton& button = *ObjectFromElement<CButton>(self);
     if (button.disabled != 0) {
         return 0;
     }
@@ -265,8 +217,8 @@ std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message
 // Purpose: The mouse leaves a button: a pressed button is released without
 // a click.
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message) {
-    CButton& button = ButtonOf(self);
-    S3RE_CALL(kControlOnMouseLeave, CControl_OnMouseLeave)(reinterpret_cast<ui::CControl*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
+    CButton& button = *ObjectFromElement<CButton>(self);
+    button.ui::CControl::OnMouseLeave(message);
     if (button.pressed != 0) {
         Release(button);
     }
@@ -277,11 +229,10 @@ namespace {
 
 // The scroll functor with the new position, then Invalidate.
 std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
-    const auto object = reinterpret_cast<std::uintptr_t>(bar);
     if (bar->scroll_functor != 0) {
-        Notify(bar->scroll_functor, ElementOf(object), static_cast<std::uint32_t>(position));
+        bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
     }
-    return reinterpret_cast<ui::CScreenElement*>(ElementAt(object))->Virtual().Invalidate();
+    return bar->Element()->Virtual().Invalidate();
 }
 
 }  // namespace
@@ -332,24 +283,17 @@ std::uint32_t __fastcall CVScrollBar_GetPosition(const CVScrollBar* self, void*)
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
 std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t) {
-    const auto dropdown = reinterpret_cast<std::uintptr_t>(self);
-    const RECT field = *reinterpret_cast<const RECT*>(
-        reinterpret_cast<ui::CScreenElement*>(ElementAt(dropdown))->Rect());
-    const std::uintptr_t group = dropdown + kDropdownGroup;
-    const std::uintptr_t listObject = dropdown + offsetof(CDropdown, list);
+    const RECT field = *self->Element()->Rect();
     if (self->open == 0) {
         const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
                         self->list_height + field.bottom + kListExtra};
-        reinterpret_cast<ui::CScreenElement*>(ElementAt(listObject))
-            ->SetRect(&list);
-        const std::uint32_t result = reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(
-            reinterpret_cast<ui::CScreenElement*>(ElementOf(listObject)));
+        self->list.Element()->SetRect(&list);
+        const std::uint32_t result = self->GroupVirtual().AddChild(self->list.Element());
         self->open = 1;
-        g_openDropdown.get() = static_cast<std::uint32_t>(dropdown);
+        g_openDropdown.get() = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
         return result;
     }
-    const std::uint32_t result = reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
-        reinterpret_cast<ui::CScreenElement*>(ElementOf(listObject)));
+    const std::uint32_t result = self->GroupVirtual().RemoveChild(self->list.Element());
     self->open = 0;
     return result;
 }
@@ -357,18 +301,18 @@ std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::u
 // Purpose: A dropdown gains or loses the focus: an open list of another
 // dropdown is closed first.
 std::uint32_t __fastcall CDropdown_OnFocusChanged(std::uintptr_t self, void*, std::uint32_t focused) {
-    CloseIfNotCurrent(self);
-    return S3RE_CALL_AS(kElementSlot25, CScreenElement_OnFocusChanged, Thiscall1)(ElementAt(self - kDropdownElement),
-                                                                                  nullptr, focused);
+    auto* const dropdown = ObjectFromElement<CDropdown>(self);
+    CloseIfNotCurrent(dropdown);
+    return S3RE_CALL_AS(kElementSlot25, CScreenElement_OnFocusChanged, Thiscall1)(
+        reinterpret_cast<std::uintptr_t>(dropdown->Element()), nullptr, focused);
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).
 std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                         std::uint32_t b) {
-    CloseIfNotCurrent(self);
-    return reinterpret_cast<ui::CScreenGroup*>(
-               reinterpret_cast<ui::CScreenGroup*>(self - kDropdownElement + kDropdownGroupThis))
-        ->Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    auto* const dropdown = ObjectFromElement<CDropdown>(self);
+    CloseIfNotCurrent(dropdown);
+    return dropdown->CScreenGroup::Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
 }
 
 
@@ -416,6 +360,10 @@ S3RE_HOOK(0x004227d0, CDropdown_Draw, ElementDrawFn, Original_CDropdown_Draw, CD
 // buffer, set up alike before each.
 
 namespace {
+
+// Where the element lies in a plain button and dropdown.
+constexpr std::size_t kButtonElement = sizeof(CButton) + 4;
+constexpr std::size_t kDropdownElement = sizeof(CDropdown) + 4;
 
 constexpr std::size_t kBytes = 0x3000;
 constexpr std::size_t kObject = 0x400;
@@ -794,7 +742,7 @@ std::uint32_t __fastcall WrongClick(CButton* self, void* edx) {
     return CButton_Click(self, edx);
 }
 std::uint32_t __fastcall WrongOnLButtonUp(std::uintptr_t self, void*, Message) {
-    CButton& button = ButtonOf(self);
+    CButton& button = *ObjectFromElement<CButton>(self);
     if (button.disabled != 0) {
         return 0;
     }

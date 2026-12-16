@@ -58,7 +58,7 @@ inline void EraseText(CStaticText& label) {
 // A button with ~CButton called for its CButton part.
 template <typename Button>
 void DestroyButton(WithElement<Button>& button) {
-    S3RE_CALL(0x0041a900, CButton_Destroy)(DestructorThis<CButton>(&button), nullptr);
+    S3RE_CALL(0x0041a900, CButton_Destroy)(ElementPlace<CButton>(&button), nullptr);
     button.own_element.Destroy();
 }
 inline void DestroyTextButton(WithElement<CTextButton>& button) {
@@ -73,7 +73,7 @@ inline void EraseTextButton(WithElement<CTextButton>& button) {
 // A member with its own class's destructor called.
 #define S3RE_DESTROY_CONTROL(Control, address)                                        \
     inline void DestroyControl(WithElement<Control>& control) {                       \
-        S3RE_CALL(address, Control##_Destroy)(DestructorThis<Control>(&control), nullptr); \
+        S3RE_CALL(address, Control##_Destroy)(ElementPlace<Control>(&control), nullptr); \
         control.own_element.Destroy();                                                \
     }
 S3RE_DESTROY_CONTROL(CScreenGroup, 0x00416da0)
@@ -102,7 +102,7 @@ inline void DestroyComplete(WithElement<CEditControl>& edit) {
 inline void EraseTextView(WithElement<CTextView>& view) {
     EraseString(view.text);
     DestroyControl(view.scroll_bar);
-    S3RE_CALL(0x0041e210, CGroupControl_Destroy)(DestructorThis<CGroupControl>(&view), nullptr);
+    S3RE_CALL(0x0041e210, CGroupControl_Destroy)(ElementPlace<CGroupControl>(&view), nullptr);
     view.own_element.Destroy();
 }
 
@@ -111,14 +111,14 @@ inline void EraseTextView(WithElement<CTextView>& view) {
 // the CScreenGroup part's address.
 template <typename Dialog>
 std::uint32_t DestroyGroupControl(Dialog* dialog) {
-    return S3RE_CALL(0x0041e210, CGroupControl_Destroy)(DestructorThis<CGroupControl>(dialog), nullptr);
+    return S3RE_CALL(0x0041e210, CGroupControl_Destroy)(ElementPlace<CGroupControl>(dialog), nullptr);
 }
 template <typename Dialog>
 std::uint32_t DestroyGroupAndControl(Dialog* dialog) {
     CScreenGroup* const group = dialog == nullptr ? nullptr : static_cast<CScreenGroup*>(dialog);
-    S3RE_CALL(0x00416da0, CScreenGroup_Destroy)(DestructorThis(group), nullptr);
+    S3RE_CALL(0x00416da0, CScreenGroup_Destroy)(ElementPlace(group), nullptr);
     using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*);
-    return S3RE_CALL_AS(0x004180a0, CControl_Destroy, DestroyFn)(DestructorThis<CControl>(dialog), nullptr);
+    return S3RE_CALL_AS(0x004180a0, CControl_Destroy, DestroyFn)(ElementPlace<CControl>(dialog), nullptr);
 }
 
 // Deletes an object the dialog owns through its deleting destructor, if it

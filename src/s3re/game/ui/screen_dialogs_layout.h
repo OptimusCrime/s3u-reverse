@@ -58,6 +58,7 @@ struct CMainMenu : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CheckSerialNumber();
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnCampaignButton(std::uintptr_t sender);
     std::uint32_t OnCredits(std::uint32_t arg2);
     std::uint32_t OnHelpButton(std::uintptr_t sender);
@@ -117,6 +118,7 @@ struct CNationSelectDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t arg3, std::uint32_t mode, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     // </generated methods>
 };
 static_assert(offsetof(CNationSelectDialog, race_picture1) == 0x134);
@@ -154,6 +156,7 @@ struct CCampaignDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::int32_t mission, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnStartMission(std::uintptr_t sender);
     // </generated methods>
 };
@@ -177,6 +180,8 @@ struct CBriefingDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t text, std::uint32_t title, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
+    std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
     // </generated methods>
 };
 static_assert(offsetof(CBriefingDialog, title_view) == 0x520);
@@ -194,6 +199,7 @@ struct CGameStatsDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     // </generated methods>
 };
 static_assert(offsetof(CGameStatsDialog, close_button) == 0x6c4);
@@ -206,6 +212,7 @@ struct CCampaignEndDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t arg2, std::uint32_t arg3, std::int32_t picture, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     // </generated methods>
 };
 static_assert(sizeof(CCampaignEndDialog) == 0x154);
@@ -217,6 +224,9 @@ struct CCreditsDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
+    std::uint32_t Draw(std::uint32_t a, std::uint32_t b, std::uint32_t c);
+    std::uint32_t OnMessage20(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
     // </generated methods>
 };
 static_assert(sizeof(CCreditsDialog) == 0x1a4);
@@ -233,6 +243,7 @@ struct CMessageBox : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uintptr_t title, std::uintptr_t text, std::uint32_t flags, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnOk(std::uint32_t arg2);
     // </generated methods>
 };

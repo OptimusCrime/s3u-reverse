@@ -13,8 +13,13 @@ namespace s3re::game {
 std::uint32_t __fastcall CListBox_AddItem(s3re::game::ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
 std::uint32_t __fastcall CListBox_Clear(s3re::game::ui::CListBox* self, void* edx);
 std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void* edx, RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
+std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void* edx);
+std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip, std::uint32_t b);
+std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rect);
 std::uint32_t __fastcall CListBox_GetItems(s3re::game::ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_GetSelection(s3re::game::ui::CListBox* self, void* edx);
+std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
+std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 std::uint32_t __fastcall CListBox_OnScrollBarMoved(s3re::game::ui::CListBox* self, void* edx, std::uint32_t arg2, std::uint32_t position);
 std::uint32_t __fastcall CListBox_SelectString(s3re::game::ui::CListBox* self, void* edx, std::uint32_t text, std::uint32_t ensureVisible);
 std::uint32_t __fastcall CListBox_SetItems(s3re::game::ui::CListBox* self, void* edx, std::uintptr_t items);
@@ -34,11 +39,26 @@ __forceinline std::uint32_t CListBox::Clear() {
 __forceinline std::uintptr_t CListBox::Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041ea20, s3re::game::CListBox_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, flags, mostDerived);
 }
+__forceinline std::uint32_t CListBox::Destroy() {
+    return S3RE_CALL(0x00421fc0, s3re::game::CListBox_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+}
+__forceinline std::int32_t CListBox::Draw(std::uint32_t surface, const RECT* clip, std::uint32_t b) {
+    return S3RE_CALL(0x0041f700, s3re::game::CListBox_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
+}
+__forceinline std::uint32_t CListBox::FillBackground(std::uint32_t surface, const RECT* rect) {
+    return S3RE_CALL(0x00420340, s3re::game::CListBox_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);
+}
 __forceinline std::uint32_t CListBox::GetItems() {
     return S3RE_CALL(0x0041f240, s3re::game::CListBox_GetItems)(this, nullptr);
 }
 __forceinline std::uint32_t CListBox::GetSelection() {
     return S3RE_CALL(0x0041f3a0, s3re::game::CListBox_GetSelection)(this, nullptr);
+}
+__forceinline std::uint32_t CListBox::OnLButtonDown(s3re::game::ui::Message message) {
+    return S3RE_CALL(0x004203f0, s3re::game::CListBox_OnLButtonDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
+}
+__forceinline std::uint32_t CListBox::OnResized(const RECT* rect, std::uint32_t delta) {
+    return S3RE_CALL(0x004204d0, s3re::game::CListBox_OnResized)(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
 }
 __forceinline std::uint32_t CListBox::OnScrollBarMoved(std::uint32_t arg2, std::uint32_t position) {
     return S3RE_CALL(0x0041f6b0, s3re::game::CListBox_OnScrollBarMoved)(this, nullptr, arg2, position);

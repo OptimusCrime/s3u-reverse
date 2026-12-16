@@ -303,7 +303,7 @@ S3RE_HOOK(0x00441850, CLobbyDialog_Destroy, Member0, Original_CLobbyDialog_Destr
 // its sub-dialogs, logs off the lobby (clearing the stored login) when
 // logged on, closes a running transfer, then destroys its controls.
 std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
-    auto* const dialog = ObjectOfDestructor<CLobbyDialog>(self);
+    auto* const dialog = ObjectFromElement<CLobbyDialog>(self);
     StoreOwnVtables(dialog, vtables::kCLobbyDialog, vtables::kCLobbyDialog_group, vtables::kCLobbyDialog_element);
     EmptyLists(dialog);
     for (auto* const page : {&dialog->status_page, &dialog->menu_page, &dialog->room_page, &dialog->chat_page,
@@ -365,7 +365,7 @@ void VbPtr(std::uint8_t* b, std::size_t at, std::int32_t displacement, std::size
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     // The object's vbptr: the element at kElementArea.
-    const CLobbyDialog* const d = ObjectOfDestructor<CLobbyDialog>(kThis);
+    const CLobbyDialog* const d = ObjectFromElement<CLobbyDialog>(kThis);
     const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
     const auto object = reinterpret_cast<std::size_t>(d);
     VbPtr(b, object + 4, static_cast<std::int32_t>(kElementArea - object - 4), 0);
@@ -455,13 +455,13 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
 
 // Wrong: the login cleared also when not logged on.
 std::uint32_t __fastcall WrongDestroy(std::uintptr_t self, void* edx) {
-    ObjectOfDestructor<CLobbyDialog>(self)->leaving = 1;
+    ObjectFromElement<CLobbyDialog>(self)->leaving = 1;
     return CLobbyDialog_Destroy(self, edx);
 }
 
 // Wrong: one control destroyed twice.
 std::uint32_t __fastcall WrongDestroy2(std::uintptr_t self, void* edx) {
-    DestroyButton(ObjectOfDestructor<CLobbyDialog>(self)->private_button);
+    DestroyButton(ObjectFromElement<CLobbyDialog>(self)->private_button);
     return CLobbyDialog_Destroy(self, edx);
 }
 

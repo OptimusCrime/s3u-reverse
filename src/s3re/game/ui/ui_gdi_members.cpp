@@ -51,6 +51,7 @@
 //   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
 //   an empty text: 0.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
@@ -102,9 +103,9 @@ std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, v
 // ui/screen_element.cpp
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __cdecl Dialog_Surface();
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
-std::uint32_t __fastcall CScreenGroup_FillBackground(ui::CScreenGroup* self, void*, void* surface, const RECT* rect);
+std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void*, void* surface, const RECT* rect);
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 void* __stdcall Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
@@ -187,33 +188,12 @@ constexpr std::int32_t kTooltipLine = 0x42d;     // dialog.cpp line of the out-o
 // as RGB555.
 constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0, kBlue565 = 0x1f;
 
-// The virtual-base adjustments: `this` + delta + vbtable[1], where the
-// vbtable pointer sits at `this` + delta (the class's vbptr).
-std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t delta) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + delta);
-    return self + delta + vbtable[1];
-}
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a virtual base, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-using GetScreenFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx);
-using AddChildFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t child);
 using GetDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC* dc);
 using ReleaseDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC dc);
 
 // A COM method of the IDirectDrawSurface (`slot` is the byte offset).
 template <typename Fn>
 Fn ComMethod(std::uint32_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
-// A virtual function of a CScreenElement part or a group (`slot` in bytes).
-template <typename Fn>
-Fn Virtual(std::uintptr_t object, std::uint32_t slot) {
     const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
     return reinterpret_cast<Fn>(vtable[slot / 4]);
 }
@@ -254,22 +234,23 @@ std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, std::ui
 // Purpose: Fills a text view's background in its colour (nothing for a
 // transparent one), after its children's group.
 std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rect) {
-    const std::uintptr_t vbtable = Field<std::uint32_t>(self, -0x430);
-    const auto* element = reinterpret_cast<const ui::CScreenElement*>(VirtualBase(self, -0x430));
-    if (element->flag1f != 0) {
-        return (vbtable & 0xffffff00u) | element->flag1f;  // (EAX left over: mov eax, vbptr; mov al, flag)
+    auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
+    if (view->Element()->flag1f != 0) {
+        // (EAX left over: mov eax, vbptr; mov al, flag)
+        return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view->vbptr)) & 0xffffff00u) |
+               view->Element()->flag1f;
     }
     RECT area;
-    IntersectRect(&area, rect, &Field<RECT>(self, -0x44));
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x37c))
-        ->FillBackground(reinterpret_cast<void*>(surface), rect);
-    return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x37c));
+    IntersectRect(&area, rect, &view->client);
+    view->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), rect);
+    return ColourFill(surface, &area, view->background_colour);
 }
 
 // Purpose: Fills a list box's background in its colour; a transparent list
 // box is filled anyway when it is a dropdown's list.
 std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rect) {
-    const auto* element = reinterpret_cast<const ui::CScreenElement*>(VirtualBase(self, -0x440));
+    auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
+    const ui::CScreenElement* const element = list->Element();
     bool inDropdown = false;
     if (element->parent != 0) {
         const void* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(reinterpret_cast<const void*>(element->parent));
@@ -277,27 +258,25 @@ std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std
                          type, nullptr, reinterpret_cast<const void*>(type_descriptor::kCDropdown)) != 0;
     }
     if (!inDropdown && element->flag1f != 0) {
-        const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self - 0x440);
-        return static_cast<std::uint32_t>(vbtable[1]);  // (EAX left over)
+        return static_cast<std::uint32_t>(list->vbptr[1]);  // (EAX left over)
     }
     RECT area;
-    IntersectRect(&area, rect, &Field<RECT>(self, -0x48));
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x38c))
-        ->FillBackground(reinterpret_cast<void*>(surface), rect);
-    return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x388));
+    IntersectRect(&area, rect, &list->text_rect);
+    list->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), rect);
+    return ColourFill(surface, &area, list->background_colour);
 }
 
 // Purpose: Draws a progress bar: the background, the filled part for the
 // current value, then its children.
 std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
                                            std::uint32_t b) {
-    const std::uintptr_t element = VirtualBase(self, -0x108);
-    RECT box = reinterpret_cast<const ui::CScreenElement*>(element)->rect;
+    auto* const progress = ui::ObjectFromElement<ui::CProgressBar>(self);
+    RECT box = progress->Element()->rect;
     ScreenPixelFormat format;
     S3RE_CALL(kPixelFormat, Dialog_PixelFormat)(&format);
     const bool rgb565 = format.red_mask == kRed565 && format.green_mask == kGreen565 && format.blue_mask == kBlue565;
-    const std::uint32_t background = PackColour(Field<std::uint32_t>(self, -0x10), rgb565);
-    const std::uint32_t bar = PackColour(Field<std::uint32_t>(self, -0x14), rgb565);
+    const std::uint32_t background = PackColour(progress->back_colour, rgb565);
+    const std::uint32_t bar = PackColour(progress->bar_colour, rgb565);
 
     BltFx fx;  // shared by both fills, as in the original
     box.left += 2;
@@ -315,11 +294,11 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     box.top += 1;
     box.right -= 1;
     box.bottom -= 1;
-    const std::int32_t maximum = Field<std::int32_t>(self, -0x8);
+    const std::int32_t maximum = static_cast<std::int32_t>(progress->maximum);
     if (maximum != 0) {
         // imul (32 bits, wrapping) then idiv, as the original.
         const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) *
-                                                      static_cast<std::uint32_t>(Field<std::int32_t>(self, -0xc)));
+                                                      progress->value);
         box.right = box.left + scaled / maximum;
     }
     IntersectRect(&box, &box, clip);
@@ -329,8 +308,7 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
         reinterpret_cast<framework::CSurface*>(surface)
             ->DDBlt(&box, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
-    return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x54))
-        ->Draw(surface, clip, reinterpret_cast<const RECT*>(b));
+    return progress->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(b));
 }
 
 namespace {
@@ -380,11 +358,8 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     if (differs == 0) {
         return 0;
     }
-    const auto control = reinterpret_cast<std::uintptr_t>(self);
-    const std::uintptr_t screen = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
-        VirtualBase(control, 4), nullptr);
-    const RECT screenRect =
-        *reinterpret_cast<ui::CScreenElement*>(VirtualBase(screen, 4))->Rect();
+    auto* const screen = reinterpret_cast<ui::CScreenGroup*>(self->Element()->Virtual().GetScreen());
+    const RECT screenRect = *screen->Element()->Rect();
 
     // Measure the text on the screen surface's DC.
     SurfaceObject* surface = reinterpret_cast<SurfaceObject*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
@@ -423,9 +398,8 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
                                                              kTooltipLine);
     }
     self->tooltip->SetFontType(kTooltipStyle);
-    const std::uintptr_t root = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
-        VirtualBase(control, 4), nullptr);
-    return Virtual<AddChildFn>(root, ui::group_slot::kAddChild)(root, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->tooltip)));
+    auto* const root = reinterpret_cast<ui::CScreenGroup*>(self->Element()->Virtual().GetScreen());
+    return root->GroupVirtual().AddChild(self->tooltip);
 }
 
 using StaticSurfaceDrawFn = std::uint32_t(__fastcall*)(StaticSurface* self, void* edx, std::uint32_t surface,
@@ -851,22 +825,22 @@ std::uint32_t __fastcall WrongStaticSurfaceDraw(StaticSurface* self, void*, std:
 }
 std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rect) {
     // Ignores the dropdown exception.
-    const auto* element = reinterpret_cast<const ui::CScreenElement*>(VirtualBase(self, -0x440));
+    const auto* list = ui::ObjectFromElement<ui::CListBox>(self);
+    const ui::CScreenElement* element = list->Element();
     if (element->parent != 0) {
         const void* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(reinterpret_cast<const void*>(element->parent));
         S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(type, nullptr,
                                                           reinterpret_cast<const void*>(type_descriptor::kCDropdown));
     }
     if (element->flag1f != 0) {
-        const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self - 0x440);
-        return static_cast<std::uint32_t>(vbtable[1]);
+        return static_cast<std::uint32_t>(list->vbptr[1]);
     }
     return CListBox_FillBackground(self, edx, surface, rect);
 }
 std::uint32_t __fastcall WrongProgressDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
                                            std::uint32_t b) {
     // Packs both colours as RGB565.
-    Field<std::uint32_t>(self, -0x10) &= 0xfffffbff;
+    ui::ObjectFromElement<ui::CProgressBar>(self)->back_colour &= 0xfffffbff;
     return CProgressBar_Draw(self, edx, surface, clip, b);
 }
 std::uint32_t __fastcall WrongShowTooltip(ui::CControl* self, void* edx) {

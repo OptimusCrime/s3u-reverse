@@ -24,7 +24,7 @@
 //
 // A class with the virtual base ios gets its destructors' `this` at
 // "its part + the vbtable's ios offset" (MSVC's convention for virtual
-// destructors introduced by a virtual base); IosOfDestructorThis undoes it.
+// destructors introduced by a virtual base); IosOfElementPlace undoes it.
 
 #include "game/call.h"
 #include <cstddef>
@@ -164,7 +164,7 @@ inline Ios* IosOf(void* stream) {
 }
 
 // A destructor's `this` (part + ios offset) back to its part.
-inline void* PartOfDestructorThis(void* self, std::size_t iosOffset) {
+inline void* PartOfElementPlace(void* self, std::size_t iosOffset) {
     return static_cast<char*>(self) - iosOffset;
 }
 

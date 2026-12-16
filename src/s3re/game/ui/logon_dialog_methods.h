@@ -19,6 +19,7 @@ std::uint32_t __fastcall CLogonDialog_OnPoll(s3re::game::CLogonDialog* self, voi
 namespace s3re::game::ui {
 
 std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
+std::uint32_t __fastcall CLogonDialog_Destroy(std::uintptr_t self, void* edx);
 
 }  // namespace s3re::game::ui
 
@@ -26,6 +27,9 @@ namespace s3re::game {
 
 __forceinline std::uintptr_t CLogonDialog::Construct(std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00438d70, s3re::game::ui::CLogonDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphics, drawThread, sharedData, unkCC, prefill, name, password, remember, mostDerived);
+}
+__forceinline std::uint32_t CLogonDialog::Destroy() {
+    return S3RE_CALL(0x0044f340, s3re::game::ui::CLogonDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline void CLogonDialog::LogOn(std::uint32_t arg) {
     return S3RE_CALL(0x0043a130, CLogonDialog_LogOn)(this, nullptr, arg);

@@ -422,7 +422,7 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         control->activate_listener = nullptr;
         control->scroll_listener = nullptr;
         control->cell_listener = nullptr;
-        control->unk0c4 = 0;
+        control->background_colour = 0;
             CallAt(kColumnVectorConstruct)(Address(&control->columns), nullptr, kInitialCapacity);
         control->columns.length = 0;
         control->columns_grow = kGrowStep;

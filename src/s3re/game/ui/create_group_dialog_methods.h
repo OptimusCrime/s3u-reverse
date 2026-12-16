@@ -18,6 +18,7 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGro
 namespace s3re::game::ui {
 
 std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner, std::uint32_t mostDerived);
+std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CCreateGroupDialog_GetTexts(s3re::game::CCreateGroupDialog* self, void* edx, s3re::msvc6::String* a, s3re::msvc6::String* b, s3re::msvc6::String* c);
 
 }  // namespace s3re::game::ui
@@ -26,6 +27,9 @@ namespace s3re::game {
 
 __forceinline std::uintptr_t CCreateGroupDialog::Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0043d9a0, s3re::game::ui::CCreateGroupDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphics, owner, mostDerived);
+}
+__forceinline std::uint32_t CCreateGroupDialog::Destroy() {
+    return S3RE_CALL(0x0044efc0, s3re::game::ui::CCreateGroupDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CCreateGroupDialog::GetTexts(s3re::msvc6::String* a, s3re::msvc6::String* b, s3re::msvc6::String* c) {
     return S3RE_CALL(0x0043e2c0, s3re::game::ui::CCreateGroupDialog_GetTexts)(this, nullptr, a, b, c);

@@ -269,12 +269,12 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
                                    vtables::kCLogonDialog_element, lgd::kVtorDispBase);
 
     // 0x439184..0x4391e6: the edits' flags and lengths.
-    dialog->name_edit.flags[5] = 1;
+    dialog->name_edit.ascii_only = 1;
     dialog->name_edit.SetMaxLength(lgd::kMaxLength);
     dialog->name_edit.Element()->Virtual().SetFlag1F(1);
-    dialog->password_edit.flags[5] = 1;
+    dialog->password_edit.ascii_only = 1;
     dialog->password_edit.SetMaxLength(lgd::kMaxLength);
-    dialog->password_edit.flags[7] = 1;
+    dialog->password_edit.password = 1;
     dialog->password_edit.Element()->Virtual().SetFlag1F(1);
 
     // 0x4391e9..0x439242: the check box; the caller's texts.

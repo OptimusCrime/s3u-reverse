@@ -22,10 +22,10 @@ __forceinline std::uintptr_t CAnimatedButton::Construct(const RECT* rect, std::u
     return S3RE_CALL(0x0041b0a0, s3re::game::CAnimatedButton_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, toggle, a, b, c, d, mostDerived);
 }
 __forceinline std::uint32_t CAnimatedButton::Draw(std::uintptr_t surface, const RECT* clip, std::uint32_t b) {
-    return S3RE_CALL(0x0041b2b0, s3re::game::CAnimatedButton_Draw)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, surface, clip, b);
+    return S3RE_CALL(0x0041b2b0, s3re::game::CAnimatedButton_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
 }
 __forceinline std::uint32_t CAnimatedButton::OnTimer() {
-    return S3RE_CALL(0x0041b1b0, s3re::game::CAnimatedButton_OnTimer)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
+    return S3RE_CALL(0x0041b1b0, s3re::game::CAnimatedButton_OnTimer)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 
 }  // namespace s3re::game::ui

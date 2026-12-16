@@ -31,22 +31,22 @@ void __fastcall CConsoleThread_OnExit(std::uintptr_t part, void*);  // 0x404b10 
 std::uint32_t __fastcall CConsoleThread_ForwardUnhandledException(std::uintptr_t part, void*, std::uint32_t a, std::uint32_t b);  // 0x40a7f0 game/framework/console_thread_small.cpp
 s3re::game::ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x40a820 game/framework/console_thread_small.cpp
 std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t target, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x405c20 game/framework/console_thread_small.cpp
-std::uint32_t __fastcall UiGroup_SetFocus_429d70(void* self, void*, std::uint32_t child);  // 0x429d70 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_SetFlag1F_429dd0(ui::CScreenGroup* self, void*, std::uint32_t argument);  // 0x429dd0 game/ui/screen_element.cpp
-std::uint32_t __fastcall UiGroup_WantsMessage_429df0(void* self, void*, const s3re::game::ui::Message* message);  // 0x429df0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_HandleMessage_429e10(ui::CScreenGroup* self, void*, s3re::game::ui::Message message);  // 0x429e10 game/ui/screen_element.cpp
+std::uint32_t __fastcall UiGroup_SetFocus_429d70(std::uintptr_t self, void*, std::uint32_t child);  // 0x429d70 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_SetFlag1F_429dd0(std::uintptr_t self, void*, std::uint32_t argument);  // 0x429dd0 game/ui/screen_element.cpp
+std::uint32_t __fastcall UiGroup_WantsMessage_429df0(std::uintptr_t self, void*, const s3re::game::ui::Message* message);  // 0x429df0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_HandleMessage_429e10(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x429e10 game/ui/screen_element.cpp
 std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip, std::uint32_t b);  // 0x4232f0 game/ui/ui_gdi_members.cpp
-std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(ui::CScreenGroup* self, void*, void* surface, const RECT* rect);  // 0x429e50 game/ui/screen_element.cpp
-std::uint32_t __fastcall CGroupControl_OnLButtonDown(void* self, void*, s3re::game::ui::Message message);  // 0x429e80 game/ui/screen_element.cpp
-std::uint32_t __fastcall CGroupControl_OnMouseMove(void* self, void*, s3re::game::ui::Message message);  // 0x429ec0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(std::uintptr_t self, void*, void* surface, const RECT* rect);  // 0x429e50 game/ui/screen_element.cpp
+std::uint32_t __fastcall CGroupControl_OnLButtonDown(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x429e80 game/ui/screen_element.cpp
+std::uint32_t __fastcall CGroupControl_OnMouseMove(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x429ec0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_Tick(std::uintptr_t self, void*);  // 0x429f10 game/ui/controls.cpp
-std::uint32_t __fastcall CGroupControl_OnMouseEnter(void* self, void*, s3re::game::ui::Message message);  // 0x429f50 game/ui/screen_element.cpp
-std::uint32_t __fastcall CGroupControl_OnMouseLeave(void* self, void*, s3re::game::ui::Message message);  // 0x429f90 game/ui/screen_element.cpp
-std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(void* self, void*, std::uint32_t attached);  // 0x429fd0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CGroupControl_OnShow(void* self, void*, std::uint32_t shown);  // 0x42a000 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_OnMoved_42a030(ui::CScreenGroup* self, void*, const RECT* rect, const std::int32_t* delta);  // 0x42a030 game/ui/screen_element.cpp
+std::uint32_t __fastcall CGroupControl_OnMouseEnter(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x429f50 game/ui/screen_element.cpp
+std::uint32_t __fastcall CGroupControl_OnMouseLeave(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x429f90 game/ui/screen_element.cpp
+std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(std::uintptr_t self, void*, std::uint32_t attached);  // 0x429fd0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CGroupControl_OnShow(std::uintptr_t self, void*, std::uint32_t shown);  // 0x42a000 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_OnMoved_42a030(std::uintptr_t self, void*, const RECT* rect, const std::int32_t* delta);  // 0x42a030 game/ui/screen_element.cpp
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void*, std::uint32_t parent);  // 0x427d20 game/ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_Draw_42a180(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA, const RECT* rectB);  // 0x42a180 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_Draw_42a180(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA, const RECT* rectB);  // 0x42a180 game/ui/screen_element.cpp
 std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip);  // 0x427b80 game/ui/ui_surface_draws.cpp
 std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x427940 game/ui/ui_dialog_focus.cpp
 std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*);  // 0x41aa40 game/ui/ui_button_scroll.cpp
@@ -54,32 +54,32 @@ void __cdecl CControl_AcceptsFocus();  // 0x418800 game/ui/ui_constant_slots.cpp
 std::uint32_t __fastcall CAnimatedButton_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41b2b0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x41aaa0 game/ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, s3re::game::ui::Message);  // 0x41ab10 game/ui/ui_button_scroll.cpp
-std::uint32_t __fastcall CControl_OnMouseMove(ui::CControl* self, void*, s3re::game::ui::Message message);  // 0x418430 game/ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseMove(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x418430 game/ui/screen_element.cpp
 std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*);  // 0x41b1b0 game/ui/ui_control_input.cpp
-std::uint32_t __fastcall CControl_OnMouseEnter(ui::CControl* self, void*, s3re::game::ui::Message);  // 0x4184b0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseEnter(std::uintptr_t self, void*, s3re::game::ui::Message);  // 0x4184b0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x41ab70 game/ui/ui_button_scroll.cpp
-std::uint32_t __fastcall CControl_OnShow(ui::CControl* self, void*, std::uint32_t shown);  // 0x418520 game/ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnShow(std::uintptr_t self, void*, std::uint32_t shown);  // 0x418520 game/ui/screen_element.cpp
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip, std::uint32_t b);  // 0x4212b0 game/ui/ui_text_draws.cpp
 std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rect);  // 0x421a20 game/ui/ui_gdi_members.cpp
 std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const RECT* rect, std::uint32_t);  // 0x421bb0 game/ui/ui_text_view_layout.cpp
-std::uint32_t __fastcall UiGroup_SetFocus(void* self, void*, std::uint32_t child);  // 0x417650 game/ui/screen_element.cpp
-std::uint32_t __fastcall UiGroup_KillFocus(void* self, void*);  // 0x417680 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_SetFlag1F(ui::CScreenGroup* self, void*, std::uint32_t argument);  // 0x417be0 game/ui/screen_element.cpp
-std::uint32_t __fastcall UiGroup_WantsMessage(void* self, void*, const s3re::game::ui::Message* message);  // 0x417100 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_HandleMessage(ui::CScreenGroup* self, void*, s3re::game::ui::Message message);  // 0x417130 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA, const RECT* rectB);  // 0x417480 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_FillBackground(ui::CScreenGroup* self, void*, void* surface, const RECT* rect);  // 0x417460 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_OnMouseMove(ui::CScreenGroup* self, void*, s3re::game::ui::Message message);  // 0x4176b0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_OnShow(ui::CScreenGroup* self, void*, std::uint32_t shown);  // 0x4177f0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_OnMoved(ui::CScreenGroup* self, void*, const RECT*, const std::int32_t* delta);  // 0x417ab0 game/ui/screen_element.cpp
+std::uint32_t __fastcall UiGroup_SetFocus(std::uintptr_t self, void*, std::uint32_t child);  // 0x417650 game/ui/screen_element.cpp
+std::uint32_t __fastcall UiGroup_KillFocus(std::uintptr_t self, void*);  // 0x417680 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_SetFlag1F(std::uintptr_t self, void*, std::uint32_t argument);  // 0x417be0 game/ui/screen_element.cpp
+std::uint32_t __fastcall UiGroup_WantsMessage(std::uintptr_t self, void*, const s3re::game::ui::Message* message);  // 0x417100 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_HandleMessage(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x417130 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA, const RECT* rectB);  // 0x417480 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void*, void* surface, const RECT* rect);  // 0x417460 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_OnMouseMove(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x4176b0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_OnShow(std::uintptr_t self, void*, std::uint32_t shown);  // 0x4177f0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_OnMoved(std::uintptr_t self, void*, const RECT*, const std::int32_t* delta);  // 0x417ab0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x417e70 game/ui/ui_screen_queue.cpp
-std::uint32_t __fastcall CScreen_HandleMessage(void* self, void*, s3re::game::ui::Message message);  // 0x417f60 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreen_HandleMessage(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x417f60 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void*);  // 0x417f90 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CScreen_PostMessage(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x417fa0 game/ui/controls.cpp
-std::uint32_t __fastcall CControl_Draw(ui::CControl* self, void*, std::uint32_t surface, std::uint32_t a, std::uint32_t b);  // 0x4187d0 game/ui/ui_control_members.cpp
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void*, s3re::game::ui::Message);  // 0x418380 game/ui/screen_element.cpp
+std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a, std::uint32_t b);  // 0x4187d0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void*, s3re::game::ui::Message);  // 0x418380 game/ui/screen_element.cpp
 std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*);  // 0x4183c0 game/ui/controls.cpp
-std::uint32_t __fastcall CControl_OnMouseLeave(ui::CControl* self, void*, s3re::game::ui::Message);  // 0x4184e0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseLeave(std::uintptr_t self, void*, s3re::game::ui::Message);  // 0x4184e0 game/ui/screen_element.cpp
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
 std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41ad70 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x41acf0 game/ui/ui_group_members.cpp

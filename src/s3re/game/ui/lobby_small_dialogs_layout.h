@@ -57,6 +57,7 @@ struct CLogonDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     void LogOn(std::uint32_t arg);
     std::uint32_t OnCancel(std::uint32_t arg2);
     std::uint32_t OnPoll(std::uint32_t arg2);
@@ -94,6 +95,7 @@ struct CLogonStatusDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close(std::uint32_t command);
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnCancel(std::uint32_t arg2);
     std::uint32_t OnPoll(std::uint32_t unused);
     std::uint32_t RunDownloadDialog();
@@ -117,6 +119,7 @@ struct CDownloadDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Cancel(std::uint32_t arg2);
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnPoll(std::uint32_t arg2);
     // </generated methods>
 };
@@ -139,6 +142,7 @@ struct CCreatePlayerDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password);
     std::uint32_t OnConfirm(std::uint32_t arg2);
     std::uint32_t SetNameText(std::uint32_t text);
@@ -169,6 +173,7 @@ struct CCreateGroupDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* a, s3re::msvc6::String* b, s3re::msvc6::String* c);
     std::uint32_t OnConfirm(std::uint32_t arg2);
     std::uint32_t OnThirdButton(std::uint32_t arg2);

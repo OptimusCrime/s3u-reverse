@@ -123,7 +123,7 @@ using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 // Purpose: Destructor of a list box: its items, its scroll bar, then the
 // control.
 std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
-    auto* const box = ObjectOfDestructor<CListBox>(self);
+    auto* const box = ObjectFromElement<CListBox>(self);
     watcom::PtrVector& items = box->items;
     items.vtable = vtables::kWCBareVectorBase_String;
     if (items.data != nullptr) {
@@ -146,7 +146,7 @@ std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
 // Purpose: Destructor of a dropdown: its list box, its arrow button, its
 // edit field, then the control.
 std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
-    auto* const dropdown = ObjectOfDestructor<CDropdown>(self);
+    auto* const dropdown = ObjectFromElement<CDropdown>(self);
     auto& list = dropdown->list;  // ~CListBox inlined
     list.items.vtable = vtables::kWCValOrderedVector_String;
     Call0(S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280), At(list.items));
@@ -166,7 +166,7 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     edit.text.ptr = nullptr;
     edit.text.len = 0;
     edit.text.res = 0;
-    S3RE_CALL(kControlDestroy, CControl_Destroy)(DestructorThis<CControl>(&edit), nullptr);
+    S3RE_CALL(kControlDestroy, CControl_Destroy)(ElementPlace<CControl>(&edit), nullptr);
     edit.own_element.Destroy();
     return DestroyGroupAndControl(dropdown);
 }
@@ -175,7 +175,7 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
 // its cells, rows, scroll bar, cell dictionary and column/line vectors, then
 // the control.
 std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*) {
-    auto* const view = ObjectOfDestructor<CListView>(self);
+    auto* const view = ObjectFromElement<CListView>(self);
     StoreOwnVtables(view, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element);
     view->Clear();
     DestroyControl(view->header_group);
@@ -223,9 +223,9 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 
 void SetUp(test::Rng& r, std::uint8_t* b) {
     const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
-    const auto* const box = ObjectOfDestructor<CListBox>(kThis);
-    const auto* const dropdown = ObjectOfDestructor<CDropdown>(kThis);
-    const auto* const view = ObjectOfDestructor<CListView>(kThis);
+    const auto* const box = ObjectFromElement<CListBox>(kThis);
+    const auto* const dropdown = ObjectFromElement<CDropdown>(kThis);
+    const auto* const view = ObjectFromElement<CListView>(kThis);
     if (r.Chance(1, 4)) {
         kit::Put(b, at(box->items.data), 0);
     } else {
@@ -287,18 +287,18 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 // Wrong: the list box's items left (no ~string calls); the dropdown's wide
 // text not released; the list view's vtordisp left out.
 std::uint32_t __fastcall WrongListBox(std::uintptr_t self, void* edx) {
-    watcom::PtrVector& items = ObjectOfDestructor<CListBox>(self)->items;
+    watcom::PtrVector& items = ObjectFromElement<CListBox>(self)->items;
     items.filled += 1;
     const std::uint32_t eax = CListBox_Destroy(self, edx);
     items.filled -= 1;
     return eax;
 }
 std::uint32_t __fastcall WrongDropdown(std::uintptr_t self, void* edx) {
-    ObjectOfDestructor<CDropdown>(self)->edit.text.ptr = nullptr;
+    ObjectFromElement<CDropdown>(self)->edit.text.ptr = nullptr;
     return CDropdown_Destroy(self, edx);
 }
 std::uint32_t __fastcall WrongListView(std::uintptr_t self, void* edx) {
-    auto* const vtordisp = reinterpret_cast<std::int32_t*>(ObjectOfDestructor<CListView>(self)->Element()) - 1;
+    auto* const vtordisp = reinterpret_cast<std::int32_t*>(ObjectFromElement<CListView>(self)->Element()) - 1;
     const std::int32_t before = *vtordisp;
     const std::uint32_t eax = CListView_Destroy(self, edx);
     *vtordisp = before;

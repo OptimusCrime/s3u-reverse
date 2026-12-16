@@ -145,7 +145,7 @@ void InlineStringDestroy(msvc6::String& s) {
 // An edit control with ~CEditControl inlined: its text, ~CControl.
 void DestroyEdit(WithElement<CEditControl>& edit) {
     edit.text.Tidy(1u);
-    S3RE_CALL(callee::kControlDestroy, CControl_Destroy)(DestructorThis<CControl>(&edit), nullptr);
+    S3RE_CALL(callee::kControlDestroy, CControl_Destroy)(ElementPlace<CControl>(&edit), nullptr);
     edit.own_element.Destroy();
 }
 
@@ -159,7 +159,7 @@ void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
 
 // Purpose: Destructor of the lobby's "create player" dialog.
 std::uint32_t __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void*) {
-    auto* const dialog = ObjectOfDestructor<CCreatePlayerDialog>(self);
+    auto* const dialog = ObjectFromElement<CCreatePlayerDialog>(self);
     DestroyTextButton(dialog->cancel_button);
     DestroyTextButton(dialog->ok_button);
     EraseText(dialog->repeat_caption);
@@ -173,7 +173,7 @@ std::uint32_t __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void*)
 
 // Purpose: Destructor of the lobby's "create group" (new game room) dialog.
 std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void*) {
-    auto* const dialog = ObjectOfDestructor<CCreateGroupDialog>(self);
+    auto* const dialog = ObjectFromElement<CCreateGroupDialog>(self);
     DestroyTextButton(dialog->third_button);
     DestroyTextButton(dialog->cancel_button);
     DestroyTextButton(dialog->ok_button);
@@ -188,7 +188,7 @@ std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void*) 
 
 // Purpose: Destructor of the lobby logon dialog.
 std::uint32_t __fastcall CLogonDialog_Destroy(std::uintptr_t self, void*) {
-    auto* const dialog = ObjectOfDestructor<CLogonDialog>(self);
+    auto* const dialog = ObjectFromElement<CLogonDialog>(self);
     DestroyTextButton(dialog->remember_box);
     DestroyTextButton(dialog->cancel_button);
     DestroyTextButton(dialog->button370);
@@ -205,7 +205,7 @@ std::uint32_t __fastcall CLogonDialog_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destructor of the lobby's "connecting..." status dialog.
 std::uint32_t __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) {
-    auto* const dialog = ObjectOfDestructor<CLogonStatusDialog>(self);
+    auto* const dialog = ObjectFromElement<CLogonStatusDialog>(self);
     EraseTextButton(dialog->cancel_button);
     EraseText(dialog->status_text);
     InlineStringDestroy(dialog->password);
@@ -219,7 +219,7 @@ std::uint32_t __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) 
 // Purpose: Destructor of the lobby's download dialog: stops the transfer
 // (waits up to 5 s) and deletes the objects it owns.
 std::uint32_t __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void*) {
-    auto* const dialog = ObjectOfDestructor<CDownloadDialog>(self);
+    auto* const dialog = ObjectFromElement<CDownloadDialog>(self);
     StoreOwnVtables(dialog, vtables::kCDownloadDialog, vtables::kCDownloadDialog_ScreenGroup, vtables::kCDownloadDialog_ScreenElement);
     dialog->thread->Stop(kStopTimeout, 1);
     DeleteControl(dialog->button);
@@ -298,7 +298,7 @@ constexpr std::uint32_t kTwoArgSlotId = 0xc1000000u;
 // The dialog whose destructor gets kThis, and a member's offset in the buffer.
 template <typename Dialog>
 const Dialog* DialogAt() {
-    return ObjectOfDestructor<Dialog>(kThis);
+    return ObjectFromElement<Dialog>(kThis);
 }
 template <typename T>
 std::size_t At(const T& member) {
@@ -413,11 +413,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong implementations.
 std::uint32_t __fastcall WrongCreatePlayer(std::uintptr_t self, void* edx) {
-    EraseText(ObjectOfDestructor<CCreatePlayerDialog>(self)->name_caption);  // destroyed twice
+    EraseText(ObjectFromElement<CCreatePlayerDialog>(self)->name_caption);  // destroyed twice
     return CCreatePlayerDialog_Destroy(self, edx);
 }
 std::uint32_t __fastcall WrongLogonStatus(std::uintptr_t self, void*) {
-    auto* const dialog = ObjectOfDestructor<CLogonStatusDialog>(self);
+    auto* const dialog = ObjectFromElement<CLogonStatusDialog>(self);
     EraseTextButton(dialog->cancel_button);
     EraseText(dialog->status_text);
     InlineStringDestroy(dialog->password);
@@ -427,7 +427,7 @@ std::uint32_t __fastcall WrongLogonStatus(std::uintptr_t self, void*) {
     return DestroyGroupAndControl(dialog);
 }
 std::uint32_t __fastcall WrongDownload(std::uintptr_t self, void* edx) {
-    ObjectOfDestructor<CDownloadDialog>(self)->text = nullptr;  // not deleted
+    ObjectFromElement<CDownloadDialog>(self)->text = nullptr;  // not deleted
     return CDownloadDialog_Destroy(self, edx);
 }
 std::uint32_t __fastcall WrongManager(std::uintptr_t self, void* edx) {

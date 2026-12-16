@@ -36,6 +36,7 @@
 // CGameSetupDialog::TeamRow (0x00488ab0; (team) ret 4): returns its argument
 //   (the team list's row of a team: the identity).
 
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -80,7 +81,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t fr
 // ui/game_setup_type_options.cpp
 // ui/game_setup_update_controls.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_group_children.cpp
 
@@ -110,9 +111,6 @@ constexpr std::uint32_t kCreditsTrackGroup61 = 10;
 
 // CCreditsDialog's parts, relative to the `this` of its slot 10 (its group
 // part + 0xf0).
-constexpr std::uintptr_t kCreditsGroupPart = 0xf0;   // its CScreenGroup
-constexpr std::uintptr_t kCreditsViewPart = 0xe8;    // its Credits::CreditsView
-constexpr std::uintptr_t kCreditsVbptrPart = 0x1a4;  // the vbptr leading to its element
 
 // CGameSetupDialog's `this` in its slot 26 (the dialog + 0x32e4).
 constexpr std::uintptr_t kSetupSlot26Part = 0x32e4;
@@ -195,9 +193,11 @@ std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::
 // drawn again.
 std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
                                             std::uint32_t c) {
-    Call3(S3RE_CALL(kScreenGroupDraw, CScreenGroup_Draw), self - kCreditsGroupPart, a, b, c);
-    Call0(S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw), self - kCreditsViewPart);
-    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self - kCreditsVbptrPart))->Virtual().Invalidate();
+    auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
+    dialog->CScreenGroup::Draw(a, reinterpret_cast<const RECT*>(b), reinterpret_cast<const RECT*>(c));
+    S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw)(
+        reinterpret_cast<credits::CreditsView*>(dialog->view), nullptr);
+    return dialog->Element()->Virtual().Invalidate();
 }
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
@@ -285,6 +285,11 @@ S3RE_HOOK(0x00488ab0, CGameSetupDialog_TeamRow, decltype(&CGameSetupDialog_TeamR
 // ---------------------------------------------------------------------------
 
 namespace {
+
+// Relative to the element of the credits dialog.
+constexpr std::uintptr_t kCreditsGroupPart = 0xf0;   // its CScreenGroup
+constexpr std::uintptr_t kCreditsViewPart = 0xe8;    // its Credits::CreditsView
+constexpr std::uintptr_t kCreditsVbptrPart = 0x1a4;  // the vbptr leading to its element
 
 namespace kit = ui::kit;
 using kit::kThis;

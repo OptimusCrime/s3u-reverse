@@ -61,12 +61,14 @@
 
 namespace s3re::game {
 
-using ui::ControlOf;
 using ui::CControl;
 using ui::AsElement;
-using ui::GroupOf;
 using ui::CScreenElement;
+using ui::CGroupControl;
+using ui::CScreen;
 using ui::CScreenGroup;
+using ui::ElementPlace;
+using ui::ObjectFromElement;
 
 namespace {
 
@@ -82,16 +84,6 @@ constexpr std::int32_t kTooltipCloseDistance = 50;  // compared signed, like the
 constexpr int kPixelFormatDwords = sizeof(DDPIXELFORMAT) / 4;
 static_assert(kPixelFormatDwords == 8);
 
-// CGroupControl: the "this" its control part's methods get is 0x7c bytes
-// before the group part's "this" (it is where the group part starts).
-constexpr std::ptrdiff_t kGroupControlControl = 0x7c;
-// CScreen: its group part's "this" is 0x18 bytes before its own.
-constexpr std::ptrdiff_t kScreenGroup = 0x18;
-
-void* Offset(void* p, std::ptrdiff_t delta) {
-    return static_cast<std::uint8_t*>(p) + delta;
-}
-
 // The virtual base reached through a vbtable pointer field (the vbtable's
 // second entry is the base's offset from the field).
 void* VirtualBase(const std::int32_t* const& vbptr) {
@@ -103,16 +95,6 @@ void* VirtualBase(const std::int32_t* const& vbptr) {
 // (sub)object).
 void* ParentBase(void* parent) {
     return VirtualBase(static_cast<CScreenGroup*>(parent)->vbptr);
-}
-
-// A group's CScreenElement virtual base.
-void* GroupBase(void* group) {
-    return VirtualBase(GroupOf(group)->vbptr);
-}
-
-// The control part of a CGroupControl (given its group part's "this").
-CControl* GroupControlOf(void* group) {
-    return ControlOf(Offset(group, -kGroupControlControl));
 }
 
 template <typename R, typename... A>
@@ -182,40 +164,40 @@ std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
 std::uint32_t __cdecl Dialog_GraphicsData();
 std::uint32_t __cdecl Dialog_Pen();
-std::uint32_t __fastcall UiGroup_WantsMessage(void* self, void* edx, const Message* message);
-std::uint32_t __fastcall UiGroup_SetFocus(void* self, void* edx, std::uint32_t child);
-std::uint32_t __fastcall UiGroup_KillFocus(void* self, void* edx);
-std::uint32_t __fastcall UiGroup_SetFocus_429d70(void* self, void* edx, std::uint32_t child);
-std::uint32_t __fastcall UiGroup_WantsMessage_429df0(void* self, void* edx, const Message* message);
-std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(void* self, void* edx, std::uint32_t attached);
-std::uint32_t __fastcall CScreenGroup_SetFlag1F(ui::CScreenGroup* self, void* edx, std::uint32_t argument);
-std::uint32_t __fastcall CScreenGroup_OnMoved(ui::CScreenGroup* self, void* edx, const RECT* rect, const std::int32_t* delta);
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void* edx, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall UiGroup_WantsMessage(std::uintptr_t self, void* edx, const Message* message);
+std::uint32_t __fastcall UiGroup_SetFocus(std::uintptr_t self, void* edx, std::uint32_t child);
+std::uint32_t __fastcall UiGroup_KillFocus(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall UiGroup_SetFocus_429d70(std::uintptr_t self, void* edx, std::uint32_t child);
+std::uint32_t __fastcall UiGroup_WantsMessage_429df0(std::uintptr_t self, void* edx, const Message* message);
+std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(std::uintptr_t self, void* edx, std::uint32_t attached);
+std::uint32_t __fastcall CScreenGroup_SetFlag1F(std::uintptr_t self, void* edx, std::uint32_t argument);
+std::uint32_t __fastcall CScreenGroup_OnMoved(std::uintptr_t self, void* edx, const RECT* rect, const std::int32_t* delta);
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
-std::uint32_t __fastcall CScreenGroup_HandleMessage(ui::CScreenGroup* self, void* edx, Message message);
-std::uint32_t __fastcall CScreenGroup_OnMouseMove(ui::CScreenGroup* self, void* edx, Message message);
-std::uint32_t __fastcall CScreenGroup_SetFlag1F_429dd0(ui::CScreenGroup* self, void* edx, std::uint32_t argument);
-std::uint32_t __fastcall CScreenGroup_OnMoved_42a030(ui::CScreenGroup* self, void* edx, const RECT* rect,
+std::uint32_t __fastcall CScreenGroup_HandleMessage(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CScreenGroup_OnMouseMove(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CScreenGroup_SetFlag1F_429dd0(std::uintptr_t self, void* edx, std::uint32_t argument);
+std::uint32_t __fastcall CScreenGroup_OnMoved_42a030(std::uintptr_t self, void* edx, const RECT* rect,
                                                      const std::int32_t* delta);
-std::uint32_t __fastcall CScreenGroup_Draw_42a180(ui::CScreenGroup* self, void* edx, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw_42a180(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rectA,
                                                   const RECT* rectB);
-std::uint32_t __fastcall CScreenGroup_HandleMessage_429e10(ui::CScreenGroup* self, void* edx, Message message);
-std::uint32_t __fastcall CScreen_HandleMessage(void* self, void* edx, Message message);
+std::uint32_t __fastcall CScreenGroup_HandleMessage_429e10(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CScreen_HandleMessage(std::uintptr_t self, void* edx, Message message);
 void __fastcall CControl_DeleteTooltip(void* control, void* edx);
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, Message message);
-std::uint32_t __fastcall CControl_OnMouseMove(ui::CControl* self, void* edx, Message message);
-std::uint32_t __fastcall CControl_OnMouseEnter(ui::CControl* self, void* edx, Message message);
-std::uint32_t __fastcall CControl_OnMouseLeave(ui::CControl* self, void* edx, Message message);
-std::uint32_t __fastcall CGroupControl_OnLButtonDown(void* self, void* edx, Message message);
-std::uint32_t __fastcall CGroupControl_OnMouseMove(void* self, void* edx, Message message);
-std::uint32_t __fastcall CGroupControl_OnMouseEnter(void* self, void* edx, Message message);
-std::uint32_t __fastcall CGroupControl_OnMouseLeave(void* self, void* edx, Message message);
-std::uint32_t __fastcall CScreenGroup_OnShow(ui::CScreenGroup* self, void* edx, std::uint32_t shown);
-std::uint32_t __fastcall CControl_OnShow(ui::CControl* self, void* edx, std::uint32_t shown);
-std::uint32_t __fastcall CGroupControl_OnShow(void* self, void* edx, std::uint32_t shown);
+std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CControl_OnMouseMove(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CControl_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CControl_OnMouseLeave(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CGroupControl_OnLButtonDown(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CGroupControl_OnMouseMove(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CGroupControl_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CGroupControl_OnMouseLeave(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CScreenGroup_OnShow(std::uintptr_t self, void* edx, std::uint32_t shown);
+std::uint32_t __fastcall CControl_OnShow(std::uintptr_t self, void* edx, std::uint32_t shown);
+std::uint32_t __fastcall CGroupControl_OnShow(std::uintptr_t self, void* edx, std::uint32_t shown);
 std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self, void* edx, void* surface, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_FillBackground(ui::CScreenGroup* self, void* edx, void* surface, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(ui::CScreenGroup* self, void* edx, void* surface, const RECT* rect);
+std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void* edx, void* surface, const RECT* rect);
+std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(std::uintptr_t self, void* edx, void* surface, const RECT* rect);
 std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, void* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx);
 
@@ -642,71 +624,74 @@ std::uint32_t __stdcall Dialog_Color(std::uint32_t index) {
 // Group class (virtual base CScreenElement through the vbtable at this-0x7c)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00417100, UiGroup_WantsMessage, MessagePtrFn, Original_UiGroup_WantsMessage, UiGroup_WantsMessage);
+S3RE_HOOK(0x00417100, UiGroup_WantsMessage, decltype(&UiGroup_WantsMessage), Original_UiGroup_WantsMessage, UiGroup_WantsMessage);
 
 // Purpose: Whether a message concerns a group: if it concerns its element
 // part, or unless its byte -0x78 (probably "only inside") is set. AL only.
-std::uint32_t __fastcall UiGroup_WantsMessage(void* self, void* /*edx*/, const Message* message) {
-    void* base = GroupBase(self);
-    if (static_cast<std::uint8_t>(CScreenElement_WantsMessage(reinterpret_cast<ui::CScreenElement*>(base), nullptr, message)) != 0) {
+std::uint32_t __fastcall UiGroup_WantsMessage(std::uintptr_t self, void* /*edx*/, const Message* message) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+        if (static_cast<std::uint8_t>(group->Element()->WantsMessage(message)) != 0) {
         return 1;
     }
-    return GroupOf(self)->only_inside != 0 ? 0 : 1;
+    return group->only_inside != 0 ? 0 : 1;
 }
 
-S3RE_HOOK(0x00417650, UiGroup_SetFocus, Arg1Fn, Original_UiGroup_SetFocus, UiGroup_SetFocus);
+S3RE_HOOK(0x00417650, UiGroup_SetFocus, decltype(&UiGroup_SetFocus), Original_UiGroup_SetFocus, UiGroup_SetFocus);
 
 // Purpose: Gives a group the focus and records which child has it,
 // telling the previous child (virtual 0x10).
-std::uint32_t __fastcall UiGroup_SetFocus(void* self, void* /*edx*/, std::uint32_t child) {
-    const std::uint32_t result = CScreenElement_SetFocus(reinterpret_cast<ui::CScreenElement*>(GroupBase(self)), nullptr, child);
-    void* old = reinterpret_cast<void*>(GroupOf(self)->focus);
+std::uint32_t __fastcall UiGroup_SetFocus(std::uintptr_t self, void* /*edx*/, std::uint32_t child) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    const std::uint32_t result = group->Element()->SetFocus(child);
+    auto* const old = reinterpret_cast<ui::CScreenElement*>(group->focus);
     if (reinterpret_cast<std::uint32_t>(old) == child) {
         return result;
     }
-    GroupOf(self)->focus = child;
+    group->focus = child;
     if (old == nullptr) {
         return result;
     }
-    return reinterpret_cast<ui::CScreenElement*>(old)->Virtual().KillFocus();
+    return old->Virtual().KillFocus();
 }
 
-S3RE_HOOK(0x00417680, UiGroup_KillFocus, NoArgFn, Original_UiGroup_KillFocus, UiGroup_KillFocus);
+S3RE_HOOK(0x00417680, UiGroup_KillFocus, decltype(&UiGroup_KillFocus), Original_UiGroup_KillFocus, UiGroup_KillFocus);
 
 // Purpose: Takes the focus from a group and from its focused child. Only AL
 // of EAX is defined.
-std::uint32_t __fastcall UiGroup_KillFocus(void* self, void* /*edx*/) {
-    void* old = reinterpret_cast<void*>(GroupOf(self)->focus);
-    GroupOf(self)->focus = 0;
+std::uint32_t __fastcall UiGroup_KillFocus(std::uintptr_t self, void* /*edx*/) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    auto* const old = reinterpret_cast<ui::CScreenElement*>(group->focus);
+    group->focus = 0;
     if (old != nullptr) {
-        reinterpret_cast<ui::CScreenElement*>(old)->Virtual().KillFocus();
+        old->Virtual().KillFocus();
     }
-    return CScreenElement_KillFocus(reinterpret_cast<ui::CScreenElement*>(GroupBase(self)), nullptr);
+    return group->Element()->KillFocus();
 }
 
-S3RE_HOOK(0x00429d70, UiGroup_SetFocus_429d70, Arg1Fn, Original_UiGroup_SetFocus_429d70, UiGroup_SetFocus_429d70);
+S3RE_HOOK(0x00429d70, UiGroup_SetFocus_429d70, decltype(&UiGroup_SetFocus_429d70), Original_UiGroup_SetFocus_429d70, UiGroup_SetFocus_429d70);
 
 // Purpose: A derived class's copy of the group's SetFocus (same object
 // pointer).
-std::uint32_t __fastcall UiGroup_SetFocus_429d70(void* self, void* /*edx*/, std::uint32_t child) {
+std::uint32_t __fastcall UiGroup_SetFocus_429d70(std::uintptr_t self, void* /*edx*/, std::uint32_t child) {
     return UiGroup_SetFocus(self, nullptr, child);
 }
 
-S3RE_HOOK(0x00429df0, UiGroup_WantsMessage_429df0, MessagePtrFn, Original_UiGroup_WantsMessage_429df0,
+S3RE_HOOK(0x00429df0, UiGroup_WantsMessage_429df0, decltype(&UiGroup_WantsMessage_429df0), Original_UiGroup_WantsMessage_429df0,
           UiGroup_WantsMessage_429df0);
 
 // Purpose: A derived class's copy of the group's WantsMessage.
-std::uint32_t __fastcall UiGroup_WantsMessage_429df0(void* self, void* /*edx*/, const Message* message) {
+std::uint32_t __fastcall UiGroup_WantsMessage_429df0(std::uintptr_t self, void* /*edx*/, const Message* message) {
     return UiGroup_WantsMessage(self, nullptr, message);
 }
 
-S3RE_HOOK(0x00429fd0, UiGroup_OnParentChanged_429fd0, Arg1Fn, Original_UiGroup_OnParentChanged_429fd0, UiGroup_OnParentChanged_429fd0);
+S3RE_HOOK(0x00429fd0, UiGroup_OnParentChanged_429fd0, decltype(&UiGroup_OnParentChanged_429fd0), Original_UiGroup_OnParentChanged_429fd0, UiGroup_OnParentChanged_429fd0);
 
 // Purpose: A derived class's parent-changed handler (slot 26), forwarded to
 // its CScreenElement part (vbtable at this-0xb4: the vbptr of the control
 // part whose "this" is this-0x7c, as in CGroupControl).
-std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(void* self, void* /*edx*/, std::uint32_t attached) {
-    return CScreenElement_OnParentChanged(reinterpret_cast<ui::CScreenElement*>(VirtualBase(GroupControlOf(self)->vbptr)), nullptr, attached);
+std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(std::uintptr_t self, void* /*edx*/, std::uint32_t attached) {
+    CGroupControl* const control = ObjectFromElement<CGroupControl>(self);
+    return control->Element()->CScreenElement::OnParentChanged(attached);
 }
 
 // CStaticControl (RTTI name; vtable 0x6560d8): a CScreenElement with its
@@ -739,17 +724,8 @@ void* __fastcall CStaticControl_Construct(void* self, void* /*edx*/, const RECT*
 
 namespace {
 
-watcom::PtrVector* Children(void* group) {
-    return &GroupOf(group)->children;
-}
-
-void* Child(void* group, std::uint32_t index) {
-    return reinterpret_cast<void*>(watcom::PtrVector_At(Children(group), static_cast<std::int32_t>(index)));
-}
-
-// The loops re-read the length (this-0x60) before every iteration.
-std::uint32_t ChildCount(void* group) {
-    return GroupOf(group)->children.length;
+CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
+    return reinterpret_cast<CScreenElement*>(watcom::PtrVector_At(&group->children, static_cast<std::int32_t>(index)));
 }
 
 }  // namespace
@@ -758,11 +734,12 @@ S3RE_HOOK(0x00417be0, CScreenGroup_SetFlag1F, decltype(&CScreenGroup_SetFlag1F),
 
 // Purpose: Sets the group's flag +0x1f (vf06, meaning unknown) and passes
 // the call on to every child. EAX: the last child's result, or 0.
-std::uint32_t __fastcall CScreenGroup_SetFlag1F(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t argument) {
-    CScreenElement_SetFlag1F(reinterpret_cast<ui::CScreenElement*>(GroupBase(self)), nullptr, argument);
+std::uint32_t __fastcall CScreenGroup_SetFlag1F(std::uintptr_t self, void* /*edx*/, std::uint32_t argument) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    group->Element()->SetFlag1F(argument);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < ChildCount(self); ++i) {
-        result = reinterpret_cast<ui::CScreenElement*>(Child(self, i))->Virtual().SetFlag1F(argument);
+    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+        result = Child(group, i)->Virtual().SetFlag1F(argument);
     }
     return result;
 }
@@ -772,11 +749,12 @@ S3RE_HOOK(0x00417ab0, CScreenGroup_OnMoved, decltype(&CScreenGroup_OnMoved), Ori
 // Purpose: The "moved" handler of a group: moves every child by the same
 // offset. The base's handler (0x45c380) is empty. EAX: the last child's
 // MoveBy result, or 0.
-std::uint32_t __fastcall CScreenGroup_OnMoved(ui::CScreenGroup* self, void* /*edx*/, const RECT* /*rect*/,
+std::uint32_t __fastcall CScreenGroup_OnMoved(std::uintptr_t self, void* /*edx*/, const RECT* /*rect*/,
                                               const std::int32_t* delta) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < ChildCount(self); ++i) {
-        result = CScreenElement_MoveBy(reinterpret_cast<ui::CScreenElement*>(Child(self, i)), nullptr, delta[0], delta[1]);
+    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+        result = Child(group, i)->MoveBy(delta[0], delta[1]);
     }
     return result;
 }
@@ -786,17 +764,18 @@ S3RE_HOOK(0x00417480, CScreenGroup_Draw, decltype(&CScreenGroup_Draw), Original_
 // Purpose: Draws a group: its own background, then every child clipped to
 // the area being drawn (the first or second rectangle, by byte -0x78), then
 // clears the group's "needs redraw" byte. EAX: the child count.
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void* /*edx*/, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB) {
-    CScreenElement_DrawRect(reinterpret_cast<ui::CScreenElement*>(GroupBase(self)), nullptr, surface, rectA, reinterpret_cast<std::uint32_t>(rectB));
-    for (std::uint32_t i = 0; i < ChildCount(self); ++i) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    group->Element()->DrawRect(surface, rectA, reinterpret_cast<std::uint32_t>(rectB));
+    for (std::uint32_t i = 0; i < group->children.length; ++i) {
         RECT visible;
-        const RECT* area = GroupOf(self)->only_inside != 0 ? rectA : rectB;
-        IntersectRect(&visible, area, CScreenElement_Rect(reinterpret_cast<ui::CScreenElement*>(Child(self, i)), nullptr));
-        reinterpret_cast<ui::CScreenElement*>(Child(self, i))->Virtual().Draw(surface, &visible, rectB);
+        const RECT* area = group->only_inside != 0 ? rectA : rectB;
+        IntersectRect(&visible, area, Child(group, i)->Rect());
+        Child(group, i)->Virtual().Draw(surface, &visible, rectB);
     }
-    AsElement(GroupBase(self))->needs_redraw = 0;
-    return ChildCount(self);
+    group->Element()->needs_redraw = 0;
+    return group->children.length;
 }
 
 S3RE_HOOK(0x00417130, CScreenGroup_HandleMessage, decltype(&CScreenGroup_HandleMessage), Original_CScreenGroup_HandleMessage,
@@ -810,44 +789,45 @@ S3RE_HOOK(0x00417130, CScreenGroup_HandleMessage, decltype(&CScreenGroup_HandleM
 // Known difference: when the capturing child declines the message, the
 // original returns an uninitialized stack byte in AL; ours returns 0 (not
 // handled).
-std::uint32_t __fastcall CScreenGroup_HandleMessage(ui::CScreenGroup* self, void* /*edx*/, Message message) {
-    if (void* captured = reinterpret_cast<void*>(GroupOf(self)->captured); captured != nullptr) {
+std::uint32_t __fastcall CScreenGroup_HandleMessage(std::uintptr_t self, void* /*edx*/, Message message) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    if (auto* const captured = reinterpret_cast<ui::CScreenElement*>(group->captured); captured != nullptr) {
         const std::uint32_t accepted =
-            reinterpret_cast<ui::CScreenElement*>(captured)->Virtual().WantsMessage(&message);
+            captured->Virtual().WantsMessage(&message);
         if (static_cast<std::uint8_t>(accepted) == 0) {
             return 0;
         }
         // (re-read after the call, as in the original)
-        return reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<void*>(GroupOf(self)->captured))
+        return reinterpret_cast<ui::CScreenElement*>(group->captured)
             ->Virtual()
             .DispatchMessage(message);
     }
     std::uint8_t handled =
-        static_cast<std::uint8_t>(CScreenElement_DispatchMessage(reinterpret_cast<ui::CScreenElement*>(GroupBase(self)), nullptr, message));
+        static_cast<std::uint8_t>(group->Element()->DispatchMessage(message));
     if (handled != 0) {
         return handled;
     }
     namespace type = ui::message_type;
     switch (message.type) {
         case type::kKeyDown: case type::kKeyUp: case type::kChar:  // keyboard: to the focus child
-            if (void* focus = reinterpret_cast<void*>(GroupOf(self)->focus); focus != nullptr) {
+            if (auto* const focus = reinterpret_cast<ui::CScreenElement*>(group->focus); focus != nullptr) {
                 handled = static_cast<std::uint8_t>(
-                    reinterpret_cast<ui::CScreenElement*>(focus)->Virtual().DispatchMessage(message));
+                    focus->Virtual().DispatchMessage(message));
             }
             return handled;
         case type::kTimer:
         case type::kMouseMove:  // to every child
-            for (std::uint32_t i = 0; i < ChildCount(self); ++i) {
-                reinterpret_cast<ui::CScreenElement*>(Child(self, i))->Virtual().DispatchMessage(message);
+            for (std::uint32_t i = 0; i < group->children.length; ++i) {
+                Child(group, i)->Virtual().DispatchMessage(message);
             }
             return handled;
         default:
-            for (std::uint32_t i = 0; i < ChildCount(self) && handled == 0; ++i) {
+            for (std::uint32_t i = 0; i < group->children.length && handled == 0; ++i) {
                 const std::uint32_t accepts =
-                    reinterpret_cast<ui::CScreenElement*>(Child(self, i))->Virtual().WantsMessage(&message);
+                    Child(group, i)->Virtual().WantsMessage(&message);
                 if (static_cast<std::uint8_t>(accepts) != 0) {
                     handled = static_cast<std::uint8_t>(
-                        reinterpret_cast<ui::CScreenElement*>(Child(self, i))->Virtual().DispatchMessage(message));
+                        Child(group, i)->Virtual().DispatchMessage(message));
                 }
             }
             return handled;
@@ -860,11 +840,12 @@ S3RE_HOOK(0x004176b0, CScreenGroup_OnMouseMove, decltype(&CScreenGroup_OnMouseMo
 // Purpose: Mouse movement over a group: tracks entering/leaving for the
 // group and each child. AL is 0 (not handled); the rest of EAX is the last
 // TrackMouse result, or 0.
-std::uint32_t __fastcall CScreenGroup_OnMouseMove(ui::CScreenGroup* self, void* /*edx*/, Message message) {
-    CScreenElement_TrackMouse(reinterpret_cast<ui::CScreenElement*>(GroupBase(self)), nullptr, message);
+std::uint32_t __fastcall CScreenGroup_OnMouseMove(std::uintptr_t self, void* /*edx*/, Message message) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    group->Element()->TrackMouse(message);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < ChildCount(self); ++i) {
-        result = CScreenElement_TrackMouse(reinterpret_cast<ui::CScreenElement*>(Child(self, i)), nullptr, message);
+    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+        result = Child(group, i)->TrackMouse(message);
     }
     return result & ~0xffu;
 }
@@ -876,7 +857,7 @@ S3RE_HOOK(0x00429dd0, CScreenGroup_SetFlag1F_429dd0, decltype(&CScreenGroup_SetF
           CScreenGroup_SetFlag1F_429dd0);
 
 // Purpose: A derived class's copy of the group's SetFlag1F.
-std::uint32_t __fastcall CScreenGroup_SetFlag1F_429dd0(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t argument) {
+std::uint32_t __fastcall CScreenGroup_SetFlag1F_429dd0(std::uintptr_t self, void* /*edx*/, std::uint32_t argument) {
     return CScreenGroup_SetFlag1F(self, nullptr, argument);
 }
 
@@ -884,7 +865,7 @@ S3RE_HOOK(0x0042a030, CScreenGroup_OnMoved_42a030, decltype(&CScreenGroup_OnMove
           CScreenGroup_OnMoved_42a030);
 
 // Purpose: A derived class's copy of the group's "moved" handler.
-std::uint32_t __fastcall CScreenGroup_OnMoved_42a030(ui::CScreenGroup* self, void* /*edx*/, const RECT* rect,
+std::uint32_t __fastcall CScreenGroup_OnMoved_42a030(std::uintptr_t self, void* /*edx*/, const RECT* rect,
                                                      const std::int32_t* delta) {
     return CScreenGroup_OnMoved(self, nullptr, rect, delta);
 }
@@ -893,7 +874,7 @@ S3RE_HOOK(0x0042a180, CScreenGroup_Draw_42a180, decltype(&CScreenGroup_Draw_42a1
           CScreenGroup_Draw_42a180);
 
 // Purpose: A derived class's copy of the group's Draw.
-std::uint32_t __fastcall CScreenGroup_Draw_42a180(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw_42a180(std::uintptr_t self, void* /*edx*/, std::uint32_t surface, const RECT* rectA,
                                                   const RECT* rectB) {
     return CScreenGroup_Draw(self, nullptr, surface, rectA, rectB);
 }
@@ -902,16 +883,17 @@ S3RE_HOOK(0x00429e10, CScreenGroup_HandleMessage_429e10, decltype(&CScreenGroup_
           CScreenGroup_HandleMessage_429e10);
 
 // Purpose: A derived class's copy of the group's message handling.
-std::uint32_t __fastcall CScreenGroup_HandleMessage_429e10(ui::CScreenGroup* self, void* /*edx*/, Message message) {
+std::uint32_t __fastcall CScreenGroup_HandleMessage_429e10(std::uintptr_t self, void* /*edx*/, Message message) {
     return CScreenGroup_HandleMessage(self, nullptr, message);
 }
 
-S3RE_HOOK(0x00417f60, CScreen_HandleMessage, MessageFn, Original_CScreen_HandleMessage, CScreen_HandleMessage);
+S3RE_HOOK(0x00417f60, CScreen_HandleMessage, decltype(&CScreen_HandleMessage), Original_CScreen_HandleMessage, CScreen_HandleMessage);
 
 // Purpose: CScreen's message handling: the group's, on its group part at
 // this-0x18.
-std::uint32_t __fastcall CScreen_HandleMessage(void* self, void* /*edx*/, Message message) {
-    return CScreenGroup_HandleMessage(reinterpret_cast<ui::CScreenGroup*>(Offset(self, -kScreenGroup)), nullptr, message);
+std::uint32_t __fastcall CScreen_HandleMessage(std::uintptr_t self, void* /*edx*/, Message message) {
+    CScreen* const screen = ObjectFromElement<CScreen>(self);
+    return CScreenGroup_HandleMessage(ElementPlace<CScreenGroup>(screen), nullptr, message);
 }
 
 // ---------------------------------------------------------------------------
@@ -938,13 +920,9 @@ std::uint32_t BaseHandlerResult(std::uint32_t eax) {
     return eax & ~0xffu;
 }
 
-void* ControlBase(void* self) {
-    return VirtualBase(ControlOf(self)->vbptr);
-}
-
 // EAX left over in the control's handlers: its vbtable pointer.
-std::uint32_t ControlVbptr(void* self) {
-    return reinterpret_cast<std::uint32_t>(ControlOf(self)->vbptr);
+std::uint32_t ControlVbptr(const CControl* control) {
+    return reinterpret_cast<std::uint32_t>(control->vbptr);
 }
 
 
@@ -974,9 +952,10 @@ S3RE_HOOK(0x00418380, CControl_OnLButtonDown, decltype(&CControl_OnLButtonDown),
 
 // Purpose: A control's handler for message type 0x10, the left mouse button
 // going down: gives it the focus (vf03 with 0). Was OnMessage10.
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* /*edx*/, Message /*message*/) {
-    reinterpret_cast<ui::CScreenElement*>(ControlBase(self))->Virtual().SetFocus(nullptr);
-    return BaseHandlerResult(ControlVbptr(self));
+std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* /*edx*/, Message /*message*/) {
+    CControl* const control = ObjectFromElement<CControl>(self);
+    control->Element()->Virtual().SetFocus(nullptr);
+    return BaseHandlerResult(ControlVbptr(control));
 }
 
 S3RE_HOOK(0x00418430, CControl_OnMouseMove, decltype(&CControl_OnMouseMove), Original_CControl_OnMouseMove, CControl_OnMouseMove);
@@ -985,9 +964,9 @@ S3RE_HOOK(0x00418430, CControl_OnMouseMove, decltype(&CControl_OnMouseMove), Ori
 // time and position (for the tooltip delay) and closes the tooltip once the
 // mouse has moved more than 50 pixels from where it opened. Only AL (0) is
 // defined in EAX.
-std::uint32_t __fastcall CControl_OnMouseMove(ui::CControl* self, void* /*edx*/, Message message) {
-    CControl* control = ControlOf(self);
-    control->last_move_time = g_importTimeGetTime.get()();
+std::uint32_t __fastcall CControl_OnMouseMove(std::uintptr_t self, void* /*edx*/, Message message) {
+    CControl* const control = ObjectFromElement<CControl>(self);
+        control->last_move_time = g_importTimeGetTime.get()();
     const std::uint32_t x = message.x;
     const std::uint32_t y = message.y;
     control->mouse_x = x;
@@ -1005,57 +984,60 @@ S3RE_HOOK(0x004184b0, CControl_OnMouseEnter, decltype(&CControl_OnMouseEnter), O
 
 // Purpose: A control's "mouse entered" handler: nothing beyond the base's
 // (empty) one.
-std::uint32_t __fastcall CControl_OnMouseEnter(ui::CControl* self, void* /*edx*/, Message /*message*/) {
-    (void)ControlBase(self);
-    return BaseHandlerResult(reinterpret_cast<std::uint32_t>(self));
+std::uint32_t __fastcall CControl_OnMouseEnter(std::uintptr_t self, void* /*edx*/, Message /*message*/) {
+    return BaseHandlerResult(static_cast<std::uint32_t>(self));
 }
 
 S3RE_HOOK(0x004184e0, CControl_OnMouseLeave, decltype(&CControl_OnMouseLeave), Original_CControl_OnMouseLeave, CControl_OnMouseLeave);
 
 // Purpose: A control's "mouse left" handler: closes its tooltip.
-std::uint32_t __fastcall CControl_OnMouseLeave(ui::CControl* self, void* /*edx*/, Message /*message*/) {
-    CControl_DeleteTooltip(ControlOf(self), nullptr);
-    (void)ControlBase(self);
-    return BaseHandlerResult(ControlVbptr(self));
+std::uint32_t __fastcall CControl_OnMouseLeave(std::uintptr_t self, void* /*edx*/, Message /*message*/) {
+    CControl* const control = ObjectFromElement<CControl>(self);
+    CControl_DeleteTooltip(control, nullptr);
+    return BaseHandlerResult(ControlVbptr(control));
 }
 
 // CGroupControl (a control that is also a group; its group part is "this"
 // here, its control part's CScreenElement address this-0x7c).
 
-S3RE_HOOK(0x00429e80, CGroupControl_OnLButtonDown, MessageFn, Original_CGroupControl_OnLButtonDown,
+S3RE_HOOK(0x00429e80, CGroupControl_OnLButtonDown, decltype(&CGroupControl_OnLButtonDown), Original_CGroupControl_OnLButtonDown,
           CGroupControl_OnLButtonDown);
 
 // Purpose: CGroupControl's left-button-down handler (message type 0x10):
 // the control's.
-std::uint32_t __fastcall CGroupControl_OnLButtonDown(void* self, void* /*edx*/, Message message) {
-    return CControl_OnLButtonDown(reinterpret_cast<ui::CControl*>(Offset(self, -kGroupControlControl)), nullptr, message);
+std::uint32_t __fastcall CGroupControl_OnLButtonDown(std::uintptr_t self, void* /*edx*/, Message message) {
+    CGroupControl* const control = ObjectFromElement<CGroupControl>(self);
+    return CControl_OnLButtonDown(ElementPlace<CControl>(control), nullptr, message);
 }
 
-S3RE_HOOK(0x00429ec0, CGroupControl_OnMouseMove, MessageFn, Original_CGroupControl_OnMouseMove,
+S3RE_HOOK(0x00429ec0, CGroupControl_OnMouseMove, decltype(&CGroupControl_OnMouseMove), Original_CGroupControl_OnMouseMove,
           CGroupControl_OnMouseMove);
 
 // Purpose: CGroupControl's mouse-movement handler: the control's (tooltip),
 // then the group's (children).
-std::uint32_t __fastcall CGroupControl_OnMouseMove(void* self, void* /*edx*/, Message message) {
-    CControl_OnMouseMove(reinterpret_cast<ui::CControl*>(Offset(self, -kGroupControlControl)), nullptr, message);
-    return CScreenGroup_OnMouseMove(reinterpret_cast<ui::CScreenGroup*>(self), nullptr, message);
+std::uint32_t __fastcall CGroupControl_OnMouseMove(std::uintptr_t self, void* /*edx*/, Message message) {
+    CGroupControl* const control = ObjectFromElement<CGroupControl>(self);
+    CControl_OnMouseMove(ElementPlace<CControl>(control), nullptr, message);
+    return CScreenGroup_OnMouseMove(ElementPlace<CScreenGroup>(control), nullptr, message);
 }
 
-S3RE_HOOK(0x00429f50, CGroupControl_OnMouseEnter, MessageFn, Original_CGroupControl_OnMouseEnter,
+S3RE_HOOK(0x00429f50, CGroupControl_OnMouseEnter, decltype(&CGroupControl_OnMouseEnter), Original_CGroupControl_OnMouseEnter,
           CGroupControl_OnMouseEnter);
 
 // Purpose: CGroupControl's "mouse entered" handler: the control's.
-std::uint32_t __fastcall CGroupControl_OnMouseEnter(void* self, void* /*edx*/, Message message) {
-    return CControl_OnMouseEnter(reinterpret_cast<ui::CControl*>(Offset(self, -kGroupControlControl)), nullptr, message);
+std::uint32_t __fastcall CGroupControl_OnMouseEnter(std::uintptr_t self, void* /*edx*/, Message message) {
+    CGroupControl* const control = ObjectFromElement<CGroupControl>(self);
+    return CControl_OnMouseEnter(ElementPlace<CControl>(control), nullptr, message);
 }
 
-S3RE_HOOK(0x00429f90, CGroupControl_OnMouseLeave, MessageFn, Original_CGroupControl_OnMouseLeave,
+S3RE_HOOK(0x00429f90, CGroupControl_OnMouseLeave, decltype(&CGroupControl_OnMouseLeave), Original_CGroupControl_OnMouseLeave,
           CGroupControl_OnMouseLeave);
 
 // Purpose: CGroupControl's "mouse left" handler: the control's (closes the
 // tooltip).
-std::uint32_t __fastcall CGroupControl_OnMouseLeave(void* self, void* /*edx*/, Message message) {
-    return CControl_OnMouseLeave(reinterpret_cast<ui::CControl*>(Offset(self, -kGroupControlControl)), nullptr, message);
+std::uint32_t __fastcall CGroupControl_OnMouseLeave(std::uintptr_t self, void* /*edx*/, Message message) {
+    CGroupControl* const control = ObjectFromElement<CGroupControl>(self);
+    return CControl_OnMouseLeave(ElementPlace<CControl>(control), nullptr, message);
 }
 
 // ---------------------------------------------------------------------------
@@ -1069,31 +1051,34 @@ S3RE_HOOK(0x004177f0, CScreenGroup_OnShow, decltype(&CScreenGroup_OnShow), Origi
 // screen or removed from it (vf27 of each child). The base's handler
 // (0x582530) is empty. Was OnEnable.
 // EAX: the vbtable pointer at this-0x7c (left over from that base call).
-std::uint32_t __fastcall CScreenGroup_OnShow(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t shown) {
-    for (std::uint32_t i = 0; i < ChildCount(self); ++i) {
-        reinterpret_cast<ui::CScreenElement*>(Child(self, i))->Virtual().OnShow(shown);
+std::uint32_t __fastcall CScreenGroup_OnShow(std::uintptr_t self, void* /*edx*/, std::uint32_t shown) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+        Child(group, i)->Virtual().OnShow(shown);
     }
-    return reinterpret_cast<std::uint32_t>(GroupOf(self)->vbptr);
+    return reinterpret_cast<std::uint32_t>(group->vbptr);
 }
 
 S3RE_HOOK(0x00418520, CControl_OnShow, decltype(&CControl_OnShow), Original_CControl_OnShow, CControl_OnShow);
 
 // Purpose: A control removed from its screen closes its tooltip (only the
 // low byte of the argument counts). EAX: the vbtable pointer at this-0x38.
-std::uint32_t __fastcall CControl_OnShow(ui::CControl* self, void* /*edx*/, std::uint32_t shown) {
+std::uint32_t __fastcall CControl_OnShow(std::uintptr_t self, void* /*edx*/, std::uint32_t shown) {
+    CControl* const control = ObjectFromElement<CControl>(self);
     if (static_cast<std::uint8_t>(shown) == 0) {
-        CControl_DeleteTooltip(ControlOf(self), nullptr);
+        CControl_DeleteTooltip(control, nullptr);
     }
-    return ControlVbptr(self);
+    return ControlVbptr(control);
 }
 
-S3RE_HOOK(0x0042a000, CGroupControl_OnShow, Arg1Fn, Original_CGroupControl_OnShow, CGroupControl_OnShow);
+S3RE_HOOK(0x0042a000, CGroupControl_OnShow, decltype(&CGroupControl_OnShow), Original_CGroupControl_OnShow, CGroupControl_OnShow);
 
 // Purpose: CGroupControl's "shown on a screen" handler: the control's
 // (tooltip), then the group's (children).
-std::uint32_t __fastcall CGroupControl_OnShow(void* self, void* /*edx*/, std::uint32_t shown) {
-    CControl_OnShow(reinterpret_cast<ui::CControl*>(Offset(self, -kGroupControlControl)), nullptr, shown);
-    return CScreenGroup_OnShow(reinterpret_cast<ui::CScreenGroup*>(self), nullptr, shown);
+std::uint32_t __fastcall CGroupControl_OnShow(std::uintptr_t self, void* /*edx*/, std::uint32_t shown) {
+    CGroupControl* const control = ObjectFromElement<CGroupControl>(self);
+    CControl_OnShow(ElementPlace<CControl>(control), nullptr, shown);
+    return CScreenGroup_OnShow(ElementPlace<CScreenGroup>(control), nullptr, shown);
 }
 
 using FillFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* surface, const RECT* rect);
@@ -1121,15 +1106,16 @@ S3RE_HOOK(0x00417460, CScreenGroup_FillBackground, decltype(&CScreenGroup_FillBa
           CScreenGroup_FillBackground);
 
 // Purpose: A group's background fill: its CScreenElement part's.
-std::uint32_t __fastcall CScreenGroup_FillBackground(ui::CScreenGroup* self, void* /*edx*/, void* surface, const RECT* rect) {
-    return CScreenElement_FillBackground(reinterpret_cast<ui::CScreenElement*>(GroupBase(self)), nullptr, surface, rect);
+std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void* /*edx*/, void* surface, const RECT* rect) {
+    CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
+    return group->Element()->FillBackground(surface, rect);
 }
 
 S3RE_HOOK(0x00429e50, CScreenGroup_FillBackground_429e50, decltype(&CScreenGroup_FillBackground_429e50), Original_CScreenGroup_FillBackground_429e50,
           CScreenGroup_FillBackground_429e50);
 
 // Purpose: A derived class's copy of the group's background fill.
-std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(ui::CScreenGroup* self, void* /*edx*/, void* surface,
+std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(std::uintptr_t self, void* /*edx*/, void* surface,
                                                             const RECT* rect) {
     return CScreenGroup_FillBackground(self, nullptr, surface, rect);
 }
@@ -1147,6 +1133,11 @@ std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(ui::CScreenGroup* se
 // returns 0, 1 or a random value from the case's sequence.
 
 namespace {
+
+// Distances between the elements of the parts and of the whole objects.
+constexpr std::size_t kGroupControlControl = sizeof(ui::CGroupControl) - sizeof(CControl);
+constexpr std::size_t kScreenGroup = sizeof(ui::CScreen) - sizeof(CScreenGroup);
+static_assert(kGroupControlControl == 0x7c && kScreenGroup == 0x18);
 
 // Stack argument count per vtable slot (offset / 4); -1 = not used here.
 constexpr int kSlotArgs[32] = {
@@ -1413,20 +1404,20 @@ Functions OriginalFunctions() {
             Original_Dialog_Surface,          Original_Dialog_PixelFormat,
             Original_Dialog_Font,           Original_Dialog_Color,
             Original_Dialog_GraphicsData,          Original_Dialog_Pen,
-            Original_UiGroup_WantsMessage,         Original_UiGroup_SetFocus,
-            Original_UiGroup_KillFocus,            Original_UiGroup_SetFocus_429d70,
-            Original_UiGroup_WantsMessage_429df0,  Original_UiGroup_OnParentChanged_429fd0,
-            reinterpret_cast<Arg1Fn>(Original_CScreenGroup_SetFlag1F),       Original_CScreenGroup_OnMoved,
-            Original_CScreenGroup_Draw,            reinterpret_cast<MessageFn>(Original_CScreenGroup_HandleMessage),
+            reinterpret_cast<MessagePtrFn>(Original_UiGroup_WantsMessage),         reinterpret_cast<Arg1Fn>(Original_UiGroup_SetFocus),
+            reinterpret_cast<NoArgFn>(Original_UiGroup_KillFocus),            reinterpret_cast<Arg1Fn>(Original_UiGroup_SetFocus_429d70),
+            reinterpret_cast<MessagePtrFn>(Original_UiGroup_WantsMessage_429df0),  reinterpret_cast<Arg1Fn>(Original_UiGroup_OnParentChanged_429fd0),
+            reinterpret_cast<Arg1Fn>(Original_CScreenGroup_SetFlag1F),       reinterpret_cast<MovedFn>(Original_CScreenGroup_OnMoved),
+            reinterpret_cast<Draw3PtrFn>(Original_CScreenGroup_Draw),            reinterpret_cast<MessageFn>(Original_CScreenGroup_HandleMessage),
             reinterpret_cast<MessageFn>(Original_CScreenGroup_OnMouseMove),     reinterpret_cast<Arg1Fn>(Original_CScreenGroup_SetFlag1F_429dd0),
-            Original_CScreenGroup_OnMoved_42a030,  Original_CScreenGroup_Draw_42a180,
-            reinterpret_cast<MessageFn>(Original_CScreenGroup_HandleMessage_429e10), Original_CScreen_HandleMessage,
+            reinterpret_cast<MovedFn>(Original_CScreenGroup_OnMoved_42a030),  reinterpret_cast<Draw3PtrFn>(Original_CScreenGroup_Draw_42a180),
+            reinterpret_cast<MessageFn>(Original_CScreenGroup_HandleMessage_429e10), reinterpret_cast<MessageFn>(Original_CScreen_HandleMessage),
             Original_CControl_DeleteTooltip,       reinterpret_cast<MessageFn>(Original_CControl_OnLButtonDown),
             reinterpret_cast<MessageFn>(Original_CControl_OnMouseMove),         reinterpret_cast<MessageFn>(Original_CControl_OnMouseEnter),
-            reinterpret_cast<MessageFn>(Original_CControl_OnMouseLeave),        Original_CGroupControl_OnLButtonDown,
-            Original_CGroupControl_OnMouseMove,    Original_CGroupControl_OnMouseEnter,
-            Original_CGroupControl_OnMouseLeave,   reinterpret_cast<Arg1Fn>(Original_CScreenGroup_OnShow),
-            reinterpret_cast<Arg1Fn>(Original_CControl_OnShow),            Original_CGroupControl_OnShow};
+            reinterpret_cast<MessageFn>(Original_CControl_OnMouseLeave),        reinterpret_cast<MessageFn>(Original_CGroupControl_OnLButtonDown),
+            reinterpret_cast<MessageFn>(Original_CGroupControl_OnMouseMove),    reinterpret_cast<MessageFn>(Original_CGroupControl_OnMouseEnter),
+            reinterpret_cast<MessageFn>(Original_CGroupControl_OnMouseLeave),   reinterpret_cast<Arg1Fn>(Original_CScreenGroup_OnShow),
+            reinterpret_cast<Arg1Fn>(Original_CControl_OnShow),            reinterpret_cast<Arg1Fn>(Original_CGroupControl_OnShow)};
 }
 
 Functions OurFunctions() {
@@ -1440,16 +1431,16 @@ Functions OurFunctions() {
             reinterpret_cast<Arg1Fn>(&CScreenElement_OnParentChanged),        reinterpret_cast<NoArgFn>(&CScreenElement_GetScreen), &CScreenElement_SetFlag1F,
             &Dialog_Surface,          &Dialog_PixelFormat,     &Dialog_Font,
             &Dialog_Color,           &Dialog_GraphicsData,          &Dialog_Pen,
-            &UiGroup_WantsMessage,         &UiGroup_SetFocus,             &UiGroup_KillFocus,
-            &UiGroup_SetFocus_429d70,      &UiGroup_WantsMessage_429df0,  &UiGroup_OnParentChanged_429fd0,
-            reinterpret_cast<Arg1Fn>(&CScreenGroup_SetFlag1F),       &CScreenGroup_OnMoved,         &CScreenGroup_Draw,
+            reinterpret_cast<MessagePtrFn>(&UiGroup_WantsMessage),         reinterpret_cast<Arg1Fn>(&UiGroup_SetFocus),             reinterpret_cast<NoArgFn>(&UiGroup_KillFocus),
+            reinterpret_cast<Arg1Fn>(&UiGroup_SetFocus_429d70),      reinterpret_cast<MessagePtrFn>(&UiGroup_WantsMessage_429df0),  reinterpret_cast<Arg1Fn>(&UiGroup_OnParentChanged_429fd0),
+            reinterpret_cast<Arg1Fn>(&CScreenGroup_SetFlag1F),       reinterpret_cast<MovedFn>(&CScreenGroup_OnMoved),         reinterpret_cast<Draw3PtrFn>(&CScreenGroup_Draw),
             reinterpret_cast<MessageFn>(&CScreenGroup_HandleMessage),   reinterpret_cast<MessageFn>(&CScreenGroup_OnMouseMove),     reinterpret_cast<Arg1Fn>(&CScreenGroup_SetFlag1F_429dd0),
-            &CScreenGroup_OnMoved_42a030,  &CScreenGroup_Draw_42a180,     reinterpret_cast<MessageFn>(&CScreenGroup_HandleMessage_429e10),
-            &CScreen_HandleMessage,        &CControl_DeleteTooltip,       reinterpret_cast<MessageFn>(&CControl_OnLButtonDown),
+            reinterpret_cast<MovedFn>(&CScreenGroup_OnMoved_42a030),  reinterpret_cast<Draw3PtrFn>(&CScreenGroup_Draw_42a180),     reinterpret_cast<MessageFn>(&CScreenGroup_HandleMessage_429e10),
+            reinterpret_cast<MessageFn>(&CScreen_HandleMessage),        &CControl_DeleteTooltip,       reinterpret_cast<MessageFn>(&CControl_OnLButtonDown),
             reinterpret_cast<MessageFn>(&CControl_OnMouseMove),         reinterpret_cast<MessageFn>(&CControl_OnMouseEnter),        reinterpret_cast<MessageFn>(&CControl_OnMouseLeave),
-            &CGroupControl_OnLButtonDown,    &CGroupControl_OnMouseMove,    &CGroupControl_OnMouseEnter,
-            &CGroupControl_OnMouseLeave,   reinterpret_cast<Arg1Fn>(&CScreenGroup_OnShow),        reinterpret_cast<Arg1Fn>(&CControl_OnShow),
-            &CGroupControl_OnShow};
+            reinterpret_cast<MessageFn>(&CGroupControl_OnLButtonDown),    reinterpret_cast<MessageFn>(&CGroupControl_OnMouseMove),    reinterpret_cast<MessageFn>(&CGroupControl_OnMouseEnter),
+            reinterpret_cast<MessageFn>(&CGroupControl_OnMouseLeave),   reinterpret_cast<Arg1Fn>(&CScreenGroup_OnShow),        reinterpret_cast<Arg1Fn>(&CControl_OnShow),
+            reinterpret_cast<Arg1Fn>(&CGroupControl_OnShow)};
 }
 
 struct Inputs {
@@ -1465,7 +1456,7 @@ struct Inputs {
 constexpr std::uint32_t kUndefinedResult = 0xdeadbeefu;
 
 std::uint32_t HandleMessageResult(MessageFn fn, void* self, void* group, Inputs& in) {
-    const bool captured = GroupOf(group)->captured != 0;
+    const bool captured = ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(group))->captured != 0;
     const bool declines = captured && (ProbeValueAt(g_probeLog->seed, g_probeLog->calls) & 0xff) == 0;
     const std::uint32_t result = fn(self, nullptr, in.message) & 0xff;
     return declines ? kUndefinedResult : result;
@@ -1510,7 +1501,11 @@ std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inp
         case 28: return f.global8238();
         case 29: return f.global8240();
         case 30: return f.groupWants(group, nullptr, &in.message) & 0xff;
-        case 31: return f.groupSetFocus(group, nullptr, (in.b & 1) ? ptr(buffer + kChild) : GroupOf(group)->focus);
+        case 31:
+            return f.groupSetFocus(
+                group, nullptr,
+                (in.b & 1) ? ptr(buffer + kChild)
+                           : ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(group))->focus);
         case 32: return f.groupKillFocus(group, nullptr) & 0xff;
         case 33: return f.groupSetFocus429d70(group, nullptr, (in.b & 1) ? ptr(buffer + kChild) : in.a);
         case 34: return f.groupWants429df0(group, nullptr, &in.message) & 0xff;
@@ -1525,7 +1520,7 @@ std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inp
         case 43: return f.draw42a180(test::AnyPointer(group), nullptr, in.a, &in.rects[0], &in.rects[1]);
         case 44: return HandleMessageResult(f.handleMessage429e10, group, group, in);
         case 45: return HandleMessageResult(f.screenHandleMessage, buffer + kGroup + kScreenGroup, group, in);
-        case 46: f.controlDeleteTooltip(ControlOf(buffer + kControl), nullptr); return 0;
+        case 46: f.controlDeleteTooltip(ui::ObjectFromElement<CControl>(reinterpret_cast<std::uintptr_t>(buffer + kControl)), nullptr); return 0;
         case 47: return f.controlOnLButtonDown(buffer + kControl, nullptr, in.message);
         case 48: return f.controlOnMouseMove(buffer + kControl, nullptr, in.message) & 0xff;
         case 49: return f.controlOnMouseEnter(buffer + kControl, nullptr, in.message);
@@ -1563,11 +1558,12 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     element->parent = ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent);
     element->has_focus = static_cast<std::uint8_t>(ctx.rng().Below(2));
     element->mouse_inside = static_cast<std::uint8_t>(ctx.rng().Below(3));
-    CScreenGroup* group = GroupOf(buffer + kGroup);
+    CScreenGroup* group = ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(buffer + kGroup));
     group->vbptr = kGroupVbtable;
     group->focus = ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kChild);
     group->only_inside = static_cast<std::uint8_t>(ctx.rng().Below(2));
-    GroupControlOf(buffer + kParentChangedThis)->vbptr = kParentChangedVbtable;
+    ObjectFromElement<CGroupControl>(reinterpret_cast<std::uintptr_t>(buffer + kParentChangedThis))->CControl::vbptr =
+        kParentChangedVbtable;
     // The group's children (capacity never 0 here, so the bounds handling
     // never allocates; the emulator spec covers that).
     const std::uint32_t count = std::array<std::uint32_t, 7>{0, 1, 2, 3, 4, 4, 0x80000001u}[ctx.rng().Below(7)];
@@ -1598,7 +1594,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     }
     // The CControl parts.
     for (const auto& [control, vbtable] : {std::pair{kControl, kControlVbtable}, std::pair{kGroupControl, kGroupControlVbtable}}) {
-        CControl* part = ControlOf(buffer + control);
+        CControl* part = ui::ObjectFromElement<CControl>(reinterpret_cast<std::uintptr_t>(buffer + control));
         part->vbptr = vbtable;
         part->tooltip = reinterpret_cast<ui::CStaticText*>(static_cast<std::uintptr_t>(ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kChild)));
         for (std::uint32_t* field : {&part->tooltip_x, &part->tooltip_y}) {
@@ -1624,7 +1620,7 @@ void SetUpInputs(test::Context& ctx, Inputs& in) {
     in.delta[1] = ctx.rng().Range(-3, 3);
 }
 
-// CControl_OnMouseMove reads the time through S3.EXE's import of
+// reinterpret_cast<MessageFn>(CControl_OnMouseMove) reads the time through S3.EXE's import of
 // timeGetTime (0x655358); the tests point that entry at a fake clock while
 // they run, so both versions see the same time.
 DWORD g_fakeTime = 0;
@@ -1661,7 +1657,9 @@ void CompareScreenElement(test::Context& ctx, const Functions& candidate, int ca
         const Inputs inputSnapshot = in;
         ProbeLog logA, logB;
         logA.seed = logB.seed = ctx.rng().Next32();
-        logA.groupLength = logB.groupLength = &GroupOf(buffer.data() + kGroup)->children.length;
+        logA.groupLength = logB.groupLength =
+            &ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(buffer.data() + kGroup))
+                 ->children.length;
         g_fakeTime = ctx.rng().Next32();
         g_probeLog = &logA;
         const std::uint32_t ra = RunOperation(original, op, buffer.data(), in);
@@ -1698,10 +1696,10 @@ std::uint32_t __fastcall WrongTrackMouse(ui::CScreenElement* self, void* edx, Me
 // Wrong: the group draws its children clipped to the first rectangle only.
 std::uint32_t __fastcall WrongGroupDraw(ui::CScreenElement* self, void* edx, std::uint32_t surface, const RECT* rectA,
                                         const RECT* rectB) {
-    const std::uint8_t saved = GroupOf(self)->only_inside;
-    GroupOf(self)->only_inside = 1;
-    const std::uint32_t result = CScreenGroup_Draw(reinterpret_cast<ui::CScreenGroup*>(self), edx, surface, rectA, rectB);
-    GroupOf(self)->only_inside = saved;
+    const std::uint8_t saved = ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(self))->only_inside;
+    ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(self))->only_inside = 1;
+    const std::uint32_t result = CScreenGroup_Draw(reinterpret_cast<std::uintptr_t>(self), edx, surface, rectA, rectB);
+    ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(self))->only_inside = saved;
     return result;
 }
 
@@ -1756,7 +1754,7 @@ void CompareFill(test::Context& ctx, FillFn candidate, FillFn original, int whic
         ctx.rng().Fill(buffer.data(), buffer.size());
         std::uint8_t* b = buffer.data();
         AsElement(b + 0x100)->flag1f = ctx.rng().Chance(1, 2) ? 0 : static_cast<std::uint8_t>(ctx.rng().Next32());
-        GroupOf(b + 0x200)->vbptr = kVbtable;
+        ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(b + 0x200))->vbptr = kVbtable;
         // The fake CSurface at 0x300: its DirectDraw surface (+8) at 0x340,
         // whose first dword is its COM vtable.
         reinterpret_cast<framework::CSimpleSurface*>(b + 0x300)->surface = b + 0x340;

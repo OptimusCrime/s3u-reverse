@@ -11,6 +11,9 @@
 namespace s3re::game {
 
 std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t mostDerived);
+std::uint32_t __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
 
 }  // namespace s3re::game
 
@@ -18,6 +21,15 @@ namespace s3re::game {
 
 __forceinline std::uintptr_t CCreditsDialog::Construct(std::uintptr_t graphics, std::uint32_t mostDerived) {
     return S3RE_CALL(0x004923d0, CCreditsDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphics, mostDerived);
+}
+__forceinline std::uint32_t CCreditsDialog::Destroy() {
+    return S3RE_CALL(0x00492620, CCreditsDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+}
+__forceinline std::uint32_t CCreditsDialog::Draw(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return S3RE_CALL(0x00492790, CCreditsDialog_Draw)(s3re::game::ui::ElementPlace(this), nullptr, a, b, c);
+}
+__forceinline std::uint32_t CCreditsDialog::OnMessage20(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6) {
+    return S3RE_CALL(0x00492750, CCreditsDialog_OnMessage20)(s3re::game::ui::ElementPlace(this), nullptr, arg2, arg3, arg4, arg5, arg6);
 }
 
 }  // namespace s3re::game

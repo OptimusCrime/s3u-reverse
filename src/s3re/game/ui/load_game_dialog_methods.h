@@ -11,6 +11,7 @@
 namespace s3re::game {
 
 std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void* edx, std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t mostDerived);
+std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(s3re::game::CLoadGameDialog* self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillList(s3re::game::CLoadGameDialog* self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(s3re::game::CLoadGameDialog* self, void* edx);
@@ -23,6 +24,9 @@ namespace s3re::game {
 
 __forceinline std::uintptr_t CLoadGameDialog::Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0047a320, CLoadGameDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphicsData, drawThread, mostDerived);
+}
+__forceinline std::uint32_t CLoadGameDialog::Destroy() {
+    return S3RE_CALL(0x0049b650, CLoadGameDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CLoadGameDialog::FillCampaignList() {
     return S3RE_CALL(0x0047ad90, CLoadGameDialog_FillCampaignList)(this, nullptr);

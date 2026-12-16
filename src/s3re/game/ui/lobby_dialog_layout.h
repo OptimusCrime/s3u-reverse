@@ -153,6 +153,7 @@ struct CLobbyDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CloseDownloadDialog();
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t FillGameList(std::uintptr_t list);
     std::uint32_t FillGroupList(std::uintptr_t listBox, std::uintptr_t groups);
     std::uint32_t LayoutChatZone();

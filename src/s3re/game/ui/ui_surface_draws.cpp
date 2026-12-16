@@ -86,7 +86,6 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;         // Dialog::Graphics
 constexpr std::uintptr_t kGuiImagePointer = 0x005fac70;      // CGraphicsData::GuiImagePointer (ours)
 constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;         // GfxDword::DrawGuiImage (ours)
 constexpr std::uintptr_t kImageIsValid = 0x005f6460;         // GfxDword::IsValid (ours)
-constexpr std::uintptr_t kElementRect = 0x004156d0;          // CScreenElement::Rect (ours)
 
 constexpr std::int32_t kSurfaceLostResult = static_cast<std::int32_t>(0x887601c2);  // DDERR_SURFACELOST
 constexpr std::uint32_t kUnlockSlot = 0x80;    // IDirectDrawSurface::Unlock
@@ -95,22 +94,10 @@ constexpr std::size_t kDescSurface = 0x24;     // DDSURFACEDESC::lpSurface
 constexpr std::uint32_t kOpaque = 0xff;        // DrawGuiImage's alpha
 constexpr std::int32_t kSurfaceInterface = 8;  // CSurface: the IDirectDrawSurface*
 
-// CVScrollBar's fields, relative to its element (the object's +0x2f4).
-constexpr std::int32_t kTrack = -0x24;     // RECT, +0x2d0
-constexpr std::int32_t kRange = -0x14;     // +0x2e0
-constexpr std::int32_t kPosition = -0x10;  // +0x2e4
-constexpr std::int32_t kPage = -0x0c;      // +0x2e8
-constexpr std::int32_t kScrollGroupPart = -0x23c;  // CScreenGroup::Draw's `this` (+0xb8)
-constexpr std::int32_t kScrollVbPtr = -0x2f0;      // +4
 constexpr std::uint32_t kThumbTop = 0x20002;
 constexpr std::uint32_t kThumbMiddle = 0x20003;
 constexpr std::uint32_t kThumbBottom = 0x20004;
 constexpr LONG kThumbCap = 8;  // the top and bottom images' height
-
-// CDialog's, relative to its element (+0xc4).
-constexpr std::int32_t kDialogVbPtr = -0xc0;         // +4
-constexpr std::int32_t kDialogBackground = -0x10;    // GfxDword, +0xb4
-constexpr std::int32_t kDialogGroupPart = -0x0c;     // +0xb8
 
 struct SurfaceDesc {
     std::uint8_t bytes[kDescBytes];
@@ -157,7 +144,6 @@ std::int32_t Unlock(std::uint32_t surface, const SurfaceDesc& desc) {
     return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDUnlock);
 }
 
-
 // One GUI image at `part`'s top-left, clipped to `clip`.
 void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32_t image) {
     RECT clipped;
@@ -172,15 +158,15 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
 }
 
 // The thumb rect (see the header): x87 code done in double.
-RECT ThumbRect(std::uintptr_t self) {
-    const RECT& track = Field<RECT>(self, kTrack);
-    const std::int32_t range = Field<std::int32_t>(self, kRange);
+RECT ThumbRect(const CVScrollBar& bar) {
+    const RECT& track = bar.track;
+    const std::int32_t range = bar.range;
     if (range == 0) {
         return track;
     }
-    const std::int32_t position = Field<std::int32_t>(self, kPosition);
+    const std::int32_t position = bar.position;
     const std::int32_t rest = static_cast<std::int32_t>(Minus(range, position));
-    std::int32_t visible = Field<std::int32_t>(self, kPage);
+    std::int32_t visible = bar.page;
     if (visible >= rest) {
         visible = rest;
     }
@@ -204,13 +190,12 @@ RECT ThumbRect(std::uintptr_t self) {
 // range.
 std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
                                          std::uint32_t rect) {
-    const RECT thumb = ThumbRect(self);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + kScrollGroupPart))
-        ->Draw(surface, reinterpret_cast<const RECT*>(Address(clip)), reinterpret_cast<const RECT*>(rect));
+    auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
+    const RECT thumb = ThumbRect(*bar);
+    bar->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(rect));
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow([&] {
-        (void)VirtualBase(self, kScrollVbPtr);  // the element passed as ECX of GraphicsData (unused)
         const RECT top{thumb.left, thumb.top, thumb.right,
                        Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
         DrawPart(&desc, clip, top, kThumbTop);
@@ -228,28 +213,22 @@ std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32
 // dialog's top-left when it has one, else the group's plain fill.
 std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std::uint32_t surface,
                                                 const RECT* clip) {
-    const auto* rectTop = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(
-        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, kDialogVbPtr))
-            ->Rect()));
-    const LONG top = rectTop[1];
-    const auto* rectLeft = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(
-        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, kDialogVbPtr))
-            ->Rect()));
-    const LONG left = rectLeft[0];
+    auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
+    const LONG top = dialog->Element()->Rect()->top;
+    const LONG left = dialog->Element()->Rect()->left;
     std::uint32_t point = 0;
     S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(left),
                                            static_cast<std::uint32_t>(top));
-    const std::uintptr_t image = self + kDialogBackground;
+    std::uint32_t* const image = &dialog->background;  // (the GfxDword)
     if (static_cast<std::uint8_t>(
-            S3RE_CALL(kImageIsValid, GfxDword_IsValid)(reinterpret_cast<void*>(image), nullptr)) == 0) {
-        return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + kDialogGroupPart))
-            ->FillBackground(reinterpret_cast<void*>(surface), reinterpret_cast<const RECT*>(Address(clip)));
+            S3RE_CALL(kImageIsValid, GfxDword_IsValid)(image, nullptr)) == 0) {
+        return dialog->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
+            S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(Address(image), nullptr, &desc, point,
                                                             *clip, kOpaque);
         },
         [&] { Unlock(surface, desc); });
@@ -264,7 +243,6 @@ using DialogFillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, v
 S3RE_HOOK(0x0041e580, CVScrollBar_Draw, ScrollBarDrawFn, Original_CVScrollBar_Draw, CVScrollBar_Draw);
 S3RE_HOOK(0x00427b80, CDialog_FillBackground, DialogFillBackgroundFn, Original_CDialog_FillBackground,
           CDialog_FillBackground);
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -444,9 +422,9 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
 // A track one pixel shorter.
 std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
                                   std::uint32_t rect) {
-    Field<std::int32_t>(self, kTrack + 12) -= 1;
+    ui::ObjectFromElement<CVScrollBar>(self)->track.bottom -= 1;
     const std::int32_t result = CVScrollBar_Draw(self, edx, surface, clip, rect);
-    Field<std::int32_t>(self, kTrack + 12) += 1;
+    ui::ObjectFromElement<CVScrollBar>(self)->track.bottom += 1;
     return result;
 }
 
@@ -454,8 +432,8 @@ std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, std::uint32_t 
 std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip) {
     SurfaceDesc desc;
     Lock(surface, &desc);
-    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(static_cast<std::uint32_t>(self + kDialogBackground), nullptr,
-                                                    &desc, 0, *clip, kOpaque);
+    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(
+        Address(&ui::ObjectFromElement<ui::CDialog>(self)->background), nullptr, &desc, 0, *clip, kOpaque);
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
@@ -466,23 +444,20 @@ int UnlockInFilter(std::uint32_t surface, const SurfaceDesc* desc) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip) {
-    const auto* rectTop = reinterpret_cast<const LONG*>(CallAt<Thiscall0>(kElementRect)(VirtualBase(self, kDialogVbPtr),
-                                                                                          nullptr));
-    const LONG top = rectTop[1];
-    const auto* rectLeft = reinterpret_cast<const LONG*>(CallAt<Thiscall0>(kElementRect)(VirtualBase(self, kDialogVbPtr),
-                                                                                           nullptr));
-    const LONG left = rectLeft[0];
+    auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
+    const LONG top = dialog->Element()->Rect()->top;
+    const LONG left = dialog->Element()->Rect()->left;
     std::uint32_t point = 0;
     S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(left),
                                            static_cast<std::uint32_t>(top));
-    const std::uintptr_t image = self + kDialogBackground;
-    if (static_cast<std::uint8_t>(CallAt<Thiscall0>(kImageIsValid)(image, nullptr)) == 0) {
-        return CallAt<Thiscall2>(kGroupFillBackground)(self + kDialogGroupPart, nullptr, surface, Address(clip));
+    std::uint32_t* const image = &dialog->background;
+    if (static_cast<std::uint8_t>(S3RE_CALL(kImageIsValid, GfxDword_IsValid)(image, nullptr)) == 0) {
+        return dialog->CScreenGroup::FillBackground(reinterpret_cast<void*>(surface), clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
     __try {
-        S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
+        S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(Address(image), nullptr, &desc, point,
                                                         *clip, kOpaque);
     } __except (UnlockInFilter(surface, &desc)) {
     }

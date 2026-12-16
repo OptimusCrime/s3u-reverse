@@ -82,6 +82,10 @@ CLASSES = [
     Class("CControl", "CControl", "s3re::game::ui", "game/ui/screen_element_layout.h",
           "game/ui/control_methods.h"),
     Class("ListColumn", "CColumn", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/list_column_methods.h"),
+    Class("CVScrollBar", "CVScrollBar", "s3re::game", "game/ui/controls_layout.h", "game/ui/scroll_bar_methods.h"),
+    Class("CProgressBar", "CProgressBar", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/progress_bar_methods.h"),
+    Class("CScreen", "CScreen", "s3re::game::ui", "game/ui/screen_element_layout.h", "game/ui/screen_methods.h"),
     Class("CUpDown", "CUpDown", "s3re::game", "game/ui/controls_layout.h", "game/ui/up_down_methods.h"),
     Class("CButton", "CButton", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/button_methods.h"),
     Class("CSurface", "DirectX_CSurface", "s3re::game::framework", "game/framework/framework_layout.h",
@@ -253,9 +257,10 @@ TYPES = {"String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer",
          "ListColumn": "s3re::game::ListColumn",
          "CCriticalSection": "s3re::game::framework::CCriticalSection",
-         "CScreenElement": "s3re::game::ui::CScreenElement", "U": "std::uint32_t", "RECT": "RECT"}
+         "CScreenElement": "s3re::game::ui::CScreenElement", "U": "std::uint32_t", "RECT": "RECT",
+         "Message": "s3re::game::ui::Message"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "RECT"}
+BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -264,12 +269,22 @@ HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)
 RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
 # player number, these destructors the address of their second base.
-NOT_METHODS = {"AI_Army_CheckGroupTargets", "CControl_Destroy", "CUpDown_Destroy", "CButton_Destroy",
-               "CScreenGroup_Destroy", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",
+NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",
                "Win32_CWin32Waitable_Destroy", "Win32_CThread_Destroy",
                "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy"}
-# The controls' functions that are entered at the element or another inner part.
+# The controls' and dialogs' functions whose `self` is the place of their
+# CScreenElement, not the object (ui::ElementPlace, screen_element_layout.h).
+AT_ELEMENT = set()
 for _control, _names in {
+    "CScreenGroup": "SetFlag1F OnMoved Draw HandleMessage OnMouseMove OnShow FillBackground SetFlag1F_429dd0 "
+                    "OnMoved_42a030 Draw_42a180 HandleMessage_429e10 FillBackground_429e50 Destroy",
+    "CScreen": "HandleMessage PostMessage Destroy",
+    "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
+    "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
+    "CVScrollBar": "Destroy OnLButtonDown OnMoved OnResized",
+    "CProgressBar": "Destroy Draw",
+    "CUpDown": "Destroy OnResized",
+    "CAnimatedButton": "OnTimer Draw",
     "CGroupControl": "Tick OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow Destroy",
     "CTextButton": "Destroy Draw",
     "CDropdown": "OnFocusChanged Draw SetFlag1F OnResized Destroy",
@@ -289,8 +304,8 @@ for _control, _names in {
     "CMessageBox": "Destroy ScalarDeletingDestructor",
     "CConnectionDialog": "Destroy ScalarDeletingDestructor",
     "CGameLaunchDialog": "Destroy ScalarDeletingDestructor",
-    "CMapSelectDialog": "Destroy ScalarDeletingDestructor",
-    "CGameSetupDialog": "Destroy ScalarDeletingDestructor",
+    "CMapSelectDialog": "Draw Destroy ScalarDeletingDestructor",
+    "CGameSetupDialog": "OnParentChanged Destroy ScalarDeletingDestructor",
     "CCreateGroupDialog": "Destroy",
     "CCreatePlayerDialog": "Destroy",
     "CDownloadDialog": "Destroy",
@@ -299,7 +314,7 @@ for _control, _names in {
     "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
     "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
 }.items():
-    NOT_METHODS.update(f"{_control}_{_name}" for _name in _names.split())
+    AT_ELEMENT.update(f"{_control}_{_name}" for _name in _names.split())
 # Methods with another name than their function's (windows.h has a macro CompareString).
 RENAMED = {"CompareString": "Compare"}
 # The same for one function, constructors and destructors included.
@@ -391,6 +406,8 @@ def methods(cls, sources):
         if uses_edx or function in NOT_METHODS:
             skipped.append(function)
             continue
+        if function in AT_ELEMENT and own != "std::uintptr_t":
+            sys.exit(f"{function} is entered at the element: its self is a std::uintptr_t")
         name = RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])
         types = [full_type(t) for t, _ in kinds[2:]]
         if name in RESERVED or len(addresses.get(function, ())) != 1 or None in types or full_type(returns) is None:
@@ -437,7 +454,10 @@ def generated():
         out += [f"namespace {cls.namespace} {{", ""]
         for name, function, namespace, address, returns, ps, own in rows:
             arguments = "".join(f", {n}" for _, n in ps)
-            this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
+            if function in AT_ELEMENT:
+                this = "s3re::game::ui::ElementPlace(this)"
+            else:
+                this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
             out += [f"__forceinline {returns} {cls.name}::{name}({named(ps)}){' const' if own.startswith('const ') else ''} {{",
                     f"    return S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments});", "}"]

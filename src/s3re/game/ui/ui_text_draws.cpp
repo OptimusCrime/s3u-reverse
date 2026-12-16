@@ -64,6 +64,7 @@
 //   the font id (0x712) and TextOutA (0x715). All messages' allocator bytes
 //   are uninitialized. EAX = CScreenElement::ReleaseDC's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
 #include "game/ui/screen_element_layout.h"
@@ -129,29 +130,6 @@ constexpr std::uint32_t kLineViewFont = 0xb03;
 constexpr std::uint32_t kLineViewColour = 0xb04;
 
 constexpr std::int32_t kWholeText = -1;                 // DrawTextA's length: up to the zero
-
-
-// The virtual base: `this` + delta + vbtable[1], the vbptr at `this` + delta.
-std::uintptr_t VirtualBase(ui::CStaticText* self, std::int32_t delta) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + delta);
-    return reinterpret_cast<std::uintptr_t>(self) + delta + vbtable[1];
-}
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a virtual base, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-// CTextView::Draw's `this` relative fields.
-namespace tvd {
-constexpr std::int32_t kVbPtr = -0x430;
-constexpr std::int32_t kRowsGroup = -0x37c;
-constexpr std::int32_t kClientRect = -0x44;
-constexpr std::int32_t kFirstLine = -0x34;
-constexpr std::int32_t kLineHeight = -0x28;
-constexpr std::int32_t kText = -0x24;
-constexpr std::int32_t kFormat = -0xc;
-}  // namespace tvd
 
 // A clip region of `box` selected into the DC (GetClippedDC's code, with
 // the callers' own lines).
@@ -265,12 +243,11 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint
 // text from the first visible line on, clipped to its client area.
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
                                        std::uint32_t b) {
-    const std::uintptr_t element = VirtualBase(reinterpret_cast<ui::CStaticText*>(self), tvd::kVbPtr);
+    auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
+    const auto element = reinterpret_cast<std::uintptr_t>(view->Element());
     RECT clipped;
-    const RECT box = *reinterpret_cast<ui::CScreenElement*>(element)->IntersectRects(
-        &clipped, &Field<RECT>(self, tvd::kClientRect), clip);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + tvd::kRowsGroup))
-        ->Draw(surface, clip, reinterpret_cast<const RECT*>(b));
+    const RECT box = *view->Element()->IntersectRects(&clipped, &view->client, clip);
+    view->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
         SelectClipBox(dc, box, kLineViewRegion, kLineViewSelectClip, kLineViewDeleteRegion, surface);
@@ -280,32 +257,18 @@ std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t
         SelectFontChecked(dc, Font(kFontStaticText), texts::kSelectStaticTextFont, kLineViewFont, surface);
         TextColourChecked(dc, Color(kFontStaticText), texts::kStaticTextColor, kLineViewColour,
                           static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(clip)));
-        const RECT& client = Field<RECT>(self, tvd::kClientRect);
-        const std::uint32_t scrolled = static_cast<std::uint32_t>(Field<std::int32_t>(self, tvd::kFirstLine)) *
-                                       static_cast<std::uint32_t>(Field<std::int32_t>(self, tvd::kLineHeight));
+        const RECT& client = view->client;
+        const std::uint32_t scrolled = static_cast<std::uint32_t>(view->first_line) *
+                                       static_cast<std::uint32_t>(view->line_height);
         RECT area{client.left, static_cast<LONG>(static_cast<std::uint32_t>(client.top) - scrolled), client.right,
                   client.bottom};
-        const auto& text = Field<msvc6::String>(self, tvd::kText);
-        g_importDrawTextA.get()(dc, Chars(text), kWholeText, &area, Field<std::uint32_t>(self, tvd::kFormat));
+        const auto& text = view->text;
+        g_importDrawTextA.get()(dc, Chars(text), kWholeText, &area, view->format);
     }
     return ElementReleaseDC(element, surface, dc);
 }
 
 namespace {
-
-// CListBox::Draw's `this` relative fields.
-namespace lbd {
-constexpr std::int32_t kVbPtr = -0x440;
-constexpr std::int32_t kGroup = -0x38c;
-constexpr std::int32_t kAlwaysFromTop = -0x54;  // byte: draw from the first item (probably a dropdown's list)
-constexpr std::int32_t kLineHeight = -0x50;
-constexpr std::int32_t kItemRect = -0x48;
-constexpr std::int32_t kFirstVisible = -0x34;
-constexpr std::int32_t kVisibleRows = -0x30;
-constexpr std::int32_t kSelection = -0x2c;
-constexpr std::int32_t kItems = -0x24;          // WCValOrderedVector<std::string>
-constexpr std::int32_t kItemCount = -0x10;
-}  // namespace lbd
 
 constexpr std::uint32_t kLineListRegion = 0x9ee;
 constexpr std::uint32_t kLineListSelectClip = 0x9f1;
@@ -322,18 +285,9 @@ constexpr std::uint32_t kFontListBoxSelected = 3;
 
 constexpr std::uintptr_t kStringVectorIndexCheck = 0x00428c80;  // WCValOrderedVector<string>::IndexCheck (ours)
 
-// The Watcom vector of the items: its element array at +8.
-#pragma pack(push, 1)
-struct StringVector {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    msvc6::String* items;  // 0x08
-};
-#pragma pack(pop)
-
-
-const msvc6::String& Item(StringVector* items, std::uint32_t index) {
-    return items->items[S3RE_CALL(kStringVectorIndexCheck, WCValOrderedVector_String_IndexCheck)(
+const msvc6::String& Item(watcom::PtrVector* items, std::uint32_t index) {
+    return reinterpret_cast<const msvc6::String*>(
+        items->data)[S3RE_CALL(kStringVectorIndexCheck, WCValOrderedVector_String_IndexCheck)(
         reinterpret_cast<watcom::VectorBase*>(items), nullptr, index)];
 }
 
@@ -343,30 +297,28 @@ const msvc6::String& Item(StringVector* items, std::uint32_t index) {
 // visible items, the selected one in its own font and colour.
 std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
                                       std::uint32_t b) {
-    const std::uint32_t first = Field<std::uint8_t>(self, lbd::kAlwaysFromTop) != 0
-                                    ? 0
-                                    : Field<std::uint32_t>(self, lbd::kFirstVisible);
-    const std::uintptr_t element = VirtualBase(reinterpret_cast<ui::CStaticText*>(self), lbd::kVbPtr);
+    auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
+    // (a list with a fixed range is drawn from its first item)
+    const std::uint32_t first = list->fixed_range != 0 ? 0 : static_cast<std::uint32_t>(list->first_visible);
+    const auto element = reinterpret_cast<std::uintptr_t>(list->Element());
     RECT clipped;
-    const RECT box = *reinterpret_cast<ui::CScreenElement*>(element)->IntersectRects(
-        &clipped, &Field<RECT>(self, lbd::kItemRect), clip);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + lbd::kGroup))
-        ->Draw(surface, clip, reinterpret_cast<const RECT*>(b));
+    const RECT box = *list->Element()->IntersectRects(&clipped, &list->text_rect, clip);
+    list->CScreenGroup::Draw(surface, clip, reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
         SelectClipBox(dc, box, kLineListRegion, kLineListSelectClip, kLineListDeleteRegion, 0);
         if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineListBkMode, 0);
         }
-        auto* items = &Field<StringVector>(self, lbd::kItems);
+        auto* items = &list->items;
         for (std::uint32_t row = 0;; ++row) {
-            const std::uint32_t count = Field<std::uint32_t>(self, lbd::kItemCount);
-            const std::uint32_t rows = Field<std::uint32_t>(self, lbd::kVisibleRows) + 1;
+            const std::uint32_t count = list->items.length;
+            const std::uint32_t rows = static_cast<std::uint32_t>(list->visible) + 1;
             const std::uint32_t shown = rows < count - first ? rows : count - first;
             if (row >= shown) {
                 break;
             }
-            if (row == Field<std::uint32_t>(self, lbd::kSelection) - first) {
+            if (row == static_cast<std::uint32_t>(list->selection) - first) {
                 SelectFontChecked(dc, Font(kFontListBoxSelected), texts::kSelectListBoxSelectedFont,
                                   kLineSelectedFont, 0);
                 TextColourChecked(dc, Color(kFontListBoxSelected), texts::kListBoxSelectedTextColor,
@@ -377,9 +329,8 @@ std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t 
             }
             const std::uint32_t length = Item(items, first + row).len;
             const char* text = Chars(Item(items, first + row));
-            const RECT& itemRect = Field<RECT>(self, lbd::kItemRect);
-            const std::uint32_t y = static_cast<std::uint32_t>(Field<std::int32_t>(self, lbd::kLineHeight)) * row +
-                                    static_cast<std::uint32_t>(itemRect.top);
+            const RECT& itemRect = list->text_rect;
+            const std::uint32_t y = list->line_height * row + static_cast<std::uint32_t>(itemRect.top);
             if (g_importTextOutA.get()(dc, itemRect.left, static_cast<std::int32_t>(y), text,
                                        static_cast<std::int32_t>(length)) == 0) {
                 ThrowVerify(texts::kVerifyRetval, kLineItemText, 0);
@@ -390,15 +341,6 @@ std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t 
 }
 
 namespace {
-
-// CTextButton::Draw's `this` relative fields.
-namespace tbd {
-constexpr std::int32_t kButton = -0x74;       // the CButton part (IsPressed / IsChecked)
-constexpr std::int32_t kVbPtr = -0x70;
-constexpr std::int32_t kImageButton = -0x14;  // the CImageButton part (its Draw)
-constexpr std::int32_t kText = -0x18;
-constexpr std::int32_t kFont = -0x8;          // the Dialog font and colour id
-}  // namespace tbd
 
 constexpr std::uint32_t kLineButtonBkMode = 0x6fa;
 constexpr std::uint32_t kLineButtonFont = 0x6fc;
@@ -412,9 +354,6 @@ constexpr std::uint32_t kLineButtonText = 0x715;
 constexpr std::uint32_t kFontButtonShadow = 8;
 constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn without a shadow
 constexpr std::int32_t kPressedShift = 2;          // the text moves this far while pressed or checked
-
-constexpr std::uintptr_t kImageButtonDraw = 0x0041ad70;  // CImageButton::Draw (ours)
-constexpr std::uintptr_t kButtonIsChecked = 0x0041a9a0;  // CButton::IsChecked (ours)
 
 using ButtonFlagFn = bool(__fastcall*)(std::uintptr_t self, void* edx);
 
@@ -435,14 +374,15 @@ std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
 // (with a shadow for most fonts), moved while the button is held down.
 std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* area,
                                          std::uint32_t b) {
-    S3RE_CALL(kImageButtonDraw, CImageButton_Draw)(self + tbd::kImageButton, nullptr, surface, area, b);
-    const std::uintptr_t element = VirtualBase(reinterpret_cast<ui::CStaticText*>(self), tbd::kVbPtr);
+    auto* const button = ui::ObjectFromElement<ui::CTextButton>(self);
+    button->CImageButton::Draw(surface, area, b);
+    const auto element = reinterpret_cast<std::uintptr_t>(button->Element());
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonBkMode, 0);
     }
-    SelectFontChecked(dc, Font(Field<std::uint32_t>(self, tbd::kFont)), texts::kSelectFontId, kLineButtonFont, 0);
-    const auto& text = Field<msvc6::String>(self, tbd::kText);
+    SelectFontChecked(dc, Font(button->style), texts::kSelectFontId, kLineButtonFont, 0);
+    const auto& text = button->text;
     SIZE extent;
     if (g_importGetTextExtentPoint32A.get()(dc, Chars(text), static_cast<std::int32_t>(text.len), &extent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonExtent, 0);
@@ -457,17 +397,15 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32
     std::int32_t y = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(HalfDifference(area->bottom - area->top, metrics.tmHeight)) +
         static_cast<std::uint32_t>(area->top));
-    if (static_cast<std::uint8_t>((reinterpret_cast<const CButton*>(self + tbd::kButton))->IsPressed()) != 0 ||
-        S3RE_CALL_AS(kButtonIsChecked, CButton_IsChecked, ButtonFlagFn)(self + tbd::kButton, nullptr)) {
+    if (static_cast<std::uint8_t>(button->IsPressed()) != 0 || button->IsChecked()) {
         x += kPressedShift;
         y += kPressedShift;
     }
-    if (Field<std::uint32_t>(self, tbd::kFont) != kFontWithoutShadow) {
+    if (button->style != kFontWithoutShadow) {
         TextColourChecked(dc, Color(kFontButtonShadow), texts::kButtonShadowTextColor, kLineButtonShadowColour, 0);
         TextOutChecked(dc, x + 1, y + 1, text, kLineButtonShadowText);
     }
-    TextColourChecked(dc, Color(Field<std::uint32_t>(self, tbd::kFont)), texts::kFontIdTextColor, kLineButtonColour,
-                      0);
+    TextColourChecked(dc, Color(button->style), texts::kFontIdTextColor, kLineButtonColour, 0);
     TextOutChecked(dc, x, y, text, kLineButtonText);
     return ElementReleaseDC(element, surface, dc);
 }

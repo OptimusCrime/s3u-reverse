@@ -107,7 +107,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void*, ui::Message);
+std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void*, ui::Message);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_setters.cpp

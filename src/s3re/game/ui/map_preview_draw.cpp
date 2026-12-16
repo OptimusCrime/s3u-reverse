@@ -34,6 +34,8 @@
 // The order of the stores matters only where pixels of the diamond overlap
 // (a pitch smaller than the picture): kept as in the original.
 
+#include "game/ui/screen_dialogs_layout.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
@@ -81,15 +83,8 @@ constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Loc
 
 constexpr std::uint32_t kUnlockSlot = 0x80;  // IDirectDrawSurface::Unlock
 
-// The map select dialog's fields, relative to the Draw subobject (+0x269c).
-constexpr std::size_t kMapSelectGroup = 0x25e4;    // its CScreenGroup
-constexpr std::size_t kMapSelectTab = 0x84;        // this - 0x84: the selected map tab
-constexpr std::size_t kMapSelectFile = 0x4c;       // this - 0x4c: the selected map's Dirk::CMapFile*
 constexpr std::uint32_t kTabNoPreview1 = 0;        // tabs without a preview (probably: none / random)
 constexpr std::uint32_t kTabNoPreview2 = 4;
-
-// The briefing dialog's, relative to its Draw subobject (+0xaa4).
-constexpr std::size_t kBriefingGroup = 0x9ec;
 
 constexpr std::uint32_t kPreviewChunk = 4;
 constexpr std::size_t kChunkWidth = 8;         // the chunk header's width dword
@@ -171,15 +166,15 @@ S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, PreviewDrawFn, Original_CBriefingDia
 // preview picture as a diamond next to the list.
 std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                                std::uint32_t b) {
+    auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
     RECT rect = ScaledRect(kMapSelectRect);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - kMapSelectGroup))
-        ->Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
-    const std::uint32_t tab = Field(self - kMapSelectTab);
+    dialog->CScreenGroup::Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    const auto tab = static_cast<std::uint32_t>(dialog->map_type);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
     const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(
-        (reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)))->GetChunk(kPreviewChunk, 0));
+        dialog->map_file->GetChunk(kPreviewChunk, 0));
     if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {
         DDSURFACEDESC desc;
         Lock(surface, &rect, &desc);
@@ -192,7 +187,7 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
         }
         UnlockChecked(reinterpret_cast<Surface*>(static_cast<std::uintptr_t>(surface)), desc.lpSurface);
     }
-    return (reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)))
+    return dialog->map_file
         ->ReleaseChunk(kPreviewChunk, 0);
 }
 
@@ -200,9 +195,9 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
 // of the mission's map (black when the map has none).
 std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                               std::uint32_t b) {
+    auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
     RECT rect = ScaledRect(kBriefingRect);
-    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - kBriefingGroup))
-        ->Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    dialog->CScreenGroup::Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
     auto* mapFile = reinterpret_cast<game::fileformats::CMapFile*>(S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr));
     const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
@@ -241,6 +236,11 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::u
 // ---------------------------------------------------------------------------
 
 namespace {
+
+// Relative to the element of the map select dialog.
+constexpr std::size_t kMapSelectTab = sizeof(CMapSelectDialog) + 4 - offsetof(CMapSelectDialog, map_type);
+constexpr std::size_t kMapSelectFile = sizeof(CMapSelectDialog) + 4 - offsetof(CMapSelectDialog, map_file);
+static_assert(kMapSelectTab == 0x84 && kMapSelectFile == 0x4c);
 
 namespace scene = test::scene;
 

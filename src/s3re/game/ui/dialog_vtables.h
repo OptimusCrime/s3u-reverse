@@ -2,7 +2,7 @@
 
 // What the compiler generates around the dialogs' and controls' shared
 // CScreenElement: the vtables and displacement correction a constructor
-// and destructor store, and the "this" a destructor gets.
+// and destructor store.
 
 #include "game/ui/screen_element_layout.h"
 
@@ -23,18 +23,6 @@ void StoreOwnVtables(Object* object, std::uint32_t vtable, std::uint32_t groupVt
     const auto displacement = static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(element) -
                                                         reinterpret_cast<std::uintptr_t>(&object->vbptr));
     reinterpret_cast<std::int32_t*>(element)[-1] = displacement - static_cast<std::int32_t>(sizeof(Object));
-}
-
-// MSVC passes a destructor not the object but the place where its virtual
-// base (the CScreenElement) lies in a complete object of that class: after
-// the object and the displacement correction.
-template <typename Object>
-std::uintptr_t DestructorThis(Object* object) {
-    return reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) + sizeof(std::int32_t);
-}
-template <typename Object>
-Object* ObjectOfDestructor(std::uintptr_t self) {
-    return reinterpret_cast<Object*>(self - sizeof(std::int32_t) - sizeof(Object));
 }
 
 }  // namespace s3re::game::ui

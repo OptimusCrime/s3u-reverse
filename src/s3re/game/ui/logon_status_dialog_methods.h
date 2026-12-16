@@ -18,6 +18,7 @@ namespace s3re::game::ui {
 
 std::uint32_t __fastcall CLogonStatusDialog_Close(s3re::game::CLogonStatusDialog* self, void* edx, std::uint32_t command);
 std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
+std::uint32_t __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CLogonStatusDialog_OnPoll(s3re::game::CLogonStatusDialog* self, void* edx, std::uint32_t unused);
 std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(s3re::game::CLogonStatusDialog* self, void* edx);
 
@@ -30,6 +31,9 @@ __forceinline std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
 }
 __forceinline std::uintptr_t CLogonStatusDialog::Construct(std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0043a5a0, s3re::game::ui::CLogonStatusDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, graphics, drawThread, sharedData, name, password, newPlayer, remember, mostDerived);
+}
+__forceinline std::uint32_t CLogonStatusDialog::Destroy() {
+    return S3RE_CALL(0x0044f780, s3re::game::ui::CLogonStatusDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CLogonStatusDialog::OnCancel(std::uint32_t arg2) {
     return S3RE_CALL(0x0043ada0, CLogonStatusDialog_OnCancel)(this, nullptr, arg2);

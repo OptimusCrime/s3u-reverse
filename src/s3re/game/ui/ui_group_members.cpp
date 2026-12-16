@@ -93,7 +93,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnMouseEnter(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseEnter(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
@@ -101,6 +101,8 @@ std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void*);
+
+using namespace ui;
 
 namespace {
 
@@ -142,11 +144,11 @@ std::uintptr_t ElementThrough(std::uintptr_t vbptrAt) {
     return vbptrAt + reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(vbptrAt, 0))[1];
 }
 
-// The children vector's find (slot 0xc) of `value`; nonzero when found.
-std::uint32_t FindChild(std::uintptr_t vector, std::uint32_t value) {
+// The children vector's find (slot 0xc) of `child`; nonzero when found.
+std::uint32_t FindChild(const watcom::PtrVector& children, const CScreenElement* child) {
     std::uint32_t index = 0;
-    std::uint32_t key = value;
-    return watcom::VectorAt(vector).Find(&key, 0, &index);
+    auto key = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
+    return watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&children)).Find(&key, 0, &index);
 }
 
 }  // namespace
@@ -191,15 +193,15 @@ S3RE_HOOK(0x00427d20, CDialog_SetParent, SetParentFn, Original_CDialog_SetParent
 namespace {
 
 // One Watcom list member's destructor (0x416e18..0x416ebe).
-void DestroyWatcomList(std::uintptr_t list, std::uint32_t derivedVtable, std::uint32_t baseVtable) {
-    Field<std::uint32_t>(list, 0) = derivedVtable;
-    if (Field<std::uint32_t>(list, 8) != 0) {
-        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(list, nullptr);
-        S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(reinterpret_cast<watcom::IsvSList*>(list),
-                                                                            nullptr);
+void DestroyWatcomList(std::uint8_t* member, std::uint32_t derivedVtable, std::uint32_t baseVtable) {
+    auto* const list = reinterpret_cast<watcom::IsvSList*>(member);
+    list->vtable = derivedVtable;
+    if (list->last != nullptr) {
+        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(reinterpret_cast<std::uintptr_t>(list), nullptr);
+        S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(list, nullptr);
     }
-    Field<std::uint32_t>(list, 0) = baseVtable;
-    S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy)(reinterpret_cast<void*>(list), nullptr);
+    list->vtable = baseVtable;
+    S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy)(list, nullptr);
 }
 
 }  // namespace
@@ -207,31 +209,28 @@ void DestroyWatcomList(std::uintptr_t list, std::uint32_t derivedVtable, std::ui
 // Purpose: Destructor of a container of UI elements (dialogs, screens,
 // grouped controls): takes every child out, then frees its lists.
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/) {
-    const std::uintptr_t group = self - ui::kGroupThis;
-    Field<std::uint32_t>(group, 0) = vtables::kCScreenGroup;
-    const std::uintptr_t vbptrAt = self - 0x7c;
-    Field<std::uint32_t>(ElementThrough(vbptrAt), 0) = vtables::kCScreenGroup_element;
-    const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(vbptrAt, 0))[1];
-    Field<std::int32_t>(group, displacement) = displacement - 0x7c;  // the vtordisp before the element
+    auto* const group = ObjectFromElement<CScreenGroup>(self);
+    group->vtable = vtables::kCScreenGroup;
+    group->Element()->vtable = vtables::kCScreenGroup_element;
+    // The displacement correction in front of the element.
+    reinterpret_cast<std::int32_t*>(group->Element())[-1] =
+        group->vbptr[1] - static_cast<std::int32_t>(sizeof(CScreenGroup));
 
-    auto& children = Field<watcom::PtrVector>(self, -0x74);
+    watcom::PtrVector& children = group->children;
     while (children.length != 0) {
-        const std::uint32_t index = reinterpret_cast<watcom::PtrVector*>(&children)->Index(0);
-        const std::uint32_t child = children.data[index];
-        reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
-            reinterpret_cast<ui::CScreenElement*>(child));
+        const std::uint32_t child = children.data[children.Index(0)];
+        group->GroupVirtual().RemoveChild(reinterpret_cast<CScreenElement*>(child));
     }
 
-    DestroyWatcomList(self - 0x1c, vtables::kWCValListBase_bool, vtables::kWCIsvSListBase_bool);
-    DestroyWatcomList(self - 0x34, vtables::kWCValListBase_CScreenElementP, vtables::kWCIsvSListBase_CScreenElementP);
-    DestroyWatcomList(self - 0x4c, vtables::kWCValListBase_CScreenElementP, vtables::kWCIsvSListBase_CScreenElementP);
+    DestroyWatcomList(group->unk64, vtables::kWCValListBase_bool, vtables::kWCIsvSListBase_bool);
+    DestroyWatcomList(group->unk4c, vtables::kWCValListBase_CScreenElementP, vtables::kWCIsvSListBase_CScreenElementP);
+    DestroyWatcomList(group->unk34, vtables::kWCValListBase_CScreenElementP, vtables::kWCIsvSListBase_CScreenElementP);
 
     // The children vector (0x416ec3..0x416ef6).
-    const auto vector = reinterpret_cast<std::uintptr_t>(&children);
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
     std::uint32_t eax = 0;
     if (children.data != nullptr) {
-        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(vector, nullptr);
+        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(reinterpret_cast<std::uintptr_t>(&children), nullptr);
         eax = msvc6::GameOperatorDelete(children.data);
     }
     children.vtable = vtables::kWCExcept;
@@ -242,53 +241,38 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
 // unless it is one already, or removes it.
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t show,
                                                ui::CScreenElement* child) {
-    const auto address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
-    const auto& children = self->children;
-    const auto vector = reinterpret_cast<std::uintptr_t>(&children);
     if (show != 0) {
-        if (children.length != 0) {
-            if (const std::uint32_t found = FindChild(vector, address); found != 0) {
+        if (self->children.length != 0) {
+            if (const std::uint32_t found = FindChild(self->children, child); found != 0) {
                 return found;
             }
         }
-        return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self))
-            ->GroupVirtual()
-            .AddChild(reinterpret_cast<ui::CScreenElement*>(address));
+        return self->GroupVirtual().AddChild(child);
     }
-    if (children.length == 0 || FindChild(vector, address) == 0) {
+    if (self->children.length == 0 || FindChild(self->children, child) == 0) {
         return 0;
     }
-    return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self))
-        ->GroupVirtual()
-        .RemoveChild(reinterpret_cast<ui::CScreenElement*>(address));
+    return self->GroupVirtual().RemoveChild(child);
 }
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
 // scroll bar shown only when the items don't fit.
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/) {
-    const auto scrollBar = static_cast<std::uint32_t>(ElementThrough(reinterpret_cast<std::uintptr_t>(self) + 0xc4));
-    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + 0x38;
-    if (Field<watcom::PtrVector>(reinterpret_cast<std::uintptr_t>(self), 0x44).length != 0 && FindChild(reinterpret_cast<std::uintptr_t>(self) + 0x44, scrollBar) != 0) {
-        reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().RemoveChild(
-            reinterpret_cast<ui::CScreenElement*>(scrollBar));
+    CScreenElement* const scrollBar = self->scroll_bar.Element();
+    if (self->children.length != 0 && FindChild(self->children, scrollBar) != 0) {
+        self->GroupVirtual().RemoveChild(scrollBar);
     }
-    // The element's rectangle (through the vbptr +4, re-read per field as
-    // the original does).
-    auto elementRect = [self](std::int32_t field) {
-        const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 4))[1];
-        return Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), displacement + 4 + 8 + field);
-    };
     const bool scrollBarShown =
         self->scroll_bar_allowed != 0 && self->items.length > static_cast<std::uint32_t>(self->visible);
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x3fc) = elementRect(0) + kTextInset;
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x400) = elementRect(4) + kTextInset;
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x404) = elementRect(8) - (scrollBarShown ? kScrollBarSpace : kTextInset);
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x408) = elementRect(12) - kTextInset;
+    // (the element is looked up for every field, as in the original)
+    self->text_rect.left = self->Element()->rect.left + kTextInset;
+    self->text_rect.top = self->Element()->rect.top + kTextInset;
+    self->text_rect.right = self->Element()->rect.right - (scrollBarShown ? kScrollBarSpace : kTextInset);
+    self->text_rect.bottom = self->Element()->rect.bottom - kTextInset;
     if (scrollBarShown) {
-        return reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(
-            reinterpret_cast<ui::CScreenElement*>(scrollBar));
+        return self->GroupVirtual().AddChild(scrollBar);
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 4))[1]);
+    return static_cast<std::uint32_t>(self->vbptr[1]);
 }
 
 // Purpose: Removes all items of a list box.
@@ -299,8 +283,7 @@ std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
     if (self->fixed_range == 0) {
         self->range = self->items.length;
     }
-    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<CVScrollBar*>(reinterpret_cast<std::uintptr_t>(self) + 0xc0), nullptr, 0,
-                                                     self->range, self->visible);
+    self->scroll_bar.SetRange(0, self->range, self->visible);
     return self->UpdateLayout();
 }
 
@@ -308,12 +291,13 @@ std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
 // layout.
 std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, const RECT* rect,
                                            std::uint32_t /*delta*/) {
-    const std::uintptr_t box = self - 0x444;
-    Field<std::int32_t>(box, 0x400) = rect->top + kResizedMargin;
-    Field<std::int32_t>(box, 0x408) = rect->bottom - kResizedMargin;
-    const auto height = static_cast<std::int32_t>(Field<std::uint32_t>(box, 0x408) - Field<std::uint32_t>(box, 0x400) - 1);
-    Field<std::int32_t>(box, 0x414) = height / Field<std::int32_t>(box, 0x3f4);
-    return reinterpret_cast<ui::CListBox*>(box)->UpdateLayout();
+    auto* const box = ObjectFromElement<CListBox>(self);
+    box->text_rect.top = rect->top + kResizedMargin;
+    box->text_rect.bottom = rect->bottom - kResizedMargin;
+    const auto height = static_cast<std::int32_t>(static_cast<std::uint32_t>(box->text_rect.bottom) -
+                                                  static_cast<std::uint32_t>(box->text_rect.top) - 1);
+    box->visible = height / static_cast<std::int32_t>(box->line_height);
+    return box->UpdateLayout();
 }
 
 // Purpose: Default constructor of a list view column record (no index).
@@ -360,10 +344,9 @@ std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void* /*edx*/) {
 namespace {
 
 // The image buttons' hover redraw: unless there is no hover image.
-void InvalidateIfHoverImage(std::uintptr_t self) {
-    if (Field<std::int32_t>(self, -8) != kNoHoverImage) {
-        const std::uintptr_t element = ElementThrough(self - 0x5c);
-        reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
+void InvalidateIfHoverImage(CImageButton* button) {
+    if (static_cast<std::int32_t>(button->hover) != kNoHoverImage) {
+        button->Element()->Virtual().Invalidate();
     }
 }
 
@@ -372,23 +355,25 @@ void InvalidateIfHoverImage(std::uintptr_t self) {
 // Purpose: The mouse moves onto an image button: redraw it (for the hover
 // image), then the control's handling (tooltip timer).
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* /*edx*/, Message message) {
-    InvalidateIfHoverImage(self);
-    return S3RE_CALL(kControlOnMouseEnter, CControl_OnMouseEnter)(reinterpret_cast<ui::CControl*>(self - 0x24), nullptr, ui::AsMessage(message));
+    auto* const button = ObjectFromElement<CImageButton>(self);
+    InvalidateIfHoverImage(button);
+    return button->CControl::OnMouseEnter(message);
 }
 
 // Purpose: The mouse leaves an image button: redraw it, then the button's
 // handling.
 std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*edx*/, Message message) {
-    InvalidateIfHoverImage(self);
-    return S3RE_CALL(kButtonOnMouseLeave, CButton_OnMouseLeave)(self - 0x10, nullptr, message);
+    auto* const button = ObjectFromElement<CImageButton>(self);
+    InvalidateIfHoverImage(button);
+    return button->CButton::OnMouseLeave(message);
 }
 
 // Purpose: Attaches a dialog to its parent, then gives the focus to its
 // default control (probably).
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
-    (reinterpret_cast<ui::CScreenElement*>(ElementThrough(self - 0xc0)))->SetParent(parent);
-    const std::uintptr_t element = ElementThrough(self - 0xc0);
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFocus(Field<ui::CScreenElement*>(self, -0x64));
+    auto* const dialog = ObjectFromElement<CDialog>(self);
+    dialog->Element()->SetParent(parent);
+    return dialog->Element()->Virtual().SetFocus(reinterpret_cast<CScreenElement*>(dialog->focus));
 }
 
 #if S3RE_WITH_TESTS

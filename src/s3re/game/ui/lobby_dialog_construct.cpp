@@ -698,7 +698,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     dialog->title.SetFormat(0x25u);
     dialog->title.SetFontType(7u);
     dialog->chat_view.SetMaxLines(100u);
-    dialog->chat_edit.flags[8] = 1;
+    dialog->chat_edit.clear_on_delete = 1;
     dialog->chat_edit.SetMaxLength(255u);
     const auto setTooltip = [](CTextButton& button, const game::GameText& tip) {
         String text{};

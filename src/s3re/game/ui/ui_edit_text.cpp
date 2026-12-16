@@ -127,23 +127,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswc
 S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
 
 using OperatorDeleteFn = void(__cdecl*)(void* block);
-using FunctorFn = void(__fastcall*)(std::uint32_t self, void* edx, std::uintptr_t element);
-using InvalidateFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
-// The edit control's fields, relative to its element part's `this`.
-namespace ed {
-constexpr std::int32_t kControl = -0x70;     // the control (ScrollToCursor's this)
-constexpr std::int32_t kVbPtr = -0x6c;
-constexpr std::int32_t kDisabled = -0x64;    // byte (CControl::disabled)
-constexpr std::int32_t kOnChange = -0x38;    // functor, 0 = none
-constexpr std::int32_t kCursorKeys = -0x2c;  // byte: the cursor keys move the cursor
-constexpr std::int32_t kClearOnDelete = -0x28;  // byte: Delete clears the whole text
-constexpr std::int32_t kText = -0x24;        // std::wstring
-constexpr std::int32_t kCursor = -0x10;
-constexpr std::int32_t kAsciiOnly = -0x2b;     // byte: only ASCII characters
-constexpr std::int32_t kAnyCharacter = -0x2a;  // byte: non-ASCII characters too
-constexpr std::int32_t kMaxLength = -0x8;
-}  // namespace ed
 
 constexpr std::uint32_t kPrintable = 0x157;  // iswctype: _UPPER | _LOWER | _DIGIT | _PUNCT | _BLANK | _ALPHA
 constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
@@ -158,16 +141,6 @@ constexpr std::int32_t kKeyHome = 0x24;
 constexpr std::int32_t kKeyLeft = 0x25;
 constexpr std::int32_t kKeyRight = 0x27;
 constexpr std::int32_t kKeyDelete = 0x2e;
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a virtual base, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-std::uintptr_t Element(ui::CEditControl* self) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + ed::kVbPtr);
-    return reinterpret_cast<std::uintptr_t>(self) + ed::kVbPtr + vbtable[1];
-}
 
 // A temporary wstring's destructor as inlined: release the buffer (count
 // byte before it: 0 or 0xff frees the block, otherwise one reference less),
@@ -277,41 +250,23 @@ void RemoveBeforeCursor(WString* text, std::uint32_t& cursor) {
 }
 
 void NotifyChange(ui::CEditControl* self) {
-    if (const std::uint32_t functor = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), ed::kOnChange); functor != 0) {
-        const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(functor);
-        reinterpret_cast<FunctorFn>(vtable[0])(functor, nullptr, Element(self));
+    if (self->change_functor != nullptr) {
+        self->change_functor->Invoke(self->Element());
     }
 }
 
 // ScrollToCursor and Invalidate; Invalidate's EAX.
 std::uint32_t Refresh(ui::CEditControl* self) {
-    reinterpret_cast<ui::CEditControl*>(reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + ed::kControl))->ScrollToCursor();
-    const std::uintptr_t element = Element(self);
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(element);
-    return reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(element, nullptr);
+    self->ScrollToCursor();
+    return self->Element()->Virtual().Invalidate();
 }
 
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (ours; ECX = result, EDX = wide)
 
 
-// ScrollToCursor's fields (from the control's start).
-namespace sc {
-constexpr std::int32_t kVbPtr = 0x04;
-constexpr std::int32_t kText = 0x4c;  // std::wstring; its length at +0x54
-constexpr std::int32_t kFirstVisible = 0x5c;
-constexpr std::int32_t kCursor = 0x60;
-}  // namespace sc
-
 constexpr std::uintptr_t kDialogPen = 0x00416c50;       // Dialog::Pen (ours)
 
 using WideTidyResultFn = std::uint32_t(__fastcall*)(WString* self, void* edx, std::uint32_t built);
-
-// CEditControl::Draw's fields (from the element part's `this`).
-namespace edd {
-constexpr std::int32_t kControl = -0x34;  // CControl::Draw's this
-constexpr std::int32_t kPassword = -0x29;  // byte: shown as '*'
-constexpr std::int32_t kFirstVisible = -0x14;
-}  // namespace edd
 
 constexpr std::uint32_t kLineDrawFont = 0x56b;
 constexpr std::uint32_t kLineDrawColour = 0x56c;
@@ -350,10 +305,10 @@ struct UnwindDestroy {
 void DestroyNarrow(msvc6::String* s) { s->Destroy(); }
 
 // How many characters of text[first..] fit the width (0x4197c8..0x41998d).
-std::int32_t FittingChars(HDC dc, std::uintptr_t control, std::int32_t width, std::uint32_t first,
+std::int32_t FittingChars(HDC dc, const WString& text, std::int32_t width, std::uint32_t first,
                           WString* visible, msvc6::String* draw) {
     visible->Tidy(0);
-    AssignSubstr(visible, &Field<WString>(control, sc::kText), first, 0xffffffffu);
+    AssignSubstr(visible, &text, first, 0xffffffffu);
     msvc6::String narrow;
     msvc6::String* narrowed = S3RE_CALL(kWideToNarrow, WideToNarrowString)(&narrow, visible);
     draw->Tidy(0);
@@ -385,19 +340,16 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);
     }
-    auto& first = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), sc::kFirstVisible);
-    const auto cursor = [self] { return Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), sc::kCursor); };
+    auto& first = reinterpret_cast<std::int32_t&>(self->first_visible);
+    const auto cursor = [self] { return static_cast<std::int32_t>(self->cursor); };
     if (first > cursor()) {
         const std::int32_t back = cursor() - kScrollStep;
         first = back < 0 ? 0 : back;
     }
-    if (Field<WString>(reinterpret_cast<std::uintptr_t>(self), sc::kText).len == 0) {
+    if (self->text.len == 0) {
         first = 0;
     } else {
-        // The element rect's width (the element less 4: the vbtable offset is
-        // added to `this`, not to the vbptr).
-        const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + sc::kVbPtr);
-        const std::uintptr_t elementLess4 = reinterpret_cast<std::uintptr_t>(self) + vbtable[1];
+        const RECT& rect = self->Element()->rect;
         bool again = true;
         while (again) {
             WString visible;
@@ -406,8 +358,9 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void
             msvc6::String draw;
             draw.allocator = 0;
             UnwindDestroy<msvc6::String> drawGuard{&draw, &DestroyNarrow};
-            const std::int32_t width = Field<std::int32_t>(elementLess4, 0x14) - Field<std::int32_t>(elementLess4, 0xc);
-            const std::int32_t fit = FittingChars(dc, reinterpret_cast<std::uintptr_t>(self), width, static_cast<std::uint32_t>(first), &visible, &draw);
+            const std::int32_t width = rect.right - rect.left;
+            const std::int32_t fit =
+                FittingChars(dc, self->text, width, static_cast<std::uint32_t>(first), &visible, &draw);
             const std::int32_t at = cursor();
             std::int32_t distance = at - first;
             distance = distance < 0 ? -distance : distance;
@@ -434,19 +387,19 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void
 std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* area,
                                            std::uint32_t b) {
     using namespace ui::gdi;
+    auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     const auto areaByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(area));
     WString visible;
     visible.allocator = areaByte;
     visible.Tidy(0);
     UnwindDestroy<WString> visibleGuard{&visible, &DestroyWide};
-    AssignSubstr(&visible, &Field<WString>(self, ed::kText), Field<std::uint32_t>(self, edd::kFirstVisible),
-                 0xffffffffu);
+    AssignSubstr(&visible, &edit->text, edit->first_visible, 0xffffffffu);
     msvc6::String shown;
     shown.allocator = static_cast<std::uint8_t>(surface);
     shown.Tidy(0);
     UnwindDestroy<msvc6::String> shownGuard{&shown, &DestroyNarrow};
     msvc6::String source;
-    if (Field<std::uint8_t>(self, edd::kPassword) == 0) {
+    if (edit->password == 0) {
         msvc6::String* narrowed = S3RE_CALL(kWideToNarrow, WideToNarrowString)(&source, &visible);
         shown.AssignSubstr(narrowed, 0, g_stringNpos.get());
     } else {
@@ -458,8 +411,8 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     source.Erase(0, g_stringNpos.get());
     source.Tidy(1);
 
-    (reinterpret_cast<ui::CControl*>(self + edd::kControl))->Draw(surface, reinterpret_cast<std::uint32_t>(area), b);
-    const std::uintptr_t element = Element(reinterpret_cast<ui::CEditControl*>(self));
+    edit->CControl::Draw(surface, reinterpret_cast<std::uint32_t>(area), b);
+    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(edit->Element());
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont, areaByte);
@@ -473,12 +426,12 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     g_importDrawTextA.get()(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<RECT*>(area),
                             kEditFormat);
 
-    if (reinterpret_cast<const ui::CScreenElement*>(element)->has_focus != 0) {
-        const std::uint32_t before = Field<std::uint32_t>(self, ed::kCursor) - Field<std::uint32_t>(self, edd::kFirstVisible);
+    if (edit->Element()->has_focus != 0) {
+        const std::uint32_t before = edit->cursor - edit->first_visible;
         msvc6::String head;
         head.FromSubstr(&shown, 0, before, &areaByte);
         SIZE extent;
-        const std::uint32_t count = Field<std::uint32_t>(self, ed::kCursor) - Field<std::uint32_t>(self, edd::kFirstVisible);
+        const std::uint32_t count = edit->cursor - edit->first_visible;
         const int measured =
             g_importGetTextExtentPoint32A.get()(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
         head.Erase(0, g_stringNpos.get());
@@ -514,10 +467,11 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
 // Purpose: Moves the edit control's cursor with End/Home/Left/Right and
 // deletes the character under it (or the whole text) with Delete.
 std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, ui::Message message) {
+    auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     const std::int32_t key = static_cast<std::int8_t>(message.key);
-    auto& cursor = Field<std::uint32_t>(self, ed::kCursor);
-    auto* text = &Field<WString>(self, ed::kText);
-    const bool cursorKeys = Field<std::uint8_t>(self, ed::kCursorKeys) != 0;
+    auto& cursor = edit->cursor;
+    auto* text = &edit->text;
+    const bool cursorKeys = edit->cursor_keys != 0;
     switch (key) {
     case kKeyEnd:
         if (cursorKeys) {
@@ -541,10 +495,10 @@ std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, ui::
         }
         break;
     case kKeyDelete:
-        if (Field<std::uint8_t>(self, ed::kDisabled) != 0) {
+        if (edit->disabled != 0) {
             break;
         }
-        if (Field<std::uint8_t>(self, ed::kClearOnDelete) != 0) {
+        if (edit->clear_on_delete != 0) {
             cursor = 0;
             ClearText(text);
         } else if (cursor < text->len) {
@@ -552,44 +506,44 @@ std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, ui::
         } else {
             break;
         }
-        NotifyChange(reinterpret_cast<ui::CEditControl*>(self));
+        NotifyChange(edit);
         break;
     default:
         return static_cast<std::uint32_t>(key - kKeyEnd) & 0xffffff00u;
     }
-    return (Refresh(reinterpret_cast<ui::CEditControl*>(self)) & 0xffffff00u) | 1;
+    return (Refresh(edit) & 0xffffff00u) | 1;
 }
 
 // Purpose: Types a character into the edit control at the cursor (if the
 // control accepts it and there is room), or removes the one before the
 // cursor on Backspace.
 std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, ui::Message message) {
+    auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     std::uint8_t handled = 0;
-    if (Field<std::uint8_t>(self, ed::kDisabled) == 0) {
+    if (edit->disabled == 0) {
         std::uint32_t c;
         std::memcpy(&c, reinterpret_cast<const std::uint8_t*>(&message) + 6, sizeof(c));
-        auto& cursor = Field<std::uint32_t>(self, ed::kCursor);
-        auto* text = &Field<WString>(self, ed::kText);
+        auto& cursor = edit->cursor;
+        auto* text = &edit->text;
         const auto iswctype = reinterpret_cast<CtypeFn>(kIswctype);
         const auto iswascii = reinterpret_cast<IsAsciiFn>(kIswascii);
         std::int32_t last = iswctype(c, kPrintable);
         const bool printable = last != 0 && (last = iswctype(c, kControlClass)) == 0;
         if (printable) {
             bool accepted = true;
-            if (Field<std::uint8_t>(self, ed::kAsciiOnly) != 0) {
+            if (edit->ascii_only != 0) {
                 accepted = iswascii(c) != 0;
-            } else if (Field<std::uint8_t>(self, ed::kAnyCharacter) == 0 && iswascii(c) == 0 &&
-                       g_mbCurMax.get() != kSingleByteLocale) {
+            } else if (edit->any_character == 0 && iswascii(c) == 0 && g_mbCurMax.get() != kSingleByteLocale) {
                 accepted = false;
             }
             if (!accepted) {
-                reinterpret_cast<ui::CEditControl*>(self + ed::kControl)->NotifyRejectedChar();
+                edit->NotifyRejectedChar();
             } else {
                 handled = 1;
-                if (text->len < Field<std::uint32_t>(self, ed::kMaxLength)) {
+                if (text->len < edit->max_length) {
                     InsertAtCursor(text, cursor, c);
                 }
-                NotifyChange(reinterpret_cast<ui::CEditControl*>(self));
+                NotifyChange(edit);
             }
         } else {
             if (static_cast<std::uint8_t>(static_cast<std::int8_t>(message.key)) != kBackspace) {
@@ -598,11 +552,11 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, ui::Mes
             if (static_cast<std::int32_t>(cursor) > 0) {
                 RemoveBeforeCursor(text, cursor);
                 handled = 1;
-                NotifyChange(reinterpret_cast<ui::CEditControl*>(self));
+                NotifyChange(edit);
             }
         }
     }
-    return (Refresh(reinterpret_cast<ui::CEditControl*>(self)) & 0xffffff00u) | handled;
+    return (Refresh(edit) & 0xffffff00u) | handled;
 }
 
 using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);

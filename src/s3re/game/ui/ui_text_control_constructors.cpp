@@ -397,11 +397,12 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
         state = kEditControl;
         control->change_functor = nullptr;
         control->reject_functor = nullptr;
-        *reinterpret_cast<std::uint32_t*>(&control->flags[0]) = kNone;
-        control->flags[4] = 1;
-        for (int flag = 5; flag <= 8; ++flag) {
-            control->flags[flag] = 0;
-        }
+        control->unk40 = kNone;
+        control->cursor_keys = 1;
+        control->ascii_only = 0;
+        control->any_character = 0;
+        control->password = 0;
+        control->clear_on_delete = 0;
         S3RE_CALL(kNarrowToWide, NarrowToWideString)(&control->text, &text);
         state = kEditWideText;
         control->first_visible = 0;
@@ -446,7 +447,7 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
         }
         reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
         control->scroll_listener = nullptr;
-        control->activate_listener = nullptr;
+        control->background_colour = 0;
         state = kViewGroup;
         BuildScrollBar(Address(&control->scroll_bar), *rect);
         control->scroll_callback.Bind(vtables::kCTextViewScrollFunctor, control,
@@ -513,7 +514,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
         state = kListGroup;
         control->listener = nullptr;
         control->activate_listener = nullptr;
-        control->scroll_listener = nullptr;
+        control->background_colour = 0;
         BuildScrollBar(Address(&control->scroll_bar), rect);
         control->scroll_callback.Bind(vtables::kCListBoxScrollFunctor, control,
                                       static_cast<std::uint32_t>(kListBoxOnScroll));

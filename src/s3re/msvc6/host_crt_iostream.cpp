@@ -463,13 +463,13 @@ Ostream* __fastcall Host_Ostream_Ctor(Ostream* self, void*, Streambuf* buffer, s
 
 // Purpose: Old iostream: ostream's destructor (this: the part + 8).
 void __fastcall Host_Ostream_Dtor(void* self, void*) {
-    IosOf(PartOfDestructorThis(self, kOstreamIos))->vtable = game::vtables::kOldOstream;
+    IosOf(PartOfElementPlace(self, kOstreamIos))->vtable = game::vtables::kOldOstream;
 }
 
 // Purpose: Old iostream: ostream's deleting destructor (vtable slot 0, in
 // the ios part).
 void* __fastcall Host_Ostream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfDestructorThis(self, kOstreamIos);
+    void* stream = PartOfElementPlace(self, kOstreamIos);
     CallThis<void>(addr::kOstreamDtor, self);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -622,12 +622,12 @@ Istream* __fastcall Host_Istream_Ctor(Istream* self, void*, Streambuf* buffer, s
 
 // Purpose: Old iostream: istream's destructor (this: the part + 0xc).
 void __fastcall Host_Istream_Dtor(void* self, void*) {
-    IosOf(PartOfDestructorThis(self, kIstreamIos))->vtable = game::vtables::kOldIstream;
+    IosOf(PartOfElementPlace(self, kIstreamIos))->vtable = game::vtables::kOldIstream;
 }
 
 // Purpose: Old iostream: istream's deleting destructor (vtable slot 0).
 void* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfDestructorThis(self, kIstreamIos);
+    void* stream = PartOfElementPlace(self, kIstreamIos);
     CallThis<void>(addr::kIstreamDtor, self);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -669,14 +669,14 @@ void* __fastcall Host_Iostream_Ctor(void* self, void*, Streambuf* buffer, std::i
 
 // Purpose: Old iostream: iostream's destructor (this: the stream + 0x14).
 void __fastcall Host_Iostream_Dtor(void* self, void*) {
-    IosOf(PartOfDestructorThis(self, kIostreamIos))->vtable = game::vtables::kOldIostream;
+    IosOf(PartOfElementPlace(self, kIostreamIos))->vtable = game::vtables::kOldIostream;
     CallThis<void>(addr::kOstreamDtor, self);  // the ostream part's this: (stream + 0xc) + 8
-    CallThis<void>(addr::kIstreamDtor, PartOfDestructorThis(self, kIostreamIos - kIstreamIos));
+    CallThis<void>(addr::kIstreamDtor, PartOfElementPlace(self, kIostreamIos - kIstreamIos));
 }
 
 // Purpose: Old iostream: iostream's deleting destructor (vtable slot 0).
 void* __fastcall Host_Iostream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfDestructorThis(self, kIostreamIos);
+    void* stream = PartOfElementPlace(self, kIostreamIos);
     CallThis<void>(addr::kIostreamDtor, self);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -706,13 +706,13 @@ void* __fastcall Host_Fstream_Ctor(void* self, void*, std::int32_t mostDerived) 
 
 // Purpose: Old iostream: fstream's destructor (this: the stream + 0x14).
 void __fastcall Host_Fstream_Dtor(void* self, void*) {
-    IosOf(PartOfDestructorThis(self, kIostreamIos))->vtable = game::vtables::kOldFstream;
+    IosOf(PartOfElementPlace(self, kIostreamIos))->vtable = game::vtables::kOldFstream;
     CallThis<void>(addr::kIostreamDtor, self);
 }
 
 // Purpose: Old iostream: fstream's deleting destructor (vtable slot 0).
 void* __fastcall Host_Fstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfDestructorThis(self, kIostreamIos);
+    void* stream = PartOfElementPlace(self, kIostreamIos);
     CallThis<void>(addr::kFstreamDtor, self);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -787,13 +787,13 @@ Ostream* __fastcall Host_Ofstream_Ctor(Ostream* self, void*, std::int32_t mostDe
 
 // Purpose: Old iostream: ofstream's destructor (this: the stream + 8).
 void __fastcall Host_Ofstream_Dtor(void* self, void*) {
-    IosOf(PartOfDestructorThis(self, kOstreamIos))->vtable = game::vtables::kOldOfstream;
+    IosOf(PartOfElementPlace(self, kOstreamIos))->vtable = game::vtables::kOldOfstream;
     CallThis<void>(addr::kOstreamDtor, self);
 }
 
 // Purpose: Old iostream: ofstream's deleting destructor (vtable slot 0).
 void* __fastcall Host_Ofstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfDestructorThis(self, kOstreamIos);
+    void* stream = PartOfElementPlace(self, kOstreamIos);
     CallThis<void>(addr::kOfstreamDtor, self);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -838,13 +838,13 @@ Ostream* __fastcall Host_Ostrstream_Ctor(Ostream* self, void*, char* text, std::
 
 // Purpose: Old iostream: ostrstream's destructor (this: the stream + 8).
 void __fastcall Host_Ostrstream_Dtor(void* self, void*) {
-    IosOf(PartOfDestructorThis(self, kOstreamIos))->vtable = game::vtables::kOldOstrstream;
+    IosOf(PartOfElementPlace(self, kOstreamIos))->vtable = game::vtables::kOldOstrstream;
     CallThis<void>(addr::kOstreamDtor, self);
 }
 
 // Purpose: Old iostream: ostrstream's deleting destructor (vtable slot 0).
 void* __fastcall Host_Ostrstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfDestructorThis(self, kOstreamIos);
+    void* stream = PartOfElementPlace(self, kOstreamIos);
     CallThis<void>(addr::kOstrstreamDtor, self);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -869,14 +869,14 @@ Ostream* __fastcall Host_OstreamWithassign_Ctor(Ostream* self, void*, Streambuf*
 // Purpose: Old iostream: ostream_withassign's destructor (cout's and
 // cerr's at exit; this: the stream + 8).
 void __fastcall Host_OstreamWithassign_Dtor(void* self, void*) {
-    IosOf(PartOfDestructorThis(self, kOstreamIos))->vtable = game::vtables::kOldOstreamWithassign;
+    IosOf(PartOfElementPlace(self, kOstreamIos))->vtable = game::vtables::kOldOstreamWithassign;
     CallThis<void>(addr::kOstreamDtor, self);
 }
 
 // Purpose: Old iostream: ostream_withassign's deleting destructor (vtable
 // slot 0).
 void* __fastcall Host_OstreamWithassign_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfDestructorThis(self, kOstreamIos);
+    void* stream = PartOfElementPlace(self, kOstreamIos);
     CallThis<void>(addr::kOstreamWithassignDtor, self);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {

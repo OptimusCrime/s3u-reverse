@@ -50,7 +50,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
@@ -75,63 +75,14 @@ constexpr LONG kResizeInset = 2;          // OnResized's client top/bottom inset
 constexpr std::int32_t kEndMargin = 3;    // fewer lines below the first than this: scroll to the end
 constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
-namespace off {  // CTextView, from its start
-constexpr std::int32_t kScrollBar = 0xc0;
-constexpr std::int32_t kScrollBarVbPtr = 0xc4;
-constexpr std::int32_t kClientRect = 0x3f0;
-constexpr std::int32_t kFirstLine = 0x400;
-constexpr std::int32_t kFitting = 0x404;
-constexpr std::int32_t kLines = 0x408;
-constexpr std::int32_t kLineHeight = 0x40c;
-constexpr std::int32_t kFromResized = -0x434;  // OnResized's this -> the text view
-}  // namespace off
-
-namespace lb {  // CListBox, from its element part
-constexpr std::int32_t kControl = -0x408;
-constexpr std::int32_t kDisabled = -0x438;
-constexpr std::int32_t kVbPtr = -0x440;
-constexpr std::int32_t kListener = -0x390;
-constexpr std::int32_t kLineHeight = -0x50;
-constexpr std::int32_t kItemRect = -0x48;
-constexpr std::int32_t kFirstVisible = -0x34;
-constexpr std::int32_t kSelection = -0x2c;
-constexpr std::int32_t kItemCount = -0x10;
-}  // namespace lb
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a virtual base, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-std::int32_t Displacement(ui::CTextView* self, std::int32_t vbptr) {
-    return (*reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + vbptr))[1];
-}
-
-std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
-    return self + vbptr + Displacement(reinterpret_cast<ui::CTextView*>(self), vbptr);
-}
-
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
-std::uint32_t Invalidate(std::uintptr_t element) {
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
-}
-
-void SetScrollRange(std::uintptr_t view) {
-    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<CVScrollBar*>(view + off::kScrollBar), nullptr,
-                                                     Field<std::int32_t>(view, off::kFirstLine),
-                                                     Field<std::int32_t>(view, off::kLines),
-                                                     Field<std::int32_t>(view, off::kFitting));
+void SetScrollRange(ui::CTextView* view) {
+    view->scroll_bar.SetRange(view->first_line, view->line_count, view->visible_lines);
 }
 
 }  // namespace
@@ -143,79 +94,65 @@ using OnLButtonDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* ed
 // Purpose: Fits a text view's client area and scroll bar to its rectangle
 // (the bar only when the text is longer than the view) and rewraps the text.
 std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
-    auto rect = [&]() -> const RECT& {
-        return Field<RECT>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect));
-    };
+    // (the element is looked up for every field, as in the original)
     const bool showBar = self->line_count > self->visible_lines;
     RECT& client = self->client;
-    client.left = rect().left + kClientInset;
-    client.top = rect().top + kClientInset;
-    client.right = rect().right - (showBar ? kClientRightWithBar : kClientInset);
-    client.bottom = rect().bottom - kClientInset;
-    const std::uintptr_t bar = reinterpret_cast<std::uintptr_t>(self) + off::kScrollBar;  // a member: never null
-    const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarVbPtr);
-    (static_cast<ui::CScreenGroup*>(self))
-        ->ShowChild(showBar ? 1 : 0, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(barElement)));
+    client.left = self->Element()->rect.left + kClientInset;
+    client.top = self->Element()->rect.top + kClientInset;
+    client.right = self->Element()->rect.right - (showBar ? kClientRightWithBar : kClientInset);
+    client.bottom = self->Element()->rect.bottom - kClientInset;
+    self->ShowChild(showBar ? 1 : 0, self->scroll_bar.Element());
     self->Reflow();
-    SetScrollRange(reinterpret_cast<std::uintptr_t>(self));
+    SetScrollRange(self);
     return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Lays a text view out for its new size; a view that showed the
 // end of its text (a chat) keeps showing it.
 std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const RECT* rect, std::uint32_t /*delta*/) {
-    const std::uintptr_t view = self + off::kFromResized;
-    const bool showedEnd = Field<std::int32_t>(view, off::kLines) - Field<std::int32_t>(view, off::kFirstLine) <
-                           Field<std::int32_t>(view, off::kFitting);
-    RECT& client = Field<RECT>(view, off::kClientRect);
+    auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
+    const bool showedEnd = view->line_count - view->first_line < view->visible_lines;
+    RECT& client = view->client;
     client.top = rect->top + kResizeInset;
     client.bottom = rect->bottom - kResizeInset;
-    Field<std::int32_t>(view, off::kFitting) =
-        (client.bottom - client.top - 1) / Field<std::int32_t>(view, off::kLineHeight);
+    view->visible_lines = (client.bottom - client.top - 1) / view->line_height;
     const RECT bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    reinterpret_cast<ui::CScreenElement*>(VirtualBase(view, off::kScrollBarVbPtr))
-        ->SetRect(reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
+    view->scroll_bar.Element()->SetRect(&bar);
     SetScrollRange(view);
-    const std::uint32_t laidOut = reinterpret_cast<ui::CTextView*>(view)->UpdateLayout();
+    const std::uint32_t laidOut = view->UpdateLayout();
     if (!showedEnd) {
         return laidOut;
     }
-    const std::int32_t lines = Field<std::int32_t>(view, off::kLines);
-    const std::int32_t first = Field<std::int32_t>(view, off::kFirstLine);
-    if (lines - first >= kEndMargin && lines < Field<std::int32_t>(view, off::kFitting) + first) {
+    const std::int32_t lines = view->line_count;
+    const std::int32_t first = view->first_line;
+    if (lines - first >= kEndMargin && lines < view->visible_lines + first) {
         return static_cast<std::uint32_t>(lines);
     }
-    const std::int32_t target = lines - Field<std::int32_t>(view, off::kFitting) + kEndOvershoot;
-    return reinterpret_cast<ui::CTextView*>(view)->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    const std::int32_t target = lines - view->visible_lines + kEndOvershoot;
+    return view->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
 // Purpose: Selects the list box item that was clicked and tells the listener.
 std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Message message) {
+    auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     const auto x = static_cast<LONG>(message.x);
     const auto y = static_cast<LONG>(message.y);
-    const std::uint32_t handled =
-        S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self + lb::kControl), nullptr, ui::AsMessage(message));
-    if (Field<std::uint8_t>(self, lb::kDisabled) != 0) {
+    const std::uint32_t handled = list->CControl::OnLButtonDown(message);
+    if (list->disabled != 0) {
         return handled & 0xffffff00u;  // xor al, al over the handler's EAX
     }
-    if (PtInRect(&Field<RECT>(self, lb::kItemRect), POINT{x, y}) == 0) {
+    if (PtInRect(&list->text_rect, POINT{x, y}) == 0) {
         return 0;
     }
-    std::int32_t& selection = Field<std::int32_t>(self, lb::kSelection);
-    selection = (y - Field<RECT>(self, lb::kItemRect).top) / Field<std::int32_t>(self, lb::kLineHeight) +
-                Field<std::int32_t>(self, lb::kFirstVisible);
-    if (static_cast<std::uint32_t>(selection) >= Field<std::uint32_t>(self, lb::kItemCount)) {
+    std::int32_t& selection = list->selection;
+    selection = (y - list->text_rect.top) / static_cast<std::int32_t>(list->line_height) + list->first_visible;
+    if (static_cast<std::uint32_t>(selection) >= list->items.length) {
         selection = -1;
     }
-    if (const std::uintptr_t listener = Field<std::uint32_t>(self, lb::kListener); listener != 0) {
-        // The element of the list box (its null test is dead: it is `this`'s own).
-        const std::uintptr_t element = self + lb::kVbPtr - 4 == 0 ? 0 : VirtualBase(self, lb::kVbPtr);
-        reinterpret_cast<ui::CFunctor*>(listener)->Invoke(reinterpret_cast<ui::CScreenElement*>(element),
-                                     static_cast<std::uint32_t>(selection));
+    if (list->listener != nullptr) {
+        list->listener->Invoke(list->Element(), static_cast<std::uint32_t>(selection));
     }
-    return (reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, lb::kVbPtr))->Virtual().Invalidate() &
-            0xffffff00u) |
-           1;
+    return (list->Element()->Virtual().Invalidate() & 0xffffff00u) | 1;
 }
 
 S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, decltype(&CTextView_UpdateLayout), Original_CTextView_UpdateLayout, CTextView_UpdateLayout);
@@ -228,6 +165,25 @@ S3RE_HOOK(0x004203f0, CListBox_OnLButtonDown, OnLButtonDownFn, Original_CListBox
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace off {  // CTextView, from its start
+constexpr std::int32_t kScrollBarVbPtr = 0xc4;
+constexpr std::int32_t kFirstLine = 0x400;
+constexpr std::int32_t kFitting = 0x404;
+constexpr std::int32_t kLines = 0x408;
+constexpr std::int32_t kLineHeight = 0x40c;
+constexpr std::int32_t kFromResized = -0x434;  // OnResized's this -> the text view
+}  // namespace off
+
+namespace lb {  // CListBox, from its element part
+constexpr std::int32_t kDisabled = -0x438;
+constexpr std::int32_t kVbPtr = -0x440;
+constexpr std::int32_t kListener = -0x390;
+constexpr std::int32_t kLineHeight = -0x50;
+constexpr std::int32_t kItemRect = -0x48;
+constexpr std::int32_t kFirstVisible = -0x34;
+constexpr std::int32_t kItemCount = -0x10;
+}  // namespace lb
 
 namespace kit = ui::kit;
 using kit::kThis;

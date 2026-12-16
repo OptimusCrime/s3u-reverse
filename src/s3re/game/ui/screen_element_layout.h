@@ -52,6 +52,7 @@ struct CScreenElement {
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t Destroy();
+    std::uint32_t DispatchMessage(s3re::game::ui::Message message);
     std::uint32_t DrawClipped(std::uint32_t surface, const RECT* clip);
     std::uint32_t DrawRect(std::uint32_t surface, const RECT* rect, std::uint32_t unused);
     std::uint32_t FillBackground(void* surface, const RECT* rect);
@@ -62,14 +63,18 @@ struct CScreenElement {
     std::uint32_t KillFocus();
     std::uint32_t MoveBy(std::int32_t dx, std::int32_t dy);
     std::uint32_t NeedsRedraw();
+    std::uint32_t OnMessage(s3re::game::ui::Message message);
     std::uint32_t OnParentChanged(std::uint32_t attached);
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
+    std::uint32_t PostMessage(s3re::game::ui::Message message);
     RECT* Rect();
     std::int32_t ReleaseDC(std::uintptr_t surface, std::uint32_t dc);
     void SetFlag1F(std::uint32_t unused);
     std::uint32_t SetFocus(std::uint32_t unused);
     std::uint32_t SetParent(std::uint32_t parent);
     std::uint32_t SetRect(const RECT* rect);
+    std::uint32_t TrackMouse(s3re::game::ui::Message message);
+    std::uint32_t WantsMessage(const s3re::game::ui::Message* message);
     // </generated methods>
 };
 static_assert(sizeof(CScreenElement) == 0x20);
@@ -143,10 +148,14 @@ struct CScreenGroup {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChild(s3re::game::ui::CScreenElement* child);
     std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t Draw(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
     std::uint32_t Draw_42a180(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
     std::uint32_t FillBackground(void* surface, const RECT* rect);
     std::uint32_t FillBackground_429e50(void* surface, const RECT* rect);
+    std::uint32_t HandleMessage(s3re::game::ui::Message message);
+    std::uint32_t HandleMessage_429e10(s3re::game::ui::Message message);
+    std::uint32_t OnMouseMove(s3re::game::ui::Message message);
     std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnMoved_42a030(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnShow(std::uint32_t shown);
@@ -173,6 +182,17 @@ static_assert(sizeof(CScreenGroup) == 0x7c);
 struct CScreen : CScreenGroup {
     watcom::IsvSList messages;   // 0x7c queued console messages (WCValSList<MsgConsole>)
     std::uint32_t unk90;
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uintptr_t Construct(std::uint32_t mostDerived);
+    std::uint32_t Destroy();
+    std::uint32_t GetScreen();
+    std::uint32_t HandleMessage(s3re::game::ui::Message message);
+    std::uint32_t InitDialogs(std::uint32_t surface, std::uint32_t graphicsData);
+    std::uint32_t OnMessage(s3re::game::ui::Message message);
+    std::uint32_t PostMessage(s3re::game::ui::Message message);
+    std::uint32_t ProcessQueuedMessage();
+    // </generated methods>
 };
 static_assert(sizeof(CScreen) == 0x94);
 
@@ -205,7 +225,12 @@ struct CControl {
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
     void DeleteTooltip();
+    void Destroy();
     std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
+    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
+    std::uint32_t OnMouseEnter(s3re::game::ui::Message message);
+    std::uint32_t OnMouseLeave(s3re::game::ui::Message message);
+    std::uint32_t OnMouseMove(s3re::game::ui::Message message);
     std::uint32_t OnShow(std::uint32_t shown);
     std::uint32_t OnTimer();
     std::uint32_t SetEnabled(std::uint32_t enabled);
@@ -230,7 +255,14 @@ struct CGroupControl : CControl, CScreenGroup {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
+    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
+    std::uint32_t OnMouseEnter(s3re::game::ui::Message message);
+    std::uint32_t OnMouseLeave(s3re::game::ui::Message message);
+    std::uint32_t OnMouseMove(s3re::game::ui::Message message);
+    std::uint32_t OnShow(std::uint32_t shown);
     void SetEnabled(std::uint32_t enabled);
+    std::uint32_t Tick();
     // </generated methods>
 };
 static_assert(sizeof(CGroupControl) == 0xb4);
@@ -313,12 +345,19 @@ inline CScreenElement* AsElement(void* self) {
     return static_cast<CScreenElement*>(self);
 }
 
-inline CScreenGroup* GroupOf(void* self) {
-    return reinterpret_cast<CScreenGroup*>(static_cast<std::uint8_t*>(self) - kGroupThis);
+// The "this" of a class's destructor and of its functions that override one
+// of CScreenElement's: MSVC passes them not the object but the place where
+// its virtual base lies in a complete object of exactly that class, which is
+// after the object and the displacement correction. Those functions take
+// `std::uintptr_t self` and start with ObjectFromElement; the methods
+// generated for them (tools/class_methods.py, AT_ELEMENT) pass ElementPlace.
+template <typename Object>
+std::uintptr_t ElementPlace(Object* object) {
+    return reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) + sizeof(std::int32_t);
 }
-
-inline CControl* ControlOf(void* self) {
-    return reinterpret_cast<CControl*>(static_cast<std::uint8_t*>(self) - kControlThis);
+template <typename Object>
+Object* ObjectFromElement(std::uintptr_t self) {
+    return reinterpret_cast<Object*>(self - sizeof(std::int32_t) - sizeof(Object));
 }
 
 }  // namespace s3re::game::ui
@@ -328,3 +367,4 @@ inline CControl* ControlOf(void* self) {
 #include "game/ui/screen_element_methods.h"
 #include "game/ui/screen_group_methods.h"
 #include "game/ui/static_text_methods.h"
+#include "game/ui/screen_methods.h"

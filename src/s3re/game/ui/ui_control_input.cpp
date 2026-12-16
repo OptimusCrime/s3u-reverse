@@ -45,7 +45,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
@@ -61,48 +61,11 @@ constexpr std::uintptr_t kSequenceFrameCount = 0x005fad20;    // CGraphicsData::
 
 constexpr std::int32_t kNoSequence = -1;
 
-namespace sb {  // CVScrollBar, from its element part
-constexpr std::int32_t kControl = -0x2b8;
-constexpr std::int32_t kVbPtr = -0x2f0;
-constexpr std::int32_t kListener = -0x240;
-constexpr std::int32_t kTrack = -0x24;
-constexpr std::int32_t kRange = -0x14;
-constexpr std::int32_t kPosition = -0x10;
-constexpr std::int32_t kPage = -0x0c;
-}  // namespace sb
-
-namespace ab {  // CAnimatedButton, from its element part
-constexpr std::int32_t kButton = -0x68;
-constexpr std::int32_t kVbPtr = -0x64;
-constexpr std::int32_t kState = -0x1c;
-constexpr std::int32_t kCountdown = -0x18;
-constexpr std::int32_t kSequences = -0x14;  // 4 sequence ids, by state
-}  // namespace ab
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a virtual base, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-std::uintptr_t VirtualBase(ui::CControl* self, std::int32_t vbptr) {
-    return reinterpret_cast<std::uintptr_t>(self) + vbptr + (*reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + vbptr))[1];
-}
-
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
-
-std::uint32_t Invalidate(std::uintptr_t element) {
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
-}
 
 std::uint32_t WithAlOne(std::uint32_t eax) {
     return (eax & 0xffffff00u) | 1;  // mov al, 1
@@ -124,19 +87,20 @@ using OnTimerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
 // Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, Message message) {
+    auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
     const auto x = static_cast<LONG>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
-    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self + sb::kControl), nullptr, ui::AsMessage(message));
-    const BOOL inside = PtInRect(&Field<RECT>(self, sb::kTrack), POINT{x, y});
+    bar->CControl::OnLButtonDown(message);
+    const BOOL inside = PtInRect(&bar->track, POINT{x, y});
     if (inside == 0) {
         return 0;
     }
-    const std::int32_t range = Field<std::int32_t>(self, sb::kRange);
+    const std::int32_t range = bar->range;
     if (range == 0) {
         return WithAlOne(static_cast<std::uint32_t>(inside));
     }
-    const RECT& track = Field<RECT>(self, sb::kTrack);
-    const std::int32_t page = Field<std::int32_t>(self, sb::kPage);
+    const RECT& track = bar->track;
+    const std::int32_t page = bar->page;
     // fild / fidiv / fimul: the int operands exactly, each result rounded to double.
     const double fraction = static_cast<double>(y - track.top) / static_cast<double>(track.bottom - track.top);
     auto position = static_cast<std::int32_t>(Ftol(fraction * static_cast<double>(range)));
@@ -147,35 +111,27 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, M
     if (position <= 0) {
         position = 0;
     }
-    if (position == Field<std::int32_t>(self, sb::kPosition)) {
+    if (position == bar->position) {
         return WithAlOne(static_cast<std::uint32_t>(position));
     }
-    Field<std::int32_t>(self, sb::kPosition) = position;
-    if (const std::uintptr_t listener = Field<std::uint32_t>(self, sb::kListener); listener != 0) {
-        // The element's null test is dead (it is this scroll bar's own).
-        const std::uintptr_t element = self + sb::kVbPtr - 4 == 0 ? 0 : VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr);
-        reinterpret_cast<ui::CFunctor*>(listener)->Invoke(reinterpret_cast<ui::CScreenElement*>(element),
-                                     static_cast<std::uint32_t>(position));
+    bar->position = position;
+    if (bar->scroll_functor != nullptr) {
+        bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
     }
-    return WithAlOne(
-        reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr))
-            ->Virtual()
-            .Invalidate());
+    return WithAlOne(bar->Element()->Virtual().Invalidate());
 }
 
 // Purpose: Animates a button: steps its frames and switches between the
 // idle and the pressed/hot animation.
 std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
-    std::int32_t& state = Field<std::int32_t>(self, ab::kState);
-    std::int32_t& countdown = Field<std::int32_t>(self, ab::kCountdown);
+    auto* const button = ui::ObjectFromElement<ui::CAnimatedButton>(self);
+    auto& state = reinterpret_cast<std::int32_t&>(button->state);
+    auto& countdown = reinterpret_cast<std::int32_t&>(button->frame);
     auto sequenceOf = [&](std::int32_t s) {  // the original indexes without a bounds check
-        return Field<std::int32_t>(self, static_cast<std::int32_t>(static_cast<std::uint32_t>(ab::kSequences) +
-                                                                    4u * static_cast<std::uint32_t>(s)));
+        return static_cast<std::int32_t>(static_cast<const std::uint32_t*>(button->sequences)[s]);
     };
     auto pressedOrChecked = [&] {
-        const std::uintptr_t button = self + ab::kButton;
-        return static_cast<std::uint8_t>(reinterpret_cast<const CButton*>(button)->IsPressed()) != 0 ||
-               (reinterpret_cast<CButton*>(button))->IsChecked() != 0;
+        return static_cast<std::uint8_t>(button->IsPressed()) != 0 || button->IsChecked() != 0;
     };
 
     bool restart = false;
@@ -219,10 +175,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }
     }
-    return WithAlOne(
-        reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<ui::CControl*>(self), ab::kVbPtr))
-            ->Virtual()
-            .Invalidate());
+    return WithAlOne(button->Element()->Virtual().Invalidate());
 }
 
 S3RE_HOOK(0x0041e470, CVScrollBar_OnLButtonDown, OnLButtonDownFn, Original_CVScrollBar_OnLButtonDown,
@@ -235,6 +188,27 @@ S3RE_HOOK(0x0041b1b0, CAnimatedButton_OnTimer, OnTimerFn, Original_CAnimatedButt
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace sb {  // CVScrollBar, from its element part
+constexpr std::int32_t kVbPtr = -0x2f0;
+constexpr std::int32_t kListener = -0x240;
+constexpr std::int32_t kTrack = -0x24;
+constexpr std::int32_t kRange = -0x14;
+constexpr std::int32_t kPosition = -0x10;
+constexpr std::int32_t kPage = -0x0c;
+}  // namespace sb
+
+namespace ab {  // CAnimatedButton, from its element part
+constexpr std::int32_t kVbPtr = -0x64;
+constexpr std::int32_t kState = -0x1c;
+constexpr std::int32_t kCountdown = -0x18;
+constexpr std::int32_t kSequences = -0x14;  // 4 sequence ids, by state
+}  // namespace ab
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the test's buffer
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 namespace kit = ui::kit;
 using kit::kThis;

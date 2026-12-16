@@ -130,6 +130,7 @@ struct CGameSetupDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ApplyTeamSetup();
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t singlePlayer, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnCancel(std::uint32_t arg2);
     std::uint32_t OnChooseMap(std::uintptr_t sender);
     std::uint32_t OnGameTypeButton(std::uint32_t sender);
@@ -225,6 +226,7 @@ struct CMapSelectDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
     std::uint32_t FillMapList();
     std::uint32_t GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, std::uintptr_t* map);
@@ -297,6 +299,7 @@ struct CGameLaunchDialog : ui::CDialog {
     std::uint32_t CanStartGame();
     std::uint32_t CheckLobbyConnection();
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnCancel(std::uint32_t arg2);
     std::uint32_t OnChatCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t cell);
     std::uint32_t OnCloseSlotCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4);
@@ -355,12 +358,14 @@ struct CConnectionDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t arg2, std::uint32_t sharedData, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t OnGameSelected(std::uint32_t arg2, std::uint32_t index);
     std::uint32_t OnIdle(std::uint32_t arg2);
     std::uint32_t OnJoinGame(std::uint32_t sender);
     std::uint32_t OnNewGame(std::uint32_t arg2);
     std::uint32_t OnProviderSelected(std::uint32_t sender, std::int32_t index);
     std::uint32_t OnSearchGames(std::uint32_t arg2);
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(CConnectionDialog) == 0x220);
@@ -385,6 +390,7 @@ struct CLoadGameDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint32_t FillCampaignList();
     std::uint32_t FillList();
     std::uint32_t FillSaveGameList();

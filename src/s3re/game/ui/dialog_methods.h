@@ -11,8 +11,12 @@
 namespace s3re::game {
 
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void* edx, RECT rect, std::uint32_t background, std::uint32_t mostDerived);
+std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip);
+std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
+std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::uint32_t parent);
 
 }  // namespace s3re::game
 
@@ -21,11 +25,23 @@ namespace s3re::game::ui {
 __forceinline std::uintptr_t CDialog::Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00427850, s3re::game::CDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, background, mostDerived);
 }
+__forceinline std::uint32_t CDialog::Destroy() {
+    return S3RE_CALL(0x0042a0a0, s3re::game::CDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+}
+__forceinline std::uint32_t CDialog::FillBackground(std::uint32_t surface, const RECT* clip) {
+    return S3RE_CALL(0x00427b80, s3re::game::CDialog_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip);
+}
+__forceinline std::uint32_t CDialog::OnKeyDown(s3re::game::ui::Message message) {
+    return S3RE_CALL(0x00427940, s3re::game::CDialog_OnKeyDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
+}
 __forceinline std::uint32_t CDialog::SetCancelButton(std::uint32_t button) {
     return S3RE_CALL(0x00427930, s3re::game::CDialog_SetCancelButton)(this, nullptr, button);
 }
 __forceinline std::uint32_t CDialog::SetDefaultButton(std::uint32_t button) {
     return S3RE_CALL(0x00427920, s3re::game::CDialog_SetDefaultButton)(this, nullptr, button);
+}
+__forceinline std::uint32_t CDialog::SetParent(std::uint32_t parent) {
+    return S3RE_CALL(0x00427d20, s3re::game::CDialog_SetParent)(s3re::game::ui::ElementPlace(this), nullptr, parent);
 }
 
 }  // namespace s3re::game::ui

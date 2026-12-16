@@ -37,9 +37,13 @@ struct CButton : ui::CControl {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Click();
     std::uintptr_t Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
+    std::uint32_t Destroy();
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
     std::uint32_t KillFocus();
+    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
+    std::uint32_t OnLButtonUp(s3re::game::ui::Message arg2);
+    std::uint32_t OnMouseLeave(s3re::game::ui::Message message);
     std::uint32_t SetChecked(std::uint32_t checked);
     // </generated methods>
 };
