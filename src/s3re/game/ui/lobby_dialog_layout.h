@@ -70,7 +70,7 @@ struct CLobbyDialog : ui::CDialog {
     CButton all_button;  // 0x5228 sets every option
     std::uint8_t unk5274[0x5c];
     ui::CListBox group_list;  // 0x52d0
-    std::uint8_t unk5708[0x30];
+    std::uint8_t unk5708[0x2c];
     ui::CTextView info_view;  // 0x5738
     std::uint8_t unk5b64[0x1e4];
     ui::CStaticText info_caption;  // 0x5d48

@@ -38,16 +38,77 @@ struct CDialog : CGroupControl {
 static_assert(offsetof(CDialog, default_button) == 0xb8);
 static_assert(sizeof(CDialog) == 0xc0);
 
+// CImageButton: a button drawn from the GUI images.
+struct CImageButton : CButton {
+    std::uint32_t file;     // 0x4c
+    std::uint32_t normal;   // 0x50 frames, -1 = none
+    std::uint32_t pressed;  // 0x54
+    std::uint32_t hover;    // 0x58
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uintptr_t Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
+    std::uint32_t SetGfxFile(std::uint32_t file);
+    std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
+    // </generated methods>
+};
+static_assert(sizeof(CImageButton) == 0x5c);
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game {
+
+// CVScrollBar: a vertical scroll bar.
+struct CVScrollBar : ui::CGroupControl {
+    // A CImageButton with the displacement correction and element of its own
+    // most derived object.
+    struct Button {
+        ui::CImageButton button;
+        std::uint8_t element[0x24];
+    };
+
+    ui::CFunctor* scroll_functor;    // 0x0b4 told (element, position)
+    Button buttons[4];           // 0x0b8 images 0x20006, 0x20005 (the two children), 0x20007, 0x20008
+    ui::CFunctor button_callback;    // 0x2b8 calls OnButtonClicked
+    RECT track;                  // 0x2d0 between the two buttons
+    std::int32_t range;          // 0x2e0
+    std::int32_t position;       // 0x2e4
+    std::int32_t page;           // 0x2e8 the visible part
+    std::uint32_t unk2ec;        // 0x2ec 0x1111 after construction (the elements' fill colour)
+};
+static_assert(offsetof(CVScrollBar, scroll_functor) == 0xb4);
+static_assert(offsetof(CVScrollBar, buttons[1]) == 0x138);
+static_assert(offsetof(CVScrollBar, button_callback) == 0x2b8);
+static_assert(offsetof(CVScrollBar, range) == 0x2e0);
+static_assert(sizeof(CVScrollBar) == 0x2f0);
+
+}  // namespace s3re::game
+
+namespace s3re::game::ui {
+
+// CProgressBar: a bar with a text.
+struct CProgressBar : CGroupControl {
+    CStaticText text;             // 0x0b4
+    std::uint32_t bar_colour;     // 0x0f8
+    std::uint32_t back_colour;    // 0x0fc
+    std::uint32_t value;          // 0x100
+    std::uint32_t maximum;        // 0x104
+};
+static_assert(offsetof(CProgressBar, bar_colour) == 0xf8);
+static_assert(sizeof(CProgressBar) == 0x108);
+
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
     ui::CFunctor* listener;          // 0x0b4 told about a selection
-    std::uint8_t unk0b8[8];
-    std::uint8_t scroll_bar[0x330];  // 0x0c0 the CVScrollBar and its callback
+    ui::CFunctor* activate_listener; // 0x0b8
+    ui::CFunctor* scroll_listener;   // 0x0bc
+    CVScrollBar scroll_bar;          // 0x0c0
+    std::uint8_t scroll_bar_element[0x28];  // 0x3b0
+    CFunctor scroll_callback;        // 0x3d8 calls OnScrollBarMoved
     std::uint8_t fixed_range;        // 0x3f0
     std::uint8_t scroll_bar_allowed; // 0x3f1
     std::uint8_t pad3f2[2];
     std::uint32_t line_height;       // 0x3f4
-    std::uint32_t unk3f8;
+    std::uint32_t text_height;       // 0x3f8
     RECT text_rect;                  // 0x3fc
     std::int32_t range;              // 0x40c
     std::int32_t first_visible;      // 0x410
@@ -55,6 +116,7 @@ struct CListBox : CGroupControl {
     std::int32_t selection;          // 0x418 -1 = none
     std::uint32_t max_items;         // 0x41c
     watcom::PtrVector items;         // 0x420 of msvc6::String
+    std::uint32_t items_grow;        // 0x438
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddItem(std::uintptr_t item, std::uint32_t scrollTo);
@@ -75,8 +137,12 @@ static_assert(offsetof(CListBox, items) + offsetof(watcom::PtrVector, length) ==
 
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {
-    std::uint8_t unk0b4[0x0c];
-    std::uint8_t scroll_bar[0x330];  // 0x0c0 the CVScrollBar and its callback
+    CFunctor* scroll_listener;       // 0x0b4 told (view, first line)
+    CFunctor* activate_listener;     // 0x0b8
+    std::uint32_t unk0bc;
+    CVScrollBar scroll_bar;          // 0x0c0
+    std::uint8_t scroll_bar_element[0x28];  // 0x3b0
+    CFunctor scroll_callback;        // 0x3d8 calls OnScrollBarMoved
     RECT client;                     // 0x3f0
     std::int32_t first_line;         // 0x400
     std::int32_t visible_lines;      // 0x404
@@ -84,7 +150,8 @@ struct CTextView : CGroupControl {
     std::int32_t line_height;        // 0x40c
     msvc6::String text;              // 0x410
     std::uint32_t max_lines;         // 0x420 0xffffffff = no limit
-    std::uint32_t unk424;
+    std::uint8_t word_wrap;          // 0x424
+    std::uint8_t pad425[3];
     std::uint32_t format;            // 0x428 DrawTextA's
 
     // <generated methods: python tools/class_methods.py gen>
@@ -112,9 +179,9 @@ struct CListView : CGroupControl {
     ui::CFunctor* cell_listener;       // 0x0c0 told (view, line, column)
     std::uint32_t unk0c4;
     watcom::PtrVector columns;         // 0x0c8 of ListColumn
-    std::uint32_t unk0e0;
+    std::uint32_t columns_grow;        // 0x0e0
     watcom::PtrVector lines;           // 0x0e4 of CListView::CLine
-    std::uint32_t unk0fc;
+    std::uint32_t lines_grow;          // 0x0fc
     std::uint8_t cells[0x78];          // 0x100 WCValSkipListDict<int, CScreenElement*>, key line << 16 | column
     std::uint32_t cell_key;            // 0x178 the key of the last lookup
     std::uint32_t unk17c;
@@ -124,9 +191,10 @@ struct CListView : CGroupControl {
     std::int32_t fully_visible_lines;  // 0x18c
     std::int32_t top_line;             // 0x190
     std::int32_t selection;            // 0x194 -1 = none
-    std::uint8_t scroll_bar[0x318];    // 0x198 CVScrollBar
-    std::uint8_t scroll_callback[0x18];  // 0x4b0
-    std::uint8_t cell_callback[0x18];  // 0x4c8
+    CVScrollBar scroll_bar;            // 0x198
+    std::uint8_t scroll_bar_element[0x28];  // 0x488
+    CFunctor scroll_callback;          // 0x4b0 calls OnScrollBarMoved
+    CFunctor cell_callback;            // 0x4c8 calls OnCellClicked
     RECT client;                       // 0x4e0
     std::uint8_t scroll_bar_shown;     // 0x4f0
     std::uint8_t highlight_selection;  // 0x4f1
@@ -203,21 +271,6 @@ struct CEditControl : CControl {
 static_assert(offsetof(CEditControl, text) == 0x4c);
 static_assert(offsetof(CEditControl, max_length) == 0x68);
 
-// CImageButton: a button drawn from the GUI images.
-struct CImageButton : CButton {
-    std::uint32_t file;     // 0x4c
-    std::uint32_t normal;   // 0x50 frames, -1 = none
-    std::uint32_t pressed;  // 0x54
-    std::uint32_t hover;    // 0x58
-
-    // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
-    std::uint32_t SetGfxFile(std::uint32_t file);
-    std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
-    // </generated methods>
-};
-static_assert(sizeof(CImageButton) == 0x5c);
-
 // CTextButton: an image button with a text on it.
 struct CTextButton : CImageButton {
     msvc6::String text;         // 0x5c
@@ -236,6 +289,35 @@ static_assert(offsetof(CTextButton, style) == 0x6c);
 
 namespace s3re::game {
 
+// CUpDown: a number with two buttons.
+struct CUpDown : ui::CGroupControl {
+    ui::CFunctor* listener;             // 0x0b4 told about a new value
+    ui::CStaticText text;               // 0x0b8 the value
+    ui::CImageButton up;                // 0x0fc image 0x2000a
+    std::uint8_t up_element[0x24];      // 0x158
+    ui::CImageButton down;              // 0x17c image 0x2000b
+    std::uint8_t down_element[0x24];    // 0x1d8
+    std::int32_t min;                   // 0x1fc
+    std::int32_t max;                   // 0x200
+    std::int32_t value;                 // 0x204
+    ui::CFunctor button_callback;       // 0x208 calls OnButtonClicked
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uintptr_t Construct(const RECT* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
+    std::int32_t GetValue();
+    std::uint32_t OnButtonClicked(std::uintptr_t button);
+    std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
+    std::uint32_t SetRange(std::int32_t min, std::int32_t max);
+    std::uint32_t SetValue(std::int32_t value);
+    std::uint32_t UpdateText();
+    // </generated methods>
+};
+static_assert(offsetof(CUpDown, up) == 0xfc);
+static_assert(offsetof(CUpDown, down) == 0x17c);
+static_assert(offsetof(CUpDown, min) == 0x1fc);
+static_assert(offsetof(CUpDown, value) == 0x204);
+static_assert(sizeof(CUpDown) == 0x220);
+
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)
 struct CDropdown : ui::CGroupControl {
@@ -245,7 +327,7 @@ struct CDropdown : ui::CGroupControl {
     ui::CImageButton arrow;             // 0x148 image 0x20009
     std::uint8_t arrow_element[0x24];   // 0x1a4
     ui::CListBox list;                  // 0x1c8 the drop list, a child while it is open
-    std::uint8_t list_element[0x30];    // 0x600
+    std::uint8_t list_element[0x2c];    // 0x604
     ui::CFunctor arrow_callback;        // 0x630 calls OnArrowClicked
     ui::CFunctor list_callback;        // 0x648 calls OnListSelect
     std::uint8_t open;                  // 0x660 the list is shown
@@ -269,6 +351,9 @@ static_assert(offsetof(CDropdown, list_height) == 0x664);
 
 #pragma pack(pop)
 
+std::uint32_t __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
+std::uint32_t __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
+                                              std::int32_t page);
 std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t);
 
 }  // namespace s3re::game
@@ -281,3 +366,4 @@ std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::u
 #include "game/ui/image_button_methods.h"
 #include "game/ui/text_button_methods.h"
 #include "game/ui/dropdown_methods.h"
+#include "game/ui/up_down_methods.h"

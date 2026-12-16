@@ -74,8 +74,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Des
 
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kLineBytes = 0x14;
-constexpr std::uint32_t kLengthChangedSlot = 1;  // vtable slot (offset 4)
-constexpr std::uint32_t kEqualsSlot = 2;         // vtable slot (offset 8)
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);

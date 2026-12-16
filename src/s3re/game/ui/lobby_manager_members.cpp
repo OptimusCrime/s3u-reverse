@@ -163,7 +163,6 @@ constexpr std::int32_t kGroup258 = 0x258;
 constexpr std::int32_t kChatGroup = 0x490;
 constexpr std::int32_t kGroup5ac = 0x5ac;
 constexpr std::int32_t kGroupVector = 0x6c8;
-constexpr std::int32_t kOptionMask = 0x6e4;
 constexpr std::int32_t kGameGroup = 0x6e8;
 constexpr std::int32_t kGroupVector804 = 0x804;
 constexpr std::int32_t kGameFlag820 = 0x820;
@@ -172,15 +171,12 @@ constexpr std::int32_t kGroup824 = 0x824;
 constexpr std::int32_t kGroup940 = 0x940;
 constexpr std::int32_t kGroupA5c = 0xa5c;
 constexpr std::int32_t kStartMode = 0xb78;
-constexpr std::int32_t kSavedGroupB7c = 0xb7c;
-constexpr std::int32_t kSavedGroupC98 = 0xc98;
 constexpr std::int32_t kChatMessages = 0xdc4;
 constexpr std::int32_t kEntries = 0xde4;
 constexpr std::int32_t kSelectedIndex = 0xe00;
 constexpr std::int32_t kEntryList = 0xe04;
 constexpr std::int32_t kEntryListKey = 0x78;  // in the skip list
 constexpr std::int32_t kSelectedKey = 0xf28;
-constexpr std::int32_t kSelectionChanged = 0xf2c;
 }  // namespace lm
 
 // Watcom vector fields (watcom/vector_base.h).
@@ -640,12 +636,8 @@ std::uint32_t __stdcall Lobby_RefreshGroupFromVector(std::uintptr_t vector, std:
 // ---- the dialogs' helpers
 
 namespace dlg {
-constexpr std::int32_t kCreatePlayerNameEdit = 0xc8;  // CCreatePlayerDialog: CEditControl
-constexpr std::int32_t kDownloadFtp = 0xcc;           // CDownloadDialog: the FTP object
 constexpr std::int32_t kVbPtr = 0x4;                  // the dialogs' vbptr (CScreenElement virtual base)
 constexpr std::int32_t kVbDisplacement = 0x4;         // the base's entry in the vbtable
-constexpr std::int32_t kLobbyLobbyPairA = 0x5e54;     // CLobbyDialog
-constexpr std::int32_t kLobbyLobbyPairB = 0x5e58;
 constexpr std::int32_t kLobbyDownloadDialog = 0x5e6c;  // CDownloadDialog*
 constexpr std::int32_t kMainWindowHandle = 0x4;        // CSiedlerMainWindow
 constexpr std::int32_t kMainWindowActive = 0x1c;

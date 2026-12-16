@@ -145,7 +145,6 @@ constexpr std::int32_t kSharedStateInGame = 5;   // the session's open / joined 
 
 // Field offsets of the dialogs (thiscall `this`).
 constexpr std::uintptr_t kElementVbPtr = 0x04;
-constexpr std::uintptr_t kGroupPart = 0x38;
 constexpr std::uintptr_t kGraphicsData = 0xc4;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
@@ -155,9 +154,6 @@ using Member3 = std::uint32_t(__fastcall*)(CGameLaunchDialog* self, void* edx, s
                                            std::uint32_t c);
 
 #pragma pack(push, 1)
-
-
-
 
 struct MenuSharedStateField {
     std::uint8_t unk000[8];

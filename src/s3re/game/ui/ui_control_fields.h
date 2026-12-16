@@ -48,47 +48,6 @@ static_assert(offsetof(CButton, command_id) == 0x44);
 static_assert(offsetof(CButton, pressed) == 0x49);
 static_assert(sizeof(CButton) == 0x4c);
 
-struct CVScrollBar : ui::CGroupControl {
-    ui::CFunctor* scroll_functor;   // 0xb4 slot 0 gets (element, position)
-    std::uint8_t unkb8[0x2e0 - 0xb8];
-    std::int32_t range;             // 0x2e0
-    std::int32_t position;          // 0x2e4
-    std::int32_t page;              // 0x2e8 the visible part
-};
-static_assert(offsetof(CVScrollBar, scroll_functor) == 0xb4);
-static_assert(offsetof(CVScrollBar, range) == 0x2e0);
-static_assert(offsetof(CVScrollBar, page) == 0x2e8);
-
-struct CUpDown : ui::CGroupControl {
-    ui::CFunctor* listener;              // 0x0b4 value-changed callback object (slot 0 gets the element)
-    std::uint8_t text[0x44];             // 0x0b8 CStaticText showing the value
-    std::uint32_t upButtonVtable;        // 0x0fc CImageButton "up" (image 0x2000a)
-    const std::int32_t* upButtonVbptr;   // 0x100
-    std::uint8_t unk104[0x17c - 0x104];
-    std::uint32_t downButtonVtable;      // 0x17c CImageButton "down" (image 0x2000b)
-    const std::int32_t* downButtonVbptr; // 0x180
-    std::uint8_t unk184[0x1fc - 0x184];
-    std::int32_t min;                    // 0x1fc
-    std::int32_t max;                    // 0x200
-    std::int32_t value;                  // 0x204
-
-    // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
-    std::int32_t GetValue();
-    std::uint32_t OnButtonClicked(std::uintptr_t button);
-    std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
-    std::uint32_t SetRange(std::int32_t min, std::int32_t max);
-    std::uint32_t SetValue(std::int32_t value);
-    std::uint32_t UpdateText();
-    // </generated methods>
-};
-static_assert(offsetof(CUpDown, listener) == 0xb4);
-static_assert(offsetof(CUpDown, text) == 0xb8);
-static_assert(offsetof(CUpDown, upButtonVbptr) == 0x100);
-static_assert(offsetof(CUpDown, downButtonVbptr) == 0x180);
-static_assert(offsetof(CUpDown, min) == 0x1fc);
-static_assert(offsetof(CUpDown, value) == 0x204);
-
 struct ListColumn {  // CListView::CColumn
     std::uint32_t index;          // 0x00
     std::uint32_t type;           // 0x04 cell type
@@ -129,13 +88,6 @@ struct StaticFrameFields {  // CStaticImage / CStaticFrame / CStaticColorIndexed
 std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*);
 std::uint32_t __fastcall CButton_Click(CButton* self, void*);
 std::uint32_t __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked);
-std::uint32_t __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
-std::uint32_t __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
-                                              std::int32_t page);
-// ui/ui_updown.cpp
-std::uint32_t __fastcall CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);
-std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
-std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* edx);
 // ui/ui_control_members.cpp
 ListColumn* __fastcall CColumn_CopyConstruct(ListColumn* self, void*, ListColumn* other);
 ListColumn* __fastcall CColumn_Assign(ListColumn* self, void*, ListColumn* other);
@@ -149,5 +101,4 @@ StaticFrameFields* __fastcall CStaticImage_Construct(StaticFrameFields* self, vo
 }  // namespace s3re::game
 
 #include "game/ui/list_column_methods.h"
-#include "game/ui/up_down_methods.h"
 #include "game/ui/button_methods.h"

@@ -117,7 +117,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kSessionFromGuid = S3RE_CODE(0x005bb060, Direc
 S3RE_CODE_CONSTANT std::uintptr_t kSessionDestroy = S3RE_CODE(0x0045f060, DestroyStringMember50_45f060);      // ~CRunningSession (DestroyStringMember50_45f060)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);          // LobbyClient::CGroup::Clear
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAddressText = S3RE_CODE(0x005db390, LobbyClient_CGroup_GetAddressText);    // LobbyClient::CGroup::GetAddressText
-S3RE_CODE_CONSTANT std::uintptr_t kGroupGuid = S3RE_CODE(0x005db4c0, LobbyClient_CGroup_GetBlock54);           // LobbyClient::CGroup::GetBlock54
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);         // LobbyClient::CGroup::operator=
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;     // Win32::ThrowWin32Error
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy_free (ours)

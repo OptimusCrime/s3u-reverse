@@ -84,7 +84,6 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress (ours)
 
 constexpr std::int32_t kHeaderGroup = 0x4f4;      // the CScreenGroup of the column headers
-constexpr std::uint32_t kAddChildSlot = 0x00;     // CScreenGroup slot 0
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
 struct ColumnTemporary {

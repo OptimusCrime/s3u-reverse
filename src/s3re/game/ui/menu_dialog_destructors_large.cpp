@@ -75,6 +75,7 @@
 //   operator delete; then the WCExcept vtable), the erased static text at
 //   0x134, the element 0x158, the inlined group control at 0x16c.
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"

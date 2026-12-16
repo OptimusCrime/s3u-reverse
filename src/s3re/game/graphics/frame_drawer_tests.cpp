@@ -41,7 +41,6 @@ namespace {
 constexpr std::size_t kDrawerAt = 0;
 constexpr std::size_t kDataAt = 0x60000;  // raw-ok: test buffer layout
 constexpr std::size_t kPixelsAt = 0x130000;  // raw-ok: test buffer layout
-constexpr std::size_t kPixelBytes = 0x110000;  // raw-ok: test buffer layout
 constexpr std::size_t kAnimsAt = 0x250000;  // raw-ok: test buffer layout
 constexpr std::size_t kTextsAt = 0x251000;  // raw-ok: test buffer layout
 constexpr std::size_t kSurfaceAt = 0x252000;  // raw-ok: test buffer layout

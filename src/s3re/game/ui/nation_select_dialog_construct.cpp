@@ -115,7 +115,6 @@ constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
 constexpr std::size_t kBackground = 0xb4;
-constexpr std::size_t kMode = 0xc0;
 constexpr std::size_t kDialogEnd = offsetof(CNationSelectDialog, race_picture0);
 constexpr std::size_t kButtons[] = {0xc4, 0x134, 0x1a4};
 constexpr std::size_t kTextButtons[] = {0x214, 0x2a8, 0x33c};
@@ -241,7 +240,6 @@ struct Context {
     }
 };
 
-
 void NewButton(Context& c, std::size_t field, const RECT& rect) {
     reinterpret_cast<CButton*>(c.self + field)->Construct(rect, 0, 1);
 }
@@ -303,7 +301,6 @@ void NewTextBlock(Context& c, const TextBlock& t) {
     c.state = t.b + 5;
     msvc6::String_Tidy(m, nullptr, 1);
 }
-
 
 // 0x478335 and the like: a text set by value (the argument built in place;
 // states g .. g + 2), then its format.

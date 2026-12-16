@@ -125,10 +125,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kHumanCount = S3RE_CODE(0x00435ac0, GameSettin
 S3RE_CODE_CONSTANT std::uintptr_t kTeamLayoutKind = S3RE_CODE(0x00436b90, GameSettings_TeamLayoutKind);     // GameSettings::TeamLayoutKind
 constexpr std::uintptr_t kHostGame = 0x00454780;           // Menus::priv::CLobbyManager::HostGame (9 arguments)
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);         // std::string::_Tidy(built)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);  // std::string::assign(ptr, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);       // std::string::assign(x, pos, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);        // std::string::erase(pos, n)
 constexpr std::uintptr_t kConcatString = 0x004077f0;       // string(const string&, const string&) (fastcall)
 
 constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id

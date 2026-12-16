@@ -50,8 +50,6 @@ constexpr std::uintptr_t kLayoutCells = 0x004258f0;  // CListView::LayoutCells (
 constexpr std::int32_t kUpButton = 0xb8;
 constexpr std::int32_t kDownButton = 0x138;
 constexpr std::int32_t kButtonVbPtr = 4;  // in a CImageButton
-constexpr std::uint32_t kInvalidateSlot = 0x1c;
-constexpr std::uint32_t kNotifySlot = 0x00;
 constexpr std::int32_t kLineUp = -1;
 constexpr std::int32_t kLineDown = 1;
 

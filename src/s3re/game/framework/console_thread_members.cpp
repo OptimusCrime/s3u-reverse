@@ -336,7 +336,6 @@ constexpr std::size_t kFakeBytes = 0x400;
 constexpr std::uint32_t kFakeObjects = 0x100;  // 7 objects of 0x20 bytes
 constexpr std::uint32_t kFakeInterface = 0x300;
 constexpr std::uint32_t kObjectOffsets[] = {0x48, 0x54, 0x58, 0x5c, 0x9c, 0xa8, 0xac};
-constexpr std::uint32_t kDirectDrawObject = kFakeObjects + 0x20 * 2;  // the object of +0x58
 
 std::vector<std::uint32_t>* g_memberLog = nullptr;
 std::uintptr_t g_memberBase = 0;

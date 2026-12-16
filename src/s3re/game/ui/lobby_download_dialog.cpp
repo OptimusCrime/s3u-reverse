@@ -116,11 +116,7 @@ S3RE_CODE_CONSTANT std::uint32_t kMember43d1e0 = S3RE_CODE(0x0043d1e0, CDownload
 S3RE_CODE_CONSTANT std::uint32_t kMember43d1a0 = S3RE_CODE(0x0043d1a0, CDownloadDialog_Cancel);      // functor member (+0xf0)
 
 constexpr std::int32_t kElementVbPtr = 0x4;
-constexpr std::int32_t kGroupPart = 0x38;
-constexpr std::int32_t kGroupVbPtr = 0x3c;
-constexpr std::int32_t kDrawThread = 0xc0;
 constexpr std::int32_t kSharedData = 0xc4;
-constexpr std::int32_t kGraphics = 0xc8;
 constexpr std::int32_t kThread = 0xcc;
 constexpr std::int32_t kText = 0xd0;
 constexpr std::int32_t kButton = 0xd4;

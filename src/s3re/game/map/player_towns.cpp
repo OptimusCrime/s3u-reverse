@@ -309,7 +309,6 @@ constexpr std::uint32_t kMirrorTeam3 = 3;
 
 // world+0x2d274, the random map's symmetry.
 constexpr std::int32_t kSymmetryNone = 0;
-constexpr std::int32_t kSymmetryDiagonal = 1;      // (x, y) <-> (y, x)
 constexpr std::int32_t kSymmetryAntiDiagonal = 2;  // (x, y) <-> (size - y - 1, size - x - 1)
 constexpr std::int32_t kSymmetryFour = 3;          // both, and their combination
 

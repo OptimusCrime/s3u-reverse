@@ -318,7 +318,6 @@ constexpr std::size_t kArenaBytes = 0x200;
 alignas(16) std::uint8_t g_arena[kArenaBytes];
 constexpr std::uint32_t kObjectAt = 0x40;
 constexpr std::uint32_t kVbtableAt = 0x10;
-constexpr std::uint32_t kVbtable2At = 0x20;
 
 struct Functions {
     MessagedThreadCtorFn messaged;

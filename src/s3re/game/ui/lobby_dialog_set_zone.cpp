@@ -49,7 +49,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace sz {
-constexpr std::int32_t kZoneGroup = 0x38;     // CScreenGroup
 constexpr std::int32_t kElements = 0x44;      // the dialog's element container (virtual slot 3: find)
 constexpr std::int32_t kElementCount = 0x58;
 constexpr std::int32_t kChatPanel = 0x2ac;    // the panel of zone 3 (its vbptr at +4)
@@ -65,7 +64,6 @@ constexpr std::uint32_t kZoneChat = 3;
 constexpr std::uint32_t kZoneGroups = 2;
 constexpr std::int32_t kVbPtr = 4;
 constexpr std::int32_t kSlotFind = 3;         // the container's find (3 arguments)
-constexpr std::int32_t kSlotFocus = 3;        // the element's slot 3 (1 argument)
 
 S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);    // CScreenGroup::ShowChild(show, element)
 S3RE_CODE_CONSTANT std::uint32_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear

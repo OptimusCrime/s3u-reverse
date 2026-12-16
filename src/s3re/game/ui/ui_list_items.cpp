@@ -137,11 +137,7 @@ constexpr std::int32_t kGrowStep = 0x18;
 
 namespace dropdown {
 constexpr std::int32_t kEdit = 0xb8;
-constexpr std::int32_t kListRectA = 0x180;  // pointer to kListRectAValue
-constexpr std::int32_t kListRectB = 0x27c;  // pointer to kListRectBValue
 constexpr std::int32_t kListBox = 0x1c8;
-constexpr std::int32_t kListRectAValue = offsetof(CDropdown, arrow_callback);
-constexpr std::int32_t kListRectBValue = offsetof(CDropdown, list_callback);
 constexpr std::int32_t kListHeight = 0x664;
 }  // namespace dropdown
 

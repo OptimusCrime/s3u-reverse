@@ -96,8 +96,6 @@ S3RE_CODE_CONSTANT std::uint32_t kMember43e770 = S3RE_CODE(0x0043e770, CCreateGr
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
-constexpr std::int32_t kGroupVbPtr = 0x3c;
-constexpr std::int32_t kOwner = 0xc0;
 constexpr std::int32_t kGraphics = 0xc4;
 constexpr std::int32_t kEdits[] = {0xc8, 0x158, 0x1e8};
 constexpr std::int32_t kCaptions[] = {0x278, 0x2bc, 0x300};
@@ -105,13 +103,9 @@ constexpr std::uint32_t kCaptionIds[] = {0x90024, 0x90025, 0x90026};
 constexpr std::uint32_t kMaxLengths[] = {20, 50, 30};
 constexpr std::int32_t kButtons[] = {0x344, 0x3d8, 0x46c};
 constexpr std::uint32_t kButtonIds[] = {0x90021, 0x90022, 0x90023};
-constexpr std::int32_t kFunctor500 = 0x500;
-constexpr std::int32_t kFunctor518 = 0x518;
 constexpr std::int32_t kElement = 0x534;  // the virtual base
 constexpr std::int32_t kVtorDispBase = 0x530;
 constexpr std::int32_t kVbPtr = 4;        // the controls' vbptr
-constexpr std::int32_t kButtonAction = 0x38;
-constexpr std::int32_t kButtonFlag = 0x44;  // the second button's +0x44 = 1
 constexpr std::int32_t kEditFlag = 0x45;    // the first edit's +0x45 = 1
 constexpr std::int32_t kSlotEnable = 6;     // element slot 6 (1): probably enable/show
 

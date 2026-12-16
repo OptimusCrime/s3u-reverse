@@ -60,6 +60,7 @@
 //   ~CConnectionDialog (0x47d7a0) and ~CScreenElement on ECX, operator
 //   delete of the object with flag bit 0. EAX = the object.
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"

@@ -604,7 +604,6 @@ std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(void* self, void*, s
 S3RE_HOOK(0x00619560, Win32_CFTPSession_OnStatusCallback, FtpStatusCallbackFn,
           Original_Win32_CFTPSession_OnStatusCallback, Win32_CFTPSession_OnStatusCallback);
 
-
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests. Each case runs the original (Original_* trampoline) and ours on
@@ -829,7 +828,6 @@ constexpr std::uint32_t kOps = 19;
 constexpr std::uint32_t kOpHandleScalarDtor = 7;
 constexpr std::uint32_t kOpConnectionScalarDtor = 14;
 constexpr std::uint32_t kOpAssign = 10;
-constexpr std::uint32_t kOpFtpConnect = 16;
 
 struct Args {
     std::uint32_t op;
@@ -1007,7 +1005,6 @@ int Compare(test::Context& ctx, const std::uintptr_t (&candidates)[kOps], int ca
     return failures;
 }
 
-
 const std::uintptr_t kOurs[kOps] = {Address(&Win32_CWininetLoader_InternetCloseHandle),
                                     Address(&Win32_CWininetLoader_InternetSetStatusCallback),
                                     Address(&Win32_CWininetLoader_InternetOpenA),
@@ -1142,7 +1139,6 @@ S3RE_TEST(Win32Internet_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, wrong, 3000) > 0);
 }
-
 
 // CFTPSession::OnStatusCallback 0x619560: the same 0x14-byte session and
 // received-count word for both, random statuses (half of them 0x29).

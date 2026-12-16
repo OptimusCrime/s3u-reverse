@@ -26,6 +26,7 @@
 //   decrement path is dead). Callers (CUpDown::UpdateText, CProgressBar::
 //   SetProgress, CListView::SetCellText) return it.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"

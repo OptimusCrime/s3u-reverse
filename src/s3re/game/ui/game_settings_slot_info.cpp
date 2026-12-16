@@ -76,8 +76,6 @@ constexpr std::int32_t kNoParty = -1;
 constexpr std::uint32_t kTeamBytes = 0x40;   // sizeof(Dirk::CTeam)
 constexpr std::uint32_t kSetupBytes = 0xcc;  // sizeof(DirkPlayer)
 
-// SlotInfo (the slot message's data): game_settings_layout.h.
-
 std::uint32_t Dword09(const SlotInfo& info) {
     std::uint32_t value;
     std::memcpy(&value, &info.byte09, 4);

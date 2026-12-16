@@ -118,14 +118,12 @@ constexpr std::uint32_t kColumnProgress = 7;  // CColumn type: CProgressBar cell
 constexpr std::uint32_t kColumnType2 = 2;     // CColumn types whose cells have no text colour
 constexpr std::uint32_t kColumnType4 = 4;
 constexpr std::uint32_t kColumnBytes = 0x20;
-constexpr std::uint32_t kVectorLengthChanged = 0x04;  // the vector's slot 1
 constexpr LONG kClientInset = 4;
 constexpr LONG kScrollBarWidth = 12;
 constexpr LONG kClientRightWithBar = 16;  // the client's right edge, inset from the right with a scroll bar
 
 namespace off {
 constexpr std::int32_t kColumns = 0xc8;          // WCValOrderedVector<CColumn>
-constexpr std::int32_t kRowsGroup = 0x38;
 constexpr std::int32_t kLineCount = 0xf8;
 constexpr std::int32_t kCells = 0x100;
 constexpr std::int32_t kCellsSearchKey = 0x78;

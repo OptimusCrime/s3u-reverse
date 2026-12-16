@@ -105,7 +105,6 @@ using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kCompareChars = S3RE_CODE(0x0040a140, String_CompareChars);     // std::string::compare(pos, n, s, count) (ours)
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;       // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;     // operator+(const string&, const string&) (fastcall)
 constexpr std::uintptr_t kGetChecksum = 0x004a6a30;      // Dirk::CMapFile::GetChecksum (ours)
@@ -189,7 +188,6 @@ bool HasNoGameName(CGameSetupDialog* self) {
     }
     return CompareChars(name, texts::kEmpty.c_str(), 0) == 0;
 }
-
 
 void EraseAndTidy(String* s) {
     msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());

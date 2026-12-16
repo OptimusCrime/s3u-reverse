@@ -199,7 +199,6 @@ constexpr std::uint8_t kMarkedTerrain = 0x1c;
 constexpr std::uint8_t kPlainTerrain = 0x10;
 constexpr std::uint8_t kMarkBit = 4;
 constexpr std::int32_t kDarkLight = 0x48;  // light * 4 at most this: dark (under the fog)
-constexpr std::uint32_t kNoText = 0xffffffffu;
 constexpr std::int32_t kCaptionFont = 0;
 constexpr std::uint32_t kCaptionFlags = 9;
 constexpr std::int32_t kLabelFont = 1;
@@ -620,7 +619,6 @@ std::uint32_t Point(std::uint32_t* storage, std::int32_t x, std::int32_t y) {
     return S3RE_CALL_AS(kPoint16, Point16_Construct, Fn2)(storage, nullptr, static_cast<std::uint16_t>(x),
                                            static_cast<std::uint16_t>(y));
 }
-
 
 struct Clip {
     std::int32_t left, top, right, bottom;

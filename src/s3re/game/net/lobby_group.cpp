@@ -182,10 +182,8 @@ std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* ed
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kTidy = S3RE_CODE(0x00402170, String_Tidy);            // std::string::_Tidy(built)
 S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);        // std::string::_Tidy(true), out of line
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);     // std::string::erase(pos, n)
 constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;  // Lobby::CGroupEntry::CGroupEntry
 S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // its host name's destructor (+0x14)
 S3RE_CODE_CONSTANT std::uintptr_t kZeroSixDwords = S3RE_CODE(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0);   // the +0x84 record's constructor
@@ -235,7 +233,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kBlockAssign = S3RE_CODE(0x00600e80, Lobby_Mem
 S3RE_CODE_CONSTANT std::uintptr_t kBlockFree = S3RE_CODE(0x00601250, Lobby_FreeBlock_601250);       // Lobby::FreeBlock_601250 (empties the block)
 S3RE_CODE_CONSTANT std::uintptr_t kImagesBareResize = S3RE_CODE(0x005de720, LobbyImageVector_BareResize);   // the +0x100 vector's bare_resize (Lobby_sub_5de720)
 S3RE_CODE_CONSTANT std::uintptr_t kImagesBaseCopy = S3RE_CODE(0x005e07b0, LobbyImageVector_CopyPart);     // its base copy (Lobby_sub_5e07b0)
-S3RE_CODE_CONSTANT std::uintptr_t kAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);     // std::string::assign(const char*, n)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupInfoConstruct = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);  // Lobby::CGroupInfo::CGroupInfo
 S3RE_CODE_CONSTANT std::uintptr_t kGroupInfoDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);    // ~CGroupInfo (Clear's unwind)
 S3RE_CODE_CONSTANT std::uintptr_t kEntryCopy = S3RE_CODE(0x005e3af0, Lobby_CGroupEntry_Copy);       // Lobby::CGroupEntry(const CGroupEntry&)

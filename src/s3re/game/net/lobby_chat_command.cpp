@@ -141,7 +141,6 @@ constexpr std::uint32_t kMsgLength = 5;        // "/MSG "
 constexpr char kSpaceChar = ' ';
 
 // The original's frame (F = ESP after its prologue).
-constexpr std::size_t kBelow = 0x31c;
 constexpr std::size_t kMatchAt = 0x11;   // the match flag; also an allocator byte
 constexpr std::size_t kFoundAt = 0x12;   // somebody found; also an allocator byte
 constexpr std::size_t kByte13 = 0x13;    // allocator bytes
@@ -161,7 +160,6 @@ constexpr std::size_t kSlotB4 = 0xb4;
 constexpr std::size_t kLobbyMessageAt = 0xc4;
 constexpr std::size_t kGroupAt = 0xd8;
 constexpr std::size_t kEmptyGroupAt = 0x1f4;
-
 
 // How one of the three inlined whispers is compiled.
 struct Whisper {

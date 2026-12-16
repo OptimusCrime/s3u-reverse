@@ -93,7 +93,6 @@ constexpr std::uintptr_t kInsertAt = 0x00428d10;           // watcom::PtrVector:
 constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
 
 // The controls (elements of the dialog; only passed on as `this`).
-constexpr std::size_t kNameEdit = 0x154;
 constexpr std::size_t kDropdown400 = 0x400;
 constexpr std::size_t kDropdownAd0 = 0xad0;
 constexpr std::size_t kCheckEither1 = 0x11f0;

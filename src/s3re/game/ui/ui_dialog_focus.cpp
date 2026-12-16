@@ -65,9 +65,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVe
 S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);        // CButton::Click (ours)
 
 constexpr std::int32_t kGroupChildren = 0x44;  // CScreenGroup's child vector
-constexpr std::uint32_t kSetEnabledSlot = 0x00;
 constexpr std::uint32_t kFindSlot = 0x0c;         // the vector's slot 3: find(&value, occurrence, &index)
-constexpr std::uint32_t kSetFocusSlot = 0x0c;     // the element's slot 3
 constexpr std::uint32_t kAcceptsFocusSlot = 0x14;  // the element's slot 5
 
 constexpr std::uint8_t kKeyTab = 9;

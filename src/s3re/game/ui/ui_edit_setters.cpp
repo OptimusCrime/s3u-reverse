@@ -59,10 +59,7 @@ using namespace ui::list_view;  // NOLINT: Field, ElementOf, Slot, Thiscall0
 using msvc6::WString;
 
 constexpr std::int32_t kText = 0x4c;
-constexpr std::int32_t kFirstVisible = 0x5c;
-constexpr std::int32_t kCursor = 0x60;
 constexpr std::int32_t kMaxLength = 0x68;
-constexpr std::uint32_t kInvalidateSlot = 0x1c;
 constexpr std::uint32_t kWholeRest = 0xffffffffu;  // the literal -1 of the local's assign
 
 constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours; fastcall to, from; count)

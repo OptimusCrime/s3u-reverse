@@ -72,7 +72,6 @@ constexpr std::uint32_t kLocalPlayerBytes = 0x48;
 constexpr std::uint32_t kLineLocalPlayer = 2418;
 constexpr std::uint32_t kDpNameBytes = 0x10;
 constexpr std::uint32_t kNoParty = 0xffffffffu;
-constexpr std::uint32_t kNameBytes = 0x400;
 
 #pragma pack(push, 1)
 struct DpName {  // DPNAME

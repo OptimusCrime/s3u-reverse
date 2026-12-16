@@ -42,7 +42,6 @@ using namespace lobby;
 namespace sg {
 constexpr std::uint32_t kGameGroup = 0x6e8;
 constexpr std::uint32_t kStartedList = 0x804;
-constexpr std::uint32_t kStarted = 0x821;
 constexpr std::uint32_t kOptionBits = 9;
 constexpr Dword kFirstOptionType = 30;
 constexpr Dword kUpdateKind = 12;

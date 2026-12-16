@@ -74,15 +74,12 @@ constexpr std::uintptr_t kEditSetText = 0x00418b40;      // CEditControl::SetTex
 constexpr std::uint8_t kUnshared = 0;     // count byte: the buffer has one owner
 constexpr std::uint8_t kFrozen = 0xff;    // count byte: never shared
 constexpr std::uint32_t kStringBytes = 16;  // an MSVC 6 std::string
-constexpr std::uint32_t kVectorLengthChanged = 0x04;
 
 namespace off {  // CDropdown, from its group part
 constexpr std::int32_t kGroup = 0x38;
 constexpr std::int32_t kListener = 0xb4;
-constexpr std::int32_t kEdit = 0xb8;
 constexpr std::int32_t kListBox = 0x1c8;
 constexpr std::int32_t kListBoxVbPtr = 0x1cc;
-constexpr std::int32_t kOpen = 0x660;
 }  // namespace off
 
 template <typename T>

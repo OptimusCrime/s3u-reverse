@@ -25,7 +25,6 @@ using namespace ui::list_view;  // NOLINT: Field, ElementOf, Slot, Thiscall0
 using msvc6::String;
 
 constexpr std::int32_t kText = 0x5c;
-constexpr std::uint32_t kInvalidateSlot = 0x1c;
 
 }  // namespace
 

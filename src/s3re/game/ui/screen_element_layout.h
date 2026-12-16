@@ -298,7 +298,7 @@ inline constexpr std::uint8_t kCommand = 0x40;
 constexpr std::ptrdiff_t kGroupThis = 0x80;  // the part and its vtordisp
 constexpr std::ptrdiff_t kControlThis = 0x3c;
 
-inline CScreenElement* ElementOf(void* self) {
+inline CScreenElement* AsElement(void* self) {
     return static_cast<CScreenElement*>(self);
 }
 

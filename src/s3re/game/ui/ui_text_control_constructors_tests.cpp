@@ -10,6 +10,7 @@
 // divides by zero in both: that structured exception is caught as well
 // (both frames unwind on it).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"

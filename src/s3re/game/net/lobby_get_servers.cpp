@@ -108,7 +108,6 @@ void ReadText(Cleanups& c, String* target, std::uint32_t address, const std::uin
 }
 
 // The original's frame (F = return address slot - 0xe4).
-constexpr std::size_t kFrameBelowReturn = 0xe4;
 constexpr std::size_t kPairAt = 0x3c;            // the CServerData local
 constexpr std::size_t kListAt = 0x5c;            // the vector local
 constexpr std::size_t kNameAllocatorAt = 0x12;   // the name's allocator byte (uninitialized)

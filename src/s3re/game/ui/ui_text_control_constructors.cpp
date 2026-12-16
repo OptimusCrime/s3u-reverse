@@ -1,5 +1,5 @@
 // Constructors of CStaticSurface, CEditControl, CTextView, CListBox and
-// CDropdown and ~CStaticSurface (Dirk\dialog.cpp, wip/dialog-r11). All
+// CDropdown and ~CStaticSurface (Dirk\control.cpp, wip/control-r11). All
 // thiscall, EAX = this. Layouts in re/ui_classes.md; the unwinding is done
 // as in ui_control_constructors.cpp: the original's state number (and its
 // "virtual base built" flag) in a volatile local, the parts built so far
@@ -12,7 +12,7 @@
 //   its jmp thunk 0x41d9b0); the surface +0x20 = 0, vtable 0x65636c; a
 //   DirectX::COffscreenSurface (operator new(0x50), constructor 0x5bfab0;
 //   unwind while it runs: operator delete); null -> Win32::ThrowOutOfMemory
-//   ("lpSurface", line 0x844). Its DirectDraw = the dialog surface's (+0xc,
+//   ("lpSurface", line 0x844). Its DirectDraw = the control surface's (+0xc,
 //   read by the folded getter 0x601270), Create(width, height of the rect)
 //   0x5bfaf0, added to the game drawer (dynamic_cast<CGameDrawer*> of that
 //   CDirectDraw, AddSurface 0x5b7000), cleared by DDBlt 0x5bf0c0 (no rects,
@@ -65,7 +65,7 @@
 //   unwind 0x409d50); vtables 0x656530 / 0x656524 / 0x6564a0, vtordisp -
 //   0x440; CControl's disabled byte +0xc = flags bit 2; the scroll bar's
 //   functor = the callback, its element slot 6 with 1. Then the line height
-//   as Dialog::GetLineHeight computes it, inlined (the dialog surface's DC,
+//   as Dialog::GetLineHeight computes it, inlined (the control surface's DC,
 //   SelectObject of Dialog::Font(2) VERIFY line 0x933, GetTextMetricsA
 //   0x934): +0x3f8 = ascent + descent, +0x3f4 = that + external leading;
 //   ReleaseDC; text rect top +0x400 = top + 4, bottom +0x408 = bottom - 4,
@@ -186,11 +186,7 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOu
 constexpr std::int32_t kGroupPart = 0x38;         // the CScreenGroup base
 constexpr std::int32_t kGroupPartVbPtr = 0x3c;
 constexpr std::int32_t kGroupControlBytes = 0xb8;  // ~CGroupControl's `this`: the CGroupControl part's end
-constexpr std::uint32_t kSetFlag1FSlot = 0x18;
-constexpr std::uint32_t kSetEnabledSlot = 0x00;
 constexpr LONG kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
-constexpr std::int32_t kButtonListener = 0x38;
-constexpr std::int32_t kScrollBarFunctor = 0xb4;  // in a CVScrollBar
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 using EditConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, String text,
@@ -247,22 +243,13 @@ void CallSlot(std::uintptr_t object, std::uint32_t slot, std::uint32_t value) {
     Slot<Thiscall1>(object, slot)(object, nullptr, value);
 }
 
-// A callback object {vtable, owner, member function pointer (3 dwords)}.
-void SetCallback(std::uintptr_t at, std::uint32_t vtable, std::uintptr_t owner, std::uintptr_t method) {
-    Field<std::uint32_t>(at, 4) = static_cast<std::uint32_t>(owner);
-    Field<std::uint32_t>(at, 0) = vtable;
-    Field<std::uint32_t>(at, 8) = static_cast<std::uint32_t>(method);
-    Field<std::uint32_t>(at, 0xc) = 0;
-    Field<std::uint32_t>(at, 0x10) = 0;
-}
-
 // The scroll bar of a text view or list box: at {right - 12, top, right, bottom}.
 void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
     const RECT bar{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom};
     S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(at, nullptr, reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
 }
 
-// The dialog surface's DirectDraw object as the game drawer (dynamic_cast).
+// The control surface's DirectDraw object as the game drawer (dynamic_cast).
 std::uint32_t GameDrawer() {
     auto* surface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
     const std::uint32_t directDraw =
@@ -279,38 +266,15 @@ constexpr std::uint32_t kOffscreenSurfaceBytes = 0x50;
 constexpr std::uint32_t kLineLpSurface = 0x844;
 constexpr std::uint32_t kBltColorFill = 0x400;  // DDBLT_COLORFILL
 constexpr std::uint32_t kBltFxBytes = 100;      // sizeof(DDBLTFX)
-constexpr std::size_t kBltFxFillColor = 0x50;   // DDBLTFX::dwFillColor
 constexpr std::uint32_t kDeleteFlag = 1;        // the scalar deleting destructor's "free the memory"
 
 // CEditControl's.
 constexpr std::int32_t kEditElement = 0x70;
 constexpr std::int32_t kEditControlPart = 0x3c;  // ~CControl's `this`
-constexpr std::int32_t kEditChangeFunctor = 0x38;
-constexpr std::int32_t kEditRejectFunctor = 0x3c;
-constexpr std::int32_t kEditUnk40 = 0x40;
-constexpr std::int32_t kEditUnk44 = 0x44;  // byte, 1; +0x45..+0x48 bytes, 0 (filter flags)
-constexpr std::int32_t kEditText = 0x4c;   // the wide string
-constexpr std::int32_t kEditFirstVisible = 0x5c;
-constexpr std::int32_t kEditCursor = 0x60;
-constexpr std::int32_t kEditMaxLength = 0x68;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
 // CTextView's.
 constexpr std::int32_t kTextViewElement = 0x434;
-constexpr std::int32_t kViewScrollBar = 0xc0;    // the scroll bar (CTextView and CListBox)
-constexpr std::int32_t kViewScrollVbPtr = 0xc4;
-constexpr std::int32_t kViewScrollCallback = 0x3d8;
-constexpr std::int32_t kTextViewTop = 0x3f4;
-constexpr std::int32_t kTextViewBottom = 0x3fc;
-constexpr std::int32_t kTextViewFirstLine = 0x400;
-constexpr std::int32_t kTextViewVisibleRows = 0x404;
-constexpr std::int32_t kTextViewLineCount = 0x408;
-constexpr std::int32_t kTextViewLineHeight = 0x40c;
-constexpr std::int32_t kTextViewText = 0x410;      // std::string
-constexpr std::int32_t kTextViewLines = 0x414;     // three dwords
-constexpr std::int32_t kTextViewMaxLines = 0x420;
-constexpr std::int32_t kTextViewWordWrap = 0x424;  // byte
-constexpr std::int32_t kTextViewFormat = 0x428;    // DrawText format
 constexpr std::uint32_t kWrappedFormat = 0x2810;   // DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL
 constexpr std::uint32_t kSingleLineFormat = 0x810;  // DT_NOPREFIX | DT_EDITCONTROL
 constexpr std::uint32_t kTextViewLineFont = 5;     // GetLineHeight's argument
@@ -318,23 +282,8 @@ constexpr LONG kTextInset = 4;
 
 // CListBox's.
 constexpr std::int32_t kListBoxElement = 0x444;
-constexpr std::int32_t kListBoxListeners[3] = {0xb4, 0xb8, 0xbc};
-constexpr std::int32_t kListBoxFixedRange = 0x3f0;   // byte, flags bit 0
-constexpr std::int32_t kListBoxScrollAllowed = 0x3f1;  // byte, !(flags bit 1)
-constexpr std::int32_t kListBoxLineHeight = 0x3f4;
-constexpr std::int32_t kListBoxTextHeight = 0x3f8;
-constexpr std::int32_t kListBoxTextTop = 0x400;
-constexpr std::int32_t kListBoxTextBottom = 0x408;
-constexpr std::int32_t kListBoxRange = 0x40c;
-constexpr std::int32_t kListBoxPosition = 0x410;
-constexpr std::int32_t kListBoxPage = 0x414;
-constexpr std::int32_t kListBoxSelection = 0x418;
-constexpr std::int32_t kListBoxMaxItems = 0x41c;
-constexpr std::int32_t kListBoxItems = 0x420;      // WCValOrderedVector<String>
-constexpr std::int32_t kControlDisabled = 0x0c;    // CControl's byte
 constexpr std::uint32_t kItemsCapacity = 10;
 constexpr std::uint32_t kItemsGrowStep = 5;
-constexpr std::int32_t kVectorStep = 0x18;
 constexpr std::uint32_t kFixedRangeFlag = 1;
 constexpr std::uint32_t kNoScrollBarFlag = 2;
 constexpr std::uint32_t kDisabledFlag = 4;
@@ -344,19 +293,6 @@ constexpr std::uint32_t kLineTextMetrics = 0x934;
 
 // CDropdown's.
 constexpr std::int32_t kDropdownElement = 0x66c;
-constexpr std::int32_t kDropdownListener = 0xb4;
-constexpr std::int32_t kDropdownField = 0xb8;       // CEditControl
-constexpr std::int32_t kDropdownFieldVbPtr = 0xbc;
-constexpr std::int32_t kDropdownArrow = 0x148;      // CImageButton
-constexpr std::int32_t kDropdownArrowVbPtr = 0x14c;
-constexpr std::int32_t kDropdownList = 0x1c8;       // CListBox
-constexpr std::int32_t kDropdownListVbPtr = 0x1cc;
-constexpr std::int32_t kDropdownArrowCallback = 0x630;
-constexpr std::int32_t kDropdownListCallback = 0x648;
-constexpr std::int32_t kDropdownOpen = 0x660;       // byte
-constexpr std::int32_t kDropdownListHeight = 0x664;
-constexpr std::int32_t kGroupUnk08 = 0x40;          // byte of the group part (+0x38 + 8)
-constexpr std::int32_t kElementFlag1F = 0x1f;
 constexpr LONG kFieldArrowGap = 14;
 constexpr std::uint32_t kArrowImage = 0x20009;
 constexpr LONG kListLeftInset = 4;
@@ -447,30 +383,31 @@ std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*) {
 // length limit.
 std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, String text,
                                                  std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<ui::CEditControl*>(self);
     volatile int state = kEditTextArgument;
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            Field<std::uint32_t>(self, off::kElementVbPtr) = vbtables::kCEditControl;
+            control->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCEditControl));
             CallAt(kElementConstructRect)(self + kEditElement, nullptr, U(&rect));
             builtBase = true;
             state = kEditBase;
         }
         reinterpret_cast<ui::CControl*>(self)->Construct(rect, 0);
         state = kEditControl;
-        Field<std::uint32_t>(self, kEditChangeFunctor) = 0;
-        Field<std::uint32_t>(self, kEditRejectFunctor) = 0;
-        Field<std::uint32_t>(self, kEditUnk40) = kNone;
-        Field<std::uint8_t>(self, kEditUnk44) = 1;
-        for (std::int32_t at = kEditUnk44 + 1; at <= kEditUnk44 + 4; ++at) {
-            Field<std::uint8_t>(self, at) = 0;
+        control->change_functor = nullptr;
+        control->reject_functor = nullptr;
+        *reinterpret_cast<std::uint32_t*>(&control->flags[0]) = kNone;
+        control->flags[4] = 1;
+        for (int flag = 5; flag <= 8; ++flag) {
+            control->flags[flag] = 0;
         }
-        S3RE_CALL(kNarrowToWide, NarrowToWideString)(reinterpret_cast<msvc6::WString*>(self + kEditText), &text);
+        S3RE_CALL(kNarrowToWide, NarrowToWideString)(&control->text, &text);
         state = kEditWideText;
-        Field<std::uint32_t>(self, kEditFirstVisible) = 0;
-        Field<std::uint32_t>(self, kEditCursor) = text.len;
-        Field<std::uint32_t>(self, kEditMaxLength) = kNone;
-        Field<std::uint32_t>(self, 0) = vtables::kCEditControl;
+        control->first_visible = 0;
+        control->cursor = text.len;
+        control->max_length = kNone;
+        control->vtable = vtables::kCEditControl;
         StoreElementVtable(self, vtables::kCEditControl_element, kEditElement);
         // The argument's inlined destructor, still in state 3 (a throwing
         // operator delete frees it once more through _Tidy_free).
@@ -498,6 +435,7 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
 std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<ui::CTextView*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -507,50 +445,49 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
             state = 0;
         }
         reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
-        Field<std::uint32_t>(self, off::kSelectListener) = 0;
-        Field<std::uint32_t>(self, off::kActivateListener) = 0;
+        control->scroll_listener = nullptr;
+        control->activate_listener = nullptr;
         state = kViewGroup;
-        BuildScrollBar(self + kViewScrollBar, *rect);
-        SetCallback(self + kViewScrollCallback, vtables::kCTextViewScrollFunctor, self, kTextViewOnScroll);
-        for (const std::int32_t at : {kTextViewFirstLine, kTextViewVisibleRows, kTextViewLineCount,
-                                      kTextViewLineHeight}) {
-            Field<std::uint32_t>(self, at) = 0;
-        }
+        BuildScrollBar(Address(&control->scroll_bar), *rect);
+        control->scroll_callback.Bind(vtables::kCTextViewScrollFunctor, control,
+                                      static_cast<std::uint32_t>(kTextViewOnScroll));
+        control->first_line = 0;
+        control->visible_lines = 0;
+        control->line_count = 0;
+        control->line_height = 0;
         // The empty text: its allocator byte is "most derived"'s low byte
         // (the compiler reused that argument's stack slot).
-        Field<std::uint8_t>(self, kTextViewText) = static_cast<std::uint8_t>(mostDerived);
-        for (std::int32_t at = kTextViewText + 4; at < kTextViewMaxLines; at += 4) {
-            Field<std::uint32_t>(self, at) = 0;
-        }
-        Field<std::uint32_t>(self, kTextViewMaxLines) = kNone;
-        Field<std::uint8_t>(self, kTextViewWordWrap) = static_cast<std::uint8_t>(~flags & 1);
+        control->text.allocator = static_cast<std::uint8_t>(mostDerived);
+        control->text.ptr = nullptr;
+        control->text.len = 0;
+        control->text.res = 0;
+        control->max_lines = kNone;
+        control->word_wrap = static_cast<std::uint8_t>(~flags & 1);
         StoreVtables(self, vtables::kCTextView, vtables::kCTextView_group, vtables::kCTextView_element,
                      kTextViewElement);
         state = kViewText;
-        Field<std::uint32_t>(self, kTextViewFormat) =
-            Field<std::uint8_t>(self, kTextViewWordWrap) != 0 ? kWrappedFormat : kSingleLineFormat;
-        Field<std::uint32_t>(self, kViewScrollBar + kScrollBarFunctor) =
-            static_cast<std::uint32_t>(self + kViewScrollCallback);
+        control->format =
+            control->word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
+        control->scroll_bar.scroll_functor = &control->scroll_callback;
         const auto lineHeight =
             static_cast<std::int32_t>(CallAt(kLineHeight)(ElementOf(self), nullptr, kTextViewLineFont));
-        Field<std::int32_t>(self, kTextViewLineHeight) = lineHeight;
+        control->line_height = lineHeight;
         const LONG top = Plus(rect->top, kTextInset);
-        Field<LONG>(self, kTextViewTop) = top;
+        control->client.top = top;
         const LONG bottom = Minus(rect->bottom, kTextInset);
-        Field<LONG>(self, kTextViewBottom) = bottom;
+        control->client.bottom = bottom;
         const std::int32_t visible = Minus(Minus(bottom, top), 1) / lineHeight;
-        Field<std::int32_t>(self, kTextViewVisibleRows) = visible;
-        CallAt<Thiscall3>(kScrollBarSetRange)(self + kViewScrollBar, nullptr,
-                                              Field<std::uint32_t>(self, kTextViewFirstLine),
-                                              Field<std::uint32_t>(self, kTextViewLineCount),
-                                              static_cast<std::uint32_t>(visible));
-        reinterpret_cast<ui::CTextView*>(self)->UpdateLayout();
-        CallSlot(VirtualBase(self, kViewScrollVbPtr), kSetFlag1FSlot, 1);
+        control->visible_lines = visible;
+        CallAt<Thiscall3>(kScrollBarSetRange)(
+            Address(&control->scroll_bar), nullptr, static_cast<std::uint32_t>(control->first_line),
+            static_cast<std::uint32_t>(control->line_count), static_cast<std::uint32_t>(visible));
+        control->UpdateLayout();
+        control->scroll_bar.Element()->Virtual().SetFlag1F(1);
     } __finally {
         if (AbnormalTermination()) {
             if (state >= kViewText) {
-                Destroy(kStringDestroy, self + kTextViewText);
-                Destroy(kScrollBarDestroy, self + kViewScrollBar);
+                Destroy(kStringDestroy, Address(&control->text));
+                Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
             }
             UnwindGroupControl(self, state > kViewGroup ? kViewGroup : state, builtBase, kTextViewElement);
         }
@@ -562,6 +499,7 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
 // empty; its line height is the list box font's.
 std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<ui::CListBox*>(self);
     using namespace ui::gdi;  // NOLINT
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -573,32 +511,32 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
         }
         reinterpret_cast<ui::CGroupControl*>(self)->Construct(rect, 0);
         state = kListGroup;
-        for (const std::int32_t at : kListBoxListeners) {
-            Field<std::uint32_t>(self, at) = 0;
-        }
-        BuildScrollBar(self + kViewScrollBar, rect);
-        SetCallback(self + kViewScrollCallback, vtables::kCListBoxScrollFunctor, self, kListBoxOnScroll);
+        control->listener = nullptr;
+        control->activate_listener = nullptr;
+        control->scroll_listener = nullptr;
+        BuildScrollBar(Address(&control->scroll_bar), rect);
+        control->scroll_callback.Bind(vtables::kCListBoxScrollFunctor, control,
+                                      static_cast<std::uint32_t>(kListBoxOnScroll));
         state = kListScrollBar;
-        for (const std::int32_t at : {kListBoxLineHeight, kListBoxTextHeight, kListBoxRange, kListBoxPosition,
-                                      kListBoxPage}) {
-            Field<std::uint32_t>(self, at) = 0;
-        }
-        Field<std::uint8_t>(self, kListBoxFixedRange) = static_cast<std::uint8_t>(flags & kFixedRangeFlag);
-        Field<std::uint8_t>(self, kListBoxScrollAllowed) = static_cast<std::uint8_t>(~(flags >> 1) & 1);
-        Field<std::uint32_t>(self, kListBoxSelection) = kNone;
-        Field<std::uint32_t>(self, kListBoxMaxItems) = kNone;
-        const std::uintptr_t items = self + kListBoxItems;
-        CallAt(kItemsConstruct)(items, nullptr, kItemsCapacity);
-        Field<std::uint32_t>(items, off::kVectorLength) = 0;
-        Field<std::uint32_t>(items, kVectorStep) = kItemsGrowStep;
-        Field<std::uint32_t>(items, 0) = vtables::kWCValOrderedVector_String;
+        control->line_height = 0;
+        control->text_height = 0;
+        control->range = 0;
+        control->first_visible = 0;
+        control->visible = 0;
+        control->fixed_range = static_cast<std::uint8_t>(flags & kFixedRangeFlag);
+        control->scroll_bar_allowed = static_cast<std::uint8_t>(~(flags >> 1) & 1);
+        control->selection = kNone;
+        control->max_items = kNone;
+            CallAt(kItemsConstruct)(Address(&control->items), nullptr, kItemsCapacity);
+        control->items.length = 0;
+        control->items_grow = kItemsGrowStep;
+        control->items.vtable = vtables::kWCValOrderedVector_String;
         StoreVtables(self, vtables::kCListBox, vtables::kCListBox_group, vtables::kCListBox_element,
                      kListBoxElement);
         state = kListItems;
-        Field<std::uint8_t>(self, kControlDisabled) = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
-        Field<std::uint32_t>(self, kViewScrollBar + kScrollBarFunctor) =
-            static_cast<std::uint32_t>(self + kViewScrollCallback);
-        CallSlot(VirtualBase(self, kViewScrollVbPtr), kSetFlag1FSlot, 1);
+        control->disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
+        control->scroll_bar.scroll_functor = &control->scroll_callback;
+        control->scroll_bar.Element()->Virtual().SetFlag1F(1);
 
         // Dialog::GetLineHeight's code, inlined.
         HDC dc = nullptr;
@@ -611,30 +549,29 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
             ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
         }
         const std::int32_t textHeight = metrics.tmDescent + metrics.tmAscent;
-        Field<std::int32_t>(self, kListBoxTextHeight) = textHeight;
+        control->text_height = textHeight;
         const std::int32_t lineHeight = metrics.tmExternalLeading + textHeight;
-        Field<std::int32_t>(self, kListBoxLineHeight) = lineHeight;
+        control->line_height = lineHeight;
         SurfaceReleaseDC(reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
 
         const LONG bottom = Minus(rect.bottom, kTextInset);
-        Field<LONG>(self, kListBoxTextBottom) = bottom;
+        control->text_rect.bottom = bottom;
         const LONG top = Plus(rect.top, kTextInset);
-        Field<LONG>(self, kListBoxTextTop) = top;
-        const std::int32_t page = Minus(Minus(bottom, top), 1) / Field<std::int32_t>(self, kListBoxLineHeight);
-        Field<std::int32_t>(self, kListBoxPage) = page;
-        CallAt<Thiscall3>(kScrollBarSetRange)(self + kViewScrollBar, nullptr,
-                                              Field<std::uint32_t>(self, kListBoxPosition),
-                                              Field<std::uint32_t>(self, kListBoxRange),
-                                              static_cast<std::uint32_t>(page));
-        reinterpret_cast<ui::CListBox*>(self)->UpdateLayout();
+        control->text_rect.top = top;
+        const std::int32_t page = Minus(Minus(bottom, top), 1) / static_cast<std::int32_t>(control->line_height);
+        control->visible = page;
+        CallAt<Thiscall3>(kScrollBarSetRange)(
+            Address(&control->scroll_bar), nullptr, static_cast<std::uint32_t>(control->first_visible),
+            static_cast<std::uint32_t>(control->range), static_cast<std::uint32_t>(page));
+        control->UpdateLayout();
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;
             if (reached >= kListItems) {
-                Destroy(kItemsDestroy, self + kListBoxItems);
+                Destroy(kItemsDestroy, Address(&control->items));
             }
             if (reached >= kListScrollBar) {
-                Destroy(kScrollBarDestroy, self + kViewScrollBar);
+                Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
             }
             UnwindGroupControl(self, reached > kListGroup ? kListGroup : reached, builtBase, kListBoxElement);
         }
@@ -646,6 +583,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
 // a list box that opens below the field), empty.
 std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const RECT* rect,
                                               std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<CDropdown*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -655,50 +593,50 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
             state = 0;
         }
         reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
-        Field<std::uint32_t>(self, kDropdownListener) = 0;
+        control->listener = nullptr;
         const RECT field{rect->left, rect->top, Minus(rect->right, kFieldArrowGap), rect->bottom};
         state = kDropGroup;
         String text;  // string("", npos), handed to the field (which destroys it)
         (reinterpret_cast<msvc6::String*>(U(&text)))
             ->FromChars(reinterpret_cast<const char*>(U(texts::kEmpty.c_str())), msvc6::detail::Npos());
-        S3RE_CALL(kEditConstruct, CEditControl_Construct)(self + kDropdownField, nullptr, field, text, 1);
+        S3RE_CALL(kEditConstruct, CEditControl_Construct)(Address(&control->edit), nullptr, field, text, 1);
         state = kDropField;
         const RECT arrow{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
-        reinterpret_cast<ui::CImageButton*>(self + kDropdownArrow)
-            ->Construct(&arrow, 0, kArrowImage, 0, 1, kNoFrame, 1);
+        control->arrow
+                .Construct(&arrow, 0, kArrowImage, 0, 1, kNoFrame, 1);
         state = kDropArrow;
         const RECT list{Minus(rect->left, kListLeftInset), Plus(rect->bottom, kListTopGap),
                         Minus(rect->right, kListRightInset), Plus(rect->bottom, kListHeight)};
-        reinterpret_cast<ui::CListBox*>(self + kDropdownList)->Construct(list, kListFlags, 1);
-        SetCallback(self + kDropdownArrowCallback, vtables::kCDropdownArrowFunctor, self, kDropdownOnArrow);
+        control->list.Construct(list, kListFlags, 1);
+        control->arrow_callback.Bind(vtables::kCDropdownArrowFunctor, control,
+                                     static_cast<std::uint32_t>(kDropdownOnArrow));
         state = kDropList;
-        SetCallback(self + kDropdownListCallback, vtables::kCDropdownListFunctor, self, kDropdownOnList);
-        Field<std::uint8_t>(self, kDropdownOpen) = 0;
-        Field<std::uint32_t>(self, kDropdownListHeight) = 0;
+        control->list_callback.Bind(vtables::kCDropdownListFunctor, control,
+                                    static_cast<std::uint32_t>(kDropdownOnList));
+        control->open = 0;
+        control->list_height = 0;
         StoreVtables(self, vtables::kCDropdown, vtables::kCDropdown_group, vtables::kCDropdown_element,
                      kDropdownElement);
-        Field<std::uint8_t>(self, kGroupUnk08) = 0;
-        Field<std::uint8_t>(ElementOf(self), kElementFlag1F) = 1;
-        CallSlot(self + kDropdownField, kSetEnabledSlot, 0);
-        CallSlot(VirtualBase(self, kDropdownFieldVbPtr), kSetFlag1FSlot, 1);
-        Field<std::uint32_t>(self, kDropdownList + kListBoxListeners[0]) =
-            static_cast<std::uint32_t>(self + kDropdownListCallback);
-        CallSlot(VirtualBase(self, kDropdownListVbPtr), kSetFlag1FSlot, 0);
-        Field<std::uint32_t>(self, kDropdownArrow + kButtonListener) =
-            static_cast<std::uint32_t>(self + kDropdownArrowCallback);
-        AddChild(self, VirtualBase(self, kDropdownFieldVbPtr));
-        AddChild(self, VirtualBase(self, kDropdownArrowVbPtr));
+        control->only_inside = 0;
+        control->Element()->flag1f = 1;
+        control->edit.ControlVirtual().SetEnabled(0);
+        control->edit.Element()->Virtual().SetFlag1F(1);
+        control->list.listener = &control->list_callback;
+        control->list.Element()->Virtual().SetFlag1F(0);
+        control->arrow.click_functor = &control->arrow_callback;
+        AddChild(self, Address(control->edit.Element()));
+        AddChild(self, Address(control->arrow.Element()));
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;
             if (reached >= kDropList) {
-                Destroy(kListBoxDestroy, self + kDropdownList);
+                Destroy(kListBoxDestroy, Address(&control->list));
             }
             if (reached >= kDropArrow) {
-                Destroy(kImageButtonDestroy, self + kDropdownArrow);
+                Destroy(kImageButtonDestroy, Address(&control->arrow));
             }
             if (reached >= kDropField) {
-                Destroy(kEditDestroy, self + kDropdownField);
+                Destroy(kEditDestroy, Address(&control->edit));
             }
             UnwindGroupControl(self, reached > kDropGroup ? kDropGroup : reached, builtBase, kDropdownElement);
         }

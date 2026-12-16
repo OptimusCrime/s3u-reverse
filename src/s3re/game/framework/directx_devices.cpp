@@ -85,7 +85,6 @@ static_assert(offsetof(DirectDrawDevice, name) == 0x20);
 static_assert(sizeof(DirectDrawDevice) == 0x30);
 #pragma pack(pop)
 
-constexpr std::uint32_t kGuidDwords = 4;
 constexpr std::uint32_t kModeBytes = 0x6c;  // DirectX::CDisplayMode (a DDSURFACEDESC)
 constexpr std::uint32_t kEnumOk = 1;        // DDENUMRET_OK
 // EnumDevicesCallback's local device sits at its entry ESP - 0x3c.

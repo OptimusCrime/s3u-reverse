@@ -304,7 +304,6 @@ constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kTitleFont = 7;
 constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1
-constexpr std::uint32_t kSlotShow = 6;
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrowBy = 5;
 constexpr std::uint32_t kMapFileBytes = offsetof(CGameSetupDialog, name_label.text_colour);
@@ -403,7 +402,6 @@ S3RE_CODE_CONSTANT FrameUnwind kUnwindMap[] = {
 };
 constexpr int kFirstItemState = 60;
 constexpr int kItemStates = 5;
-constexpr int kItemCount = 10;
 constexpr int kListState = 54;
 S3RE_CODE_CONSTANT FrameUnwind kItemUnwind[kItemStates] = {
     {kListState, At::kS18, kStringTidyFree, 0},  // first

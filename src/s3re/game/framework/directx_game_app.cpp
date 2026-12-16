@@ -175,7 +175,6 @@ constexpr std::uint32_t kThreadPartOffset = 0x40;     // the CThread part in a C
 constexpr std::uint32_t kApplicationOffset = 0x1c;    // the thread part minus this: DirectX::CApplication's `this`
 constexpr std::uint32_t kDrawExtraOffset = 8;         // CGameAppDraw's thread part is 8 bytes further in
 constexpr std::uint32_t kIteratorStart = 1;           // a new iterator's state
-constexpr std::uint32_t kSlotSetActive = 2;
 constexpr std::uint32_t kSlotStopThreads = 3;
 constexpr std::uint32_t kSlotInitialize = 4;
 constexpr std::uint32_t kSlotShutdown = 5;
@@ -705,7 +704,6 @@ S3RE_TEST(DirectXGameApp_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
-
 
 // CGameAppDraw::Initialize: the application (arena) with fake slots 6 / 7,
 // the window (fake slot 1, Create: the title recorded by contents) and the

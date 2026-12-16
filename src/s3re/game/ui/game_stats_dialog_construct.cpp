@@ -132,9 +132,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy(true)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kGraphicsData = 0xc0;
 constexpr std::size_t kDialogEnd = offsetof(CGameStatsDialog, title);
 constexpr std::size_t kTitle = offsetof(CGameStatsDialog, title);
 constexpr std::size_t kList = offsetof(CGameStatsDialog, list);
@@ -156,7 +154,6 @@ constexpr std::int32_t kLinePadding = 4;
 constexpr LONG kScreenWidth = 800;
 constexpr LONG kScreenHeight = 600;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copies
-constexpr std::uint32_t kSlotShow = 6;
 
 S3RE_CODE_CONSTANT UnwindEntry kObjectUnwind[] = {
     {-1, kElementDestroy, kElement, true},  // 0

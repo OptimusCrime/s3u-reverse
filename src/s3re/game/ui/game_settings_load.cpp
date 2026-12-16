@@ -160,7 +160,6 @@ constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;
 constexpr std::uintptr_t kIntInsertAt = 0x00428d10;
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;
 constexpr std::uintptr_t kSetupSet = 0x0049f120;
-constexpr std::uintptr_t kSetupLocalPlayer = 0x00433e50;
 
 template <typename R = std::uint32_t, typename F, typename... Args>
 R CallThis(F address, const void* self, Args... args) {

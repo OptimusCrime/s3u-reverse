@@ -738,8 +738,6 @@ struct StepOutcome {
     std::vector<std::uint32_t> events;
 };
 
-constexpr std::uint32_t kStubExecuteCommands = 0x5ec0;
-
 // Runs `step` on the case in `buffer` (a world-sized buffer, the thread at
 // kThreadOffset).
 StepOutcome RunStep(const StepCase& c, StepFn step, std::uint8_t* buffer) {

@@ -69,7 +69,6 @@ namespace {
 namespace cols {
 constexpr std::int32_t kListIds[] = {0x5e70, 0x5e74, 0x5e78};  // -1: not shown
 constexpr std::uint32_t kNoList = 0xffffffffu;
-constexpr std::int32_t kOuterGroup = 0x38;   // CScreenGroup
 constexpr std::int32_t kColumnGroup = 0x48c;  // CScreenGroup (its element: vbptr at +0x490)
 // The parts of the columns: [column][part].
 constexpr std::int32_t kParts[3][4] = {

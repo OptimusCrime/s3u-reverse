@@ -124,8 +124,6 @@ using layout::Tile;
 using Job = SettlerJob;
 using S = SettlerType;
 
-// Package C's functions, called through S3RE_CALL.
-
 // The building layout lists' end markers (table 0x6aa170).
 constexpr std::uint32_t kLayoutEnd1 = 0x80000000u, kLayoutEnd2 = 0x80000001u, kLayoutSkip = 0x80000002u,
                         kLayoutEnd = 0x80000003u;

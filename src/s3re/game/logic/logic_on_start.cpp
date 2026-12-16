@@ -194,7 +194,6 @@ constexpr std::uint32_t kMinimapSlices = 64;
 constexpr std::uint8_t kRevealedDrawFlags = 0x3f;
 constexpr std::uint32_t kMemberBytes = 0x54;
 constexpr std::uint32_t kLinkBytes = 8;
-constexpr std::uint32_t kWholeString = 0xffffffffu;
 
 // The setup's player types (DirkPlayer +0x5c) and the world's
 // Player::active they give.

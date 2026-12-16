@@ -54,16 +54,10 @@ using msvc6::String;
 constexpr std::uintptr_t kSurfaceReleaseDC = 0x00421210;   // DirectX::CSurface::ReleaseDC (ours)
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the game's memmove
 
-
 // CTextView fields (from its start).
 namespace tv {
 constexpr std::int32_t kClientLeft = 0x3f0;
 constexpr std::int32_t kClientRight = 0x3f8;
-constexpr std::int32_t kLines = 0x408;
-constexpr std::int32_t kLineHeight = 0x40c;
-constexpr std::int32_t kText = 0x410;
-constexpr std::int32_t kMaxLines = 0x420;  // -1: no limit
-constexpr std::int32_t kFormat = 0x428;
 }  // namespace tv
 
 constexpr std::int32_t kNoLimit = -1;

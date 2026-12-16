@@ -248,8 +248,6 @@ struct BounceThread {
 static_assert(offsetof(BounceThread, recording) == 0x59);
 static_assert(offsetof(BounceThread, step) == 0x6c);
 
-// CNetSession: the fields used here.
-
 // A Watcom pointer vector as these helpers use it.
 struct PtrVector {
     std::uint32_t vtable;    // +0x00
@@ -261,7 +259,6 @@ struct PtrVector {
     std::uint32_t unk18;     // +0x18
 };
 static_assert(offsetof(PtrVector, unk18) == 0x18);
-
 
 // The FTP transfer object of 0x4653a0..0x4653d0 (unit of CFTPThread).
 struct FtpTransfer {

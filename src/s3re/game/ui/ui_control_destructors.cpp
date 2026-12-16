@@ -31,6 +31,7 @@
 //   at this-0x37c.
 // The inlined ~string is the one of 0x401b60 (split, erase, release).
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/vtables.h"

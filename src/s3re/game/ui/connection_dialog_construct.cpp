@@ -211,7 +211,6 @@ constexpr std::uint32_t kSessionCapacity = 10;
 constexpr std::uint32_t kSessionGrow = 5;
 constexpr std::uint32_t kNameLength = 32;
 constexpr std::uint32_t kPulseEventLine = 289;
-constexpr int kSlotShow = 6;
 constexpr LONG kScreenWidth = 800;
 constexpr LONG kScreenHeight = 600;
 
@@ -411,7 +410,6 @@ void NewListBox(Context& c, std::size_t field, std::int32_t x, std::int32_t y, s
     Field(c.self, field) = result;
 }
 
-
 // 0x47c938 / 0x47c9bc: a CEditControl with a string by value (built in
 // place; the callee owns it).
 void NewEdit(Context& c, std::size_t field, bool fromConfig, std::int32_t x, std::int32_t y, std::int32_t right,
@@ -433,7 +431,6 @@ void NewEdit(Context& c, std::size_t field, bool fromConfig, std::int32_t x, std
     c.state = 4;
     Field(c.self, field) = result;
 }
-
 
 void ReportPulseFailure(Context& c, std::uint32_t flag, int s) {
     c.flags = c.flags | flag;

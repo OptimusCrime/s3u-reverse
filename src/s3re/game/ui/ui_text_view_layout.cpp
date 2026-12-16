@@ -76,7 +76,6 @@ constexpr std::int32_t kEndMargin = 3;    // fewer lines below the first than th
 constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
 namespace off {  // CTextView, from its start
-constexpr std::int32_t kRowsGroup = 0x38;
 constexpr std::int32_t kScrollBar = 0xc0;
 constexpr std::int32_t kScrollBarVbPtr = 0xc4;
 constexpr std::int32_t kClientRect = 0x3f0;

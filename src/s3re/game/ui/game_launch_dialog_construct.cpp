@@ -203,7 +203,6 @@ constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kFont = 0x24;
 constexpr std::int32_t kMinLineHeight = 16;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy
-constexpr std::uint32_t kSlotShow = 6;
 constexpr LONG kScreenWidth = 800;
 constexpr LONG kScreenHeight = 600;
 

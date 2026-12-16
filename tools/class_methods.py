@@ -82,7 +82,7 @@ CLASSES = [
     Class("CControl", "CControl", "s3re::game::ui", "game/ui/screen_element_layout.h",
           "game/ui/control_methods.h"),
     Class("ListColumn", "CColumn", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/list_column_methods.h"),
-    Class("CUpDown", "CUpDown", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/up_down_methods.h"),
+    Class("CUpDown", "CUpDown", "s3re::game", "game/ui/controls_layout.h", "game/ui/up_down_methods.h"),
     Class("CButton", "CButton", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/button_methods.h"),
     Class("CSurface", "DirectX_CSurface", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/surface_methods.h"),

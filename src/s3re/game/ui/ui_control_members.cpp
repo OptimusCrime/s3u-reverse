@@ -90,6 +90,7 @@
 //   ret 4: memmove of 16-bit characters (backwards when the ranges overlap
 //   with from < to). EAX = to.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"

@@ -101,13 +101,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kOnOk = S3RE_CODE(0x00492d40, CMessageBox_OnOk
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kInputImage = 0xb4;
-constexpr std::size_t kText = 0xc0;
 constexpr std::size_t kDialogEnd = offsetof(CMessageBox, text_control);
-constexpr std::size_t kTextControl = 0xc4;
-constexpr std::size_t kOkButton = 0xc8;
 constexpr std::size_t kCancelButton = offsetof(CMessageBox, cancel_button);
-constexpr std::size_t kInputField = 0xd0;
 constexpr std::size_t kElement = 0xf4;
 constexpr std::int32_t kVtorDispBase = 0xf0;
 
@@ -129,8 +124,6 @@ constexpr std::uint32_t kTextFormat = 16;
 constexpr std::uint32_t kNpos = 0xffffffffu;
 constexpr std::uint32_t kLpInputLine = 4981;
 constexpr std::uint32_t kLpTextLine = 5000;
-constexpr std::size_t kSlotShow = 6;   // the element's virtual slot 6 (bool), probably Show / Enable
-constexpr std::size_t kSlotFocus = 3;  // slot 3 (0), probably SetFocus
 
 enum : std::uint32_t {
     kFlagOk = 1,
@@ -177,8 +170,9 @@ std::int32_t Displacement(std::uintptr_t vbptrAt) {
 }
 
 // A control's CScreenElement part (vbptr +4); null for a null control.
-std::uintptr_t ElementOf(std::uintptr_t control) {
-    return control == 0 ? 0 : control + kElementVbPtr + static_cast<std::size_t>(Displacement(control + kElementVbPtr));
+template <typename Control>
+ui::CScreenElement* ElementOf(Control* control) {
+    return control == nullptr ? nullptr : control->Element();
 }
 
 std::uint32_t GuiImage(std::uintptr_t graphics, std::uint32_t id) {
@@ -191,11 +185,6 @@ std::uint32_t GuiImage(std::uintptr_t graphics, std::uint32_t id) {
 
 std::uintptr_t New(std::uint32_t size) {
     return reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(size));
-}
-
-void VirtualCall(std::uintptr_t object, std::size_t slot, std::uint32_t argument) {
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(Field(object, 0)));
-    reinterpret_cast<Thiscall1>(vtable[slot])(object, nullptr, argument);
 }
 
 void Unwind(std::uintptr_t self, int state, bool builtBase, std::uintptr_t pending) {
@@ -318,10 +307,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             if ((flags & kFlagInputOption2) != 0) {
                 Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field)), kEditFlags + 2) = 1;
             }
-            reinterpret_cast<ui::CScreenElement*>(
-                ElementOf(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field))))
-                ->Virtual()
-                .SetFlag1F(0);
+            ElementOf(dialog->input_field)->Virtual().SetFlag1F(0);
             const std::uintptr_t textBlock = New(kStaticTextSize);
             pending = textBlock;
             state = 6;
@@ -346,16 +332,10 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
         }
         dialog->text_control->SetFormat(kTextFormat);
-        reinterpret_cast<ui::CScreenElement*>(
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->text_control)))
-            ->Virtual()
-            .SetFlag1F(1);
+        dialog->text_control->Virtual().SetFlag1F(1);
         dialog->AddChild(dialog->text_control);
         if (dialog->input_field != 0) {
-            reinterpret_cast<ui::CScreenElement*>(
-                ElementOf(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field))))
-                ->Virtual()
-                .SetFocus(nullptr);
+            ElementOf(dialog->input_field)->Virtual().SetFocus(nullptr);
         }
     } __finally {
         if (AbnormalTermination()) {

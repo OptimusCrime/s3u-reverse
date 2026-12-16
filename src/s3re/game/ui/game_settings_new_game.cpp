@@ -172,7 +172,6 @@ constexpr std::uintptr_t kTeamResize = 0x00437d00;          // WCValSortedVector
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;         // Dirk::CTeam::AddPlayerId (verified)
 constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Set (ours, through its hook)
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
-constexpr std::uintptr_t kSetupLocalPlayer = 0x00433e50;    // GameSettings::SetupLocalPlayer (verified)
 
 template <typename R = std::uint32_t, typename F, typename... Args>
 R CallThis(F address, const void* self, Args... args) {

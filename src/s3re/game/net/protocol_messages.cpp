@@ -167,24 +167,10 @@ using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t 
                                           std::uint32_t c);
 
 S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockConstruct = S3RE_CODE(0x00600e00, Lobby_CMemoryBlock_Construct);
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockAssign = S3RE_CODE(0x00600e80, Lobby_MemoryBlock_Assign);
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockAppend = S3RE_CODE(0x00601170, Lobby_MemoryBlock_Append);
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockAppendBytes = S3RE_CODE(0x006011c0, Lobby_MemoryBlock_AppendBytes);
 S3RE_CODE_CONSTANT std::uintptr_t kFreeBlock = S3RE_CODE(0x00601250, Lobby_FreeBlock_601250);
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);
-S3RE_CODE_CONSTANT std::uintptr_t kGenericConstructId = S3RE_CODE(0x00601e80, Lobby_CLMGeneric_Construct);
 S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kSetHeader = S3RE_CODE(0x00603270, Lobby_CLMGeneric_SetHeader);
-S3RE_CODE_CONSTANT std::uintptr_t kGenericConstructEmpty = S3RE_CODE(0x00601e40, Lobby_CLMGeneric_ConstructEmpty);
-S3RE_CODE_CONSTANT std::uintptr_t kGenericConstructFromData = S3RE_CODE(0x00601ef0, Lobby_CLMGeneric_ConstructFromData);
 S3RE_CODE_CONSTANT std::uintptr_t kMessageIdConstruct = S3RE_CODE(0x006032b0, Lobby_CLMMessageId_Construct);
 S3RE_CODE_CONSTANT std::uintptr_t kGetMessageId = S3RE_CODE(0x00603310, Lobby_CLMMessageId_GetMessageId);
-S3RE_CODE_CONSTANT std::uintptr_t kWriteDword = S3RE_CODE(0x006038e0, Lobby_CLMGeneric_WriteDword);
-S3RE_CODE_CONSTANT std::uintptr_t kBlockDestroy = S3RE_CODE(0x006014b0, Lobby_CLMMessageBlock_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kBlockClear = S3RE_CODE(0x00601e20, Lobby_CLMMessageBlock_Clear);
-S3RE_CODE_CONSTANT std::uintptr_t kBlockAppendMessage = S3RE_CODE(0x006017f0, Lobby_CLMMessageBlock_AppendMessage);
-S3RE_CODE_CONSTANT std::uintptr_t kBlockAppendMessageId = S3RE_CODE(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId);
 S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);
 S3RE_CODE_CONSTANT std::uintptr_t kThrowDataErrorFormatted = S3RE_CODE(0x005fff00, Lobby_ThrowDataErrorFormatted);
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);

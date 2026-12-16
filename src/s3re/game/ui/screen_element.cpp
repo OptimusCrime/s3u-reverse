@@ -63,7 +63,7 @@ namespace s3re::game {
 
 using ui::ControlOf;
 using ui::CControl;
-using ui::ElementOf;
+using ui::AsElement;
 using ui::GroupOf;
 using ui::CScreenElement;
 using ui::CScreenGroup;
@@ -226,7 +226,7 @@ std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*
 namespace {
 
 void InitScreenElement(void* self) {
-    CScreenElement* element = ElementOf(self);
+    CScreenElement* element = AsElement(self);
     element->background = kDefaultBackground;
     element->parent = 0;
     element->has_focus = 0;
@@ -242,8 +242,8 @@ S3RE_HOOK(0x00415610, CScreenElement_Construct, CtorFn, Original_CScreenElement_
 // Purpose: Constructor of a UI element with an empty rectangle.
 void* __fastcall CScreenElement_Construct(void* self, void* /*edx*/) {
     InitScreenElement(self);
-    ElementOf(self)->flag1f = 0;
-    std::memset(&ElementOf(self)->rect, 0, sizeof(RECT));
+    AsElement(self)->flag1f = 0;
+    std::memset(&AsElement(self)->rect, 0, sizeof(RECT));
     return self;
 }
 
@@ -253,8 +253,8 @@ S3RE_HOOK(0x00415660, CScreenElement_ConstructRect, CtorRectFn, Original_CScreen
 // Purpose: Constructor of a UI element at a given screen rectangle. Byte
 // +0x1f is left as it was (the original doesn't set it here).
 void* __fastcall CScreenElement_ConstructRect(void* self, void* /*edx*/, const RECT* rect) {
-    ElementOf(self)->background = kDefaultBackground;
-    std::memcpy(&ElementOf(self)->rect, rect, sizeof(RECT));
+    AsElement(self)->background = kDefaultBackground;
+    std::memcpy(&AsElement(self)->rect, rect, sizeof(RECT));
     InitScreenElement(self);
     return self;
 }
@@ -263,8 +263,8 @@ S3RE_HOOK(0x004156b0, CScreenElement_Destroy, DtorFn, Original_CScreenElement_De
 
 // Purpose: Destructor of a UI element: removes it from its parent.
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void* /*edx*/) {
-    ElementOf(self)->vtable = vtables::kCScreenElement;
-    void* parent = reinterpret_cast<void*>(ElementOf(self)->parent);
+    AsElement(self)->vtable = vtables::kCScreenElement;
+    void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
     if (parent == nullptr) {
         return reinterpret_cast<std::uint32_t>(self);
     }
@@ -293,7 +293,7 @@ S3RE_HOOK(0x004156d0, CScreenElement_Rect, decltype(&CScreenElement_Rect), Origi
 
 // Purpose: The element's screen rectangle.
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void* /*edx*/) {
-    return &ElementOf(self)->rect;
+    return &AsElement(self)->rect;
 }
 
 S3RE_HOOK(0x004156e0, CScreenElement_SetRect, decltype(&CScreenElement_SetRect), Original_CScreenElement_SetRect, CScreenElement_SetRect);
@@ -302,7 +302,7 @@ S3RE_HOOK(0x004156e0, CScreenElement_SetRect, decltype(&CScreenElement_SetRect),
 // and "resized" handlers, with the change). EAX: the "resized" handler's
 // result, or 0.
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void* /*edx*/, const RECT* rect) {
-    RECT& own = ElementOf(self)->rect;
+    RECT& own = AsElement(self)->rect;
     // Everything is read before the copy, as in the original (rect may
     // point at the element's own rectangle).
     const std::int32_t newLeft = rect->left;
@@ -312,10 +312,10 @@ std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void* 
                             (rect->bottom - own.bottom) - rect->top + own.top};
     own = *rect;
     if (move[0] != 0 || move[1] != 0) {
-        ui::ElementOf(self)->Virtual().OnMoved(rect, move);
+        ui::AsElement(self)->Virtual().OnMoved(rect, move);
     }
     if (size[0] != 0 || size[1] != 0) {
-        return ui::ElementOf(self)->Virtual().OnResized(rect, size);
+        return ui::AsElement(self)->Virtual().OnResized(rect, size);
     }
     return 0;
 }
@@ -324,7 +324,7 @@ S3RE_HOOK(0x00415780, CScreenElement_MoveBy, decltype(&CScreenElement_MoveBy), O
 
 // Purpose: Moves an element by an offset.
 std::uint32_t __fastcall CScreenElement_MoveBy(ui::CScreenElement* self, void* /*edx*/, std::int32_t dx, std::int32_t dy) {
-    const RECT& own = ElementOf(self)->rect;
+    const RECT& own = AsElement(self)->rect;
     const RECT moved{own.left + dx, own.top + dy, own.right + dx, own.bottom + dy};
     return CScreenElement_SetRect(self, nullptr, &moved);
 }
@@ -336,7 +336,7 @@ S3RE_HOOK(0x00415800, CScreenElement_ContainsPoint, decltype(&CScreenElement_Con
 // element.
 std::uint32_t __fastcall CScreenElement_ContainsPoint(ui::CScreenElement* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     const POINT point{static_cast<LONG>(x & 0xffff), static_cast<LONG>(y & 0xffff)};
-    return PtInRect(&ElementOf(self)->rect, point) != 0 ? 1 : 0;
+    return PtInRect(&AsElement(self)->rect, point) != 0 ? 1 : 0;
 }
 
 S3RE_HOOK(0x00415b20, CScreenElement_IntersectRects, IntersectFn, Original_CScreenElement_IntersectRects,
@@ -362,11 +362,11 @@ S3RE_HOOK(0x004157d0, CScreenElement_SetParent, decltype(&CScreenElement_SetPare
 // Purpose: Puts the element into a container (or takes it out with null)
 // and tells it.
 std::uint32_t __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void* /*edx*/, std::uint32_t parent) {
-    if (ElementOf(self)->parent == parent) {
+    if (AsElement(self)->parent == parent) {
         return parent;
     }
-    ElementOf(self)->parent = parent;
-    return ui::ElementOf(self)->Virtual().OnParentChanged(static_cast<std::uint32_t>(parent != 0 ? 1 : 0));
+    AsElement(self)->parent = parent;
+    return ui::AsElement(self)->Virtual().OnParentChanged(static_cast<std::uint32_t>(parent != 0 ? 1 : 0));
 }
 
 S3RE_HOOK(0x00415830, CScreenElement_NeedsRedraw, decltype(&CScreenElement_NeedsRedraw), Original_CScreenElement_NeedsRedraw,
@@ -374,7 +374,7 @@ S3RE_HOOK(0x00415830, CScreenElement_NeedsRedraw, decltype(&CScreenElement_Needs
 
 // Purpose: Whether the element must be drawn again. Only AL is the result.
 std::uint32_t __fastcall CScreenElement_NeedsRedraw(ui::CScreenElement* self, void* /*edx*/) {
-    return ElementOf(self)->needs_redraw;
+    return AsElement(self)->needs_redraw;
 }
 
 S3RE_HOOK(0x00415840, CScreenElement_IsOffScreen, decltype(&CScreenElement_IsOffScreen), Original_CScreenElement_IsOffScreen,
@@ -383,7 +383,7 @@ S3RE_HOOK(0x00415840, CScreenElement_IsOffScreen, decltype(&CScreenElement_IsOff
 // Purpose: Whether the element is not on a screen (GetScreen, slot 0x78,
 // returns 0). Was IsQuery78Zero.
 std::uint32_t __fastcall CScreenElement_IsOffScreen(ui::CScreenElement* self, void* /*edx*/) {
-    return ui::ElementOf(self)->Virtual().GetScreen() == 0 ? 1 : 0;
+    return ui::AsElement(self)->Virtual().GetScreen() == 0 ? 1 : 0;
 }
 
 S3RE_HOOK(0x00415ba0, CScreenElement_SetFocus, decltype(&CScreenElement_SetFocus), Original_CScreenElement_SetFocus, CScreenElement_SetFocus);
@@ -391,11 +391,11 @@ S3RE_HOOK(0x00415ba0, CScreenElement_SetFocus, decltype(&CScreenElement_SetFocus
 // Purpose: Gives the element the keyboard focus: tells the parent, then the
 // element itself.
 std::uint32_t __fastcall CScreenElement_SetFocus(ui::CScreenElement* self, void* /*edx*/, std::uint32_t /*unused*/) {
-    ElementOf(self)->has_focus = 1;
-    if (void* parent = reinterpret_cast<void*>(ElementOf(self)->parent); parent != nullptr) {
-        reinterpret_cast<ui::CScreenElement*>(ParentBase(parent))->Virtual().SetFocus(ui::ElementOf(self));
+    AsElement(self)->has_focus = 1;
+    if (void* parent = reinterpret_cast<void*>(AsElement(self)->parent); parent != nullptr) {
+        reinterpret_cast<ui::CScreenElement*>(ParentBase(parent))->Virtual().SetFocus(ui::AsElement(self));
     }
-    return ui::ElementOf(self)->Virtual().OnFocusChanged(1u);
+    return ui::AsElement(self)->Virtual().OnFocusChanged(1u);
 }
 
 S3RE_HOOK(0x00415bd0, CScreenElement_KillFocus, decltype(&CScreenElement_KillFocus), Original_CScreenElement_KillFocus,
@@ -405,10 +405,10 @@ S3RE_HOOK(0x00415bd0, CScreenElement_KillFocus, decltype(&CScreenElement_KillFoc
 // it). EAX is not used by callers.
 std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void* /*edx*/) {
     std::uint32_t result = 0;
-    if (ElementOf(self)->has_focus != 0) {
-        result = ui::ElementOf(self)->Virtual().OnFocusChanged(0u);
+    if (AsElement(self)->has_focus != 0) {
+        result = ui::AsElement(self)->Virtual().OnFocusChanged(0u);
     }
-    ElementOf(self)->has_focus = 0;
+    AsElement(self)->has_focus = 0;
     return result;
 }
 
@@ -418,8 +418,8 @@ S3RE_HOOK(0x00415bf0, CScreenElement_Invalidate, decltype(&CScreenElement_Invali
 // Purpose: Marks the element for redrawing and passes that on to its
 // parent.
 std::uint32_t __fastcall CScreenElement_Invalidate(ui::CScreenElement* self, void* /*edx*/) {
-    ElementOf(self)->needs_redraw = 1;
-    void* parent = reinterpret_cast<void*>(ElementOf(self)->parent);
+    AsElement(self)->needs_redraw = 1;
+    void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
     if (parent == nullptr) {
         return 0;
     }
@@ -434,13 +434,13 @@ S3RE_HOOK(0x00415ca0, CScreenElement_OnParentChanged, decltype(&CScreenElement_O
 // it was removed from it (0 when detached). Was CScreenElement::Enable.
 std::uint32_t __fastcall CScreenElement_OnParentChanged(ui::CScreenElement* self, void* /*edx*/, std::uint32_t attached) {
     if (static_cast<std::uint8_t>(attached) == 0) {
-        return ui::ElementOf(self)->Virtual().OnShow(0u);
+        return ui::AsElement(self)->Virtual().OnShow(0u);
     }
-    const std::uint32_t screen = ui::ElementOf(self)->Virtual().GetScreen();
+    const std::uint32_t screen = ui::AsElement(self)->Virtual().GetScreen();
     if (screen == 0) {
         return screen;
     }
-    return ui::ElementOf(self)->Virtual().OnShow(1u);
+    return ui::AsElement(self)->Virtual().OnShow(1u);
 }
 
 S3RE_HOOK(0x004160d0, CScreenElement_GetScreen, decltype(&CScreenElement_GetScreen), Original_CScreenElement_GetScreen,
@@ -449,7 +449,7 @@ S3RE_HOOK(0x004160d0, CScreenElement_GetScreen, decltype(&CScreenElement_GetScre
 // Purpose: The screen (CScreen) the element is on: asks the parent (slot
 // 0x78), 0 without a parent. Was ParentQuery78.
 std::uint32_t __fastcall CScreenElement_GetScreen(ui::CScreenElement* self, void* /*edx*/) {
-    void* parent = reinterpret_cast<void*>(ElementOf(self)->parent);
+    void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
     if (parent == nullptr) {
         return 0;
     }
@@ -462,7 +462,7 @@ S3RE_HOOK(0x00416c60, CScreenElement_SetFlag1F, decltype(&CScreenElement_SetFlag
 // Purpose: Sets byte +0x1f of the element (meaning unknown; the argument is
 // ignored).
 void __fastcall CScreenElement_SetFlag1F(ui::CScreenElement* self, void* /*edx*/, std::uint32_t /*unused*/) {
-    ElementOf(self)->flag1f = 1;
+    AsElement(self)->flag1f = 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -475,12 +475,12 @@ S3RE_HOOK(0x00415850, CScreenElement_OnMessage, decltype(&CScreenElement_OnMessa
 // Purpose: Entry point for an input message: the element takes it if its
 // "accepts" check agrees, then handles it.
 std::uint32_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* /*edx*/, Message message) {
-    ElementOf(self)->has_focus = 1;
-    const std::uint32_t accepted = ui::ElementOf(self)->Virtual().WantsMessage(&message);
+    AsElement(self)->has_focus = 1;
+    const std::uint32_t accepted = ui::AsElement(self)->Virtual().WantsMessage(&message);
     if (static_cast<std::uint8_t>(accepted) == 0) {
         return accepted;
     }
-    return ui::ElementOf(self)->Virtual().DispatchMessage(message);
+    return ui::AsElement(self)->Virtual().DispatchMessage(message);
 }
 
 S3RE_HOOK(0x00415890, CScreenElement_WantsMessage, decltype(&CScreenElement_WantsMessage), Original_CScreenElement_WantsMessage,
@@ -518,7 +518,7 @@ std::uint32_t __fastcall CScreenElement_DispatchMessage(ui::CScreenElement* self
         case type::kType15: handler = slot::kOnMessage15; break;
         case type::kMouseMove: handler = slot::kOnMouseMove; break;
         case type::kType20: handler = slot::kOnMessage20; break;
-        case type::kTimer: return ui::ElementOf(self)->Virtual().OnTimer();
+        case type::kTimer: return ui::AsElement(self)->Virtual().OnTimer();
         case type::kCommand: handler = slot::kOnCommand; break;
         default:
             // xor al, al on EAX = this.
@@ -536,19 +536,19 @@ std::uint32_t __fastcall CScreenElement_TrackMouse(ui::CScreenElement* self, voi
     const std::uint32_t x = message.x;
     const std::uint32_t y = message.y;
     const bool inside = static_cast<std::uint8_t>(CScreenElement_ContainsPoint(self, nullptr, x, y)) != 0;
-    std::uint8_t& mouseInside = ElementOf(self)->mouse_inside;
+    std::uint8_t& mouseInside = AsElement(self)->mouse_inside;
     if (inside) {
         if (mouseInside != 0) {
             return mouseInside;
         }
         mouseInside = 1;
-        return ui::ElementOf(self)->Virtual().OnMouseEnter(message);
+        return ui::AsElement(self)->Virtual().OnMouseEnter(message);
     }
     if (mouseInside != 1) {
         return mouseInside;
     }
     mouseInside = 0;
-    return ui::ElementOf(self)->Virtual().OnMouseLeave(message);
+    return ui::AsElement(self)->Virtual().OnMouseLeave(message);
 }
 
 S3RE_HOOK(0x00415aa0, CScreenElement_DrawClipped, decltype(&CScreenElement_DrawClipped), Original_CScreenElement_DrawClipped,
@@ -565,7 +565,7 @@ std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, vo
         result = CallVirtual<std::uint32_t>(self, slot::kDraw, surface, static_cast<const void*>(&visible),
                                             static_cast<const void*>(&visible));
     }
-    ElementOf(self)->needs_redraw = 0;
+    AsElement(self)->needs_redraw = 0;
     return result;
 }
 
@@ -577,9 +577,9 @@ std::uint32_t __fastcall CScreenElement_DrawRect(ui::CScreenElement* self, void*
                                                  const RECT* rect, std::uint32_t /*unused*/) {
     std::uint32_t result = static_cast<std::uint32_t>(IsRectEmpty(rect));
     if (result == 0) {
-        result = ui::ElementOf(self)->Virtual().FillBackground(surface, rect);
+        result = ui::AsElement(self)->Virtual().FillBackground(surface, rect);
     }
-    ElementOf(self)->needs_redraw = 0;
+    AsElement(self)->needs_redraw = 0;
     return result;
 }
 
@@ -721,7 +721,7 @@ S3RE_HOOK(0x0041c3c0, CStaticControl_Construct, CtorRectFn, Original_CStaticCont
 // element of a menu) at a screen rectangle.
 void* __fastcall CStaticControl_Construct(void* self, void* /*edx*/, const RECT* rect) {
     CScreenElement_ConstructRect(self, nullptr, rect);
-    ElementOf(self)->vtable = vtables::kCStaticControl;
+    AsElement(self)->vtable = vtables::kCStaticControl;
     return self;
 }
 
@@ -795,7 +795,7 @@ std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void* /*edx*/
         IntersectRect(&visible, area, CScreenElement_Rect(reinterpret_cast<ui::CScreenElement*>(Child(self, i)), nullptr));
         reinterpret_cast<ui::CScreenElement*>(Child(self, i))->Virtual().Draw(surface, &visible, rectB);
     }
-    ElementOf(GroupBase(self))->needs_redraw = 0;
+    AsElement(GroupBase(self))->needs_redraw = 0;
     return ChildCount(self);
 }
 
@@ -1106,14 +1106,14 @@ S3RE_HOOK(0x00415b60, CScreenElement_FillBackground, decltype(&CScreenElement_Fi
 // (probably "transparent"). EAX: DDBlt's 0, else the byte in AL (the rest
 // of EAX is the caller's; callers only pass it on).
 std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self, void* /*edx*/, void* surface, const RECT* rect) {
-    const std::uint8_t transparent = ElementOf(self)->flag1f;
+    const std::uint8_t transparent = AsElement(self)->flag1f;
     if (transparent != 0) {
         return transparent;
     }
     static_assert(sizeof(DDBLTFX) == 0x64 && offsetof(DDBLTFX, dwFillColor) == 0x50);  // as the original builds it
     DDBLTFX fx = {};  // the original leaves all but these two fields uninitialized
     fx.dwSize = sizeof(fx);
-    fx.dwFillColor = ElementOf(self)->background;
+    fx.dwFillColor = AsElement(self)->background;
     return DirectX_CSurface_DDBlt(reinterpret_cast<framework::CSurface*>(surface), nullptr, rect, nullptr, nullptr, DDBLT_COLORFILL, &fx);
 }
 
@@ -1482,7 +1482,9 @@ std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inp
         case 2: return f.destroy(element, nullptr);
         case 3: return ptr(f.deletingDestroy(element, nullptr, in.a & ~1u));
         case 4: return ptr(f.rect(test::AnyPointer(element), nullptr));
-        case 5: return f.setRect(test::AnyPointer(element), nullptr, (in.b & 3) == 0 ? &ElementOf(element)->rect : &in.rects[0]);
+        case 5:
+            return f.setRect(test::AnyPointer(element), nullptr,
+                             (in.b & 3) == 0 ? &AsElement(element)->rect : &in.rects[0]);
         case 6: return f.moveBy(test::AnyPointer(element), nullptr, static_cast<std::int32_t>(in.a), static_cast<std::int32_t>(in.b));
         case 7: return f.setParent(element, nullptr, (in.b & 1) ? ptr(buffer + kParent) : in.a);
         case 8: return f.containsPoint(test::AnyPointer(element), nullptr, in.a, in.b);
@@ -1546,7 +1548,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
             *coordinate = ctx.rng().Range(-8, 40);
         }
     };
-    CScreenElement* element = ElementOf(buffer + kElement);
+    CScreenElement* element = AsElement(buffer + kElement);
     randomRect(element->rect);
     void* vtable = const_cast<void**>(FakeVtable().data());
     const auto vtableWord = reinterpret_cast<std::uint32_t>(vtable);
@@ -1556,8 +1558,8 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     auto* const parent = reinterpret_cast<CScreenGroup*>(buffer + kParent);
     parent->vtable = vtableWord;
     parent->vbptr = kParentVbtable;
-    ElementOf(buffer + kParent + 0x24)->vtable = vtableWord;
-    ElementOf(buffer + kChild)->vtable = vtableWord;
+    AsElement(buffer + kParent + 0x24)->vtable = vtableWord;
+    AsElement(buffer + kChild)->vtable = vtableWord;
     element->parent = ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent);
     element->has_focus = static_cast<std::uint8_t>(ctx.rng().Below(2));
     element->mouse_inside = static_cast<std::uint8_t>(ctx.rng().Below(3));
@@ -1580,7 +1582,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     for (std::size_t k = 0; k < 4; ++k) {
         std::uint8_t* childBytes = buffer + kChildren + 0x40 * k;
         group->children.data[k] = reinterpret_cast<std::uint32_t>(childBytes);
-        CScreenElement* child = ElementOf(childBytes);
+        CScreenElement* child = AsElement(childBytes);
         child->vtable = vtableWord;
         child->parent = ctx.rng().Chance(1, 2) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent);
         child->has_focus = static_cast<std::uint8_t>(ctx.rng().Below(2));
@@ -1685,7 +1687,7 @@ void CompareScreenElement(test::Context& ctx, const Functions& candidate, int ca
 
 // Wrong: the mouse-left handler is called even when the mouse was not inside.
 std::uint32_t __fastcall WrongTrackMouse(ui::CScreenElement* self, void* edx, Message message) {
-    if (ElementOf(self)->mouse_inside == 0) {
+    if (AsElement(self)->mouse_inside == 0) {
         if (CScreenElement_ContainsPoint(self, nullptr, message.x, message.y) == 0) {
             return CallVirtual<std::uint32_t>(self, 0x60, message);
         }
@@ -1753,7 +1755,7 @@ void CompareFill(test::Context& ctx, FillFn candidate, FillFn original, int whic
     for (int i = 0; i < cases; ++i) {
         ctx.rng().Fill(buffer.data(), buffer.size());
         std::uint8_t* b = buffer.data();
-        ElementOf(b + 0x100)->flag1f = ctx.rng().Chance(1, 2) ? 0 : static_cast<std::uint8_t>(ctx.rng().Next32());
+        AsElement(b + 0x100)->flag1f = ctx.rng().Chance(1, 2) ? 0 : static_cast<std::uint8_t>(ctx.rng().Next32());
         GroupOf(b + 0x200)->vbptr = kVbtable;
         // The fake CSurface at 0x300: its DirectDraw surface (+8) at 0x340,
         // whose first dword is its COM vtable.
@@ -1783,10 +1785,10 @@ void CompareFill(test::Context& ctx, FillFn candidate, FillFn original, int whic
 
 // Wrong: fills even a "transparent" element.
 std::uint32_t __fastcall WrongFill(ui::CScreenElement* self, void* edx, void* surface, const RECT* rect) {
-    const std::uint8_t saved = ElementOf(self)->flag1f;
-    ElementOf(self)->flag1f = 0;
+    const std::uint8_t saved = AsElement(self)->flag1f;
+    AsElement(self)->flag1f = 0;
     const std::uint32_t result = CScreenElement_FillBackground(self, edx, surface, rect);
-    ElementOf(self)->flag1f = saved;
+    AsElement(self)->flag1f = saved;
     return result;
 }
 

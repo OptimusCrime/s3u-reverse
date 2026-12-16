@@ -147,7 +147,6 @@ constexpr std::uint32_t kSecondColumnText = 0x900e6;  // raw-ok: a text id
 constexpr std::uint32_t kListTooltip = 0x9010e;       // raw-ok: a text id
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
-constexpr std::uint32_t kSlotShow = 6;  // the element's virtual slot 6 (+0x18)
 
 S3RE_CODE_CONSTANT UnwindEntry kUnwindMap[] = {
     {-1, kElementDestroy, kElement, true},       // 0

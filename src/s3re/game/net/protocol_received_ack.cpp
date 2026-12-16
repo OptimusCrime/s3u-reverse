@@ -72,8 +72,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uint32_t kDictKeySlot = 0x78;  // a WCValSkipListDict's key slot (the key looked for)
-
 #pragma pack(push, 1)
 using lobby_protocol::PlayerProtocol;
 using lobby_protocol::SkipDict;

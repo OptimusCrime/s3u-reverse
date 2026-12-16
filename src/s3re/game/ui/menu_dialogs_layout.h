@@ -84,13 +84,13 @@ struct CGameSetupDialog : ui::CDialog {
     ui::CStaticText team_count_label;  // 0x2228
     std::uint8_t unk226c[0x4];
     CUpDown team_count_updown;  // 0x2270
-    std::uint8_t unk2478[0x3c];
+    std::uint8_t unk2490[0x24];
     ui::CStaticText per_team_label;  // 0x24b4
     CUpDown humans_updown;  // 0x24f8 players per team
-    std::uint8_t unk2700[0x3c];
+    std::uint8_t unk2718[0x24];
     ui::CStaticText computers_label;  // 0x273c
     CUpDown computers_updown;  // 0x2780 computer players per team
-    std::uint8_t unk2988[0x3c];
+    std::uint8_t unk29a0[0x24];
     ui::CStaticText team_list_label;  // 0x29c4
     ui::CListView team_list;  // 0x2a08
     std::uint8_t unk2f7c[0x48];
@@ -205,7 +205,7 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CTextButton ok_button;  // 0x0440
     std::uint8_t unk04b0[0x28];
     ui::CListBox map_list;  // 0x04d8
-    std::uint8_t unk0910[0x2c];
+    std::uint8_t unk0910[0x28];
     ui::CScreenGroup random_page;  // 0x093c
     std::uint8_t unk09b8[0x24];
     ui::CStaticText size_caption;  // 0x09dc
@@ -229,7 +229,7 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CStaticText saved_caption3;  // 0x20d0
     std::uint8_t unk2114[0x4];
     ui::CListBox player_list;  // 0x2118
-    std::uint8_t unk2550[0x2c];
+    std::uint8_t unk2550[0x28];
     watcom::VectorBase file_names;  // 0x257c of msvc6::String
     watcom::VectorBase shown_names;  // 0x2598 of msvc6::String
     std::uint8_t unk25b4[0x4];

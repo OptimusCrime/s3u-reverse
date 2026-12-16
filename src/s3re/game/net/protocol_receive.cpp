@@ -527,7 +527,6 @@ constexpr std::uint32_t kMessagesCapacity = 10;      // vMsgs' inlined construct
 constexpr std::uint32_t kMessagesGrow = 5;
 constexpr std::int32_t kStateOpening = 1;            // CPlayerProtocol::GetState(): still opening, not closed on errors
 constexpr std::uint32_t kWithPort = 1;
-constexpr std::uint32_t kDeleteFlag = 1;             // scalar deleting destructor: free the block
 
 constexpr char kCDataErrorPointerName[] = ".PAVCDataError@priv@Lobby@@";
 constexpr char kCSyncErrorPointerName[] = ".PAVCSyncError@priv@Lobby@@";

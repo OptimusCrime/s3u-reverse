@@ -25,6 +25,7 @@
 //   (value). Another sender: assert "Invalid sender" (dialog.cpp line 3075).
 //   EAX = SetValue's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
@@ -145,18 +146,18 @@ std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     msvc6::String_AssignSubstr(&argument, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_TidyFree(&copy, nullptr);  // the temporaries' destructors (inlined _Tidy(true))
     msvc6::String_TidyFree(&text, nullptr);
-    return S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self->text), nullptr, argument);
+    return S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
 // up or down within the range.
 std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, std::uintptr_t button) {
     std::int32_t value = self->value;
-    if (button == ElementThrough(self->upButtonVbptr)) {
+    if (button == reinterpret_cast<std::uintptr_t>(self->up.Element())) {
         if (value < self->max) {
             ++value;
         }
-    } else if (button == ElementThrough(self->downButtonVbptr)) {
+    } else if (button == reinterpret_cast<std::uintptr_t>(self->down.Element())) {
         if (value > self->min) {
             --value;
         }
@@ -251,8 +252,8 @@ void Prepare(test::Rng& rng) {
     CUpDown* self = Object();
     auto* tables = reinterpret_cast<std::int32_t*>(g_setup.bytes + kTables);
     self->vbptr = tables;
-    self->upButtonVbptr = tables + 2;
-    self->downButtonVbptr = tables + 4;
+    self->up.vbptr = tables + 2;
+    self->down.vbptr = tables + 4;
     for (int k = 0; k < 3; ++k) {
         tables[2 * k + 1] = rng.Range(-0x40, 0x200);
     }
@@ -326,9 +327,9 @@ void CompareMembers(test::Context& ctx, const Members& ours, int cases) {
             default: {
                 std::uintptr_t button = ElementThrough(self->vbptr) + 1;  // not a button
                 if (sender < 2) {
-                    button = ElementThrough(self->upButtonVbptr);
+                    button = reinterpret_cast<std::uintptr_t>(self->up.Element());
                 } else if (sender < 4) {
-                    button = ElementThrough(self->downButtonVbptr);
+                    button = reinterpret_cast<std::uintptr_t>(self->down.Element());
                 }
                 return original ? Original_CUpDown_OnButtonClicked(self, nullptr, button)
                                 : ours.onButtonClicked(self, nullptr, button);
@@ -386,7 +387,7 @@ std::uint32_t __fastcall WrongUpdateText(CUpDown* self, void*) {
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, "%u", self->value);
     msvc6::String argument{};
     msvc6::String_AssignChars(&argument, nullptr, buffer, msvc6::detail::Length(buffer));
-    return S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self->text), nullptr, argument);
+    return S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);
 }
 
 }  // namespace

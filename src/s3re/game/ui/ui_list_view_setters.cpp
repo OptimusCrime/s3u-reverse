@@ -148,7 +148,6 @@ constexpr std::uintptr_t kLayoutLines = 0x004252c0;         // CListView::Layout
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;         // CListView::LayoutCells (ours)
 
 constexpr std::uint32_t kDeleteFlag = 1;           // a scalar deleting destructor's "free the block"
-constexpr std::uint32_t kRemoveChildSlot = 0x04;   // CScreenGroup slot 1
 constexpr std::uint32_t kKeyColumnMask = 0xffff;
 constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
 constexpr std::int32_t kElementRect = -0xbc;       // from the element part: the element's rect

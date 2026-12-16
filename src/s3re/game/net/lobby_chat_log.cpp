@@ -140,7 +140,6 @@ constexpr std::uintptr_t kChatConstruct = 0x005dc210;    // CChatMessage::CChatM
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);      // CChatMessage::~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;
 constexpr std::uintptr_t kSprintf = 0x0061f27e;          // the CRT's sprintf
-S3RE_CODE_CONSTANT std::uintptr_t kStringGrow = S3RE_CODE(0x00401f80, String_Grow);       // _Grow(n, trim)
 constexpr std::uintptr_t kMemmove = 0x0061e860;          // the CRT's memmove
 // The CRT's clock (platform library).
 constexpr std::uintptr_t kTime = 0x0061f6a7;

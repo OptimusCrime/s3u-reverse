@@ -1,5 +1,5 @@
 // Constructors of CDialog, CProgressBar, CUpDown and CListView (Dirk\
-// dialog.cpp, wip/listview-r10). All thiscall, EAX = this. The classes
+// control.cpp, wip/listview-r10). All thiscall, EAX = this. The classes
 // derive from CGroupControl (CControl at +0, CScreenGroup at +0x38) and
 // virtually from CScreenElement; only the most derived constructor builds
 // the virtual base and stores the vbtables (+4 and the group part's +0x3c).
@@ -163,7 +163,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kScrollBarOnButton = S3RE_CODE(0x0041e410, CVS
 constexpr std::int32_t kGroupPart = 0x38;         // the CScreenGroup base
 constexpr std::int32_t kGroupPartVbPtr = 0x3c;
 constexpr std::int32_t kGroupControlBytes = 0xb8;  // ~CGroupControl's `this`: the CGroupControl part's end
-constexpr std::uint32_t kSetFlag1FSlot = 0x18;
 constexpr LONG kSideButtonWidth = 12;             // the up-down buttons' and the scroll bar's width
 constexpr LONG kProgressInset = 2;
 
@@ -209,15 +208,6 @@ void AddChild(std::uintptr_t self, std::uintptr_t child) {
 
 void SetFlag1F(std::uintptr_t element) { reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFlag1F(1); }
 
-// A callback object {vtable, owner, member function pointer (3 dwords)}.
-void SetCallback(std::uintptr_t at, std::uint32_t vtable, std::uintptr_t owner, std::uintptr_t method) {
-    Field<std::uint32_t>(at, 4) = static_cast<std::uint32_t>(owner);
-    Field<std::uint32_t>(at, 0) = vtable;
-    Field<std::uint32_t>(at, 8) = static_cast<std::uint32_t>(method);
-    Field<std::uint32_t>(at, 0xc) = 0;
-    Field<std::uint32_t>(at, 0x10) = 0;
-}
-
 // CDialog's sizes and fields.
 constexpr std::int32_t kDialogElement = 0xc4;
 constexpr std::int32_t kDialogBackground = 0xb4;
@@ -226,26 +216,13 @@ constexpr std::int32_t kDialogCancelButton = 0xbc;
 
 // CProgressBar's.
 constexpr std::int32_t kProgressElement = 0x10c;
-constexpr std::int32_t kProgressText = 0xb4;
 constexpr std::int32_t kProgressBarColour = 0xf8;
-constexpr std::int32_t kProgressBackColour = 0xfc;
-constexpr std::int32_t kProgressValue = 0x100;
-constexpr std::int32_t kProgressMaximum = 0x104;
 constexpr std::uint32_t kProgressFont = 0x24;
 constexpr std::uint32_t kBarColour = 0xe67800;   // raw-ok: a colour (0x00bbggrr), not an offset
 constexpr std::uint32_t kBackColour = 0xc82828;  // raw-ok: a colour
 
 // CUpDown's.
 constexpr std::int32_t kUpDownElement = 0x224;
-constexpr std::int32_t kUpDownListener = 0xb4;
-constexpr std::int32_t kUpDownText = 0xb8;
-constexpr std::int32_t kUpDownUp = 0xfc;
-constexpr std::int32_t kUpDownDown = 0x17c;
-constexpr std::int32_t kUpDownMin = 0x1fc;
-constexpr std::int32_t kUpDownMax = 0x200;
-constexpr std::int32_t kUpDownValue = 0x204;
-constexpr std::int32_t kUpDownCallback = 0x208;
-constexpr std::int32_t kButtonListener = 0x38;
 constexpr std::uint32_t kUpDownFont = 0x26;
 constexpr std::uint32_t kUpImage = 0x2000a;
 constexpr std::uint32_t kDownImage = 0x2000b;
@@ -253,18 +230,8 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 // CListView's.
 constexpr std::int32_t kListViewElement = 0x59c;
-constexpr std::int32_t kScrollBar = 0x198;
-constexpr std::int32_t kScrollBarVbPtr = 0x19c;
-constexpr std::int32_t kScrollBarFunctor = 0x198 + 0xb4;
-constexpr std::int32_t kScrollCallback = 0x4b0;
-constexpr std::int32_t kCellCallback = 0x4c8;
-constexpr std::int32_t kScrollBarShown = 0x4f0;
-constexpr std::int32_t kHeaderGroup = 0x4f4;
-constexpr std::int32_t kHeaderGroupVbPtr = 0x4f8;
-constexpr std::int32_t kListenerEnd = 0xc8;  // the listeners +0xb4..+0xc4
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowStep = 5;
-constexpr std::int32_t kVectorStep = 0x18;
 constexpr std::uint32_t kSkipListLevels = 3;  // WCSkipNonTempBase(3, 8, 0): probably levels, a size, a flag
 constexpr std::uint32_t kSkipListSize = 8;
 constexpr std::uint32_t kNoLineHeight = 0xffffffffu;
@@ -275,15 +242,8 @@ constexpr std::uint32_t kHeadersFlag = 4;       // flags bit 2
 
 // CVScrollBar's.
 constexpr std::int32_t kScrollElement = 0x2f4;
-constexpr std::int32_t kScrollListener = 0xb4;
-constexpr std::int32_t kScrollButtons[4] = {0xb8, 0x138, 0x1b8, 0x238};
 constexpr std::uint32_t kScrollImages[4] = {0x20006, 0x20005, 0x20007, 0x20008};
-constexpr std::int32_t kScrollCallbackAt = 0x2b8;
-constexpr std::int32_t kScrollTrack = 0x2d0;
-constexpr std::int32_t kScrollRange = 0x2e0;
-constexpr std::int32_t kScrollPosition = 0x2e4;
 constexpr std::int32_t kScrollPage = 0x2e8;
-constexpr std::int32_t kScrollUnk2ec = 0x2ec;
 constexpr std::uint32_t kScrollUnk2ecValue = 0x1111;  // as CScreenElement's background fill
 constexpr std::uint32_t kNoBackground = 0xffffffffu;
 
@@ -296,7 +256,7 @@ enum ListViewState { kListBase = 1, kListColumns = 2, kListLines = 3, kListCells
 
 }  // namespace
 
-// Purpose: Builds a dialog (the base of the menu dialogs) with an optional
+// Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived) {
@@ -314,9 +274,10 @@ std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rec
             UnwindBase(self, state, builtBase, kDialogElement);
         }
     }
-    Field<std::uint32_t>(self, kDialogBackground) = background;
-    Field<std::uint32_t>(self, kDialogDefaultButton) = 0;
-    Field<std::uint32_t>(self, kDialogCancelButton) = 0;
+    auto* const control = reinterpret_cast<ui::CDialog*>(self);
+    control->background = background;
+    control->default_button = 0;
+    control->cancel_button = 0;
     StoreVtables(self, vtables::kCDialog, vtables::kCDialog_group, vtables::kCDialog_element, kDialogElement);
     return self;
 }
@@ -324,6 +285,7 @@ std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rec
 // Purpose: Builds a progress bar (a bar with its number as text).
 std::uintptr_t __fastcall CProgressBar_Construct(std::uintptr_t self, void*, const RECT* rect,
                                                  std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<ui::CProgressBar*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     String caption{};
@@ -339,34 +301,34 @@ std::uintptr_t __fastcall CProgressBar_Construct(std::uintptr_t self, void*, con
         const RECT inner{Plus(rect->left, kProgressInset), Plus(rect->top, kProgressInset),
                          Minus(rect->right, kProgressInset), Minus(rect->bottom, kProgressInset)};
         state = kProgressCaptionAlive;
-        reinterpret_cast<ui::CStaticText*>(self + kProgressText)
-            ->Construct(reinterpret_cast<const RECT*>(U(&inner)), reinterpret_cast<const msvc6::String*>(U(&caption)),
+        control->text
+            .Construct(reinterpret_cast<const RECT*>(U(&inner)), reinterpret_cast<const msvc6::String*>(U(&caption)),
                         kProgressFont);
         ui::DestroyCaption(&caption);
         state = kProgressTextBuilt;
     } __finally {
         if (AbnormalTermination()) {
             if (state == kProgressTextBuilt) {
-                Destroy(kStaticTextDestroy, self + kProgressText);
+                Destroy(kStaticTextDestroy, Address(&control->text));
             } else if (state == kProgressCaptionAlive) {
                 ui::DestroyCaption(&caption);
             }
             UnwindBase(self, state, builtBase, kProgressElement);
         }
     }
-    Field<std::uint32_t>(self, kProgressBarColour) = kBarColour;
-    Field<std::uint32_t>(self, kProgressBackColour) = kBackColour;
-    Field<std::uint32_t>(self, kProgressValue) = 0;
-    Field<std::uint32_t>(self, kProgressMaximum) = 0;
+    control->bar_colour = kBarColour;
+    control->back_colour = kBackColour;
+    control->value = 0;
+    control->maximum = 0;
     StoreVtables(self, vtables::kCProgressBar, vtables::kCProgressBar_group, vtables::kCProgressBar_element,
                  kProgressElement);
     __try {
         CallAt(kGroupSetFlag1F)(self + kGroupControlBytes, nullptr, 1);
-        SetFlag1F(self + kProgressText);
-        AddChild(self, self + kProgressText);
+        SetFlag1F(Address(&control->text));
+        AddChild(self, Address(&control->text));
     } __finally {
         if (AbnormalTermination()) {
-            Destroy(kStaticTextDestroy, self + kProgressText);
+            Destroy(kStaticTextDestroy, Address(&control->text));
             UnwindBase(self, kProgressBase, builtBase, kProgressElement);
         }
     }
@@ -377,6 +339,7 @@ std::uintptr_t __fastcall CProgressBar_Construct(std::uintptr_t self, void*, con
 // range; the value starts at the minimum.
 std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t minimum,
                                             std::uint32_t maximum, std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<CUpDown*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     String caption{};
@@ -388,12 +351,12 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
         }
         reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
         state = kUpDownBase;
-        Field<std::uint32_t>(self, kUpDownListener) = 0;
+        control->listener = nullptr;
         ui::MakeCaption(&caption, mostDerived);
         const RECT text{rect->left, rect->top, Minus(rect->right, kSideButtonWidth), rect->bottom};
         state = kUpDownCaptionAlive;
-        reinterpret_cast<ui::CStaticText*>(self + kUpDownText)
-            ->Construct(reinterpret_cast<const RECT*>(U(&text)), reinterpret_cast<const msvc6::String*>(U(&caption)),
+        control->text
+                .Construct(reinterpret_cast<const RECT*>(U(&text)), reinterpret_cast<const msvc6::String*>(U(&caption)),
                         kUpDownFont);
         ui::DestroyCaption(&caption);
         state = kUpDownTextBuilt;
@@ -403,34 +366,34 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
                                                              std::uint32_t hover, std::uint32_t mostDerived);
         const LONG middle = Plus(rect->top, rect->bottom) / 2;  // cdq; sub; sar: rounded toward 0
         const RECT up{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, middle};
-        reinterpret_cast<ui::CImageButton*>(self + kUpDownUp)->Construct(&up, 0, kUpImage, 0, 1, kNoFrame, 1);
+        control->up.Construct(&up, 0, kUpImage, 0, 1, kNoFrame, 1);
         state = kUpDownUpBuilt;
         const LONG downTop = Plus(rect->bottom, rect->top) / 2;
         const RECT down{Minus(rect->right, kSideButtonWidth), downTop, rect->right, rect->bottom};
-        reinterpret_cast<ui::CImageButton*>(self + kUpDownDown)->Construct(&down, 0, kDownImage, 0, 1, kNoFrame, 1);
-        Field<std::uint32_t>(self, kUpDownMin) = minimum;
-        Field<std::uint32_t>(self, kUpDownValue) = minimum;
-        Field<std::uint32_t>(self, kUpDownMax) = maximum;
-        SetCallback(self + kUpDownCallback, vtables::kCUpDownButtonFunctor, self, kUpDownOnButton);
+        control->down.Construct(&down, 0, kDownImage, 0, 1, kNoFrame, 1);
+        control->min = minimum;
+        control->value = minimum;
+        control->max = maximum;
+        control->button_callback.Bind(vtables::kCUpDownButtonFunctor, control,
+                                      static_cast<std::uint32_t>(kUpDownOnButton));
         state = kUpDownDownBuilt;
         StoreVtables(self, vtables::kCUpDown, vtables::kCUpDown_group, vtables::kCUpDown_element, kUpDownElement);
-        Field<std::uint32_t>(self, kUpDownUp + kButtonListener) = static_cast<std::uint32_t>(self + kUpDownCallback);
-        Field<std::uint32_t>(self, kUpDownDown + kButtonListener) =
-            static_cast<std::uint32_t>(self + kUpDownCallback);
-        AddChild(self, self + kUpDownText);
-        AddChild(self, VirtualBase(self + kUpDownUp, off::kElementVbPtr));
-        AddChild(self, VirtualBase(self + kUpDownDown, off::kElementVbPtr));
+        control->up.click_functor = &control->button_callback;
+        control->down.click_functor = &control->button_callback;
+        AddChild(self, Address(&control->text));
+        AddChild(self, Address(control->up.Element()));
+        AddChild(self, Address(control->down.Element()));
         CallAt<Thiscall0>(kUpDownUpdateText)(self, nullptr);
     } __finally {
         if (AbnormalTermination()) {
             if (state >= kUpDownDownBuilt) {
-                Destroy(kImageButtonDestroy, self + kUpDownDown);
+                Destroy(kImageButtonDestroy, Address(&control->down));
             }
             if (state >= kUpDownUpBuilt) {
-                Destroy(kImageButtonDestroy, self + kUpDownUp);
+                Destroy(kImageButtonDestroy, Address(&control->up));
             }
             if (state >= kUpDownTextBuilt) {
-                Destroy(kStaticTextDestroy, self + kUpDownText);
+                Destroy(kStaticTextDestroy, Address(&control->text));
             } else if (state == kUpDownCaptionAlive) {
                 ui::DestroyCaption(&caption);
             }
@@ -444,6 +407,7 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
 // a scroll bar); no columns or lines yet.
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<ui::CListView*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -454,76 +418,79 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         }
         reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
         state = kListBase;
-        for (std::int32_t at = off::kSelectListener; at < kListenerEnd; at += 4) {
-            Field<std::uint32_t>(self, at) = 0;
-        }
-        const std::uintptr_t columns = self + off::kColumns;
-        CallAt(kColumnVectorConstruct)(columns, nullptr, kInitialCapacity);
-        Field<std::uint32_t>(columns, off::kVectorLength) = 0;
-        Field<std::uint32_t>(columns, kVectorStep) = kGrowStep;
-        Field<std::uint32_t>(columns, 0) = vtables::kListViewColumns;
+        control->selection_listener = nullptr;
+        control->activate_listener = nullptr;
+        control->scroll_listener = nullptr;
+        control->cell_listener = nullptr;
+        control->unk0c4 = 0;
+            CallAt(kColumnVectorConstruct)(Address(&control->columns), nullptr, kInitialCapacity);
+        control->columns.length = 0;
+        control->columns_grow = kGrowStep;
+        control->columns.vtable = vtables::kListViewColumns;
         state = kListColumns;
-        const std::uintptr_t lines = self + off::kLines;
-        CallAt(kLineVectorConstruct)(lines, nullptr, kInitialCapacity);
-        Field<std::uint32_t>(lines, off::kVectorLength) = 0;
-        Field<std::uint32_t>(lines, kVectorStep) = kGrowStep;
-        Field<std::uint32_t>(lines, 0) = vtables::kListViewLines;
+            CallAt(kLineVectorConstruct)(Address(&control->lines), nullptr, kInitialCapacity);
+        control->lines.length = 0;
+        control->lines_grow = kGrowStep;
+        control->lines.vtable = vtables::kListViewLines;
         state = kListLines;
         S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct)(
-            reinterpret_cast<watcom::SkipNonTempBase*>(self + off::kCells), nullptr, kSkipListLevels, kSkipListSize, 0);
+            reinterpret_cast<watcom::SkipNonTempBase*>(Address(&control->cells)), nullptr, kSkipListLevels,
+            kSkipListSize, 0);
         Field<std::uint32_t>(self, off::kCells) = vtables::kListViewCells;
-        Field<std::uint32_t>(self, off::kHeaderHeight) = 0;
-        Field<std::uint32_t>(self, off::kDefaultLineHeight) = lineHeight;
-        Field<std::uint32_t>(self, off::kTopLine) = 0;
-        Field<std::uint32_t>(self, off::kSelection) = kNoLine;
+        control->header_height = 0;
+        control->default_line_height = lineHeight;
+        control->top_line = 0;
+        control->selection = kNoLine;
         const RECT bar{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         state = kListCells;
-        S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(self + kScrollBar, nullptr,
+        S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(Address(&control->scroll_bar), nullptr,
                                                               reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
         state = kListScrollBar;
-        SetCallback(self + kScrollCallback, vtables::kListViewScrollFunctor, self, kListViewOnScroll);
-        SetCallback(self + kCellCallback, vtables::kListViewCellFunctor, self, kListViewOnCell);
-        Field<std::uint8_t>(self, kScrollBarShown) = 0;
-        Field<std::uint8_t>(self, off::kNoHighlight) = static_cast<std::uint8_t>(flags & kNoHighlightFlag);
-        Field<std::uint8_t>(self, off::kHeadersShown) = static_cast<std::uint8_t>((flags & kHeadersFlag) != 0);
+        control->scroll_callback.Bind(vtables::kListViewScrollFunctor, control,
+                                      static_cast<std::uint32_t>(kListViewOnScroll));
+        control->cell_callback.Bind(vtables::kListViewCellFunctor, control,
+                                    static_cast<std::uint32_t>(kListViewOnCell));
+        control->scroll_bar_shown = 0;
+        control->highlight_selection = static_cast<std::uint8_t>(flags & kNoHighlightFlag);
+        control->headers_shown = static_cast<std::uint8_t>((flags & kHeadersFlag) != 0);
         const RECT group = *rect;
-        reinterpret_cast<ui::CScreenGroup*>(self + kHeaderGroup)
-            ->Construct(reinterpret_cast<const RECT*>(U(&group)), 1);
+        control->header_group
+                .Construct(reinterpret_cast<const RECT*>(U(&group)), 1);
         state = kListHeaderGroup;
         StoreVtables(self, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element,
                      kListViewElement);
-        if (Field<std::uint32_t>(self, off::kDefaultLineHeight) == kNoLineHeight) {
-            Field<std::uint32_t>(self, off::kDefaultLineHeight) =
+        if (control->default_line_height == kNoLineHeight) {
+            control->default_line_height =
                 CallAt(kLineHeight)(ElementOf(self), nullptr, kTextLineHeight);
         }
-        if (Field<std::uint8_t>(self, off::kHeadersShown) != 0) {
+        if (control->headers_shown != 0) {
             const std::uint32_t header = CallAt(kLineHeight)(ElementOf(self), nullptr, kHeaderLineHeight);
-            Field<std::uint32_t>(self, off::kHeaderHeight) = header;
+            control->header_height = header;
             const RECT placed{Minus(rect->right, kSideButtonWidth), Plus(rect->top, static_cast<LONG>(header)),
                               rect->right, rect->bottom};
-            CallAt(kElementSetRect)(VirtualBase(self, kScrollBarVbPtr), nullptr, U(&placed));
+            CallAt(kElementSetRect)(Address(control->scroll_bar.Element()), nullptr, U(&placed));
         }
-        AddChild(self, VirtualBase(self, kHeaderGroupVbPtr));
-        SetFlag1F(VirtualBase(self, kScrollBarVbPtr));
-        Field<std::uint32_t>(self, kScrollBarFunctor) = static_cast<std::uint32_t>(self + kScrollCallback);
-        reinterpret_cast<ui::CListView*>(self)->LayoutLines();
+        AddChild(self, Address(control->header_group.Element()));
+        SetFlag1F(Address(control->scroll_bar.Element()));
+        control->scroll_bar.scroll_functor = &control->scroll_callback;
+        control->LayoutLines();
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;
             if (reached >= kListHeaderGroup) {
-                Destroy(kScreenGroupDestroy, self + kHeaderGroup);
+                Destroy(kScreenGroupDestroy, Address(&control->header_group));
             }
             if (reached >= kListScrollBar) {
-                Destroy(kScrollBarDestroy, self + kScrollBar);
+                Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
             }
             if (reached >= kListCells) {
-                Destroy(kCellsDestroy, self + off::kCells);
+                Destroy(kCellsDestroy, Address(&control->cells));
             }
             if (reached >= kListLines) {
-                Destroy(kLineVectorDestroy, self + off::kLines);
+                Destroy(kLineVectorDestroy, Address(&control->lines));
             }
             if (reached >= kListColumns) {
-                Destroy(kColumnVectorDestroy, self + off::kColumns);
+                Destroy(kColumnVectorDestroy, Address(&control->columns));
             }
             UnwindBase(self, reached > kListBase ? kListBase : reached, builtBase, kListViewElement);
         }
@@ -535,6 +502,7 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
 // track between them); no range yet.
 std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t /*unused*/,
                                                 std::uint32_t mostDerived) {
+    auto* const control = reinterpret_cast<CVScrollBar*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -544,7 +512,7 @@ std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, cons
             state = 0;
         }
         reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
-        Field<std::uint32_t>(self, kScrollListener) = 0;
+        control->scroll_functor = nullptr;
         using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
                                                              std::uint32_t toggle, std::uint32_t file,
                                                              std::uint32_t normal, std::uint32_t pressed,
@@ -557,38 +525,38 @@ std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, cons
         };
         for (int k = 0; k < 4; ++k) {
             state = 1 + k;  // the buttons built so far + 1
-            reinterpret_cast<ui::CImageButton*>(self + kScrollButtons[k])
-                ->Construct(&places[k], 0, kScrollImages[k], 0, 1, kNoFrame, 1);
+            control->buttons[k].button
+                .Construct(&places[k], 0, kScrollImages[k], 0, 1, kNoFrame, 1);
         }
         state = 5;
     } __finally {
         if (AbnormalTermination()) {
             for (int k = state - 2; k >= 0; --k) {
-                Destroy(kImageButtonDestroy, self + kScrollButtons[k]);
+                Destroy(kImageButtonDestroy, Address(&control->buttons[k]));
             }
             UnwindBase(self, state > 1 ? 1 : state, builtBase, kScrollElement);
         }
     }
-    SetCallback(self + kScrollCallbackAt, vtables::kCVScrollBarButtonFunctor, self, kScrollBarOnButton);
-    Field<std::uint32_t>(self, kScrollPage) = 1;
-    Field<RECT>(self, kScrollTrack) = RECT{rect->left, Plus(rect->top, kSideButtonWidth), rect->right,
+    control->button_callback.Bind(vtables::kCVScrollBarButtonFunctor, control,
+                                  static_cast<std::uint32_t>(kScrollBarOnButton));
+    control->page = 1;
+    control->track = RECT{rect->left, Plus(rect->top, kSideButtonWidth), rect->right,
                                           Minus(rect->bottom, kSideButtonWidth)};
-    Field<std::uint32_t>(self, kScrollUnk2ec) = kScrollUnk2ecValue;
-    Field<std::uint32_t>(self, kScrollRange) = 0;
-    Field<std::uint32_t>(self, kScrollPosition) = 0;
+    control->unk2ec = kScrollUnk2ecValue;
+    control->range = 0;
+    control->position = 0;
     StoreVtables(self, vtables::kCVScrollBar, vtables::kCVScrollBar_group, vtables::kCVScrollBar_element,
                  kScrollElement);
-    Field<std::uint32_t>(ElementOf(self), 4) = kNoBackground;
-    const auto callback = static_cast<std::uint32_t>(self + kScrollCallbackAt);
-    Field<std::uint32_t>(self, kScrollButtons[0] + kButtonListener) = callback;
-    Field<std::uint32_t>(self, kScrollButtons[1] + kButtonListener) = callback;
+    control->Element()->background = kNoBackground;
+    control->buttons[0].button.click_functor = &control->button_callback;
+    control->buttons[1].button.click_functor = &control->button_callback;
     __try {
-        AddChild(self, VirtualBase(self + kScrollButtons[0], off::kElementVbPtr));
-        AddChild(self, VirtualBase(self + kScrollButtons[1], off::kElementVbPtr));
+        AddChild(self, Address(control->buttons[0].button.Element()));
+        AddChild(self, Address(control->buttons[1].button.Element()));
     } __finally {
         if (AbnormalTermination()) {
             for (int k = 3; k >= 0; --k) {
-                Destroy(kImageButtonDestroy, self + kScrollButtons[k]);
+                Destroy(kImageButtonDestroy, Address(&control->buttons[k]));
             }
             UnwindBase(self, 1, builtBase, kScrollElement);
         }
@@ -729,7 +697,7 @@ std::uint32_t __fastcall StaticTextStub(std::uint32_t self, void*, const RECT* r
 }
 
 struct Members {
-    DialogConstructFn dialog = &CDialog_Construct;
+    DialogConstructFn control = &CDialog_Construct;
     ProgressConstructFn progress = &CProgressBar_Construct;
     UpDownConstructFn upDown = &CUpDown_Construct;
     ListViewConstructFn listView = &CListView_Construct;
@@ -760,7 +728,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const RECT rect{r.Range(-9, 9), r.Range(-9, 9), r.Range(0, 99), r.Range(0, 99)};
             const std::uint32_t background = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 4, [&] { ours.dialog(base + kThis, nullptr, rect, background, most); });
+            return Planned(r, 4, [&] { ours.control(base + kThis, nullptr, rect, background, most); });
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -889,7 +857,7 @@ S3RE_TEST(UiControlConstructors_ComparisonDetectsWrongImplementation) {
         if (k == 4) {
             wrong.scrollBar = &WrongScrollBar;
         } else if (k == 0) {
-            wrong.dialog = &WrongDialog;
+            wrong.control = &WrongDialog;
         } else if (k == 1) {
             wrong.progress = &WrongProgress;
         } else if (k == 2) {

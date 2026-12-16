@@ -66,7 +66,6 @@ constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
 constexpr std::uintptr_t kHandleDestroy = 0x0060beb0;
 S3RE_CODE_CONSTANT std::uintptr_t kWaitableDestroy = S3RE_CODE(0x0060bfe0, Win32_CWin32Waitable_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);
-constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // fastcall (expression, file; line)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 

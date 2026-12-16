@@ -113,7 +113,6 @@ constexpr std::uint32_t kCreditsTrackGroup61 = 10;
 constexpr std::uintptr_t kCreditsGroupPart = 0xf0;   // its CScreenGroup
 constexpr std::uintptr_t kCreditsViewPart = 0xe8;    // its Credits::CreditsView
 constexpr std::uintptr_t kCreditsVbptrPart = 0x1a4;  // the vbptr leading to its element
-constexpr int kInvalidateSlot = 7;
 
 // CGameSetupDialog's `this` in its slot 26 (the dialog + 0x32e4).
 constexpr std::uintptr_t kSetupSlot26Part = 0x32e4;

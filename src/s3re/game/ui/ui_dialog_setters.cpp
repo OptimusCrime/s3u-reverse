@@ -174,36 +174,25 @@ constexpr std::uint32_t kLinkBytes = 8;         // WCValSList<bool> link: next, 
 // Field offsets (from `this` as each member gets it).
 namespace off {
 constexpr std::int32_t kScreenFromElement = -0x98;  // CScreen's element part -> the screen
-constexpr std::int32_t kButtonChecked = 0x4a;
 constexpr std::int32_t kStaticSurface = 0x20;
-constexpr std::int32_t kListBoxSelection = 0x418;
 constexpr std::int32_t kListBoxItems = 0x420;
 constexpr std::int32_t kListViewColumnCount = 0xdc;
 constexpr std::int32_t kListViewLineCount = 0xf8;
 constexpr std::int32_t kListViewCells = 0x100;      // the cell dictionary (key line << 16 | col)
 constexpr std::int32_t kCellsSearchKey = 0x78;      // in the dictionary
-constexpr std::int32_t kListViewDefaultHeight = 0x184;
-constexpr std::int32_t kListViewFullyVisible = 0x18c;
 constexpr std::int32_t kListViewTopLine = 0x190;
 constexpr std::int32_t kListViewSelection = 0x194;
 constexpr std::int32_t kListViewScrollBar = 0x198;
 constexpr std::int32_t kListViewFromResized = -0x59c;
 constexpr std::int32_t kImageButtonFile = 0x4c;     // then normal, pressed, hover frames
-constexpr std::int32_t kStaticTextOwnColour = 0x20;
-constexpr std::int32_t kStaticTextColour = 0x24;
-constexpr std::int32_t kStaticTextText = 0x28;
-constexpr std::int32_t kStaticTextHighlight = 0x38;
 constexpr std::int32_t kStaticTextFormat = 0x3c;  // CStaticText::format (the DrawTextA format)
 constexpr std::int32_t kStaticImage = 0x20;         // also the frames' fields +0x20..+0x28
 constexpr std::int32_t kColumnTooltip = 0x10;
 constexpr std::int32_t kDialogDefault = 0xb8;
 constexpr std::int32_t kDialogCancel = 0xbc;
-constexpr std::int32_t kTextButtonStyle = 0x6c;
 constexpr std::int32_t kEditVbPtr = -0x6c;          // from the edit control's element part
 constexpr std::int32_t kEditRejectFunctor = 0x3c;   // from the edit control's start
 constexpr std::int32_t kTextViewScrollBar = 0xc0;
-constexpr std::int32_t kTextViewLineCount = 0x400;  // cleared by Clear
-constexpr std::int32_t kTextViewText = 0x410;
 constexpr std::int32_t kTextViewMaxLines = 0x420;
 constexpr std::int32_t kDropdownList = 0x1c8;
 constexpr std::int32_t kVectorEntries = 0x14;       // WCValOrderedVector's entry count
@@ -560,7 +549,6 @@ std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, con
     }
     return link;
 }
-
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
 std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, std::uint32_t dcOut) {

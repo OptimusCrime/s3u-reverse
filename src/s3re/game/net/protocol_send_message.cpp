@@ -62,8 +62,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uint32_t kMessageIds = 256;
-
 #pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;

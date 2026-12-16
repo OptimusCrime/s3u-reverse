@@ -163,10 +163,7 @@ S3RE_CODE_CONSTANT std::uint32_t kOn4760b0 = S3RE_CODE(0x004760b0, CMainMenu_OnI
 S3RE_CODE_CONSTANT std::uint32_t kNoOp = S3RE_CODE(0x00582530, NoOp_ret4);  // NoOp_ret4
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kBackground = 0xb4;
-constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kGraphicsData = offsetof(CMainMenu, graphics);
 constexpr std::size_t kDialogEnd = offsetof(CMainMenu, graphics);
 constexpr std::size_t kTextField = offsetof(CMainMenu, version_text);

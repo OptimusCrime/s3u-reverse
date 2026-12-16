@@ -118,7 +118,6 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 constexpr std::uint32_t kLinePulseEvent = 289;  // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::int32_t kRequestedState = 1;     // probably "close / pick a connection"
-constexpr int kVectorSlotGrow = 1;              // the list's vtable slot 1 (0)
 constexpr std::uint32_t kShortcutShift = 6;     // 0x40 bytes per CConnectionShortcut
 constexpr std::size_t kShortcutBytes = 0x40;
 

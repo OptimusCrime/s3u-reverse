@@ -94,7 +94,6 @@ constexpr std::uint32_t kKindRoom = 1;   // JoinStateGroup's first argument
 constexpr std::uint32_t kKindGroup = 2;
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copy
-constexpr int kLengthChangedSlot = 1;             // vtable slot 4: "length changed" (0)
 
 #pragma pack(push, 1)
 struct GroupVector {

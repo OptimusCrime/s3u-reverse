@@ -139,17 +139,13 @@ constexpr std::uint32_t kFindInsertPosition = 3;  // the sorted vector's find mo
 
 // The original functions these call (ours in the game, through their
 // S3.EXE addresses as the original does).
-constexpr std::uintptr_t kFindTeamForClan = 0x00433a90;
-constexpr std::uintptr_t kLowestFreeNetId = 0x00433c80;
 constexpr std::uintptr_t kCheckClans = 0x004a0e10;
 constexpr std::uintptr_t kFirstClan = 0x004a0cd0;
 constexpr std::uintptr_t kResizeClampLength = 0x00438070;  // WCValOrderedVector<CPlayer>::resize
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;
 constexpr std::uintptr_t kIntVectorInsertAt = 0x00428d10;
 constexpr std::uintptr_t kWStringGrow = 0x004288a0;
-constexpr std::uintptr_t kHostSetupChanged = 0x0049fea0;    // network (not reimplemented)
 constexpr std::uintptr_t kNetPlayerName = 0x005c0f20;       // the net player's name (netPlayer + 0xc)
-constexpr std::uintptr_t kReadNetPlayerData = 0x0049fbc0;    // Dirk::CPlayer::ReadNetPlayerData (r18-part5)
 
 template <typename R = std::uint32_t, typename F, typename... Args>
 R CallThis(F address, const void* self, Args... args) {

@@ -238,8 +238,6 @@ using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect,
 using ListBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t a,
                                              std::uint32_t b);
 
-// ---- the controls of step 3 (0x43e8a5..0x43fe28), in the original's order.
-
 enum class Kind : std::uint8_t {
     Group,           // CScreenGroup(&rect, 1)
     Image,           // CStaticImage(&rect, a)

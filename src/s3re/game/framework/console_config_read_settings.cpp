@@ -103,7 +103,6 @@ constexpr std::uint32_t kHkeyLocalMachine = 0x80000002;  // HKEY_LOCAL_MACHINE (
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;         // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kUserNameBytes = 0x400;
 
-constexpr std::uintptr_t kIsValidSerial = 0x00411d10;    // GameConfig::IsValidSerial (ours)
 constexpr std::uintptr_t kVectorResize = 0x0040a580;     // WCValVector<String>::resize (ours)
 constexpr std::uintptr_t kVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt (ours)
 constexpr std::uintptr_t kValueInfoDestroy = 0x00616320; // ~CRegistryValueInfo (ours)
