@@ -102,25 +102,14 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
 // net/net_player_setup_chat.cpp
-msvc6::WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, msvc6::WString* result);
-// ui/game_settings_access.cpp
-std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*);
-// ui/game_settings_load.cpp
-// ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
-                                      const msvc6::String* text);
 
 namespace {
 
@@ -130,50 +119,9 @@ using namespace ui::dialog;
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kIntVectorUnwind = 0x004143b0;     // its twin, the unwinding's (state 0)
-constexpr std::uintptr_t kPlayerConstruct = 0x0049e8f0;     // Dirk::CPlayer::CPlayer
-constexpr std::uintptr_t kPlayerDestroy = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
-constexpr std::uintptr_t kPlayerAssign = 0x0049edf0;        // Dirk::CPlayer::operator=
-constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-constexpr std::uintptr_t kHasParty = 0x00431900;            // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount
-constexpr std::uintptr_t kSetupCount = 0x0049f540;          // (named Dirk::CPlayer::RequestedRace; called on the settings)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index)
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsHost
-constexpr std::uintptr_t kIsSavegame = 0x004373c0;          // GameSettings::IsSavegame
-S3RE_CODE_CONSTANT std::uintptr_t kTeam = S3RE_CODE(0x0049f590, GetMemberDword14);                // GetMemberDword14
-S3RE_CODE_CONSTANT std::uintptr_t kKind = S3RE_CODE(0x0049f350, GetMemberDword5C);                // GetMemberDword5C
-S3RE_CODE_CONSTANT std::uintptr_t kRace = S3RE_CODE(0x0049f510, GetMemberDword64);                // GetMemberDword64
-S3RE_CODE_CONSTANT std::uintptr_t kColour = S3RE_CODE(0x0049dec0, GetMemberDword70);              // GetMemberDword70
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerId = S3RE_CODE(0x0049f4d0, GetMemberDword10);            // GetMemberDword10
-S3RE_CODE_CONSTANT std::uintptr_t kValue58 = S3RE_CODE(0x0049f4e0, DirkPlayer_Value58);             // Dirk::CPlayer::Value58
-S3RE_CODE_CONSTANT std::uintptr_t kPingBars = S3RE_CODE(0x0049fb20, DirkPlayer_PingBars);            // Dirk::CPlayer::PingBars
-constexpr std::uintptr_t kChatLine = 0x0049f620;            // Dirk::CPlayer::ChatLine
-S3RE_CODE_CONSTANT std::uintptr_t kFlag54 = S3RE_CODE(0x0049f600, DirkPlayer_Flag54);              // Dirk::CPlayer::Flag54
-constexpr std::uintptr_t kGroupGetText = 0x005db260;        // LobbyClient::CGroup::GetText
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;        // WideToNarrowString (fastcall)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-constexpr std::uintptr_t kLineCount = 0x00424580;           // CListView::GetLineCount
-constexpr std::uintptr_t kRemoveAllLines = 0x00423a70;      // CListView::RemoveAllLines
-constexpr std::uintptr_t kAddLine = 0x004240f0;             // CListView::AddLine
-constexpr std::uintptr_t kLineHeight = 0x004168d0;          // CScreenElement::GetLineHeight
-constexpr std::uintptr_t kSetCellText = 0x004245c0;         // CListView::SetCellText
-constexpr std::uintptr_t kSetCellImage = 0x004248e0;        // CListView::SetCellImage
-constexpr std::uintptr_t kCellImageButton = 0x00424f70;     // CListView::GetCellImageButton
-constexpr std::uintptr_t kCellStaticFrame = 0x00424fd0;     // CListView::GetCellStaticFrame
-constexpr std::uintptr_t kCellEdit = 0x00424eb0;            // CListView::GetCellEdit
-constexpr std::uintptr_t kCell = 0x00424e60;                // CListView::GetCell
-constexpr std::uintptr_t kSetImages = 0x0041acc0;           // CImageButton::SetImages
-constexpr std::uintptr_t kSetFrame = 0x0041d9c0;            // CStaticFrame::SetFrame
 constexpr std::uintptr_t kWideDestroy = 0x00409a50;         // the chat line's std::wstring destructor (unwinding)
 
-constexpr std::size_t kGraphics = 0xc8;
-constexpr std::size_t kShowColour = 0xce;
-constexpr std::size_t kPlayerList = 0xd0;
-constexpr std::size_t kVectorCount = 0x14;
-constexpr std::size_t kVectorGrow = 0x18;
 
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
@@ -202,16 +150,15 @@ constexpr std::uint32_t kClosedImage = 0x20018;
 constexpr std::uint32_t kOpenImage = 0x20019;
 
 struct Locals {
-    std::uint32_t vector[7];
-    alignas(4) std::uint8_t player[0x100];
+    watcom::VectorBase vector;
+    DirkPlayer player;
     String empty;
     framework::CLock lock{};
     String temp;
-    String wide;  // the chat line (a wide string: same layout)
+    msvc6::WString wide;  // the chat line
 };
 
-std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
-std::uint32_t Of(Locals& l, std::uintptr_t getter) { return CallThis(getter, l.player); }
+GameSettings& Settings() { return g_gameSettings.get(); }
 
 // The inlined release of a narrow string's buffer, fields cleared.
 void ReleaseNarrowInline(String* s) {
@@ -229,7 +176,7 @@ void ReleaseNarrowInline(String* s) {
     s->res = 0;
 }
 
-void ReleaseWideInline(String* s) {
+void ReleaseWideInline(msvc6::WString* s) {
     if (s->ptr != nullptr) {
         std::uint8_t& count = reinterpret_cast<std::uint8_t*>(s->ptr)[-1];
         if (count != 0 && count != 0xff) {
@@ -313,26 +260,23 @@ void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, c
     }
 }
 
-const char* GameText(std::uintptr_t self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(
-        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphics))->TextAddress(id, kAnyRace));
+const char* GameText(CGameLaunchDialog* self, std::uint32_t id) {
+    return reinterpret_cast<const char*>(self->graphics->TextAddress(id, kAnyRace));
 }
 
 // The original asks for the kind again before each comparison (0x48fd26,
 // 0x49006d, 0x49019d, 0x4902f5).
 void SetNameCell(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
-    if (Of(l, kKind) == kHuman) {
+    if (l.player.Type() == kHuman) {
         if (self->in_lobby != 0) {
-            SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextPlayer), false);
+            SetText(self, row, kName, GameText(self, kTextPlayer), false);
             return;
         }
-        const auto* name = reinterpret_cast<String*>(
-            CallThis(S3RE_CALL(kGroupGetText, LobbyClient_CGroup_GetText), l.player, &l.temp));
+        const String* const name = l.player.Name(&l.temp);
         const char* emptyText = texts::kEmpty.c_str();
         bool unnamed = false;
         WithString(&l.temp, true, [&] {  // state 9
-            unnamed = static_cast<std::uint32_t>(static_cast<const msvc6::String*>(name)->CompareChars(
-                          0u, name->len, emptyText, msvc6::detail::Length(emptyText))) == 0;
+            unnamed = name->CompareChars(0u, name->len, emptyText, msvc6::detail::Length(emptyText)) == 0;
         });
         WithString(&l.temp, false, [&] {
             l.temp.Erase(0u, msvc6::detail::Npos());
@@ -341,23 +285,21 @@ void SetNameCell(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         if (unnamed) {
             SetText(self, row, kName, texts::kDPlaySync.c_str(), false);
         } else {
-            const std::uint32_t shown =
-                CallThis(S3RE_CALL(kGroupGetText, LobbyClient_CGroup_GetText), l.player, &l.temp);
+            const String* const shown = l.player.Name(&l.temp);
             WithString(&l.temp, true, [&] {  // state 16
-                CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), reinterpret_cast<std::uintptr_t>(self) + kPlayerList, row,
-                         static_cast<std::uint32_t>(kName), shown);
+                self->player_list.SetCellText(row, kName, shown);
             });
             WithString(&l.temp, false, [&] {
                 l.temp.Erase(0u, msvc6::detail::Npos());
             });  // 17
             l.temp.Tidy(1u);
         }
-    } else if (Of(l, kKind) == kComputer) {
-        SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextComputer), false);
-    } else if (Of(l, kKind) == kFree) {
-        SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextFree), true);
-    } else if (Of(l, kKind) == kClosed) {
-        SetText(self, row, kName, GameText(reinterpret_cast<std::uintptr_t>(self), kTextClosed), false);
+    } else if (l.player.Type() == kComputer) {
+        SetText(self, row, kName, GameText(self, kTextComputer), false);
+    } else if (l.player.Type() == kFree) {
+        SetText(self, row, kName, GameText(self, kTextFree), true);
+    } else if (l.player.Type() == kClosed) {
+        SetText(self, row, kName, GameText(self, kTextClosed), false);
     } else {
         SetText(self, row, kName, texts::kInvalidPlayerType.c_str(), false);
     }
@@ -366,12 +308,12 @@ void SetNameCell(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
 void SetRaceCell(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     std::uint32_t id = kTextRaceOther;
     for (std::uint32_t race = 0; race < 4; ++race) {
-        if (Of(l, kRace) == race) {
+        if (l.player.Race() == race) {
             id = kRaceTexts[race];
             break;
         }
     }
-    SetText(self, row, kRaceColumn, GameText(reinterpret_cast<std::uintptr_t>(self), id), false);
+    SetText(self, row, kRaceColumn, GameText(self, id), false);
 }
 
 void SetFunctors(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column) {
@@ -383,10 +325,10 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     auto* list = &self->player_list;
     std::uint32_t colour = kNone;
     if (self->show_colour != 0) {
-        colour = Of(l, kColour);
+        colour = l.player.RequestedParty();
     }
     if (colour == kNone) {
-        colour = Of(l, kTeam);
+        colour = l.player.Party();
     }
     if (colour != kNone) {
         list->GetCellImageButton(row, kColourColumn)->SetImages(kColourImages, colour * 2, colour * 2 + 1, kNone);
@@ -395,19 +337,19 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
 
     std::uint32_t frame;
     std::uint32_t value;
-    if (Of(l, kValue58) == 0) {
-        value = Of(l, kPingBars);
+    if (l.player.Value58() == 0) {
+        value = l.player.PingBars();
         frame = kPingFrame;
     } else {
-        value = (Of(l, kValue58) & 1) != 0 ? 2u : 1u;
+        value = (l.player.Value58() & 1) != 0 ? 2u : 1u;
         frame = kStateFrame;
     }
     list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
 
-    const std::uint32_t wide = CallThis(S3RE_CALL(kChatLine, DirkPlayer_ChatLine), l.player, &l.wide);
+    const msvc6::WString* const wide = l.player.ChatLine(&l.wide);
     __try {  // state 63: the wide string destroyed (0x409a50) on unwinding
         String* narrow =
-            S3RE_CALL(kWideToNarrow, WideToNarrowString)(&l.temp, reinterpret_cast<const msvc6::WString*>(wide));
+            S3RE_CALL(kWideToNarrow, WideToNarrowString)(&l.temp, wide);
         WithString(&l.temp, true, [&] {  // state 64
             list->SetCellText(row, static_cast<std::uint32_t>(kChat), narrow);
         });
@@ -423,8 +365,8 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     const auto chat = static_cast<std::uint32_t>(kChat);
     list->GetCellEdit(row, chat)->Element()->Virtual().SetFlag1F(1);
     list->GetCellEdit(row, chat)->clear_on_delete = 1;
-    const std::uint32_t local = reinterpret_cast<GameSettings*>(Settings())->LocalPlayerId();
-    if (Of(l, kPlayerId) == local) {
+    const std::uint32_t local = Settings().LocalPlayerId();
+    if (l.player.PlayerId() == local) {
         list->GetCellEdit(row, chat)->cursor_keys = 0;
         list->GetCellEdit(row, chat)->ControlVirtual().SetEnabled(1);
         if (self->hover == 0) {
@@ -438,35 +380,34 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         return;
     }
     list->SetCellImage(row, static_cast<std::uint32_t>(kReady),
-                       (Of(l, kFlag54) & 0xff) != 0 ? kReadyImage : kNotReadyImage);
+                       (l.player.Flag54() & 0xff) != 0 ? kReadyImage : kNotReadyImage);
     SetFunctors(self, row, kReady);
-    if ((reinterpret_cast<GameSettings*>(Settings())->IsHost() & 0xff) == 0) {
+    if ((Settings().IsHost() & 0xff) == 0) {
         return;
     }
-    list->SetCellImage(row, static_cast<std::uint32_t>(kKick), Of(l, kKind) == kHuman ? kHumanImage : kOtherImage);
+    list->SetCellImage(row, static_cast<std::uint32_t>(kKick), l.player.Type() == kHuman ? kHumanImage : kOtherImage);
     SetFunctors(self, row, kKick);
-    if ((CallThis(S3RE_CALL(kIsSavegame, GameSettings_IsSavegame), Settings()) & 0xff) != 0) {
+    if (Settings().IsSavegame() != 0) {
         return;
     }
-    list->SetCellImage(row, static_cast<std::uint32_t>(kSlot), Of(l, kKind) == kClosed ? kClosedImage : kOpenImage);
+    list->SetCellImage(row, static_cast<std::uint32_t>(kSlot), l.player.Type() == kClosed ? kClosedImage : kOpenImage);
     SetFunctors(self, row, kSlot);
 }
 
 void RebuildRows(CGameLaunchDialog* self, Locals& l) {
     auto* list = &self->player_list;
     const std::int32_t wanted =
-        static_cast<std::int32_t>(reinterpret_cast<GameSettings*>(Settings())->TeamCount() +
-                                  reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace() - 1);
+        static_cast<std::int32_t>(Settings().TeamCount() +
+                                  Settings().PlayerCount() - 1);
     if (static_cast<std::int32_t>(list->GetLineCount()) == wanted) {
         return;
     }
     list->RemoveAllLines();
     std::uint32_t team = 0;
     for (std::int32_t i = 0;
-         i < static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace()); ++i) {
-        CallThis(S3RE_CALL(kPlayerAssign, DirkPlayer_Assign), l.player,
-                 CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), i));
-        if (Of(l, kTeam) != kNone && Of(l, kTeam) != team) {
+         i < static_cast<std::int32_t>(Settings().PlayerCount()); ++i) {
+        l.player.Assign(Settings().PlayerSetup(i));
+        if (l.player.Party() != kNone && l.player.Party() != team) {
             list->AddLine(kSeparatorHeight, 1u);
             ++team;
         }
@@ -485,11 +426,10 @@ void Fill(CGameLaunchDialog* self, Locals& l) {
     std::uint32_t row = 0;
     std::uint32_t team = 0;
     for (std::int32_t slot = 0;
-         slot < static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace());
+         slot < static_cast<std::int32_t>(Settings().PlayerCount());
          ++slot) {
-        CallThis(S3RE_CALL(kPlayerAssign, DirkPlayer_Assign), l.player,
-                 CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), slot));
-        if (Of(l, kTeam) != kNone && Of(l, kTeam) != team) {
+        l.player.Assign(Settings().PlayerSetup(slot));
+        if (l.player.Party() != kNone && l.player.Party() != team) {
             ++team;
             ++row;
         }
@@ -518,19 +458,19 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
     std::uint32_t result = 0;
     int constructed = 0;
     __try {
-        CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare), l.vector, 10u);
-        l.vector[kVectorGrow / 4] = 5;
-        l.vector[kVectorCount / 4] = 0;
-        l.vector[0] = vtables::kWCValSortedVector_int;
+        S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&l.vector, nullptr, 10u);
+        l.vector.grow = 5;
+        l.vector.length = 0;
+        l.vector.vtable = vtables::kWCValSortedVector_int;
         constructed = 1;
-        reinterpret_cast<DirkPlayer*>(l.player)->Construct();
+        l.player.Construct();
         constructed = 2;
         l.empty.allocator = 0;
         l.empty.Tidy(0u);
         constructed = 3;
         l.lock.Lock(self->shared->GetLock());
         constructed = 4;
-        if ((reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty() & 0xff) != 0) {
+        if ((Settings().FirstSetupHasParty() & 0xff) != 0) {
             Fill(self, l);
         }
         constructed = 3;
@@ -541,10 +481,10 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
         });
         ReleaseNarrowInline(&l.empty);
         constructed = 1;
-        reinterpret_cast<DirkPlayer*>(l.player)->Destruct();
+        l.player.Destruct();
         constructed = 0;
-        l.vector[0] = vtables::kWCVectorBase_int;
-        result = CallThis(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), l.vector);
+        l.vector.vtable = vtables::kWCVectorBase_int;
+        result = S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&l.vector, nullptr);
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
@@ -554,11 +494,11 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
                 Destroy(&l.empty);  // state 2
             }
             if (constructed >= 2) {
-                reinterpret_cast<DirkPlayer*>(l.player)->Destruct();
+                l.player.Destruct();
             }
             if (constructed >= 1) {
-                CallThis(S3RE_CALL(kIntVectorUnwind, watcom::VectorDestructor_4143b0),
-                         l.vector);  // state 0: the twin destructor, the vtable as it is
+                S3RE_CALL(kIntVectorUnwind, watcom::VectorDestructor_4143b0)(
+                    &l.vector, nullptr);  // state 0: the twin destructor, the vtable as it is
             }
         }
     }
@@ -580,6 +520,78 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kSetFrame = 0x0041d9c0;            // CStaticFrame::SetFrame
+
+constexpr std::uintptr_t kSetImages = 0x0041acc0;           // CImageButton::SetImages
+
+constexpr std::uintptr_t kCell = 0x00424e60;                // CListView::GetCell
+
+constexpr std::uintptr_t kCellEdit = 0x00424eb0;            // CListView::GetCellEdit
+
+constexpr std::uintptr_t kCellStaticFrame = 0x00424fd0;     // CListView::GetCellStaticFrame
+
+constexpr std::uintptr_t kCellImageButton = 0x00424f70;     // CListView::GetCellImageButton
+
+constexpr std::uintptr_t kSetCellImage = 0x004248e0;        // CListView::SetCellImage
+
+constexpr std::uintptr_t kSetCellText = 0x004245c0;         // CListView::SetCellText
+
+constexpr std::uintptr_t kLineHeight = 0x004168d0;          // CScreenElement::GetLineHeight
+
+constexpr std::uintptr_t kAddLine = 0x004240f0;             // CListView::AddLine
+
+constexpr std::uintptr_t kRemoveAllLines = 0x00423a70;      // CListView::RemoveAllLines
+
+constexpr std::uintptr_t kLineCount = 0x00424580;           // CListView::GetLineCount
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kGroupGetText = 0x005db260;        // LobbyClient::CGroup::GetText
+
+S3RE_CODE_CONSTANT std::uintptr_t kFlag54 = S3RE_CODE(0x0049f600, DirkPlayer_Flag54);              // Dirk::CPlayer::Flag54
+
+constexpr std::uintptr_t kChatLine = 0x0049f620;            // Dirk::CPlayer::ChatLine
+
+S3RE_CODE_CONSTANT std::uintptr_t kPingBars = S3RE_CODE(0x0049fb20, DirkPlayer_PingBars);            // Dirk::CPlayer::PingBars
+
+S3RE_CODE_CONSTANT std::uintptr_t kValue58 = S3RE_CODE(0x0049f4e0, DirkPlayer_Value58);             // Dirk::CPlayer::Value58
+
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerId = S3RE_CODE(0x0049f4d0, GetMemberDword10);            // GetMemberDword10
+
+S3RE_CODE_CONSTANT std::uintptr_t kColour = S3RE_CODE(0x0049dec0, GetMemberDword70);              // GetMemberDword70
+
+S3RE_CODE_CONSTANT std::uintptr_t kRace = S3RE_CODE(0x0049f510, GetMemberDword64);                // GetMemberDword64
+
+S3RE_CODE_CONSTANT std::uintptr_t kKind = S3RE_CODE(0x0049f350, GetMemberDword5C);                // GetMemberDword5C
+
+S3RE_CODE_CONSTANT std::uintptr_t kTeam = S3RE_CODE(0x0049f590, GetMemberDword14);                // GetMemberDword14
+
+constexpr std::uintptr_t kIsSavegame = 0x004373c0;          // GameSettings::IsSavegame
+
+constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsHost
+
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
+
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index)
+
+constexpr std::uintptr_t kSetupCount = 0x0049f540;          // (named Dirk::CPlayer::RequestedRace; called on the settings)
+
+constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount
+
+constexpr std::uintptr_t kHasParty = 0x00431900;            // GameSettings::FirstSetupHasParty
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kPlayerAssign = 0x0049edf0;        // Dirk::CPlayer::operator=
+
+constexpr std::uintptr_t kPlayerDestroy = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
+
+constexpr std::uintptr_t kPlayerConstruct = 0x0049e8f0;     // Dirk::CPlayer::CPlayer
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;
@@ -784,7 +796,7 @@ void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
 // Wrong: the colour toggle is not flipped back.
 std::uint32_t __fastcall WrongUpdatePlayerList(std::uintptr_t self, void* edx) {
     const std::uint32_t result = CGameLaunchDialog_UpdatePlayerList(reinterpret_cast<CGameLaunchDialog*>(self), edx);
-    Byte(self, kShowColour) = 1;
+    reinterpret_cast<CGameLaunchDialog*>(self)->show_colour = 1;
     return result;
 }
 

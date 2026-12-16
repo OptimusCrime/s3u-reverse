@@ -505,8 +505,7 @@ std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(CLobbyManager* self,
             return 0;
         }
         std::int32_t found = 0;
-        if (watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&self->entries)).Find(&self->selected_key, 1, &found) ==
-            0) {
+        if (watcom::VectorAt(self->entries).Find(&self->selected_key, 1, &found) == 0) {
             return 0;
         }
         index = found;

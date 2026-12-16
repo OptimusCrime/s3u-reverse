@@ -345,7 +345,7 @@ std::uint32_t __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
     StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group, vtables::kCMapSelectDialog_element);
     DeleteOwned(dialog->map_file);
     DeleteOwned(dialog->map2654);
-    EraseString(dialog->unk2640);
+    EraseString(dialog->opened_name);
     EraseString(dialog->map_name);
     EraseString(dialog->directory);
     dialog->shown_names.vtable = vtables::kWCOrderedVectorBase_String;

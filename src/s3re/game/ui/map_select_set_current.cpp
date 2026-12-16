@@ -69,31 +69,12 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kAssert = 0x006119b0;          // Win32::ThrowAssertmentFailed (ours)
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;        // Dirk::CMapFile::GetChunk (ours)
-constexpr std::uintptr_t kSetSelection = 0x00422120;    // CDropdown::SetSelection (ours)
-constexpr std::uintptr_t kSetText = 0x00418b40;         // CEditControl::SetText (ours)
-constexpr std::uintptr_t kFillMapList = 0x004821a0;     // CMapSelectDialog::FillMapList (original)
-constexpr std::uintptr_t kUpdateTabs = 0x00482d00;      // CMapSelectDialog::UpdateMapTypeTabs (original)
-constexpr std::uintptr_t kSelectString = 0x0041f4f0;    // CListBox::SelectString (ours)
-constexpr std::uintptr_t kOpenSelected = 0x00483760;    // CMapSelectDialog::OpenSelectedMap (original)
 
-constexpr std::size_t kDirectory = 0x261c;  // std::string
-constexpr std::size_t kName = 0x262c;       // std::string
-constexpr std::size_t kChunk = 0x2678;      // 24 bytes: the map's chunk 5
-constexpr std::size_t kChunkA = 0x2680;
-constexpr std::size_t kChunkBytes = 24;
 constexpr std::uint32_t kChunkId = 5;
 constexpr std::uint32_t kChunkABase = 0x180;
 constexpr int kChunkAShift = 6;
 constexpr std::uint32_t kInvalidDirectoryLine = 2140;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy
-
-std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's fields
-}
-String* StringAt(std::uintptr_t self, std::size_t offset) {
-    return reinterpret_cast<String*>(self + offset);  // raw-ok: the dialog's string members
-}
 
 bool Equals(const String* directory, const char* chars, std::uint32_t count) {
     return directory->CompareChars(0, directory->len, chars, count) == 0;
@@ -160,15 +141,15 @@ S3RE_HOOK(0x00481ae0, CMapSelectDialog_SetCurrentMap, SetCurrentMapFn, Original_
 // in the controls, fills the map list and selects the map in it.
 std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String* directory,
                                                         const String* name, std::uintptr_t map) {
-    *&self->unk263c = 1;  // raw-ok: the dialog's busy flag
+    self->unk263c = 1;
     self->map_type = MapType(directory);
-    msvc6::String_AssignSubstr(StringAt(reinterpret_cast<std::uintptr_t>(self), kDirectory), nullptr, directory, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(StringAt(reinterpret_cast<std::uintptr_t>(self), kName), nullptr, name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->directory, nullptr, directory, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->map_name, nullptr, name, 0, msvc6::detail::Npos());
     self->map2654 = static_cast<std::uint32_t>(map);
-    const auto chunk = static_cast<std::uintptr_t>(
-        reinterpret_cast<std::uint32_t>((reinterpret_cast<game::fileformats::CMapFile*>(map))->GetChunk(kChunkId, 0)));
-    if (chunk != 0) {
-        std::memcpy(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(self) + kChunk), reinterpret_cast<const void*>(chunk), kChunkBytes);
+    const auto* const chunk = reinterpret_cast<const fileformats::RandomMapChunk*>(
+        reinterpret_cast<fileformats::CMapFile*>(map)->GetChunk(kChunkId, 0));
+    if (chunk != nullptr) {
+        self->random_chunk = *chunk;
     }
     char number[16];
     std::snprintf(number, sizeof(number), "%u", self->random_chunk.seed);
@@ -206,9 +187,9 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, 
     }
     self->FillMapList();
     self->UpdateMapTypeTabs();
-    self->map_list.SelectString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(StringAt(reinterpret_cast<std::uintptr_t>(self), kName))), 1);
+    self->map_list.SelectString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->map_name)), 1);
     self->OpenSelectedMap();
-    *&self->unk263c = 0;  // raw-ok: the dialog's busy flag
+    self->unk263c = 0;
     return 0;
 }
 
@@ -224,6 +205,32 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
+    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's fields
+}
+
+constexpr std::size_t kChunkBytes = 24;
+
+constexpr std::size_t kChunkA = 0x2680;
+
+constexpr std::size_t kName = 0x262c;       // std::string
+
+constexpr std::size_t kDirectory = 0x261c;  // std::string
+
+constexpr std::uintptr_t kOpenSelected = 0x00483760;    // CMapSelectDialog::OpenSelectedMap (original)
+
+constexpr std::uintptr_t kSelectString = 0x0041f4f0;    // CListBox::SelectString (ours)
+
+constexpr std::uintptr_t kUpdateTabs = 0x00482d00;      // CMapSelectDialog::UpdateMapTypeTabs (original)
+
+constexpr std::uintptr_t kFillMapList = 0x004821a0;     // CMapSelectDialog::FillMapList (original)
+
+constexpr std::uintptr_t kSetText = 0x00418b40;         // CEditControl::SetText (ours)
+
+constexpr std::uintptr_t kSetSelection = 0x00422120;    // CDropdown::SetSelection (ours)
+
+constexpr std::uintptr_t kGetChunk = 0x004a60f0;        // Dirk::CMapFile::GetChunk (ours)
 
 namespace scene = test::scene;
 

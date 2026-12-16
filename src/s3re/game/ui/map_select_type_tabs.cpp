@@ -44,24 +44,12 @@ namespace {
 
 using namespace ui::dialog;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);  // CButton::SetChecked
-constexpr std::uintptr_t kShowChild = 0x00417090;   // CDialogGroup::ShowChild
 constexpr std::uintptr_t kGuiImage = 0x005fac70;    // CGraphicsData::GuiImagePointer
-
-constexpr std::size_t kGroup = 0x38;
-constexpr std::size_t kPicture = 0xb4;
-constexpr std::size_t kTabButtons[] = {0xc8, 0x15c, 0x1f0, 0x284, 0x318};
-constexpr std::size_t kRandomSettings = 0x93c;  // vbptr at +4
-constexpr std::size_t kSavedGameInfo = 0x1f20;  // vbptr at +4
-constexpr std::size_t kMapType = 0x2618;
-constexpr std::size_t kMapName = 0x262c;
 
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 constexpr std::uint32_t kPictureRandomOrSaved = 0x2000c;  // raw-ok: picture ids
 constexpr std::uint32_t kPictureMaps = 0x2000b;           // raw-ok
-
-std::uint32_t MapType(std::uintptr_t self) { return Field(self, kMapType); }
 
 }  // namespace
 
@@ -75,20 +63,20 @@ S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, UpdateTabsFn, Original
 // tab, shows the random-map settings or the saved-game info, names the
 // random map and picks the background picture.
 std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*) {
+    CButton* const tabs[] = {&self->tab_random, &self->tab_single, &self->tab_multi, &self->tab_user, &self->tab_saved};
     for (std::uint32_t type = 0; type < 5; ++type) {
-        reinterpret_cast<CButton*>(reinterpret_cast<std::uintptr_t>(self) + kTabButtons[type])
-            ->SetChecked(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == type ? 1 : 0));
+        tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == type ? 1 : 0));
     }
     const std::uintptr_t random = reinterpret_cast<std::uintptr_t>(self->random_page.Element());
-    self->ShowChild(static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeRandom ? 1 : 0),
+    self->ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeRandom ? 1 : 0),
                     reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(random)));
     const std::uintptr_t saved = reinterpret_cast<std::uintptr_t>(self->saved_page.Element());
     self->ShowChild(
-            static_cast<std::uint32_t>(MapType(reinterpret_cast<std::uintptr_t>(self)) == kTypeSavedMulti ? 1 : 0),
+            static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeSavedMulti ? 1 : 0),
             reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(saved)));
 
     std::uint32_t picture = 0;
-    const std::uint32_t type = MapType(reinterpret_cast<std::uintptr_t>(self));
+    const std::uint32_t type = static_cast<std::uint32_t>(self->map_type);
     if (type == kTypeRandom) {
         // 0x482df7
         auto* name = &self->map_name;
@@ -115,6 +103,24 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* se
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kMapName = 0x262c;
+
+constexpr std::size_t kMapType = 0x2618;
+
+std::uint32_t MapType(std::uintptr_t self) { return Field(self, kMapType); }
+
+constexpr std::size_t kSavedGameInfo = 0x1f20;  // vbptr at +4
+
+constexpr std::size_t kRandomSettings = 0x93c;  // vbptr at +4
+
+constexpr std::size_t kPicture = 0xb4;
+
+constexpr std::size_t kGroup = 0x38;
+
+constexpr std::uintptr_t kShowChild = 0x00417090;   // CDialogGroup::ShowChild
+
+S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);  // CButton::SetChecked
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

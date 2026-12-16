@@ -72,19 +72,8 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kListClear = 0x00423a20;       // CListView::Clear (ours)
-constexpr std::uintptr_t kListAddColumn = 0x00423d30;   // CListView::AddColumnWithTextId (ours)
-constexpr std::uintptr_t kListAddRow = 0x004240f0;      // CListView::AddLine (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListSetCell = S3RE_CODE(0x004245c0, CListView_SetCellText);     // CListView::SetCellText (ours)
-constexpr std::uintptr_t kHasMissionCd = 0x00413bc0;    // GameConfig::HasMissionCD (ours)
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;      // GameConfig::HasAmazons (ours)
-constexpr std::uintptr_t kMissionUnlocked = 0x00413ee0; // GameConfig::HasCampaignId (ours): mission i unlocked
-S3RE_CODE_CONSTANT std::uintptr_t kVectorInsert = S3RE_CODE(0x00428d10, WordVectorInsertAt);    // watcom::PtrVector::insertAt (ours)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;         // the CRT's sprintf
 
-constexpr std::size_t kMissionVector = 0x100;
-constexpr std::size_t kVectorData = 0x108;
-constexpr std::size_t kVectorField110 = 0x110;
 
 constexpr std::uint32_t kColumnTitle = 0x900e6;  // raw-ok: a text id
 constexpr std::uint32_t kColumnWidth = 400;
@@ -110,10 +99,10 @@ constexpr Campaign kCampaigns[] = {
 };
 
 void ClearMissionVector(CLoadGameDialog* self) {
-    const std::int32_t field110 = Int(reinterpret_cast<std::uintptr_t>(self), kVectorField110);
+    const std::int32_t field110 = self->indices.filled;
     const std::int32_t kept = field110 >= 0 ? 0 : field110;
     CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), self->indices.data);
-    Int(reinterpret_cast<std::uintptr_t>(self), kVectorField110) = kept;
+    self->indices.filled = kept;
     self->indices.data = 0;
     self->indices.capacity = 0;
     self->indices.length = 0;
@@ -121,8 +110,7 @@ void ClearMissionVector(CLoadGameDialog* self) {
 
 void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) {
     self->list.AddLine(kAppendRow, 0u);
-    CallThis(S3RE_CALL(kVectorInsert, watcom::WordVectorInsertAt), reinterpret_cast<std::uintptr_t>(self) + kMissionVector, self->indices.length,
-             mission);
+    self->indices.AppendFrom(reinterpret_cast<const std::uint32_t*>(mission));
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
     for (const Campaign& c : kCampaigns) {
         if (*mission < c.end) {
@@ -204,6 +192,24 @@ std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kVectorData = 0x108;
+
+S3RE_CODE_CONSTANT std::uintptr_t kVectorInsert = S3RE_CODE(0x00428d10, WordVectorInsertAt);    // watcom::PtrVector::insertAt (ours)
+
+constexpr std::uintptr_t kMissionUnlocked = 0x00413ee0; // GameConfig::HasCampaignId (ours): mission i unlocked
+
+constexpr std::uintptr_t kHasAmazons = 0x00413bd0;      // GameConfig::HasAmazons (ours)
+
+constexpr std::uintptr_t kHasMissionCd = 0x00413bc0;    // GameConfig::HasMissionCD (ours)
+
+S3RE_CODE_CONSTANT std::uintptr_t kListSetCell = S3RE_CODE(0x004245c0, CListView_SetCellText);     // CListView::SetCellText (ours)
+
+constexpr std::uintptr_t kListAddRow = 0x004240f0;      // CListView::AddLine (ours)
+
+constexpr std::uintptr_t kListAddColumn = 0x00423d30;   // CListView::AddColumnWithTextId (ours)
+
+constexpr std::uintptr_t kListClear = 0x00423a20;       // CListView::Clear (ours)
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

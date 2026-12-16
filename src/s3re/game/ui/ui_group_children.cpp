@@ -75,27 +75,14 @@ std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node)
 
 namespace {
 
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kPtrListNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);   // WCPtrListBase::base_new_link (ours)
 constexpr std::uintptr_t kIsvListInsert = 0x0060b430;    // WCIsvList::insert (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBoolListNewLink = S3RE_CODE(0x004298d0, WCValSList_bool_NewLink);  // WCValSList<bool>::NewLink (ours)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;      // __RTDynamicCast (CRT)
 
-constexpr std::uint32_t kVectorFindSlot = 0x0c;  // the children vector's slot 3: find(&value, occurrence, &index)
 
 namespace off {
-constexpr std::int32_t kChildren = 0x0c;
-constexpr std::int32_t kFocus = 0x28;
-constexpr std::int32_t kCaptured = 0x30;
-constexpr std::int32_t kSavedCaptured = 0x34;
-constexpr std::int32_t kSavedFocus = 0x4c;
-constexpr std::int32_t kSavedAdded = 0x64;
 }  // namespace off
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: Watcom containers inside the group, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 template <typename Fn>
 Fn Slot(std::uintptr_t object, std::uint32_t slot) {
@@ -117,16 +104,18 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-std::uint32_t FindChild(std::uintptr_t group, std::uint32_t* child, std::uint32_t occurrence, std::int32_t* index) {
-    const std::uintptr_t children = group + off::kChildren;
-    return watcom::VectorAt(children).Find(child, occurrence, index);
+std::uint32_t FindChild(const ui::CScreenGroup* group, std::uint32_t* child, std::uint32_t occurrence,
+                        std::int32_t* index) {
+    return watcom::VectorAt(group->children).Find(child, occurrence, index);
 }
 
-// A new link for `value` pushed on the list at `list` (none: nothing).
-void Push(std::uintptr_t list, std::uintptr_t newLink, std::uint32_t valueAddress) {
-    const std::uint32_t link = reinterpret_cast<Thiscall1>(newLink)(list, nullptr, valueAddress);
+// A new link for `value` pushed on the list (none: nothing).
+template <typename T>
+void Push(watcom::IsvSList& list, std::uintptr_t newLink, const T* value) {
+    const std::uint32_t link = reinterpret_cast<Thiscall1>(newLink)(reinterpret_cast<std::uintptr_t>(&list), nullptr,
+                                                                    AddressOf(value));
     if (link != 0) {
-        S3RE_CALL(kIsvListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(list), nullptr, link);
+        S3RE_CALL(kIsvListInsert, WCIsvList_Insert)(&list, nullptr, link);
     }
 }
 
@@ -138,7 +127,7 @@ using PostCommandFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void*
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
 std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
-    auto& children = Field<watcom::VectorBase>(reinterpret_cast<std::uintptr_t>(self), off::kChildren);
+    watcom::PtrVector& children = self->children;
     auto index = static_cast<std::int32_t>(children.length);
     if (index < 0) {
         index = 0;
@@ -146,9 +135,9 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
     bool room = true;
     if (children.length == children.capacity) {
         room = false;
-        if (children.grow != 0) {
-            const std::uint32_t capacity = children.capacity + children.grow;
-            if (reinterpret_cast<watcom::PtrVector*>(&children)->Resize(capacity) != 0) {
+        if (self->children_grow != 0) {
+            const std::uint32_t capacity = children.capacity + self->children_grow;
+            if (children.Resize(capacity) != 0) {
                 if (children.length > capacity) {
                     children.length = capacity;
                 }
@@ -158,30 +147,27 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
     }
     if (room) {
         const auto at = static_cast<std::uint32_t>(index);
+        std::uint32_t* const data = children.data;
+        const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
         if (at == children.length) {
-            const std::uint32_t slot = children.data + 4 * at;
-            if (slot != 0) {
-                *reinterpret_cast<ui::CScreenElement**>(slot) = child;
+            if (data + at != nullptr) {
+                data[at] = value;
             }
         } else {
-            const std::uint32_t end = children.data + 4 * children.length;
-            if (end != 0) {
-                reinterpret_cast<std::uint32_t*>(end)[0] = reinterpret_cast<std::uint32_t*>(end)[-1];
+            std::uint32_t* const end = data + children.length;
+            if (end != nullptr) {
+                end[0] = end[-1];
             }
             for (std::int32_t k = static_cast<std::int32_t>(children.length) - 2; k >= index; --k) {
-                auto* data = reinterpret_cast<std::uint32_t*>(children.data);
                 data[k + 1] = data[k];
             }
-            reinterpret_cast<ui::CScreenElement**>(children.data)[at] = child;
+            data[at] = value;
         }
         ++children.length;
         ++children.filled;
     }
-    reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(child))
-        ->Virtual()
-        .SetParent(reinterpret_cast<std::uint32_t>(self));
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
+    child->Virtual().SetParent(reinterpret_cast<std::uint32_t>(self));
+    return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Takes a child element out of a UI group (dropping the focus if
@@ -189,47 +175,45 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
 std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
     std::uint32_t address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
     if (self->focus == address) {
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(child))->Virtual().KillFocus();
-        const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
-        reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFocus(nullptr);
+        child->Virtual().KillFocus();
+        self->Element()->Virtual().SetFocus(nullptr);
     }
-    auto& children = Field<watcom::VectorBase>(reinterpret_cast<std::uintptr_t>(self), off::kChildren);
+    watcom::PtrVector& children = self->children;
     std::int32_t index = 0;
-    if (children.length != 0 && FindChild(reinterpret_cast<std::uintptr_t>(self), &address, 1, &index) != 0) {
+    if (children.length != 0 && FindChild(self, &address, 1, &index) != 0) {
         // The inlined removeAt(index).
         for (std::int32_t i = index; i < static_cast<std::int32_t>(children.length - 1); ++i) {
-            auto* data = reinterpret_cast<std::uint32_t*>(children.data);
-            data[i] = data[i + 1];
+            children.data[i] = children.data[i + 1];
         }
         --children.length;
         --children.filled;
     }
-    reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(child))->Virtual().SetParent(0);
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
+    child->Virtual().SetParent(0);
+    return self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
 std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
     std::uint32_t child = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(element));
-    Push(reinterpret_cast<std::uintptr_t>(self) + off::kSavedFocus, kPtrListNewLink, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + off::kFocus));
-    Push(reinterpret_cast<std::uintptr_t>(self) + off::kSavedCaptured, kPtrListNewLink, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + off::kCaptured));
-    const auto& children = Field<watcom::VectorBase>(reinterpret_cast<std::uintptr_t>(self), off::kChildren);
+    Push(self->saved_focus, kPtrListNewLink, &self->focus);
+    Push(self->saved_captured, kPtrListNewLink, &self->captured);
+    const watcom::PtrVector& children = self->children;
     std::int32_t index = 0;
     std::uint8_t added;
-    if (children.length != 0 && FindChild(reinterpret_cast<std::uintptr_t>(self), &child, 0, &index) != 0) {
+    if (children.length != 0 && FindChild(self, &child, 0, &index) != 0) {
         added = 0;
     } else {
         self->GroupVirtual().AddChild(element);
         added = 1;
     }
-    Push(reinterpret_cast<std::uintptr_t>(self) + off::kSavedAdded, kBoolListNewLink, AddressOf(&added));
-    const std::uint32_t group = reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+    Push(self->saved_added, kBoolListNewLink, &added);
+    const auto* const group = reinterpret_cast<const ui::CScreenGroup*>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
         reinterpret_cast<void*>(child), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenGroup), 0));
-    reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(Field<ui::CScreenElement*>(group, off::kFocus));
+    reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(
+        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(group->focus)));
     self->captured = child;
     return child;
 }
@@ -261,6 +245,19 @@ S3RE_HOOK(0x00416140, CScreenElement_PostCommand, decltype(&CScreenElement_PostC
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::int32_t kFocus = 0x28;
+
+constexpr std::int32_t kChildren = 0x0c;
+
+constexpr std::uint32_t kVectorFindSlot = 0x0c;  // the children vector's slot 3: find(&value, occurrence, &index)
+
+constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: Watcom containers inside the group, see the header
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -316,7 +313,7 @@ void GroupSetup(test::Rng& r, std::uint8_t* b) {
     kit::FakeObject(b, kThis);
     kit::VbPtr(b, kThis + 4, 0x300, 0);
     kit::FakeObject(b, kChild);
-    const std::size_t v = kThis + off::kChildren;
+    const std::size_t v = kThis + kChildren;
     kit::Put(b, kVectorTable + kVectorFindSlot, AddressOf(reinterpret_cast<const void*>(&FindStub)));
     kit::Link(b, v, kVectorTable);
     kit::Link(b, v + 8, kChildData);
@@ -328,7 +325,7 @@ void GroupSetup(test::Rng& r, std::uint8_t* b) {
     }
     kit::Put(b, v + 0x18, r.Chance(1, 4) ? 0 : r.Below(4));
     if (r.Chance(1, 2)) {
-        kit::Link(b, kThis + off::kFocus, kChild);
+        kit::Link(b, kThis + kFocus, kChild);
     }
 }
 
@@ -406,7 +403,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 std::uint32_t __fastcall WrongAddChild(ui::CScreenGroup* group, void* edx, ui::CScreenElement* child) {
     const auto self = reinterpret_cast<std::uintptr_t>(group);
-    auto& children = Field<watcom::VectorBase>(self, off::kChildren);
+    auto& children = Field<watcom::VectorBase>(self, kChildren);
     const std::uint32_t grow = children.grow;
     children.grow = 0;  // never grows
     const std::uint32_t result = CScreenGroup_AddChild(test::AnyPointer(self), edx, child);
@@ -415,9 +412,9 @@ std::uint32_t __fastcall WrongAddChild(ui::CScreenGroup* group, void* edx, ui::C
 }
 std::uint32_t __fastcall WrongRemoveChild(ui::CScreenGroup* group, void* edx, ui::CScreenElement* child) {
     const auto self = reinterpret_cast<std::uintptr_t>(group);
-    Field<std::uint32_t>(self, off::kFocus) ^= 1;  // the focus check misses
+    Field<std::uint32_t>(self, kFocus) ^= 1;  // the focus check misses
     const std::uint32_t result = CScreenGroup_RemoveChild(test::AnyPointer(self), edx, child);
-    Field<std::uint32_t>(self, off::kFocus) ^= 1;
+    Field<std::uint32_t>(self, kFocus) ^= 1;
     return result;
 }
 std::uint32_t __fastcall WrongPushModal(ui::CScreenGroup* self, void* edx, ui::CScreenElement* child) {

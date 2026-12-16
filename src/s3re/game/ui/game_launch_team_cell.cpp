@@ -56,8 +56,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
-// framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
@@ -71,26 +69,10 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);              // GameSettings::IsHost
-S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);          // GameSettings::IsSavegame
-S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings::Option2A
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;      // CGameLaunchDialog::PlayerIdForRow
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index)
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById
-constexpr std::uintptr_t kTeamOf = 0x0049f590;              // GetMemberDword14 (the setup's party)
-constexpr std::uintptr_t kSetReady = 0x0049f610;            // Dirk::CPlayer::SetFlag54
-constexpr std::uintptr_t kRequestParty = 0x0049f5a0;        // Dirk::CPlayer::RequestParty
 constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
 
-constexpr std::uint32_t kStateSetup = 4;  // the shared data's states in which teams can change
-constexpr std::uint32_t kStateSetupToo = 5;
+constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which teams can change
+constexpr std::int32_t kStateSetupToo = 5;
 constexpr std::uint32_t kTextHost = 0x900b1;      // raw-ok: a text id
 constexpr std::uint32_t kTextSavegame = 0x9012a;  // raw-ok: a text id
 constexpr std::uint32_t kTextOption2A = 0x90144;  // raw-ok: a text id
@@ -100,42 +82,16 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;  // PlayerIdForRow: no player in the row
 constexpr std::uint32_t kNotReady = 0;
 
-#pragma pack(push, 1)
-struct LaunchDialogTeam {
-    std::uint8_t unk000[0xc0];
-    std::uint32_t drawThread;    // 0xc0
-    std::uint32_t sharedData;    // 0xc4 CMenuSharedData (state at +8)
-    std::uint32_t graphicsData;  // 0xc8
-};
-struct SharedState {
-    std::uint8_t unk00[8];
-    std::uint32_t state;  // +8
-};
-#pragma pack(pop)
-static_assert(offsetof(LaunchDialogTeam, graphicsData) == 0xc8);
-
-using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
-std::uintptr_t Settings() { return g_gameSettings.address(); }
-template <typename F>
-std::uint32_t Call0(F fn, std::uintptr_t self) {
-    return reinterpret_cast<Fn0>(fn)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call1(F fn, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
-}
-bool SettingsFlag(std::uintptr_t fn) { return (Call0(fn, Settings()) & 0xff) != 0; }
+GameSettings& Settings() { return g_gameSettings.get(); }
 std::uint32_t Tidy(String* s, std::uint32_t built) {
     return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
 }
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
-std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, const std::uint32_t* rowSlot) {
-    const char* text = reinterpret_cast<const char*>(
-        (reinterpret_cast<gfx::CGraphicsData*>(dialog->graphicsData))->TextAddress(textId, kAnyRace));
+std::uint32_t ShowText(CGameLaunchDialog* self, std::uint32_t textId, const std::uint32_t* rowSlot) {
+    const char* text = reinterpret_cast<const char*>(self->graphics->TextAddress(textId, kAnyRace));
     const auto* allocator = reinterpret_cast<const std::uint8_t*>(rowSlot);
     String message;
     message.allocator = *allocator;
@@ -166,8 +122,7 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
             }
             Tidy(&first, 1);
         }
-        (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
-            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+        self->draw_thread->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
         message.Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
@@ -180,22 +135,16 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
 // The local player joins the row's player's team (leaving "ready" when the
 // team changes).
 std::uint32_t JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
-    const std::uint32_t id = static_cast<std::uint32_t>(reinterpret_cast<CGameLaunchDialog*>(reinterpret_cast<std::uintptr_t>(self))->PlayerIdForRow(row));
+    const std::uint32_t id = static_cast<std::uint32_t>(self->PlayerIdForRow(row));
     if (id == kNoPlayer) {
         return id;
     }
-    const std::uint32_t local = reinterpret_cast<GameSettings*>(Settings())->LocalPlayerId();
-    const std::uint32_t team = Call0(S3RE_CALL(kTeamOf, GetMemberDword14),
-                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetup(id))));
-    if (Call0(S3RE_CALL(kTeamOf, GetMemberDword14),
-              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local)))) != team) {
-        reinterpret_cast<DirkPlayer*>(
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local))))
-            ->SetFlag54(kNotReady);
+    const std::uint32_t local = Settings().LocalPlayerId();
+    const std::uint32_t team = Settings().PlayerSetup(id)->Party();
+    if (Settings().PlayerSetupById(local)->Party() != team) {
+        Settings().PlayerSetupById(local)->SetFlag54(kNotReady);
     }
-    return reinterpret_cast<DirkPlayer*>(
-               static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local))))
-        ->RequestParty(team);
+    return Settings().PlayerSetupById(local)->RequestParty(team);
 }
 
 }  // namespace
@@ -206,28 +155,26 @@ std::uint32_t JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // says so).
 std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*edx*/, std::uint32_t /*column*/,
                                                       std::uint32_t row, std::uint32_t /*c*/) {
-    const std::uint32_t party = reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty();
+    const std::uint32_t party = Settings().FirstSetupHasParty();
     if ((party & 0xff) == 0) {
         return party;
     }
-    const auto* dialog = reinterpret_cast<const LaunchDialogTeam*>(self);
     framework::CLock lock{};  // a Win32::CLock (one pointer)
-    lock.Lock(reinterpret_cast<MenuSharedData*>(dialog->sharedData)->GetLock());
-    const std::uint32_t state = reinterpret_cast<const SharedState*>(dialog->sharedData)->state;
-    const std::uint32_t unlocked =
-        lock.Unlock();
+    lock.Lock(self->shared->GetLock());
+    const std::int32_t state = self->shared->net_state;
+    const std::uint32_t unlocked = lock.Unlock();
     if (state != kStateSetup && state != kStateSetupToo) {
         return unlocked;
     }
     const std::uint32_t rowSlot = row;
-    if (SettingsFlag(kIsHost)) {
-        return ShowText(dialog, kTextHost, &rowSlot);
+    if ((Settings().IsHost() & 0xff) != 0) {
+        return ShowText(self, kTextHost, &rowSlot);
     }
-    if (SettingsFlag(kIsSavegame)) {
-        return ShowText(dialog, kTextSavegame, &rowSlot);
+    if (Settings().IsSavegame() != 0) {
+        return ShowText(self, kTextSavegame, &rowSlot);
     }
-    if (SettingsFlag(kOption2A)) {
-        return ShowText(dialog, kTextOption2A, &rowSlot);
+    if (Settings().Option2A() != 0) {
+        return ShowText(self, kTextOption2A, &rowSlot);
     }
     return JoinTeamOfRow(self, row);
 }
@@ -249,6 +196,49 @@ S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell, decltype(&CGameLaunchDialog_
 // ---------------------------------------------------------------------------
 
 namespace {
+
+S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings::Option2A
+
+S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);          // GameSettings::IsSavegame
+
+S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);              // GameSettings::IsHost
+
+using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+template <typename F>
+std::uint32_t Call0(F fn, std::uintptr_t self) {
+    return reinterpret_cast<Fn0>(fn)(self, nullptr);
+}
+template <typename F>
+std::uint32_t Call1(F fn, std::uintptr_t self, std::uint32_t a) {
+    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
+}
+
+constexpr std::uintptr_t kRequestParty = 0x0049f5a0;        // Dirk::CPlayer::RequestParty
+
+constexpr std::uintptr_t kSetReady = 0x0049f610;            // Dirk::CPlayer::SetFlag54
+
+constexpr std::uintptr_t kTeamOf = 0x0049f590;              // GetMemberDword14 (the setup's party)
+
+constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById
+
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index)
+
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
+
+constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;      // CGameLaunchDialog::PlayerIdForRow
+
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
 
 namespace scene = test::scene;
 
@@ -340,26 +330,25 @@ void Compare(test::Context& ctx, OnTeamCellFn ours, int cases) {
 // Wrong: the ready flag is cleared even when the team stays the same.
 std::uint32_t __fastcall WrongOnTeamCell(CGameLaunchDialog* self, void*, std::uint32_t column, std::uint32_t row,
                                          std::uint32_t c) {
-    const std::uint32_t party = Call0(kFirstSetupHasParty, Settings());
-    const auto* dialog = reinterpret_cast<const LaunchDialogTeam*>(self);
-    if ((party & 0xff) == 0 || reinterpret_cast<const SharedState*>(dialog->sharedData)->state != kStateSetup ||
-        SettingsFlag(kIsHost)) {
+    const std::uint32_t party = Call0(kFirstSetupHasParty, g_gameSettings.address());
+    if ((party & 0xff) == 0 || self->shared->net_state != kStateSetup ||
+        (Call0(kIsHost, g_gameSettings.address()) & 0xff) != 0) {
         // Replay the right version from the start (the stubs' random answers are drawn again).
         return CGameLaunchDialog_OnTeamCell(self, nullptr, column, row, c);
     }
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(
-        static_cast<std::uintptr_t>(Call0(kGetLock, dialog->sharedData))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(
+        Call0(kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared))))));
     lock.Unlock();
     const std::uint32_t id = Call1(kPlayerIdForRow, reinterpret_cast<std::uintptr_t>(self), row);
     if (id == kNoPlayer) {
         return id;
     }
-    const std::uint32_t local = Call0(kLocalPlayerId, Settings());
-    const std::uint32_t team = Call0(kTeamOf, Call1(kPlayerSetup, Settings(), id));
-    Call0(kTeamOf, Call1(kPlayerSetupById, Settings(), local));
-    Call1(kSetReady, Call1(kPlayerSetupById, Settings(), local), kNotReady);
-    return Call1(kRequestParty, Call1(kPlayerSetupById, Settings(), local), team);
+    const std::uint32_t local = Call0(kLocalPlayerId, g_gameSettings.address());
+    const std::uint32_t team = Call0(kTeamOf, Call1(kPlayerSetup, g_gameSettings.address(), id));
+    Call0(kTeamOf, Call1(kPlayerSetupById, g_gameSettings.address(), local));
+    Call1(kSetReady, Call1(kPlayerSetupById, g_gameSettings.address(), local), kNotReady);
+    return Call1(kRequestParty, Call1(kPlayerSetupById, g_gameSettings.address(), local), team);
 }
 
 }  // namespace

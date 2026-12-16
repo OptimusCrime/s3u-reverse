@@ -51,6 +51,12 @@ struct VectorBase {
 #pragma pack(pop)
 static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");
 
+// Any of the vector structs (VectorBase, PtrVector) as the library's class.
+template <typename Vector>
+VectorVirtuals& VectorAt(const Vector& vector) {
+    return *reinterpret_cast<VectorVirtuals*>(const_cast<Vector*>(&vector));
+}
+
 // WCBareVectorBase<T>(capacity): +4 = 0, the vtable, capacity, filled = 0,
 // and a block of capacity * elementSize bytes (32-bit product; none for
 // capacity 0; capacity = 0 when operator new returns null). The elements

@@ -82,7 +82,8 @@ static_assert(offsetof(SequenceTable, sequences) == 0x08);
 // DirectDraw's DDSURFACEDESC as the drawing code uses it (passed by
 // pointer to the Draw* functions and by value to the blitters).
 struct SurfaceDesc {
-    std::uint8_t unk00[0x10];
+    std::uint32_t size;       // +0x00 dwSize
+    std::uint8_t unk04[0x10 - 0x04];
     std::int32_t pitch;       // +0x10 lPitch, bytes per row
     std::uint8_t unk14[0x10];
     std::uint32_t surface;    // +0x24 lpSurface

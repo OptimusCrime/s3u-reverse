@@ -94,8 +94,6 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/game_setup_read_controls.cpp
-// ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -104,28 +102,12 @@ namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls (ours)
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;       // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;     // operator+(const string&, const string&) (fastcall)
-constexpr std::uintptr_t kGetChecksum = 0x004a6a30;      // Dirk::CMapFile::GetChecksum (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kCheckMapChecksum = S3RE_CODE(0x0045dff0, CheckMapChecksum); // CheckMapChecksum (ours)
 constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kStringFromText = 0x00401a10;   // std::string::string(const char*, n) (ours)
 
-constexpr std::size_t kSinglePlayer = 0x31b7;   // byte: not a multiplayer game
-constexpr std::size_t kTeamSetupsA = 0x31b8;     // dword: 0 together with +0x32c8: no team setups
-constexpr std::size_t kMaxPlayers = 0x31c0;      // the map's player limit
-constexpr std::size_t kLadder = 0x31c4;          // byte: a ladder game
-constexpr std::size_t kByClan = 0x31c5;// byte: the ladder rule "at least two per team"
-constexpr std::size_t kNeedsS3 = 0x31e0;         // byte: Settlers III installed (probably)
-constexpr std::size_t kMapNeedsS3 = 0x31e1;      // byte: the map needs Settlers III
-constexpr std::size_t kEconomicWar = 0x31e2;     // byte: Economic War
-constexpr std::size_t kHumansPerTeam = 0x31e8;   // int vector A (per team)
-constexpr std::size_t kComputersPerTeam = 0x3204;// int vector B (per team)
-constexpr std::size_t kMapFolder = 0x3220;       // string
-constexpr std::size_t kMapName = 0x3230;         // string
-constexpr std::size_t kGameName = 0x3240;        // string
-constexpr std::size_t kTeamSetupsB = 0x32c8;     // dword
 
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;     // raw-ok: text ids
 constexpr std::uint32_t kTextNoTeamSetups = 0x90095;   // raw-ok
@@ -146,19 +128,16 @@ constexpr std::int32_t kLadderMinimumPerTeam = 2;
 constexpr std::uint32_t kKnownMapKind = 1;   // CheckMapChecksum's kind: the known maps
 constexpr std::uint32_t kAllText = 0xffffffffu;
 
-String* At(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<String*>(self + offset); }
-VectorBase* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<VectorBase*>(self + offset); }
-
 // &data[IndexCheck(i)] (the data pointer read after the check).
-std::int32_t* Element(VectorBase* v, std::uint32_t i) {
-    const std::uint32_t index = reinterpret_cast<watcom::PtrVector*>(v)->Index(i);
-    return reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(v->data)) + index;
+std::int32_t* Element(watcom::PtrVector& v, std::int32_t i) {
+    const std::uint32_t index = v.Index(i);
+    return reinterpret_cast<std::int32_t*>(v.data) + index;
 }
 
-std::int32_t Sum(VectorBase* v) {
+std::int32_t Sum(watcom::PtrVector& v) {
     std::int32_t sum = 0;
-    for (std::uint32_t i = 0; i < v->length; ++i) {
-        sum += *Element(v, i);
+    for (std::uint32_t i = 0; i < v.length; ++i) {
+        sum += *Element(v, static_cast<std::int32_t>(i));
     }
     return sum;
 }
@@ -170,21 +149,19 @@ void Show(CGameSetupDialog* self, std::uint32_t textId) {
     msg::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), textId, msg::kAnyRace, 0, form);
 }
 
-std::int32_t CompareChars(String* s, const char* text, std::uint32_t count) {
-    return static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(static_cast<const msvc6::String*>(s)->CompareChars(0u, s->len, text, count)));
+std::int32_t CompareChars(const String& s, const char* text, std::uint32_t count) {
+    return static_cast<std::int32_t>(s.CompareChars(0u, s.len, text, count));
 }
 
 bool HasNoGameName(CGameSetupDialog* self) {
-    String* name = At(reinterpret_cast<std::uintptr_t>(self), kGameName);
-    if (static_cast<std::uint32_t>(name->CompareText(texts::kEmpty.c_str())) == 0) {
+    const String& name = self->game_name;
+    if (name.CompareText(texts::kEmpty.c_str()) == 0) {
         return true;
     }
     const char* defaultName =
-        reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                               static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), kTextDefaultName, msg::kAnyRace));
+        reinterpret_cast<const char*>(self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace));
     if (defaultName != nullptr) {
-        return static_cast<std::uint32_t>(name->CompareText(defaultName)) == 0;
+        return name.CompareText(defaultName) == 0;
     }
     return CompareChars(name, texts::kEmpty.c_str(), 0) == 0;
 }
@@ -197,8 +174,8 @@ void EraseAndTidy(String* s) {
 // path = folder + "\" + file into `path` (its first part in `head`).
 String* BuildPath(CGameSetupDialog* self, String* head, String* path) {
     String* left =
-        S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(head, At(reinterpret_cast<std::uintptr_t>(self), kMapFolder), texts::kBackslash.c_str());
-    return S3RE_CALL(kConcatString, msvc6::String_ConcatString)(path, left, At(reinterpret_cast<std::uintptr_t>(self), kMapName));
+        S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(head, &self->map_folder, texts::kBackslash.c_str());
+    return S3RE_CALL(kConcatString, msvc6::String_ConcatString)(path, left, &self->map_name);
 }
 
 // The chosen map is not the random map and not a known ladder map.
@@ -210,7 +187,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
         String* path = BuildPath(self, &second, &first);
         __try {
             notRandom =
-                static_cast<std::uint32_t>(path->CompareText(texts::kRandomMapPath.c_str())) != 0;
+                path->CompareText(texts::kRandomMapPath.c_str()) != 0;
         } __finally {
             if (AbnormalTermination()) {
                 msg::TidyFree(&first);
@@ -255,15 +232,15 @@ bool LadderMapRejected(CGameSetupDialog* self) {
 bool CheckLadder(CGameSetupDialog* self) {
     const String& saved = g_mapDirSavedMulti.get();
     const char* savedText = saved.ptr != nullptr ? saved.ptr : g_stringNullBuffer.get();
-    if (CompareChars(At(reinterpret_cast<std::uintptr_t>(self), kMapFolder), savedText, saved.len) == 0) {
+    if (CompareChars(self->map_folder, savedText, saved.len) == 0) {
         return true;
     }
     std::uint32_t text = 0;
-    VectorBase* humans = Vector(reinterpret_cast<std::uintptr_t>(self), kHumansPerTeam);
-    VectorBase* computers = Vector(reinterpret_cast<std::uintptr_t>(self), kComputersPerTeam);
+    watcom::PtrVector& humans = self->humans_per_team;
+    watcom::PtrVector& computers = self->computers_per_team;
     if (LadderMapRejected(self)) {
         text = kTextLadderMap;
-    } else if (humans->length != kLadderTeamCount) {
+    } else if (humans.length != kLadderTeamCount) {
         text = kTextLadderTeams;
     } else {
         std::int32_t* first = Element(humans, 0);
@@ -290,9 +267,9 @@ bool CheckLadder(CGameSetupDialog* self) {
 
 // The Economic War rule's conditions for an ok game (see the header).
 bool EconomicWarAllowed(CGameSetupDialog* self) {
-    VectorBase* humans = Vector(reinterpret_cast<std::uintptr_t>(self), kHumansPerTeam);
-    VectorBase* computers = Vector(reinterpret_cast<std::uintptr_t>(self), kComputersPerTeam);
-    if (humans->length != kLadderTeamCount) {
+    watcom::PtrVector& humans = self->humans_per_team;
+    watcom::PtrVector& computers = self->computers_per_team;
+    if (humans.length != kLadderTeamCount) {
         return false;
     }
     std::int32_t* first = Element(humans, 0);
@@ -309,13 +286,12 @@ bool EconomicWarAllowed(CGameSetupDialog* self) {
 }
 
 void ShowEconomicWar(CGameSetupDialog* self) {
-    const std::uint32_t text = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)),
-                                        kTextEconomicWar, msg::kAnyRace);
+    const std::uint32_t text = self->graphics->TextAddress(kTextEconomicWar, msg::kAnyRace);
     String message;
     CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromChars), &message, text, kAllText);
     __try {
-        CallThis(S3RE_CALL(msg::kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &message,
-                 msg::kMessageBoxOk);
+        self->draw_thread->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&message)),
+                                          msg::kMessageBoxOk);
     } __finally {
         message.Destroy();
     }
@@ -348,15 +324,15 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void*
         Show(self, kTextNoGameName);
         ok = false;
     }
-    const std::int32_t humans = Sum(Vector(reinterpret_cast<std::uintptr_t>(self), kHumansPerTeam));
-    if (humans > Int(reinterpret_cast<std::uintptr_t>(self), kMaxPlayers)) {
+    const std::int32_t humans = Sum(self->humans_per_team);
+    if (humans > static_cast<std::int32_t>(self->max_players)) {
         Show(self, kTextTooManyPlayers);
         return 0;
     }
     if (!ok) {
         return 0;
     }
-    const std::int32_t computers = Sum(Vector(reinterpret_cast<std::uintptr_t>(self), kComputersPerTeam));
+    const std::int32_t computers = Sum(self->computers_per_team);
     if (self->single_player != 0 && computers != humans - 1) {
         S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kWrongComputerCount.c_str(),
                                                              texts::kNetdialogsFile.c_str(), kComputerCountLine);
@@ -389,6 +365,38 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void*
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kTeamSetupsB = 0x32c8;     // dword
+
+constexpr std::size_t kGameName = 0x3240;        // string
+
+constexpr std::size_t kMapName = 0x3230;         // string
+
+constexpr std::size_t kMapFolder = 0x3220;       // string
+
+constexpr std::size_t kComputersPerTeam = 0x3204;// int vector B (per team)
+
+constexpr std::size_t kHumansPerTeam = 0x31e8;   // int vector A (per team)
+
+constexpr std::size_t kEconomicWar = 0x31e2;     // byte: Economic War
+
+constexpr std::size_t kMapNeedsS3 = 0x31e1;      // byte: the map needs Settlers III
+
+constexpr std::size_t kNeedsS3 = 0x31e0;         // byte: Settlers III installed (probably)
+
+constexpr std::size_t kByClan = 0x31c5;// byte: the ladder rule "at least two per team"
+
+constexpr std::size_t kLadder = 0x31c4;          // byte: a ladder game
+
+constexpr std::size_t kMaxPlayers = 0x31c0;      // the map's player limit
+
+constexpr std::size_t kTeamSetupsA = 0x31b8;     // dword: 0 together with +0x32c8: no team setups
+
+constexpr std::size_t kSinglePlayer = 0x31b7;   // byte: not a multiplayer game
+
+constexpr std::uintptr_t kGetChecksum = 0x004a6a30;      // Dirk::CMapFile::GetChecksum (ours)
+
+constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls (ours)
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

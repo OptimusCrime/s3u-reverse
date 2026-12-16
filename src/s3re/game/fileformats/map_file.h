@@ -118,6 +118,37 @@ struct ChunkHeader {
 };
 static_assert(sizeof(ChunkHeader) == 8);
 
+// Chunk 1: what a map is (re/file_formats.md, "Map chunks").
+struct MapInfoChunk {
+    ChunkHeader header;
+    std::uint32_t kind;         // +0x08 0 a map file, 1 (unknown), 2 a random map
+    std::uint32_t slot_count;   // +0x0c players / start positions
+    std::uint32_t start_goods;  // +0x10
+    std::uint32_t unk14[3];
+};
+static_assert(sizeof(MapInfoChunk) == 0x20);
+
+// Chunk 2: the header, then one record per player slot.
+struct MapSlotRecord {
+    std::uint32_t race;  // +0x00 probably; 0xff: any
+    std::uint32_t start_x;
+    std::uint32_t start_y;
+    std::uint8_t unk0c[0x2d - 0x0c];
+};
+static_assert(sizeof(MapSlotRecord) == 0x2d);
+struct MapSlotsChunk {
+    ChunkHeader header;
+    MapSlotRecord slots[1];  // +0x08 variable length
+};
+
+// Chunk 4: the map's preview picture.
+struct MapPreviewChunk {
+    ChunkHeader header;
+    std::uint32_t width;      // +0x08 256
+    std::uint16_t pixels[1];  // +0x0c variable length, RGB555
+};
+static_assert(offsetof(MapPreviewChunk, pixels) == 0x0c);
+
 // Chunk 5: what the random map generator starts from.
 struct RandomMapChunk {
     ChunkHeader header;

@@ -93,7 +93,7 @@ enum class Resize { kBare, kOrdered };
 // The vector's slot 1 with the old length 0.
 template <typename Vector>
 void LengthChanged(Vector& vector) {
-    watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&vector)).LengthChanged(0);
+    watcom::VectorAt(vector).LengthChanged(0);
 }
 
 // The inlined operator[] check (see the header).

@@ -10,6 +10,7 @@
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -201,8 +202,8 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CStaticText saved_caption3;  // 0x20d0
     std::uint8_t unk2114[0x4];
     ui::WithElement<ui::CListBox> player_list;  // 0x2118
-    watcom::VectorBase file_names;  // 0x257c of msvc6::String
-    watcom::VectorBase shown_names;  // 0x2598 of msvc6::String
+    watcom::StringVector file_names;  // 0x257c
+    watcom::StringVector shown_names;  // 0x2598
     std::uint8_t unk25b4[0x4];
     ui::CFunctor tab_functor;  // 0x25b8
     ui::CFunctor ok_functor;  // 0x25d0
@@ -213,13 +214,10 @@ struct CMapSelectDialog : ui::CDialog {
     msvc6::String map_name;  // 0x262c
     std::uint8_t unk263c;  // 0x263c
     std::uint8_t unk263d[0x3];
-    msvc6::String unk2640;  // 0x2640
+    msvc6::String opened_name;  // 0x2640 the map_name map_file was opened for
     s3re::game::fileformats::CMapFile* map_file;  // 0x2650
     std::uint32_t map2654;  // 0x2654
-    std::uint8_t setup_chunk[8];  // 0x2658 the map file's chunk 1
-    std::uint32_t chunk_map_type;  // 0x2660
-    std::uint32_t unk2664;  // 0x2664
-    std::uint8_t unk2668[0x10];
+    fileformats::MapInfoChunk map_info;  // 0x2658 the map's chunk 1
     fileformats::RandomMapChunk random_chunk;  // 0x2678 the settings of the random-map page
     std::uint8_t use_map2654;  // 0x2690 set by Cancel: hand back map2654, the map before
     std::uint8_t unk2691[0x7];
@@ -256,7 +254,7 @@ static_assert(offsetof(CMapSelectDialog, saved_caption1) == 0x1fc0);
 static_assert(offsetof(CMapSelectDialog, player_list) == 0x2118);
 static_assert(offsetof(CMapSelectDialog, file_names) == 0x257c);
 static_assert(offsetof(CMapSelectDialog, tab_functor) == 0x25b8);
-static_assert(offsetof(CMapSelectDialog, unk2640) == 0x2640);
+static_assert(offsetof(CMapSelectDialog, opened_name) == 0x2640);
 static_assert(offsetof(CMapSelectDialog, random_chunk) == 0x2678);
 static_assert(sizeof(CMapSelectDialog) == 0x2698);
 
@@ -374,9 +372,9 @@ static_assert(sizeof(CConnectionDialog) == 0x220);
 struct CLoadGameDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    watcom::VectorBase names;  // 0x00c8 of msvc6::String
-    watcom::VectorBase chunks;  // 0x00e4 of GameChunkDescription (0x120 bytes)
-    watcom::VectorBase indices;  // 0x0100 of int: the campaign numbers
+    watcom::StringVector names;  // 0x00c8
+    watcom::VectorBase chunks;  // 0x00e4 of fileformats::SaveHeaderChunk (the original's GameChunkDescription)
+    watcom::IntVector indices;  // 0x0100 the campaign numbers
     std::uint8_t campaign_tab;  // 0x011c the campaigns are shown
     std::uint8_t unk011d[0x3];
     ui::WithElement<ui::CListView> list;  // 0x0120

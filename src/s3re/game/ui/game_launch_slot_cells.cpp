@@ -80,12 +80,9 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword10(void* self, void*);
-std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // framework/framework_helpers.cpp
 void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/framework_small.cpp
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_group.cpp
@@ -93,58 +90,22 @@ std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp
-// ui/game_settings.cpp
-// ui/game_settings_access.cpp
-std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*);
-std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
 // ui/game_settings_counts.cpp
-// ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
-// ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kGroupConstruct = 0x005da750;    // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);      // LobbyClient::CGroup::~CGroup
-constexpr std::uintptr_t kGroupAssign = 0x005db590;       // LobbyClient::CGroup::operator=
-constexpr std::uintptr_t kGroupHasField4 = 0x005da3a0;    // Lobby_HasField4_5da3a0
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
-constexpr std::uintptr_t kGetStateGroup = 0x00452390;     // CLobbyManager::GetStateGroup
-constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;    // CGameLaunchDialog::PlayerIdForRow
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup
-constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;         // DirkPlayer copy constructor
 S3RE_CODE_CONSTANT std::uintptr_t kSetupDestroy = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);      // Dirk::CPlayer::~CPlayer
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;     // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kSetupPlayerId = 0x0049f4d0;     // GetMemberDword10 (the setup's player id)
-constexpr std::uintptr_t kSetupType = 0x0049f350;         // GetMemberDword5C (the setup's player type)
-constexpr std::uintptr_t kSetupByte60 = 0x0049f4c0;       // Dirk::CPlayer::Byte60
-constexpr std::uintptr_t kOption2A = 0x00435aa0;          // GameSettings::Option2A (a ladder game)
-constexpr std::uintptr_t kGoodsObjective = 0x00437460;    // GameSettings::GoodsObjective
-constexpr std::uintptr_t kSetPlayerType = 0x004347f0;     // GameSettings::SetPlayerType
-constexpr std::uintptr_t kMapName = 0x00436a60;           // GameSettings::MapName
-constexpr std::uintptr_t kTeamCount = 0x00435660;         // GameSettings::TeamCount
-constexpr std::uintptr_t kComputerCount = 0x00435ca0;     // GameSettings::ComputerPlayerCount
-constexpr std::uintptr_t kHumanCount = 0x00435ac0;        // GameSettings::HumanPlayerCount
-constexpr std::uintptr_t kUpdateGameGroup = 0x00454db0;   // CLobbyManager::UpdateGameGroup
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;    // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);     // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);    // std::string::_Tidy(true)
 
-constexpr std::size_t kSharedData = 0xc4;
-constexpr std::size_t kSharedNetState = 0x08;
-constexpr std::size_t kSharedLobbyFlag = 0x15c;
-constexpr std::size_t kSharedLobbyManager = 0x164;
 
-constexpr std::uint32_t kNetStateLaunch = 4;
-constexpr std::uint32_t kNetStateLaunchReady = 5;
+constexpr std::int32_t kNetStateLaunch = 4;
+constexpr std::int32_t kNetStateLaunchReady = 5;
 constexpr std::uint32_t kTypeOpen = 0;
 constexpr std::uint32_t kTypeHuman = 1;
 constexpr std::uint32_t kTypeComputer = 2;
@@ -159,16 +120,17 @@ constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kButtonsYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 
-constexpr std::size_t kGroupBytes = 0x124;
-constexpr std::size_t kSetupBytes = 0x11c;
 
 // The original's locals: the CGroup (+0x158), the lock (+0x28 / +0x18), the
 // temporary group or the setup (+0x3c), the strings (+0x4, +0x14 / +0x1c,
 // +0x2c).
 struct Frame {
-    alignas(4) std::uint8_t group[kGroupBytes];
+    lobby::Group group;
     framework::CLock lock{};
-    alignas(4) std::uint8_t local[kSetupBytes];  // the temporary group, later the setup
+    union {
+        lobby::Group current;  // the temporary group
+        DirkPlayer setup;      // later the row's player
+    };
     String text;
     String chars;
     String copy;
@@ -183,9 +145,9 @@ struct FrameUnwind {
 
 void* SlotAddress(Frame& frame, Slot slot) {
     switch (slot) {
-        case kGroup: return frame.group;
+        case kGroup: return &frame.group;
         case kLock: return &frame.lock;
-        case kLocal: return frame.local;
+        case kLocal: return &frame.setup;
         case kText: return &frame.text;
         case kChars: return &frame.chars;
         default: return &frame.copy;
@@ -270,8 +232,8 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
         msvc6::String_Tidy(&frame.chars, nullptr, 1);
     }
     state = first + 3;
-    const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
-                                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &frame.text, buttons);
+    const std::uint32_t answer = self->draw_thread->ShowMessageBox(
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.text)), buttons);
     state = first + 4;
     if (style.inlineErase) {
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
@@ -289,35 +251,31 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     return answer;
 }
 
-std::uint32_t SharedData(std::uintptr_t self) { return Field(self, kSharedData); }
+using RegisterGetterFn = std::uint32_t(__fastcall*)(const GameSettings* self, void* edx);
 
-void SetPlayerType(std::uintptr_t self, std::uint32_t row, std::uint32_t type) {
-    const std::uint32_t player = static_cast<std::uint32_t>(reinterpret_cast<CGameLaunchDialog*>(self)->PlayerIdForRow(row));
-    g_gameSettings.get().SetPlayerType(player, type);
+void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t type) {
+    g_gameSettings.get().SetPlayerType(self->PlayerIdForRow(row), type);
 }
 
 // The common start: the group, the lobby flag; false when the handler does
 // nothing more (the group then destroyed). States 0..2.
 bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inLobby) {
-    reinterpret_cast<lobby::Group*>(frame.group)->Construct();
+    frame.group.Construct();
     state = 0;
     if (static_cast<std::uint8_t>(
             g_gameSettings.get().FirstSetupHasParty()) == 0) {
         return false;
     }
-    frame.lock.Lock(reinterpret_cast<MenuSharedData*>(SharedData(reinterpret_cast<std::uintptr_t>(self)))->GetLock());
+    frame.lock.Lock(self->shared->GetLock());
     state = 1;
-    const std::uint32_t shared = SharedData(reinterpret_cast<std::uintptr_t>(self));
-    inLobby = Byte(shared, kSharedLobbyFlag) != 0;
-    const std::uint32_t netState = Field(shared, kSharedNetState);
+    inLobby = self->shared->online != 0;
+    const std::int32_t netState = self->shared->net_state;
     if (inLobby) {
-        auto* const local = reinterpret_cast<game::lobby::Group*>(frame.local);
-        const game::lobby::Group* const current =
-            reinterpret_cast<CLobbyManager*>(Field(shared, kSharedLobbyManager))->GetStateGroup(local, 0);
+        const lobby::Group* const current = self->shared->lobby_manager->GetStateGroup(&frame.current, 0);
         state = 2;
-        reinterpret_cast<lobby::Group*>(frame.group)->Assign(current);
+        frame.group.Assign(current);
         state = 1;
-        local->Destroy();
+        frame.current.Destroy();
     }
     state = 0;
     frame.lock.Unlock();
@@ -325,39 +283,36 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
         return false;
     }
     return !inLobby ||
-           static_cast<std::uint8_t>(CallThis(S3RE_CALL(kGroupHasField4, Lobby_HasField4_5da3a0), frame.group)) != 0;
+           frame.group.IsValid();
 }
 
 // The setup of the row's player (state 3); true for the local player.
 bool CopySetup(CGameLaunchDialog* self, Frame& frame, volatile int& state, std::uint32_t row) {
-    const std::uint32_t player = static_cast<std::uint32_t>(reinterpret_cast<CGameLaunchDialog*>(reinterpret_cast<std::uintptr_t>(self))->PlayerIdForRow(row));
-    const std::uint32_t setup =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().PlayerSetup(player)));
-    CallThis(S3RE_CALL(kSetupCopy, DirkPlayer_CopyConstruct), frame.local, setup);
+    frame.setup.CopyConstruct(g_gameSettings.get().PlayerSetup(self->PlayerIdForRow(row)));
     state = 3;
     const std::uint32_t local =
         g_gameSettings.get().LocalPlayerId();
-    return CallThis(S3RE_CALL(kSetupPlayerId, GetMemberDword10), frame.local) == local;
+    return frame.setup.PlayerId() == local;
 }
 
 // In the lobby: the lobby's description of the game updated (under the
 // lock; states lockState .. lockState + 2).
 void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool inLobby, int lockState,
                  bool inlineErase) {
-    frame.lock.Lock(reinterpret_cast<MenuSharedData*>(SharedData(reinterpret_cast<std::uintptr_t>(self)))->GetLock());
+    frame.lock.Lock(self->shared->GetLock());
     state = lockState;
     if (inLobby) {
         String* name = inlineErase ? &frame.text : &frame.chars;
         const std::uint32_t map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().MapName(name)));
         state = lockState + 1;
-        const std::uint32_t ladder = CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address());
+        // The whole register is passed on, as in the original; only its low byte is defined.
+        const std::uint32_t ladder = S3RE_CALL_AS(0x00435aa0, GameSettings_Option2A, RegisterGetterFn)(&g_gameSettings.get(), nullptr);
         const std::uint32_t teams = g_gameSettings.get().TeamCount();
         const std::uint32_t computers =
             g_gameSettings.get().ComputerPlayerCount();
         const std::uint32_t humans =
             g_gameSettings.get().HumanPlayerCount();
-        reinterpret_cast<CLobbyManager*>(Field(SharedData(reinterpret_cast<std::uintptr_t>(self)), kSharedLobbyManager))
-            ->UpdateGameGroup(map, humans, computers, teams, ladder);
+        self->shared->lobby_manager->UpdateGameGroup(map, humans, computers, teams, ladder);
         state = lockState + 2;
         if (inlineErase) {
             msvc6::detail::Erase(name, 0, msvc6::detail::Npos());
@@ -398,37 +353,34 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog*
             if (CopySetup(self, frame, state, row)) {
                 ShowTextMessage(self, frame, state, kTextSelfKick, kButtonsOk, 4, {true, false, true, false});
             } else {
-                const std::uint32_t type = CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local);
+                const std::uint32_t type = frame.setup.Type();
                 if (type == kTypeOpen) {
-                    if (static_cast<std::uint8_t>(
-                            CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address())) != 0) {
+                    if (g_gameSettings.get().Option2A() != 0) {
                         ShowTextMessage(self, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, true});
-                    } else if (static_cast<std::uint8_t>(
-                                   CallThis(S3RE_CALL(kGoodsObjective, GameSettings_GoodsObjective),
-                                            g_gameSettings.address())) != 0) {
+                    } else if (g_gameSettings.get().GoodsObjective() != 0) {
                         ShowTextMessage(self, frame, state, kTextEconomicWar, kButtonsOk, 14,
                                         {false, false, false, true});
                     } else {
-                        SetPlayerType(reinterpret_cast<std::uintptr_t>(self), row, kTypeComputer);
+                        SetPlayerType(self, row, kTypeComputer);
                     }
-                } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeComputer) {
-                    if (static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(frame.local)->Byte60()) == 0) {
-                        SetPlayerType(reinterpret_cast<std::uintptr_t>(self), row, kTypeOpen);
+                } else if (frame.setup.Type() == kTypeComputer) {
+                    if (static_cast<std::uint8_t>(frame.setup.Byte60()) == 0) {
+                        SetPlayerType(self, row, kTypeOpen);
                     }
-                } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeHuman) {
+                } else if (frame.setup.Type() == kTypeHuman) {
                     const bool yes = ShowTextMessage(self, frame, state, kTextConfirmKick, kButtonsYesNo, 19,
                                                      {false, false, false, true}) == kAnswerYes;
                     if (yes) {
-                        SetPlayerType(reinterpret_cast<std::uintptr_t>(self), row, kTypeOpen);
+                        SetPlayerType(self, row, kTypeOpen);
                     }
                 }
                 UpdateLobby(self, frame, state, inLobby, 24, false);
             }
             state = 0;
-            reinterpret_cast<DirkPlayer*>(frame.local)->Destruct();
+            frame.setup.Destruct();
         }
         state = -1;
-        reinterpret_cast<lobby::Group*>(frame.group)->Destroy();
+        frame.group.Destroy();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kRemoveUnwind);
@@ -450,28 +402,27 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* se
         if (Begin(self, frame, state, inLobby)) {
             if (CopySetup(self, frame, state, row)) {
                 ShowTextMessage(self, frame, state, kTextSelfKick, kButtonsOk, 4, {true, true, false, false});
-            } else if (static_cast<std::uint8_t>(
-                           CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address())) != 0) {
+            } else if (g_gameSettings.get().Option2A() != 0) {
                 ShowTextMessage(self, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, false});
             } else {
-                if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeClosed) {
-                    SetPlayerType(reinterpret_cast<std::uintptr_t>(self), row, kTypeOpen);
-                } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeHuman) {
+                if (frame.setup.Type() == kTypeClosed) {
+                    SetPlayerType(self, row, kTypeOpen);
+                } else if (frame.setup.Type() == kTypeHuman) {
                     const bool yes = ShowTextMessage(self, frame, state, kTextConfirmKick, kButtonsYesNo, 14,
                                                      {false, false, false, true}) == kAnswerYes;
                     if (yes) {
-                        SetPlayerType(reinterpret_cast<std::uintptr_t>(self), row, kTypeClosed);
+                        SetPlayerType(self, row, kTypeClosed);
                     }
                 } else {
-                    SetPlayerType(reinterpret_cast<std::uintptr_t>(self), row, kTypeClosed);
+                    SetPlayerType(self, row, kTypeClosed);
                 }
                 UpdateLobby(self, frame, state, inLobby, 19, true);
             }
             state = 0;
-            reinterpret_cast<DirkPlayer*>(frame.local)->Destruct();
+            frame.setup.Destruct();
         }
         state = -1;
-        reinterpret_cast<lobby::Group*>(frame.group)->Destroy();
+        frame.group.Destroy();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kCloseUnwind);
@@ -490,6 +441,60 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* se
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kSharedLobbyFlag = 0x15c;
+
+constexpr std::size_t kSharedNetState = 0x08;
+
+constexpr std::size_t kSharedData = 0xc4;
+
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;    // Menus::CDrawThread::ShowMessageBox
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kUpdateGameGroup = 0x00454db0;   // CLobbyManager::UpdateGameGroup
+
+constexpr std::uintptr_t kHumanCount = 0x00435ac0;        // GameSettings::HumanPlayerCount
+
+constexpr std::uintptr_t kComputerCount = 0x00435ca0;     // GameSettings::ComputerPlayerCount
+
+constexpr std::uintptr_t kTeamCount = 0x00435660;         // GameSettings::TeamCount
+
+constexpr std::uintptr_t kMapName = 0x00436a60;           // GameSettings::MapName
+
+constexpr std::uintptr_t kSetPlayerType = 0x004347f0;     // GameSettings::SetPlayerType
+
+constexpr std::uintptr_t kGoodsObjective = 0x00437460;    // GameSettings::GoodsObjective
+
+constexpr std::uintptr_t kOption2A = 0x00435aa0;          // GameSettings::Option2A (a ladder game)
+
+constexpr std::uintptr_t kSetupByte60 = 0x0049f4c0;       // Dirk::CPlayer::Byte60
+
+constexpr std::uintptr_t kSetupType = 0x0049f350;         // GetMemberDword5C (the setup's player type)
+
+constexpr std::uintptr_t kSetupPlayerId = 0x0049f4d0;     // GetMemberDword10 (the setup's player id)
+
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;     // GameSettings::LocalPlayerId
+
+constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;         // DirkPlayer copy constructor
+
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup
+
+constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;    // CGameLaunchDialog::PlayerIdForRow
+
+constexpr std::uintptr_t kGetStateGroup = 0x00452390;     // CLobbyManager::GetStateGroup
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
+
+constexpr std::uintptr_t kGroupHasField4 = 0x005da3a0;    // Lobby_HasField4_5da3a0
+
+constexpr std::uintptr_t kGroupAssign = 0x005db590;       // LobbyClient::CGroup::operator=
+
+constexpr std::uintptr_t kGroupConstruct = 0x005da750;    // LobbyClient::CGroup::CGroup
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

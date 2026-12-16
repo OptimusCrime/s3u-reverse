@@ -91,24 +91,11 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kIntIndexCheck = 0x00428ee0;       // the int vector's IndexCheck
-constexpr std::uintptr_t kStringIndexCheck = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
-constexpr std::uintptr_t kPromptForCD = 0x00497040;         // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-constexpr std::uintptr_t kLoadSaveGame = 0x00432b00;        // GameSettings::LoadSaveGame
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy(true)
 constexpr std::uintptr_t kConcatString = 0x004077f0;        // string(left + right) (__fastcall helper)
 
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kGraphicsData = 0xc4;
-constexpr std::size_t kNames = 0xc8;    // WCValOrderedVector<String>
-constexpr std::size_t kIndices = 0x100;  // WCValOrderedVector<int>: the campaign numbers
-constexpr std::size_t kCampaignTab = 0x11c;
-constexpr std::size_t kVectorData = 8;
 
 constexpr std::int32_t kNoEntry = -1;
 constexpr std::int32_t kCampaignsPerCD = 24;
@@ -179,13 +166,6 @@ bool IsEmptyText(const String* s) {
     return s->CompareText(texts::kEmpty.c_str()) == 0;
 }
 
-std::int32_t CampaignNumber(CLoadGameDialog* self, std::int32_t index) {
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(self) + kIndices)->Index(index);
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(self->indices.data))[at];
-}
-
-std::uintptr_t ElementOfDialog(std::uintptr_t self) { return ElementAt(self + 4); }
-
 }  // namespace
 
 std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void* edx, std::uint32_t sender,
@@ -214,7 +194,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                     // 0x47a8c6: the CD of the campaign (3, 4 or 5).
                     std::uint32_t cd = 0;
                     for (std::uint32_t i = 0; i < 3; ++i) {
-                        if (CampaignNumber(self, index) < kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
+                        if (self->indices.At(index) < kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
                             cd = kFirstCampaignCD + i;
                             break;
                         }
@@ -230,8 +210,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                         state = 0;
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
                         if (!IsEmptyText(&frame.chosen)) {
-                            const std::int32_t number = CampaignNumber(self, index);
-                            reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(reinterpret_cast<std::uintptr_t>(self)))
+                            const std::int32_t number = self->indices.At(index);
+                            reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self->Element()))
                                 ->PostCommand(kStartCampaign, number);
                         }
                     }
@@ -247,10 +227,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                 state = 0;
                 msvc6::String_Tidy(&frame.temp, nullptr, 1);
                 if (haveCD) {
-                    const std::uint32_t at = CallThis(
-                        S3RE_CALL(kStringIndexCheck, WCValOrderedVector_String_IndexCheck), reinterpret_cast<std::uintptr_t>(self) + kNames, index);
-                    const auto* name = reinterpret_cast<const String*>(
-                        static_cast<std::uintptr_t>(self->names.data) + at * sizeof(String));
+                    const String* const name = self->names.At(static_cast<std::uint32_t>(index));
                     msvc6::String_ConcatChars(&frame.a, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
                     state = 9;
                     S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&frame.temp, &frame.a, name);
@@ -265,7 +242,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                     state = 0;
                     msvc6::String_Tidy(&frame.a, nullptr, 1);
                     if (loaded == 0) {
-                        reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(reinterpret_cast<std::uintptr_t>(self)))->PostCommand(kGameLoaded, 0);
+                        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self->Element()))
+                            ->PostCommand(kGameLoaded, 0);
                     } else if (loaded == 1 || loaded == 2) {
                         // 0x47abc9 / 0x47ac90: the error message.
                         const bool first = loaded == 1;
@@ -325,6 +303,32 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kVectorData = 8;
+
+constexpr std::size_t kCampaignTab = 0x11c;
+
+constexpr std::size_t kIndices = 0x100;  // WCValOrderedVector<int>: the campaign numbers
+
+constexpr std::size_t kNames = 0xc8;    // WCValOrderedVector<String>
+
+constexpr std::size_t kGraphicsData = 0xc4;
+
+constexpr std::size_t kDrawThread = 0xc0;
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kLoadSaveGame = 0x00432b00;        // GameSettings::LoadSaveGame
+
+constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
+
+constexpr std::uintptr_t kPromptForCD = 0x00497040;         // Menus::CDrawThread::PromptForCD
+
+constexpr std::uintptr_t kStringIndexCheck = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
+
+constexpr std::uintptr_t kIntIndexCheck = 0x00428ee0;       // the int vector's IndexCheck
+
+constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
 
 namespace scene = test::scene;
 

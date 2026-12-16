@@ -51,17 +51,12 @@ std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-// framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // net/net_player_setup.cpp
 // ui/game_settings_access.cpp
-// ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 
 namespace {
 
@@ -72,27 +67,16 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (ours)
 constexpr std::uintptr_t kSortedVectorDestroy = 0x004143b0; // ~WCValSortedVector<int> (ours)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int> (ours)
-constexpr std::uintptr_t kPlayerConstruct = 0x0049e8f0;     // Dirk::CPlayer::CPlayer (ours)
-constexpr std::uintptr_t kPlayerDestruct = 0x0049ec80;      // Dirk::CPlayer::~CPlayer (ours)
-constexpr std::uintptr_t kPlayerAssign = 0x0049edf0;        // Dirk::CPlayer::operator= (ours)
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty (ours)
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;         // folded getter (Dirk::CPlayer::RequestedRace's code)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup (ours)
-constexpr std::uintptr_t kPlayerValue58 = 0x0049f4e0;       // Dirk::CPlayer::Value58 (ours): not synchronized
-constexpr std::uintptr_t kPlayerFlag54 = 0x0049f600;        // Dirk::CPlayer::Flag54 (ours): ready
-constexpr std::uintptr_t kPlayerDword5C = 0x0049f350;       // GetMemberDword5C (ours): the slot is filled
 
-constexpr std::size_t kLobbyGame = 0xcc;  // byte: a lobby game
 
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
-constexpr std::uint32_t kPlayerBytes = 0xcc;  // sizeof(Dirk::CPlayer)
 
 constexpr std::uint32_t kTextNotSynchronized = 0x900af;  // raw-ok: text ids
 constexpr std::uint32_t kTextNotReady = 0x900ae;         // raw-ok
 constexpr std::uint32_t kTextSlotsOpen = 0x900b0;        // raw-ok
 
-std::uintptr_t Settings() { return g_gameSettings.address(); }
+GameSettings& Settings() { return g_gameSettings.get(); }
 
 void ShowText(CGameLaunchDialog* self, std::uint32_t textId, msg::HeldBy held) {
     msg::MessageForm form;
@@ -102,22 +86,21 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId, msg::HeldBy held) {
 }
 
 // The checks on every player (see the header); false after a message.
-bool CheckPlayers(CGameLaunchDialog* self, std::uintptr_t player) {
+bool CheckPlayers(CGameLaunchDialog* self, DirkPlayer& player) {
     bool ok = true;
     std::int32_t i = 0;
     do {
-        if (i >= static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace())) {
+        if (i >= static_cast<std::int32_t>(Settings().PlayerCount())) {
             break;
         }
-        CallThis(S3RE_CALL(kPlayerAssign, DirkPlayer_Assign), player,
-                 CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), i));
-        if (reinterpret_cast<DirkPlayer*>(player)->Value58() != 0) {
+        player.Assign(Settings().PlayerSetup(i));
+        if (player.Value58() != 0) {
             ShowText(self, kTextNotSynchronized, msg::HeldBy::kAssign);
             ok = false;
-        } else if ((reinterpret_cast<DirkPlayer*>(player)->Flag54() & 0xff) == 0) {
+        } else if ((player.Flag54() & 0xff) == 0) {
             ShowText(self, kTextNotReady, msg::HeldBy::kConstruct);
             ok = false;
-        } else if (CallThis(S3RE_CALL(kPlayerDword5C, GetMemberDword5C), player) == 0) {
+        } else if (player.Type() == 0) {
             ShowText(self, kTextSlotsOpen, msg::HeldBy::kConstruct);
             ok = false;
         }
@@ -143,18 +126,17 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self,
     unused.vtable = vtables::kWCValSortedVector_int;
     bool ok = true;
     __try {
-        alignas(4) std::uint8_t player[kPlayerBytes];
-        const std::uintptr_t playerAt = reinterpret_cast<std::uintptr_t>(player);
-        reinterpret_cast<DirkPlayer*>(playerAt)->Construct();
+        DirkPlayer player;
+        player.Construct();
         __try {
-            if ((reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty() & 0xff) == 0) {
+            if ((Settings().FirstSetupHasParty() & 0xff) == 0) {
                 ok = false;
             }
             if (self->in_lobby == 0 && ok) {
-                ok = CheckPlayers(self, playerAt);
+                ok = CheckPlayers(self, player);
             }
         } __finally {
-            reinterpret_cast<DirkPlayer*>(playerAt)->Destruct();
+            player.Destruct();
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -177,6 +159,26 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup (ours)
+
+constexpr std::uintptr_t kPlayerAssign = 0x0049edf0;        // Dirk::CPlayer::operator= (ours)
+
+constexpr std::size_t kLobbyGame = 0xcc;  // byte: a lobby game
+
+constexpr std::uintptr_t kPlayerDword5C = 0x0049f350;       // GetMemberDword5C (ours): the slot is filled
+
+constexpr std::uintptr_t kPlayerFlag54 = 0x0049f600;        // Dirk::CPlayer::Flag54 (ours): ready
+
+constexpr std::uintptr_t kPlayerValue58 = 0x0049f4e0;       // Dirk::CPlayer::Value58 (ours): not synchronized
+
+constexpr std::uintptr_t kPlayerCount = 0x0049f540;         // folded getter (Dirk::CPlayer::RequestedRace's code)
+
+constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty (ours)
+
+constexpr std::uintptr_t kPlayerDestruct = 0x0049ec80;      // Dirk::CPlayer::~CPlayer (ours)
+
+constexpr std::uintptr_t kPlayerConstruct = 0x0049e8f0;     // Dirk::CPlayer::CPlayer (ours)
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

@@ -84,23 +84,11 @@ using watcom::PtrVector;
 
 S3RE_CODE_CONSTANT std::uintptr_t kGetSelectionThunk = S3RE_CODE(0x00422110, AdjustorThunk_422110);  // adjustor thunk to CListBox::GetSelection
 constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
-S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
-S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
-constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
 constexpr std::uintptr_t kInsertAt = 0x00428d10;           // watcom::PtrVector::insertAt
 constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
 
 // The controls (elements of the dialog; only passed on as `this`).
-constexpr std::size_t kDropdown400 = 0x400;
-constexpr std::size_t kDropdownAd0 = 0xad0;
-constexpr std::size_t kCheckEither1 = 0x11f0;
-constexpr std::size_t kCheckEither2 = 0x1284;
-constexpr std::size_t kCheck1318 = 0x1318;
-constexpr std::size_t kCheck13ac = 0x13ac;
-constexpr std::size_t kDropdown14c8 = 0x14c8;
-constexpr std::size_t kDropdown1b58 = 0x1b58;
 constexpr std::uint32_t kColumnA = 1;
 constexpr std::uint32_t kColumnB = 2;
 
@@ -210,14 +198,14 @@ S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CG
 // into the dialog's settings, before they are checked or used.
 std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
     auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
-    dialog->goods_choice = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdown400);
-    dialog->timeout_choice = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdownAd0);
+    dialog->goods_choice = CallThis(kGetSelectionThunk, &self->goods_dropdown);
+    dialog->timeout_choice = CallThis(kGetSelectionThunk, &self->timeout_dropdown);
     dialog->random_amazons =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheck1318));
+        static_cast<std::uint8_t>(self->amazons_button.IsChecked());
     dialog->goods_objective =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheck13ac));
-    dialog->team_setup = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdown14c8);
-    dialog->team_variant = CallThis(kGetSelectionThunk, reinterpret_cast<std::uintptr_t>(self) + kDropdown1b58);
+        static_cast<std::uint8_t>(self->goods_objective_button.IsChecked());
+    dialog->team_setup = CallThis(kGetSelectionThunk, &self->team_setup_dropdown);
+    dialog->team_variant = CallThis(kGetSelectionThunk, &self->team_variant_dropdown);
     dialog->team_count = static_cast<std::uint32_t>(self->team_count_updown.GetValue());
     dialog->humans_default = static_cast<std::uint32_t>(self->humans_updown.GetValue());
     dialog->computers_default = static_cast<std::uint32_t>(self->computers_updown.GetValue());
@@ -235,11 +223,11 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, v
     }
 
     // The two check boxes (0x488d63).
-    const bool either =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheckEither1)) != 0 ||
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheckEither2)) != 0;
+    const bool either = static_cast<std::uint8_t>(self->duel_button.IsChecked()) != 0 ||
+                        static_cast<std::uint8_t>(self->clan_button.IsChecked()) != 0;
     dialog->ladder = either ? 1 : 0;
-    const std::uint32_t result = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), reinterpret_cast<std::uintptr_t>(self) + kCheckEither2);
+    // (the whole register: it is this function's EAX)
+    const std::uint32_t result = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), &self->clan_button);
     dialog->by_clan = static_cast<std::uint8_t>(result);
     return result;
 }
@@ -255,6 +243,15 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, v
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
+
+constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
+
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
+
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
+
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

@@ -58,18 +58,8 @@ constexpr std::uintptr_t kElementOnMessage = 0x00415850;   // CScreenElement::On
 constexpr std::uint32_t kListDeleteLink = 0x04;  // the list's own vtable slot 1
 
 namespace off {
-constexpr std::int32_t kScreenQueue = 0x7c;              // from the screen
 constexpr std::int32_t kElementToScreen = -0x98;         // CScreen's element part -> the screen
-constexpr std::int32_t kGroupCaptured = 0x30;
-constexpr std::int32_t kGroupSavedCaptured = 0x34;
-constexpr std::int32_t kGroupSavedFocus = 0x4c;
-constexpr std::int32_t kGroupSavedAdded = 0x64;          // bools: the child was added by PushModal
 }  // namespace off
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: Watcom list links and fields before a virtual base
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t delta) {
     const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + delta);
@@ -87,28 +77,29 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
-std::uint32_t TakeFirst(std::uintptr_t list) {
-    return reinterpret_cast<std::uint32_t>(
-        S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get)(reinterpret_cast<watcom::IsvSList*>(list), nullptr, 0));
+watcom::SLink* TakeFirst(watcom::IsvSList& list) {
+    return S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get)(&list, nullptr, 0);
 }
 
-std::uint32_t DeleteLink(std::uintptr_t list, std::uint32_t link) {
-    return Slot<Thiscall1>(list, kListDeleteLink)(list, nullptr, link);
+std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) {
+    const auto self = reinterpret_cast<std::uintptr_t>(&list);
+    return Slot<Thiscall1>(self, kListDeleteLink)(self, nullptr,
+                                                  static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
 }
 
 std::uint8_t HasQueued(std::uintptr_t screen) {
     return static_cast<std::uint8_t>(  // the callers read AL only
-        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ScreenQueue*>(screen), nullptr));
+        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ui::CScreen*>(screen), nullptr));
 }
 
 // Takes the first queued message out into `message`; false (message
 // untouched) when the queue had no link.
-bool TakeMessage(std::uintptr_t queue, Message& message) {
-    const std::uint32_t link = TakeFirst(queue);
-    if (link == 0) {
+bool TakeMessage(watcom::IsvSList& queue, Message& message) {
+    watcom::SLink* const link = TakeFirst(queue);
+    if (link == nullptr) {
         return false;
     }
-    std::memcpy(&message, reinterpret_cast<const void*>(link + 4), sizeof(message));
+    std::memcpy(&message, &link->data, sizeof(message));
     DeleteLink(queue, link);
     return true;
 }
@@ -127,12 +118,12 @@ using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx,
 // from the UI loop).
 std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*) {
     const std::uint32_t queued =
-        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ScreenQueue*>(self), nullptr);
+        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ui::CScreen*>(self), nullptr);
     if (static_cast<std::uint8_t>(queued) == 0) {
         return queued;
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
-    TakeMessage(self + off::kScreenQueue, message);
+    TakeMessage(reinterpret_cast<ui::CScreen*>(self)->messages, message);
     return Dispatch(VirtualBase(self, 4), message);
 }
 
@@ -143,7 +134,7 @@ std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message m
     std::uint32_t result = 0;
     while (HasQueued(screen) != 0) {
         Message queued = message;  // a null link hands over the argument
-        TakeMessage(self + (off::kScreenQueue + off::kElementToScreen), queued);
+        TakeMessage(reinterpret_cast<ui::CScreen*>(screen)->messages, queued);
         result = Dispatch(VirtualBase(screen, 4), queued);
     }
     result = Dispatch(VirtualBase(screen, 4), message);
@@ -153,37 +144,31 @@ std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message m
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
 std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, std::uint32_t child) {
-    const std::uintptr_t savedCaptured = reinterpret_cast<std::uintptr_t>(self) + off::kGroupSavedCaptured;
-    std::uint32_t captured = TakeFirst(savedCaptured);
-    if (captured != 0) {
-        const std::uint32_t link = captured;
-        captured = Field<std::uint32_t>(link, 4);
-        DeleteLink(savedCaptured, link);
+    std::uint32_t captured = 0;
+    if (watcom::SLink* const link = TakeFirst(self->saved_captured); link != nullptr) {
+        captured = link->data;
+        DeleteLink(self->saved_captured, link);
     }
     self->captured = captured;
 
-    const std::uintptr_t savedAdded = reinterpret_cast<std::uintptr_t>(self) + off::kGroupSavedAdded;
-    if (const std::uint32_t link = TakeFirst(savedAdded); link != 0) {
-        const std::uint8_t added = Field<std::uint8_t>(link, 4);
-        DeleteLink(savedAdded, link);
+    if (watcom::SLink* const link = TakeFirst(self->saved_added); link != nullptr) {
+        const auto added = static_cast<std::uint8_t>(link->data);
+        DeleteLink(self->saved_added, link);
         if (added != 0) {
-            reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self))
-                ->GroupVirtual()
-                .RemoveChild(reinterpret_cast<ui::CScreenElement*>(child));
+            self->GroupVirtual().RemoveChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(child)));
         }
     }
 
-    const std::uintptr_t savedFocus = reinterpret_cast<std::uintptr_t>(self) + off::kGroupSavedFocus;
-    const std::uint32_t link = TakeFirst(savedFocus);
-    if (link == 0) {
+    watcom::SLink* const link = TakeFirst(self->saved_focus);
+    if (link == nullptr) {
         return 0;
     }
-    const std::uint32_t focus = Field<std::uint32_t>(link, 4);
-    const std::uint32_t deleted = DeleteLink(savedFocus, link);
-    if (focus == 0) {
+    auto* const focus = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(link->data));
+    const std::uint32_t deleted = DeleteLink(self->saved_focus, link);
+    if (focus == nullptr) {
         return deleted;
     }
-    return reinterpret_cast<ui::CScreenElement*>(focus)->Virtual().SetFocus(nullptr);
+    return focus->Virtual().SetFocus(nullptr);
 }
 
 S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, ProcessFn, Original_CScreen_ProcessQueuedMessage,
@@ -197,6 +182,21 @@ S3RE_HOOK(0x00417a30, CScreenGroup_PopModal, decltype(&CScreenGroup_PopModal), O
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::int32_t kGroupSavedAdded = 0x64;          // bools: the child was added by PushModal
+
+constexpr std::int32_t kGroupSavedFocus = 0x4c;
+
+constexpr std::int32_t kGroupSavedCaptured = 0x34;
+
+constexpr std::int32_t kGroupCaptured = 0x30;
+
+constexpr std::int32_t kScreenQueue = 0x7c;              // from the screen
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: Watcom list links and fields before a virtual base
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -250,7 +250,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // behind its vbptr (+4).
     auto screen = [](test::Rng& r, std::uint8_t* b) {
         kit::VbPtr(b, kThis + 4, 0x100, 0);
-        kit::FakeObject(b, kThis + off::kScreenQueue);
+        kit::FakeObject(b, kThis + kScreenQueue);
         g_queued = static_cast<int>(r.Below(4));
     };
     kit::Compare(
@@ -261,7 +261,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // OnMessage: `this` = the element part; the screen 0x98 before it.
     auto element = [](test::Rng& r, std::uint8_t* b) {
         kit::VbPtr(b, kThis - 0x98 + 4, 0x100, 0);
-        kit::FakeObject(b, kThis - 0x98 + off::kScreenQueue);
+        kit::FakeObject(b, kThis - 0x98 + kScreenQueue);
         g_queued = static_cast<int>(r.Below(4));
     };
     kit::Compare(
@@ -275,7 +275,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // values random (sometimes 0); a saved focus element at 0x2400.
     auto group = [](test::Rng& r, std::uint8_t* b) {
         kit::FakeObject(b, kThis);
-        for (std::int32_t list : {off::kGroupSavedCaptured, off::kGroupSavedFocus, off::kGroupSavedAdded}) {
+        for (std::int32_t list : {kGroupSavedCaptured, kGroupSavedFocus, kGroupSavedAdded}) {
             kit::FakeObject(b, kThis + list);
         }
         // The values: 0 or a focus element (at 0x2400 or 0x2501, so the
@@ -302,7 +302,7 @@ std::uint32_t __fastcall WrongOnMessage(std::uintptr_t self, void* edx, Message 
     const std::uintptr_t screen = self + off::kElementToScreen;
     if (HasQueued(screen) != 0) {  // only one queued message
         Message queued = message;
-        TakeMessage(self + (off::kScreenQueue + off::kElementToScreen), queued);
+        TakeMessage(reinterpret_cast<ui::CScreen*>(screen)->messages, queued);
         Dispatch(VirtualBase(screen, 4), queued);
     }
     (void)edx;
@@ -310,7 +310,7 @@ std::uint32_t __fastcall WrongOnMessage(std::uintptr_t self, void* edx, Message 
 }
 std::uint32_t __fastcall WrongPopModal(std::uintptr_t self, void* edx, std::uint32_t child) {
     const std::uint32_t result = CScreenGroup_PopModal(test::AnyPointer(self), edx, child);
-    Field<std::uint32_t>(self, off::kGroupCaptured) = 0;  // the capture not restored
+    Field<std::uint32_t>(self, kGroupCaptured) = 0;  // the capture not restored
     return result;
 }
 

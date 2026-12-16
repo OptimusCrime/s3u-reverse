@@ -56,21 +56,14 @@ using ui::message::CopyBy;
 using ui::message::HeldBy;
 using ui::message::MessageForm;
 
-constexpr std::uintptr_t kIndexCheck = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
-constexpr std::uintptr_t kOpenSelected = 0x00483760;  // CMapSelectDialog::OpenSelectedMap
 constexpr std::uintptr_t kStringTidy = 0x00402170;    // string::_Tidy
 
-constexpr std::size_t kMapNames = 0x257c;  // WCValOrderedVector<String>
-constexpr std::size_t kVectorData = 8;
-constexpr std::size_t kMapName = 0x262c;  // std::string
 constexpr std::uint32_t kNoMap = 0xffffffffu;
 constexpr std::uint32_t kOpenUnreadable = 1;
 constexpr std::uint32_t kOpenRefused = 2;
 constexpr std::uint32_t kTextUnreadable = 0x9009c;  // raw-ok: a text id
 constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
-
-String* MapName(std::uintptr_t self) { return reinterpret_cast<String*>(self + kMapName); }
 
 // The name = "" through a temporary; EAX = its _Tidy(true).
 std::uint32_t ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
@@ -79,7 +72,7 @@ std::uint32_t ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
     msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(),
                               static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str())));
     __try {
-        msvc6::String_AssignSubstr(MapName(reinterpret_cast<std::uintptr_t>(self)), nullptr, &empty, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&self->map_name, nullptr, &empty, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
             ui::message::TidyFree(&empty);
@@ -110,10 +103,7 @@ std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, 
     if (index == kNoMap) {
         ClearName(self, allocator);
     } else {
-        const std::uint32_t at =
-            CallThis(S3RE_CALL(kIndexCheck, WCValOrderedVector_String_IndexCheck), reinterpret_cast<std::uintptr_t>(self) + kMapNames, index);
-        const auto* names = reinterpret_cast<const String*>(self->file_names.data);
-        msvc6::String_AssignSubstr(MapName(reinterpret_cast<std::uintptr_t>(self)), nullptr, &names[at], 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&self->map_name, nullptr, self->file_names.At(index), 0, g_stringNpos.get());
     }
     const std::uint32_t result = self->OpenSelectedMap();
     if (result == kOpenUnreadable) {
@@ -142,6 +132,19 @@ std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+
+constexpr std::size_t kMapName = 0x262c;  // std::string
+
+String* MapName(std::uintptr_t self) { return reinterpret_cast<String*>(self + kMapName); }
+
+constexpr std::size_t kVectorData = 8;
+
+constexpr std::size_t kMapNames = 0x257c;  // WCValOrderedVector<String>
+
+constexpr std::uintptr_t kOpenSelected = 0x00483760;  // CMapSelectDialog::OpenSelectedMap
+
+constexpr std::uintptr_t kIndexCheck = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

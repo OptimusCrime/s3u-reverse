@@ -71,7 +71,7 @@ constexpr std::int32_t kSizeBase = 6;  // map size = (selection + 6) * 64
 constexpr std::uint32_t kSizeShift = 6;
 constexpr std::uint32_t kMinSize = 32;
 constexpr std::uint32_t kAreaShift = 14;
-constexpr std::uint32_t kMaxValue2664 = 20;
+constexpr std::uint32_t kMaxSlots = 20;
 
 
 #pragma pack(pop)
@@ -96,7 +96,7 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
     }
     msvc6::String_AssignSubstr(directory, nullptr, &dialog->directory, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(name, nullptr, &dialog->map_name, 0, msvc6::detail::Npos());
-    if (dialog->chunk_map_type == kMapTypeRandom) {
+    if (dialog->map_info.kind == kMapTypeRandom) {
         fileformats::RandomMapChunk& chunk = dialog->random_chunk;
         chunk.header.key = kRandomMapChunk;  // index 0
         chunk.header.size = kRandomMapChunkSize;
@@ -111,11 +111,11 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
             ->AddChunk(kRandomMapChunk, 0, reinterpret_cast<const std::uint8_t*>(&chunk));
         const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
-        dialog->unk2664 = value < kMaxValue2664 ? value : kMaxValue2664;
+        dialog->map_info.slot_count = value < kMaxSlots ? value : kMaxSlots;
         (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map_file))
-            ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(dialog->setup_chunk));
+            ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(&dialog->map_info));
     }
-    *isType1 = dialog->chunk_map_type == kMapTypeTyped1 ? 1 : 0;
+    *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;
     *map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->map_file));
     dialog->map_file = 0;
     return reinterpret_cast<std::uintptr_t>(map);
@@ -228,8 +228,8 @@ std::uint32_t __fastcall WrongGetSelectedMap(std::uintptr_t self, void*, String*
                                              std::uint8_t* isType1, std::uintptr_t* map) {
     const std::uint32_t eax = CMapSelectDialog_GetSelectedMap(reinterpret_cast<CMapSelectDialog*>(self), nullptr, directory, name, isType1, map);
     auto* dialog = reinterpret_cast<CMapSelectDialog*>(self);
-    if (dialog->unk2664 == kMaxValue2664) {
-        dialog->unk2664 = kMaxValue2664 - 1;
+    if (dialog->map_info.slot_count == kMaxSlots) {
+        dialog->map_info.slot_count = kMaxSlots - 1;
     }
     return eax;
 }

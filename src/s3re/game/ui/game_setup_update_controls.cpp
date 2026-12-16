@@ -38,6 +38,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
+#include "watcom/value_vectors.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "watcom/vector_base.h"
@@ -74,9 +75,6 @@ VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::ui
 // watcom/list_iterators.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, std::uint32_t dictionary);
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
-// watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -106,8 +104,6 @@ using namespace ui::dialog;
 using watcom::PtrVector;
 
 constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCValVector<String>(capacity, grow)
-constexpr std::uintptr_t kStringVectorResize = 0x0040a580;     // WCValVector<String>::resize
-constexpr std::uintptr_t kStringInsertAt = 0x004148a0;         // WCValOrderedVector<String>::insertAt
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String> (EH)
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // ~WCBareVectorBase (EH)
 constexpr std::uintptr_t kVectorNoOp = 0x0059f200;             // the empty error hook
@@ -116,52 +112,12 @@ constexpr std::uintptr_t kIterConstruct = 0x00499600;  // WCSkipListIterBase<...
 S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress
 constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
-constexpr std::uintptr_t kSetSelection = 0x00422120;    // CDropdown::SetSelection
-constexpr std::uintptr_t kSetItems = 0x004221d0;        // CDropdown::SetItems
-S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);      // CButton::SetChecked
-S3RE_CODE_CONSTANT std::uintptr_t kSetValue = S3RE_CODE(0x00422b90, CUpDown_SetValue);        // CUpDown::SetValue
-S3RE_CODE_CONSTANT std::uintptr_t kSetRange = S3RE_CODE(0x00422bf0, CUpDown_SetRange);        // CUpDown::SetRange
-constexpr std::uintptr_t kEditSetText = 0x00418b40;     // CEditControl::SetText
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
-constexpr std::uintptr_t kRemoveAllLines = 0x00423a70;  // CListView::RemoveAllLines
-constexpr std::uintptr_t kAddLine = 0x004240f0;         // CListView::AddLine
-constexpr std::uintptr_t kSetCellFrame = 0x00424ab0;    // CListView::SetCellFrame
-constexpr std::uintptr_t kSetCellUpDown = 0x00424c70;   // CListView::SetCellUpDown
-constexpr std::uintptr_t kGetCellUpDown = 0x00425030;   // CListView::GetCellUpDown
 
 // The dialog.
-constexpr std::size_t kGraphics = 0xc8;
-constexpr std::size_t kStaticDescription = 0x2ec;
-constexpr std::size_t kStaticTitle = 0x374;
-constexpr std::size_t kDropdownA = 0x400;
-constexpr std::size_t kCheck115c = 0x115c;
-constexpr std::size_t kCheck11f0 = 0x11f0;
-constexpr std::size_t kTeamSetupDropdown = 0x14c8;
-constexpr std::size_t kVariantDropdown = 0x1b58;
-constexpr std::size_t kTeamCountUpDown = 0x2270;
-constexpr std::size_t kUpDownA = 0x24f8;
-constexpr std::size_t kUpDownB = 0x2780;
-constexpr std::size_t kLocked = 0x31b4;         // settings fixed (by the map or the host)
-constexpr std::size_t kLockedB5 = 0x31b5;
-constexpr std::size_t kLockedB6 = 0x31b6;
-constexpr std::size_t kTeamFlag = 0x31b7;
-constexpr std::size_t kTeamSetup = 0x31b8;
-constexpr std::size_t kTeamMax = 0x31c0;
-constexpr std::size_t kFlagC4 = 0x31c4;
-constexpr std::size_t kFlagC5 = 0x31c5;
-constexpr std::size_t kTeamCount = 0x31c8;
-constexpr std::size_t kShownTeamCount = 0x31cc;
-constexpr std::size_t kFlagE2 = 0x31e2;
-constexpr std::size_t kVectorA = 0x31e8;
-constexpr std::size_t kVectorB = 0x3204;
-constexpr std::size_t kDescription = 0x3230;
-constexpr std::size_t kName = 0x3240;
-constexpr std::size_t kPartySetupNames = 0x3254;
-constexpr std::size_t kPartySetups = 0x32c8;
 
 constexpr std::uint32_t kTextFreeSetup = 0x9008c;  // raw-ok: text id
 constexpr std::uint32_t kTextsSetup1[] = {0x9007f, 0x90080, 0x90081, 0x900ab};
@@ -173,17 +129,13 @@ constexpr std::uint32_t kLineHeight = 0x18;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
-constexpr std::size_t kStringBytes = 0x10;
 
-struct Words7 {
-    std::uint32_t words[7];  // +8 data, +0x10 the destroyed count, +0x14 length
-};
 struct Iter {
     std::uint32_t words[5];
 };
 
 struct Frame {
-    Words7 items;  // esp+0x60
+    watcom::StringVector items;  // esp+0x60
     Iter iter;     // esp+0x4c
     String t1c, t2c, t3c;
     String* argument;  // esp+0x18: the string in SetText's argument area
@@ -267,7 +219,7 @@ void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint
         msvc6::String_Tidy(first, nullptr, 1);
     }
     state = s + 3;
-    CallThis(S3RE_CALL(kStringInsertAt, watcom::StringVector_InsertAt), &f.items, f.items.words[5], &f.t1c);
+    f.items.Append(&f.t1c);
     state = s + 4;
     f.t1c.Erase(0, msvc6::detail::Npos());
     state = 1;
@@ -284,9 +236,10 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
         }
         // 0x488f55: the party setups' names.
         while (CallThis(S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment), &f.iter) != 0) {
-            const std::uint32_t name = CallThis(S3RE_CALL(kIterValue, StringDictIter_Value), &f.iter, &f.t2c);
+            const auto* const name = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
+                CallThis(S3RE_CALL(kIterValue, StringDictIter_Value), &f.iter, &f.t2c)));
             state = 7;
-            CallThis(S3RE_CALL(kStringInsertAt, watcom::StringVector_InsertAt), &f.items, f.items.words[5], name);
+            f.items.Append(name);
             state = 8;
             f.t2c.Erase(0, msvc6::detail::Npos());
             state = 1;
@@ -308,19 +261,14 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
 }
 
 std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) {
-    return reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->TeamRow(team);
-}
-
-std::uint32_t VectorAt(std::uintptr_t self, std::size_t vector, std::int32_t index) {
-    return watcom::PtrVector_At(reinterpret_cast<PtrVector*>(self + vector), index);
+    return self->TeamRow(team);
 }
 
 // The address of an entry, after the index check (read later: the original
 // reads column 2's entries only after all its index checks).
-const std::uint32_t* EntryAddress(std::uintptr_t self, std::size_t vector, std::int32_t index) {
-    auto* v = reinterpret_cast<PtrVector*>(self + vector);
-    const std::uint32_t i = watcom::PtrVector_Index(v, nullptr, index);
-    return reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(v->data) + 4u * i);
+const std::uint32_t* EntryAddress(PtrVector& v, std::int32_t index) {
+    const std::uint32_t i = watcom::PtrVector_Index(&v, nullptr, index);
+    return v.data + i;
 }
 
 // 0x48988d / 0x489a80: one team's cells.
@@ -330,7 +278,7 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
         list->AddLine(kLineHeight, 0u);
     }
     list->SetCellFrame(Row(self, team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
-    const std::uint32_t a = VectorAt(reinterpret_cast<std::uintptr_t>(self), kVectorA, team);
+    const std::uint32_t a = watcom::PtrVector_At(&self->humans_per_team, team);
     list->SetCellUpDown(Row(self, team), 1u, 1u, self->max_players, a);
     Enable(list->GetCellUpDown(Row(self, team), 1u), self->humans_locked == 0);
 
@@ -338,9 +286,9 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
     // bounds one less.
     const bool flag = self->single_player != 0;
     const std::uint32_t less = team == 0 ? 1 : 0;
-    const std::uint32_t* b = EntryAddress(reinterpret_cast<std::uintptr_t>(self), kVectorB, team);
-    const std::uint32_t* highAt = EntryAddress(reinterpret_cast<std::uintptr_t>(self), kVectorA, team);
-    const std::uint32_t* lowAt = flag ? EntryAddress(reinterpret_cast<std::uintptr_t>(self), kVectorA, team) : nullptr;
+    const std::uint32_t* b = EntryAddress(self->computers_per_team, team);
+    const std::uint32_t* highAt = EntryAddress(self->humans_per_team, team);
+    const std::uint32_t* lowAt = flag ? EntryAddress(self->humans_per_team, team) : nullptr;
     const std::uint32_t bValue = *b;
     const std::uint32_t high = *highAt - less;
     const std::uint32_t low = flag ? *lowAt - less : 0;
@@ -350,8 +298,8 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
 
 // 0x489e7f / 0x489eb4: a static text set from a string (argument built in
 // place; the callee owns it).
-void SetStatic(std::uintptr_t control, const String& text) {
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(control), nullptr, text);
+void SetStatic(ui::CStaticText& label, const String& text) {
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(&label, nullptr, text);
 }
 
 void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
@@ -390,11 +338,11 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
         }
     }
     state = 1;
-    SetStatic(reinterpret_cast<std::uintptr_t>(self) + kStaticTitle, *f.argument);
+    SetStatic(self->map_name_text, *f.argument);
 }
 
-void SetChecked(std::uintptr_t self, std::size_t box, bool checked) {
-    reinterpret_cast<CButton*>(self + box)->SetChecked(static_cast<std::uint32_t>(checked ? 1 : 0));
+void SetChecked(CButton& box, bool checked) {
+    box.SetChecked(static_cast<std::uint32_t>(checked ? 1 : 0));
 }
 
 }  // namespace
@@ -416,17 +364,16 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
     __try {
         CallThis(S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510), &f.items, kListCapacity,
                  kListGrow);
-        f.items.words[0] = vtables::kWCValOrderedVector_String;
+        f.items.vtable = vtables::kWCValOrderedVector_String;
         state = 0;
-        CallThis(S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600), &f.iter, reinterpret_cast<std::uintptr_t>(self) + kPartySetupNames);
+        CallThis(S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600), &f.iter, &self->team_setups);
         f.iter.words[0] = vtables::kStringDictIter;
         state = 1;
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);
         self->timeout_dropdown.SetSelection(self->timeout_choice);
         self->amazons_button.SetChecked(static_cast<std::uint32_t>(self->random_amazons));
-        CallThis(S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize), &f.items, 0u);
-        f.items.words[5] = 0;
+        f.items.Clear();
         FillVariants(self, f, state);
 
         // 0x48973e: the dropdowns and up-downs.
@@ -439,7 +386,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         Enable(&self->team_variant_dropdown, self->teams_locked == 0);
         self->team_count_updown.SetValue(static_cast<std::uint32_t>(self->team_count));
         Enable(&self->team_count_updown, self->humans_locked == 0);
-        const std::int32_t count = Int(reinterpret_cast<std::uintptr_t>(self), kTeamCount);
+        const std::int32_t count = self->team_count;
         const auto rounded = static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count) + self->max_players - 1u);
         const std::int32_t perTeam = rounded / count;  // idiv
         self->humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
@@ -448,7 +395,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         self->computers_updown.SetRange(0u, self->humans_default);
         self->computers_updown.SetValue(self->computers_default);
         Enable(&self->computers_updown, self->computers_locked == 0);
-        self->name_edit.SetText(reinterpret_cast<std::uintptr_t>(self) + kName);
+        self->name_edit.SetText(reinterpret_cast<std::uintptr_t>(&self->game_name));
 
         // 0x48985a: the team list.
         const bool rebuild = static_cast<std::uint32_t>(self->team_count) != static_cast<std::uint32_t>(self->shown_team_count);
@@ -456,7 +403,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
             self->shown_team_count = static_cast<std::uint32_t>(self->team_count);
             self->team_list.RemoveAllLines();
         }
-        for (std::int32_t team = 0; team < Int(reinterpret_cast<std::uintptr_t>(self), kTeamCount); ++team) {
+        for (std::int32_t team = 0; team < self->team_count; ++team) {
             FillTeamRow(self, team, rebuild);
         }
 
@@ -464,28 +411,27 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         f.argument = &f.argumentStorage;
         EmptyTidy(f.argument);
         msvc6::String_AssignSubstr(f.argument, nullptr, &self->map_name, 0, kAll);
-        SetStatic(reinterpret_cast<std::uintptr_t>(self) + kStaticDescription, *f.argument);
+        SetStatic(self->map_folder_text, *f.argument);
         SetTitle(self, f, state);
 
         // 0x48a053: the check boxes.
         const bool c4 = self->ladder != 0;
         self->goods_objective_button.SetChecked(static_cast<std::uint32_t>(self->goods_objective));
-        SetChecked(reinterpret_cast<std::uintptr_t>(self), kCheck115c, !c4 && self->goods_objective == 0);
-        SetChecked(reinterpret_cast<std::uintptr_t>(self), kCheck11f0, self->ladder != 0 && self->by_clan == 0);
+        SetChecked(self->fixed_setup_button, !c4 && self->goods_objective == 0);
+        SetChecked(self->duel_button, self->ladder != 0 && self->by_clan == 0);
         self->clan_button.SetChecked(static_cast<std::uint32_t>(self->by_clan));
         self->updating = 0;
 
         // 0x48a0d0: the iterator and the list destroyed (inline).
         f.iter.words[0] = vtables::kWCIterExcept;
-        f.items.words[0] = vtables::kWCBareVectorBase_String;
+        f.items.vtable = vtables::kWCBareVectorBase_String;
         state = 60;
-        if (f.items.words[2] != 0) {
+        if (f.items.data != 0) {
             CallThis(S3RE_CALL(kVectorNoOp, NoOp), &f.items);
-            for (std::int32_t i = 0; i < static_cast<std::int32_t>(f.items.words[4]); ++i) {
-                CallThis(S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300),
-                         f.items.words[2] + static_cast<std::uint32_t>(i) * kStringBytes, 0u);
+            for (std::int32_t i = 0; i < f.items.filled; ++i) {
+                CallThis(S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300), f.items.Strings() + i, 0u);
             }
-            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.items.words[2]);
+            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.items.data);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -509,6 +455,80 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kStringBytes = 0x10;
+
+constexpr std::size_t kPartySetups = 0x32c8;
+
+constexpr std::size_t kDescription = 0x3230;
+
+constexpr std::size_t kVectorB = 0x3204;
+
+constexpr std::size_t kVectorA = 0x31e8;
+
+constexpr std::size_t kFlagE2 = 0x31e2;
+
+constexpr std::size_t kShownTeamCount = 0x31cc;
+
+constexpr std::size_t kTeamCount = 0x31c8;
+
+constexpr std::size_t kFlagC5 = 0x31c5;
+
+constexpr std::size_t kFlagC4 = 0x31c4;
+
+constexpr std::size_t kTeamMax = 0x31c0;
+
+constexpr std::size_t kTeamSetup = 0x31b8;
+
+constexpr std::size_t kTeamFlag = 0x31b7;
+
+constexpr std::size_t kLockedB6 = 0x31b6;
+
+constexpr std::size_t kLockedB5 = 0x31b5;
+
+constexpr std::size_t kLocked = 0x31b4;         // settings fixed (by the map or the host)
+
+constexpr std::size_t kUpDownB = 0x2780;
+
+constexpr std::size_t kUpDownA = 0x24f8;
+
+constexpr std::size_t kTeamCountUpDown = 0x2270;
+
+constexpr std::size_t kVariantDropdown = 0x1b58;
+
+constexpr std::size_t kTeamSetupDropdown = 0x14c8;
+
+constexpr std::size_t kDropdownA = 0x400;
+
+constexpr std::size_t kGraphics = 0xc8;
+
+constexpr std::uintptr_t kGetCellUpDown = 0x00425030;   // CListView::GetCellUpDown
+
+constexpr std::uintptr_t kSetCellUpDown = 0x00424c70;   // CListView::SetCellUpDown
+
+constexpr std::uintptr_t kSetCellFrame = 0x00424ab0;    // CListView::SetCellFrame
+
+constexpr std::uintptr_t kAddLine = 0x004240f0;         // CListView::AddLine
+
+constexpr std::uintptr_t kRemoveAllLines = 0x00423a70;  // CListView::RemoveAllLines
+
+constexpr std::uintptr_t kEditSetText = 0x00418b40;     // CEditControl::SetText
+
+S3RE_CODE_CONSTANT std::uintptr_t kSetRange = S3RE_CODE(0x00422bf0, CUpDown_SetRange);        // CUpDown::SetRange
+
+S3RE_CODE_CONSTANT std::uintptr_t kSetValue = S3RE_CODE(0x00422b90, CUpDown_SetValue);        // CUpDown::SetValue
+
+S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);      // CButton::SetChecked
+
+constexpr std::uintptr_t kSetItems = 0x004221d0;        // CDropdown::SetItems
+
+constexpr std::uintptr_t kSetSelection = 0x00422120;    // CDropdown::SetSelection
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress
+
+struct Words7 {
+    std::uint32_t words[7];  // +8 data, +0x10 the destroyed count, +0x14 length
+};
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

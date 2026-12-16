@@ -219,7 +219,7 @@ constexpr LONG kScreenHeight = 600;
 constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 constexpr std::uint32_t kLinkBytes = sizeof(MessageLink);
 constexpr std::uint32_t kGroupChildCapacity = 10;
-constexpr std::uint32_t kGroupUnk24 = 5;
+constexpr std::uint32_t kChildrenGrow = 5;
 constexpr std::uint32_t kGroupVectorUnk04 = 110;  // set last (meaning unknown)
 constexpr std::uint32_t kTextButtonStyle = 4;
 constexpr std::uint32_t kTextButtonPressedFrame = 1;
@@ -477,9 +477,12 @@ void ConstructStacksAndPlace(ui::CScreenGroup* group, const RECT* rect, int firs
         std::uintptr_t base;
         std::uint32_t vtable;
         std::uintptr_t destroy;
-    } stacks[] = {{group->unk34, kListBase, vtables::kWCStack_CScreenElementP, kElementStackDestroy},
-                  {group->unk4c, kElementListBase, vtables::kWCStack_CScreenElementP, kElementStackDestroy},
-                  {group->unk64, kBoolListBase, vtables::kWCStack_bool, kBoolStackDestroy}};
+    } stacks[] = {{reinterpret_cast<std::uint8_t*>(&group->saved_captured), kListBase,
+                   vtables::kWCStack_CScreenElementP, kElementStackDestroy},
+                  {reinterpret_cast<std::uint8_t*>(&group->saved_focus), kElementListBase,
+                   vtables::kWCStack_CScreenElementP, kElementStackDestroy},
+                  {reinterpret_cast<std::uint8_t*>(&group->saved_added), kBoolListBase, vtables::kWCStack_bool,
+                   kBoolStackDestroy}};
     if (first == 3) {
         StoreVtables(group, vtables::kCScreenGroup, vtables::kCScreenGroup_element);
         group->Element()->SetRect(rect);
@@ -504,7 +507,7 @@ void ConstructGroupParts(ui::CScreenGroup* group, const RECT* rect) {
         reinterpret_cast<watcom::VectorBase*>(&group->children), nullptr,
         kGroupChildCapacity);
     group->children.length = 0;
-    group->unk24 = kGroupUnk24;
+    group->children_grow = kChildrenGrow;
     group->children.vtable = vtables::kWCValOrderedVector_CScreenElementP;
     group->focus = 0;
     group->unk2c = 0;

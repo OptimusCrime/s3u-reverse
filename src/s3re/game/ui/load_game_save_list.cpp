@@ -47,6 +47,7 @@
 #include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
 
 #include "game/ui/controls_layout.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "watcom/ptr_vector.h"
@@ -117,24 +118,13 @@ constexpr std::uintptr_t kNamesInsert = 0x004148a0;      // WCValVector<string>:
 constexpr std::uintptr_t kHeadersResize = 0x00499790;    // WCBareVectorBase<GameChunkDescription>::resize (ours)
 constexpr std::uintptr_t kHeadersInsert = 0x00499980;    // WCValOrderedVector<GameChunkDescription>::insertAt
 constexpr std::uintptr_t kHeaderIndex = 0x00499840;      // ...::base_index_check (ours)
-constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70; // Dirk::CMapFile::CMapFile (ours)
-constexpr std::uintptr_t kMapFileDestruct = 0x004a5b50;  // Dirk::CMapFile::~CMapFile (ours)
-constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;      // Dirk::CMapFile::Open (ours)
-constexpr std::uintptr_t kMapFileClose = 0x004a5f40;     // Dirk::CMapFile::Close (ours)
-constexpr std::uintptr_t kMapFileGetChunk = 0x004a60f0;  // Dirk::CMapFile::GetChunk (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // the CRT's _findfirst
 S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // the CRT's _findnext
 constexpr std::uintptr_t kFindClose = 0x00621273;        // the CRT's _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocalTime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // the CRT's localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // the CRT's strftime
 constexpr std::uintptr_t kSprintf = 0x0061f27e;          // the CRT's sprintf
-constexpr std::uintptr_t kListClear = 0x00423a20;        // CListView::Clear (ours)
-constexpr std::uintptr_t kListAddColumn = 0x00423d30;    // CListView::AddColumnWithTextId (ours)
-constexpr std::uintptr_t kListAddRow = 0x004240f0;       // CListView::AddLine (ours)
-constexpr std::uintptr_t kListSetCell = 0x004245c0;      // CListView::SetCellText (ours)
-constexpr std::uintptr_t kListScrollTo = 0x00425110;     // CListView::ScrollTo (ours)
 
-constexpr std::size_t kHeaders = 0xe4;   // WCValOrderedVector<GameChunkDescription>
 
 constexpr std::uint32_t kMapFileBytes = 0x134;  // the original's frame space for the local CMapFile
 constexpr std::uint32_t kFindDataBytes = 0x118; // sizeof(_finddata_t)
@@ -145,11 +135,6 @@ constexpr std::int32_t kNoHandle = -1;
 constexpr std::uint32_t kHeaderChunk = 0;
 constexpr std::int32_t kMinimumVersion = 150;
 
-constexpr std::uint32_t kHeaderBytes = 0x120;
-constexpr std::size_t kHeaderVersion = 0x08;  // in the chunk
-constexpr std::size_t kHeaderMission = 0x14;  // -1: a free game, 98: see kTextMission98
-constexpr std::size_t kHeaderTime = 0x1c;     // time_t of the save
-constexpr std::size_t kHeaderName = 0x20;     // the save's name
 constexpr std::int32_t kNoMission = -1;
 constexpr std::int32_t kMission98 = 98;
 constexpr std::uint32_t kTextMission98 = 0x900ef;  // raw-ok: text ids
@@ -234,18 +219,20 @@ std::uint32_t WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy c
     return CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), &s, 1u);
 }
 
-std::uintptr_t Header(CLoadGameDialog* self, std::uint32_t i) {
-    auto* headers = &self->chunks;
+using fileformats::SaveHeaderChunk;
+
+const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
+    auto* const headers = &self->chunks;
     const std::uint32_t index = CallThis(S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex), headers, i);
-    return static_cast<std::uintptr_t>(headers->data) + index * kHeaderBytes;
+    return reinterpret_cast<const SaveHeaderChunk*>(static_cast<std::uintptr_t>(headers->data))[index];
 }
 
 // The inlined check: in range nothing is called.
-std::uintptr_t HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
-    auto* headers = &self->chunks;
+const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
+    const auto& headers = self->chunks;
     const std::int32_t index = static_cast<std::int32_t>(i);
-    if (index >= 0 && index <= static_cast<std::int32_t>(headers->length) - 1) {
-        return static_cast<std::uintptr_t>(headers->data) + i * kHeaderBytes;
+    if (index >= 0 && index <= static_cast<std::int32_t>(headers.length) - 1) {
+        return reinterpret_cast<const SaveHeaderChunk*>(static_cast<std::uintptr_t>(headers.data))[i];
     }
     return Header(self, i);
 }
@@ -264,9 +251,10 @@ void ReadSave(CLoadGameDialog* self, std::uintptr_t mapFile, const String* folde
         }
     }
     EraseThenTidy(&path);
-    const std::uintptr_t chunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kHeaderChunk, 0u)));
-    if (chunk != 0) {
-        const std::int32_t version = Int(chunk, kHeaderVersion);
+    const auto* const chunk = reinterpret_cast<const SaveHeaderChunk*>(
+        reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kHeaderChunk, 0u));
+    if (chunk != nullptr) {
+        const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = &self->chunks;
             CallThis(S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt), headers, headers->length, chunk);
@@ -291,22 +279,20 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     for (std::size_t c = 0; c < sizeof(kCampaigns) / sizeof(kCampaigns[0]); ++c) {
         const Campaign& campaign = kCampaigns[c];
         if (c == kInlinedCheckCampaign) {
-            if (Int(Header(self, row), kHeaderMission) >= campaign.end) {
+            if (Header(self, row).mission_minus_one >= campaign.end) {
                 return;
             }
-            const std::uintptr_t header = HeaderInlined(self, row);
-            const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), campaign.text, msg::kAnyRace);
+            const SaveHeaderChunk& header = HeaderInlined(self, row);
+            const std::uint32_t name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
-                      Int(header, kHeaderMission) - campaign.first + 1, name);
+                      header.mission_minus_one - campaign.first + 1, name);
             return;
         }
-        if (Int(Header(self, row), kHeaderMission) < campaign.end) {
-            const std::uintptr_t header = Header(self, row);
-            const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), campaign.text, msg::kAnyRace);
+        if (Header(self, row).mission_minus_one < campaign.end) {
+            const SaveHeaderChunk& header = Header(self, row);
+            const std::uint32_t name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
             CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
-                      Int(header, kHeaderMission) - campaign.first + 1, name);
+                      header.mission_minus_one - campaign.first + 1, name);
             return;
         }
     }
@@ -314,18 +300,17 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
-    const std::uint32_t when = CallCdecl(kLocalTime, Header(self, row) + kHeaderTime);
+    const std::uint32_t when = CallCdecl(kLocalTime, &Header(self, row).save_time);
     CallCdecl(kStrftime, buffer, kTextBytes, texts::kDateFormat.c_str(), when);
     SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
-    if (Int(Header(self, row), kHeaderMission) == kNoMission) {
-        const char* name = reinterpret_cast<const char*>(Header(self, row) + kHeaderName);
+    if (Header(self, row).mission_minus_one == kNoMission) {
+        const char* name = Header(self, row).map_name;
         SetCell(self, row, 1, name, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
         return;
     }
-    if (Int(Header(self, row), kHeaderMission) == kMission98) {
+    if (Header(self, row).mission_minus_one == kMission98) {
         const char* text =
-            reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
-                                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), kTextMission98, msg::kAnyRace));
+            reinterpret_cast<const char*>(self->graphics->TextAddress(kTextMission98, msg::kAnyRace));
         SetCell(self, row, 1, text, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
         return;
     }
@@ -421,6 +406,36 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kHeaderName = 0x20;     // the save's name
+
+constexpr std::size_t kHeaderMission = 0x14;  // -1: a free game, 98: see kTextMission98
+
+constexpr std::size_t kHeaderVersion = 0x08;  // in the chunk
+
+constexpr std::uint32_t kHeaderBytes = 0x120;
+
+constexpr std::size_t kHeaders = 0xe4;   // WCValOrderedVector<GameChunkDescription>
+
+constexpr std::uintptr_t kListScrollTo = 0x00425110;     // CListView::ScrollTo (ours)
+
+constexpr std::uintptr_t kListSetCell = 0x004245c0;      // CListView::SetCellText (ours)
+
+constexpr std::uintptr_t kListAddRow = 0x004240f0;       // CListView::AddLine (ours)
+
+constexpr std::uintptr_t kListAddColumn = 0x00423d30;    // CListView::AddColumnWithTextId (ours)
+
+constexpr std::uintptr_t kListClear = 0x00423a20;        // CListView::Clear (ours)
+
+constexpr std::uintptr_t kMapFileGetChunk = 0x004a60f0;  // Dirk::CMapFile::GetChunk (ours)
+
+constexpr std::uintptr_t kMapFileClose = 0x004a5f40;     // Dirk::CMapFile::Close (ours)
+
+constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;      // Dirk::CMapFile::Open (ours)
+
+constexpr std::uintptr_t kMapFileDestruct = 0x004a5b50;  // Dirk::CMapFile::~CMapFile (ours)
+
+constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70; // Dirk::CMapFile::CMapFile (ours)
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

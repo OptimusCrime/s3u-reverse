@@ -156,7 +156,7 @@ std::uint32_t __fastcall CListBox_SelectString(ui::CListBox* self, void*, std::u
     std::uint32_t index = 0;
     std::uint32_t found = 0;
     if (self->items.length != 0) {
-        found = watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&self->items))
+        found = watcom::VectorAt(self->items)
                     .Find(reinterpret_cast<const void*>(text), 1, &index);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);

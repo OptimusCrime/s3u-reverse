@@ -46,33 +46,20 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kUpdateTabs = 0x00482d00;         // CMapSelectDialog::UpdateMapTypeTabs
-constexpr std::uintptr_t kFillMapList = 0x004821a0;        // CMapSelectDialog::FillMapList
-constexpr std::uintptr_t kOpenSelected = 0x00483760;       // CMapSelectDialog::OpenSelectedMap
 
-constexpr std::size_t kMapType = 0x2618;
-constexpr std::size_t kDirectory = 0x261c;  // std::string
-constexpr std::size_t kInHandler = 0x263c;
-constexpr std::size_t kTabSingle = 0x15c;
-constexpr std::size_t kTabMulti = 0x1f0;
-constexpr std::size_t kTabUser = 0x284;
-constexpr std::size_t kTabNone = 0xc8;
-constexpr std::size_t kTabSavedMulti = 0x318;
 constexpr std::uint32_t kTypeNone = 0;
 constexpr std::uint32_t kTypeSingle = 1;
 constexpr std::uint32_t kTypeMulti = 2;
 constexpr std::uint32_t kTypeUser = 3;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 
-String* Directory(std::uintptr_t self) { return reinterpret_cast<String*>(self + kDirectory); }
-
 void SetDirectory(CMapSelectDialog* self, const String& name, std::uint32_t type) {
-    msvc6::String_AssignSubstr(Directory(reinterpret_cast<std::uintptr_t>(self)), nullptr, &name, 0, g_stringNpos.get());
-    *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) + kMapType) = type;
+    msvc6::String_AssignSubstr(&self->directory, nullptr, &name, 0, g_stringNpos.get());
+    self->map_type = static_cast<std::int32_t>(type);
 }
 
-bool Is(std::uintptr_t self, std::uint32_t sender, std::size_t tab) {
-    return sender == static_cast<std::uint32_t>(ElementOf(self, tab));
+bool Is(std::uint32_t sender, const ui::WithElement<ui::CTextButton>& tab) {
+    return reinterpret_cast<const ui::CScreenElement*>(static_cast<std::uintptr_t>(sender)) == tab.Element();
 }
 
 }  // namespace
@@ -90,23 +77,23 @@ std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, vo
     if (self->unk263c != 0) {
         return self->unk263c;
     }
-    *&self->unk263c = 1;
-    if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabSingle)) {
+    self->unk263c = 1;
+    if (Is(sender, self->tab_single)) {
         SetDirectory(self, g_mapDirSingle.get(), kTypeSingle);
-    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabMulti)) {
+    } else if (Is(sender, self->tab_multi)) {
         SetDirectory(self, g_mapDirMulti.get(), kTypeMulti);
-    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabUser)) {
+    } else if (Is(sender, self->tab_user)) {
         SetDirectory(self, g_mapDirUser.get(), kTypeUser);
-    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabNone)) {
-        reinterpret_cast<msvc6::String*>(Directory(reinterpret_cast<std::uintptr_t>(self)))->AssignTextOrEmpty(texts::kEmpty.c_str());
-        *&self->map_type = kTypeNone;
-    } else if (Is(reinterpret_cast<std::uintptr_t>(self), sender, kTabSavedMulti)) {
+    } else if (Is(sender, self->tab_random)) {
+        self->directory.AssignTextOrEmpty(texts::kEmpty.c_str());
+        self->map_type = kTypeNone;
+    } else if (Is(sender, self->tab_saved)) {
         SetDirectory(self, g_mapDirSavedMulti.get(), kTypeSavedMulti);
     }
     self->UpdateMapTypeTabs();
     self->FillMapList();
     const std::uint32_t result = self->OpenSelectedMap();
-    *&self->unk263c = 0;
+    self->unk263c = 0;
     return result;
 }
 
@@ -124,6 +111,30 @@ std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+bool Is(std::uintptr_t self, std::uint32_t sender, std::size_t tab) {
+    return sender == static_cast<std::uint32_t>(ElementOf(self, tab));
+}
+
+constexpr std::size_t kTabSavedMulti = 0x318;
+
+constexpr std::size_t kTabNone = 0xc8;
+
+constexpr std::size_t kTabUser = 0x284;
+
+constexpr std::size_t kTabMulti = 0x1f0;
+
+constexpr std::size_t kTabSingle = 0x15c;
+
+constexpr std::size_t kInHandler = 0x263c;
+
+constexpr std::size_t kDirectory = 0x261c;  // std::string
+
+constexpr std::uintptr_t kOpenSelected = 0x00483760;       // CMapSelectDialog::OpenSelectedMap
+
+constexpr std::uintptr_t kFillMapList = 0x004821a0;        // CMapSelectDialog::FillMapList
+
+constexpr std::uintptr_t kUpdateTabs = 0x00482d00;         // CMapSelectDialog::UpdateMapTypeTabs
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

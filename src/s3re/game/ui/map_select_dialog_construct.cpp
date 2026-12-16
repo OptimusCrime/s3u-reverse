@@ -294,7 +294,7 @@ void ConstructMembers(CMapSelectDialog* dialog, std::uint8_t allocator) {
     name.allocator = allocator;
     msvc6::String_Tidy(&name, nullptr, 0);
     dialog->unk263c = 0;
-    String& other = dialog->unk2640;
+    String& other = dialog->opened_name;
     other.allocator = allocator;
     msvc6::String_Tidy(&other, nullptr, 0);
     dialog->map_file = nullptr;

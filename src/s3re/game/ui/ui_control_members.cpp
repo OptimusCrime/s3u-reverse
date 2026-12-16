@@ -235,8 +235,8 @@ std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, st
 }
 
 // Purpose: Whether a screen has UI messages waiting.
-std::uint32_t __fastcall CScreen_HasQueuedMessages(const ScreenQueue* self, void*) {
-    return self->message_count != 0 ? 1 : 0;
+std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void*) {
+    return self->messages.last != nullptr ? 1 : 0;
 }
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an
@@ -482,7 +482,7 @@ std::uint16_t* __fastcall UI_MoveWords(std::uint16_t* to, const std::uint16_t* f
 
 using ControlDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using SetEnabledFn = std::uint32_t(__fastcall*)(ui::CControl*, void*, std::uint32_t);
-using HasQueuedFn = std::uint32_t(__fastcall*)(const ScreenQueue*, void*);
+using HasQueuedFn = std::uint32_t(__fastcall*)(const ui::CScreen*, void*);
 using OnLButtonDownFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Message);
 using OnMovedFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const RECT*, std::uint32_t);
 using SetFlagFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
@@ -817,10 +817,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             }
         },
         [&](std::uintptr_t base, std::uint64_t) {
-            return Original_CScreen_HasQueuedMessages(reinterpret_cast<const ScreenQueue*>(at(base, kThis)), nullptr);
+            return Original_CScreen_HasQueuedMessages(reinterpret_cast<const ui::CScreen*>(at(base, kThis)), nullptr);
         },
         [&](std::uintptr_t base, std::uint64_t) {
-            return ours.hasQueued(reinterpret_cast<const ScreenQueue*>(at(base, kThis)), nullptr);
+            return ours.hasQueued(reinterpret_cast<const ui::CScreen*>(at(base, kThis)), nullptr);
         },
         cases);
     // CEditControl::OnLButtonDown: the disabled byte at this-0x64, vbptr at this-0x6c.

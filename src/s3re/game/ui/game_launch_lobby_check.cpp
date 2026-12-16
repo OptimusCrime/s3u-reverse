@@ -27,6 +27,7 @@
 // parent, action): the locks' ~CLock 0x60da20, the strings' _Tidy_free
 // 0x401d20 or ~string 0x401b60, in the original's order.
 
+#include "game/net/lobby_group_access.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -84,37 +85,15 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kSetupClear = 0x005dc810;      // Lobby::ZeroThreeDwords_5dc810 (ours)
-constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kNextSetup = 0x00452510;       // Lobby_sub_452510 (original)
-constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;       // Dirk::CPlayer::NetPlayer (ours)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
-constexpr std::uintptr_t kDisconnect = 0x00467890;      // CMenuSharedData::DisconnectFromLobby (ours)
-constexpr std::uintptr_t kLeaveSession = 0x004672e0;    // CMenuSharedData::RequestLeaveSession (ours)
-constexpr std::uintptr_t kSetLobbyLogin = 0x00412380;   // GameConfig::SetLobbyLogin (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
 constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy_free (ours)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string (ours)
 
-constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kShared = 0xc4;
-constexpr std::size_t kGraphics = 0xc8;
-constexpr std::size_t kSharedLobbyGame = 0x15c;  // CMenuSharedData: byte, a lobby game
-constexpr std::size_t kSharedLobby = 0x164;      // CMenuSharedData: the lobby object
 
 constexpr std::uint32_t kLobbyLostText = 0x900a7;  // raw-ok: a text id, not an offset
 constexpr std::uint32_t kTextAnyLanguage = 0xffffffffu;
 constexpr std::uint32_t kNetPlayerLost = 6;
 constexpr std::uint32_t kCommandLobbyLost = 13;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
-
-std::uint32_t Field(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<const std::uint32_t*>(self + offset);  // raw-ok: the dialog's and shared data's fields
-}
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -138,7 +117,7 @@ std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p);
 struct Frame {
     framework::CLock lock2;       // ebp-0x70
     framework::CLock lock1;       // ebp-0x6c
-    std::uint32_t setup[3];    // ebp-0x68
+    lobby::StatusMessage status;  // ebp-0x68
     String message;            // ebp-0x5c
     String password;           // ebp-0x4c (G)
     String name;               // ebp-0x3c (D)
@@ -233,46 +212,38 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     __try {
-        Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), Addr(frame.setup));
-        frame.lock1.Lock(
-            reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->GetLock());
+        Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), Addr(&frame.status));
+        frame.lock1.Lock(self->shared->GetLock());
         state = 0;
-        if (*reinterpret_cast<const std::uint8_t*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared) + kSharedLobbyGame) == 0) {
+        if (self->shared->online == 0) {
             __leave;
         }
         for (;;) {  // 0x490f85
-            const std::uint32_t found =
-                reinterpret_cast<CLobbyManager*>(
-                    Field(Field(reinterpret_cast<std::uintptr_t>(self), kShared), kSharedLobby))
-                    ->TakeStatusMessage(reinterpret_cast<game::lobby::StatusMessage*>(frame.setup)) &
-                0xff;
-            if (found == 0) {
+            if ((self->shared->lobby_manager->TakeStatusMessage(&frame.status) & 0xff) == 0) {
                 __leave;
             }
-            if (reinterpret_cast<DirkPlayer*>(frame.setup)->NetPlayer() == kNetPlayerLost &&
-                Call0(S3RE_CALL(kGetMember4, Folded_GetMember4), Addr(frame.setup)) != 0) {
+            if (frame.status.GetKind() == kNetPlayerLost &&
+                frame.status.GetValue() != 0) {
                 break;
             }
         }
         // 0x490fbe: the message.
         const auto* lost = reinterpret_cast<const char*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field(reinterpret_cast<std::uintptr_t>(self), kGraphics))
-                                            ->TextAddress(kLobbyLostText, kTextAnyLanguage)));
+            static_cast<std::uintptr_t>(self->graphics->TextAddress(kLobbyLostText, kTextAnyLanguage)));
         EmptyString(&frame.message, &allocator);
         state = 1;
         BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);
         state = 4;
-        reinterpret_cast<menus::CDrawThread*>(Field(reinterpret_cast<std::uintptr_t>(self), kDrawThread))->ShowMessageBox(Addr(&frame.message), 1);
+        self->draw_thread->ShowMessageBox(Addr(&frame.message), 1);
         state = 5;
         msvc6::String_Erase(&frame.message, nullptr, 0, msvc6::detail::Npos());
         state = 0;
         msvc6::String_Tidy(&frame.message, nullptr, 1);
         // 0x4910ad: leave the lobby.
-        frame.lock2.Lock(
-            reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->GetLock());
+        frame.lock2.Lock(self->shared->GetLock());
         state = 6;
-        reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->DisconnectFromLobby();
-        reinterpret_cast<MenuSharedData*>(Field(reinterpret_cast<std::uintptr_t>(self), kShared))->RequestLeaveSession();
+        self->shared->DisconnectFromLobby();
+        self->shared->RequestLeaveSession();
         EmptyString(&frame.name, &allocator);
         state = 7;
         BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 8);
@@ -280,10 +251,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
         state = 11;
         BuildString(&frame.password, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 12);
         state = 14;
-        reinterpret_cast<game::GameConfig*>(g_config.address())
-            ->SetLobbyLogin(0,
-                            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.password))),
-                            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.name))), 0);
+        g_config.get().SetLobbyLogin(0, &frame.password, &frame.name, 0);
         state = 15;
         msvc6::String_Erase(&frame.password, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&frame.password, nullptr, 1);
@@ -291,10 +259,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
         msvc6::String_Erase(&frame.name, nullptr, 0, msvc6::detail::Npos());
         state = 6;
         msvc6::String_Tidy(&frame.name, nullptr, 1);
-        const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr;
-        const auto displacement = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptr, 0)))[1];
-        reinterpret_cast<ui::CScreenElement*>(vbptr + static_cast<std::intptr_t>(displacement))
-            ->PostCommand(kCommandLobbyLost, 0);
+        self->Element()->PostCommand(kCommandLobbyLost, 0);
         state = 0;
         frame.lock2.Unlock();
     } __finally {
@@ -321,6 +286,38 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (ours)
+
+constexpr std::size_t kSharedLobby = 0x164;      // CMenuSharedData: the lobby object
+
+constexpr std::size_t kSharedLobbyGame = 0x15c;  // CMenuSharedData: byte, a lobby game
+
+constexpr std::size_t kShared = 0xc4;
+
+constexpr std::size_t kElementVbPtr = 0x04;
+
+constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
+
+constexpr std::uintptr_t kSetLobbyLogin = 0x00412380;   // GameConfig::SetLobbyLogin (ours)
+
+constexpr std::uintptr_t kLeaveSession = 0x004672e0;    // CMenuSharedData::RequestLeaveSession (ours)
+
+constexpr std::uintptr_t kDisconnect = 0x00467890;      // CMenuSharedData::DisconnectFromLobby (ours)
+
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
+
+constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;       // Dirk::CPlayer::NetPlayer (ours)
+
+constexpr std::uintptr_t kNextSetup = 0x00452510;       // Lobby_sub_452510 (original)
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock (ours)
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock (ours)
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock (ours)
 
 namespace scene = test::scene;
 

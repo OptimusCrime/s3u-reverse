@@ -106,11 +106,6 @@ using namespace ui;
 
 namespace {
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields around a virtual base, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
@@ -120,35 +115,24 @@ using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Message = ui::Message;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
-constexpr std::uintptr_t kRemoveChild = 0x00416fe0;      // CScreenGroup::RemoveChild (slot 1 of 0x655b70)
 constexpr std::uintptr_t kNoOp = 0x0059f200;             // the containers' exception hook (`ret`)
 constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;   // WCIsvListBase::~WCIsvListBase (ours)
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize (ours)
-constexpr std::uintptr_t kScrollSetRange = 0x0041e380;      // CVScrollBar::SetRange (ours)
-constexpr std::uintptr_t kUpdateLayout = 0x0041f550;        // CListBox::UpdateLayout (ours)
-constexpr std::uintptr_t kControlOnMouseEnter = 0x004184b0;  // CControl::OnMouseEnter (ours)
-constexpr std::uintptr_t kButtonOnMouseLeave = 0x0041ab70;   // CButton::OnMouseLeave (ours)
-constexpr std::uintptr_t kElementSetParent = 0x004157d0;     // CScreenElement::SetParent (ours)
 
 
-constexpr std::uint32_t kVectorFindSlot = 0x0c;  // the children vector's find(&value, start, &index)
 constexpr std::uint32_t kDeletingDestructorFlag = 1;
 constexpr std::int32_t kNoHoverImage = -1;
+constexpr std::uint32_t kNoIndex = 0xffffffffu;  // a record of no column or line
 constexpr std::int32_t kTextInset = 4;            // the list box's text rectangle inside its frame
 constexpr std::int32_t kScrollBarSpace = 16;      // right inset with the scroll bar shown
 constexpr std::int32_t kResizedMargin = 2;        // OnResized's vertical margin
-
-// The element reached through the vbptr at `vbptrAt`: vbptrAt + vbtable[1].
-std::uintptr_t ElementThrough(std::uintptr_t vbptrAt) {
-    return vbptrAt + reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(vbptrAt, 0))[1];
-}
 
 // The children vector's find (slot 0xc) of `child`; nonzero when found.
 std::uint32_t FindChild(const watcom::PtrVector& children, const CScreenElement* child) {
     std::uint32_t index = 0;
     auto key = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
-    return watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&children)).Find(&key, 0, &index);
+    return watcom::VectorAt(children).Find(&key, 0, &index);
 }
 
 }  // namespace
@@ -193,8 +177,8 @@ S3RE_HOOK(0x00427d20, CDialog_SetParent, SetParentFn, Original_CDialog_SetParent
 namespace {
 
 // One Watcom list member's destructor (0x416e18..0x416ebe).
-void DestroyWatcomList(std::uint8_t* member, std::uint32_t derivedVtable, std::uint32_t baseVtable) {
-    auto* const list = reinterpret_cast<watcom::IsvSList*>(member);
+void DestroyWatcomList(watcom::IsvSList& member, std::uint32_t derivedVtable, std::uint32_t baseVtable) {
+    auto* const list = &member;
     list->vtable = derivedVtable;
     if (list->last != nullptr) {
         S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(reinterpret_cast<std::uintptr_t>(list), nullptr);
@@ -222,9 +206,11 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
         group->GroupVirtual().RemoveChild(reinterpret_cast<CScreenElement*>(child));
     }
 
-    DestroyWatcomList(group->unk64, vtables::kWCValListBase_bool, vtables::kWCIsvSListBase_bool);
-    DestroyWatcomList(group->unk4c, vtables::kWCValListBase_CScreenElementP, vtables::kWCIsvSListBase_CScreenElementP);
-    DestroyWatcomList(group->unk34, vtables::kWCValListBase_CScreenElementP, vtables::kWCIsvSListBase_CScreenElementP);
+    DestroyWatcomList(group->saved_added, vtables::kWCValListBase_bool, vtables::kWCIsvSListBase_bool);
+    DestroyWatcomList(group->saved_focus, vtables::kWCValListBase_CScreenElementP,
+                      vtables::kWCIsvSListBase_CScreenElementP);
+    DestroyWatcomList(group->saved_captured, vtables::kWCValListBase_CScreenElementP,
+                      vtables::kWCIsvSListBase_CScreenElementP);
 
     // The children vector (0x416ec3..0x416ef6).
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
@@ -302,42 +288,50 @@ std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, 
 
 // Purpose: Default constructor of a list view column record (no index).
 std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void* /*edx*/) {
-    Field<std::int32_t>(self, 0) = -1;
-    for (std::int32_t offset = 4; offset < 0x20; offset += 4) {  // noqa-style: offsets
-        Field<std::uint32_t>(self, offset) = 0;
-    }
+    auto* const column = reinterpret_cast<ListColumn*>(self);
+    column->index = kNoIndex;
+    column->type = 0;
+    column->width = 0;
+    column->image = 0;
+    column->tooltip_text = 0;
+    column->x = 0;
+    column->click_listener = nullptr;
+    column->header = nullptr;
     return self;
 }
 
-// Purpose: Default constructor of a list view line record (no index).
+// Purpose: Default constructor of a list view line record (no index). It
+// leaves `hidden` alone.
 std::uintptr_t __fastcall CLine_ConstructDefault(std::uintptr_t self, void* /*edx*/) {
-    Field<std::int32_t>(self, 0) = -1;
-    Field<std::uint32_t>(self, 4) = 0;
-    Field<std::uint32_t>(self, 8) = 0;
-    Field<std::uint32_t>(self, 0x10) = 0;
+    auto* const line = reinterpret_cast<ListLine*>(self);
+    line->index = kNoIndex;
+    line->height = 0;
+    line->y = 0;
+    line->cells = nullptr;
     return self;
 }
 
 // Purpose: Destructor of a list view column record: deletes its header
 // label.
 std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void* /*edx*/) {
+    auto* const column = reinterpret_cast<ListColumn*>(self);
     std::uint32_t eax = 0;
-    if (const std::uint32_t header = Field<std::uint32_t>(self, 0x1c); header != 0) {
-        eax = reinterpret_cast<ui::CScreenElement*>(header)->Virtual().DeletingDestructor(kDeletingDestructorFlag);
+    if (column->header != nullptr) {
+        eax = column->header->Virtual().DeletingDestructor(kDeletingDestructorFlag);
     }
-    Field<std::uint32_t>(self, 0x1c) = 0;
+    column->header = nullptr;
     return eax;
 }
 
 // Purpose: Destructor of a list view line record: deletes the group that
 // holds its cells.
 std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void* /*edx*/) {
+    auto* const line = reinterpret_cast<ListLine*>(self);
     std::uint32_t eax = 0;
-    if (const std::uint32_t cells = Field<std::uint32_t>(self, 0x10); cells != 0) {
-        const std::uintptr_t element = ElementThrough(cells + 4);
-        eax = reinterpret_cast<ui::CScreenElement*>(element)->Virtual().DeletingDestructor(kDeletingDestructorFlag);
+    if (line->cells != nullptr) {
+        eax = line->cells->Element()->Virtual().DeletingDestructor(kDeletingDestructorFlag);
     }
-    Field<std::uint32_t>(self, 0x10) = 0;
+    line->cells = nullptr;
     return eax;
 }
 
@@ -392,6 +386,25 @@ std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, s
 // calls.
 
 namespace {
+
+constexpr std::uint32_t kVectorFindSlot = 0x0c;  // the children vector's find(&value, start, &index)
+
+constexpr std::uintptr_t kElementSetParent = 0x004157d0;     // CScreenElement::SetParent (ours)
+
+constexpr std::uintptr_t kButtonOnMouseLeave = 0x0041ab70;   // CButton::OnMouseLeave (ours)
+
+constexpr std::uintptr_t kControlOnMouseEnter = 0x004184b0;  // CControl::OnMouseEnter (ours)
+
+constexpr std::uintptr_t kUpdateLayout = 0x0041f550;        // CListBox::UpdateLayout (ours)
+
+constexpr std::uintptr_t kScrollSetRange = 0x0041e380;      // CVScrollBar::SetRange (ours)
+
+constexpr std::uintptr_t kRemoveChild = 0x00416fe0;      // CScreenGroup::RemoveChild (slot 1 of 0x655b70)
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the records' fields
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 constexpr std::size_t kBytes = 0x1800;
 constexpr std::size_t kThis = 0x800;

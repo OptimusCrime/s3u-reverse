@@ -130,13 +130,17 @@ struct CScreenGroup {
                                    //      inside"; also picks Draw's clip
     std::uint8_t unk09[3];
     watcom::PtrVector children;    // 0x0c (this-0x74) length at this-0x60
-    std::uint32_t unk24;           // 0x24 (this-0x5c) 5 after construction
+    std::uint32_t children_grow;   // 0x24 (this-0x5c) the children vector's growth step (5)
     std::uint32_t focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     std::uint32_t captured;        // 0x30 (this-0x50) child that captured the input
-    std::uint8_t unk34[0x18];      // 0x34 a Watcom container (vtable 0x655b8c)
-    std::uint8_t unk4c[0x18];      // 0x4c a Watcom container (vtable 0x655b8c)
-    std::uint8_t unk64[0x18];      // 0x64 a Watcom container (vtable 0x655b7c)
+    // What PushModal saved for PopModal (WCStacks; the last pushed is first).
+    watcom::IsvSList saved_captured;  // 0x34 of CScreenElement*
+    std::uint32_t unk48;
+    watcom::IsvSList saved_focus;     // 0x4c of CScreenElement*
+    std::uint32_t unk60;
+    watcom::IsvSList saved_added;     // 0x64 of bool: PushModal added the child
+    std::uint32_t unk78;
 
     GroupVirtuals& GroupVirtual() { return *reinterpret_cast<GroupVirtuals*>(this); }
     // The CScreenElement virtual base (the vbtable's displacement counts
@@ -189,6 +193,7 @@ struct CScreen : CScreenGroup {
     std::uint32_t Destroy();
     std::uint32_t GetScreen();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
+    std::uint32_t HasQueuedMessages() const;
     std::uint32_t InitDialogs(std::uint32_t surface, std::uint32_t graphicsData);
     std::uint32_t OnMessage(s3re::game::ui::Message message);
     std::uint32_t PostMessage(s3re::game::ui::Message message);

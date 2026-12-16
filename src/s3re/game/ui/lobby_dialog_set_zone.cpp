@@ -65,7 +65,7 @@ bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
     std::uint32_t found = 0;
     watcom::PtrVector& children = self->children;
     return children.length != 0 &&
-           watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&children)).Find(&element, 0u, &found) != 0;
+           watcom::VectorAt(children).Find(&element, 0u, &found) != 0;
 }
 
 }  // namespace

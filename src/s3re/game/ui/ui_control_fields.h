@@ -91,11 +91,6 @@ struct ListLine {  // CListView::CLine
 };
 static_assert(sizeof(ListLine) == 0x14);
 
-struct ScreenQueue {  // CScreen, from the object's start
-    std::uint8_t unk00[0x84];
-    std::uint32_t message_count;  // 0x84
-};
-
 #pragma pack(pop)
 
 // ui/ui_button_scroll.cpp
@@ -108,7 +103,7 @@ ListColumn* __fastcall CColumn_Assign(ListColumn* self, void*, ListColumn* other
 std::uint32_t __fastcall CColumn_Equal(const ListColumn* self, void*, const ListColumn* other);
 std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height);
-std::uint32_t __fastcall CScreen_HasQueuedMessages(const ScreenQueue* self, void*);
+std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void*);
 }  // namespace s3re::game
 
 #include "game/ui/list_column_methods.h"

@@ -75,11 +75,7 @@ namespace {
 using ui::gdi::Surface;
 
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;       // Lobby_ScaleBy4_44c450 (ours, stdcall)
-constexpr std::uintptr_t kGroupDraw = 0x00417480;      // CScreenGroup::Draw (ours)
 constexpr std::uintptr_t kGetMapFile = 0x00412340;     // GetMemberDword84 (ours): GameSettings' map file
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;       // Dirk::CMapFile::GetChunk (ours)
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;   // Dirk::CMapFile::ReleaseChunk (ours)
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock (ours)
 
 constexpr std::uint32_t kUnlockSlot = 0x80;  // IDirectDrawSurface::Unlock
 
@@ -87,8 +83,6 @@ constexpr std::uint32_t kTabNoPreview1 = 0;        // tabs without a preview (pr
 constexpr std::uint32_t kTabNoPreview2 = 4;
 
 constexpr std::uint32_t kPreviewChunk = 4;
-constexpr std::size_t kChunkWidth = 8;         // the chunk header's width dword
-constexpr std::size_t kChunkPixels = 0xc;      // the pixels follow the 12-byte header
 constexpr std::uint32_t kPreviewWidth = 256;   // 0x100
 constexpr std::int32_t kBriefingSize = 160;    // the briefing's scaled preview (0xa0)
 
@@ -100,10 +94,6 @@ constexpr std::uint32_t kMapSelectRect[4] = {70, 35, 166, 99};
 constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 
 using UnlockFn = std::int32_t(__stdcall*)(std::uint32_t self, void* surface);
-
-std::uint32_t Field(std::uintptr_t at) {
-    return *reinterpret_cast<const std::uint32_t*>(at);  // raw-ok: dialog fields below the Draw subobject
-}
 
 // The ScaleBy4 rectangle (copied from its result, as the original does).
 RECT ScaledRect(const std::uint32_t (&r)[4]) {
@@ -173,12 +163,12 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
-    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(
+    const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
         dialog->map_file->GetChunk(kPreviewChunk, 0));
-    if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {
+    if (chunk != nullptr && chunk->width == kPreviewWidth) {
         DDSURFACEDESC desc;
         Lock(surface, &rect, &desc);
-        const auto* pixels = reinterpret_cast<const std::uint16_t*>(chunk + kChunkPixels);
+        const auto* pixels = chunk->pixels;
         const std::int32_t size = static_cast<std::int32_t>(kPreviewWidth);
         for (std::int32_t x = 0; x < size; ++x) {
             for (std::int32_t y = 0; y < size; ++y) {
@@ -199,12 +189,12 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::u
     RECT rect = ScaledRect(kBriefingRect);
     dialog->CScreenGroup::Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
     auto* mapFile = reinterpret_cast<game::fileformats::CMapFile*>(S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr));
-    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(
+    const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
     DDSURFACEDESC desc;
     Lock(surface, &rect, &desc);
-    if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {
-        const auto* pixels = reinterpret_cast<const std::uint16_t*>(chunk + kChunkPixels);
+    if (chunk != nullptr && chunk->width == kPreviewWidth) {
+        const auto* pixels = chunk->pixels;
         const std::int32_t source = static_cast<std::int32_t>(kPreviewWidth);
         for (std::int32_t y = 0; y < kBriefingSize; ++y) {
             const std::int32_t row = y * source / kBriefingSize;
@@ -236,6 +226,20 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::u
 // ---------------------------------------------------------------------------
 
 namespace {
+
+std::uint32_t Field(std::uintptr_t at) { return *reinterpret_cast<const std::uint32_t*>(at); }  // raw-ok: the dialog's fields
+
+constexpr std::size_t kChunkPixels = 0xc;      // the pixels follow the 12-byte header
+
+constexpr std::size_t kChunkWidth = 8;         // the chunk header's width dword
+
+constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock (ours)
+
+constexpr std::uintptr_t kReleaseChunk = 0x004a6310;   // Dirk::CMapFile::ReleaseChunk (ours)
+
+constexpr std::uintptr_t kGetChunk = 0x004a60f0;       // Dirk::CMapFile::GetChunk (ours)
+
+constexpr std::uintptr_t kGroupDraw = 0x00417480;      // CScreenGroup::Draw (ours)
 
 // Relative to the element of the map select dialog.
 constexpr std::size_t kMapSelectTab = sizeof(CMapSelectDialog) + 4 - offsetof(CMapSelectDialog, map_type);

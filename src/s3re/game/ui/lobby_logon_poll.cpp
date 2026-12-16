@@ -65,19 +65,7 @@ using namespace ui::dialog;
 using msvc6::String;
 
 constexpr std::uintptr_t kLogOn = 0x0043a130;          // CLogonDialog::LogOn
-constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);        // CEditControl::GetText
-constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand
 
-constexpr std::size_t kShared = 0xc0;
-constexpr std::size_t kAskLogOn = 0xcc;    // the question 0x9010d is pending
-constexpr std::size_t kLogOnNow = 0xcd;    // a log on (or a name change) is pending
-constexpr std::size_t kElementVbPtr = 4;
-constexpr std::size_t kLogOnButton = 0x2dc;
-constexpr std::size_t kSharedLoggedOn = 0x15c;  // probably "logged on already"
-constexpr std::size_t kSharedName = 0x13c;      // std::string
 constexpr std::uint32_t kTextAskLogOn = 0x9010d;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kMessageBoxQuestion = 3;
@@ -92,7 +80,8 @@ std::uint32_t AskLogOn(CLogonDialog* self) {
     std::uint32_t eax =
         ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
-        eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), ElementOf(reinterpret_cast<std::uintptr_t>(self), kLogOnButton));
+        eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self),
+                       self->log_on_button.Element());
     }
     return eax;
 }
@@ -102,8 +91,7 @@ void StoreName(CLogonDialog* self) {
     String text;
     self->name_edit.GetText(&text);
     __try {
-        msvc6::String_AssignSubstr(reinterpret_cast<String*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)) + kSharedName), nullptr, &text, 0,
-                                   g_stringNpos.get());
+        msvc6::String_AssignSubstr(&self->shared->player_name, nullptr, &text, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
             text.Destroy();
@@ -117,12 +105,12 @@ void StoreName(CLogonDialog* self) {
         }
     }
     text.Tidy(1u);
-    reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr))->PostCommand(kCommandNameChanged, 0u);
+    self->Element()->PostCommand(kCommandNameChanged, 0u);
 }
 
 std::uint32_t LogOnNow(CLogonDialog* self) {
-    if (Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedLoggedOn) == 0) {
-        const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self) != 0 ? ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr) : 0;
+    if (self->shared->online == 0) {
+        ui::CScreenElement* const element = self != nullptr ? self->Element() : nullptr;
         return CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), element);
     }
     framework::CLock lock{};  // a Win32::CLock
@@ -174,6 +162,30 @@ std::uint32_t __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uin
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kSharedName = 0x13c;      // std::string
+
+constexpr std::size_t kSharedLoggedOn = 0x15c;  // probably "logged on already"
+
+constexpr std::size_t kLogOnButton = 0x2dc;
+
+constexpr std::size_t kElementVbPtr = 4;
+
+constexpr std::size_t kLogOnNow = 0xcd;    // a log on (or a name change) is pending
+
+constexpr std::size_t kAskLogOn = 0xcc;    // the question 0x9010d is pending
+
+constexpr std::size_t kShared = 0xc0;
+
+constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand
+
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);        // CEditControl::GetText
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

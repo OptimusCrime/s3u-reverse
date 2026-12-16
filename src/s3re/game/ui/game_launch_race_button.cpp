@@ -24,6 +24,7 @@
 // built or destroyed, ~string 0x401b60 around the message box), the
 // temporaries (_Tidy_free).
 
+#include "game/enums/races.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -46,9 +47,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-// framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberByte68(void* self, void*);
-std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
@@ -60,48 +58,40 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById
-constexpr std::uintptr_t kRaceLocked = 0x0049f580;          // GetMemberByte68
-constexpr std::uintptr_t kSetRequestedRace = 0x0049f550;    // Dirk::CPlayer::SetRequestedRace
-constexpr std::uintptr_t kGetDword64 = 0x0049f510;          // GetMemberDword64
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);      // Menus::CDrawThread::ShowMessageBox
 
-constexpr std::size_t kSharedData = 0xc4;
-constexpr std::size_t kNoStateCheck = 0xcc;  // set: the race buttons work in any state
-constexpr std::size_t kSharedState = 8;
-constexpr std::uint32_t kStateSetup = 4;  // the shared data's states in which races can change
-constexpr std::uint32_t kStateSetupToo = 5;
+constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which races can change
+constexpr std::int32_t kStateSetupToo = 5;
 constexpr std::uint32_t kTextRaceLocked = 0x900ac;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;     // TextAddress's second argument
 constexpr std::uint32_t kRandomRace = 0xff;
 
 struct RaceButton {
-    std::size_t control;
+    ui::WithElement<ui::CImageButton> CGameLaunchDialog::*button;
     std::uint32_t race;
 };
-constexpr RaceButton kRaceButtons[] = {{0x68c, kRandomRace}, {0x70c, 0}, {0x78c, 1}, {0x80c, 2}, {0x88c, 3}};
+constexpr RaceButton kRaceButtons[] = {
+    {&CGameLaunchDialog::race_button0, kRandomRace},
+    {&CGameLaunchDialog::race_button1, static_cast<std::uint32_t>(Race::Roman)},
+    {&CGameLaunchDialog::race_button2, static_cast<std::uint32_t>(Race::Egyptian)},
+    {&CGameLaunchDialog::race_button3, static_cast<std::uint32_t>(Race::Asian)},
+    {&CGameLaunchDialog::race_button4, static_cast<std::uint32_t>(Race::Amazon)},
+};
 
 GameSettings* Settings() { return &g_gameSettings.get(); }
 
 std::uint32_t RaceOf(CGameLaunchDialog* self, std::uint32_t sender) {
-    std::uint32_t state = sender;
+    std::int32_t state = 0;
     if (self->in_lobby == 0) {
         framework::CLock lock{};  // a Win32::CLock
         lock.Lock(self->shared->GetLock());
-        state = Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedState);
+        state = self->shared->net_state;
         lock.Unlock();
     }
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
         return sender;
     }
     for (const RaceButton& button : kRaceButtons) {
-        if (sender == static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self), button.control))) {
+        if (sender == reinterpret_cast<std::uintptr_t>((self->*button.button).Element())) {
             return button.race;
         }
     }
@@ -138,14 +128,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self,
         return again;
     }
     const std::uint32_t local = Settings()->LocalPlayerId();
-    if ((CallThis(S3RE_CALL(kRaceLocked, GetMemberByte68), Settings()->PlayerSetupById(local)) & 0xff) == 0) {
-        return reinterpret_cast<DirkPlayer*>(
-                   reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local))
-            ->SetRequestedRace(race);
+    if ((Settings()->PlayerSetupById(local)->RaceLocked() & 0xff) == 0) {
+        return Settings()->PlayerSetupById(local)->SetRequestedRace(race);
     }
     ShowRaceLocked(self, static_cast<std::uint8_t>(sender));
-    return CallThis(S3RE_CALL(kGetDword64, GetMemberDword64),
-                    Settings()->PlayerSetupById(local));
+    return Settings()->PlayerSetupById(local)->Race();
 }
 
 #if S3RE_WITH_TESTS
@@ -161,6 +148,39 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+// The dialog's race buttons, in kRaceButtons' order.
+constexpr std::size_t kTestButtons[] = {offsetof(CGameLaunchDialog, race_button0), offsetof(CGameLaunchDialog, race_button1),
+                                        offsetof(CGameLaunchDialog, race_button2), offsetof(CGameLaunchDialog, race_button3),
+                                        offsetof(CGameLaunchDialog, race_button4)};
+
+constexpr std::size_t kSharedState = 8;
+
+constexpr std::uintptr_t kRaceLocked = 0x0049f580;          // GetMemberByte68
+
+constexpr std::size_t kNoStateCheck = 0xcc;  // set: the race buttons work in any state
+
+constexpr std::size_t kSharedData = 0xc4;
+
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);      // Menus::CDrawThread::ShowMessageBox
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kGetDword64 = 0x0049f510;          // GetMemberDword64
+
+constexpr std::uintptr_t kSetRequestedRace = 0x0049f550;    // Dirk::CPlayer::SetRequestedRace
+
+constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById
+
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;
@@ -213,7 +233,7 @@ void Compare(test::Context& ctx, OnRaceButtonFn ours, int cases) {
         std::uint32_t elements[5];
         for (int k = 0; k < 5; ++k) {
             const std::size_t table = kVbTables + 8 * k;
-            const std::size_t vbptr = kThis + kRaceButtons[k].control + 4;
+            const std::size_t vbptr = kThis + kTestButtons[k] + 4;
             scene::Put32(vbptr, scene::SceneAt(table));
             scene::Put32(table + 4, static_cast<std::uint32_t>(kElements + 0x40 * k - vbptr));
             elements[k] = scene::SceneAt(kElements + 0x40 * k);
@@ -240,8 +260,8 @@ void Compare(test::Context& ctx, OnRaceButtonFn ours, int cases) {
 
 // Wrong: the random-race button asks for race 0.
 std::uint32_t __fastcall WrongOnRaceButton(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    if (sender == static_cast<std::uint32_t>(ElementOf(self, kRaceButtons[0].control))) {
-        sender = static_cast<std::uint32_t>(ElementOf(self, kRaceButtons[1].control));
+    if (sender == static_cast<std::uint32_t>(ElementOf(self, offsetof(CGameLaunchDialog, race_button0)))) {
+        sender = static_cast<std::uint32_t>(ElementOf(self, offsetof(CGameLaunchDialog, race_button1)));
     }
     return CGameLaunchDialog_OnRaceButton(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);
 }

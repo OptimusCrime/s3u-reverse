@@ -52,8 +52,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
-// framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 // framework/game_config.cpp
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
@@ -71,23 +69,8 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kCanStartGame = 0x004912d0;   // CGameLaunchDialog::CanStartGame
-constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;  // GameSettings::IsMultiplayer (ours)
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;    // folded getter (Dirk::CPlayer::RequestedRace's code)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;    // GameSettings::PlayerSetup (ours)
-constexpr std::uintptr_t kSetupRace = 0x0049f510;      // GetMemberDword64 (ours): the setup's race
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;     // GameConfig::HasAmazons (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;       // DebugLog (passthrough)
-S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);    // Menus::CDrawThread::PromptForCD (ours)
-constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand (ours)
 
-constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kShared = 0xc4;
-constexpr std::size_t kLobbyGame = 0xcc;        // byte: a lobby game
-constexpr std::size_t kSharedNetState = 0x0c;   // CMenuSharedData: the requested net state
 
 constexpr std::uint32_t kCdGame = 10;           // the Settlers III CD
 constexpr std::uint32_t kCdMultiplayer = 11;
@@ -95,7 +78,7 @@ constexpr std::uint32_t kCdAmazons = 13;        // the Amazons add-on's CD
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::uint32_t kPromptRetry = 1;       // PromptForCD's third argument
 constexpr std::uint32_t kCommandStartGame = 10;
-constexpr std::uint32_t kNetStateStartGame = 6;
+constexpr std::int32_t kNetStateStartGame = 6;
 
 using DebugLogFn = void(__cdecl*)(const char* format, ...);
 
@@ -106,13 +89,10 @@ std::uint32_t RequiredCd() {
     }
     bool amazons = false;
     for (std::int32_t i = 0;
-         i < static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(g_gameSettings.address())->RequestedRace()); ++i) {
-        if (CallThis(S3RE_CALL(kSetupRace, GetMemberDword64),
-                     g_gameSettings.get().PlayerSetup(i)) ==
-            static_cast<std::uint32_t>(Race::Amazon)) {
+         i < static_cast<std::int32_t>(g_gameSettings.get().PlayerCount()); ++i) {
+        if (g_gameSettings.get().PlayerSetup(i)->Race() == static_cast<std::uint32_t>(Race::Amazon)) {
             amazons = true;
-        } else if (CallThis(S3RE_CALL(kSetupRace, GetMemberDword64),
-                            g_gameSettings.get().PlayerSetup(i)) == kRandomRace &&
+        } else if (g_gameSettings.get().PlayerSetup(i)->Race() == kRandomRace &&
                    (g_config.get().HasAmazons() & 0xff) != 0) {
             amazons = true;
         }
@@ -152,7 +132,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, 
     const std::uint32_t cd = RequiredCd();
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), cd);
     String answer;
-    const auto* prompted = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread->PromptForCD(&answer, cd, kPromptRetry)))));
+    const String* const prompted = self->draw_thread->PromptForCD(&answer, cd, kPromptRetry);
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
     __try {
         msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());
@@ -166,12 +146,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, 
         return released;
     }
     if (self->in_lobby != 0) {
-        return reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kElementVbPtr))
-            ->PostCommand(kCommandStartGame, 0u);
+        return self->Element()->PostCommand(kCommandStartGame, 0u);
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
-    Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) = kNetStateStartGame;
+    self->shared->requested_state = kNetStateStartGame;
     return lock.Unlock();
 }
 
@@ -188,6 +167,34 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kElementVbPtr = 0x04;
+
+constexpr std::size_t kLobbyGame = 0xcc;        // byte: a lobby game
+
+constexpr std::size_t kShared = 0xc4;
+
+constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand (ours)
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock (ours)
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock (ours)
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock (ours)
+
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);    // Menus::CDrawThread::PromptForCD (ours)
+
+constexpr std::uintptr_t kHasAmazons = 0x00413bd0;     // GameConfig::HasAmazons (ours)
+
+constexpr std::uintptr_t kSetupRace = 0x0049f510;      // GetMemberDword64 (ours): the setup's race
+
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;    // GameSettings::PlayerSetup (ours)
+
+constexpr std::uintptr_t kPlayerCount = 0x0049f540;    // folded getter (Dirk::CPlayer::RequestedRace's code)
+
+constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;  // GameSettings::IsMultiplayer (ours)
+
+constexpr std::uintptr_t kCanStartGame = 0x004912d0;   // CGameLaunchDialog::CanStartGame
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

@@ -54,12 +54,6 @@ using msvc6::String;
 constexpr std::uintptr_t kSurfaceReleaseDC = 0x00421210;   // DirectX::CSurface::ReleaseDC (ours)
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the game's memmove
 
-// CTextView fields (from its start).
-namespace tv {
-constexpr std::int32_t kClientLeft = 0x3f0;
-constexpr std::int32_t kClientRight = 0x3f8;
-}  // namespace tv
-
 constexpr std::int32_t kNoLimit = -1;
 constexpr LONG kMeasureHeight = 10000;
 constexpr std::uint32_t kStaticTextFont = 5;
@@ -67,11 +61,6 @@ constexpr std::uint32_t kLineSelectFont = 0xacc;
 constexpr std::uint32_t kCalcRect = 0x400;  // DT_CALCRECT
 constexpr std::int32_t kWholeText = -1;     // DrawTextA's length: up to the zero
 constexpr std::uint32_t kNewline = '\n';
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the text view's fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
@@ -120,7 +109,7 @@ std::int32_t __fastcall DirectX_CSurface_ReleaseDC(Surface* self, void*, HDC dc)
 // Purpose: Counts the lines of a text view's text at its width; with a line
 // limit, drops the oldest lines until the text fits it (a log window).
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
-    RECT box{Field<LONG>(reinterpret_cast<std::uintptr_t>(self), tv::kClientLeft), 0, Field<LONG>(reinterpret_cast<std::uintptr_t>(self), tv::kClientRight), kMeasureHeight};
+    RECT box{self->client.left, 0, self->client.right, kMeasureHeight};
     auto* text = &self->text;
     for (;;) {
         HDC dc = nullptr;

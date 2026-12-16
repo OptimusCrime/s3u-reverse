@@ -24,6 +24,10 @@ struct CMapFile;
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::lobby {
+struct Group;
+}  // namespace s3re::game::lobby
+
 namespace s3re::game {
 
 #pragma pack(push, 1)
@@ -69,6 +73,17 @@ struct DirkPlayer {
     std::uint32_t colour;  // +0xb4 colour index: LoadMap copies it into g_playerColourIndex (getter 0x49fec0)
     std::uint32_t clan;    // +0xb8 "Clan" in the SLOT log line (0x4a01c0; getter Clan 0x4a01b0)
     msvc6::String textBC;  // +0xbc the text that log line ends with (probably the player's name)
+
+    // The getters the linker folded with other classes' (GetMemberDwordNN,
+    // framework/folded_getters.cpp), and the name's, folded with
+    // LobbyClient::CGroup::GetText.
+    std::uint32_t PlayerId();        // value10 (0x49f4d0)
+    std::uint32_t Party();           // (0x49f590)
+    std::uint32_t Type();            // (0x49f350)
+    std::uint32_t Race();            // (0x49f510)
+    std::uint32_t RaceLocked();      // race_byte, in AL (0x49f580)
+    std::uint32_t RequestedParty();  // party70 (0x49dec0)
+    msvc6::String* Name(msvc6::String* result);  // text18 (0x5db260)
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddPing(std::uint32_t sent);
@@ -202,6 +217,10 @@ struct GameSettings {
     std::uint32_t ngo_timeout;       // +0xd0 the new game objectives' time in minutes (GameSettings::NgoTimeout
                                      //       0x437470; CGameData::ChooseNewGameObjectives logs it)
 
+    // The number of player setups (+0x6c), by a getter folded with
+    // Dirk::CPlayer::RequestedRace (0x49f540).
+    std::uint32_t PlayerCount();
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddNetPlayer(std::uintptr_t player, std::uint32_t netId);
     std::uint32_t AttachNetPlayerToSlot(std::uintptr_t player);
@@ -305,3 +324,30 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 
 #include "game/ui/game_settings_methods.h"
 #include "game/ui/dirk_player_methods.h"
+
+namespace s3re::game {
+
+// framework/folded_getters.cpp, net/lobby_group.cpp
+std::uint32_t __fastcall GetMemberDword10(void* self, void*);
+std::uint32_t __fastcall GetMemberDword14(void* self, void*);
+std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
+std::uint32_t __fastcall GetMemberDword64(void* self, void*);
+std::uint32_t __fastcall GetMemberByte68(void* self, void*);
+std::uint32_t __fastcall GetMemberDword70(void* self, void*);
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);
+
+inline std::uint32_t DirkPlayer::PlayerId() { return S3RE_CALL(0x0049f4d0, GetMemberDword10)(this, nullptr); }
+inline std::uint32_t DirkPlayer::Party() { return S3RE_CALL(0x0049f590, GetMemberDword14)(this, nullptr); }
+inline std::uint32_t DirkPlayer::Type() { return S3RE_CALL(0x0049f350, GetMemberDword5C)(this, nullptr); }
+inline std::uint32_t DirkPlayer::Race() { return S3RE_CALL(0x0049f510, GetMemberDword64)(this, nullptr); }
+inline std::uint32_t DirkPlayer::RaceLocked() { return S3RE_CALL(0x0049f580, GetMemberByte68)(this, nullptr); }
+inline std::uint32_t DirkPlayer::RequestedParty() { return S3RE_CALL(0x0049dec0, GetMemberDword70)(this, nullptr); }
+inline msvc6::String* DirkPlayer::Name(msvc6::String* result) {
+    return reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(
+        S3RE_CALL(0x005db260, LobbyClient_CGroup_GetText)(
+            reinterpret_cast<lobby::Group*>(this), nullptr,
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result)))));
+}
+inline std::uint32_t GameSettings::PlayerCount() { return reinterpret_cast<DirkPlayer*>(this)->RequestedRace(); }
+
+}  // namespace s3re::game

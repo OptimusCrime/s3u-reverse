@@ -110,7 +110,7 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
     std::uint32_t start = 0xffffffffu;
     if (self->focus != 0 && children.length > 0) {
         std::uint32_t found = 0;
-        if (watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&children)).Find(&self->focus, 1, &found) != 0) {
+        if (watcom::VectorAt(children).Find(&self->focus, 1, &found) != 0) {
             start = found;
         }
     }
