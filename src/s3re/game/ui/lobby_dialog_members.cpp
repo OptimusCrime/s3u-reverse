@@ -91,11 +91,7 @@ namespace {
 
 using msvc6::String;
 
-namespace logon_status {  // Menus::priv::CLogonStatusDialog
-constexpr std::int32_t kVbPtr = 0x4;
-constexpr std::int32_t kSharedData = 0xc0;  // CMenuSharedData*
-constexpr std::int32_t kGraphics = 0xc4;    // CGraphicsData*
-constexpr std::int32_t kDrawThread = 0xc8;  // CDrawThread*
+namespace logon_status {
 constexpr std::uint32_t kClosedTextId = 0x9005f;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kDownloadDialogBytes = 0x12c;
 constexpr std::int32_t kOutOfMemoryLine = 0x237;
@@ -104,63 +100,26 @@ constexpr std::uint32_t kCommandAfterResult2 = 11;
 constexpr std::uint32_t kCommandOtherwise = 1;
 }  // namespace logon_status
 
-namespace create_player {  // Menus::priv::CCreatePlayerDialog
-constexpr std::int32_t kNameEdit = 0xc8;
-constexpr std::int32_t kPasswordEdit = 0x158;
-}  // namespace create_player
-
-namespace create_group {  // Menus::priv::CCreateGroupDialog
-constexpr std::int32_t kEdits[3] = {0xc8, 0x158, 0x1e8};
-}  // namespace create_group
-
 namespace callee {
-constexpr std::uint32_t kEditGetText = 0x00418a10;  // CEditControl::GetText(result)
 constexpr std::uint32_t kSetSerial = 0x00411bc0;    // GameConfig::SetSerial(const string&)
-S3RE_CODE_CONSTANT std::uint32_t kDisconnect = S3RE_CODE(0x00467890, CMenuSharedData_DisconnectFromLobby);   // CMenuSharedData::DisconnectFromLobby
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);  // CScreenElement::PostCommand
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);  // CGraphicsData::TextAddress(id, -1)
 constexpr std::uint32_t kStaticSetText = 0x0041c810;  // CStaticText::SetText(string by value)
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-S3RE_CODE_CONSTANT std::uint32_t kDownloadConstruct = S3RE_CODE(0x0043cad0, CDownloadDialog_Construct);  // CDownloadDialog::CDownloadDialog
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory
-S3RE_CODE_CONSTANT std::uint32_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);           // CDrawThread::RunModalDialog
-S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);              // CLogonStatusDialog::Close
 }  // namespace callee
 
-String* EditText(std::uintptr_t edit, String* result) {
-    return S3RE_CALL(callee::kEditGetText, CEditControl_GetText)(reinterpret_cast<ui::CEditControl*>(edit), nullptr, result);
-}
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
-
-// The virtual base of an object whose vbptr is at `vbptr` (displacement in
-// vbtable entry 1).
-std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
-    const std::uintptr_t vbtable = Field<std::uintptr_t>(self, vbptr);
-    return self + vbptr + Field<std::int32_t>(vbtable, 4);
-}
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 int FreeAndPass(std::uint32_t block) {
     S3RE_CALL_AS(callee::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(std::uint32_t))(block);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-std::uintptr_t ConstructDownloadDialog(std::uint32_t block, std::uintptr_t self) {
-    std::uintptr_t dialog = 0;
+CDownloadDialog* ConstructDownloadDialog(std::uint32_t block, CLogonStatusDialog* self) {
+    CDownloadDialog* dialog = nullptr;
     __try {
-        dialog = reinterpret_cast<CDownloadDialog*>(block)->Construct(
-            Field<std::uint32_t>(self, logon_status::kGraphics), Field<std::uint32_t>(self, logon_status::kDrawThread),
-            Field<std::uint32_t>(self, logon_status::kSharedData), 1u);
+        dialog = reinterpret_cast<CDownloadDialog*>(reinterpret_cast<CDownloadDialog*>(block)->Construct(
+            reinterpret_cast<std::uintptr_t>(self->graphics), Address(self->draw_thread), Address(self->shared), 1u));
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);
@@ -170,9 +129,9 @@ std::uintptr_t ConstructDownloadDialog(std::uint32_t block, std::uintptr_t self)
 }
 
 // result = the edit control's text (a local copy, assigned, destroyed).
-void CopyEditText(std::uintptr_t edit, String* result) {
+void CopyEditText(ui::CEditControl& edit, String* result) {
     String text;
-    msvc6::String_AssignSubstr(result, nullptr, EditText(edit, &text), 0, g_stringNpos.get());
+    msvc6::String_AssignSubstr(result, nullptr, edit.GetText(&text), 0, g_stringNpos.get());
     msvc6::String_Destroy(&text, nullptr);
 }
 
@@ -181,14 +140,13 @@ void CopyEditText(std::uintptr_t edit, String* result) {
 // Purpose: Ends the lobby log-on status dialog: disconnects from the lobby,
 // passes the result on as a command and shows the closing text.
 std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void*, std::uint32_t command) {
-    namespace ls = logon_status;
     self->state = -1;
     self->shared->DisconnectFromLobby();
     GameDebugLog(texts::kSurvived);
     self->Element()->PostCommand(command, 0u);
     const auto text =
         reinterpret_cast<const char*>(self->graphics
-                                          ->TextAddress(ls::kClosedTextId, 0xffffffffu));
+                                          ->TextAddress(logon_status::kClosedTextId, 0xffffffffu));
     String argument;
     argument.allocator = 0;  // uninitialized stack in the original; never read
     msvc6::detail::Clear(&argument);
@@ -203,21 +161,19 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
 std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
-    namespace ls = logon_status;
     const std::uint32_t block = reinterpret_cast<std::uint32_t>(
-        S3RE_CALL(callee::kOperatorNew, msvc6::Crt_OperatorNew)(ls::kDownloadDialogBytes));
-    const std::uintptr_t dialog = block != 0 ? ConstructDownloadDialog(block, reinterpret_cast<std::uintptr_t>(self)) : 0;
-    if (dialog == 0) {
+        S3RE_CALL(callee::kOperatorNew, msvc6::Crt_OperatorNew)(logon_status::kDownloadDialogBytes));
+    CDownloadDialog* const dialog = block != 0 ? ConstructDownloadDialog(block, self) : nullptr;
+    if (dialog == nullptr) {
         S3RE_CALL(callee::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
-                                                                     ls::kOutOfMemoryLine);
+                                                                     logon_status::kOutOfMemoryLine);
     }
     const std::uint32_t result =
-        self->draw_thread->RunModalDialog(dialog);
-    self->Close(result == ls::kModalResult2 ? ls::kCommandAfterResult2 : ls::kCommandOtherwise);
-    if (dialog != 0) {
-        const std::uintptr_t base = VirtualBase(dialog, ls::kVbPtr);
-        using DeletingFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
-        (*reinterpret_cast<DeletingFn*>(Field<std::uint32_t>(base, 0)))(base, nullptr, 1);
+        self->draw_thread->RunModalDialog(Address(dialog));
+    self->Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2
+                                                      : logon_status::kCommandOtherwise);
+    if (dialog != nullptr) {
+        dialog->Element()->Virtual().DeletingDestructor(1);
     }
     return 0;  // EAX unused
 }
@@ -225,9 +181,9 @@ std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog
 // Purpose: Reads the player name and password typed into the dialog that
 // creates a lobby player account.
 std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self, void*, String* name, String* password) {
-    CopyEditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kNameEdit, name);
+    CopyEditText(self->name_edit, name);
     // (The original inlines this assign; the same steps.)
-    CopyEditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kPasswordEdit, password);
+    CopyEditText(self->password_edit, password);
     return 0;  // EAX unused by the caller
 }
 
@@ -245,12 +201,11 @@ std::uint32_t __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
 }
 
 // Purpose: Reads the three texts typed into the dialog that creates a lobby
-// group (probably its name, password and description).
-std::uint32_t __fastcall CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, void*, String* a, String* b, String* c) {
-    String* const results[3] = {a, b, c};
-    for (int k = 0; k < 3; ++k) {
-        CopyEditText(reinterpret_cast<std::uintptr_t>(self) + create_group::kEdits[k], results[k]);
-    }
+// group: its name, description and password.
+std::uint32_t __fastcall CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, void*, String* name, String* description, String* password) {
+    CopyEditText(self->name_edit, name);
+    CopyEditText(self->description_edit, description);
+    CopyEditText(self->password_edit, password);
     return 0;  // EAX unused
 }
 
@@ -279,6 +234,32 @@ S3RE_HOOK(0x0043abc0, Lobby_ClearSerial, ClearSerialFn, Original_Lobby_ClearSeri
 // the emulator spec's). Compared: the calls, the whole buffer.
 
 namespace {
+
+namespace callee {
+constexpr std::uint32_t kEditGetText = 0x00418a10;  // CEditControl::GetText(result)
+S3RE_CODE_CONSTANT std::uint32_t kDisconnect = S3RE_CODE(0x00467890, CMenuSharedData_DisconnectFromLobby);   // CMenuSharedData::DisconnectFromLobby
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);  // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);  // CGraphicsData::TextAddress(id, -1)
+S3RE_CODE_CONSTANT std::uint32_t kDownloadConstruct = S3RE_CODE(0x0043cad0, CDownloadDialog_Construct);  // CDownloadDialog::CDownloadDialog
+S3RE_CODE_CONSTANT std::uint32_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);           // CDrawThread::RunModalDialog
+S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);              // CLogonStatusDialog::Close
+}  // namespace callee
+
+namespace logon_status {
+constexpr std::int32_t kVbPtr = 0x4;
+constexpr std::int32_t kDrawThread = 0xc8;  // CDrawThread*
+}  // namespace logon_status
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby dialog fields, see the header
+    return *reinterpret_cast<T*>(self + offset);
+}
+
+template <typename... Args>
+std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
+    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
+}
 
 namespace kit = game::ui::kit;
 using kit::kThis;
@@ -345,11 +326,9 @@ void GetTextsSetup(test::Rng& rng, std::uint8_t* b) {
 // Wrong: the password read from the name's edit control.
 std::uint32_t __fastcall WrongGetTexts(CCreatePlayerDialog* self, void*, String* name, String* password) {
     String text;
-    msvc6::String_AssignSubstr(name, nullptr, EditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kNameEdit, &text), 0,
-                               g_stringNpos.get());
+    msvc6::String_AssignSubstr(name, nullptr, self->name_edit.GetText(&text), 0, g_stringNpos.get());
     msvc6::String_Destroy(&text, nullptr);
-    msvc6::String_AssignSubstr(password, nullptr, EditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kNameEdit, &text), 0,
-                               g_stringNpos.get());
+    msvc6::String_AssignSubstr(password, nullptr, self->name_edit.GetText(&text), 0, g_stringNpos.get());
     msvc6::String_Destroy(&text, nullptr);
     return 0;
 }
@@ -431,12 +410,12 @@ std::uint32_t __fastcall WrongClose(CLogonStatusDialog* self, void* edx, std::ui
 
 // Wrong: the dialog not deleted.
 std::uint32_t __fastcall WrongRunDownload(std::uintptr_t self, void*) {
-    namespace ls = logon_status;
     const std::uint32_t block =
-        reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(callee::kOperatorNew)(ls::kDownloadDialogBytes);
-    const std::uintptr_t dialog = block != 0 ? ConstructDownloadDialog(block, self) : 0;
-    const std::uint32_t result = CallThis(callee::kRunModal, Field<std::uintptr_t>(self, ls::kDrawThread), dialog);
-    CallThis(callee::kClose, self, result == ls::kModalResult2 ? ls::kCommandAfterResult2 : ls::kCommandOtherwise);
+        reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(callee::kOperatorNew)(logon_status::kDownloadDialogBytes);
+    const std::uint32_t dialog =
+        block != 0 ? Address(ConstructDownloadDialog(block, reinterpret_cast<CLogonStatusDialog*>(self))) : 0;
+    const std::uint32_t result = CallThis(callee::kRunModal, Field<std::uintptr_t>(self, logon_status::kDrawThread), dialog);
+    CallThis(callee::kClose, self, result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2 : logon_status::kCommandOtherwise);
     return 0;
 }
 

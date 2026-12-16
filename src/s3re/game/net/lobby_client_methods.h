@@ -12,7 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t a0, std::uint32_t a1);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t a0);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGameGroup(s3re::game::lobby::LobbyClient* self, void* edx, const s3re::game::lobby::Group* parent, std::uint32_t a1, const s3re::msvc6::String* name, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGameGroup(s3re::game::lobby::LobbyClient* self, void* edx, const s3re::game::lobby::Group* parent, const s3re::msvc6::String* name, const s3re::msvc6::String* description, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGroup(s3re::game::lobby::LobbyClient* self, void* edx, const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Forward_5cba60(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t a0);
@@ -46,8 +46,8 @@ __forceinline std::uint32_t LobbyClient::AnswerPrivateChat(std::uint32_t a0, std
 __forceinline std::uint32_t LobbyClient::ClosePrivateChat(std::uint32_t a0) {
     return S3RE_CALL(0x005dd6d0, s3re::game::LobbyClient_CLobbyClient_ClosePrivateChat)(this, nullptr, a0);
 }
-__forceinline std::uint32_t LobbyClient::CreateGameGroup(const s3re::game::lobby::Group* parent, std::uint32_t a1, const s3re::msvc6::String* name, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
-    return S3RE_CALL(0x005dd570, s3re::game::LobbyClient_CLobbyClient_CreateGameGroup)(this, nullptr, parent, a1, name, flags, password, a5, guid, a7, a8, a9, a10, a11, a12, a13);
+__forceinline std::uint32_t LobbyClient::CreateGameGroup(const s3re::game::lobby::Group* parent, const s3re::msvc6::String* name, const s3re::msvc6::String* description, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
+    return S3RE_CALL(0x005dd570, s3re::game::LobbyClient_CLobbyClient_CreateGameGroup)(this, nullptr, parent, name, description, flags, password, a5, guid, a7, a8, a9, a10, a11, a12, a13);
 }
 __forceinline std::uint32_t LobbyClient::CreateGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent) {
     return S3RE_CALL(0x005dd610, s3re::game::LobbyClient_CLobbyClient_CreateGroup)(this, nullptr, group, parent);

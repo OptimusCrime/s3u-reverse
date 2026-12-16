@@ -58,7 +58,7 @@ struct CLobbyDialog : ui::CDialog {
     ui::CStaticText channel_caption2;  // 0x1f50 above the channel list's right half
     ui::CStaticImage chat_image;  // 0x1f94
     ui::WithElement<ui::CListView> room_game_list;  // 0x1fb8
-    ui::WithElement<ui::CTextButton> room_message_button;  // 0x2574 LobbyDialog_ShowLobbyMessage
+    ui::WithElement<ui::CTextButton> room_message_button;  // 0x2574 CLobbyDialog_ShowLobbyMessage
     ui::WithElement<ui::CTextView> chat_view;  // 0x2608
     ui::WithElement<ui::CEditControl> chat_edit;  // 0x2a5c
     ui::WithElement<ui::CImageButton> chat_send_button;  // 0x2aec
@@ -84,7 +84,7 @@ struct CLobbyDialog : ui::CDialog {
     ui::WithElement<ui::CImageButton> private_close_buttons[3];  // 0x4534
     ui::CStaticImage game_image;  // 0x46b4
     ui::WithElement<ui::CListView> game_list;  // 0x46d8
-    ui::WithElement<ui::CTextButton> game_message_button;  // 0x4c94 LobbyDialog_ShowLobbyMessage
+    ui::WithElement<ui::CTextButton> game_message_button;  // 0x4c94 CLobbyDialog_ShowLobbyMessage
     ui::WithElement<ui::CImageButton> filter_buttons[9];  // 0x4d28 the game list's options
     ui::WithElement<ui::CImageButton> none_button;  // 0x51a8 clears every option
     ui::WithElement<ui::CImageButton> all_button;  // 0x5228 sets every option
@@ -97,18 +97,12 @@ struct CLobbyDialog : ui::CDialog {
     ui::WithElement<ui::CTextButton> previous_button;  // 0x5c20 MoveSelection(1)
     ui::WithElement<ui::CTextButton> last_button;  // 0x5cb4 MoveSelection(4)
     ui::CStaticText info_caption;  // 0x5d48
-    watcom::PtrVector zones;  // 0x5d8c of lobby::Group
-    std::uint32_t zones_grow;  // 0x5da4
-    watcom::PtrVector channels;  // 0x5da8 of lobby::Group
-    std::uint32_t channels_grow;  // 0x5dc0
-    watcom::PtrVector games;  // 0x5dc4 of lobby::Group
-    std::uint32_t games_grow;  // 0x5ddc
-    watcom::PtrVector groups;  // 0x5de0 of lobby::Group
-    std::uint32_t groups_grow;  // 0x5df8
-    watcom::PtrVector players;  // 0x5dfc of lobby::Player
-    std::uint32_t players_grow;  // 0x5e14
-    watcom::PtrVector private_chats;  // 0x5e18 of lobby::PrivateChat
-    std::uint32_t private_chats_grow;  // 0x5e30
+    lobby::GroupVector zones;  // 0x5d8c
+    lobby::GroupVector channels;  // 0x5da8
+    lobby::GroupVector games;  // 0x5dc4
+    lobby::GroupVector groups;  // 0x5de0
+    lobby::PlayerVector players;  // 0x5dfc
+    lobby::PrivateChatVector private_chats;  // 0x5e18
     std::uint32_t selection_position;  // 0x5e34 CLobbyManager::GetSelectionPosition
     msvc6::String group_name;  // 0x5e38
     std::uint32_t selected;  // 0x5e48
@@ -120,8 +114,7 @@ struct CLobbyDialog : ui::CDialog {
     s3re::game::menus::CFTPThread* download;  // 0x5e6c the banner download
     std::uint32_t slot_ids[3];  // 0x5e70 of the private chats shown
     std::uint8_t slot_flags[4];  // 0x5e7c
-    watcom::PtrVector messages;  // 0x5e80 12-byte status messages
-    std::uint32_t messages_grow;  // 0x5e98
+    watcom::VectorBase messages;  // 0x5e80 of 12 bytes: probably the pending private chat invitations
     std::uint32_t option_mask;  // 0x5e9c of the game list
     std::uint32_t default_send_button;  // 0x5ea0 the send button of the active edit line
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)
@@ -153,9 +146,11 @@ struct CLobbyDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CloseDownloadDialog();
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t shared, std::uint32_t mostDerived);
+    std::uint32_t CreateGroup(std::uint32_t unused);
     std::uint32_t Destroy();
-    std::uint32_t FillGameList(std::uintptr_t list);
+    std::uint32_t FillGameList(s3re::game::ui::CListView* list);
     std::uint32_t FillGroupList(s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
+    std::uint32_t JoinGroupAt(std::uint32_t unused, std::uint32_t index);
     std::uint32_t LayoutChatZone();
     std::uint32_t LayoutColumns();
     void LoadBanner();
@@ -169,15 +164,20 @@ struct CLobbyDialog : ui::CDialog {
     std::uint32_t OnGroupListCell(std::uint32_t arg2, std::uint32_t index);
     std::uint32_t OnIdle(std::uint32_t arg2);
     std::uint32_t OnJoinGame(std::uint32_t arg2, std::uint32_t index);
+    std::uint32_t OnLeaveButton(std::uint32_t button);
     std::uint32_t OnMoveSelectionButton(std::uint32_t sender);
+    std::uint32_t OnOptionBox(std::uint32_t element);
     std::uint32_t OnPrivateChatButton(std::uint32_t arg2);
     std::uint32_t OnPrivateChatInvite(std::uint32_t arg2);
     std::uint32_t OnPrivateChatSend(std::uint32_t sender);
     std::uint32_t OnRoomListCell(std::uint32_t arg2, std::uint32_t index);
     std::uint32_t OnSendChat(std::uint32_t arg2);
+    std::uint32_t OnZoneButton(std::uint32_t button);
+    std::uint32_t OpenPrivateChat(std::uint32_t player, std::uint32_t waiting);
     std::uint32_t ProcessStatusMessages();
-    std::uint32_t Refresh(std::uintptr_t messages);
+    std::uint32_t Refresh(s3re::game::lobby::ChatMessageVector* messages);
     std::uint32_t SetZone(std::uint32_t zone);
+    std::uint32_t ShowLobbyMessage(std::uint32_t unused);
     void UpdatePrivateChatSlots();
     // </generated methods>
 };

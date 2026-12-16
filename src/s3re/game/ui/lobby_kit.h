@@ -32,6 +32,10 @@ using game::lobby::Group;
 using game::lobby::GroupRecord;
 using game::lobby::GroupVector;
 using game::lobby::LobbyClient;
+using game::lobby::Player;
+using game::lobby::PlayerVector;
+using game::lobby::PrivateChat;
+using game::lobby::PrivateChatVector;
 using game::lobby::StatusMessage;
 
 // Menus::priv::CLobbyManager fields (layout: lobby_manager_members.cpp).
@@ -125,6 +129,13 @@ inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp te
     msvc6::String_AssignSubstr(s, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&held, nullptr, 1);
+}
+
+// An empty string; its allocator byte is an uninitialized frame byte in the
+// original.
+inline void StartEmpty(String* s) {
+    s->allocator = 0;
+    s->Tidy(0);
 }
 
 // s = string(string(""), 0, -1) (the `if ("")` of the inlined null check

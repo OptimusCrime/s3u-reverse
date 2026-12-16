@@ -14,7 +14,7 @@
 //     the copy = string(copy, 0, at) + string(copy, at + 1) (operator+
 //     0x4077f0), repeated until none is left); the group copied into the
 //     local (WCValSortedVector<CGroup>::find 0x458810); for each of its
-//     players (CGroup::GetVector9c 0x5db530, length re-read) other than the
+//     players (CGroup::GetPlayers 0x5db530, length re-read) other than the
 //     own player (+0x5c; Lobby::EqualField4 0x606ac0): Lobby::
 //     CLMChatMessage2 (0x5e2ad0) (id of the group, id of the own player,
 //     &copy, 0) sent to the player's address (SendMessage 0x606ff0 (address,
@@ -164,12 +164,10 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
     std::uint8_t* const message = frame + kObjectAt;
     Call(S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find), GroupsOf(session), group, Address(local));
     auto* players =
-        static_cast<VectorBase*>(Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()));
+        reinterpret_cast<lobby::Group*>(local)->GetPlayers();
     for (std::uint32_t i = 0; i < players->length;
-         ++i, players = static_cast<VectorBase*>(
-                  Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()))) {
-        players = static_cast<VectorBase*>(
-            Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()));
+         ++i, players = reinterpret_cast<lobby::Group*>(local)->GetPlayers()) {
+        players = reinterpret_cast<lobby::Group*>(local)->GetPlayers();
         const std::uint32_t player =
             players->data +
             Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, i) * kPlayerBytes;
@@ -181,8 +179,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         const std::uint32_t made = Call(S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct), message,
                                         Call(S3RE_CALL(kGetId, Folded_GetMember4), local), from, Address(copy), 0);
         c.Push(kMessageUnwind, message);
-        players = static_cast<VectorBase*>(
-            Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()));
+        players = reinterpret_cast<lobby::Group*>(local)->GetPlayers();
         auto* to = reinterpret_cast<lobby::Player*>(
             players->data +
             Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, i) * kPlayerBytes);

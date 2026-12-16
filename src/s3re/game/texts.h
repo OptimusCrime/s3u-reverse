@@ -1669,7 +1669,7 @@ S3RE_TEXT(kNetBundleClientLog, 0x69cb2c, "NET: BundleNetDataClient %i %i");
 // r18-part5: CTCPConnectionShortcut's names
 S3RE_TEXT(kConfiguredInternetConnection, 0x79ef70, "Configured Internet Connection");
 S3RE_TEXT(kInternetConnectionTo, 0x79ef90, "Internet connection to ");
-// r18-part2: LobbyDialog_OpenPrivateChat 0x44aba0.
+// r18-part2: CLobbyDialog_OpenPrivateChat 0x44aba0.
 S3RE_TEXT(kWaitingForAnswer, 0x69a588, "Warte auf Antwort");
 S3RE_TEXT(kNoFreePrivateChat, 0x69a56c, "No free private chat slot");
 // r18-part7: CLMGeneric::ReadDwordList 0x603580 (net/lobby_read_dword_list.cpp)
@@ -1752,7 +1752,7 @@ S3RE_TEXT(kNonAckContainsMsgid, 0x7a3c8c, "vNonAckMessages.contains (msgid)");
 S3RE_TEXT(kInvalidId, 0x7a3c7c, "Ung\374ltige ID %i");
 S3RE_TEXT(kMapWildcard, 0x69b760, "*");  // CheckMapChecksum 0x45dff0: a pattern's wildcard
 S3RE_TEXT(kInvalidMapChecksum, 0x69b72c, "DLG: Invalid map checksum. Map: %x  Expected: %x");  // 0x45dff0
-S3RE_TEXT(kCloseParenthesisSpace, 0x69a8ac, ") ");  // (CLobbyManager::CreateGame 0x4542c0: "(user) name")
+S3RE_TEXT(kCloseParenthesisSpace, 0x69a8ac, ") ");  // (CLobbyManager::CreateChatGroup 0x4542c0: "(user) name")
 S3RE_TEXT(kInvalidZoneCapital, 0x69a8b4, "Invalid Zone");  // CLobbyManager::HostGame 0x454780's ASSERT
 // r19-part1: CLogonDialog::LogOn 0x43a130 (the status dialog's out-of-memory check).
 S3RE_TEXT(kLpStatusDialog, 0x699758, "lpStatusDialog");

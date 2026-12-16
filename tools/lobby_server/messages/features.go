@@ -97,7 +97,7 @@ func (m GroupUpdate2) Pack() protocol.Message {
 }
 
 // GroupSettings (id 26, vf21_sub48 0x5d8580): abs 4 group, then three
-// dwords (CGroup::SetSettings78; bit 0 of the third is GetFlag80, e.g. a
+// dwords (CGroup::SetPlayerCounts; bit 0 of the third is GetFlag80, e.g. a
 // closed game, text 0x900a6). Applied to the group wherever it is a
 // visible subgroup of a joined group.
 type GroupSettings struct{ Group, A, B, C uint32 }

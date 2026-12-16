@@ -176,12 +176,12 @@ std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void*) 
     DestroyTextButton(dialog->third_button);
     DestroyTextButton(dialog->cancel_button);
     DestroyTextButton(dialog->ok_button);
-    EraseText(dialog->caption_c);
-    EraseText(dialog->caption_b);
-    EraseText(dialog->caption_a);
-    DestroyEdit(dialog->edit_c);
-    DestroyEdit(dialog->edit_b);
-    DestroyEdit(dialog->edit_a);
+    EraseText(dialog->password_caption);
+    EraseText(dialog->description_caption);
+    EraseText(dialog->name_caption);
+    DestroyEdit(dialog->password_edit);
+    DestroyEdit(dialog->description_edit);
+    DestroyEdit(dialog->name_edit);
     return DestroyGroupAndControl(dialog);
 }
 

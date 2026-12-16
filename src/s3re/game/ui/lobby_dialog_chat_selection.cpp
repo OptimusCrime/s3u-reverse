@@ -41,33 +41,13 @@ namespace {
 using namespace lobby;
 
 namespace cs {
-constexpr std::uint32_t kPlayers = 0x5dfc;         // WCValVector<CPlayer>
-constexpr std::uint32_t kSelectedId = 0x5e48;      // the selected player's id (-1: none)
-constexpr std::uint32_t kPlayerBytes = 0x54;       // sizeof(LobbyClient::CPlayer)
-constexpr std::uint32_t kFindSlot = 0xc;           // WCValVector: index of (value, occurrence, &index)
 constexpr Dword kNone = 0xffffffffu;
-
 S3RE_CODE_CONSTANT std::uint32_t kVectorError = S3RE_CODE(0x0059f200, NoOp);  // NoOp (the library's error hook)
-S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);  // CPlayer(id)
-S3RE_CODE_CONSTANT std::uint32_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
 }  // namespace cs
-
-#pragma pack(push, 1)
-struct PlayerVector {
-    Dword vtable;
-    Dword unknown04;
-    Dword data;
-    Dword capacity;
-    Dword filled;
-    Dword length;
-};
-#pragma pack(pop)
-
-PlayerVector& Players(std::uintptr_t self) { return Field<PlayerVector>(self, cs::kPlayers); }
 
 // The inlined index check (0x4449cc).
 std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
-    PlayerVector& players = Players(reinterpret_cast<std::uintptr_t>(self));
+    PlayerVector& players = self->players;
     const std::int32_t last = static_cast<std::int32_t>(players.length) - 1;
     if (index >= 0 && index <= last) {
         return index;
@@ -80,25 +60,21 @@ std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
 // The selected player's position in the vector (-1: not found); EAX of
 // ~CPlayer into `eax`.
 std::int32_t FindSelected(CLobbyDialog* self, Dword* eax) {
-    alignas(4) std::uint8_t player[cs::kPlayerBytes];
-    CallThis(cs::kPlayerWithId, Addr(player), self->selected);
+    Player player;
+    player.ConstructWithId(self->selected);
     std::int32_t position = -1;
     __try {
-        PlayerVector& players = Players(reinterpret_cast<std::uintptr_t>(self));
+        PlayerVector& players = self->players;
         Dword found = 0;
-        if (players.length != 0) {
-            using FindFn = Dword(__fastcall*)(std::uintptr_t, void*, Dword, Dword, Dword*);
-            const auto find = *reinterpret_cast<const FindFn*>(players.vtable + cs::kFindSlot);
-            if (find(Addr(&players), nullptr, Addr(player), 1, &found) != 0) {
-                position = static_cast<std::int32_t>(found);
-            }
+        if (players.length != 0 && players.Virtual().Find(&player, 1, &found) != 0) {
+            position = static_cast<std::int32_t>(found);
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(cs::kPlayerDestroy, Addr(player));
+            player.Destroy();
         }
     }
-    *eax = CallThis(cs::kPlayerDestroy, Addr(player));
+    *eax = player.Destroy();
     return position;
 }
 
@@ -114,15 +90,14 @@ S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, OnChatPlayerSelectionF
 // player at the new position and where the selected chat partner is
 // relative to it (probably to keep the selection on screen).
 std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, Dword, Dword index) {
-    if (Players(reinterpret_cast<std::uintptr_t>(self)).length == 0) {
+    if (self->players.length == 0) {
         self->shown_offset = 0;
         self->first_shown = cs::kNone;
         self->selected = cs::kNone;
         return cs::kNone;
     }
     const std::int32_t at = CheckedIndex(self, static_cast<std::int32_t>(index));
-    self->first_shown =
-        CallThis(fn::kGetMember4, Players(reinterpret_cast<std::uintptr_t>(self)).data + static_cast<Dword>(at) * cs::kPlayerBytes);
+    self->first_shown = self->players.Elements()[at].GetId();
     if (self->selected == cs::kNone) {
         return cs::kNone;
     }
@@ -145,6 +120,14 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace cs {
+constexpr std::uint32_t kPlayers = 0x5dfc;         // WCValVector<CPlayer>
+constexpr std::uint32_t kSelectedId = 0x5e48;      // the selected player's id (-1: none)
+constexpr std::uint32_t kPlayerBytes = 0x54;       // sizeof(LobbyClient::CPlayer)
+constexpr std::uint32_t kFindSlot = 0xc;           // WCValVector: index of (value, occurrence, &index)
+S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);  // CPlayer(id)
+}  // namespace cs
 
 namespace scene = test::scene;
 
@@ -214,12 +197,12 @@ int Compare(test::Context& ctx, OnChatPlayerSelectionFn ours, int cases) {
 }
 
 // Wrong: the offset is taken from the checked index.
-std::uint32_t __fastcall WrongOnChatPlayerSelection(std::uintptr_t self, void* edx, Dword a, Dword index) {
-    const Dword length = Players(self).length;
+std::uint32_t __fastcall WrongOnChatPlayerSelection(CLobbyDialog* self, void* edx, Dword a, Dword index) {
+    const Dword length = self->players.length;
     if (length != 0 && static_cast<std::int32_t>(index) < 0) {
         index = 0;
     }
-    return CLobbyDialog_OnChatPlayerSelection(reinterpret_cast<CLobbyDialog*>(self), edx, a, index);
+    return CLobbyDialog_OnChatPlayerSelection(self, edx, a, index);
 }
 
 }  // namespace

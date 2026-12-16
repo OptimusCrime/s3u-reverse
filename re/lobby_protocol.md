@@ -335,7 +335,7 @@ The client also sends protocol messages 0, 1, 2, 3, 255 (section 2).
 parent zone/channel id, b = -1 (new group), flags 0x840401, texts (game
 name, "", ""), d, the entry (own player's address, session GUID, version,
 build, ...) and the game description (`CLMGameDescription` 0x4504e0) as the
-sized block. `CLobbyManager::CreateGame` 0x4542c0 uses flags 0x300073 /
+sized block. `CLobbyManager::CreateChatGroup` 0x4542c0 uses flags 0x300073 /
 0x301073 (password) instead. [V]
 
 Note on addresses [I]: the own player's address the client puts into
@@ -579,7 +579,7 @@ client's state dumps) [V]:
   "NAME will mit Dir reden. Ok?"); `AnswerPrivateChat` sends `Result`
   100 (and the chat opens in the first slot) or 101 (value: the own
   player id).
-- The room page's create button (+0x1e34, `LobbyDialog_CreateGroup`
+- The room page's create button (+0x1e34, `CLobbyDialog_CreateGroup`
   0x442fb0) opens `CCreateGroupDialog`; its OK sends
   `AddGroupToGroup2` (32) with parent 0, group -1, flags 0x300073, d = -1
   and the name as the first text (a new top-level group). Our server
@@ -617,7 +617,7 @@ client's state dumps) [V]:
   in S3.EXE refers to their addresses except vtable 0x65d108, and that
   vtable is stored only by the CLobbySession constructor (0x5c4962),
   which overwrites it (0x5c4b4b) before anything can call through it.
-- `LobbyDialog_OnLeaveButton` 0x4427e0 (one manager state back) is
+- `CLobbyDialog_OnLeaveButton` 0x4427e0 (one manager state back) is
   stored as the functor +0x5ef0 by the dialog's constructor
   (0x44019e / 0x4401a8) but attached to no button: no `SetAction` and no
   other reference uses +0x5ef0, so no S3.EXE path calls it (the lobby

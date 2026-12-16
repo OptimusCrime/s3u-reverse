@@ -12,6 +12,8 @@
 
 namespace s3re::game {
 struct DirkPlayer;
+struct GameSettings;
+std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void* edx);  // the same code as a byte +0x28 getter
 // net/net_player_setup.cpp (the same code as DirkPlayer::NetPlayer)
 std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
@@ -38,6 +40,12 @@ std::uint32_t __fastcall LobbyGroupVector_FixIndex(VectorBase* self, void* edx, 
 std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index, std::uint32_t value);
 std::uint32_t __fastcall LobbyGroupVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall LobbyGroupVector_Find(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t result);
+std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall LobbyPlayerVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall LobbyPlayerVector_Assign(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall LobbyPrivateChatVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall LobbyPrivateChatVector_Assign(VectorBase* self, void* edx, std::uint32_t from);
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
@@ -160,6 +168,58 @@ __forceinline std::uint32_t ChatMessageVector::CopyPart(const ChatMessageVector*
 }
 __forceinline std::uint32_t ChatMessageVector::Assign(const ChatMessageVector* from) {
     return S3RE_CALL(0x0044e480, watcom::LobbyChatMessageVector_Assign)(this, nullptr, detail::Word(from));
+}
+
+// --- the players and private chats
+
+__forceinline Player* PlayerVector::Elements() const {
+    return reinterpret_cast<Player*>(static_cast<std::uintptr_t>(data));
+}
+__forceinline std::uint32_t PlayerVector::FixIndex(std::uint32_t index) {
+    return S3RE_CALL(0x0044d200, watcom::LobbyPlayerVector_FixIndex)(this, nullptr, index);
+}
+__forceinline std::uint32_t PlayerVector::Resize(std::uint32_t n) {
+    return S3RE_CALL(0x0044e3a0, watcom::LobbyPlayerVector_Resize)(this, nullptr, n);
+}
+__forceinline std::uint32_t PlayerVector::Assign(const PlayerVector* from) {
+    return S3RE_CALL(0x0044e360, watcom::LobbyPlayerVector_Assign)(this, nullptr, detail::Word(from));
+}
+
+__forceinline bool Group::IsJoined() const {
+    return S3RE_CALL(0x004373c0, GameSettings_IsSavegame)(reinterpret_cast<const GameSettings*>(this), nullptr) != 0;
+}
+
+// --- CPlayer and CLobbyClient with typed arguments
+
+__forceinline std::uint32_t Player::Assign(const Player* other) { return Assign(detail::Word(other)); }
+__forceinline std::uint32_t Player::GetId() const {
+    return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<Player*>(this), nullptr);
+}
+__forceinline bool Player::IsSame(const Player* other) const {
+    return (S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, other) & 0xff) != 0;
+}
+__forceinline const Player* LobbyClient::GetOwnPlayer(Player* result) {
+    return reinterpret_cast<const Player*>(static_cast<std::uintptr_t>(GetOwnPlayer(detail::Word(result))));
+}
+__forceinline std::uint32_t LobbyClient::OpenPrivateChat(const Group* group, const Player* partner,
+                                                         std::uint32_t waiting) {
+    return OpenPrivateChat(detail::Word(group), detail::Word(partner), waiting);
+}
+__forceinline std::uint32_t LobbyClient::SendPrivateChatMessage(const PrivateChat* chat, const msvc6::String* text) {
+    return SendPrivateChatMessage(detail::Word(chat), detail::Word(text));
+}
+
+__forceinline PrivateChat* PrivateChatVector::Elements() const {
+    return reinterpret_cast<PrivateChat*>(static_cast<std::uintptr_t>(data));
+}
+__forceinline std::uint32_t PrivateChatVector::FixIndex(std::uint32_t index) {
+    return S3RE_CALL(0x0044db00, watcom::LobbyPrivateChatVector_FixIndex)(this, nullptr, index);
+}
+__forceinline std::uint32_t PrivateChatVector::Resize(std::uint32_t n) {
+    return S3RE_CALL(0x0044e460, watcom::LobbyPrivateChatVector_Resize)(this, nullptr, n);
+}
+__forceinline std::uint32_t PrivateChatVector::Assign(const PrivateChatVector* from) {
+    return S3RE_CALL(0x0044e420, watcom::LobbyPrivateChatVector_Assign)(this, nullptr, detail::Word(from));
 }
 
 }  // namespace s3re::game::lobby

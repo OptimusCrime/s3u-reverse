@@ -86,7 +86,7 @@ struct Strstreambuf;
 
 namespace s3re::thirdparty {
 struct DecoderState;
-struct PicDecoder;
+struct CPicDecoder;
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
@@ -1363,9 +1363,9 @@ void __fastcall CAnyBmp_internalCreate(void* self, void*, std::int32_t width, st
 void __fastcall CAnyBmp_freeMembers(void* self, void*);  // 0x5a4570 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CAnyBmp_initLineArray(void* self, void*);  // 0x5a4520 thirdparty/paintlib.cpp
 void* __fastcall CPNGDecoder_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5a45e0 thirdparty/paintlib2.cpp
-void __fastcall CPicDecoder_MakeBmpFromFile(s3re::thirdparty::PicDecoder* self, void*, const char* fileName, void* bitmap, std::int32_t bppWanted);  // 0x5a4a00 thirdparty/paintlib_decode.cpp
+void __fastcall CPicDecoder_MakeBmpFromFile(s3re::thirdparty::CPicDecoder* self, void*, const char* fileName, void* bitmap, std::int32_t bppWanted);  // 0x5a4a00 thirdparty/paintlib_decode.cpp
 void __fastcall CPicDecoder_MakeBmp(s3re::thirdparty::DecoderState* self, void*, void* source, void* bitmap, std::int32_t bppWanted);  // 0x5a4ba0 thirdparty/paintlib_make_bmp.cpp
-void __fastcall CPNGDecoder_DoDecode(s3re::thirdparty::PicDecoder* self, void*);  // 0x5a4680 thirdparty/paintlib_decode.cpp
+void __fastcall CPNGDecoder_DoDecode(s3re::thirdparty::CPicDecoder* self, void*);  // 0x5a4680 thirdparty/paintlib_decode.cpp
 void* __fastcall CPicDecoder_DeletingDestructor(void* self, void* edx, std::uint32_t flags);  // 0x5a4990 thirdparty/paintlib.cpp
 void* __fastcall CBmp_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5a4cf0 thirdparty/paintlib.cpp
 void* __fastcall CFileSource_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5a9bb0 thirdparty/paintlib2.cpp

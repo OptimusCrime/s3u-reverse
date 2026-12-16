@@ -41,75 +41,48 @@ namespace {
 using namespace lobby;
 
 namespace chats {
-constexpr std::uint32_t kVector = 0x5e18;  // WCValOrderedVector<CPrivateChat>
-constexpr std::uint32_t kSlotIds = 0x5e70;
-constexpr std::uint32_t kSlotFlags = 0x5e7c;
-constexpr std::uint32_t kTextViews[] = {0x3500, 0x3958, 0x3db0};
-constexpr std::uint32_t kEdits[] = {0x4204, 0x4294, 0x4324};
 constexpr int kSlots = 3;
 constexpr Dword kNoChat = 0xffffffffu;
-constexpr std::uint32_t kVectorData = 0x8;
-constexpr std::uint32_t kVectorLength = 0x14;
-constexpr int kSlotFind = 3;     // find(value, mode, &index)
 constexpr Dword kFindMode = 1;
-constexpr std::uint32_t kChatBytes = 0x17c;
 }  // namespace chats
 
-namespace fn2 {
-S3RE_CODE_CONSTANT std::uint32_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);  // CPrivateChat(id)
-S3RE_CODE_CONSTANT std::uint32_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kChatIsFlag174 = S3RE_CODE(0x005dc750, LobbyClient_CPrivateChat_IsFlag174);
-S3RE_CODE_CONSTANT std::uint32_t kFixIndex = S3RE_CODE(0x0044db00, LobbyPrivateChatVector_FixIndex);       // the vector's base_index_check
-S3RE_CODE_CONSTANT std::uint32_t kViewGetText = S3RE_CODE(0x00420760, CTextView_GetText);    // CTextView::GetText
-S3RE_CODE_CONSTANT std::uint32_t kViewSetText = S3RE_CODE(0x00420890, CTextView_SetText);    // CTextView::SetText
-S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);    // CEditControl::GetText
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);    // CEditControl::SetText
-}  // namespace fn2
-
-Dword& SlotId(std::uintptr_t self, int k) { return Field<Dword>(self, chats::kSlotIds + 4 * k); }
+// The text views of the three slots.
+ui::CTextView& View(CLobbyDialog* self, int k) {
+    return k == 0 ? self->private_view0 : k == 1 ? self->private_view1 : self->private_view2;
+}
 
 // The chat's index in the vector, or -1.
 std::int32_t FindChat(CLobbyDialog* self, Dword id) {
-    alignas(4) std::uint8_t key[chats::kChatBytes];
-    CallThis(fn2::kChatConstruct, Addr(key), id);
+    PrivateChat key;
+    key.ConstructWithId(id);
     std::int32_t index = 0;
     std::int32_t found = -1;
-    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + chats::kVector;
-    if (Field<Dword>(vector, chats::kVectorLength) != 0) {
-        using FindFn = Dword(__fastcall*)(std::uintptr_t, void*, Dword, Dword, Dword);
-        const auto find = reinterpret_cast<FindFn>(Field<const Dword*>(vector, 0)[chats::kSlotFind]);
-        if (find(vector, nullptr, Addr(key), chats::kFindMode, Addr(&index)) != 0) {
-            found = index;
-        }
+    if (self->private_chats.length != 0 && self->private_chats.Virtual().Find(&key, chats::kFindMode, &index) != 0) {
+        found = index;
     }
-    CallThis(fn2::kChatDestroy, Addr(key));
+    key.Destroy();
     return found;
 }
 
-// target.SetText(source.GetText()), the temporary destroyed inline.
-void CopyText(CLobbyDialog* self, std::uint32_t getText, std::uint32_t source, std::uint32_t setText,
-              std::uint32_t target) {
+// The next slot's texts, taken over.
+void CopyTexts(CLobbyDialog* self, int from, int to) {
     String text;
-    const Dword got = CallThis(getText, reinterpret_cast<std::uintptr_t>(self) + source, Addr(&text));
-    CallThis(setText, reinterpret_cast<std::uintptr_t>(self) + target, got);
+    View(self, to).SetText(View(self, from).GetText(&text));
     EraseAndTidy(&text);
+    String line;
+    self->private_edits[to].SetText(Addr(self->private_edits[from].GetText(&line)));
+    EraseAndTidy(&line);
 }
 
 void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
-    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + chats::kVector;
-    const Dword fixed = CallThis(fn2::kFixIndex, vector, static_cast<Dword>(index));
-    const std::uintptr_t chat = Field<Dword>(vector, chats::kVectorData) + fixed * chats::kChatBytes;
-    if ((CallThis(fn2::kChatIsFlag174, chat) & 0xff) == 0) {
+    const Dword fixed = self->private_chats.FixIndex(static_cast<Dword>(index));
+    if ((self->private_chats.Elements()[fixed].IsFlag174() & 0xff) == 0 || self->slot_flags[k] == 0) {
         return;
     }
-    std::uint8_t& flag = Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), chats::kSlotFlags + k);
-    if (flag == 0) {
-        return;
-    }
-    flag = 0;
+    self->slot_flags[k] = 0;
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    reinterpret_cast<ui::CTextView*>(reinterpret_cast<std::uintptr_t>(self) + chats::kTextViews[k])->SetText(&empty);
+    View(self, k).SetText(&empty);
     EraseAndTidy(&empty);
 }
 
@@ -127,13 +100,12 @@ S3RE_HOOK(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots, UpdateSlotsFn,
 // has its text cleared once.
 void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void*) {
     for (int k = 0; k < chats::kSlots; ++k) {
-        const std::int32_t index = FindChat(self, SlotId(reinterpret_cast<std::uintptr_t>(self), k));
+        const std::int32_t index = FindChat(self, self->slot_ids[k]);
         if (index == -1) {
             if (k + 1 < chats::kSlots) {
-                SlotId(reinterpret_cast<std::uintptr_t>(self), k) = SlotId(reinterpret_cast<std::uintptr_t>(self), k + 1);
-                CopyText(self, fn2::kViewGetText, chats::kTextViews[k + 1], fn2::kViewSetText, chats::kTextViews[k]);
-                CopyText(self, fn2::kEditGetText, chats::kEdits[k + 1], fn2::kEditSetText, chats::kEdits[k]);
-                SlotId(reinterpret_cast<std::uintptr_t>(self), k + 1) = chats::kNoChat;
+                self->slot_ids[k] = self->slot_ids[k + 1];
+                CopyTexts(self, k + 1, k);
+                self->slot_ids[k + 1] = chats::kNoChat;
             }
             continue;
         }
@@ -154,6 +126,22 @@ void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void*) {
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace fn2 {
+S3RE_CODE_CONSTANT std::uint32_t kViewGetText = S3RE_CODE(0x00420760, CTextView_GetText);    // CTextView::GetText
+S3RE_CODE_CONSTANT std::uint32_t kViewSetText = S3RE_CODE(0x00420890, CTextView_SetText);    // CTextView::SetText
+S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);    // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);    // CEditControl::SetText
+}  // namespace fn2
+
+namespace chats {
+constexpr std::uint32_t kVector = 0x5e18;  // WCValOrderedVector<CPrivateChat>
+constexpr std::uint32_t kSlotIds = 0x5e70;
+constexpr std::uint32_t kSlotFlags = 0x5e7c;
+constexpr std::uint32_t kVectorData = 0x8;
+constexpr std::uint32_t kVectorLength = 0x14;
+constexpr std::uint32_t kChatBytes = 0x17c;
+}  // namespace chats
 
 namespace scene = test::scene;
 

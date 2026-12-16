@@ -2,7 +2,7 @@
 // Thiscall, ret 4 (the argument is unused). No direct callers (a handler
 // slot).
 //
-//   0x00443340 LobbyDialog_ShowLobbyMessage (unused):
+//   0x00443340 CLobbyDialog_ShowLobbyMessage (unused):
 //              - a CLock (0x60da00) on the menu shared data's lock
 //                (+0xc8 -> CMenuSharedData::GetLock 0x4672d0), released at
 //                the end (0x60da20; EAX is its);
@@ -32,6 +32,8 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/net/menu_shared_lock.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -56,42 +58,13 @@ namespace s3re::game::ui {
 namespace {
 
 namespace mb {
-constexpr std::int32_t kVbPtr = 0x4;
-constexpr std::int32_t kDrawThread = 0xc0;    // Menus::CDrawThread*
-constexpr std::int32_t kGraphics = 0xc4;      // CGraphicsData*
-constexpr std::int32_t kSharedData = 0xc8;    // CMenuSharedData*
-constexpr std::int32_t kSharedOnline = 0x14;  // CMenuSharedData: byte
-constexpr std::int32_t kSharedManager = 0x164;  // CMenuSharedData: CLobbyManager*
 constexpr std::uint32_t kStateCheckGroup = 3;
 constexpr std::uint32_t kCommandClose = 12;
 constexpr std::uint32_t kMessageText = 0x900b3;  // a text id (raw-ok: not a world offset)
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
-
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kGetState = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);       // folded getter of +0xc (the manager's state)
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupCheck = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);     // folded byte getter
-S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);   // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);    // CScreenElement::PostCommand
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
-constexpr std::size_t kLockBytes = 0x18;
 }  // namespace mb
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog and shared-data fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
@@ -116,90 +89,96 @@ void ReleaseInline(msvc6::String* s) {
 // Purpose: Shows the lobby's message box (text 0x900b3) from a lobby
 // dialog, unless the lobby manager's group check fails; offline the dialog
 // is closed instead (probably).
-std::uint32_t __fastcall LobbyDialog_ShowLobbyMessage(std::uintptr_t self, void*, std::uint32_t /*unused*/) {
-    const std::uintptr_t shared = Field<std::uintptr_t>(self, mb::kSharedData);
-    alignas(4) std::uint8_t lock[mb::kLockBytes];
-    CallThis(mb::kLockConstruct, Address(lock), CallThis(mb::kGetLock, shared));
-    __try {
-        [&] {
-            const std::uintptr_t manager = Field<std::uintptr_t>(shared, mb::kSharedManager);
-            if (reinterpret_cast<framework::CMemoryBlock*>(manager)->Size() == mb::kStateCheckGroup) {
-                game::lobby::Group group;
-                const game::lobby::Group* const copy =
-                    reinterpret_cast<CLobbyManager*>(manager)->GetStateGroup(&group, 0u);
-                const auto ok = static_cast<std::uint8_t>(CallThis(mb::kGroupCheck, Address(copy)));
-                group.Destroy();
-                if (ok == 0) {
-                    return;
-                }
-            }
-            if (Field<std::uint8_t>(Field<std::uintptr_t>(self, mb::kSharedData), mb::kSharedOnline) == 0) {
-                const std::uintptr_t vbtable = Field<std::uintptr_t>(self, mb::kVbPtr);
-                auto* element = reinterpret_cast<ui::CScreenElement*>(self + mb::kVbPtr + Field<std::int32_t>(vbtable, 4));
-                element->PostCommand(mb::kCommandClose, 0u);
+std::uint32_t __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
+    return WithSharedLock(self->shared, [&] {
+        CLobbyManager* const manager = self->shared->lobby_manager;
+        // (the getter is shared with other classes: Lobby_MemoryBlock_Size)
+        if (reinterpret_cast<framework::CMemoryBlock*>(manager)->Size() == mb::kStateCheckGroup) {
+            game::lobby::Group group;
+            const bool joined = manager->GetStateGroup(&group, 0u)->IsJoined();
+            group.Destroy();
+            if (!joined) {
                 return;
             }
-            const auto* source = reinterpret_cast<const char*>(
-                reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, mb::kGraphics))
-                    ->TextAddress(mb::kMessageText, mb::kAnyLanguage));
-            msvc6::String text;
-            text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
-            msvc6::String_Tidy(&text, nullptr, 0);
-            if (source != nullptr) {
-                // 0x443431..0x4434e1: text = string(string(source)).
-                msvc6::String first;
-                first.allocator = 0;
-                msvc6::String_Tidy(&first, nullptr, 0);
-                msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
-                msvc6::String second;
-                second.allocator = 0;
-                msvc6::String_Tidy(&second, nullptr, 0);
-                msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
-                msvc6::String_AssignSubstr(&text, nullptr, &second, 0, g_stringNpos.get());
-                msvc6::String_Tidy(&second, nullptr, 1);
-                ReleaseInline(&first);
-            }
-            reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, mb::kDrawThread))
-                ->ShowMessageBox(Address(&text), 1u);
-            // 0x4434fd..0x443547: the inlined split of a shared buffer.
-            const std::uint32_t npos = g_stringNpos.get();
-            if (text.ptr != nullptr) {
-                const std::uint8_t count = static_cast<std::uint8_t>(text.ptr[-1]);
-                if (count != 0 && count != 0xff) {
-                    char* const shared = text.ptr;
-                    msvc6::String_Tidy(&text, nullptr, 1);
-                    msvc6::String_AssignChars(&text, nullptr, shared, static_cast<std::uint32_t>(std::strlen(shared)));
-                }
-            }
-            // 0x443549..0x443588: the inlined erase(0, npos).
-            const std::uint32_t n = text.len < npos ? text.len : npos;
-            if (n != 0) {
-                S3RE_CALL(mb::kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
-                const std::uint32_t rest = text.len - n;
-                if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
-                    text.len = rest;
-                    text.ptr[rest] = 0;
-                }
-            }
-            ReleaseInline(&text);
-        }();
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
-    }
-    return reinterpret_cast<framework::CLock*>(lock)->Unlock();
+        if (self->shared->busy == 0) {
+            self->Element()->PostCommand(mb::kCommandClose, 0u);
+            return;
+        }
+        const auto* source =
+            reinterpret_cast<const char*>(self->graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage));
+        msvc6::String text;
+        text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
+        msvc6::String_Tidy(&text, nullptr, 0);
+        if (source != nullptr) {
+            // 0x443431..0x4434e1: text = string(string(source)).
+            msvc6::String first;
+            first.allocator = 0;
+            msvc6::String_Tidy(&first, nullptr, 0);
+            msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
+            msvc6::String second;
+            second.allocator = 0;
+            msvc6::String_Tidy(&second, nullptr, 0);
+            msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
+            msvc6::String_AssignSubstr(&text, nullptr, &second, 0, g_stringNpos.get());
+            msvc6::String_Tidy(&second, nullptr, 1);
+            ReleaseInline(&first);
+        }
+        self->menu_thread->ShowMessageBox(Address(&text), 1u);
+        // 0x4434fd..0x443547: the inlined split of a shared buffer.
+        const std::uint32_t npos = g_stringNpos.get();
+        if (text.ptr != nullptr) {
+            const std::uint8_t count = static_cast<std::uint8_t>(text.ptr[-1]);
+            if (count != 0 && count != 0xff) {
+                char* const shared = text.ptr;
+                msvc6::String_Tidy(&text, nullptr, 1);
+                msvc6::String_AssignChars(&text, nullptr, shared, static_cast<std::uint32_t>(std::strlen(shared)));
+            }
+        }
+        // 0x443549..0x443588: the inlined erase(0, npos).
+        const std::uint32_t n = text.len < npos ? text.len : npos;
+        if (n != 0) {
+            S3RE_CALL(mb::kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
+            const std::uint32_t rest = text.len - n;
+            if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
+                text.len = rest;
+                text.ptr[rest] = 0;
+            }
+        }
+        ReleaseInline(&text);
+    });
 }
 
-using ShowLobbyMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t unused);
+using ShowLobbyMessageFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
 
-S3RE_HOOK(0x00443340, LobbyDialog_ShowLobbyMessage, ShowLobbyMessageFn, Original_LobbyDialog_ShowLobbyMessage,
-          LobbyDialog_ShowLobbyMessage);
+S3RE_HOOK(0x00443340, CLobbyDialog_ShowLobbyMessage, ShowLobbyMessageFn, Original_LobbyDialog_ShowLobbyMessage,
+          CLobbyDialog_ShowLobbyMessage);
 
 #if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
+
+namespace mb {
+constexpr std::int32_t kVbPtr = 0x4;
+constexpr std::int32_t kSharedData = 0xc8;    // CMenuSharedData*
+constexpr std::int32_t kSharedOnline = 0x14;  // CMenuSharedData: byte
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kGetState = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);       // folded getter of +0xc (the manager's state)
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupCheck = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);     // folded byte getter
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);   // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);    // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
+}  // namespace mb
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog and shared-data fields, see the header
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 using kit::kThis;
 
@@ -290,7 +269,7 @@ int CompareShowLobbyMessage(test::Context& ctx, ShowLobbyMessageFn ours, int cas
     auto run = [](ShowLobbyMessageFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             g_arenaUsed = 0;
-            return fn(base + kThis, nullptr, r.Next32());
+            return fn(reinterpret_cast<CLobbyDialog*>(base + kThis), nullptr, r.Next32());
         };
     };
     const bool ok = kit::Compare(ctx, "ShowLobbyMessage", cases, MessageSetup,
@@ -303,16 +282,16 @@ int CompareShowLobbyMessage(test::Context& ctx, ShowLobbyMessageFn ours, int cas
 }
 
 // Wrong: also changes a byte of the dialog.
-std::uint32_t __fastcall WrongShowLobbyMessage(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    const std::uint32_t eax = LobbyDialog_ShowLobbyMessage(self, edx, unused);
-    Field<std::uint8_t>(self, mb::kVbPtr + 8) ^= 1;
+std::uint32_t __fastcall WrongShowLobbyMessage(CLobbyDialog* self, void* edx, std::uint32_t unused) {
+    const std::uint32_t eax = CLobbyDialog_ShowLobbyMessage(self, edx, unused);
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), mb::kVbPtr + 8) ^= 1;
     return eax;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyShowLobbyMessage_MatchOriginal) {
-    CompareShowLobbyMessage(ctx, &LobbyDialog_ShowLobbyMessage, 3000);
+    CompareShowLobbyMessage(ctx, &CLobbyDialog_ShowLobbyMessage, 3000);
 }
 
 S3RE_TEST(LobbyShowLobbyMessage_ComparisonDetectsWrongImplementation) {

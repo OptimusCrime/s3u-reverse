@@ -61,20 +61,6 @@ static_assert(sizeof(StatusMessageNode) == 0x10);
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
 // lobby message constructors read it (net/lobby_messages.cpp; in this
 // header so that callers can declare those constructors).
-struct GroupRecord {
-    SocketAddress address;
-    std::uint8_t guid[16];       // +0x24
-    std::uint32_t a;             // +0x34
-    std::uint32_t b;             // +0x38
-    std::uint32_t c;             // +0x3c
-    std::uint32_t d;             // +0x40 (CGroupEntry)
-    std::uint32_t e;             // +0x44 (CGroupEntry)
-
-    // By hand (game/net/lobby_group_access.h).
-    const GroupRecord* ConstructEntry();  // Lobby::CGroupEntry's constructor
-    const GroupRecord* ConstructInfo();   // Lobby::CGroupInfo's (+0x40 and +0x44 untouched)
-};
-static_assert(sizeof(GroupRecord) == 0x48);
 
 // LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230).
 struct Player {
@@ -85,6 +71,11 @@ struct Player {
     msvc6::String text1c;        // +0x1c
     std::uint8_t address[0x24];  // +0x2c a lobby address record (constructor 0x5ec9f0)
     std::uint32_t unk50;         // +0x50
+
+    // With typed arguments (game/net/lobby_group_access.h).
+    std::uint32_t Assign(const Player* other);
+    std::uint32_t GetId() const;
+    bool IsSame(const Player* other) const;
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Assign(std::uint32_t other);
@@ -103,6 +94,8 @@ static_assert(offsetof(Player, unk50) == 0x50);
 
 struct Group;
 struct ChatMessage;
+struct Player;
+struct PrivateChat;
 
 // A Watcom vector of CGroup (WCValSortedVector / WCValOrderedVector).
 struct GroupVector : watcom::VectorBase {
@@ -128,27 +121,53 @@ struct ChatMessageVector : watcom::VectorBase {
 };
 static_assert(sizeof(ChatMessageVector) == 0x1c);
 
+// Watcom vectors of CPlayer and of CPrivateChat.
+struct PlayerVector : watcom::VectorBase {
+    Player* Elements() const;
+    std::uint32_t FixIndex(std::uint32_t index);
+    std::uint32_t Resize(std::uint32_t n);
+    std::uint32_t Assign(const PlayerVector* from);
+};
+struct PrivateChatVector : watcom::VectorBase {
+    PrivateChat* Elements() const;
+    std::uint32_t FixIndex(std::uint32_t index);
+    std::uint32_t Resize(std::uint32_t n);
+    std::uint32_t Assign(const PrivateChatVector* from);
+};
+
+struct GroupRecord {
+    SocketAddress address;
+    std::uint8_t guid[16];       // +0x24
+    std::uint32_t version;       // +0x34 100 * major + minor
+    std::uint32_t build[2];      // +0x38 as g_buildInfo
+    std::uint32_t flags;         // +0x40 (CGroupEntry) bit 0: probably running or full
+    std::uint32_t league;        // +0x44 (CGroupEntry) 0 none, 1 league, 2 clan league
+
+    // By hand (game/net/lobby_group_access.h).
+    const GroupRecord* ConstructEntry();  // Lobby::CGroupEntry's constructor
+    const GroupRecord* ConstructInfo();   // Lobby::CGroupInfo's (+0x40 and +0x44 untouched)
+};
+static_assert(sizeof(GroupRecord) == 0x48);
+
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238).
 struct Group {
     std::uint32_t vtable;             // +0x00
     std::uint32_t id;                 // +0x04 (operator< 0x5db570 orders by it)
     msvc6::String name;               // +0x08
-    msvc6::String text18;             // +0x18
-    std::uint8_t unk28;               // +0x28
+    msvc6::String description;        // +0x18 one with a password starts with "(user) "
+    std::uint8_t joined;              // +0x28 probably: the client is in the group
     std::uint8_t pad29[3];            // +0x29
-    std::uint32_t unk2c;              // +0x2c
-    std::uint8_t record30[0x24];      // +0x30 a 0x54-byte record (constructor 0x5e3aa0) ...
-    std::uint32_t block54[4];         // +0x54 ... 16 bytes of it read as a unit (0x5db4c0)
-    std::uint8_t record30_64[0x14];   // +0x64
-    std::uint32_t settings78[3];      // +0x78 ... three dwords set together (0x5dbf60); bit 0 of the third: 0x5db520
-    std::uint32_t block84[6];         // +0x84 a 0x18-byte record (constructor 0x5ec1e0), copied as 6 dwords
-    std::uint8_t vector9c[0x14];      // +0x9c a Watcom vector (vtable 0x657058) ...
-    std::uint32_t vector9cCount;      // +0xb0 ... its entry count
-    std::uint32_t vector9cGrow;       // +0xb4
-    std::uint8_t vectorB8[0x1c];      // +0xb8 a Watcom vector (vtable 0x65707c)
-    std::uint8_t vectorD4[0x1c];      // +0xd4 a Watcom vector (vtable 0x6571b8)
+    std::uint32_t flags;              // +0x2c 0x400 password, 0x1000 probably open, ...
+    GroupRecord entry;                // +0x30 CGroupEntry: the address, game and build
+    std::uint32_t player_count;       // +0x78 the count the server told, used while players is empty
+    std::uint32_t max_players;        // +0x7c
+    std::uint32_t settings80;         // +0x80 bit 0: the dialogs show it in another colour
+    std::uint32_t server_numbers[6];  // +0x84 the server's statistics (constructor 0x5ec1e0)
+    PlayerVector players;             // +0x9c (vtable 0x657058)
+    GroupVector groups;               // +0xb8 the groups inside this one (vtable 0x65707c)
+    watcom::VectorBase text_ids;      // +0xd4 WCValSortedVector<unsigned>, the ids of its texts
     std::uint8_t blockF0[0x10];       // +0xf0 a Lobby::CMemoryBlock
-    std::uint8_t vector100[0x1c];     // +0x100 a Watcom vector (vtable 0x65d240)
+    watcom::VectorBase images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
 
     // With typed arguments.
     std::uint32_t Assign(const Group* other);
@@ -164,44 +183,45 @@ struct Group {
     bool IsSame(const Group* other) const;
     std::uint32_t GetId() const;
     std::uint32_t GetFlags() const;
+    bool IsJoined() const;
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddVisibleGroup(std::uint32_t group);
     std::uint32_t Assign(std::uint32_t other);
-    std::uint32_t AssignVectorD4(std::uint32_t other);
+    std::uint32_t AssignTextIds(std::uint32_t other);
     std::uint32_t Clear();
     std::uint32_t Construct();
     std::uint32_t ConstructFull(std::uint32_t id, std::uint32_t unk28, std::uint32_t name, std::uint32_t text, std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data, std::uint32_t size);
     std::uint32_t Copy(std::uint32_t other);
     std::uint32_t Destroy();
     s3re::msvc6::String* GetAddressText(s3re::msvc6::String* result);
-    std::uint32_t GetBlock54(std::uint32_t result);
-    std::uint32_t GetBlock84(std::uint32_t result);
-    std::uint32_t GetCountOr78();
     std::uint32_t GetFlag80();
+    s3re::game::lobby::GroupVector* GetGroups();
+    std::uint32_t GetGuid(std::uint32_t result);
+    s3re::watcom::VectorBase* GetImages();
     std::uint32_t GetName(std::uint32_t result);
+    std::uint32_t GetPlayerCount();
+    s3re::game::lobby::PlayerVector* GetPlayers();
+    std::uint32_t GetServerNumbers(std::uint32_t result);
     std::uint32_t GetText(std::uint32_t result);
-    std::uint32_t GetVector100();
-    std::uint32_t GetVector9c();
-    std::uint32_t GetVectorB8();
-    std::uint32_t GetVectorD4();
+    s3re::watcom::VectorBase* GetTextIds();
     std::uint32_t InsertVector9c(std::uint32_t value);
     std::uint32_t Less(std::uint32_t other);
     std::uint32_t RemovePlayer(std::uint32_t player);
     void SetBlock84(std::uint32_t source);
-    std::uint32_t SetSettings78(std::uint32_t a, std::uint32_t b, std::uint32_t c);
+    std::uint32_t SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
     void SetVector100(std::uint32_t other);
     // </generated methods>
 };
 static_assert(sizeof(Group) == 0x11c);
-static_assert(offsetof(Group, block54) == 0x54);
-static_assert(offsetof(Group, settings78) == 0x78);
-static_assert(offsetof(Group, block84) == 0x84);
-static_assert(offsetof(Group, vector9c) == 0x9c);
-static_assert(offsetof(Group, vector9cCount) == 0xb0);
-static_assert(offsetof(Group, vectorB8) == 0xb8);
-static_assert(offsetof(Group, vectorD4) == 0xd4);
-static_assert(offsetof(Group, vector100) == 0x100);
+static_assert(offsetof(Group, entry) == 0x30);
+static_assert(offsetof(Group, player_count) == 0x78);
+static_assert(offsetof(Group, server_numbers) == 0x84);
+static_assert(offsetof(Group, players) == 0x9c);
+static_assert(offsetof(Group, players.length) == 0xb0);
+static_assert(offsetof(Group, groups) == 0xb8);
+static_assert(offsetof(Group, text_ids) == 0xd4);
+static_assert(offsetof(Group, images) == 0x100);
 
 // LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184).
 struct ChatMessage {
@@ -271,10 +291,15 @@ struct LobbyClient {
     std::uint8_t loggedIn;    // +0xb0 cleared by Logout (0x5dd380)
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
 
+    // With typed arguments (game/net/lobby_group_access.h).
+    const Player* GetOwnPlayer(Player* result);
+    std::uint32_t OpenPrivateChat(const Group* group, const Player* partner, std::uint32_t waiting);
+    std::uint32_t SendPrivateChatMessage(const PrivateChat* chat, const msvc6::String* text);
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AnswerPrivateChat(std::uint32_t a0, std::uint32_t a1);
     std::uint32_t ClosePrivateChat(std::uint32_t a0);
-    std::uint32_t CreateGameGroup(const s3re::game::lobby::Group* parent, std::uint32_t a1, const s3re::msvc6::String* name, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13);
+    std::uint32_t CreateGameGroup(const s3re::game::lobby::Group* parent, const s3re::msvc6::String* name, const s3re::msvc6::String* description, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13);
     std::uint32_t CreateGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     std::uint32_t Destroy();
     std::uint32_t Forward_5cba60(std::uint32_t a0);

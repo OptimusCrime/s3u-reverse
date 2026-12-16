@@ -161,15 +161,13 @@ VectorBase* IgnoredOf(LobbySession* session) { return reinterpret_cast<VectorBas
 
 // Player `j` of group `i` (both index checks, data re-read after them).
 std::uint32_t PlayerAt(LobbySession* session, std::uint32_t i, std::uint32_t j) {
-    auto* const players = static_cast<VectorBase*>(
-        Pointer(reinterpret_cast<lobby::Group*>(GroupAt(session, i))->GetVector9c()));
+    auto* const players = reinterpret_cast<lobby::Group*>(GroupAt(session, i))->GetPlayers();
     const std::uint32_t at = Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, j);
     return players->data + at * kPlayerBytes;
 }
 
 VectorBase* PlayersOf(LobbySession* session, std::uint32_t i) {
-    return static_cast<VectorBase*>(
-        Pointer(reinterpret_cast<lobby::Group*>(GroupAt(session, i))->GetVector9c()));
+    return reinterpret_cast<lobby::Group*>(GroupAt(session, i))->GetPlayers();
 }
 
 std::uint32_t FindIn(VectorBase* list, const std::uint32_t* id, std::uint32_t mode, std::uint32_t* index) {
@@ -406,7 +404,7 @@ void BuildScene(std::uint8_t* image, test::Rng& rng) {
     groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);
     for (std::uint32_t g = 0; g < 3; ++g) {
         auto* const group = reinterpret_cast<lobby::Group*>(image + kGroupsAt + g * kGroupBytes);
-        auto* const players = reinterpret_cast<VectorBase*>(group->vector9c);
+        auto* const players = &group->players;
         players->data = test::scene::SceneAt(kPlayersAt + g * 0x100);
         players->length = rng.Below(4);
         for (std::uint32_t p = 0; p < 3; ++p) {

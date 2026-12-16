@@ -25,6 +25,7 @@
 // box, _Tidy_free while destroyed), the temporaries (_Tidy_free; the text's
 // from its copy's start on, the copy from the message's assignment on).
 
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -62,45 +63,18 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
-constexpr std::uintptr_t kMoveSelection = 0x00457330;   // CLobbyManager::MoveSelection
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kThrowAssert = 0x006119b0;     // Win32::ThrowAssertmentFailed
 
-constexpr std::size_t kSharedData = 0xc8;
-constexpr std::size_t kSharedManager = 0x164;
-constexpr std::size_t kAllowedMoves = 0x5e34;  // the masks of the buttons that may be used
 constexpr std::int32_t kInvalidSenderLine = 1675;
 constexpr std::uint32_t kTextCantMove = 0x9008b;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;   // TextAddress's second argument
 
-struct MoveButton {
-    std::size_t control;
-    std::uint32_t mask;
-};
-constexpr MoveButton kButtons[] = {{0x5c20, 1}, {0x5b8c, 2}, {0x5cb4, 4}};
-
 std::uint32_t ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread)), kTextCantMove, kAnyRace,
-                                        allocator, form);
-}
-
-std::uint32_t MoveUnderLock(CLobbyDialog* self, std::uint32_t mask) {
-    framework::CLock lock{};  // a Win32::CLock: the critical section's address
-    lock.Lock(self->shared->GetLock());
-    __try {
-        reinterpret_cast<CLobbyManager*>(Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedManager))->MoveSelection(mask);
-    } __finally {
-        if (AbnormalTermination()) {
-            lock.Unlock();
-        }
-    }
-    return lock.Unlock();
+    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)),
+                                        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread)),
+                                        kTextCantMove, kAnyRace, allocator, form);
 }
 
 }  // namespace
@@ -116,20 +90,18 @@ S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, OnMoveSelectionFn,
 // manager makes the move when it is allowed, otherwise a message says it
 // can't be done.
 std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, std::uint32_t sender) {
-    std::uint32_t mask = 0;
-    for (const MoveButton& button : kButtons) {
-        if (sender == static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self), button.control))) {
-            mask = button.mask;
-            break;
-        }
-    }
+    const auto* const button = reinterpret_cast<const ui::CScreenElement*>(static_cast<std::uintptr_t>(sender));
+    std::uint32_t mask = button == self->previous_button.Element() ? 1u
+                         : button == self->next_button.Element()   ? 2u
+                         : button == self->last_button.Element()   ? 4u
+                                                                   : 0u;
     if (mask == 0) {
         S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender.c_str(),
                                                              texts::kLobbyDialogsFile.c_str(), kInvalidSenderLine);
         mask = sender;  // not reached: the assert throws
     }
     if ((self->selection_position & mask) != 0) {
-        return MoveUnderLock(self, mask);
+        return WithSharedLock(self->shared, [&] { self->shared->lobby_manager->MoveSelection(mask); });
     }
     return ShowCantMove(self, static_cast<std::uint8_t>(sender));
 }
@@ -148,6 +120,17 @@ std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kButtons[] = {0x5c20, 0x5b8c, 0x5cb4};  // the three buttons
+
+constexpr std::size_t kAllowedMoves = 0x5e34;  // the masks of the buttons that may be used
+constexpr std::size_t kSharedData = 0xc8;
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
+constexpr std::uintptr_t kMoveSelection = 0x00457330;   // CLobbyManager::MoveSelection
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
+constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;
@@ -194,9 +177,9 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
             // vbptr at control + 4 -> a vbtable in the scene whose [1] leads to scene 0x40 * (k + 1).
             const std::size_t table = 0x100 + 8 * k;
             const std::uint32_t element = scene::SceneAt(0x40 * (k + 1));
-            put(kButtons[k].control + 4, scene::SceneAt(table));
+            put(kButtons[k] + 4, scene::SceneAt(table));
             const std::uint32_t displacement =
-                element - static_cast<std::uint32_t>(dialog + kButtons[k].control + 4);
+                element - static_cast<std::uint32_t>(dialog + kButtons[k] + 4);
             std::memcpy(initial + table + 4, &displacement, 4);
             elements[k] = element;
         }
@@ -237,7 +220,8 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
 // Wrong: the second button moves with the mask 4.
 std::uint32_t __fastcall WrongOnMoveSelection(std::uintptr_t self, void* edx, std::uint32_t sender) {
     if (sender == static_cast<std::uint32_t>(ElementOf(self, 0x5b8c)) && (Field(self, kAllowedMoves) & 2) != 0) {
-        return MoveUnderLock(reinterpret_cast<CLobbyDialog*>(self), 4);
+        auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
+        return WithSharedLock(dialog->shared, [&] { dialog->shared->lobby_manager->MoveSelection(4); });
     }
     return CLobbyDialog_OnMoveSelectionButton(reinterpret_cast<CLobbyDialog*>(self), edx, sender);
 }

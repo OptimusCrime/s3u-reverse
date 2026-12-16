@@ -530,7 +530,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             self->player_flags[i] = 1;
             std::int32_t found = 0;
             auto members = [&group]() {
-                return P<MemberVector>(reinterpret_cast<lobby::Group*>(&group)->GetVector9c());
+                return reinterpret_cast<MemberVector*>(reinterpret_cast<lobby::Group*>(&group)->GetPlayers());
             };
             if (members()->count > 0) {
                 for (;;) {

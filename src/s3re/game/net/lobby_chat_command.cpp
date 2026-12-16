@@ -15,7 +15,7 @@
 //   first ":" (else the first " ") into the name and the message (nothing
 //   after it: invalid syntax), the name stripped of spaces on both ends;
 //   DebugLog "LOBBY: Whispering to [%s]: [%s]"; then for every player of
-//   the local group (CGroup::GetVector9c 0x5db530, re-read per step) whose
+//   the local group (CGroup::GetPlayers 0x5db530, re-read per step) whose
 //   upper-cased name (GetName 0x5da3b0) equals the upper-cased name: a
 //   Lobby::CLMChatMessage2 (0x5e2ad0) (id of the local group, id of the own
 //   player (+0x5c), &message, 1) sent to the player's address (GetAddress
@@ -198,8 +198,7 @@ private:
     String* Name() const { return At(kNameAt); }
     String* Message() const { return At(kMessageAt); }
     VectorBase* Players() const {
-        return static_cast<VectorBase*>(
-            Pointer(reinterpret_cast<lobby::Group*>(frame_ + kGroupAt)->GetVector9c()));
+        return reinterpret_cast<lobby::Group*>(frame_ + kGroupAt)->GetPlayers();
     }
     std::uint32_t PlayerAt(std::uint32_t i) const {
         VectorBase* const players = Players();

@@ -1,8 +1,9 @@
-// CLobbyManager::CreateGame (Dirk\LobbyManager.cpp; r19-part3).
+// CLobbyManager::CreateChatGroup (Dirk\LobbyManager.cpp; r19-part3).
 //
-//   0x004542c0 CLobbyManager::CreateGame       thiscall (settings, const
-//              std::string* name, const std::string* password) ret 0xc,
-//              EAX unused: opens a game group in the lobby. A local title
+//   0x004542c0 CLobbyManager::CreateChatGroup       thiscall (const
+//              std::string* name, const std::string* description, const
+//              std::string* password) ret 0xc,
+//              EAX unused: opens a chat group in the lobby. A local title
 //              string (_Tidy(0); allocator byte an uninitialized frame
 //              byte).
 //              - password != "" (compare_cstr 0x40a0e0): three empty
@@ -94,8 +95,8 @@ void EraseAndTidy(msvc6::String* s) {
 }
 
 // Leaves the current group for an empty one and builds the title of a
-// password game, "(user) name" (0x454327..0x45468e).
-void PreparePasswordGame(CLobbyManager* self, const msvc6::String* name, msvc6::String* title) {
+// password game, "(user) description" (0x454327..0x45468e).
+void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, msvc6::String* title) {
     msvc6::String a;
     BuildEmpty(&a);
     msvc6::String b;
@@ -119,7 +120,7 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* name, msvc6::
     msvc6::String closed;
     msvc6::String_ConcatChars(&closed, &withUser, texts::kCloseParenthesisSpace.c_str());
     msvc6::String full;
-    msvc6::String_ConcatString(&full, &closed, name);
+    msvc6::String_ConcatString(&full, &closed, description);
     msvc6::String_AssignSubstr(title, nullptr, &full, 0, g_stringNpos.get());
     msvc6::String_Destroy(&full, nullptr);
     msvc6::String_Destroy(&closed, nullptr);
@@ -128,11 +129,11 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* name, msvc6::
 
 }  // namespace
 
-// Purpose: Opens a new game in the lobby: asks the lobby server to create
-// the game's group (a game with a password gets the title "(user) name"),
-// then switches the lobby screen to the game state.
-void __fastcall CLobbyManager_CreateGame(CLobbyManager* self, void* /*edx*/, Dword settings,
-                                         const msvc6::String* name, const msvc6::String* password) {
+// Purpose: Creates a chat group in the lobby's current channel: asks the
+// lobby server to create it (one with a password gets the description
+// "(user) description"), then switches the lobby screen to the chat state.
+void __fastcall CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/, const msvc6::String* name,
+                                              const msvc6::String* description, const msvc6::String* password) {
     msvc6::String title;
     title.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&title, nullptr, 0);
@@ -140,12 +141,12 @@ void __fastcall CLobbyManager_CreateGame(CLobbyManager* self, void* /*edx*/, Dwo
     const bool hasPassword = S3RE_CALL(callee::kCompareText, msvc6::String_CompareText)(
                                  reinterpret_cast<const msvc6::String*>(password), nullptr, texts::kEmpty.c_str()) != 0;
     if (hasPassword) {
-        PreparePasswordGame(self, name, &title);
+        PreparePasswordGame(self, description, &title);
         flags = kFlagsPassword;
     } else {
-        msvc6::String_AssignSubstr(&title, nullptr, name, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&title, nullptr, description, 0, g_stringNpos.get());
     }
-    self->client->CreateGameGroup(&self->group258, settings, &title, flags, password, kAllChars,
+    self->client->CreateGameGroup(&self->group258, name, &title, flags, password, kAllChars,
                                   static_cast<Dword>(g_guidNull.address()), 0, 0, 0, 0, 0, 0, 0);
     msvc6::String empty;
     msvc6::String_FromChars(&empty, nullptr, texts::kEmpty.c_str(), kAllChars);
@@ -157,12 +158,12 @@ void __fastcall CLobbyManager_CreateGame(CLobbyManager* self, void* /*edx*/, Dwo
     msvc6::String_Destroy(&title, nullptr);
 }
 
-S3RE_HOOK(0x004542c0, CLobbyManager_CreateGame, decltype(&CLobbyManager_CreateGame), Original_CLobbyManager_CreateGame,
-          CLobbyManager_CreateGame);
+S3RE_HOOK(0x004542c0, CLobbyManager_CreateChatGroup, decltype(&CLobbyManager_CreateChatGroup), Original_CLobbyManager_CreateChatGroup,
+          CLobbyManager_CreateChatGroup);
 
 namespace {
 
-using CreateGameFn = void(__fastcall*)(std::uint8_t* self, void* edx, Dword settings, const msvc6::String* name,
+using CreateChatGroupFn = void(__fastcall*)(std::uint8_t* self, void* edx, Dword settings, const msvc6::String* name,
                                        const msvc6::String* password);
 
 constexpr std::uint32_t kUserName = 0x10;         // std::string
@@ -249,7 +250,7 @@ void PutPassword(test::Rng& rng) {
     }
 }
 
-int CompareCreateGame(test::Context& ctx, CreateGameFn ours, int cases) {
+int CompareCreateChatGroup(test::Context& ctx, CreateChatGroupFn ours, int cases) {
     test::scene::State& state = test::scene::Current();
     std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
     test::PatchJump(callee::kSwitchGroup, reinterpret_cast<const void*>(&FakeSwitchGroup));
@@ -267,7 +268,7 @@ int CompareCreateGame(test::Context& ctx, CreateGameFn ours, int cases) {
         options.seed = rng.Next64();
         const Dword settings = rng.Next32();
         std::vector<Dword> recorded[2];
-        const auto run = [&](CreateGameFn f, std::vector<Dword>* out) {
+        const auto run = [&](CreateChatGroupFn f, std::vector<Dword>* out) {
             Recorded().clear();
             test::scene::Result result = test::scene::Run(initial.data(), options, [&] {
                 f(test::scene::ScenePtr(kThis), nullptr, settings,
@@ -278,7 +279,7 @@ int CompareCreateGame(test::Context& ctx, CreateGameFn ours, int cases) {
             *out = Recorded();
             return result;
         };
-        const test::scene::Result a = run(reinterpret_cast<CreateGameFn>(Original_CLobbyManager_CreateGame), &recorded[0]);
+        const test::scene::Result a = run(reinterpret_cast<CreateChatGroupFn>(Original_CLobbyManager_CreateChatGroup), &recorded[0]);
         const test::scene::Result b = run(ours, &recorded[1]);
         bool same = test::scene::Same(ctx, a, b, 0, "CreateGame", i);
         if (!S3RE_EXPECT(recorded[0] == recorded[1])) {
@@ -303,24 +304,25 @@ int CompareCreateGame(test::Context& ctx, CreateGameFn ours, int cases) {
 }
 
 // Wrong: the password game's title leaves out the user name.
-void __fastcall WrongCreateGame(std::uint8_t* self, void*, Dword settings, const msvc6::String* name,
+void __fastcall WrongCreateChatGroup(std::uint8_t* self, void*, Dword settings, const msvc6::String* name,
                                 const msvc6::String* password) {
     std::uint8_t saved[16];
     std::memcpy(saved, self + kUserName, 16);
     std::memset(self + kUserName, 0, 16);
-    CLobbyManager_CreateGame(reinterpret_cast<CLobbyManager*>(self), nullptr, settings, name, password);
+    CLobbyManager_CreateChatGroup(reinterpret_cast<CLobbyManager*>(self), nullptr,
+                                  reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(settings)), name, password);
     std::memcpy(self + kUserName, saved, 16);
 }
 
 }  // namespace
 
-S3RE_TEST(LobbyCreateGame_MatchOriginal) {
-    CompareCreateGame(ctx, reinterpret_cast<CreateGameFn>(&CLobbyManager_CreateGame), 2000);
+S3RE_TEST(LobbyCreateChatGroup_MatchOriginal) {
+    CompareCreateChatGroup(ctx, reinterpret_cast<CreateChatGroupFn>(&CLobbyManager_CreateChatGroup), 2000);
 }
 
-S3RE_TEST(LobbyCreateGame_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(LobbyCreateChatGroup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareCreateGame(probe, &WrongCreateGame, 300) > 0);
+    S3RE_EXPECT(CompareCreateChatGroup(probe, &WrongCreateChatGroup, 300) > 0);
 }
 
 }  // namespace s3re::game::ui
@@ -440,9 +442,10 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const Dword* args, vol
                                  reinterpret_cast<void*>(CallThis0(hostcallee::kGetData, frame->description)));
     const Dword data = CallThis0(hostcallee::kGetMember4,
                                  reinterpret_cast<void*>(CallThis0(hostcallee::kGetData, frame->description)));
-    self->client->CreateGameGroup(&frame->group, args[1], &frame->b, kHostFlags, &frame->a, args[4], args[2], args[7],
-                                  g_buildInfo.get()[0], g_buildInfo.get()[1], static_cast<Dword>(g_versionNumber.get()),
-                                  hostFlag, data, size);
+    self->client->CreateGameGroup(
+        &frame->group, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(args[1])), &frame->b,
+        kHostFlags, &frame->a, args[4], args[2], args[7], g_buildInfo.get()[0], g_buildInfo.get()[1],
+        static_cast<Dword>(g_versionNumber.get()), hostFlag, data, size);
     EraseAndTidy(&frame->b);
     EraseAndTidy(&frame->a);
     // 0x454a68: the game list emptied, the group inserted at 0.

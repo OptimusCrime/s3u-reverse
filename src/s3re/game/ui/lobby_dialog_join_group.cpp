@@ -1,7 +1,7 @@
 // A lobby dialog's group selection member (Dirk\LobbyDialogs.cpp;
 // r18-part2). Thiscall, ret 8. No direct callers (a handler slot).
 //
-//   0x00442c90 LobbyDialog_JoinGroupAt (unused, index):
+//   0x00442c90 CLobbyDialog_JoinGroupAt (unused, index):
 //              - a local string `password` (allocator byte: the low byte
 //                of `index`), empty;
 //              - index -1: nothing else;
@@ -34,6 +34,8 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
+#include "game/net/menu_shared_lock.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -56,13 +58,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace jg {
-constexpr std::int32_t kDrawThread = 0xc0;      // Menus::CDrawThread*
-constexpr std::int32_t kGraphics = 0xc4;        // CGraphicsData*
-constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
-constexpr std::int32_t kSharedManager = 0x164;  // CMenuSharedData: CLobbyManager*
-constexpr std::int32_t kGroups = 0x5da8;        // WCValOrderedVector<CGroup>
-constexpr std::int32_t kVectorData = 0x8;       // the vector's element block
-constexpr std::uint32_t kGroupBytes = 0x11c;    // sizeof(LobbyClient::CGroup)
 constexpr std::uint32_t kNoIndex = 0xffffffffu;
 constexpr std::uint32_t kPasswordFlag = 0x1000;  // the group's dword +0x2c (a mask, raw-ok)
 constexpr std::uint32_t kTextGroupFull = 0x90089;       // a text id (raw-ok: not a world offset)
@@ -70,40 +65,15 @@ constexpr std::uint32_t kTextPassword = 0x90088;        // a text id (raw-ok: no
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 constexpr std::uint32_t kPasswordBoxKind = 7;
 constexpr std::uint32_t kStateGroup = 3;
-
-S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);     // WCValOrderedVector<CGroup>::base_index_check
-S3RE_CODE_CONSTANT std::uint32_t kGetFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);      // LobbyClient::CGroup::GetFlag80
-S3RE_CODE_CONSTANT std::uint32_t kGetDword2c = S3RE_CODE(0x0049d8f0, GetMemberDword2C);     // GetMemberDword2C
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);    // CLobbyManager::ChangeState
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-constexpr std::size_t kLockBytes = 0x10;
 }  // namespace jg
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog and shared-data fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
-// The group vector's element `index` (index checked).
-std::uintptr_t GroupAt(std::uintptr_t self, std::uint32_t index) {
-    const std::uintptr_t groups = self + jg::kGroups;
-    const std::uint32_t at = CallThis(jg::kIndexCheck, groups, index);
-    return Field<std::uintptr_t>(groups, jg::kVectorData) + at * jg::kGroupBytes;
+// The list's group at `index` (index checked).
+game::lobby::Group* GroupAt(CLobbyDialog* self, std::uint32_t index) {
+    const std::uint32_t at = self->channels.FixIndex(index);
+    return self->channels.Elements() + at;
 }
 
 // text = string(string(source)) when source is non-null (the second
@@ -127,10 +97,8 @@ void TextFrom(msvc6::String* text, const char* source, std::uint8_t allocator, s
     msvc6::String_Tidy(&first, nullptr, 1);
 }
 
-const char* Text(std::uintptr_t self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(
-        reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, jg::kGraphics))
-            ->TextAddress(id, jg::kAnyLanguage));
+const char* Text(CLobbyDialog* self, std::uint32_t id) {
+    return reinterpret_cast<const char*>(self->graphics->TextAddress(id, jg::kAnyLanguage));
 }
 
 }  // namespace
@@ -138,7 +106,7 @@ const char* Text(std::uintptr_t self, std::uint32_t id) {
 // Purpose: Joins the lobby group at `index` of the dialog's group list:
 // a full group (probably) only shows a message; a password-protected group
 // asks for the password first.
-std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std::uint32_t /*unused*/,
+std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uint32_t /*unused*/,
                                                  std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     msvc6::String password;
@@ -146,12 +114,11 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
     msvc6::String_Tidy(&password, nullptr, 0);
     if (index != jg::kNoIndex) {
         [&] {
-            if (static_cast<std::uint8_t>(reinterpret_cast<lobby::Group*>(GroupAt(self, index))->GetFlag80()) != 0) {
+            if (static_cast<std::uint8_t>(GroupAt(self, index)->GetFlag80()) != 0) {
                 // 0x442e75..0x442f68: the message box.
                 msvc6::String text;
                 TextFrom(&text, Text(self, jg::kTextGroupFull), allocator, allocator);
-                reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, jg::kDrawThread))
-                    ->ShowMessageBox(Address(&text), 1u);
+                self->menu_thread->ShowMessageBox(Address(&text), 1u);
                 msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
                 if (text.ptr != nullptr) {  // the inlined release
                     auto* count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
@@ -163,13 +130,12 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
                 }
                 return;
             }
-            if ((CallThis(jg::kGetDword2c, GroupAt(self, index)) & jg::kPasswordFlag) != 0) {
+            if ((GroupAt(self, index)->GetFlags() & jg::kPasswordFlag) != 0) {
                 // 0x442d23..0x442e13: ask for the password.
                 msvc6::String text;
                 TextFrom(&text, Text(self, jg::kTextPassword), allocator, 0);
                 const std::uint32_t result =
-                    reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, jg::kDrawThread))
-                        ->ShowMessageBox3(Address(&text), Address(&password), jg::kPasswordBoxKind);
+                    self->menu_thread->ShowMessageBox3(Address(&text), Address(&password), jg::kPasswordBoxKind);
                 msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
                 msvc6::String_Tidy(&text, nullptr, 1);
                 if (result != 1) {
@@ -177,19 +143,10 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
                 }
             }
             // 0x442e19..0x442e6b: enter the group's state under the lock.
-            alignas(4) std::uint8_t lock[jg::kLockBytes];
-            CallThis(jg::kLockConstruct, Address(lock), CallThis(jg::kGetLock, Field<std::uintptr_t>(self, jg::kSharedData)));
-            __try {
-                const std::uintptr_t group = GroupAt(self, index);
-                reinterpret_cast<CLobbyManager*>(
-                    Field<std::uintptr_t>(Field<std::uintptr_t>(self, jg::kSharedData), jg::kSharedManager))
-                    ->ChangeState(jg::kStateGroup, reinterpret_cast<const game::lobby::Group*>(group), &password);
-            } __finally {
-                if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 6
-                    reinterpret_cast<framework::CLock*>(lock)->Unlock();
-                }
-            }
-            reinterpret_cast<framework::CLock*>(lock)->Unlock();
+            WithSharedLock(self->shared, [&] {
+                const game::lobby::Group* const group = GroupAt(self, index);
+                self->shared->lobby_manager->ChangeState(jg::kStateGroup, group, &password);
+            });
         }();
     }
     msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());
@@ -197,16 +154,40 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
     return 0;
 }
 
-using JoinGroupAtFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t unused,
+using JoinGroupAtFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused,
                                                  std::uint32_t index);
 
-S3RE_HOOK(0x00442c90, LobbyDialog_JoinGroupAt, JoinGroupAtFn, Original_LobbyDialog_JoinGroupAt,
-          LobbyDialog_JoinGroupAt);
+S3RE_HOOK(0x00442c90, CLobbyDialog_JoinGroupAt, JoinGroupAtFn, Original_LobbyDialog_JoinGroupAt,
+          CLobbyDialog_JoinGroupAt);
 
 #if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
+
+namespace jg {
+constexpr std::int32_t kDrawThread = 0xc0;      // Menus::CDrawThread*
+constexpr std::int32_t kGraphics = 0xc4;        // CGraphicsData*
+constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
+constexpr std::int32_t kGroups = 0x5da8;        // WCValOrderedVector<CGroup>
+constexpr std::int32_t kVectorData = 0x8;       // the vector's element block
+S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);     // WCValOrderedVector<CGroup>::base_index_check
+S3RE_CODE_CONSTANT std::uint32_t kGetFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);      // LobbyClient::CGroup::GetFlag80
+S3RE_CODE_CONSTANT std::uint32_t kGetDword2c = S3RE_CODE(0x0049d8f0, GetMemberDword2C);     // GetMemberDword2C
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);    // CLobbyManager::ChangeState
+constexpr std::uint32_t kOperatorNew = 0x0061efb9;
+}  // namespace jg
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog and shared-data fields, see the header
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 constexpr std::size_t kShared = 0x2000;      // the menu shared data
 constexpr std::size_t kGroupBlock = 0x2200;  // the group vector's block (4 groups)
@@ -324,7 +305,7 @@ int CompareJoinGroupAt(test::Context& ctx, JoinGroupAtFn ours, int cases) {
             g_arenaUsed = 0;
             const std::uint32_t unused = r.Next32();
             const std::uint32_t index = r.Below(4) == 0 ? jg::kNoIndex : r.Next32();
-            fn(PrepareDialog(base), nullptr, unused, index);
+            fn(reinterpret_cast<CLobbyDialog*>(PrepareDialog(base)), nullptr, unused, index);
             return 0u;  // EAX: a _Tidy's leftover (no direct callers)
         };
     };
@@ -338,14 +319,14 @@ int CompareJoinGroupAt(test::Context& ctx, JoinGroupAtFn ours, int cases) {
 }
 
 // Wrong: the index treated as -1 and the other way round.
-std::uint32_t __fastcall WrongJoinGroupAt(std::uintptr_t self, void* edx, std::uint32_t unused, std::uint32_t index) {
-    return LobbyDialog_JoinGroupAt(self, edx, unused, index == jg::kNoIndex ? 0u : jg::kNoIndex);
+std::uint32_t __fastcall WrongJoinGroupAt(CLobbyDialog* self, void* edx, std::uint32_t unused, std::uint32_t index) {
+    return CLobbyDialog_JoinGroupAt(self, edx, unused, index == jg::kNoIndex ? 0u : jg::kNoIndex);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyJoinGroupAt_MatchOriginal) {
-    CompareJoinGroupAt(ctx, &LobbyDialog_JoinGroupAt, 3000);
+    CompareJoinGroupAt(ctx, &CLobbyDialog_JoinGroupAt, 3000);
 }
 
 S3RE_TEST(LobbyJoinGroupAt_ComparisonDetectsWrongImplementation) {

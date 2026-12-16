@@ -53,31 +53,11 @@ std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6
 
 namespace s3re::game::ui {
 
-std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, std::uintptr_t list);
-
 namespace {
 
 using namespace lobby;
 
 namespace rf {
-constexpr std::uint32_t kGraphics = 0xc4;
-constexpr std::uint32_t kGameList = 0x1fb8;
-constexpr std::uint32_t kChatView = 0x2608;     // CTextView
-constexpr std::uint32_t kPlayerList = 0x2b70;   // CListView
-constexpr std::uint32_t kPrivateButton = 0x322c;  // CButton
-constexpr std::uint32_t kTitle = 0x32b4;        // CStaticText
-constexpr std::uint32_t kGroupName = 0x5e38;    // string
-constexpr std::uint32_t kPlayers = 0x5dfc;      // WCValOrderedVector<CPlayer>
-constexpr std::uint32_t kPlayerCount = 0x5e10;
-constexpr std::uint32_t kSelected = 0x5e48;
-constexpr std::uint32_t kFirstShown = 0x5e4c;
-constexpr std::uint32_t kShownOffset = 0x5e50;
-constexpr std::uint32_t kPrivateChats = 0x5e94;
-constexpr std::uint32_t kVectorData = 8;
-constexpr std::uint32_t kVectorCount = 0x14;
-constexpr std::uint32_t kFindSlot = 0xc;  // vtable slot 3: find(const T&, n, unsigned* index)
-constexpr std::uint32_t kPlayerBytes = 0x54;
-constexpr std::uint32_t kMessageBytes = 0x20;
 constexpr Dword kTitleText = 0x900f4;  // raw-ok: a text id
 constexpr Dword kHighlight = 0xff00;  // raw-ok: a colour
 constexpr Dword kBbHighlight = 0xff3300;  // raw-ok: a colour
@@ -109,93 +89,91 @@ S3RE_CODE_CONSTANT std::uint32_t kMessageSender = S3RE_CODE(0x00451100, Folded_G
 S3RE_CODE_CONSTANT std::uint32_t kMessageFlags = S3RE_CODE(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c);
 }  // namespace rf
 
-std::uintptr_t Player(std::uintptr_t self, Dword i) {
-    const std::uintptr_t players = self + rf::kPlayers;
-    const Dword index = CallThis(rf::kPlayerIndex, players, i);
-    return Field<Dword>(players, rf::kVectorData) + index * rf::kPlayerBytes;
+game::lobby::Player* PlayerAt(CLobbyDialog* self, Dword i) {
+    const Dword index = self->players.FixIndex(i);
+    return self->players.Elements() + index;
 }
 
 // The players-list line of player `id` (the vector's find), or -1.
-Dword FindPlayer(std::uintptr_t self, Dword id) {
-    alignas(4) std::uint8_t player[rf::kPlayerBytes];
-    CallThis(rf::kPlayerWithId, Addr(player), id);
+Dword FindPlayer(CLobbyDialog* self, Dword id) {
+    game::lobby::Player player;
+    player.ConstructWithId(id);
     Dword line = 0;
     Dword result = rf::kNone;
-    if (Field<Dword>(self, rf::kPlayerCount) != 0) {
-        const std::uintptr_t players = self + rf::kPlayers;
-        const Dword slot = Field<Dword>(Field<Dword>(players, 0), rf::kFindSlot);
-        if (CallThis(slot, players, Addr(player), 1, Addr(&line)) != 0) {
-            result = line;
-        }
+    if (self->players.length != 0 && self->players.Virtual().Find(&player, 1, &line) != 0) {
+        result = line;
     }
-    CallThis(rf::kPlayerDestroy, Addr(player));
+    player.Destroy();
     return result;
 }
 
-void SetTitle(std::uintptr_t self) {
-    const Dword text = reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, rf::kGraphics))
-                           ->TextAddress(rf::kTitleText, kAllChars);
+void SetTitle(CLobbyDialog* self) {
+    const Dword text = self->graphics->TextAddress(rf::kTitleText, kAllChars);
     String label;
     CallThis(fn::kStringFromChars, Addr(&label), text, kAllChars);
     String spaced;
     msvc6::String_ConcatChars(&spaced, &label, texts::kSpace.c_str());
     String title;
-    msvc6::String_ConcatString(&title, &spaced, &Field<String>(self, rf::kGroupName));
+    msvc6::String_ConcatString(&title, &spaced, &self->group_name);
     // The argument by value: a copy (title, 0, -1), destroyed by the callee.
     String argument;
     const std::uint8_t allocator = 0;
     msvc6::String_FromSubstr(&argument, nullptr, &title, 0, kAllChars, &allocator);
-    S3RE_CALL(rf::kSetStaticText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + rf::kTitle), nullptr, argument);
+    S3RE_CALL(rf::kSetStaticText, CStaticText_SetText)(&self->title, nullptr, argument);
     EraseAndTidy(&title);
     EraseAndTidy(&spaced);
     EraseAndTidy(&label);
 }
 
-void FillPlayers(std::uintptr_t self) {
-    const std::uintptr_t list = self + rf::kPlayerList;
-    reinterpret_cast<ui::CListView*>(list)->RemoveAllLines();
-    for (Dword i = 0; i < Field<Dword>(self, rf::kPlayerCount); ++i) {
-        reinterpret_cast<ui::CListView*>(list)->AddLine(rf::kNone, 0);
+const String* StringAt(Dword address) {
+    return reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
+}
+
+void FillPlayers(CLobbyDialog* self) {
+    ui::CListView& list = self->player_list;
+    list.RemoveAllLines();
+    for (Dword i = 0; i < self->players.length; ++i) {
+        list.AddLine(rf::kNone, 0);
         {
             String name;
-            CallThis(rf::kSetCellText, list, i, 0, CallThis(rf::kPlayerName, Player(self, i), Addr(&name)));
+            list.SetCellText(i, 0, StringAt(PlayerAt(self, i)->GetName(Addr(&name))));
             EraseAndTidy(&name);
         }
         {
             String extra;
-            CallThis(rf::kSetCellText, list, i, 1, CallThis(rf::kPlayerString1c, Player(self, i), Addr(&extra)));
+            list.SetCellText(i, 1, StringAt(CallThis(rf::kPlayerString1c, Addr(PlayerAt(self, i)), Addr(&extra))));
             EraseAndTidy(&extra);
         }
-        if ((CallThis(rf::kPlayerFlags, Player(self, i)) & 1) != 0) {
-            reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 0, rf::kHighlight);
-            reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 1, rf::kHighlight);
+        if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
+            list.SetCellTextColor(i, 0, rf::kHighlight);
+            list.SetCellTextColor(i, 1, rf::kHighlight);
         }
-        if ((CallThis(rf::kPlayerFlags, Player(self, i)) & 1) != 0) {
+        if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
-            const Dword got = CallThis(rf::kPlayerString1c, Player(self, i), Addr(&extra));
+            const Dword got = CallThis(rf::kPlayerString1c, Addr(PlayerAt(self, i)), Addr(&extra));
             const bool bb = CallThis(rf::kCompareText, got, texts::kBb.address()) == 0;
             EraseAndTidy(&extra);
             if (bb) {
-                reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 0, rf::kBbHighlight);
-                reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 1, rf::kBbHighlight);
+                list.SetCellTextColor(i, 0, rf::kBbHighlight);
+                list.SetCellTextColor(i, 1, rf::kBbHighlight);
             }
         }
     }
 }
 
-void PlaceSelection(std::uintptr_t self, Dword selected, Dword firstShown, Dword shownOffset) {
-    auto* list = reinterpret_cast<ui::CListView*>(self + rf::kPlayerList);
+void PlaceSelection(CLobbyDialog* self, Dword selected, Dword firstShown, Dword shownOffset) {
+    ui::CListView* const list = &self->player_list;
     const Dword selection = FindPlayer(self, selected);
     Dword top = 0;
-    if (Field<Dword>(self, rf::kPlayerCount) >= list->GetFullyVisibleLineCount()) {
+    if (self->players.length >= list->GetFullyVisibleLineCount()) {
         top = FindPlayer(self, firstShown);
         if (top == rf::kNone) {
             const auto back = static_cast<std::int32_t>(selection - shownOffset);
             top = back < 0 ? 0 : static_cast<Dword>(back);
         }
-        const Dword count = Field<Dword>(self, rf::kPlayerCount);
+        const Dword count = self->players.length;
         if (top >= count - list->GetFullyVisibleLineCount()) {
-            const Dword countAgain = Field<Dword>(self, rf::kPlayerCount);
+            const Dword countAgain = self->players.length;
             top = countAgain - list->GetFullyVisibleLineCount();
         }
     }
@@ -203,32 +181,31 @@ void PlaceSelection(std::uintptr_t self, Dword selected, Dword firstShown, Dword
     list->SelectLine(selection, 1);
 }
 
-void AppendMessage(std::uintptr_t self, std::uintptr_t messages, Dword k) {
+void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     const auto message = [&] {
-        return Field<Dword>(messages, rf::kVectorData) + CallThis(rf::kMessageIndex, messages, k) * rf::kMessageBytes;
+        ChatMessage* const elements = messages->Elements();
+        return elements + messages->FixIndex(k);
     };
-    auto* view = reinterpret_cast<ui::CTextView*>(self + rf::kChatView);
-    if (CallThis(rf::kMessageSender, message()) == 0) {
+    ui::CTextView* const view = &self->chat_view;
+    if (message()->GetMember8() == 0) {
         String text;
-        const Dword got = CallThis(rf::kPlayerName, message(), Addr(&text));
+        const Dword got = CallThis(rf::kPlayerName, Addr(message()), Addr(&text));
         String line;
-        msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), reinterpret_cast<const String*>(got));
+        msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), StringAt(got));
         view->AppendLine(&line, 1);
         EraseAndTidy(&line);
         EraseAndTidy(&text);
         return;
     }
-    const Dword line = FindPlayer(self, CallThis(rf::kMessageSender, message()));
+    const Dword line = FindPlayer(self, message()->GetMember8());
     if (static_cast<std::int32_t>(line) < 0) {
         return;
     }
-    const bool whispered = (CallThis(rf::kMessageFlags, message()) & 1) != 0;
+    const bool whispered = (message()->GetUnk1c() & 1) != 0;
     String text;
-    const auto* got = reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(CallThis(rf::kPlayerName, message(), Addr(&text))));
+    const String* const got = StringAt(CallThis(rf::kPlayerName, Addr(message()), Addr(&text)));
     String who;
-    const auto* name = reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(CallThis(rf::kPlayerName, Player(self, line), Addr(&who))));
+    const String* const name = StringAt(PlayerAt(self, line)->GetName(Addr(&who)));
     String prefix;
     msvc6::String_ConcatChars(&prefix, name, whispered ? texts::kWhispered.c_str() : texts::kColonSpace.c_str());
     String full;
@@ -242,7 +219,7 @@ void AppendMessage(std::uintptr_t self, std::uintptr_t messages, Dword k) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_Refresh(std::uintptr_t self, void* edx, std::uintptr_t messages);
+std::uint32_t __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages);
 using RefreshFn = decltype(&CLobbyDialog_Refresh);
 
 S3RE_HOOK(0x00449b40, CLobbyDialog_Refresh, RefreshFn, Original_CLobbyDialog_Refresh, CLobbyDialog_Refresh);
@@ -250,24 +227,23 @@ S3RE_HOOK(0x00449b40, CLobbyDialog_Refresh, RefreshFn, Original_CLobbyDialog_Ref
 // Purpose: Redraws the lobby dialog after news from the lobby server: the
 // title, the players list (keeping selection and scroll position), the
 // games list, the private chat slots, and appends the new chat messages.
-std::uint32_t __fastcall CLobbyDialog_Refresh(std::uintptr_t self, void*, std::uintptr_t messages) {
-    const Dword selected = Field<Dword>(self, rf::kSelected);
-    const Dword firstShown = Field<Dword>(self, rf::kFirstShown);
-    const Dword shownOffset = Field<Dword>(self, rf::kShownOffset);
-    reinterpret_cast<CLobbyDialog*>(self)->LayoutChatZone();
+std::uint32_t __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void*, ChatMessageVector* messages) {
+    const Dword selected = self->selected;
+    const Dword firstShown = self->first_shown;
+    const Dword shownOffset = self->shown_offset;
+    self->LayoutChatZone();
     SetTitle(self);
     FillPlayers(self);
     PlaceSelection(self, selected, firstShown, shownOffset);
-    reinterpret_cast<CLobbyDialog*>(self)->FillGameList(self + rf::kGameList);
-    reinterpret_cast<CLobbyDialog*>(self)->UpdatePrivateChatSlots();
-    const Dword chats = Field<Dword>(self, rf::kPrivateChats);
-    reinterpret_cast<CButton*>(self + rf::kPrivateButton)
-        ->SetChecked((chats & 0xffffff00u) | (chats != 0 ? 1u : 0u));
+    self->FillGameList(&self->room_game_list);
+    self->UpdatePrivateChatSlots();
+    const Dword chats = self->messages.length;
+    self->private_button.SetChecked((chats & 0xffffff00u) | (chats != 0 ? 1u : 0u));
     Dword k = 0;
-    for (; k < Field<Dword>(messages, rf::kVectorCount); ++k) {
+    for (; k < messages->length; ++k) {
         AppendMessage(self, messages, k);
     }
-    return Field<Dword>(messages, rf::kVectorCount);
+    return messages->length;
 }
 
 #if S3RE_WITH_TESTS
@@ -286,6 +262,20 @@ std::uint32_t __fastcall CLobbyDialog_Refresh(std::uintptr_t self, void*, std::u
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace rf {
+constexpr std::uint32_t kGroupName = 0x5e38;    // string
+constexpr std::uint32_t kPlayers = 0x5dfc;      // WCValOrderedVector<CPlayer>
+constexpr std::uint32_t kPlayerCount = 0x5e10;
+constexpr std::uint32_t kSelected = 0x5e48;
+constexpr std::uint32_t kFirstShown = 0x5e4c;
+constexpr std::uint32_t kShownOffset = 0x5e50;
+constexpr std::uint32_t kPrivateChats = 0x5e94;
+constexpr std::uint32_t kVectorData = 8;
+constexpr std::uint32_t kVectorCount = 0x14;
+constexpr std::uint32_t kFindSlot = 0xc;  // vtable slot 3: find(const T&, n, unsigned* index)
+constexpr std::uint32_t kMessageBytes = 0x20;
+}  // namespace rf
 
 namespace scene = test::scene;
 
@@ -445,7 +435,9 @@ int Compare(test::Context& ctx, RefreshFn ours, int cases) {
         options.seed = fill.Next64();
         const auto run = [&](RefreshFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            return scene::Run(initial, options, [&] { return f(Addr(g_dialog), nullptr, scene::SceneAt(kMessagesAt)); });
+            return scene::Run(initial, options, [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr,
+                         reinterpret_cast<ChatMessageVector*>(static_cast<std::uintptr_t>(scene::SceneAt(kMessagesAt))));
+            });
         };
         const scene::Result a = run(Original_CLobbyDialog_Refresh);
         std::memcpy(dialogAfter, g_dialog, sizeof(dialogAfter));
@@ -463,8 +455,8 @@ int Compare(test::Context& ctx, RefreshFn ours, int cases) {
 }  // namespace
 
 // Wrong: the scroll offset ignored.
-std::uint32_t __fastcall WrongRefresh(std::uintptr_t self, void* edx, std::uintptr_t messages) {
-    Field<Dword>(self, rf::kShownOffset) = 0;
+std::uint32_t __fastcall WrongRefresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages) {
+    self->shown_offset = 0;
     return CLobbyDialog_Refresh(self, edx, messages);
 }
 

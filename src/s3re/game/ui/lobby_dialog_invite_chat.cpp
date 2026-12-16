@@ -15,7 +15,7 @@
 //     -1; sic, as the original tests it): under the lock again: the client's OpenPrivateChat 0x5dd650
 //     (the manager's (+0x164) state group (GetStateGroup 0x452390 (&group,
 //     0)), &CPlayer(selected), 0); the group and the player destroyed;
-//     then LobbyDialog_OpenPrivateChat 0x44aba0 (selected, 0).
+//     then CLobbyDialog_OpenPrivateChat 0x44aba0 (selected, 0).
 //   ~own.
 // The message box texts are built inline (_Tidy, then a temporary assigned
 // the text with strlen and copied: (x, 0, -1) by assign 0x401d60 for the
@@ -28,6 +28,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -46,49 +47,12 @@ namespace {
 using namespace lobby;
 
 namespace pc {
-constexpr std::uint32_t kSharedData = 0xc8;
-constexpr std::uint32_t kSharedClient = 0x160;
-constexpr std::uint32_t kSharedManager = 0x164;
-constexpr std::uint32_t kSelectedPlayer = 0x5e48;
-constexpr std::uint32_t kSlotIds = 0x5e70;
 constexpr int kSlots = 3;
 constexpr Dword kNone = 0xffffffffu;
-constexpr std::uint32_t kPlayerBytes = 0x54;  // sizeof(LobbyClient::CPlayer)
-
-S3RE_CODE_CONSTANT std::uint32_t kPlayerDefault = S3RE_CODE(0x005d9e20, LobbyClient_CPlayer_Construct);  // CPlayer()
-S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);   // CPlayer(id)
-S3RE_CODE_CONSTANT std::uint32_t kPlayerAssign = S3RE_CODE(0x005da500, LobbyClient_CPlayer_Assign);
-S3RE_CODE_CONSTANT std::uint32_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);
-S3RE_CODE_CONSTANT std::uint32_t kOpenPrivateChat = S3RE_CODE(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);  // CLobbyClient::OpenPrivateChat
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
-S3RE_CODE_CONSTANT std::uint32_t kAddChatSlot = S3RE_CODE(0x0044aba0, LobbyDialog_OpenPrivateChat);      // LobbyDialog_OpenPrivateChat
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
+S3RE_CODE_CONSTANT std::uint32_t kAddChatSlot = S3RE_CODE(0x0044aba0, CLobbyDialog_OpenPrivateChat);      // CLobbyDialog_OpenPrivateChat
 constexpr Dword kBoxOk = 1;
 constexpr Dword kBoxQuestion = 2;  // probably a yes/no box
 }  // namespace pc
-
-struct Lock {
-    alignas(4) std::uint8_t bytes[0x10];
-    bool held = true;
-    explicit Lock(std::uintptr_t shared) {
-        CallThis(pc::kLockConstruct, Addr(bytes), CallThis(pc::kGetLock, shared));
-    }
-    void Release() {
-        held = false;
-        reinterpret_cast<framework::CLock*>(bytes)->Unlock();
-    }
-    ~Lock() {
-        if (held) {  // ~CLock on the unwind, as the original's EH states 1 and 14
-            reinterpret_cast<framework::CLock*>(bytes)->Unlock();
-        }
-    }
-    Lock(const Lock&) = delete;
-    Lock& operator=(const Lock&) = delete;
-};
 
 void ShowBox(CLobbyDialog* self, const char* text, TextTemp temp, Dword kind) {
     String message;
@@ -97,32 +61,25 @@ void ShowBox(CLobbyDialog* self, const char* text, TextTemp temp, Dword kind) {
     EraseAndTidy(&message);
 }
 
-bool IsOwnPlayer(const std::uint8_t* own, Dword selected) {
-    alignas(4) std::uint8_t player[pc::kPlayerBytes];
-    CallThis(pc::kPlayerWithId, Addr(player), selected);
-    const bool same = (CallThis(fn::kGroupEquals, Addr(own), Addr(player)) & 0xff) != 0;
-    CallThis(pc::kPlayerDestroy, Addr(player));
+bool IsOwnPlayer(const Player& own, Dword selected) {
+    Player player;
+    player.ConstructWithId(selected);
+    const bool same = own.IsSame(&player);
+    player.Destroy();
     return same;
 }
 
-void StartChat(CLobbyDialog* self, Dword selected) {
-    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-    Lock lock(shared);
-    alignas(4) std::uint8_t player[pc::kPlayerBytes];
-    CallThis(pc::kPlayerWithId, Addr(player), self->selected);
-    Group group;
-    const Group* const got =
-        reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), pc::kSharedManager))
-            ->GetStateGroup(&group, 0);
-    CallThis(
-        pc::kOpenPrivateChat,
-        Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), pc::kSharedClient),
-        Addr(got), Addr(player), 0);
-    group.Destroy();
-    CallThis(pc::kPlayerDestroy, Addr(player));
-    CallThis(pc::kAddChatSlot, reinterpret_cast<std::uintptr_t>(self), self->selected, 0);
-    lock.Release();
-    (void)selected;
+void StartChat(CLobbyDialog* self) {
+    WithSharedLock(self->shared, [&] {
+        Player player;
+        player.ConstructWithId(self->selected);
+        Group group;
+        const Group* const got = self->shared->lobby_manager->GetStateGroup(&group, 0);
+        self->shared->lobby_client->OpenPrivateChat(got, &player, 0);
+        group.Destroy();
+        player.Destroy();
+        self->OpenPrivateChat(self->selected, 0);
+    });
 }
 
 }  // namespace
@@ -137,17 +94,13 @@ S3RE_HOOK(0x00444f50, CLobbyDialog_OnPrivateChatButton, OnPrivateChatFn, Origina
 // player list (in a free chat slot), or tells the player to pick someone
 // else first.
 std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void*, Dword) {
-    alignas(4) std::uint8_t own[pc::kPlayerBytes];
-    CallThis(pc::kPlayerDefault, Addr(own));
-    {
-        Lock lock(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)));
-        alignas(4) std::uint8_t mine[pc::kPlayerBytes];
-        const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-        const Dword got = CallThis(pc::kGetOwnPlayer, Field<Dword>(shared, pc::kSharedClient), Addr(mine));
-        CallThis(pc::kPlayerAssign, Addr(own), got);
-        CallThis(pc::kPlayerDestroy, Addr(mine));
-        lock.Release();
-    }
+    Player own;
+    own.Construct();
+    WithSharedLock(self->shared, [&] {
+        Player mine;
+        own.Assign(self->shared->lobby_client->GetOwnPlayer(&mine));
+        mine.Destroy();
+    });
     const Dword selected = self->selected;
     if (selected == pc::kNone) {
         ShowBox(self, texts::kLobbyPickChatPartner.c_str(), TextTemp::kAssignCopy, pc::kBoxOk);
@@ -156,16 +109,16 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, vo
     } else {
         bool open = false;
         for (int k = 0; k < pc::kSlots; ++k) {
-            open |= Field<Dword>(reinterpret_cast<std::uintptr_t>(self), pc::kSlotIds + 4 * k) == selected;
+            open |= self->slot_ids[k] == selected;
             if (open) {
                 break;
             }
         }
-        if (!open && Field<Dword>(reinterpret_cast<std::uintptr_t>(self), pc::kSlotIds + 4 * (pc::kSlots - 1)) != pc::kNone) {
-            StartChat(self, selected);
+        if (!open && self->slot_ids[pc::kSlots - 1] != pc::kNone) {
+            StartChat(self);
         }
     }
-    return CallThis(pc::kPlayerDestroy, Addr(own));
+    return own.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -180,6 +133,20 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace pc {
+constexpr std::uint32_t kSharedData = 0xc8;
+constexpr std::uint32_t kSelectedPlayer = 0x5e48;
+constexpr std::uint32_t kSlotIds = 0x5e70;
+S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);   // CPlayer(id)
+S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);
+S3RE_CODE_CONSTANT std::uint32_t kOpenPrivateChat = S3RE_CODE(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);  // CLobbyClient::OpenPrivateChat
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
+}  // namespace pc
 
 namespace scene = test::scene;
 

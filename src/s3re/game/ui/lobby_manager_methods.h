@@ -15,7 +15,7 @@ std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(s3re::game::CLobbyManag
 std::uint32_t __fastcall CLobbyManager_ChangeState(s3re::game::CLobbyManager* self, void* edx, std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
 std::uint32_t __fastcall CLobbyManager_ClearSuspended(s3re::game::CLobbyManager* self, void* edx);
 s3re::game::CLobbyManager* __fastcall CLobbyManager_Construct(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::LobbyClient* client);
-void __fastcall CLobbyManager_CreateGame(s3re::game::CLobbyManager* self, void* edx, std::uint32_t settings, const s3re::msvc6::String* name, const s3re::msvc6::String* password);
+void __fastcall CLobbyManager_CreateChatGroup(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* name, const s3re::msvc6::String* description, const s3re::msvc6::String* password);
 std::uint32_t __fastcall CLobbyManager_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CLobbyManager_EnterState(s3re::game::CLobbyManager* self, void* edx, std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
 std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(s3re::game::CLobbyManager* self, void* edx);
@@ -64,8 +64,8 @@ __forceinline std::uint32_t CLobbyManager::ClearSuspended() {
 __forceinline s3re::game::CLobbyManager* CLobbyManager::Construct(s3re::game::lobby::LobbyClient* client) {
     return S3RE_CALL(0x004506c0, s3re::game::ui::CLobbyManager_Construct)(this, nullptr, client);
 }
-__forceinline void CLobbyManager::CreateGame(std::uint32_t settings, const s3re::msvc6::String* name, const s3re::msvc6::String* password) {
-    return S3RE_CALL(0x004542c0, s3re::game::ui::CLobbyManager_CreateGame)(this, nullptr, settings, name, password);
+__forceinline void CLobbyManager::CreateChatGroup(const s3re::msvc6::String* name, const s3re::msvc6::String* description, const s3re::msvc6::String* password) {
+    return S3RE_CALL(0x004542c0, s3re::game::ui::CLobbyManager_CreateChatGroup)(this, nullptr, name, description, password);
 }
 __forceinline std::uint32_t CLobbyManager::Destroy() {
     return S3RE_CALL(0x00450c10, s3re::game::ui::CLobbyManager_Destroy)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);

@@ -101,8 +101,8 @@ S3RE_CODE_CONSTANT std::uint32_t kMessagesBareDestroy2 = S3RE_CODE(0x0044dd10, E
 S3RE_CODE_CONSTANT std::uint32_t kStringsBareDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);
 S3RE_CODE_CONSTANT std::uint32_t kRefresh = S3RE_CODE(0x004524c0, Lobby_RefreshGroupFromVector);   // Lobby_RefreshGroupFromVector(groups, group)
 S3RE_CODE_CONSTANT std::uint32_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
-S3RE_CODE_CONSTANT std::uint32_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetVectorD4);
-S3RE_CODE_CONSTANT std::uint32_t kGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetVectorB8);
+S3RE_CODE_CONSTANT std::uint32_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetTextIds);
+S3RE_CODE_CONSTANT std::uint32_t kGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);
 S3RE_CODE_CONSTANT std::uint32_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);
 S3RE_CODE_CONSTANT std::uint32_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);
 S3RE_CODE_CONSTANT std::uint32_t kIdsIndex = S3RE_CODE(0x00428ee0, PtrVector_Index);
@@ -176,10 +176,10 @@ Dword IdAt(CLobbyManager* self, std::int32_t index) {
 }
 
 void TakeIds(CLobbyManager* self, Group* group) {
-    const Dword source = group->GetVectorD4();
-    if (Addr(&self->entries) != source) {
+    const watcom::VectorBase* const source = group->GetTextIds();
+    if (Addr(&self->entries) != Addr(source)) {
         self->entries.ResizeClampLength(0);
-        CallThis(up::kIdsAssign, Addr(&self->entries), source);
+        CallThis(up::kIdsAssign, Addr(&self->entries), Addr(source));
     }
 }
 
@@ -251,7 +251,7 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     Refresh(self, groups, themeGroup);
     if (parent->IsValid() && !themeGroup->IsValid()) {
         AssignVector(themeGroups,
-                     reinterpret_cast<const GroupVector*>(static_cast<std::uintptr_t>(parent->GetVectorB8())));
+                     static_cast<const GroupVector*>(parent->GetGroups()));
         if (themeGroups.length != 0) {
             for (Dword i = 0; i < themeGroups.length; ++i) {
                 const auto language = static_cast<std::int32_t>(self->language);

@@ -1,7 +1,7 @@
 // The lobby dialog's private chat slots (Dirk\LobbyDialogs.cpp; r18-part2).
 // Thiscall, ret 8. Called by 0x444f50 (twice).
 //
-//   0x0044aba0 LobbyDialog_OpenPrivateChat (player, waiting):
+//   0x0044aba0 CLobbyDialog_OpenPrivateChat (player, waiting):
 //              - a local array of two strings (eh_vector_constructor_iterator
 //                0x61ff7f with string() 0x523540, destroyed at the end by
 //                eh_vector_destructor_iterator 0x61f18a with ~string
@@ -19,6 +19,7 @@
 //                0x6119b0).
 
 #include "game/ui/controls_layout.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -54,34 +55,17 @@ namespace s3re::game::ui {
 namespace {
 
 namespace pc {
-constexpr std::int32_t kSlots = 0x5e70;        // three dwords: the chat partners (-1 = free)
-constexpr std::int32_t kSlotWaiting = 0x5e7c;  // three bytes: no "waiting" text shown
-constexpr std::int32_t kTextViews[] = {0x3500, 0x3958, 0x3db0};  // CTextView per slot
 constexpr std::uint32_t kFree = 0xffffffffu;
 constexpr std::int32_t kNoFreeSlotLine = 0x908;
 constexpr std::uint32_t kStringBytes = 16;
 constexpr std::uint32_t kStringCount = 2;
-
 constexpr std::uint32_t kVectorConstruct = 0x0061ff7f;  // eh_vector_constructor_iterator (stdcall)
 constexpr std::uint32_t kVectorDestroy = 0x0061f18a;    // eh_vector_destructor_iterator (stdcall)
 S3RE_CODE_CONSTANT std::uint32_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);      // std::string::string_empty
 S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // std::string::~string
-S3RE_CODE_CONSTANT std::uint32_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace pc
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 // The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
 void AssignInline(msvc6::String* s, const char* text) {
@@ -105,7 +89,7 @@ void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
 // Purpose: Opens a private chat with a player in the first free chat slot of
 // the lobby dialog; its text shows "Warte auf Antwort" (waiting for an
 // answer) when `waiting` is set, else nothing.
-std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*, std::uint32_t player,
+std::uint32_t __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
                                                      std::uint32_t waiting) {
     using VectorConstructFn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
     using VectorDestroyFn = std::uint32_t(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t);
@@ -137,11 +121,11 @@ std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*,
     // 0x44ada7..0x44ae77: the first free slot.
     bool placed = false;
     for (std::int32_t k = 0; k < 3; ++k) {
-        if (Field<std::uint32_t>(self, pc::kSlots + 4 * k) == pc::kFree) {
-            Field<std::uint32_t>(self, pc::kSlots + 4 * k) = player;
-            reinterpret_cast<ui::CTextView*>(self + pc::kTextViews[k])
-                ->SetText(&texts[static_cast<std::uint8_t>(waiting)]);
-            Field<std::uint8_t>(self, pc::kSlotWaiting + k) = static_cast<std::uint8_t>(waiting) == 0 ? 1 : 0;
+        if (self->slot_ids[k] == pc::kFree) {
+            self->slot_ids[k] = player;
+            ui::CTextView* const views[] = {&self->private_view0, &self->private_view1, &self->private_view2};
+            views[k]->SetText(&texts[static_cast<std::uint8_t>(waiting)]);
+            self->slot_flags[k] = static_cast<std::uint8_t>(waiting) == 0 ? 1 : 0;
             placed = true;
             break;
         }
@@ -154,16 +138,28 @@ std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*,
         texts, pc::kStringBytes, pc::kStringCount, pc::kStringDestroy);
 }
 
-using OpenPrivateChatFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t player,
+using OpenPrivateChatFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t player,
                                                      std::uint32_t waiting);
 
-S3RE_HOOK(0x0044aba0, LobbyDialog_OpenPrivateChat, OpenPrivateChatFn, Original_LobbyDialog_OpenPrivateChat,
-          LobbyDialog_OpenPrivateChat);
+S3RE_HOOK(0x0044aba0, CLobbyDialog_OpenPrivateChat, OpenPrivateChatFn, Original_LobbyDialog_OpenPrivateChat,
+          CLobbyDialog_OpenPrivateChat);
 
 #if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
+
+namespace pc {
+constexpr std::int32_t kSlots = 0x5e70;        // three dwords: the chat partners (-1 = free)
+constexpr std::int32_t kSlotWaiting = 0x5e7c;  // three bytes: no "waiting" text shown
+S3RE_CODE_CONSTANT std::uint32_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
+constexpr std::uint32_t kOperatorNew = 0x0061efb9;
+}  // namespace pc
+
+template <typename T>
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
+    return *reinterpret_cast<T*>(self + offset);
+}
 
 constexpr std::size_t kArena = 0x3000;  // the fake heap in the kit's buffer
 
@@ -220,7 +216,7 @@ int CompareOpenPrivateChat(test::Context& ctx, OpenPrivateChatFn ours, int cases
             const std::uintptr_t self = PrepareDialog(r);
             const std::uint32_t player = r.Next32();
             const std::uint32_t waiting = (r.Next32() & 0xffffff00u) | r.Below(2);
-            fn(self, nullptr, player, waiting);
+            fn(reinterpret_cast<CLobbyDialog*>(self), nullptr, player, waiting);
             // The dialog's bytes, folded into EAX (compared by the kit).
             std::uint32_t hash = 0;
             for (const std::uint8_t byte : g_dialog) {
@@ -238,17 +234,17 @@ int CompareOpenPrivateChat(test::Context& ctx, OpenPrivateChatFn ours, int cases
 }
 
 // Wrong: the "waiting" byte inverted.
-std::uint32_t __fastcall WrongOpenPrivateChat(std::uintptr_t self, void* edx, std::uint32_t player,
+std::uint32_t __fastcall WrongOpenPrivateChat(CLobbyDialog* self, void* edx, std::uint32_t player,
                                               std::uint32_t waiting) {
-    const std::uint32_t eax = LobbyDialog_OpenPrivateChat(self, edx, player, waiting);
-    Field<std::uint8_t>(self, pc::kSlotWaiting) ^= 1;
+    const std::uint32_t eax = CLobbyDialog_OpenPrivateChat(self, edx, player, waiting);
+    self->slot_flags[0] ^= 1;
     return eax;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyOpenPrivateChat_MatchOriginal) {
-    CompareOpenPrivateChat(ctx, &LobbyDialog_OpenPrivateChat, 3000);
+    CompareOpenPrivateChat(ctx, &CLobbyDialog_OpenPrivateChat, 3000);
 }
 
 S3RE_TEST(LobbyOpenPrivateChat_ComparisonDetectsWrongImplementation) {

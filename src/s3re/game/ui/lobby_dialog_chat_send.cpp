@@ -21,6 +21,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/ui/controls_layout.h"
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -45,32 +46,10 @@ namespace {
 using namespace lobby;
 
 namespace cs {
-constexpr std::uint32_t kSharedData = 0xc8;
-constexpr std::uint32_t kSharedClient = 0x160;
-constexpr std::uint32_t kSlotIds = 0x5e70;
-constexpr std::uint32_t kSendButtons[] = {0x43b4, 0x4434, 0x44b4};
-constexpr std::uint32_t kEdits[] = {0x4204, 0x4294, 0x4324};
-constexpr std::uint32_t kButtonVbPtr = 0x4;
 constexpr std::int32_t kInvalidSenderLine = 1625;
-constexpr std::uint32_t kChatBytes = 0x17c;
-
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
 S3RE_CODE_CONSTANT std::uint32_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);
-S3RE_CODE_CONSTANT std::uint32_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);  // CPrivateChat(id)
-S3RE_CODE_CONSTANT std::uint32_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kSendPrivateChat = S3RE_CODE(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage);  // CLobbyClient::SendPrivateChatMessage
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 }  // namespace cs
-
-// The element (virtual base) of the button at `offset`.
-std::uintptr_t ButtonElement(std::uintptr_t self, std::uint32_t offset) {
-    const std::uintptr_t vbptr = self + offset + cs::kButtonVbPtr;
-    return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-}
 
 }  // namespace
 
@@ -84,10 +63,9 @@ S3RE_HOOK(0x00445700, CLobbyDialog_OnPrivateChatSend, OnChatSendFn, Original_CLo
 // to that chat's partner and empties the line.
 std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void*, Dword sender) {
     String text;
-    text.allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Tidy(&text, nullptr, 0);
+    StartEmpty(&text);
     int slot = 0;
-    while (slot < 3 && ButtonElement(reinterpret_cast<std::uintptr_t>(self), cs::kSendButtons[slot]) != sender) {
+    while (slot < 3 && Addr(self->private_send_buttons[slot].Element()) != sender) {
         ++slot;
     }
     if (slot == 3) {
@@ -95,31 +73,22 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
                                                                  cs::kInvalidSenderLine);
         return 0;  // not reached: the assert throws
     }
-    const Dword partner = Field<Dword>(reinterpret_cast<std::uintptr_t>(self), cs::kSlotIds + 4 * slot);
-    auto* edit = reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + cs::kEdits[slot]);
+    const Dword partner = self->slot_ids[slot];
+    ui::CEditControl& edit = self->private_edits[slot];
     String typed;
-    const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(edit->GetText(&typed)));
-    msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0, msvc6::detail::Npos());
+    text.AssignSubstr(edit.GetText(&typed), 0, msvc6::detail::Npos());
     EraseAndTidy(&typed);
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    edit->SetText(Addr(&empty));
+    edit.SetText(Addr(&empty));
     EraseAndTidy(&empty);
     if (CallThis(cs::kCompareText, Addr(&text), texts::kEmpty.address()) != 0) {
-        alignas(4) std::uint8_t lock[0x10];
-        CallThis(cs::kLockConstruct, Addr(lock), CallThis(cs::kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared))));
-        __try {
-            alignas(4) std::uint8_t chat[cs::kChatBytes];
-            CallThis(cs::kChatConstruct, Addr(chat), partner);
-            CallThis(cs::kSendPrivateChat, Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), cs::kSharedClient),
-                     Addr(chat), Addr(&text));
-            CallThis(cs::kChatDestroy, Addr(chat));
-        } __finally {
-            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 22
-                reinterpret_cast<framework::CLock*>(lock)->Unlock();
-            }
-        }
-        reinterpret_cast<framework::CLock*>(lock)->Unlock();
+        WithSharedLock(self->shared, [&] {
+            PrivateChat chat;
+            chat.ConstructWithId(partner);
+            self->shared->lobby_client->SendPrivateChatMessage(&chat, &text);
+            chat.Destroy();
+        });
     }
     EraseAndTidy(&text);
     return 0;
@@ -138,6 +107,18 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace cs {
+constexpr std::uint32_t kSharedData = 0xc8;
+constexpr std::uint32_t kSendButtons[] = {0x43b4, 0x4434, 0x44b4};
+constexpr std::uint32_t kButtonVbPtr = 0x4;
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uint32_t kSendPrivateChat = S3RE_CODE(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage);  // CLobbyClient::SendPrivateChatMessage
+}  // namespace cs
 
 namespace scene = test::scene;
 
@@ -229,10 +210,10 @@ int Compare(test::Context& ctx, OnChatSendFn ours, int cases) {
 }  // namespace
 
 // Wrong: the first and second slots swapped.
-std::uint32_t __fastcall WrongOnPrivateChatSend(std::uintptr_t self, void* edx, Dword sender) {
-    const std::uintptr_t first = ButtonElement(self, cs::kSendButtons[0]);
-    const std::uintptr_t second = ButtonElement(self, cs::kSendButtons[1]);
-    return CLobbyDialog_OnPrivateChatSend(reinterpret_cast<CLobbyDialog*>(self), edx,
+std::uint32_t __fastcall WrongOnPrivateChatSend(CLobbyDialog* self, void* edx, Dword sender) {
+    const std::uintptr_t first = Addr(self->private_send_buttons[0].Element());
+    const std::uintptr_t second = Addr(self->private_send_buttons[1].Element());
+    return CLobbyDialog_OnPrivateChatSend(self, edx,
                                           sender == first ? second : sender == second ? first : sender);
 }
 

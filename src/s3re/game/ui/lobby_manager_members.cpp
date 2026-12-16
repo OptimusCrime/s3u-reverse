@@ -1961,7 +1961,7 @@ namespace s3re::game::ui {
 //              WCValSortedVector<CGroup>. A local sorted group vector
 //              (0x458500, capacity 10, grow 5); for each group of the vector
 //              +0x6c8 (index check 0x44d600) every element of its vector +0xb8
-//              (CGroup::GetVectorB8 0x5db540, re-read per element; inline
+//              (CGroup::GetGroups 0x5db540, re-read per element; inline
 //              index check with the bare resize 0x44e400) is inserted into the
 //              local at its sorted place (the local's find slot 3 with mode 3
 //              when it is not empty, then insertAt 0x4591f0). *result is built
@@ -1979,7 +1979,7 @@ namespace {
 
 S3RE_CODE_CONSTANT std::uint32_t kGroupVectorConstruct = S3RE_CODE(0x00458500, VectorConstructor_458500);  // WCVectorBase<CGroup>(capacity, grow)
 S3RE_CODE_CONSTANT std::uint32_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);       // WCValOrderedVector<CGroup>::base_index_check
-S3RE_CODE_CONSTANT std::uint32_t kGroupGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetVectorB8);      // CGroup::GetVectorB8
+S3RE_CODE_CONSTANT std::uint32_t kGroupGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);      // CGroup::GetGroups
 S3RE_CODE_CONSTANT std::uint32_t kGroupResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);           // WCValVector<CGroup>::resize
 S3RE_CODE_CONSTANT std::uint32_t kGroupInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);         // WCValOrderedVector<CGroup>::insertAt
 S3RE_CODE_CONSTANT std::uint32_t kGroupBareVector = S3RE_CODE(0x004586f0, BareVectorConstructor_4586f0);       // WCBareVectorBase<CGroup>(capacity)
@@ -1992,8 +1992,7 @@ S3RE_CODE_CONSTANT std::uint32_t kBareGroupsDestroy = S3RE_CODE(0x00458980, Elem
 // Group i's own group vector (+0xb8).
 lobby::GroupVector& GroupSubList(lobby::GroupVector& groups, std::uint32_t i) {
     const std::uint32_t index = groups.FixIndex(i);
-    return *reinterpret_cast<lobby::GroupVector*>(
-        static_cast<std::uintptr_t>((groups.Elements() + index)->GetVectorB8()));
+    return *(groups.Elements() + index)->GetGroups();
 }
 
 }  // namespace

@@ -49,25 +49,8 @@ namespace s3re::game::ui {
 namespace {
 
 namespace sz {
-constexpr std::int32_t kElements = 0x44;      // the dialog's element container (virtual slot 3: find)
-constexpr std::int32_t kElementCount = 0x58;
-constexpr std::int32_t kChatPanel = 0x2ac;    // the panel of zone 3 (its vbptr at +4)
-constexpr std::int32_t kAlwaysShown = 0x16c;
-constexpr std::int32_t kZonePanels[] = {0xcc, 0x20c, 0x2ac, 0x34c, 0x3ec};  // zones 1, 2, 3, 4, 6
-constexpr std::uint32_t kPanelZones[] = {1, 2, 3, 4, 6};
-constexpr std::int32_t kChatEdit = 0x2a5c;    // CEditControl (its vbptr at +4)
-constexpr std::int32_t kButtonRooms = 0xfb0;
-constexpr std::int32_t kButtonGroups = 0x1044;
-constexpr std::int32_t kButtonGames = 0x10d8;
-constexpr std::int32_t kButtonSetup = 0x116c;
 constexpr std::uint32_t kZoneChat = 3;
 constexpr std::uint32_t kZoneGroups = 2;
-constexpr std::int32_t kVbPtr = 4;
-constexpr std::int32_t kSlotFind = 3;         // the container's find (3 arguments)
-
-S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);    // CScreenGroup::ShowChild(show, element)
-S3RE_CODE_CONSTANT std::uint32_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);  // CEditControl::SetText(const string&)
 S3RE_CODE_CONSTANT std::uint32_t kSetButtonPressed = S3RE_CODE(0x00447ec0, Lobby_SetButtonPressed);  // Lobby_SetButtonPressed (stdcall)
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace sz
@@ -77,37 +60,12 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, 
     return *reinterpret_cast<T*>(self + offset);
 }
 
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
-
-template <typename... Args>
-std::uint32_t CallVirtual(std::uintptr_t object, std::int32_t slot, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(Field<std::uint32_t*>(object, 0)[slot])(object, nullptr, args...);
-}
-
-// The element (virtual base through the vbptr at +4) of the part at
-// `offset` (0 for a null one).
-std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
-    const std::uintptr_t part = self + offset;
-    if (part == 0) {
-        return 0;
-    }
-    const std::uintptr_t vbptr = part + sz::kVbPtr;
-    return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-}
-
-// Whether `*element` is in the dialog's element container.
-bool Contains(CLobbyDialog* self, std::uintptr_t* element) {
+// Whether `element` is among the dialog's children.
+bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
     std::uint32_t found = 0;
-    if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), sz::kElementCount) == 0) {
-        return false;
-    }
-    return CallVirtual(reinterpret_cast<std::uintptr_t>(self) + sz::kElements, sz::kSlotFind, reinterpret_cast<std::uintptr_t>(element), 0u,
-                       reinterpret_cast<std::uintptr_t>(&found)) != 0;
+    watcom::PtrVector& children = self->children;
+    return children.length != 0 &&
+           watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&children)).Find(&element, 0u, &found) != 0;
 }
 
 }  // namespace
@@ -116,23 +74,21 @@ bool Contains(CLobbyDialog* self, std::uintptr_t* element) {
 // games, game setup): shows that zone's panel, resets the chat input
 // outside the chat zone and presses the matching tab button.
 std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
-    std::uintptr_t chatPanel = reinterpret_cast<std::uintptr_t>(self->chat_page.Element());
-    const bool chatShown = Contains(self, &chatPanel);
+    const bool chatShown = Contains(self, self->chat_page.Element());
     ui::CScreenGroup* const group = self;
     group->ShowChild(1u, self->menu_page.Element());
-    for (std::size_t k = 0; k < 5; ++k) {
-        group->ShowChild(zone == sz::kPanelZones[k] ? 1u : 0u,
-                         reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
-                             Element(reinterpret_cast<std::uintptr_t>(self), sz::kZonePanels[k]))));
-    }
+    group->ShowChild(zone == 1 ? 1u : 0u, self->status_page.Element());
+    group->ShowChild(zone == sz::kZoneGroups ? 1u : 0u, self->room_page.Element());
+    group->ShowChild(zone == sz::kZoneChat ? 1u : 0u, self->chat_page.Element());
+    group->ShowChild(zone == 4 ? 1u : 0u, self->game_page.Element());
+    group->ShowChild(zone == 6 ? 1u : 0u, self->private_page.Element());
     if (zone != sz::kZoneChat) {
         // 0x44808b..0x4481ea: the chat view cleared, the input emptied.
         self->chat_view.Clear();
         msvc6::String text;
         text.allocator = static_cast<std::uint8_t>(zone);
         msvc6::String_Tidy(&text, nullptr, 0);  // (from "" through two empty temporaries)
-        reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + sz::kChatEdit)
-            ->SetText(reinterpret_cast<std::uintptr_t>(&text));
+        self->chat_edit.SetText(reinterpret_cast<std::uintptr_t>(&text));
         msvc6::String_Split(&text, nullptr);
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;
@@ -148,18 +104,16 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::ui
     }
     using PressedFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uintptr_t);
     const auto pressed = reinterpret_cast<PressedFn>(sz::kSetButtonPressed);
-    pressed(1, zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonRooms);
-    pressed(4, zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonGames);
-    pressed(6, zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonSetup);
-    pressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonGroups);
+    pressed(1, zone, reinterpret_cast<std::uintptr_t>(&self->zone_buttons[0]));
+    pressed(4, zone, reinterpret_cast<std::uintptr_t>(&self->zone_buttons[2]));
+    pressed(6, zone, reinterpret_cast<std::uintptr_t>(&self->zone_buttons[3]));
+    pressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone,
+            reinterpret_cast<std::uintptr_t>(&self->zone_buttons[1]));
     if (!chatShown) {
         // 0x448251..0x4482af: when the chat panel is (now) in the container,
         // the chat input's element gets slot 3 (0).
-        std::uintptr_t panel = reinterpret_cast<std::uintptr_t>(self->chat_page.Element());
-        if (Contains(self, &panel)) {
-            reinterpret_cast<ui::CScreenElement*>(Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatEdit))
-                ->Virtual()
-                .SetFocus(nullptr);
+        if (Contains(self, self->chat_page.Element())) {
+            self->chat_edit.Element()->Virtual().SetFocus(nullptr);
         }
     }
     return 0;
@@ -173,6 +127,19 @@ S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone, decltype(&CLobbyDialog_SetZone), Ori
 // ---- tests
 
 namespace {
+
+namespace sz {
+constexpr std::int32_t kElements = 0x44;      // the dialog's element container (virtual slot 3: find)
+constexpr std::int32_t kElementCount = 0x58;
+constexpr std::int32_t kChatPanel = 0x2ac;    // the panel of zone 3 (its vbptr at +4)
+constexpr std::int32_t kAlwaysShown = 0x16c;
+constexpr std::int32_t kChatEdit = 0x2a5c;    // CEditControl (its vbptr at +4)
+constexpr std::int32_t kVbPtr = 4;
+constexpr std::int32_t kSlotFind = 3;         // the container's find (3 arguments)
+S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);    // CScreenGroup::ShowChild(show, element)
+S3RE_CODE_CONSTANT std::uint32_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);  // CEditControl::SetText(const string&)
+}  // namespace sz
 
 // The dialog lies outside the kit's buffer (fields up to +0x2a60); the
 // code only reads it. Its parts' vbptrs lead to vbtables at kVbTables + 8k

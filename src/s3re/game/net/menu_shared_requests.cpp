@@ -40,7 +40,7 @@
 //   (CGroup::GetAddressText 0x5db390 into a local) makes a
 //   CTCPConnectionShortcut that becomes current (the text destroyed:
 //   erase(0, npos) 0x407b10, _Tidy(true)); the session description is a
-//   CRunningSession 0x5bb060 made from the game's GUID (CGroup::GetBlock54
+//   CRunningSession 0x5bb060 made from the game's GUID (CGroup::GetGuid
 //   0x5db4c0) (copied as above, its name destroyed by erase / _Tidy); game
 //   name = "" (through a local: _Tidy(false), assign(ptr, n) 0x4021c0,
 //   assign, _Tidy(true)), password = *password, lobby group = *game
@@ -538,7 +538,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
         state = -1;
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
-        const std::uint32_t guid = reinterpret_cast<lobby::Group*>(game)->GetBlock54(Word(&f.text));
+        const std::uint32_t guid = reinterpret_cast<lobby::Group*>(game)->GetGuid(Word(&f.text));
         Call1(kSessionFromGuid, Addr(f.local), guid);
         auto* const sessionName = reinterpret_cast<String*>(f.local + kDescriptionBytes);
         state = 3;
@@ -628,7 +628,7 @@ std::uint32_t __fastcall WrongRequestOpenConnectionSize(std::uintptr_t self, voi
 // Tests (test/scene.h): the shared data, its event, the connection shortcut
 // list, the argument strings and a lobby group in the scene; the string
 // members, GetServiceProvider, the CRunningSession constructors and
-// destructor and CGroup::GetBlock54 run for real (ours) on the scene heap;
+// destructor and CGroup::GetGuid run for real (ours) on the scene heap;
 // every other callee a fake that records into the scene log (results from
 // the run's Rng). PulseEvent and GetLastError go through patched import
 // slots; PulseEvent fails in a quarter of the cases. The fake

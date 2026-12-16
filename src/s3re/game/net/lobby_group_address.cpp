@@ -60,8 +60,7 @@ void CopyText(String* result, String* local) {
 // probably for joining its game.
 String* __fastcall LobbyClient_CGroup_GetAddressText(Group* self, void* /*edx*/, String* result) {
     String local;
-    reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(self->record30))
-        ->GetText(&local, 0);
+    self->entry.address.GetText(&local, 0);
     CopyText(result, &local);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&local);
@@ -120,7 +119,7 @@ bool Compare(test::Context& ctx, GroupAddressTextFn fn, int cases) {
         test::Rng& rng = ctx.rng();
         rng.Fill(group.data(), group.size());
         rng.Fill(around.data(), around.size());
-        auto* const host = reinterpret_cast<String*>(group.data() + offsetof(Group, record30) + kHostName);
+        auto* const host = reinterpret_cast<String*>(group.data() + offsetof(Group, entry) + kHostName);
         host->ptr = nullptr;
         host->len = 0;
         host->res = 0;

@@ -87,7 +87,7 @@
 //   one (CPlayer::operator= 0x5da500), the last element's virtual
 //   destructor (slot 0, flag 0), length and filled decremented. No result
 //   (callers ignore EAX).
-// AssignVectorD4 (0x005dbe30, was Lobby_sub_5dbe30) (const vector* other)
+// AssignTextIds (0x005dbe30, was Lobby_sub_5dbe30) (const vector* other)
 //   ret 4: the inlined WCValSortedVector<unsigned int>::operator= on +0xd4:
 //   unless other is that vector: its block freed (filled = min(filled, 0);
 //   data, capacity = 0; length = 0 when positive), then the fields, a new
@@ -169,7 +169,7 @@ using Group1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall LobbyClient_CGroup_AssignVectorD4(lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* edx, lobby::GroupVector* result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* edx, std::uint32_t id, std::uint32_t unk28,
@@ -293,31 +293,31 @@ void Unwind(void* object, const UnwindAction* table, std::int32_t state) {
 // destructor's 0x64b80f all of them).
 S3RE_CODE_CONSTANT UnwindAction kUnwind[] = {
     {offsetof(Group, name), kStringDestroy, -1},   // 0
-    {offsetof(Group, text18), kStringDestroy, 0},  // 1
-    {offsetof(Group, record30), kEntryDestroy, 1}, // 2
-    {offsetof(Group, vector9c), kPlayersDestroy, 2},  // 3
-    {offsetof(Group, vectorB8), kGroupsDestroy, 3},   // 4
-    {offsetof(Group, vectorD4), kIdsDestroy, 4},      // 5
+    {offsetof(Group, description), kStringDestroy, 0},  // 1
+    {offsetof(Group, entry), kEntryDestroy, 1}, // 2
+    {offsetof(Group, players), kPlayersDestroy, 2},  // 3
+    {offsetof(Group, groups), kGroupsDestroy, 3},   // 4
+    {offsetof(Group, text_ids), kIdsDestroy, 4},      // 5
     {offsetof(Group, blockF0), kBlockDestroy, 5},     // 6
-    {offsetof(Group, vector100), kImagesDestroy, 6},  // 7
+    {offsetof(Group, images), kImagesDestroy, 6},  // 7
     {kEntryHost, kTidyFree, 1},                       // 8
-    {offsetof(Group, text18), kTidyFree, 0},          // 9
+    {offsetof(Group, description), kTidyFree, 0},          // 9
     {offsetof(Group, name), kTidyFree, -1},           // 10
 };
 
 // The copy constructor's unwind states (0x64b779).
 S3RE_CODE_CONSTANT UnwindAction kCopyUnwind[] = {
     {offsetof(Group, name), kStringDestroy, -1},                 // 0
-    {offsetof(Group, text18), kStringDestroy, 0},                // 1
-    {offsetof(Group, record30), kEntryDestroy, 1},               // 2
-    {offsetof(Group, vector9c), kPlayersBareDestroyCopy, 2},     // 3
-    {offsetof(Group, vector9c), kPlayersDestroy, 2},             // 4
-    {offsetof(Group, vectorB8), kGroupsResultDestroy, 4},   // 5
-    {offsetof(Group, vectorB8), kGroupsDestroy, 4},              // 6
-    {offsetof(Group, vectorD4), kIdsBareDestroyCopy, 6},         // 7
-    {offsetof(Group, vectorD4), kIdsDestroy, 6},                 // 8
+    {offsetof(Group, description), kStringDestroy, 0},                // 1
+    {offsetof(Group, entry), kEntryDestroy, 1},               // 2
+    {offsetof(Group, players), kPlayersBareDestroyCopy, 2},     // 3
+    {offsetof(Group, players), kPlayersDestroy, 2},             // 4
+    {offsetof(Group, groups), kGroupsResultDestroy, 4},   // 5
+    {offsetof(Group, groups), kGroupsDestroy, 4},              // 6
+    {offsetof(Group, text_ids), kIdsBareDestroyCopy, 6},         // 7
+    {offsetof(Group, text_ids), kIdsDestroy, 6},                 // 8
     {offsetof(Group, blockF0), kBlockDestroy, 8},                // 9
-    {offsetof(Group, vector100), kImagesBareDestroyCopy, 9},     // 10
+    {offsetof(Group, images), kImagesBareDestroyCopy, 9},     // 10
 };
 
 // A vector member's bare base (capacity 10), then length, grow and its
@@ -335,23 +335,23 @@ void BuildGroup(Group* group, volatile std::int32_t* state) {
     group->name.allocator = 0;  // an uninitialized byte in the original
     group->name.Tidy(0);
     *state = 0;
-    group->text18.allocator = 0;
-    group->text18.Tidy(0);
+    group->description.allocator = 0;
+    group->description.Tidy(0);
     *state = 1;
-    group->unk28 = 0;
-    group->unk2c = 0;
-    S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(group->record30, nullptr);
+    group->joined = 0;
+    group->flags = 0;
+    S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(&group->entry, nullptr);
     *state = 2;
-    S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(group->block84, nullptr);
-    BuildVector(group, offsetof(Group, vector9c), kPlayersBare, vtables::kWCValSortedVector_LobbyPlayer);
+    S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(group->server_numbers, nullptr);
+    BuildVector(group, offsetof(Group, players), kPlayersBare, vtables::kWCValSortedVector_LobbyPlayer);
     *state = 3;
-    BuildVector(group, offsetof(Group, vectorB8), kGroupsBare, vtables::kWCValSortedVector_CGroup);
+    BuildVector(group, offsetof(Group, groups), kGroupsBare, vtables::kWCValSortedVector_CGroup);
     *state = 4;
-    BuildVector(group, offsetof(Group, vectorD4), kIdsBare, vtables::kWCValSortedVector_uint);
+    BuildVector(group, offsetof(Group, text_ids), kIdsBare, vtables::kWCValSortedVector_uint);
     *state = 5;
     S3RE_CALL(kBlockConstruct, Lobby_CMemoryBlock_Construct)(group->blockF0, nullptr);
     *state = 6;
-    BuildVector(group, offsetof(Group, vector100), kImagesBare, vtables::kWCValOrderedVector_CImageDescription);
+    BuildVector(group, offsetof(Group, images), kImagesBare, vtables::kWCValOrderedVector_CImageDescription);
     *state = 7;
     group->vtable = vtables::kLobbyClientCGroup;
     group->Clear();
@@ -362,25 +362,25 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     group->vtable = vtables::kLobbyClientCGroup;
     *state = 7;
     S3RE_CALL(kGroupsBareResize, watcom::LobbyGroupVector_BareResize)(
-        reinterpret_cast<watcom::VectorBase*>(group->vectorB8), nullptr, 0);
-    VectorAt(group, offsetof(Group, vectorB8))->length = 0;
+        &group->groups, nullptr, 0);
+    group->groups.length = 0;
     *state = 6;
-    VectorAt(group, offsetof(Group, vector100))->vtable = vtables::kWCVectorBase_CImageDescription;
+    group->images.vtable = vtables::kWCVectorBase_CImageDescription;
     S3RE_CALL(kImagesBareDestroy, watcom::ElementVectorDestructor_5de5e0)(
-        reinterpret_cast<watcom::VectorBase*>(group->vector100), nullptr);
+        &group->images, nullptr);
     *state = 5;
     reinterpret_cast<framework::CMemoryBlock*>(group->blockF0)->Destroy();
     *state = 4;
-    VectorAt(group, offsetof(Group, vectorD4))->vtable = vtables::kWCVectorBase_uint;
-    S3RE_CALL(kIdsBareDestroy, WCUIntVector_Destroy)(group->vectorD4, nullptr);
+    group->text_ids.vtable = vtables::kWCVectorBase_uint;
+    S3RE_CALL(kIdsBareDestroy, WCUIntVector_Destroy)(&group->text_ids, nullptr);
     *state = 3;
-    VectorAt(group, offsetof(Group, vectorB8))->vtable = vtables::kWCVectorBase_CGroup;
+    group->groups.vtable = vtables::kWCVectorBase_CGroup;
     S3RE_CALL(kGroupsBareDestroy, watcom::ElementVectorDestructor_458770)(
-        reinterpret_cast<watcom::VectorBase*>(group->vectorB8), nullptr);
+        &group->groups, nullptr);
     *state = 2;
-    reinterpret_cast<VectorBase*>(group->vector9c)->vtable = vtables::kWCVectorBase_LobbyPlayer;
+    group->players.vtable = vtables::kWCVectorBase_LobbyPlayer;
     S3RE_CALL(kPlayersBareDestroy, watcom::ElementVectorDestructor_5de3b0)(
-        reinterpret_cast<watcom::VectorBase*>(group->vector9c), nullptr);
+        &group->players, nullptr);
     // The entry record's host name.
     String* const host = StringAt(group, kEntryHost);
     *state = 8;
@@ -389,10 +389,10 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     (reinterpret_cast<msvc6::String*>(host))->Tidy(1);
     // The text.
     *state = 9;
-    msvc6::String_Split(&group->text18, nullptr);
-    msvc6::detail::Erase(&group->text18, 0, msvc6::detail::Npos());
+    msvc6::String_Split(&group->description, nullptr);
+    msvc6::detail::Erase(&group->description, 0, msvc6::detail::Npos());
     *state = 0;
-    group->text18.Tidy(1);
+    group->description.Tidy(1);
     // The name.
     *state = 10;
     group->name.Erase(0, msvc6::detail::Npos());
@@ -407,8 +407,8 @@ S3RE_HOOK(0x005dac50, LobbyClient_CGroup_Destroy, Group0Fn, Original_LobbyClient
           LobbyClient_CGroup_Destroy);
 S3RE_HOOK(0x005db7e0, LobbyClient_CGroup_RemovePlayer, decltype(&LobbyClient_CGroup_RemovePlayer), Original_LobbyClient_CGroup_RemovePlayer,
           LobbyClient_CGroup_RemovePlayer);
-S3RE_HOOK(0x005dbe30, LobbyClient_CGroup_AssignVectorD4, decltype(&LobbyClient_CGroup_AssignVectorD4), Original_LobbyClient_CGroup_AssignVectorD4,
-          LobbyClient_CGroup_AssignVectorD4);
+S3RE_HOOK(0x005dbe30, LobbyClient_CGroup_AssignTextIds, decltype(&LobbyClient_CGroup_AssignTextIds), Original_LobbyClient_CGroup_AssignTextIds,
+          LobbyClient_CGroup_AssignTextIds);
 S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, decltype(&LobbyClient_CLobbyClient_GetGroups), Original_LobbyClient_CLobbyClient_GetGroups,
           LobbyClient_CLobbyClient_GetGroups);
 
@@ -443,24 +443,20 @@ std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* /*edx*/) {
 // Purpose: removes a player from the group's player list (probably when
 // the server reports that the player left the group).
 std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*/, std::uint32_t player) {
-    auto* const players = reinterpret_cast<VectorBase*>(reinterpret_cast<Group*>(self)->vector9c);
+    lobby::PlayerVector* const players = &self->players;
     std::int32_t index = 0;
     if (players->length == 0) {
         return 0;
     }
-    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t elem, std::uint32_t mode,
-                                              std::int32_t* index);
-    const auto* const vtable = AsPointer<const std::uintptr_t>(players->vtable);
-    if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(players, nullptr, player, kFindModeIndex, &index) == 0) {
+    if (players->Virtual().Find(AsPointer<const void>(player), kFindModeIndex, &index) == 0) {
         return 0;
     }
+    lobby::Player* const elements = players->Elements();
     for (std::int32_t i = index; i < static_cast<std::int32_t>(players->length - 1); ++i) {
-        const std::uint32_t to = players->data + static_cast<std::uint32_t>(i) * kPlayerBytes;
-        (reinterpret_cast<lobby::Player*>(AsPointer<void>(to)))->Assign(to + kPlayerBytes);
+        elements[i].Assign(Word(&elements[i + 1]));
     }
-    void* const last = AsPointer<void>(players->data + players->length * kPlayerBytes - kPlayerBytes);
-    const auto* const lastVtable = *static_cast<const std::uintptr_t* const*>(last);
-    Call1(lastVtable[0], last, 0);
+    lobby::Player* const last = &elements[players->length - 1];
+    Call1(*AsPointer<const std::uintptr_t>(last->vtable), last, 0);
     players->length -= 1;
     players->filled -= 1;
     return 0;
@@ -468,8 +464,8 @@ std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, voi
 
 // Purpose: replaces the group's list of unsigned ints at +0xd4 (probably
 // player or game ids) by a copy of another list.
-std::uint32_t __fastcall LobbyClient_CGroup_AssignVectorD4(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
-    VectorBase* const ids = VectorAt(self, offsetof(Group, vectorD4));
+std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
+    VectorBase* const ids = VectorAt(self, offsetof(Group, text_ids));
     const VectorBase* const from = AsPointer<const VectorBase>(other);
     if (ids == from) {
         return 0;
@@ -588,13 +584,13 @@ std::uint32_t CopyString(const String* from, std::uint32_t result) {
 
 // Purpose: a copy of the group's name.
 std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
-    return CopyString(&reinterpret_cast<Group*>(self)->name, result);
+    return CopyString(&self->name, result);
 }
 
 // Purpose: a copy of the group's second text (probably its description or
 // password).
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
-    return CopyString(&reinterpret_cast<Group*>(self)->text18, result);
+    return CopyString(&self->description, result);
 }
 
 namespace {
@@ -617,7 +613,7 @@ void MakeEmptyString(String* s, std::uint8_t allocator) {
 // The entry record: its address part copied, then its dwords
 // +0x24..+0x44.
 void CopyEntry(Group* group, std::uint32_t entry) {
-    Call1(kAddressCopy, group->record30, entry);
+    Call1(kAddressCopy, &group->entry, entry);
     auto* const to = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(group) + kEntryAt +
                                                       kEntryDwordsFrom);
     const auto* const from = AsPointer<const std::uint32_t>(entry + kEntryDwordsFrom);
@@ -640,27 +636,27 @@ void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, std::ui
     group->id = id;
     MakeEmptyString(&group->name, allocator);
     AssignString(&group->name, name);
-    MakeEmptyString(&group->text18, allocator);
+    MakeEmptyString(&group->description, allocator);
     *state = 0;
-    AssignString(&group->text18, text);
+    AssignString(&group->description, text);
     *state = 1;
-    group->unk28 = static_cast<std::uint8_t>(unk28);
-    group->unk2c = unk2c;
+    group->joined = static_cast<std::uint8_t>(unk28);
+    group->flags = unk2c;
     CopyEntry(group, entry);
     *state = 2;
-    group->settings78[0] = 0;
-    group->settings78[1] = 0;
-    group->settings78[2] = 0;
-    Call0(kZeroSixDwords, group->block84);
-    BuildVector(group, offsetof(Group, vector9c), kPlayersBare, vtables::kWCValSortedVector_LobbyPlayer);
+    group->player_count = 0;
+    group->max_players = 0;
+    group->settings80 = 0;
+    Call0(kZeroSixDwords, group->server_numbers);
+    BuildVector(group, offsetof(Group, players), kPlayersBare, vtables::kWCValSortedVector_LobbyPlayer);
     *state = 3;
-    BuildFullVector(group, offsetof(Group, vectorB8), kGroupsVector, vtables::kWCValSortedVector_CGroup);
+    BuildFullVector(group, offsetof(Group, groups), kGroupsVector, vtables::kWCValSortedVector_CGroup);
     *state = 4;
-    BuildFullVector(group, offsetof(Group, vectorD4), kIdsVector, vtables::kWCValSortedVector_uint);
+    BuildFullVector(group, offsetof(Group, text_ids), kIdsVector, vtables::kWCValSortedVector_uint);
     *state = 5;
     Call0(kBlockConstruct, group->blockF0);
     *state = 6;
-    BuildFullVector(group, offsetof(Group, vector100), kImagesVector, vtables::kWCValOrderedVector_CImageDescription);
+    BuildFullVector(group, offsetof(Group, images), kImagesVector, vtables::kWCValOrderedVector_CImageDescription);
     *state = 7;
     group->vtable = vtables::kLobbyClientCGroup;
 }
@@ -681,32 +677,32 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
     group->id = other->id;
     MakeEmptyString(&group->name, allocator);
     AssignString(&group->name, Word(&other->name));
-    MakeEmptyString(&group->text18, allocator);
+    MakeEmptyString(&group->description, allocator);
     *state = 0;
-    AssignString(&group->text18, Word(&other->text18));
-    group->unk28 = other->unk28;
+    AssignString(&group->description, Word(&other->description));
+    group->joined = other->joined;
     *state = 1;
-    group->unk2c = other->unk2c;
-    CopyEntry(group, Word(other->record30));
-    group->settings78[0] = other->settings78[0];
-    group->settings78[1] = other->settings78[1];
-    group->settings78[2] = other->settings78[2];
+    group->flags = other->flags;
+    CopyEntry(group, Word(&other->entry));
+    group->player_count = other->player_count;
+    group->max_players = other->max_players;
+    group->settings80 = other->settings80;
     *state = 2;
     for (int i = 0; i < 6; ++i) {
-        group->block84[i] = other->block84[i];
+        group->server_numbers[i] = other->server_numbers[i];
     }
-    CopyVectorMember(group, other, offsetof(Group, vector9c), kPlayersVector, vtables::kWCValSortedVector_LobbyPlayer,
+    CopyVectorMember(group, other, offsetof(Group, players), kPlayersVector, vtables::kWCValSortedVector_LobbyPlayer,
                      kPlayersAssign, state, 3);
     *state = 4;
-    CopyVectorMember(group, other, offsetof(Group, vectorB8), kGroupsVector, vtables::kWCValSortedVector_CGroup,
+    CopyVectorMember(group, other, offsetof(Group, groups), kGroupsVector, vtables::kWCValSortedVector_CGroup,
                      kGroupsAssign, state, 5);
     *state = 6;
-    CopyVectorMember(group, other, offsetof(Group, vectorD4), kIdsVector, vtables::kWCValSortedVector_uint,
+    CopyVectorMember(group, other, offsetof(Group, text_ids), kIdsVector, vtables::kWCValSortedVector_uint,
                      kIdsAssign, state, 7);
     *state = 8;
     reinterpret_cast<framework::CMemoryBlock*>(group->blockF0)->Copy(other->blockF0);
     *state = 9;
-    CopyVectorMember(group, other, offsetof(Group, vector100), kImagesVector,
+    CopyVectorMember(group, other, offsetof(Group, images), kImagesVector,
                      vtables::kWCValOrderedVector_CImageDescription, kImagesAssign, state, 10);
     group->vtable = vtables::kLobbyClientCGroup;
 }
@@ -727,7 +723,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* /*ed
     volatile std::int32_t state = -1;
     __try {
         BuildFullGroup(group, id, unk28, name, text, unk2c, entry, &state);
-        if ((group->unk2c & kFlagAppendBlock) != 0) {
+        if ((group->flags & kFlagAppendBlock) != 0) {
             Call2(kBlockAppend, group->blockF0, data, size);
         }
     } __finally {
@@ -742,7 +738,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* /*ed
 std::uint32_t __fastcall LobbyClient_CGroup_Copy(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
     volatile std::int32_t state = -1;
     __try {
-        CopyGroup(reinterpret_cast<Group*>(self), AsPointer<const Group>(other), &state);
+        CopyGroup(self, AsPointer<const Group>(other), &state);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, kCopyUnwind, state);
@@ -764,10 +760,10 @@ void AssignVectorInline(VectorBase* to, const VectorBase* from, std::uintptr_t b
     to->length = to->data != 0 ? from->length : 0;
 }
 
-void CopyEntryDwords(Group* group, const std::uint8_t* entry) {
+void CopyEntryDwords(Group* group, const void* entry) {
     auto* const to = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(group) + kEntryAt +
                                                       kEntryDwordsFrom);
-    const auto* const from = reinterpret_cast<const std::uint32_t*>(entry + kEntryDwordsFrom);
+    const auto* const from = reinterpret_cast<const std::uint32_t*>(static_cast<const std::uint8_t*>(entry) + kEntryDwordsFrom);
     for (std::uint32_t i = 0; i < kEntryDwords; ++i) {
         to[i] = from[i];
     }
@@ -776,36 +772,36 @@ void CopyEntryDwords(Group* group, const std::uint8_t* entry) {
 void AssignGroup(Group* group, const Group* other) {
     group->id = other->id;
     AssignString(&group->name, Word(&other->name));
-    AssignString(&group->text18, Word(&other->text18));
-    group->unk28 = other->unk28;
-    group->unk2c = other->unk2c;
-    VectorBase* const players = VectorAt(group, offsetof(Group, vector9c));
-    if (players != VectorAt(const_cast<Group*>(other), offsetof(Group, vector9c))) {
+    AssignString(&group->description, Word(&other->description));
+    group->joined = other->joined;
+    group->flags = other->flags;
+    VectorBase* const players = VectorAt(group, offsetof(Group, players));
+    if (players != VectorAt(const_cast<Group*>(other), offsetof(Group, players))) {
         if (Call1(kPlayersBareResize, players, 0) != 0 && players->length > 0) {
             players->length = 0;
         }
-        Call1(kPlayersAssign, players, Word(other->vector9c));
+        Call1(kPlayersAssign, players, Word(&other->players));
     }
-    const auto* const otherGroups = reinterpret_cast<const VectorBase*>(other->vectorB8);
-    if (VectorAt(group, offsetof(Group, vectorB8)) != otherGroups) {
-        AssignVectorInline(VectorAt(group, offsetof(Group, vectorB8)), otherGroups, kGroupsBareResize, kGroupsCopy);
+    const auto* const otherGroups = &other->groups;
+    if (VectorAt(group, offsetof(Group, groups)) != otherGroups) {
+        AssignVectorInline(VectorAt(group, offsetof(Group, groups)), otherGroups, kGroupsBareResize, kGroupsCopy);
     }
-    const auto* const otherIds = reinterpret_cast<const VectorBase*>(other->vectorD4);
-    if (VectorAt(group, offsetof(Group, vectorD4)) != otherIds) {
-        AssignVectorInline(VectorAt(group, offsetof(Group, vectorD4)), otherIds, kIdsBareResize, kIdsBaseCopy);
+    const auto* const otherIds = &other->text_ids;
+    if (VectorAt(group, offsetof(Group, text_ids)) != otherIds) {
+        AssignVectorInline(VectorAt(group, offsetof(Group, text_ids)), otherIds, kIdsBareResize, kIdsBaseCopy);
     }
-    Call1(kAddressAssign, group->record30, Word(other->record30));
-    CopyEntryDwords(group, other->record30);
-    group->settings78[0] = other->settings78[0];
-    group->settings78[1] = other->settings78[1];
-    group->settings78[2] = other->settings78[2];
+    Call1(kAddressAssign, &group->entry, Word(&other->entry));
+    CopyEntryDwords(group, &other->entry);
+    group->player_count = other->player_count;
+    group->max_players = other->max_players;
+    group->settings80 = other->settings80;
     reinterpret_cast<framework::CMemoryBlock*>(group->blockF0)->Assign(Word(other->blockF0));
     for (int i = 0; i < 6; ++i) {
-        group->block84[i] = other->block84[i];
+        group->server_numbers[i] = other->server_numbers[i];
     }
-    const auto* const otherImages = reinterpret_cast<const VectorBase*>(other->vector100);
-    if (VectorAt(group, offsetof(Group, vector100)) != otherImages) {
-        AssignVectorInline(VectorAt(group, offsetof(Group, vector100)), otherImages, kImagesBareResize,
+    const auto* const otherImages = &other->images;
+    if (VectorAt(group, offsetof(Group, images)) != otherImages) {
+        AssignVectorInline(VectorAt(group, offsetof(Group, images)), otherImages, kImagesBareResize,
                            kImagesBaseCopy);
     }
 }
@@ -846,7 +842,7 @@ void AssignDefaultEntry(Group* group, std::uint32_t info) {
     std::uint8_t entry[kEntryBytes];
     Call1(kEntryCopy, entry, info);
     __try {
-        Call1(kAddressAssign, group->record30, Word(entry));
+        Call1(kAddressAssign, &group->entry, Word(entry));
     } __finally {
         if (AbnormalTermination()) {
             Call0(kEntryDestroy, entry);
@@ -905,24 +901,24 @@ std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*ed
     auto* const group = reinterpret_cast<Group*>(self);
     group->id = 0;
     AssignFromEmptyLocal(&group->name);
-    AssignFromEmptyLocal(&group->text18);
-    group->unk28 = 0;
-    group->unk2c = 0;
+    AssignFromEmptyLocal(&group->description);
+    group->joined = 0;
+    group->flags = 0;
     ResetEntry(group);
-    group->settings78[0] = 0;
-    group->settings78[1] = 0;
-    group->settings78[2] = 0;
-    Call1(kPlayersBareResize, group->vector9c, 0);
-    reinterpret_cast<VectorBase*>(group->vector9c)->length = 0;
-    Call1(kGroupsBareResize, group->vectorB8, 0);
-    VectorAt(group, offsetof(Group, vectorB8))->length = 0;
+    group->player_count = 0;
+    group->max_players = 0;
+    group->settings80 = 0;
+    Call1(kPlayersBareResize, &group->players, 0);
+    group->players.length = 0;
+    Call1(kGroupsBareResize, &group->groups, 0);
+    group->groups.length = 0;
     Call0(kBlockFree, group->blockF0);
     std::uint32_t six[6];
     const auto* const zeroed = AsPointer<const std::uint32_t>(Call0(kZeroSixDwords, six));
     for (int i = 0; i < 6; ++i) {
-        group->block84[i] = zeroed[i];
+        group->server_numbers[i] = zeroed[i];
     }
-    return FreeImages(VectorAt(group, offsetof(Group, vector100)));
+    return FreeImages(VectorAt(group, offsetof(Group, images)));
 }
 
 #if S3RE_WITH_TESTS
@@ -958,7 +954,7 @@ constexpr std::uint32_t kGroupAt = 0x40;
 constexpr std::uint32_t kClientAt = 0x180;
 constexpr std::uint32_t kElementsAt = 0x200;
 constexpr std::uint32_t kSourceAt = 0x300;
-constexpr std::uint32_t kStringOffsets[] = {offsetof(Group, name), offsetof(Group, text18), kEntryHost};
+constexpr std::uint32_t kStringOffsets[] = {offsetof(Group, name), offsetof(Group, description), kEntryHost};
 
 enum : int {
     kConstructOp, kDestroyOp, kRemoveOp, kAssignOp, kGetGroupsOp, kGetNameOp, kGetTextOp, kFullOp, kCopyOp, kAssignGroupOp, kClearOp,
@@ -1165,7 +1161,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         Build(StringAt(base + kElementsAt, kStringOffsets[0]), g_case.specs[2]);
         Build(StringAt(base + kElementsAt, kStringOffsets[1]), g_case.specs[1]);
         // Clear: the +0x100 vector's block with elements whose strings are built.
-        VectorBase* const images = VectorAt(group, offsetof(Group, vector100));
+        VectorBase* const images = VectorAt(group, offsetof(Group, images));
         images->data = 0;
         if (op == kClearOp && g_case.idCapacity[0] != 0) {
             auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kImageBytes * 6));
@@ -1180,7 +1176,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         Build(StringAt(base + kElementsAt, kStringOffsets[0]), g_case.specs[1]);
         Build(StringAt(base + kElementsAt, kStringOffsets[1]), g_case.specs[2]);
     } else if (op == kRemoveOp) {
-        auto* const players = reinterpret_cast<VectorBase*>(group->vector9c);
+        auto* const players = &group->players;
         players->vtable = Word(g_vectorVtable);
         players->data = Word(base + kElementsAt);
         for (std::uint32_t i = 0; i < 4; ++i) {
@@ -1188,9 +1184,9 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         }
         g_case.arg = Word(base + kSourceAt);
     } else if (op == kAssignOp) {
-        HeapVector(base, kGroupAt + offsetof(Group, vectorD4), 0);
+        HeapVector(base, kGroupAt + offsetof(Group, text_ids), 0);
         HeapVector(base, kSourceAt, 1);
-        g_case.arg = Word(g_case.selfAssign ? base + kGroupAt + offsetof(Group, vectorD4) : base + kSourceAt);
+        g_case.arg = Word(g_case.selfAssign ? base + kGroupAt + offsetof(Group, text_ids) : base + kSourceAt);
     } else if (op == kGetGroupsOp) {
         reinterpret_cast<lobby::LobbyClient*>(base + kClientAt)->session = g_case.session ? Word(base + 0x3f0) : 0;
     }
@@ -1287,9 +1283,9 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         }
     } else if (op == kConstructOp) {
         group->name.allocator = 0;  // an uninitialized byte in the original
-        group->text18.allocator = 0;
+        group->description.allocator = 0;
     } else if (op == kAssignOp) {
-        auto* const ids = VectorAt(group, offsetof(Group, vectorD4));
+        auto* const ids = VectorAt(group, offsetof(Group, text_ids));
         TakeBlock(ids, true, ids->filled, &run.contents);
         TakeBlock(reinterpret_cast<VectorBase*>(base + kSourceAt), true, 0, &run.contents);
     } else if (op == kGetGroupsOp) {
@@ -1297,7 +1293,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
     }
     if (op == kClearOp) {
         std::memset(base + kGroupAt + kEntrySinZero, 0, 8);  // uninitialized in the original (see Clear)
-        TakeBlock(VectorAt(group, offsetof(Group, vector100)), true, 0, &run.contents);  // left after a throw
+        TakeBlock(VectorAt(group, offsetof(Group, images)), true, 0, &run.contents);  // left after a throw
     }
     run.eax = Place(run.eax) == 0xF0000000u ? run.eax : Place(run.eax);
     if (op == kDestroyOp || op == kClearOp) {
@@ -1339,14 +1335,14 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
         g_case.session = rng.Chance(1, 2);
         auto* const group = reinterpret_cast<Group*>(start.data() + kGroupAt);
         if (op == kClearOp) {
-            VectorAt(group, offsetof(Group, vector100))->filled =
+            group->images.filled =
                 rng.Chance(1, 5) ? -static_cast<std::int32_t>(rng.Below(3)) : static_cast<std::int32_t>(rng.Below(4));
         }
         if (op == kRemoveOp) {
-            reinterpret_cast<VectorBase*>(group->vector9c)->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
+            group->players.length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
         } else if (op == kAssignOp) {
             for (int k = 0; k < 2; ++k) {
-                auto* const v = k == 0 ? VectorAt(group, offsetof(Group, vectorD4))
+                auto* const v = k == 0 ? VectorAt(group, offsetof(Group, text_ids))
                                        : reinterpret_cast<VectorBase*>(start.data() + kSourceAt);
                 v->capacity = g_case.idCapacity[k];
                 v->filled = static_cast<std::int32_t>(rng.Chance(1, 6) ? -static_cast<std::int32_t>(rng.Below(3))
@@ -1381,7 +1377,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 
 // Wrong: the elements moved up to the last one (one assignment too many).
 std::uint32_t __fastcall WrongRemove(void* self, void* /*edx*/, std::uint32_t player) {
-    auto* const players = reinterpret_cast<VectorBase*>(static_cast<Group*>(self)->vector9c);
+    auto* const players = &static_cast<Group*>(self)->players;
     std::int32_t index = 0;
     if (players->length == 0) {
         return 0;
@@ -1407,7 +1403,7 @@ std::uint32_t __fastcall WrongRemove(void* self, void* /*edx*/, std::uint32_t pl
 
 S3RE_TEST(LobbyGroup_MatchOriginal) {
     const Op ops[kOps] = {S3RE_OP(LobbyClient_CGroup_Construct), S3RE_OP(LobbyClient_CGroup_Destroy),
-                          S3RE_OP(LobbyClient_CGroup_RemovePlayer), S3RE_OP(LobbyClient_CGroup_AssignVectorD4),
+                          S3RE_OP(LobbyClient_CGroup_RemovePlayer), S3RE_OP(LobbyClient_CGroup_AssignTextIds),
                           S3RE_OP(LobbyClient_CLobbyClient_GetGroups), S3RE_OP(LobbyClient_CGroup_GetName),
                           S3RE_OP(LobbyClient_CGroup_GetText), S3RE_OP(LobbyClient_CGroup_ConstructFull),
                           S3RE_OP(LobbyClient_CGroup_Copy), S3RE_OP(LobbyClient_CGroup_Assign),

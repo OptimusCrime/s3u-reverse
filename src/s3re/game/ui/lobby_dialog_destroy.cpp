@@ -269,10 +269,10 @@ void ClearLobbyLogin(CLobbyDialog* dialog) {
 }
 
 // Step 5 (0x441bc0..0x441c04).
-std::uintptr_t At(const watcom::PtrVector& vector) { return reinterpret_cast<std::uintptr_t>(&vector); }
+std::uintptr_t At(const watcom::VectorBase& vector) { return reinterpret_cast<std::uintptr_t>(&vector); }
 
 void EmptyLists(CLobbyDialog* dialog) {
-    for (watcom::PtrVector* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
+    for (lobby::GroupVector* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
         Call1(S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_BareResize), At(*groups), 0);
         groups->length = 0;
     }
@@ -324,7 +324,7 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     Call0(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90), At(dialog->private_chats));
     dialog->players.vtable = vtables::kWCSortedVectorBase_LobbyCPlayer;
     Call0(S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290), At(dialog->players));
-    for (watcom::PtrVector* const groups : {&dialog->groups, &dialog->games, &dialog->channels, &dialog->zones}) {
+    for (lobby::GroupVector* const groups : {&dialog->groups, &dialog->games, &dialog->channels, &dialog->zones}) {
         groups->vtable = vtables::kWCSortedVectorBase_CGroup;
         Call0(S3RE_CALL(kGroupVectorDestroy, watcom::ElementVectorDestructor_44d690), At(*groups));
     }

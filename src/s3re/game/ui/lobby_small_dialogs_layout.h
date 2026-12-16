@@ -159,12 +159,12 @@ static_assert(sizeof(CCreatePlayerDialog) == 0x488);
 struct CCreateGroupDialog : ui::CDialog {
     std::uint32_t owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::WithElement<ui::CEditControl> edit_a;  // 0x00c8
-    ui::WithElement<ui::CEditControl> edit_b;  // 0x0158
-    ui::WithElement<ui::CEditControl> edit_c;  // 0x01e8
-    ui::CStaticText caption_a;  // 0x0278
-    ui::CStaticText caption_b;  // 0x02bc
-    ui::CStaticText caption_c;  // 0x0300
+    ui::WithElement<ui::CEditControl> name_edit;  // 0x00c8
+    ui::WithElement<ui::CEditControl> description_edit;  // 0x0158
+    ui::WithElement<ui::CEditControl> password_edit;  // 0x01e8
+    ui::CStaticText name_caption;  // 0x0278
+    ui::CStaticText description_caption;  // 0x02bc
+    ui::CStaticText password_caption;  // 0x0300
     ui::WithElement<ui::CTextButton> ok_button;  // 0x0344
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x03d8
     ui::WithElement<ui::CTextButton> third_button;  // 0x046c
@@ -174,14 +174,14 @@ struct CCreateGroupDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t mostDerived);
     std::uint32_t Destroy();
-    std::uint32_t GetTexts(s3re::msvc6::String* a, s3re::msvc6::String* b, s3re::msvc6::String* c);
+    std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
     std::uint32_t OnConfirm(std::uint32_t arg2);
     std::uint32_t OnThirdButton(std::uint32_t arg2);
     // </generated methods>
 };
-static_assert(offsetof(CCreateGroupDialog, edit_b) == 0x158);
-static_assert(offsetof(CCreateGroupDialog, edit_c) == 0x1e8);
-static_assert(offsetof(CCreateGroupDialog, caption_a) == 0x278);
+static_assert(offsetof(CCreateGroupDialog, description_edit) == 0x158);
+static_assert(offsetof(CCreateGroupDialog, password_edit) == 0x1e8);
+static_assert(offsetof(CCreateGroupDialog, name_caption) == 0x278);
 static_assert(offsetof(CCreateGroupDialog, cancel_button) == 0x3d8);
 static_assert(offsetof(CCreateGroupDialog, third_button) == 0x46c);
 static_assert(offsetof(CCreateGroupDialog, ok_functor) == 0x500);

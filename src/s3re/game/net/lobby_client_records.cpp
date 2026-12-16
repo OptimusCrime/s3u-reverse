@@ -6,18 +6,18 @@
 //   GetAddress (0x005da4e0): EAX = this + 0x2c (the address record).
 //   GetUnk50 (0x005da4f0): EAX = dword +0x50.
 // CGroup (LobbyClient::CGroup):
-//   GetBlock54 (0x005db4c0) (result) ret 4: the 4 dwords at +0x54 copied to
+//   GetGuid (0x005db4c0) (result) ret 4: the 4 dwords at +0x54 copied to
 //     result; EAX = result.
-//   GetCountOr78 (0x005db4f0): EAX = dword +0xb0 (the count of the vector
+//   GetPlayerCount (0x005db4f0): EAX = dword +0xb0 (the count of the vector
 //     at +0x9c), or dword +0x78 when that is 0.
-//   GetBlock84 (0x005db500) (result) ret 4: the 6 dwords at +0x84 copied
+//   GetServerNumbers (0x005db500) (result) ret 4: the 6 dwords at +0x84 copied
 //     to result (rep movsd); EAX = result.
 //   GetFlag80 (0x005db520): EAX = dword +0x80 & 1.
 //   GetVector9c / B8 / D4 / 100 (0x005db530 / 540 / 550 / 560): EAX = the
 //     address of the member.
 //   Less (0x005db570) (other) ret 4: EAX = (id < other.id), unsigned (the
 //     order of the sorted group vectors).
-//   SetSettings78 (0x005dbf60) (a, b, c) ret 0xc: +0x78 = a, +0x7c = b,
+//   SetPlayerCounts (0x005dbf60) (a, b, c) ret 0xc: +0x78 = a, +0x7c = b,
 //     +0x80 = c; EAX = c (the last value loaded; no caller uses it).
 //   SetBlock84 (0x005dc1c0) (source) ret 4: 6 dwords copied to +0x84; EAX
 //     is not set (the caller's).
@@ -91,16 +91,16 @@ T* AsPointer(std::uint32_t value) {
 // The replacements are declared here so that the tests below can name them.
 std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock54(lobby::Group* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CGroup_GetCountOr78(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock84(lobby::Group* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetPlayerCount(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorB8(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorD4(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector100(lobby::Group* self, void* edx);
+lobby::PlayerVector* __fastcall LobbyClient_CGroup_GetPlayers(lobby::Group* self, void* edx);
+lobby::GroupVector* __fastcall LobbyClient_CGroup_GetGroups(lobby::Group* self, void* edx);
+watcom::VectorBase* __fastcall LobbyClient_CGroup_GetTextIds(lobby::Group* self, void* edx);
+watcom::VectorBase* __fastcall LobbyClient_CGroup_GetImages(lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                          std::uint32_t c);
 void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* edx, std::uint32_t source);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(void* self, void* edx);
@@ -139,38 +139,36 @@ std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void*
 // CGroup
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetBlock54, decltype(&LobbyClient_CGroup_GetBlock54), Original_LobbyClient_CGroup_GetBlock54,
-          LobbyClient_CGroup_GetBlock54);
+S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetGuid, decltype(&LobbyClient_CGroup_GetGuid), Original_LobbyClient_CGroup_GetGuid,
+          LobbyClient_CGroup_GetGuid);
 
-// Purpose: a copy of a 16-byte part of the group's record at +0x30.
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock54(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
+// Purpose: a copy of the GUID of the group's game (DirectPlay session).
+std::uint32_t __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
     auto* const out = AsPointer<std::uint32_t>(result);
     const Group* const group = self;
-    for (int i = 0; i < 4; ++i) {
-        out[i] = group->block54[i];
-    }
+    std::memcpy(out, group->entry.guid, sizeof(group->entry.guid));
     return result;
 }
 
-S3RE_HOOK(0x005db4f0, LobbyClient_CGroup_GetCountOr78, decltype(&LobbyClient_CGroup_GetCountOr78), Original_LobbyClient_CGroup_GetCountOr78,
-          LobbyClient_CGroup_GetCountOr78);
+S3RE_HOOK(0x005db4f0, LobbyClient_CGroup_GetPlayerCount, decltype(&LobbyClient_CGroup_GetPlayerCount), Original_LobbyClient_CGroup_GetPlayerCount,
+          LobbyClient_CGroup_GetPlayerCount);
 
-// Purpose: probably the group's member count: the entries of the vector at
-// +0x9c, or the stored value at +0x78 while that vector is empty.
-std::uint32_t __fastcall LobbyClient_CGroup_GetCountOr78(lobby::Group* self, void* /*edx*/) {
+// Purpose: the group's player count: the players in its list, or the count
+// the server told while the list is empty.
+std::uint32_t __fastcall LobbyClient_CGroup_GetPlayerCount(lobby::Group* self, void* /*edx*/) {
     const Group* const group = self;
-    return group->vector9cCount != 0 ? group->vector9cCount : group->settings78[0];
+    return group->players.length != 0 ? group->players.length : group->player_count;
 }
 
-S3RE_HOOK(0x005db500, LobbyClient_CGroup_GetBlock84, decltype(&LobbyClient_CGroup_GetBlock84), Original_LobbyClient_CGroup_GetBlock84,
-          LobbyClient_CGroup_GetBlock84);
+S3RE_HOOK(0x005db500, LobbyClient_CGroup_GetServerNumbers, decltype(&LobbyClient_CGroup_GetServerNumbers), Original_LobbyClient_CGroup_GetServerNumbers,
+          LobbyClient_CGroup_GetServerNumbers);
 
-// Purpose: a copy of the group's 24-byte record at +0x84.
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock84(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
+// Purpose: a copy of the server's six numbers shown on the lobby's first page.
+std::uint32_t __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
     auto* const out = AsPointer<std::uint32_t>(result);
     const Group* const group = self;
     for (int i = 0; i < 6; ++i) {
-        out[i] = group->block84[i];
+        out[i] = group->server_numbers[i];
     }
     return result;
 }
@@ -180,39 +178,39 @@ S3RE_HOOK(0x005db520, LobbyClient_CGroup_GetFlag80, decltype(&LobbyClient_CGroup
 
 // Purpose: bit 0 of the group's third setting (+0x80).
 std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* /*edx*/) {
-    return self->settings78[2] & 1;
+    return self->settings80 & 1;
 }
 
-S3RE_HOOK(0x005db530, LobbyClient_CGroup_GetVector9c, decltype(&LobbyClient_CGroup_GetVector9c), Original_LobbyClient_CGroup_GetVector9c,
-          LobbyClient_CGroup_GetVector9c);
+S3RE_HOOK(0x005db530, LobbyClient_CGroup_GetPlayers, decltype(&LobbyClient_CGroup_GetPlayers), Original_LobbyClient_CGroup_GetPlayers,
+          LobbyClient_CGroup_GetPlayers);
 
-// Purpose: the group's vector at +0x9c (probably its players).
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void* /*edx*/) {
-    return Word(self->vector9c);
+// Purpose: the group's players.
+lobby::PlayerVector* __fastcall LobbyClient_CGroup_GetPlayers(lobby::Group* self, void* /*edx*/) {
+    return &self->players;
 }
 
-S3RE_HOOK(0x005db540, LobbyClient_CGroup_GetVectorB8, decltype(&LobbyClient_CGroup_GetVectorB8), Original_LobbyClient_CGroup_GetVectorB8,
-          LobbyClient_CGroup_GetVectorB8);
+S3RE_HOOK(0x005db540, LobbyClient_CGroup_GetGroups, decltype(&LobbyClient_CGroup_GetGroups), Original_LobbyClient_CGroup_GetGroups,
+          LobbyClient_CGroup_GetGroups);
 
-// Purpose: the group's vector at +0xb8.
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorB8(lobby::Group* self, void* /*edx*/) {
-    return Word(self->vectorB8);
+// Purpose: the groups inside this group (channels of a zone, games of a channel).
+lobby::GroupVector* __fastcall LobbyClient_CGroup_GetGroups(lobby::Group* self, void* /*edx*/) {
+    return &self->groups;
 }
 
-S3RE_HOOK(0x005db550, LobbyClient_CGroup_GetVectorD4, decltype(&LobbyClient_CGroup_GetVectorD4), Original_LobbyClient_CGroup_GetVectorD4,
-          LobbyClient_CGroup_GetVectorD4);
+S3RE_HOOK(0x005db550, LobbyClient_CGroup_GetTextIds, decltype(&LobbyClient_CGroup_GetTextIds), Original_LobbyClient_CGroup_GetTextIds,
+          LobbyClient_CGroup_GetTextIds);
 
-// Purpose: the group's vector at +0xd4.
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorD4(lobby::Group* self, void* /*edx*/) {
-    return Word(self->vectorD4);
+// Purpose: the ids of the group's texts (server news, message themes).
+watcom::VectorBase* __fastcall LobbyClient_CGroup_GetTextIds(lobby::Group* self, void* /*edx*/) {
+    return &self->text_ids;
 }
 
-S3RE_HOOK(0x005db560, LobbyClient_CGroup_GetVector100, decltype(&LobbyClient_CGroup_GetVector100), Original_LobbyClient_CGroup_GetVector100,
-          LobbyClient_CGroup_GetVector100);
+S3RE_HOOK(0x005db560, LobbyClient_CGroup_GetImages, decltype(&LobbyClient_CGroup_GetImages), Original_LobbyClient_CGroup_GetImages,
+          LobbyClient_CGroup_GetImages);
 
-// Purpose: the group's vector at +0x100.
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector100(lobby::Group* self, void* /*edx*/) {
-    return Word(self->vector100);
+// Purpose: the group's images (the server group's banner).
+watcom::VectorBase* __fastcall LobbyClient_CGroup_GetImages(lobby::Group* self, void* /*edx*/) {
+    return &self->images;
 }
 
 S3RE_HOOK(0x005db570, LobbyClient_CGroup_Less, decltype(&LobbyClient_CGroup_Less), Original_LobbyClient_CGroup_Less, LobbyClient_CGroup_Less);
@@ -222,15 +220,15 @@ std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* /*edx
     return self->id < AsPointer<Group>(other)->id ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetSettings78, decltype(&LobbyClient_CGroup_SetSettings78), Original_LobbyClient_CGroup_SetSettings78,
-          LobbyClient_CGroup_SetSettings78);
+S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetPlayerCounts, decltype(&LobbyClient_CGroup_SetPlayerCounts), Original_LobbyClient_CGroup_SetPlayerCounts,
+          LobbyClient_CGroup_SetPlayerCounts);
 
-// Purpose: sets the group's three settings at +0x78 (meaning unknown).
-std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(lobby::Group* self, void* /*edx*/, std::uint32_t a,
+// Purpose: sets the group's player count, its limit and +0x80.
+std::uint32_t __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* /*edx*/, std::uint32_t a,
                                                          std::uint32_t b, std::uint32_t c) {
-    self->settings78[0] = a;
-    self->settings78[1] = b;
-    self->settings78[2] = c;
+    self->player_count = a;
+    self->max_players = b;
+    self->settings80 = c;
     return c;  // EAX: the last value the original loaded
 }
 
@@ -241,7 +239,7 @@ S3RE_HOOK(0x005dc1c0, LobbyClient_CGroup_SetBlock84, decltype(&LobbyClient_CGrou
 void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* /*edx*/, std::uint32_t source) {
     const auto* const in = AsPointer<const std::uint32_t>(source);
     for (int i = 0; i < 6; ++i) {
-        self->block84[i] = in[i];
+        self->server_numbers[i] = in[i];
     }
 }
 
@@ -489,16 +487,16 @@ bool CompareCase(test::Context& ctx, const Case& c, void* ours, int cases) {
 const Case kCases[] = {
     S3RE_RECORD_CASE(LobbyClient_CPlayer_GetAddress, 0, Arg::None, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CPlayer_GetUnk50, 0, Arg::None, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_GetBlock54, 1, Arg::Other, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_GetCountOr78, 0, Arg::None, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_GetBlock84, 1, Arg::Other, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_GetGuid, 1, Arg::Other, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_GetPlayerCount, 0, Arg::None, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_GetServerNumbers, 1, Arg::Other, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CGroup_GetFlag80, 0, Arg::None, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_GetVector9c, 0, Arg::None, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_GetVectorB8, 0, Arg::None, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_GetVectorD4, 0, Arg::None, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_GetVector100, 0, Arg::None, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_GetPlayers, 0, Arg::None, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_GetGroups, 0, Arg::None, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_GetTextIds, 0, Arg::None, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_GetImages, 0, Arg::None, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CGroup_Less, 1, Arg::Other, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_SetSettings78, 3, Arg::Value, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_SetPlayerCounts, 3, Arg::Value, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CGroup_SetBlock84, 1, Arg::Other, 0u, false),
     S3RE_RECORD_CASE(LobbyClient_CChatMessage_Construct, 0, Arg::None, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CChatMessage_GetUnk1c, 0, Arg::None, ~0u, false),

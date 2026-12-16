@@ -76,6 +76,7 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "thirdparty/paintlib_layout.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
@@ -115,14 +116,6 @@ using game::g_paintlibTraceLevel;
 }  // namespace
 
 // CPicDecoder / CPNGDecoder's fields (paintlib.cpp, paintlib_make_bmp.cpp).
-struct PicDecoder {
-    const std::uintptr_t* vtable;  // 0x00
-    void* source;                  // 0x04 the CDataSource
-    void* bitmap;                  // 0x08 the CBmp
-    void* palette;                 // 0x0c
-    std::int32_t destBpp;          // 0x10
-    std::int32_t busy;             // 0x14
-};
 
 namespace {
 // CBmp's fields DoDecode reads (paintlib.cpp).
@@ -146,7 +139,6 @@ struct TextExceptionObject {
     char* text;
 };
 #pragma pack(pop)
-static_assert(offsetof(PicDecoder, destBpp) == 0x10);
 static_assert(offsetof(Bitmap, palette) == 0x10);
 static_assert(offsetof(Bitmap, lines) == 0x1c);
 static_assert(sizeof(TextExceptionObject) == 12);
@@ -209,7 +201,7 @@ using BitmapCreateFn = void(__fastcall*)(Bitmap* self, void* edx, std::uint32_t 
 using SourceOpenFn = std::int32_t(__fastcall*)(DataSource* self, void* edx, const char* name);
 using SourceVoidFn = void(__fastcall*)(DataSource* self, void* edx);
 using SourceDeleteFn = void*(__fastcall*)(DataSource* self, void* edx, std::uint32_t flags);
-using DecoderMakeBmpFn = void(__fastcall*)(PicDecoder* self, void* edx, DataSource* source, void* bitmap,
+using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, DataSource* source, void* bitmap,
                                            std::int32_t bppWanted);
 using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
 using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
@@ -235,12 +227,12 @@ int NoteTextException(const EXCEPTION_POINTERS* pointers, bool* seen) {
 
 // --- DoDecode ------------------------------------------------------------------
 
-void CalcDestBpp(PicDecoder* self, std::int32_t srcBpp) {
+void CalcDestBpp(CPicDecoder* self, std::int32_t srcBpp) {
     S3RE_CALL(kCalcDestBpp, CPicDecoder_CalcDestBPP)(self, nullptr, srcBpp);
 }
 
 // The grey ramp of an 8-bit grey image (0x5a4811..0x5a484d).
-void FillGreyPalette(PicDecoder* self, std::int32_t bitDepth) {
+void FillGreyPalette(CPicDecoder* self, std::int32_t bitDepth) {
     const std::int32_t entries = static_cast<std::int32_t>(1u << (bitDepth & 31));
     for (std::int32_t i = 0; i < entries; ++i) {
         const std::int32_t grey = static_cast<std::int32_t>(static_cast<std::uint32_t>(i) * kMaxGrey) / (entries - 1);
@@ -254,7 +246,7 @@ void FillGreyPalette(PicDecoder* self, std::int32_t bitDepth) {
 }
 
 // The PNG's palette into the bitmap's (0x5a4862..0x5a48c5).
-void CopyPalette(PicDecoder* self, PngStruct* png, PngInfo* info) {
+void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
     PngColor* palette = nullptr;
     std::int32_t count = 0;
     S3RE_CALL(kPngGetPlte, png_get_PLTE)(png, info, reinterpret_cast<void**>(&palette), &count);
@@ -271,7 +263,7 @@ void CopyPalette(PicDecoder* self, PngStruct* png, PngInfo* info) {
 
 // The try block of DoDecode (0x5a46a3..0x5a4919); png and info are the
 // function's locals, which the catch block reads.
-void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
+void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
     *png = S3RE_CALL(kPngCreateReadStruct, png_create_read_struct)(game::texts::kPaintlibPngVersion, nullptr,
                                                                    reinterpret_cast<void*>(kPaintlibPngError),
                                                                    reinterpret_cast<void*>(kPaintlibPngWarning));
@@ -293,7 +285,7 @@ void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
             alpha = true;
             break;
         case kColorGray:
-            if (self->destBpp != kTrueColorBpp) {
+            if (self->dest_bpp != kTrueColorBpp) {
                 CalcDestBpp(self, kPaletteBpp);
             } else {
                 CalcDestBpp(self, kTrueColorBpp);
@@ -308,7 +300,7 @@ void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
             alpha = true;
             break;
         case kColorPalette:
-            if (bitDepth != kSixteenBitDepth && self->destBpp != kTrueColorBpp) {
+            if (bitDepth != kSixteenBitDepth && self->dest_bpp != kTrueColorBpp) {
                 CalcDestBpp(self, kPaletteBpp);
             } else {
                 S3RE_CALL(kPngSetExpand, png_set_expand)(*png);
@@ -323,7 +315,7 @@ void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
             break;
     }
 
-    if (self->destBpp == kTrueColorBpp) {
+    if (self->dest_bpp == kTrueColorBpp) {
         S3RE_CALL(kPngSetBgr, png_set_bgr)(*png);
         if (!alpha) {
             S3RE_CALL(kPngSetFiller, png_set_filler)(*png, kFillerOpaque, kFillerAfter);
@@ -331,12 +323,12 @@ void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
     }
     Bitmap* const bitmap = static_cast<Bitmap*>(self->bitmap);
     reinterpret_cast<BitmapCreateFn>(bitmap->vtable[kBitmapCreateSlot])(
-        bitmap, nullptr, width, height, static_cast<std::uint16_t>(self->destBpp), alpha ? 1 : 0);
+        bitmap, nullptr, width, height, static_cast<std::uint16_t>(self->dest_bpp), alpha ? 1 : 0);
 
-    if (colorType == kColorGray && self->destBpp != kTrueColorBpp) {
+    if (colorType == kColorGray && self->dest_bpp != kTrueColorBpp) {
         FillGreyPalette(self, bitDepth);
     }
-    if (self->destBpp != kTrueColorBpp) {
+    if (self->dest_bpp != kTrueColorBpp) {
         CopyPalette(self, *png, *info);
     }
     if (bitDepth == kSixteenBitDepth) {
@@ -401,7 +393,7 @@ DataSource* NewFileSource() {
 
 // The try block of MakeBmpFromFile (0x5a4a81..0x5a4b5d); `source` is the
 // function's local, which the catch block reads.
-void DecodeFile(PicDecoder* self, const char* fileName, void* bitmap, std::int32_t bppWanted, DataSource** source) {
+void DecodeFile(CPicDecoder* self, const char* fileName, void* bitmap, std::int32_t bppWanted, DataSource** source) {
     DataSource* const created = NewFileSource();
     *source = created;
     const std::int32_t error =
@@ -421,12 +413,12 @@ void DeleteSource(DataSource* source) {
 
 }  // namespace
 
-using DoDecodeFn = void(__fastcall*)(PicDecoder* self, void* edx);
-using MakeBmpFromFileFn = void(__fastcall*)(PicDecoder* self, void* edx, const char* fileName, void* bitmap,
+using DoDecodeFn = void(__fastcall*)(CPicDecoder* self, void* edx);
+using MakeBmpFromFileFn = void(__fastcall*)(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
                                             std::int32_t bppWanted);
 
-void __fastcall CPNGDecoder_DoDecode(PicDecoder* self, void* edx);
-void __fastcall CPicDecoder_MakeBmpFromFile(PicDecoder* self, void* edx, const char* fileName, void* bitmap,
+void __fastcall CPNGDecoder_DoDecode(CPicDecoder* self, void* edx);
+void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
                                             std::int32_t bppWanted);
 
 S3RE_HOOK(0x005a4680, CPNGDecoder_DoDecode, DoDecodeFn, Original_CPNGDecoder_DoDecode, CPNGDecoder_DoDecode);
@@ -435,7 +427,7 @@ S3RE_HOOK(0x005a4a00, CPicDecoder_MakeBmpFromFile, MakeBmpFromFileFn, Original_C
 
 // Purpose: Decodes a PNG (the online lobby's banner) with libpng into the
 // decoder's bitmap, choosing 8 bits with a palette or 32-bit BGRA.
-void __fastcall CPNGDecoder_DoDecode(PicDecoder* self, void* /*edx*/) {
+void __fastcall CPNGDecoder_DoDecode(CPicDecoder* self, void* /*edx*/) {
     PngStruct* png = nullptr;
     PngInfo* info = nullptr;
     bool exception = false;
@@ -453,7 +445,7 @@ void __fastcall CPNGDecoder_DoDecode(PicDecoder* self, void* /*edx*/) {
 
 // Purpose: Loads a picture file (the lobby's banner, Banner\Banner.png)
 // into a bitmap: opens it as a PaintLib file source and decodes it.
-void __fastcall CPicDecoder_MakeBmpFromFile(PicDecoder* self, void* /*edx*/, const char* fileName, void* bitmap,
+void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* /*edx*/, const char* fileName, void* bitmap,
                                             std::int32_t bppWanted) {
     char message[kMessageBytes];
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPaintlibDecodingFile, fileName);
@@ -614,7 +606,7 @@ struct DecodeCase {
 };
 
 struct DecodeWorld {
-    PicDecoder decoder;
+    CPicDecoder decoder;
     Bitmap bitmap;
     std::uint8_t palettes[2][kPaletteBytes];
     std::uint8_t lines[16];
@@ -739,14 +731,14 @@ private:
     std::size_t count_;
 };
 
-void RunDecodeRecorded(DoDecodeFn fn, PicDecoder* decoder, Outcome* out) {
+void RunDecodeRecorded(DoDecodeFn fn, CPicDecoder* decoder, Outcome* out) {
     __try {
         fn(decoder, nullptr);
     } __except (CaptureOutcome(GetExceptionInformation(), out)) {
     }
 }
 
-void RunDecodeGuarded(DoDecodeFn fn, PicDecoder* decoder, Outcome* out) {
+void RunDecodeGuarded(DoDecodeFn fn, CPicDecoder* decoder, Outcome* out) {
     try {
         RunDecodeRecorded(fn, decoder, out);
     } catch (...) {
@@ -798,7 +790,7 @@ void CompareDecode(test::Context& ctx, DoDecodeFn ours, int cases) {
         rng.Fill(&a, sizeof(a));
         a.world.decoder.vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(rng.Next32()));
         a.world.decoder.bitmap = &a.world.bitmap;
-        a.world.decoder.destBpp = kDestBpps[rng.Below(sizeof(kDestBpps) / sizeof(kDestBpps[0]))];
+        a.world.decoder.dest_bpp = kDestBpps[rng.Below(sizeof(kDestBpps) / sizeof(kDestBpps[0]))];
         a.world.bitmap.vtable = kFakeBitmapVtable;
         a.world.bitmap.palette = a.world.palettes[0];
         a.world.bitmap.lines = reinterpret_cast<std::uint8_t**>(a.world.lines);
@@ -839,7 +831,7 @@ void CompareDecode(test::Context& ctx, DoDecodeFn ours, int cases) {
             !S3RE_EXPECT_MEM_EQ(&a.world, &b.world, sizeof(a.world)) || !S3RE_EXPECT_EQ(a.outcome.raised, b.outcome.raised) ||
             !S3RE_EXPECT_MEM_EQ(&a.outcome, &b.outcome, sizeof(a.outcome))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: colour type %d, depth %d, interlace %d, dest bpp %d, throw at %u", i,
-                     c.colorType, c.bitDepth, c.interlace, runs[0].world.decoder.destBpp, a.log.throwAt);
+                     c.colorType, c.bitDepth, c.interlace, runs[0].world.decoder.dest_bpp, a.log.throwAt);
             DumpLogs(ctx, a.log, b.log);
             return;
         }
@@ -851,10 +843,10 @@ void CompareDecode(test::Context& ctx, DoDecodeFn ours, int cases) {
 }
 
 // Wrong: the first palette entry's alpha left at 0.
-void __fastcall WrongDoDecode(PicDecoder* self, void* edx) {
+void __fastcall WrongDoDecode(CPicDecoder* self, void* edx) {
     CPNGDecoder_DoDecode(self, edx);
     Bitmap* const bitmap = static_cast<Bitmap*>(self->bitmap);
-    if (self->destBpp == kPaletteBpp) {
+    if (self->dest_bpp == kPaletteBpp) {
         bitmap->palette[3] = 0;
     }
 }
@@ -922,7 +914,7 @@ DataSource* __fastcall StubSourceConstruct(void* self, void*) {
     return source;
 }
 
-void __fastcall StubDecoderMakeBmp(PicDecoder* self, void*, DataSource* source, void* bitmap, std::int32_t bpp) {
+void __fastcall StubDecoderMakeBmp(CPicDecoder* self, void*, DataSource* source, void* bitmap, std::int32_t bpp) {
     Record(kDecoderMakeBmp, U(self->vtable), BlockRelation(source), U(bitmap), static_cast<std::uint32_t>(bpp));
 }
 
@@ -935,20 +927,20 @@ const StubbedCallee kFileStubs[] = {
 };
 
 struct FileRun {
-    PicDecoder decoder;
+    CPicDecoder decoder;
     Log log;
     Outcome outcome;
     std::vector<char> trace;
 };
 
-void RunFileRecorded(MakeBmpFromFileFn fn, PicDecoder* decoder, const FileCase& c, Outcome* out) {
+void RunFileRecorded(MakeBmpFromFileFn fn, CPicDecoder* decoder, const FileCase& c, Outcome* out) {
     __try {
         fn(decoder, nullptr, c.fileName, c.bitmap, c.bppWanted);
     } __except (CaptureOutcome(GetExceptionInformation(), out)) {
     }
 }
 
-void RunFileGuarded(MakeBmpFromFileFn fn, PicDecoder* decoder, const FileCase& c, Outcome* out) {
+void RunFileGuarded(MakeBmpFromFileFn fn, CPicDecoder* decoder, const FileCase& c, Outcome* out) {
     try {
         RunFileRecorded(fn, decoder, c, out);
     } catch (...) {
@@ -1019,7 +1011,7 @@ void CompareFile(test::Context& ctx, MakeBmpFromFileFn ours, int cases) {
 
         FileRun runs[2];
         for (FileRun& run : runs) {
-            run.decoder = PicDecoder{kFakeDecoderVtable, nullptr, nullptr, nullptr, 0, 0};
+            run.decoder = CPicDecoder{kFakeDecoderVtable, nullptr, nullptr, nullptr, 0, 0};
             std::memset(&run.log, 0, sizeof(run.log));
             run.log.throwAt = throwAt;
             run.log.throwText = throwText;
@@ -1049,7 +1041,7 @@ void CompareFile(test::Context& ctx, MakeBmpFromFileFn ours, int cases) {
 }
 
 // Wrong: passes the wanted depth plus one to MakeBmp.
-void __fastcall WrongMakeBmpFromFile(PicDecoder* self, void* edx, const char* fileName, void* bitmap,
+void __fastcall WrongMakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
                                      std::int32_t bppWanted) {
     CPicDecoder_MakeBmpFromFile(self, edx, fileName, bitmap, bppWanted + 1);
 }

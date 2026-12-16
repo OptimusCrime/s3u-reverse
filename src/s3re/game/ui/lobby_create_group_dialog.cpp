@@ -184,7 +184,8 @@ void ConstructCaption(std::uintptr_t self, int k, std::uint8_t allocator, Rect* 
 }  // namespace
 
 // Purpose: Builds the lobby's "create group" dialog: three labelled input
-// lines (probably the group's name, password and description) and three
+// lines (the group's name and description, and its password on the
+// larger view) and three
 // buttons (OK runs 0x43e510).
 std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                        std::uint32_t owner, std::uint32_t mostDerived) {
@@ -252,10 +253,10 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     }
 
     // 0x43e1c7..0x43e29c: the children, the default and cancel buttons.
-    dialog->AddChild(dialog->edit_a.Element());
-    dialog->AddChild(dialog->edit_b.Element());
-    dialog->AddChild(&dialog->caption_a);
-    dialog->AddChild(&dialog->caption_b);
+    dialog->AddChild(dialog->name_edit.Element());
+    dialog->AddChild(dialog->description_edit.Element());
+    dialog->AddChild(&dialog->name_caption);
+    dialog->AddChild(&dialog->description_caption);
     for (const std::int32_t button : cgd::kButtons) {
         dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, button))));
     }

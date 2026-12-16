@@ -583,7 +583,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* 
 // - ASSERT(index != -1) (line 2043; strings by string_from_cstr 0x401a10
 //   (text, -1); ThrowSyncError).
 // - The message's id list (0x5e9b70 into a local WCValSortedVector<
-//   unsigned>) assigned to the group (CGroup::AssignVectorD4 0x5dbe30 on
+//   unsigned>) assigned to the group (CGroup::AssignTextIds 0x5dbe30 on
 //   the element at base_index_check 0x44d600 (index)); the local destroyed
 //   (0x457a10). EAX: that destructor's.
 // Unwinding (EH map 0x6866e0, 27 states) by stage, as in the original.
@@ -598,7 +598,7 @@ constexpr std::uintptr_t kGroupConstruct = 0x005da8a0;  // LobbyClient::CGroup::
 constexpr std::uintptr_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
 constexpr std::uintptr_t kGroupIndexCheck = 0x0044d600;  // WCValOrderedVector<CGroup>::base_index_check
 S3RE_CODE_CONSTANT std::uintptr_t kReadIdList = S3RE_CODE(0x005e9b70, Lobby_CLMIdList_GetIds);      // Lobby_sub_5e9b70 (hidden WCValSortedVector<unsigned>)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAssignIds = S3RE_CODE(0x005dbe30, LobbyClient_CGroup_AssignVectorD4);  // LobbyClient::CGroup::AssignVectorD4
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAssignIds = S3RE_CODE(0x005dbe30, LobbyClient_CGroup_AssignTextIds);  // LobbyClient::CGroup::AssignTextIds
 S3RE_CODE_CONSTANT std::uintptr_t kIdListDestroy = S3RE_CODE(0x00457a10, VectorDestructor_457a10);   // ~WCValSortedVector<unsigned int>
 constexpr std::uint32_t kFindGroupMode = 1;             // the groups' slot 3 mode used to find the group
 constexpr std::uint32_t kEntryHostOffset = 0x14;        // the entry's address host string
@@ -1082,14 +1082,14 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf37_sub48(void* self, void* 
 // the message's group searched among group i's visible groups (FindGroup
 // with a parent; here the first string is made by _Tidy(false)); when
 // found: the visible group (base_index_check twice) gets
-// CGroup::SetSettings78 (0x5dbf60) with the message's getters (0x5eb160,
+// CGroup::SetPlayerCounts (0x5dbf60) with the message's getters (0x5eb160,
 // 0x5eb180, 0x5eb1a0: (dword4, dword8, dword12)). EAX: 0 without groups,
 // else the handler's this.
 
 namespace {
 
 constexpr std::int32_t kGroupSettingsLine = 2065;  // vf21's ASSERT(lpFrom == lpServer)
-constexpr std::uintptr_t kGroupSetSettings = 0x005dbf60;  // LobbyClient::CGroup::SetSettings78
+constexpr std::uintptr_t kGroupSetSettings = 0x005dbf60;  // LobbyClient::CGroup::SetPlayerCounts
 
 }  // namespace
 
@@ -1126,7 +1126,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* 
         const std::uint32_t d12 = S3RE_CALL(kReadDword12, Lobby_ReadMessageDword12)(AsPointer(message), nullptr);
         const std::uint32_t d8 = S3RE_CALL(kReadDword8, Lobby_ReadMessageDword8)(AsPointer(message), nullptr);
         const std::uint32_t d4 = S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4)(AsPointer(message), nullptr);
-        (reinterpret_cast<lobby::Group*>(AsPointer(target)))->SetSettings78(d4, d8, d12);
+        (reinterpret_cast<lobby::Group*>(AsPointer(target)))->SetPlayerCounts(d4, d8, d12);
     }
     return Address(self);
 }

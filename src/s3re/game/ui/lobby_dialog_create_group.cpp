@@ -2,7 +2,7 @@
 // r18-part2). Thiscall, ret 4 (the argument is unused). No direct callers
 // (a handler slot).
 //
-//   0x00442fb0 LobbyDialog_CreateGroup (unused):
+//   0x00442fb0 CLobbyDialog_CreateGroup (unused):
 //              - three empty local strings (name, password, text: the
 //                arguments of CCreateGroupDialog::GetTexts) and a local
 //                CGroup (0x5da750);
@@ -40,6 +40,9 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
+#include "game/net/menu_shared_lock.h"
+#include "game/ui/lobby_dialog_layout.h"
+#include "game/ui/lobby_kit.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -71,26 +74,121 @@ namespace s3re::game::ui {
 namespace {
 
 namespace cg {
-constexpr std::int32_t kDrawThread = 0xc0;      // Menus::CDrawThread*
-constexpr std::int32_t kGraphics = 0xc4;        // CGraphicsData*
-constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
-constexpr std::int32_t kSharedManager = 0x164;  // CMenuSharedData: CLobbyManager*
-constexpr std::int32_t kDialogVbPtr = 0x4;
-constexpr std::uint32_t kGroupBytes = 0x11c;    // sizeof(LobbyClient::CGroup)
-constexpr std::uint32_t kDialogBytes = 0x554;   // sizeof(CCreateGroupDialog)
 constexpr std::uint32_t kStateGroupIndex = 2;
 constexpr std::uint32_t kTextNoGroup = 0x9008a;  // a text id (raw-ok: not a world offset)
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 constexpr std::uint32_t kModalCreate = 2;        // RunModalDialog's result: create
 constexpr std::int32_t kOutOfMemoryLine = 0x51c;
-constexpr std::size_t kLockBytes = 0x10;
+constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory
+constexpr std::uint32_t kOperatorNew = 0x0061efb9;
+constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
+}  // namespace cg
 
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+
+}  // namespace
+
+// Purpose: Creates a lobby group: asks for its name, description and
+// password in the create-group dialog and hands them to the lobby manager;
+// without a valid current group (probably: not in a lobby room) shows a
+// message instead.
+std::uint32_t __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
+    msvc6::String name;
+    msvc6::String description;
+    msvc6::String password;
+    lobby::StartEmpty(&name);
+    lobby::StartEmpty(&description);
+    lobby::StartEmpty(&password);
+    game::lobby::Group group;
+    group.Construct();
+    // 0x44301f..0x443091: group = the manager's group 2, under the lock.
+    WithSharedLock(self->shared, [&] {
+        game::lobby::Group copy;
+        group.Assign(self->shared->lobby_manager->GetStateGroup(&copy, cg::kStateGroupIndex));
+        copy.Destroy();
+    });
+    if (!group.IsValid()) {
+        // 0x4430a7..0x443192: the message box.
+        const auto* source =
+            reinterpret_cast<const char*>(self->graphics->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage));
+        msvc6::String message;
+        lobby::StartEmpty(&message);
+        if (source != nullptr) {
+            msvc6::String first;
+            lobby::StartEmpty(&first);
+            msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
+            msvc6::String second;
+            lobby::StartEmpty(&second);
+            msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
+            msvc6::String_AssignSubstr(&message, nullptr, &second, 0, g_stringNpos.get());
+            msvc6::String_Tidy(&second, nullptr, 1);
+            msvc6::String_Tidy(&first, nullptr, 1);
+        }
+        self->menu_thread->ShowMessageBox(Address(&message), 1u);
+        msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Tidy(&message, nullptr, 1);
+    } else {
+        // 0x443197..0x443276: the create-group dialog.
+        void* const block =
+            S3RE_CALL(cg::kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(ui::WithElement<CCreateGroupDialog>));
+        CCreateGroupDialog* dialog = nullptr;
+        if (block != nullptr) {
+            dialog = reinterpret_cast<CCreateGroupDialog*>(static_cast<CCreateGroupDialog*>(block)->Construct(
+                Address(self->graphics), Address(self->menu_thread), 1u));
+        }
+        if (dialog == nullptr) {
+            S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
+                                                                     cg::kOutOfMemoryLine);
+        }
+        if (self->menu_thread->RunModalDialog(Address(dialog)) == cg::kModalCreate) {
+            dialog->GetTexts(&name, &description, &password);
+            WithSharedLock(self->shared,
+                           [&] { self->shared->lobby_manager->CreateChatGroup(&name, &description, &password); });
+        }
+        if (dialog != nullptr) {
+            dialog->Element()->Virtual().DeletingDestructor(1);
+        }
+    }
+    // 0x443278..0x44331a: the locals destroyed.
+    group.Destroy();
+    msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&password, nullptr, 1);
+    msvc6::String_Erase(&description, nullptr, 0, g_stringNpos.get());
+    if (description.ptr != nullptr) {  // the inlined release
+        auto* count = reinterpret_cast<std::uint8_t*>(description.ptr - 1);
+        if (*count == 0 || *count == 0xff) {
+            S3RE_CALL_AS(cg::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
+        } else {
+            --*count;
+        }
+    }
+    description.ptr = nullptr;
+    description.len = 0;
+    description.res = 0;
+    msvc6::String_Erase(&name, nullptr, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&name, nullptr, 1);
+    return 0;
+}
+
+using CreateGroupFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
+
+S3RE_HOOK(0x00442fb0, CLobbyDialog_CreateGroup, CreateGroupFn, Original_LobbyDialog_CreateGroup,
+          CLobbyDialog_CreateGroup);
+
+#if S3RE_WITH_TESTS
+// ---- tests
+
+namespace {
+
+namespace cg {
+constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
+constexpr std::int32_t kDialogVbPtr = 0x4;
 S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
 S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);     // LobbyClient::CGroup::operator=
 S3RE_CODE_CONSTANT std::uint32_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);    // Lobby_HasField4_5da3a0
 S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);   // CLobbyManager::GetStateGroup
-S3RE_CODE_CONSTANT std::uint32_t kCreateGroup = S3RE_CODE(0x004542c0, CLobbyManager_CreateGame);     // the lobby manager's 0x4542c0 (three strings)
+S3RE_CODE_CONSTANT std::uint32_t kCreateGroup = S3RE_CODE(0x004542c0, CLobbyManager_CreateChatGroup);     // the lobby manager's 0x4542c0 (three strings)
 S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);         // CMenuSharedData::GetLock
 S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);   // Win32::CLock::CLock
 S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
@@ -99,153 +197,12 @@ S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDra
 S3RE_CODE_CONSTANT std::uint32_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);        // Menus::CDrawThread::RunModalDialog
 S3RE_CODE_CONSTANT std::uint32_t kDialogConstruct = S3RE_CODE(0x0043d9a0, CCreateGroupDialog_Construct);  // CCreateGroupDialog::CCreateGroupDialog
 S3RE_CODE_CONSTANT std::uint32_t kDialogGetTexts = S3RE_CODE(0x0043e2c0, CCreateGroupDialog_GetTexts);   // CCreateGroupDialog::GetTexts
-constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace cg
 
 template <typename T>
 T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog and shared-data fields, see the header
     return *reinterpret_cast<T*>(self + offset);
 }
-
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
-
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
-std::uintptr_t Manager(std::uintptr_t self) {
-    return Field<std::uintptr_t>(Field<std::uintptr_t>(self, cg::kSharedData), cg::kSharedManager);
-}
-
-void Lock(std::uintptr_t self, void* lock) {
-    CallThis(cg::kLockConstruct, Address(lock), CallThis(cg::kGetLock, Field<std::uintptr_t>(self, cg::kSharedData)));
-}
-
-void EmptyString(msvc6::String* s) {
-    s->allocator = 0;  // an uninitialized frame byte in the original (see the header)
-    msvc6::String_Tidy(s, nullptr, 0);
-}
-
-}  // namespace
-
-// Purpose: Creates a lobby group: asks for its name and password in the
-// create-group dialog and hands them to the lobby manager; without a valid
-// current group (probably: not in a lobby room) shows a message instead.
-std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std::uint32_t /*unused*/) {
-    msvc6::String name;
-    msvc6::String password;
-    msvc6::String text;
-    EmptyString(&name);
-    EmptyString(&password);
-    EmptyString(&text);
-    alignas(4) std::uint8_t group[cg::kGroupBytes];
-    reinterpret_cast<lobby::Group*>(group)->Construct();
-    alignas(4) std::uint8_t lock[cg::kLockBytes];
-    {
-        // 0x44301f..0x443091: group = the manager's group 2, under the lock.
-        Lock(self, lock);
-        __try {
-            game::lobby::Group copy;
-            const game::lobby::Group* const source =
-                reinterpret_cast<CLobbyManager*>(Manager(self))->GetStateGroup(&copy, cg::kStateGroupIndex);
-            reinterpret_cast<lobby::Group*>(group)->Assign(source);
-            copy.Destroy();
-        } __finally {
-            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 4
-                reinterpret_cast<framework::CLock*>(lock)->Unlock();
-            }
-        }
-        reinterpret_cast<framework::CLock*>(lock)->Unlock();
-    }
-    if (static_cast<std::uint8_t>(CallThis(cg::kGroupIsValid, Address(group))) == 0) {
-        // 0x4430a7..0x443192: the message box.
-        const auto* source = reinterpret_cast<const char*>(
-            reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, cg::kGraphics))
-                ->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage));
-        msvc6::String message;
-        EmptyString(&message);
-        if (source != nullptr) {
-            msvc6::String first;
-            EmptyString(&first);
-            msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
-            msvc6::String second;
-            EmptyString(&second);
-            msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
-            msvc6::String_AssignSubstr(&message, nullptr, &second, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&second, nullptr, 1);
-            msvc6::String_Tidy(&first, nullptr, 1);
-        }
-        reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, cg::kDrawThread))
-            ->ShowMessageBox(Address(&message), 1u);
-        msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&message, nullptr, 1);
-    } else {
-        // 0x443197..0x443276: the create-group dialog.
-        const std::uint32_t block =
-            reinterpret_cast<std::uint32_t>(S3RE_CALL(cg::kOperatorNew, msvc6::Crt_OperatorNew)(cg::kDialogBytes));
-        std::uintptr_t dialog = 0;
-        if (block != 0) {
-            dialog = reinterpret_cast<CCreateGroupDialog*>(block)->Construct(
-                Field<std::uint32_t>(self, cg::kGraphics), Field<std::uint32_t>(self, cg::kDrawThread), 1u);
-        }
-        if (dialog == 0) {
-            S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
-                                                                     cg::kOutOfMemoryLine);
-        }
-        if (reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, cg::kDrawThread))
-                ->RunModalDialog(dialog) == cg::kModalCreate) {
-            reinterpret_cast<CCreateGroupDialog*>(dialog)->GetTexts(&name, &password, &text);
-            Lock(self, lock);
-            __try {
-                CallThis(cg::kCreateGroup, Manager(self), Address(&name), Address(&password), Address(&text));
-            } __finally {
-                if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 12
-                    reinterpret_cast<framework::CLock*>(lock)->Unlock();
-                }
-            }
-            reinterpret_cast<framework::CLock*>(lock)->Unlock();
-        }
-        if (dialog != 0) {
-            const std::uintptr_t vbtable = Field<std::uintptr_t>(dialog, cg::kDialogVbPtr);
-            const std::uintptr_t base = dialog + cg::kDialogVbPtr + Field<std::int32_t>(vbtable, 4);
-            using DeletingFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
-            (*reinterpret_cast<DeletingFn*>(Field<std::uint32_t>(base, 0)))(base, nullptr, 1);
-        }
-    }
-    // 0x443278..0x44331a: the locals destroyed.
-    reinterpret_cast<lobby::Group*>(group)->Destroy();
-    msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&text, nullptr, 1);
-    msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());
-    if (password.ptr != nullptr) {  // the inlined release
-        auto* count = reinterpret_cast<std::uint8_t*>(password.ptr - 1);
-        if (*count == 0 || *count == 0xff) {
-            S3RE_CALL_AS(cg::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
-        } else {
-            --*count;
-        }
-    }
-    password.ptr = nullptr;
-    password.len = 0;
-    password.res = 0;
-    msvc6::String_Erase(&name, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&name, nullptr, 1);
-    return 0;
-}
-
-using CreateGroupFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t unused);
-
-S3RE_HOOK(0x00442fb0, LobbyDialog_CreateGroup, CreateGroupFn, Original_LobbyDialog_CreateGroup,
-          LobbyDialog_CreateGroup);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
 
 using kit::kThis;
 
@@ -372,7 +329,7 @@ int CompareCreateGroup(test::Context& ctx, CreateGroupFn ours, int cases) {
     auto run = [](CreateGroupFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             g_arenaUsed = 0;
-            fn(base + kThis, nullptr, r.Next32());
+            fn(reinterpret_cast<CLobbyDialog*>(base + kThis), nullptr, r.Next32());
             return 0u;  // EAX: a _Tidy's leftover (no direct callers)
         };
     };
@@ -385,16 +342,16 @@ int CompareCreateGroup(test::Context& ctx, CreateGroupFn ours, int cases) {
 }
 
 // Wrong: also changes a byte of the dialog.
-std::uint32_t __fastcall WrongCreateGroup(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    const std::uint32_t eax = LobbyDialog_CreateGroup(self, edx, unused);
-    Field<std::uint8_t>(self, cg::kDialogVbPtr + 0x10) ^= 1;
+std::uint32_t __fastcall WrongCreateGroup(CLobbyDialog* self, void* edx, std::uint32_t unused) {
+    const std::uint32_t eax = CLobbyDialog_CreateGroup(self, edx, unused);
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), cg::kDialogVbPtr + 0x10) ^= 1;
     return eax;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyCreateGroup_MatchOriginal) {
-    CompareCreateGroup(ctx, &LobbyDialog_CreateGroup, 3000);
+    CompareCreateGroup(ctx, &CLobbyDialog_CreateGroup, 3000);
 }
 
 S3RE_TEST(LobbyCreateGroup_ComparisonDetectsWrongImplementation) {

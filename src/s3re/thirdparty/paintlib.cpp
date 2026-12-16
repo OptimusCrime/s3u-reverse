@@ -55,6 +55,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "thirdparty/paintlib_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -67,47 +68,6 @@ namespace s3re::thirdparty {
 using game::g_paintlibTraceFile;
 using msvc6::GameOperatorDelete;
 using msvc6::GameOperatorNew;
-
-#pragma pack(push, 1)
-
-struct CPicDecoder {
-    std::uint32_t vtable;      // 0x00
-    std::uint8_t unk04[0xc];   // 0x04
-    std::int32_t dest_bpp;     // 0x10
-    std::uint32_t unk14;       // 0x14
-};
-static_assert(offsetof(CPicDecoder, dest_bpp) == 0x10);
-
-struct CBmp {
-    std::uint32_t vtable;      // 0x00
-    std::int32_t width;        // 0x04
-    std::int32_t height;       // 0x08
-    std::uint16_t bpp;         // 0x0c
-    std::uint16_t pad0e;       // 0x0e
-    std::uint8_t* palette;     // 0x10 256 RGBA entries
-    std::uint8_t* bits;        // 0x14 CAnyBmp
-    std::uint32_t alpha;       // 0x18
-    std::uint8_t** lines;      // 0x1c CAnyBmp
-};
-static_assert(offsetof(CBmp, palette) == 0x10);
-static_assert(offsetof(CBmp, lines) == 0x1c);
-
-struct CTextException {
-    std::uint32_t vtable;  // 0x00
-    std::int32_t code;     // 0x04
-    char* text;            // 0x08
-};
-
-struct CDataSource {
-    std::uint32_t vtable;  // 0x00
-    std::uint8_t* data;    // 0x04
-    std::uint8_t* cursor;  // 0x08
-    char* name;            // 0x0c
-    std::uint32_t size;    // 0x10
-};
-static_assert(sizeof(CDataSource) == 0x14);
-
-#pragma pack(pop)
 
 namespace {
 
@@ -230,14 +190,14 @@ S3RE_HOOK(0x005b0500, CDataSource_Release, ValueFn, Original_CDataSource_Release
 // calls it).
 void* __fastcall CPicDecoder_Construct(void* self, void* /*edx*/) {
     auto* decoder = static_cast<CPicDecoder*>(self);
-    decoder->vtable = game::vtables::kCPicDecoder;
-    decoder->unk14 = 0;
+    decoder->vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(game::vtables::kCPicDecoder));
+    decoder->busy = 0;
     return self;
 }
 
 // Purpose: The decoder's destructor: frees PaintLib's trace file name.
 void __fastcall CPicDecoder_Destroy(void* self, void* /*edx*/) {
-    static_cast<CPicDecoder*>(self)->vtable = game::vtables::kCPicDecoder;
+    static_cast<CPicDecoder*>(self)->vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(game::vtables::kCPicDecoder));
     if (g_paintlibTraceFile != nullptr) {
         GameOperatorDelete(g_paintlibTraceFile);
     }

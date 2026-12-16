@@ -6245,7 +6245,7 @@ SPECS += [
 
 
 # CLobbyManager::MergeGroupLists 0x4570f0: the group vector +0x6c8 from
-# lm_presets (real index check 0x44d600); CGroup::GetVectorB8 probed: the
+# lm_presets (real index check 0x44d600); CGroup::GetGroups probed: the
 # vector at +0x2800 (FAKE_VTABLE, 1..3 elements at +0x2a00); the local's
 # constructor probed (it gets a block of FAKE_VTABLE groups at +0x3800 or
 # none, `filled` 0..3, a length and grow), its find (slot 3 of the real
@@ -6719,7 +6719,7 @@ SPECS += [
 ]
 
 
-# -- r18-part2: LobbyDialog_ShowLobbyMessage (lobby_dialog_message_box.cpp).
+# -- r18-part2: CLobbyDialog_ShowLobbyMessage (lobby_dialog_message_box.cpp).
 # The dialog at world 0: vbptr +4 -> vbtable at +0x900 (displacement 0x40,
 # FAKE_VTABLE at the element), the shared data +0xc8 -> +0x2000 (online
 # byte +0x14 random); TextAddress gives 0 or a text at +0x2800 (up to 40
@@ -6756,7 +6756,7 @@ def p2_mb_group_record(machine, ecx, args):
 
 
 SPECS += [
-    Spec("LobbyDialog_ShowLobbyMessage", 0x00443340, "thiscall", [anything], presets=p2_mb_presets,
+    Spec("CLobbyDialog_ShowLobbyMessage", 0x00443340, "thiscall", [anything], presets=p2_mb_presets,
          callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
                   0x0060da20: (0, "thiscall", "probe"),
                   0x00601270: (0, "thiscall", lambda h: 3 if h % 2 else h & 0xFFFFFFFF),
@@ -6769,7 +6769,7 @@ SPECS += [
 ]
 
 
-# -- r18-part2: LobbyDialog_JoinGroupAt (lobby_dialog_join_group.cpp). The
+# -- r18-part2: CLobbyDialog_JoinGroupAt (lobby_dialog_join_group.cpp). The
 # dialog at world 0: shared data +0xc8 -> +0x2000, the group vector's block
 # (+0x5da8 + 8) at +0x3000; TextAddress gives 0 or a text at +0x2800 (as
 # p2_mb_presets). Callees probed: the index check (0..3), GetFlag80,
@@ -6797,7 +6797,7 @@ def p2_jg_box3_record(machine, ecx, args):
 
 
 SPECS += [
-    Spec("LobbyDialog_JoinGroupAt", 0x00442c90, "thiscall",
+    Spec("CLobbyDialog_JoinGroupAt", 0x00442c90, "thiscall",
          [anything, one_of(0xFFFFFFFF, 0, 1, 2, 0x1234567, 0xFFFFFF00)], presets=p2_jg_presets, eax_mask=0,
          callees={0x0044d600: (1, "thiscall", lambda h: h % 4), 0x005db520: (0, "thiscall", "probe"),
                   0x0049d8f0: (0, "thiscall", lambda h: (h & 0xFFFFEFFF) | (0x1000 if h % 2 else 0)),
@@ -6811,7 +6811,7 @@ SPECS += [
 ]
 
 
-# -- r18-part2: LobbyDialog_CreateGroup (lobby_dialog_create_group.cpp).
+# -- r18-part2: CLobbyDialog_CreateGroup (lobby_dialog_create_group.cpp).
 # The dialog at world 0: shared data +0xc8 -> +0x2000; TextAddress gives 0
 # or a text at +0x2800; the group's validity random; operator new
 # sometimes fails, the CCreateGroupDialog constructor probe returns the
@@ -6844,7 +6844,7 @@ def p2_lcg_get_texts(machine, ecx, args, h):
 
 
 SPECS += [
-    Spec("LobbyDialog_CreateGroup", 0x00442fb0, "thiscall", [anything], presets=p2_lcg_presets, eax_mask=0,
+    Spec("CLobbyDialog_CreateGroup", 0x00442fb0, "thiscall", [anything], presets=p2_lcg_presets, eax_mask=0,
          new_fails=0.15, virtuals={0: 1},
          callees={0x005da750: (0, "thiscall", "probe"), 0x005dac50: (0, "thiscall", "probe"),
                   0x005db590: (1, "thiscall", "probe"), 0x005da3a0: (0, "thiscall", lambda h: h % 2),
@@ -6862,7 +6862,7 @@ SPECS += [
 ]
 
 
-# -- r18-part2: LobbyDialog_OnZoneButton (lobby_dialog_zone_button.cpp).
+# -- r18-part2: CLobbyDialog_OnZoneButton (lobby_dialog_zone_button.cpp).
 # The dialog at world 0: shared data +0xc8 -> +0x2000, option mask
 # +0x5e9c random; the four buttons' vbptrs (+0xfb4, +0x1048, +0x10dc,
 # +0x1170) lead to vbtables at +0x6000 + 8k ([1] = 0x10 + 8k); the argument
@@ -6898,7 +6898,7 @@ def p2_zone_change_state(machine, ecx, args, h):
 
 
 SPECS += [
-    Spec("LobbyDialog_OnZoneButton", 0x004424a0, "thiscall",
+    Spec("CLobbyDialog_OnZoneButton", 0x004424a0, "thiscall",
          [one_of(*[WORLD_BASE + offset + 4 + 0x10 + 8 * k for k, offset in enumerate(P2_ZONE_BUTTONS)],
                  WORLD_BASE + 0x1234)],
          presets=p2_zone_presets,
@@ -6910,7 +6910,7 @@ SPECS += [
 ]
 
 
-# -- r18-part2: LobbyDialog_OpenPrivateChat (lobby_dialog_private_chat.cpp).
+# -- r18-part2: CLobbyDialog_OpenPrivateChat (lobby_dialog_private_chat.cpp).
 # The dialog at world 0; the three slots (+0x5e70..) free (-1) or taken;
 # `waiting` with a low byte 0 or 1 (the callers'; another index would read
 # past the local array). CTextView::SetText probed, its string recorded by
@@ -6931,7 +6931,7 @@ def p2_chat_set_text(machine, ecx, args):
 
 
 SPECS += [
-    Spec("LobbyDialog_OpenPrivateChat", 0x0044aba0, "thiscall", [anything, one_of(0, 1, 0x100, 0xFFFFFF01)],
+    Spec("CLobbyDialog_OpenPrivateChat", 0x0044aba0, "thiscall", [anything, one_of(0, 1, 0x100, 0xFFFFFF01)],
          presets=p2_chat_presets,
          callees={0x00420890: (1, "thiscall", "probe", None, p2_chat_set_text),
                   0x006119b0: (1, "thiscall", "throw")},
@@ -6982,7 +6982,7 @@ SPECS += [
 ]
 
 
-# -- r18-part2: LobbyDialog_OnOptionBox (lobby_dialog_option_box.cpp). The
+# -- r18-part2: CLobbyDialog_OnOptionBox (lobby_dialog_option_box.cpp). The
 # dialog at world 0: shared data +0xc8 -> +0x2000, mask +0x5e9c random; the
 # nine check boxes (+0x4d28 + 0x80 k) and the none/all buttons (+0x51a8,
 # +0x5228) have vbptrs to vbtables at +0x6000 + 8k (displacement 0x10); the
@@ -7001,7 +7001,7 @@ def p2_option_presets(rng, pool, args):
 
 
 SPECS += [
-    Spec("LobbyDialog_OnOptionBox", 0x00444b40, "thiscall",
+    Spec("CLobbyDialog_OnOptionBox", 0x00444b40, "thiscall",
          [one_of(*[WORLD_BASE + offset + 4 + 0x10 for offset in P2_OPTION_PARTS], WORLD_BASE + 0x1234)],
          presets=p2_option_presets,
          callees={0x0061f9f0: (5, "cdecl", "probe"), 0x0041a9a0: (0, "thiscall", "probe"),
@@ -7127,13 +7127,13 @@ SPECS += [
          presets=ltm_world, globals=null_string_count, callees=LTM_CALLEES),
 ]
 
-# -- r20-part2: LobbyDialog_OnLeaveButton (lobby_dialog_zone_button.cpp): as
+# -- r20-part2: CLobbyDialog_OnLeaveButton (lobby_dialog_zone_button.cpp): as
 # OnZoneButton with state -1 (the argument unused). Exempt (unreachable, as
 # for OnZoneButton): the release of the temporary built from ""
 # (0x4428d1..0x4428e5: always empty), the _Eos after erase(0, npos)
 # (0x4429bd) and the final count decrement (0x4429e0).
 SPECS += [
-    Spec("LobbyDialog_OnLeaveButton", 0x004427e0, "thiscall", [anything], presets=p2_zone_presets,
+    Spec("CLobbyDialog_OnLeaveButton", 0x004427e0, "thiscall", [anything], presets=p2_zone_presets,
          cover_until=0x00442a29, exempt_blocks=(0x4428d1, 0x4428db, 0x4428df, 0x4428e5, 0x4429bd, 0x4429e0),
          callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe", p2_zone_lock),
                   0x0060da20: (0, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe"),

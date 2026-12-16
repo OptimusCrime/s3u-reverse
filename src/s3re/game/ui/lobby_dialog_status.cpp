@@ -37,6 +37,8 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/net/menu_shared_lock.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -55,28 +57,15 @@ namespace {
 using namespace lobby;
 
 namespace dlg {
-constexpr std::uint32_t kElementVbPtr = 0x4;
-constexpr std::uint32_t kSharedData = 0xc8;   // CMenuSharedData*
-constexpr std::uint32_t kSharedManager = 0x164;
-constexpr std::uint32_t kSlotIds = 0x5e70;
-constexpr std::uint32_t kSlotFlags = 0x5e7c;
 constexpr int kSlots = 3;
-constexpr std::uint32_t kMessages = 0x5e80;   // WCValOrderedVector of 12-byte records
 }  // namespace dlg
 
 namespace fn3 {
 S3RE_CODE_CONSTANT std::uint32_t kMessageConstruct = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);  // Lobby::ZeroThreeDwords_5dc810
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kTakeStatusMessage = S3RE_CODE(0x00452510, CLobbyManager_TakeStatusMessage);  // CLobbyManager::TakeStatusMessage
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);     // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress
 S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x0044e080, LobbyRecord12Vector_InsertAt);           // WCValOrderedVector_Record12::insertAt
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
 }  // namespace fn3
 
-// Status message kinds (Dirk::CPlayer::NetPlayer of the message).
+// Status message kinds.
 constexpr Dword kKindGroupRequest = 2;
 constexpr Dword kKindMessage = 3;
 constexpr Dword kKindPrivateChat = 4;
@@ -96,24 +85,9 @@ void ShowMessage(CLobbyDialog* self, const char* text, TextTemp temp) {
     EraseAndTidy(&message);
 }
 
-std::uintptr_t Element(CLobbyDialog* self) {
-    const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + dlg::kElementVbPtr;
-    return vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-}
-
-bool TakeMessage(CLobbyDialog* self, Dword message) {
-    alignas(4) std::uint8_t lock[0x10];
-    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-    CallThis(fn3::kLockConstruct, Addr(lock), CallThis(fn3::kGetLock, shared));
+bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
     Dword taken = 0;
-    __try {
-        taken = CallThis(fn3::kTakeStatusMessage, Field<Dword>(shared, dlg::kSharedManager), message);
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            reinterpret_cast<framework::CLock*>(lock)->Unlock();
-        }
-    }
-    reinterpret_cast<framework::CLock*>(lock)->Unlock();
+    WithSharedLock(self->shared, [&] { taken = self->shared->lobby_manager->TakeStatusMessage(message); });
     return (taken & 0xff) != 0;
 }
 
@@ -130,45 +104,44 @@ S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
 // private chats, collects chat messages and leaves the lobby when the
 // connection is lost.
 std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
-    alignas(4) std::uint8_t message[12];
-    CallThis(fn3::kMessageConstruct, Addr(message));
+    StatusMessage message;
+    CallThis(fn3::kMessageConstruct, Addr(&message));
     std::uint8_t result = 1;
-    while (TakeMessage(self, Addr(message))) {
-        const Dword kind = reinterpret_cast<DirkPlayer*>(message)->NetPlayer();
+    while (TakeMessage(self, &message)) {
+        const Dword kind = message.GetKind();
         if (kind == kKindGroupRequest) {
-            const Dword value = CallThis(fn::kGetMember4, Addr(message));
+            const Dword value = message.GetValue();
             if (value == kValueWrongPassword) {
                 ShowMessage(self, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
-            } else if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
+            } else if (message.GetValue() != 0) {
                 ShowMessage(self, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
             }
         } else if (kind == kKindMessage) {
-            if (CallThis(fn::kGetMember4, Addr(message)) == 0) {
-                CallThis(fn3::kInsertAt, reinterpret_cast<std::uintptr_t>(self) + dlg::kMessages, self->messages.length, Addr(message));
+            if (message.GetValue() == 0) {
+                CallThis(fn3::kInsertAt, Addr(&self->messages), self->messages.length, Addr(&message));
             }
         } else if (kind == kKindPrivateChat) {
-            const Dword value = CallThis(fn::kGetMember4, Addr(message));
+            const Dword value = message.GetValue();
             if (value == kValueChatRefused) {
                 ShowMessage(self, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
-            } else if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
+            } else if (message.GetValue() != 0) {
                 ShowMessage(self, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
             } else {
                 for (int k = 0; k < dlg::kSlots; ++k) {
-                    if (CallThis(fn::kGetMember8, Addr(message)) == Field<Dword>(reinterpret_cast<std::uintptr_t>(self), dlg::kSlotIds + 4 * k)) {
-                        Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), dlg::kSlotFlags + k) = 0;
+                    if (message.GetId() == self->slot_ids[k]) {
+                        self->slot_flags[k] = 0;
                         break;
                     }
                 }
             }
         } else if (kind == kKindDisconnected) {
-            if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
+            if (message.GetValue() != 0) {
                 const Dword text = self->graphics
                                        ->TextAddress(kConnectionLostText, kAnyLanguage);
                 ShowMessage(self, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
                 self->leaving = 1;
                 result = 0;
-                reinterpret_cast<ui::CScreenElement*>(Element(self))
-                    ->PostCommand(kCommandLeave, 0);
+                self->Element()->PostCommand(kCommandLeave, 0);
             }
         }
     }
@@ -188,6 +161,23 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace fn3 {
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kTakeStatusMessage = S3RE_CODE(0x00452510, CLobbyManager_TakeStatusMessage);  // CLobbyManager::TakeStatusMessage
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);     // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
+}  // namespace fn3
+
+namespace dlg {
+constexpr std::uint32_t kElementVbPtr = 0x4;
+constexpr std::uint32_t kSharedData = 0xc8;   // CMenuSharedData*
+constexpr std::uint32_t kSlotIds = 0x5e70;
+constexpr std::uint32_t kSlotFlags = 0x5e7c;
+}  // namespace dlg
 
 namespace scene = test::scene;
 

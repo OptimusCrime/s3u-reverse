@@ -28,6 +28,7 @@
 // (_Tidy_free 0x401d20 while being built, ~string 0x401b60 once built,
 // _Tidy_free while destroyed), the temporaries (_Tidy_free).
 
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -71,33 +72,12 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 constexpr std::uintptr_t kVectorError = 0x0059f200;    // NoOp (the library's error hook)
-constexpr std::uintptr_t kGroupsResize = 0x0044d4e0;   // WCValVector<CGroup>::bare_resize
-S3RE_CODE_CONSTANT std::uintptr_t kJoinStateGroup = S3RE_CODE(0x00452160, CLobbyManager_JoinStateGroup); // CLobbyManager::JoinStateGroup
 
-constexpr std::size_t kSharedData = 0xc8;
-constexpr std::size_t kSharedManager = 0x164;
-constexpr std::size_t kRooms = 0x5d8c;   // WCValVector<LobbyClient::CGroup>
-constexpr std::size_t kGroups = 0x5de0;  // WCValVector<LobbyClient::CGroup>
-constexpr std::uint32_t kGroupBytes = 0x11c;  // sizeof(LobbyClient::CGroup)
 constexpr std::uint32_t kKindRoom = 1;   // JoinStateGroup's first argument
 constexpr std::uint32_t kKindGroup = 2;
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copy
-
-#pragma pack(push, 1)
-struct GroupVector {
-    std::uint32_t vtable;
-    std::uint32_t unknown04;
-    std::uint32_t data;
-    std::uint32_t capacity;
-    std::uint32_t filled;
-    std::uint32_t length;
-};
-#pragma pack(pop)
 
 void TidyFree(String* s) { s->TidyFree(); }
 
@@ -143,7 +123,7 @@ void BuildEmpty(String* s, std::uint8_t allocator) {
 }
 
 // The inlined index check (0x442b2a); the entry's index.
-std::uint32_t CheckedIndex(GroupVector* v, std::uint32_t index) {
+std::uint32_t CheckedIndex(lobby::GroupVector* v, std::uint32_t index) {
     const std::int32_t i = static_cast<std::int32_t>(index);
     const std::int32_t last = static_cast<std::int32_t>(v->length) - 1;
     if (i >= 0 && i <= last) {
@@ -156,14 +136,14 @@ std::uint32_t CheckedIndex(GroupVector* v, std::uint32_t index) {
     CallThis(S3RE_CALL(kVectorError, NoOp), v);
     CallThis(S3RE_CALL(kVectorError, NoOp), v);
     if (v->capacity == 0) {
-        if (CallThis(S3RE_CALL(kGroupsResize, watcom::LobbyGroupVector_BareResize), v, 1u) == 0) {
+        if (v->BareResize(1) == 0) {
             return 0;
         }
         if (v->length > 1) {
             v->length = 1;
         }
     }
-    watcom::VectorAt(reinterpret_cast<std::uintptr_t>(v)).LengthChanged(0);
+    v->Virtual().LengthChanged(0);
     v->length = 1;
     return 0;
 }
@@ -181,16 +161,13 @@ void DestroyInline(String* s) {
     }
 }
 
-void JoinUnderLock(std::uintptr_t self, std::size_t vectorAt, std::uint32_t kind, std::uint32_t index,
+void JoinUnderLock(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index,
                    std::uint8_t allocator) {
     String s;
     BuildEmpty(&s, allocator);
     __try {
-        auto* groups = reinterpret_cast<GroupVector*>(self + vectorAt);
         const std::uint32_t at = CheckedIndex(groups, index);
-        const std::uintptr_t shared = Field(self, kSharedData);
-        reinterpret_cast<CLobbyManager*>(Field(shared, kSharedManager))
-            ->JoinStateGroup(kind, reinterpret_cast<const game::lobby::Group*>(groups->data + at * kGroupBytes), &s);
+        self->shared->lobby_manager->JoinStateGroup(kind, groups->Elements() + at, &s);
     } __finally {
         if (AbnormalTermination()) {
             s.Destroy();
@@ -199,20 +176,15 @@ void JoinUnderLock(std::uintptr_t self, std::size_t vectorAt, std::uint32_t kind
     DestroyInline(&s);
 }
 
-std::uint32_t OnListCell(std::uintptr_t self, std::size_t vectorAt, std::uint32_t kind, std::uint32_t index) {
+std::uint32_t OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index) {
     if (index == kNone) {
         return kNone;  // the original's EAX is its SEH chain head here (ignored by the callers)
     }
-    framework::CLock lock{};  // a Win32::CLock: the critical section's address
-    lock.Lock(reinterpret_cast<MenuSharedData*>(Field(self, kSharedData))->GetLock());
-    __try {
-        JoinUnderLock(self, vectorAt, kind, index, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(lock.section)));
-    } __finally {
-        if (AbnormalTermination()) {
-            lock.Unlock();
-        }
-    }
-    return lock.Unlock();
+    return WithSharedLock(self->shared, [&](const framework::CLock& lock) {
+        // (the string's allocator byte: the low byte of the lock's section)
+        JoinUnderLock(self, groups, kind, index,
+                      static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(lock.section)));
+    });
 }
 
 }  // namespace
@@ -230,13 +202,13 @@ S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell, decltype(&CLobbyDialog_OnGro
 
 // Purpose: A click on a room in the lobby's room list: joins that chat room.
 std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(reinterpret_cast<std::uintptr_t>(self), kRooms, kKindRoom, index);
+    return OnListCell(self, &self->zones, kKindRoom, index);
 }
 
 // Purpose: A click on a game in the lobby's game list: joins that game's
 // group.
 std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(reinterpret_cast<std::uintptr_t>(self), kGroups, kKindGroup, index);
+    return OnListCell(self, &self->groups, kKindGroup, index);
 }
 
 #if S3RE_WITH_TESTS
@@ -253,6 +225,15 @@ std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kGroups = 0x5de0;  // WCValVector<LobbyClient::CGroup>
+constexpr std::size_t kRooms = 0x5d8c;   // WCValVector<LobbyClient::CGroup>
+constexpr std::size_t kSharedData = 0xc8;
+S3RE_CODE_CONSTANT std::uintptr_t kJoinStateGroup = S3RE_CODE(0x00452160, CLobbyManager_JoinStateGroup); // CLobbyManager::JoinStateGroup
+constexpr std::uintptr_t kGroupsResize = 0x0044d4e0;   // WCValVector<CGroup>::bare_resize
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
+constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;
@@ -324,7 +305,8 @@ int Compare(test::Context& ctx, OnListCellFn ours, OnListCellFn original, std::s
 
 // Wrong: the room list joins as a game group (kind 2).
 std::uint32_t __fastcall WrongOnRoomListCell(std::uintptr_t self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(self, kRooms, kKindGroup, index);
+    return OnListCell(reinterpret_cast<CLobbyDialog*>(self), &reinterpret_cast<CLobbyDialog*>(self)->zones, kKindGroup,
+                      index);
 }
 
 }  // namespace

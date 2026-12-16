@@ -80,23 +80,12 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kPlayerIndex = 0x0044d200;     // WCValOrderedVector<CPlayer>::base_index_check
-S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);         // CPlayer::GetName
-S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);         // CEditControl::GetText
-S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);         // CEditControl::SetText
 constexpr std::uintptr_t kConcatChars = 0x00401c70;     // string_concat_cstr (fastcall: self, string; text)
 constexpr std::uintptr_t kConcatString = 0x004077f0;    // string_concat_string (fastcall: self, string; string)
 constexpr std::uintptr_t kToUpperCopy = 0x00444580;     // Lobby_ToUpperCopy (this: source; result)
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;    // string::compare_cstr
 constexpr std::uintptr_t kEqualChars = 0x00444710;      // string::equal_cstr (fastcall: string, text)
-constexpr std::uintptr_t kSelectLine = 0x00425090;      // CListView::SelectLine
 
-constexpr std::size_t kPlayers = 0x5dfc;        // WCValOrderedVector<CPlayer> (data +8)
-constexpr std::size_t kChatEdit = 0x2a5c;       // CEditControl
-constexpr std::size_t kChatEditVbPtr = 0x2a60;  // its vbptr
-constexpr std::size_t kPlayerList = 0x2b70;     // CListView
-constexpr std::uint32_t kPlayerBytes = 0x54;    // sizeof(LobbyClient::CPlayer)
-constexpr int kFocusSlot = 0xc;                 // a byte offset into the vtable
 constexpr std::uint32_t kNoLine = 0xffffffffu;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
@@ -142,19 +131,17 @@ void LiveThenDestroy(String* s, F&& body) {
     }
 }
 
-std::uintptr_t Edit(std::uintptr_t self) { return self + kChatEdit; }
-
-void GetText(std::uintptr_t self, String* out) { reinterpret_cast<ui::CEditControl*>(Edit(self))->GetText(out); }
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 // The edit gets its text + ": " (parts 2..4).
 void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
     String text;
-    GetText(reinterpret_cast<std::uintptr_t>(self), &text);
+    self->chat_edit.GetText(&text);
     auto body = [&] {
         String line;
         S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&line, &text,
-                                                           reinterpret_cast<const char*>(texts::kColonSpace.address()));
-        auto set = [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(reinterpret_cast<std::uintptr_t>(self)), &line); };
+                                                           texts::kColonSpace.c_str());
+        auto set = [&] { self->chat_edit.SetText(Address(&line)); };
         if (inlineDestroy) {
             LiveThenInline(&line, set);
         } else {
@@ -170,21 +157,20 @@ void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
 
 // Part 1: text + " " + name.
 void AppendName(CLobbyDialog* self, std::uint32_t index) {
-    const std::uint32_t at =
-        CallThis(S3RE_CALL(kPlayerIndex, watcom::LobbyPlayerVector_FixIndex), reinterpret_cast<std::uintptr_t>(self) + kPlayers, index);
+    const std::uint32_t at = self->players.FixIndex(index);
     String name;
-    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), Field(reinterpret_cast<std::uintptr_t>(self), kPlayers + 8) + at * kPlayerBytes, &name);
+    self->players.Elements()[at].GetName(Address(&name));
     LiveThenInline(&name, [&] {
         String text;
-        GetText(reinterpret_cast<std::uintptr_t>(self), &text);
+        self->chat_edit.GetText(&text);
         LiveThenInline(&text, [&] {
             String spaced;
             S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &text,
-                                                               reinterpret_cast<const char*>(texts::kSpace.address()));
+                                                               texts::kSpace.c_str());
             LiveThenInline(&spaced, [&] {
                 String line;
                 S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&line, &spaced, &name);
-                LiveThenInline(&line, [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(reinterpret_cast<std::uintptr_t>(self)), &line); });
+                LiveThenInline(&line, [&] { self->chat_edit.SetText(Address(&line)); });
             });
         });
     });
@@ -194,13 +180,13 @@ void AppendName(CLobbyDialog* self, std::uint32_t index) {
 bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
     bool equal = false;
     String text;
-    GetText(reinterpret_cast<std::uintptr_t>(self), &text);
+    self->chat_edit.GetText(&text);
     LiveThenInline(&text, [&] {
         String head;
         msvc6::String_FromSubstr(&head, nullptr, &text, 0, kWhisperLength, allocator);
         LiveThenInline(&head, [&] {
             String upper;
-            CallThis(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), &head, &upper);
+            S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(&head, nullptr, &upper);
             LiveThenInline(&upper, [&] {
                 equal = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareText), &upper,
                                  texts::kWhisperCommandSpace.address()) == 0;
@@ -214,7 +200,7 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
 bool StartsWith(CLobbyDialog* self, std::uint32_t length, std::uintptr_t prefix) {
     std::uint8_t equal = 0;
     String text;
-    GetText(reinterpret_cast<std::uintptr_t>(self), &text);
+    self->chat_edit.GetText(&text);
     LiveThenDestroy(&text, [&] {
         String head;
         if (length == kWLength) {
@@ -225,7 +211,7 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, std::uintptr_t prefix)
         }
         LiveThenDestroy(&head, [&] {
             String upper;
-            CallThis(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), &head, &upper);
+            S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(&head, nullptr, &upper);
             LiveThenDestroy(&upper, [&] {
                 equal = static_cast<std::uint8_t>(
                     S3RE_CALL(kEqualChars, msvc6::String_EqualsText)(&upper, reinterpret_cast<const char*>(prefix)));
@@ -264,9 +250,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*
         AppendColon(self, false);
     }
     self->player_list.SelectLine(kNoLine, 1u);
-    return reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr))
-        ->Virtual()
-        .SetFocus(nullptr);
+    return self->chat_edit.Element()->Virtual().SetFocus(nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -283,6 +267,15 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr int kFocusSlot = 0xc;                 // a byte offset into the vtable
+constexpr std::size_t kPlayerList = 0x2b70;     // CListView
+constexpr std::size_t kChatEditVbPtr = 0x2a60;  // its vbptr
+constexpr std::size_t kPlayers = 0x5dfc;        // WCValOrderedVector<CPlayer> (data +8)
+constexpr std::uintptr_t kSelectLine = 0x00425090;      // CListView::SelectLine
+S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);         // CEditControl::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);         // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);         // CPlayer::GetName
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

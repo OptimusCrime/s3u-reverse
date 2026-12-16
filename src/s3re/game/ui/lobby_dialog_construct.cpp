@@ -460,19 +460,19 @@ constexpr std::uint32_t kListGrowStep = 5;
 constexpr std::uint32_t kStatusMessageBytes = 12;
 
 // WCBareVectorBase<T>(10), then WCValVector<T>'s fields and vtable.
-void ConstructList(watcom::PtrVector& list, std::uint32_t& grow, std::uint32_t elementSize, std::uint32_t bareVtable,
+void ConstructList(watcom::VectorBase& list, std::uint32_t elementSize, std::uint32_t bareVtable,
                    std::uint32_t vtable) {
-    list.unknown04 = 0;
+    list.unk04 = 0;
     list.vtable = bareVtable;
     list.capacity = kListCapacity;
     list.filled = 0;
-    list.data = static_cast<std::uint32_t*>(
-        S3RE_CALL(lobby::kOperatorNew, msvc6::Crt_OperatorNew)(kListCapacity * elementSize));
-    if (list.data == nullptr) {
+    list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+        S3RE_CALL(lobby::kOperatorNew, msvc6::Crt_OperatorNew)(kListCapacity * elementSize)));
+    if (list.data == 0) {
         list.capacity = 0;
     }
     list.length = 0;
-    grow = kListGrowStep;
+    list.grow = kListGrowStep;
     list.vtable = vtable;
 }
 
@@ -484,15 +484,15 @@ const std::uint32_t kFunctorC = vtables::kCLobbyDialog_functor2b;
 
 void BindFunctors(CLobbyDialog* dialog) {
     dialog->idle_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004465e0, CLobbyDialog_OnIdle));
-    dialog->zone_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004424a0, LobbyDialog_OnZoneButton));
+    dialog->zone_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004424a0, CLobbyDialog_OnZoneButton));
     dialog->exit_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004427c0, CLobbyDialog_OnExitButton));
-    dialog->leave_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004427e0, LobbyDialog_OnLeaveButton));
-    dialog->create_group_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00442fb0, LobbyDialog_CreateGroup));
-    dialog->show_message_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443340, LobbyDialog_ShowLobbyMessage));
+    dialog->leave_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004427e0, CLobbyDialog_OnLeaveButton));
+    dialog->create_group_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00442fb0, CLobbyDialog_CreateGroup));
+    dialog->show_message_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443340, CLobbyDialog_ShowLobbyMessage));
     dialog->send_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat));
     dialog->move_selection_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445f90, CLobbyDialog_OnMoveSelectionButton));
     dialog->room_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell));
-    dialog->join_group_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00442c90, LobbyDialog_JoinGroupAt));
+    dialog->join_group_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00442c90, CLobbyDialog_JoinGroupAt));
     dialog->join_game_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame));
     dialog->chat_player_selection_functor.Bind(kFunctorC, dialog,
                                                S3RE_CODE(0x004449a0, CLobbyDialog_OnChatPlayerSelection));
@@ -500,7 +500,7 @@ void BindFunctors(CLobbyDialog* dialog) {
     dialog->chat_player_selected_functor.Bind(kFunctorB, dialog,
                                               S3RE_CODE(0x004447a0, CLobbyDialog_OnChatPlayerSelected));
     dialog->group_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00445d30, CLobbyDialog_OnGroupListCell));
-    dialog->option_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00444b40, LobbyDialog_OnOptionBox));
+    dialog->option_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00444b40, CLobbyDialog_OnOptionBox));
     dialog->private_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00444f50, CLobbyDialog_OnPrivateChatButton));
     dialog->private_chat_send_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445700, CLobbyDialog_OnPrivateChatSend));
     dialog->edit_activated_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443d10, CLobbyDialog_OnEditActivated));
@@ -593,18 +593,18 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     ConstructControls(dialog);
 
     // Step 4 (0x43feb4..0x44013b).
-    const auto groupList = [](watcom::PtrVector& list, std::uint32_t& grow) {
-        ConstructList(list, grow, sizeof(game::lobby::Group), vtables::kWCBareVectorBase_CGroup,
+    const auto groupList = [](watcom::VectorBase& list) {
+        ConstructList(list, sizeof(game::lobby::Group), vtables::kWCBareVectorBase_CGroup,
                       vtables::kWCValSortedVector_CGroup);
     };
-    groupList(dialog->zones, dialog->zones_grow);
-    groupList(dialog->channels, dialog->channels_grow);
-    groupList(dialog->games, dialog->games_grow);
-    groupList(dialog->groups, dialog->groups_grow);
-    ConstructList(dialog->players, dialog->players_grow, sizeof(game::lobby::Player),
-                  vtables::kWCBareVectorBase_LobbyPlayer, vtables::kWCValSortedVector_LobbyPlayer);
-    ConstructList(dialog->private_chats, dialog->private_chats_grow, sizeof(game::lobby::PrivateChat),
-                  vtables::kWCBareVectorBase_CPrivateChat, vtables::kWCValOrderedVector_CPrivateChat);
+    groupList(dialog->zones);
+    groupList(dialog->channels);
+    groupList(dialog->games);
+    groupList(dialog->groups);
+    ConstructList(dialog->players, sizeof(game::lobby::Player), vtables::kWCBareVectorBase_LobbyPlayer,
+                  vtables::kWCValSortedVector_LobbyPlayer);
+    ConstructList(dialog->private_chats, sizeof(game::lobby::PrivateChat), vtables::kWCBareVectorBase_CPrivateChat,
+                  vtables::kWCValOrderedVector_CPrivateChat);
     auto* name = &dialog->group_name;  // inlined string(): see the header
     name->ptr = nullptr;
     name->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(&dialog->private_chats));
@@ -618,8 +618,8 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     for (std::uint32_t& id : dialog->slot_ids) {
         id = kAll;
     }
-    ConstructList(dialog->messages, dialog->messages_grow, kStatusMessageBytes,
-                  vtables::kWCBareVectorBase_CStatusMessage, vtables::kWCValOrderedVector_CStatusMessage);
+    ConstructList(dialog->messages, kStatusMessageBytes, vtables::kWCBareVectorBase_CStatusMessage,
+                  vtables::kWCValOrderedVector_CStatusMessage);
     dialog->option_mask = g_config.get().LobbyValue68();
     dialog->default_send_button = 0;
     dialog->leaving = 0;

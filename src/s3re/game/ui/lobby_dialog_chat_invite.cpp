@@ -24,13 +24,14 @@
 // - under the shared data's (+0xc8) lock: CPrivateChat(id) 0x5dc5f0 on the
 //   stack, the client's (shared +0x160) AnswerPrivateChat 0x5dd670 (&chat,
 //   answer == 1), ~CPrivateChat 0x5dc6f0, ~CLock;
-// - answer 1: LobbyDialog_OpenPrivateChat 0x44aba0 (id, 1);
+// - answer 1: CLobbyDialog_OpenPrivateChat 0x44aba0 (id, 1);
 // - message erased inline (_Split, memmove, _Grow, _Eos) and _Tidy(true):
 //   EAX = _Tidy's.
 // Unwinding (funcinfo 0x6711f0): message (~string; _Tidy_free while
 // destroyed), the player, the name and the temporary (~string; _Tidy_free
 // while destroyed), the lock and the chat.
 
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -53,9 +54,6 @@
 
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// ui/lobby_dialog_private_chat.cpp
-std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*, std::uint32_t player,
-                                                     std::uint32_t waiting);
 // ui/lobby_manager_members.cpp
 std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);
 }  // namespace s3re::game::ui
@@ -102,58 +100,25 @@ using msvc6::String;
 constexpr std::uintptr_t kZeroRecord = 0x005dc810;       // Lobby::ZeroThreeDwords_5dc810
 constexpr std::uintptr_t kRequestIndex = 0x0044df60;     // WCValOrderedVector<Record12>::base_index_check
 constexpr std::uintptr_t kVectorError = 0x0059f200;      // NoOp (the library's error hook)
-constexpr std::uintptr_t kGetMember8 = 0x00451100;       // Folded_GetMember8
-constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer(id)
-constexpr std::uintptr_t kPlayerDestroy = 0x005da200;    // ~CPlayer
-constexpr std::uintptr_t kPlayerIndex = 0x0044d200;      // WCValOrderedVector<CPlayer>::base_index_check
-S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);          // CPlayer::GetName
 constexpr std::uintptr_t kConcatRight = 0x00401c70;      // string_concat_cstr (fastcall: self, string; text)
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);    // CPrivateChat(id)
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;      // ~CPrivateChat
-S3RE_CODE_CONSTANT std::uintptr_t kAnswerChat = S3RE_CODE(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat);       // CLobbyClient::AnswerPrivateChat
-constexpr std::uintptr_t kOpenChat = 0x0044aba0;         // LobbyDialog_OpenPrivateChat
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
 
-constexpr std::size_t kSharedData = 0xc8;
-constexpr std::size_t kSharedClient = 0x160;
-constexpr std::size_t kPlayers = 0x5dfc;   // WCValOrderedVector<CPlayer>
-constexpr std::size_t kRequests = 0x5e80;  // WCValOrderedVector of 12-byte requests
-constexpr std::uint32_t kPlayerBytes = 0x54;       // sizeof(LobbyClient::CPlayer)
-constexpr std::uint32_t kPrivateChatBytes = 0x17c;  // sizeof(LobbyClient::CPrivateChat)
-constexpr int kFindSlot = 0xc;                     // a byte offset into the vtable
 constexpr std::uint32_t kAskYesNo = 3;             // ShowMessageBox's kind: probably yes / no
 constexpr std::uint32_t kAnswerYes = 1;
 
-#pragma pack(push, 1)
-struct WatcomVector {
-    std::uint32_t vtable;
-    std::uint32_t unknown04;
-    std::uint32_t data;
-    std::uint32_t capacity;
-    std::uint32_t filled;
-    std::uint32_t length;
-};
-struct ChatRequest {
-    std::uint32_t unknown0;
-    std::uint32_t unknown4;
-    std::uint32_t playerId;  // +8 (Folded_GetMember8)
-};
-#pragma pack(pop)
-static_assert(sizeof(ChatRequest) == 12);
+// The pending invitations (StatusMessage's id: the player).
+lobby::StatusMessage* Requests(const watcom::VectorBase& v) {
+    return reinterpret_cast<lobby::StatusMessage*>(static_cast<std::uintptr_t>(v.data));
+}
 
-WatcomVector& Vector(std::uintptr_t self, std::size_t at) { return *reinterpret_cast<WatcomVector*>(self + at); }
-ChatRequest* Requests(const WatcomVector& v) { return reinterpret_cast<ChatRequest*>(v.data); }
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 void TidyFree(String* s) { s->TidyFree(); }
 void Destroy(String* s) { s->Destroy(); }
 
 // Takes the first request out of the vector (0x445422..0x4454a7).
-void TakeFirst(CLobbyDialog* self, ChatRequest* request) {
-    WatcomVector& v = Vector(reinterpret_cast<std::uintptr_t>(self), kRequests);
+void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
+    watcom::VectorBase& v = self->messages;
     *request = Requests(v)[CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyRecord12Vector_FixIndex), &v, 0u)];
     if (v.length == 0) {
         CallThis(S3RE_CALL(kVectorError, NoOp), &v);
@@ -170,31 +135,28 @@ void TakeFirst(CLobbyDialog* self, ChatRequest* request) {
 
 // The requester's index in the player vector (-1: not there).
 std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
-    alignas(4) std::uint8_t player[kPlayerBytes];
-    reinterpret_cast<lobby::Player*>(player)->ConstructWithId(id);
+    lobby::Player player;
+    player.ConstructWithId(id);
     std::uint32_t index = 0xffffffffu;
     __try {
-        WatcomVector& players = Vector(reinterpret_cast<std::uintptr_t>(self), kPlayers);
         std::uint32_t found = 0;
-        if (players.length != 0 &&
-            watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&players)).Find(player, 1, &found) != 0) {
+        if (self->players.length != 0 && self->players.Virtual().Find(&player, 1, &found) != 0) {
             index = found;
         }
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<lobby::Player*>(player)->Destroy();
+            player.Destroy();
         }
     }
-    reinterpret_cast<lobby::Player*>(player)->Destroy();
+    player.Destroy();
     return index;
 }
 
 // message = name + " will mit Dir reden. Ok?" (0x445509..0x4455ce).
 void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
-    WatcomVector& players = Vector(reinterpret_cast<std::uintptr_t>(self), kPlayers);
-    const std::uint32_t at = CallThis(S3RE_CALL(kPlayerIndex, watcom::LobbyPlayerVector_FixIndex), &players, index);
+    const std::uint32_t at = self->players.FixIndex(index);
     String name;
-    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), players.data + at * kPlayerBytes, &name);
+    self->players.Elements()[at].GetName(Address(&name));
     __try {
         String question;
         S3RE_CALL(kConcatRight, msvc6::String_ConcatChars)(&question, &name, texts::kLobbyWantsToChat.c_str());
@@ -230,26 +192,18 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
 
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
 void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
-    __try {
-        alignas(4) std::uint8_t chat[kPrivateChatBytes];
-        reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructWithId(id);
+    WithSharedLock(self->shared, [&] {
+        lobby::PrivateChat chat;
+        chat.ConstructWithId(id);
         __try {
-            CallThis(S3RE_CALL(kAnswerChat, LobbyClient_CLobbyClient_AnswerPrivateChat),
-                     Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedClient), chat, yes ? 1u : 0u);
+            self->shared->lobby_client->AnswerPrivateChat(Address(&chat), yes ? 1u : 0u);
         } __finally {
             if (AbnormalTermination()) {
-                reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+                chat.Destroy();
             }
         }
-        reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
-    } __finally {
-        if (AbnormalTermination()) {
-            lock.Unlock();
-        }
-    }
-    lock.Unlock();
+        chat.Destroy();
+    });
 }
 
 }  // namespace
@@ -264,9 +218,9 @@ S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, OnPrivateChatInviteFn,
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server
 // and opens the chat when accepted.
 std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uint32_t) {
-    ChatRequest request;
+    lobby::StatusMessage request;
     CallThis(S3RE_CALL(kZeroRecord, Lobby_ZeroThreeDwords_5dc810), &request);
-    if (Vector(reinterpret_cast<std::uintptr_t>(self), kRequests).length == 0) {
+    if (self->messages.length == 0) {
         return 0;
     }
     String message;
@@ -275,14 +229,12 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, vo
     __try {
         TakeFirst(self, &request);
         const std::uint32_t index =
-            FindPlayer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request));
+            FindPlayer(self, request.GetId());
         BuildQuestion(self, &message, index);
-        const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
-                                              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread)), &message, kAskYesNo);
-        Answer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), answer == kAnswerYes);
+        const std::uint32_t answer = self->menu_thread->ShowMessageBox(Address(&message), kAskYesNo);
+        Answer(self, request.GetId(), answer == kAnswerYes);
         if (answer == kAnswerYes) {
-            CallThis(S3RE_CALL(kOpenChat, game::ui::LobbyDialog_OpenPrivateChat), self,
-                     CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), kAnswerYes);
+            self->OpenPrivateChat(request.GetId(), kAnswerYes);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -315,6 +267,22 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr int kFindSlot = 0xc;                     // a byte offset into the vtable
+constexpr std::size_t kRequests = 0x5e80;  // WCValOrderedVector of 12-byte requests
+constexpr std::size_t kPlayers = 0x5dfc;   // WCValOrderedVector<CPlayer>
+constexpr std::size_t kSharedData = 0xc8;
+constexpr std::uintptr_t kOpenChat = 0x0044aba0;         // CLobbyDialog_OpenPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kAnswerChat = S3RE_CODE(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat);       // CLobbyClient::AnswerPrivateChat
+constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;      // ~CPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);    // CPrivateChat(id)
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
+constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);          // CPlayer::GetName
+constexpr std::uintptr_t kPlayerDestroy = 0x005da200;    // ~CPlayer
+constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer(id)
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;
@@ -429,10 +397,10 @@ int Compare(test::Context& ctx, OnPrivateChatInviteFn ours, int cases) {
 
 // Wrong: the request stays in the vector (the filled count isn't lowered).
 std::uint32_t __fastcall WrongOnPrivateChatInvite(std::uintptr_t self, void* edx, std::uint32_t a) {
-    const bool any = Vector(self, kRequests).length != 0;
+    const bool any = reinterpret_cast<CLobbyDialog*>(self)->messages.length != 0;
     const std::uint32_t result = CLobbyDialog_OnPrivateChatInvite(reinterpret_cast<CLobbyDialog*>(self), edx, a);
     if (any) {
-        Vector(self, kRequests).filled += 1;
+        reinterpret_cast<CLobbyDialog*>(self)->messages.filled += 1;
     }
     return result;
 }

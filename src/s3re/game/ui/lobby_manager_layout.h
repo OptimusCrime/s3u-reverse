@@ -74,7 +74,7 @@ struct CLobbyManager {
     std::uint32_t ChangeState(std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
     std::uint32_t ClearSuspended();
     s3re::game::CLobbyManager* Construct(s3re::game::lobby::LobbyClient* client);
-    void CreateGame(std::uint32_t settings, const s3re::msvc6::String* name, const s3re::msvc6::String* password);
+    void CreateChatGroup(const s3re::msvc6::String* name, const s3re::msvc6::String* description, const s3re::msvc6::String* password);
     std::uint32_t Destroy();
     std::uint32_t EnterState(std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
     std::uint32_t FindSelectedEntry();

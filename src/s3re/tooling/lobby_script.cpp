@@ -57,10 +57,10 @@
 //                   change functor (CLobbyDialog::OnEditActivated 0x443d10)
 //   option K        Click on the games page's option check box K (0..8,
 //                   +0x4d28 + 0x80 K), "option none" (+0x51a8) / "option
-//                   all" (+0x5228); their functor LobbyDialog_OnOptionBox
+//                   all" (+0x5228); their functor CLobbyDialog_OnOptionBox
 //                   0x444b40 (the manager's SetOptionMask, the game
 //                   configuration's +0x68 in memory)
-//   leave           LobbyDialog_OnLeaveButton 0x4427e0 (the manager one
+//   leave           CLobbyDialog_OnLeaveButton 0x4427e0 (the manager one
 //                   state back). No button calls it in S3.EXE: its functor
 //                   (+0x5ef0) is built by the constructor but never
 //                   attached (no SetAction to it, no other reference)
@@ -145,7 +145,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyCl
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // ~CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);    // CLobbyManager::GetStateGroup(result, index)
 S3RE_CODE_CONSTANT std::uintptr_t kClientOpenPrivateChat = S3RE_CODE(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);  // CLobbyClient::OpenPrivateChat(group, player, a3)
-S3RE_CODE_CONSTANT std::uintptr_t kOpenPrivateChatSlot = S3RE_CODE(0x0044aba0, LobbyDialog_OpenPrivateChat);    // LobbyDialog_OpenPrivateChat(player, waiting)
+S3RE_CODE_CONSTANT std::uintptr_t kOpenPrivateChatSlot = S3RE_CODE(0x0044aba0, CLobbyDialog_OpenPrivateChat);    // CLobbyDialog_OpenPrivateChat(player, waiting)
 S3RE_CODE_CONSTANT std::uintptr_t kCreateGroupConfirm = S3RE_CODE(0x0043e510, CCreateGroupDialog_OnConfirm);  // CCreateGroupDialog::OnConfirm
 constexpr std::uint32_t kCreateGroupName = 0xc8;           // its name edit
 constexpr std::uint32_t kScreenCaptured = 0x38 + 0x30;      // the screen's group (+0x38): captured child (PushModal 0x417920)
@@ -201,8 +201,8 @@ constexpr ButtonName kButtons[] = {
     {"private", 0x31ac}, {"invite", 0x322c},
     // OnMoveSelectionButton 0x445f90's three senders (masks 1, 2, 4)
     {"move1", 0x5c20}, {"move2", 0x5b8c}, {"move4", 0x5cb4},
-    // the side menu (LobbyDialog_OnZoneButton 0x4424a0: the manager's
-    // states) and the room page's create button (LobbyDialog_CreateGroup)
+    // the side menu (CLobbyDialog_OnZoneButton 0x4424a0: the manager's
+    // states) and the room page's create button (CLobbyDialog_CreateGroup)
     {"menu1", 0xfb0}, {"menu2", 0x1044}, {"menu3", 0x10d8}, {"menu4", 0x116c}, {"create", 0x1e34},
     // the side menu's fifth button (OnExitButton: leaves the lobby)
     {"exit", 0x1200},
@@ -211,7 +211,7 @@ constexpr ButtonName kButtons[] = {
 S3RE_CODE_CONSTANT std::uintptr_t kEditOnChar = S3RE_CODE(0x00419280, CEditControl_OnChar);      // CEditControl::OnChar (this = the edit + 0x70)
 constexpr std::uint32_t kEditCharThis = 0x70;
 constexpr std::uint32_t kCharMessageType = 3;           // the screen message type of a character
-S3RE_CODE_CONSTANT std::uintptr_t kOnLeaveButton = S3RE_CODE(0x004427e0, LobbyDialog_OnLeaveButton);   // LobbyDialog_OnLeaveButton(element)
+S3RE_CODE_CONSTANT std::uintptr_t kOnLeaveButton = S3RE_CODE(0x004427e0, CLobbyDialog_OnLeaveButton);   // CLobbyDialog_OnLeaveButton(element)
 constexpr std::uint32_t kOptionBoxes = 0x4d28;          // + 0x80 per box (9)
 constexpr std::uint32_t kOptionBoxStep = 0x80;
 constexpr std::uint32_t kOptionBoxCount = 9;
@@ -365,13 +365,13 @@ void DumpPlayer(const char* indent, const game::lobby::Player& p) {
 }
 
 void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
-    const auto* record = reinterpret_cast<const std::uint32_t*>(g.record30_64);
+    const std::uint32_t* const record = &g.entry.version;
     S3RE_LOG("lobby-dump: %sgroup %u %s %s b28=%u flags=0x%x at %s guid=%s record=%s settings=%s numbers=%s", indent,
-             g.id, Quote(g.name).c_str(), Quote(g.text18).c_str(), g.unk28, g.unk2c,
-             AddressText(g.record30 + 4).c_str(), Hex(reinterpret_cast<const std::uint8_t*>(g.block54), 16).c_str(),
+             g.id, Quote(g.name).c_str(), Quote(g.description).c_str(), g.joined, g.flags,
+             AddressText(reinterpret_cast<const std::uint8_t*>(&g.entry) + 4).c_str(), Hex(g.entry.guid, 16).c_str(),
              // without a record (flag 0x400) its dwords are what the heap held
-             (g.unk2c & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(g.settings78, 3).c_str(),
-             Dwords(g.block84, 6).c_str());
+             (g.flags & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(&g.player_count, 3).c_str(),
+             Dwords(g.server_numbers, 6).c_str());
     const auto* block = reinterpret_cast<const std::uint32_t*>(g.blockF0);  // Lobby::CMemoryBlock {vtable, data, reserved, used}
     if (block[1] != 0 && block[3] != 0 && block[3] < kMaxDataDump) {
         S3RE_LOG("lobby-dump: %s  data=%s", indent,
@@ -380,22 +380,22 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
     if (!deep) {
         return;
     }
-    const VectorBase& ids = Vector(reinterpret_cast<std::uintptr_t>(g.vectorD4));
+    const VectorBase& ids = g.text_ids;
     if (ids.length > 0) {
         S3RE_LOG("lobby-dump: %s  ids=%s", indent,
                  Dwords(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data)), ids.length).c_str());
     }
-    const VectorBase& images = Vector(reinterpret_cast<std::uintptr_t>(g.vector100));
+    const VectorBase& images = g.images;
     for (std::uint32_t i = 0; i < images.length; ++i) {
         const std::uintptr_t image = images.data + i * kImageBytes;
         S3RE_LOG("lobby-dump: %s  image %u %u %s", indent, At(image), At(image + 4),
                  Quote(*reinterpret_cast<const String*>(image + 8)).c_str());
     }
-    const VectorBase& players = Vector(reinterpret_cast<std::uintptr_t>(g.vector9c));
+    const VectorBase& players = g.players;
     for (std::uint32_t i = 0; i < players.length; ++i) {
         DumpPlayer("  ", Element<game::lobby::Player>(players, i, kPlayerBytes));
     }
-    const VectorBase& subgroups = Vector(reinterpret_cast<std::uintptr_t>(g.vectorB8));
+    const VectorBase& subgroups = g.groups;
     for (std::uint32_t i = 0; i < subgroups.length; ++i) {
         DumpGroup("  sub", Element<game::lobby::Group>(subgroups, i, kGroupBytes), false);
     }
@@ -533,7 +533,7 @@ std::uint32_t SlotArgument(std::string* rest) {
 // for the selected player once its slot checks pass (0x4452df..): under the
 // shared data's lock the lobby client's OpenPrivateChat (the manager's
 // state group, CPlayer(id), 0), then the dialog's chat slot
-// (LobbyDialog_OpenPrivateChat (id, 0): "waiting"). S3.EXE reaches it only
+// (CLobbyDialog_OpenPrivateChat (id, 0): "waiting"). S3.EXE reaches it only
 // when the third slot is in use (sic) and a player is selected (which no
 // code does, see "pick").
 void OpenPrivateChat(std::uintptr_t dialog, const std::string& name) {

@@ -64,22 +64,11 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kIndexCheck = 0x0044d200;     // WCValOrderedVector<CPlayer>::base_index_check
-S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);        // LobbyClient::CPlayer::GetName
 constexpr std::uintptr_t kConcatLeft = 0x00408e50;     // string_concat_cstr_left (fastcall: self, text; string)
 constexpr std::uintptr_t kConcatRight = 0x00401c70;    // string_concat_cstr (fastcall: self, string; text)
-S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText
-constexpr std::uintptr_t kSelectLine = 0x00425090;     // CListView::SelectLine
 
-constexpr std::size_t kPlayers = 0x5dfc;       // WCValOrderedVector<CPlayer> (data +8)
-constexpr std::size_t kChatEdit = 0x2a5c;      // CEditControl
-constexpr std::size_t kChatEditVbPtr = 0x2a60;  // its vbptr
-constexpr std::size_t kPlayerList = 0x2b70;     // CListView
-constexpr std::uint32_t kPlayerBytes = 0x54;    // sizeof(LobbyClient::CPlayer)
-constexpr int kFocusSlot = 0xc;  // a byte offset into the vtable
 constexpr std::uint32_t kNoLine = 0xffffffffu;
 constexpr std::uint32_t kNone = 0xffffffffu;
-
 
 // The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when it
 // throws (states 3, 4, 5).
@@ -104,7 +93,7 @@ void PutWhisper(CLobbyDialog* self, String* name) {
         String line;
         S3RE_CALL(kConcatRight, msvc6::String_ConcatChars)(&line, &left, texts::kColon.c_str());
         __try {
-            CallThis(S3RE_CALL(kSetText, CEditControl_SetText), reinterpret_cast<std::uintptr_t>(self) + kChatEdit, &line);
+            self->chat_edit.SetText(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&line)));
         } __finally {
             if (AbnormalTermination()) {
                 Destroy(&line);
@@ -135,11 +124,9 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
     if (index == kNone) {
         return index;
     }
-    const std::uint32_t at =
-        CallThis(S3RE_CALL(kIndexCheck, watcom::LobbyPlayerVector_FixIndex), reinterpret_cast<std::uintptr_t>(self) + kPlayers, index);
-    const std::uint32_t player = Field(reinterpret_cast<std::uintptr_t>(self), kPlayers + 8) + at * kPlayerBytes;
+    const std::uint32_t at = self->players.FixIndex(index);
     String name;
-    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), player, &name);
+    self->players.Elements()[at].GetName(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&name)));
     __try {
         PutWhisper(self, &name);
     } __finally {
@@ -149,9 +136,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
     }
     DestroyInline(&name);
     self->player_list.SelectLine(kNoLine, 1u);
-    return reinterpret_cast<ui::CScreenElement*>(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr))
-        ->Virtual()
-        .SetFocus(nullptr);
+    return self->chat_edit.Element()->Virtual().SetFocus(nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -166,6 +151,16 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr int kFocusSlot = 0xc;  // a byte offset into the vtable
+constexpr std::uint32_t kPlayerBytes = 0x54;    // sizeof(LobbyClient::CPlayer)
+constexpr std::size_t kPlayerList = 0x2b70;     // CListView
+constexpr std::size_t kChatEditVbPtr = 0x2a60;  // its vbptr
+constexpr std::size_t kPlayers = 0x5dfc;       // WCValOrderedVector<CPlayer> (data +8)
+constexpr std::uintptr_t kSelectLine = 0x00425090;     // CListView::SelectLine
+S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);        // LobbyClient::CPlayer::GetName
+constexpr std::uintptr_t kIndexCheck = 0x0044d200;     // WCValOrderedVector<CPlayer>::base_index_check
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

@@ -57,14 +57,14 @@
 // would, each step after kSettleFrames idle frames and only once the
 // previous step's answer from the server is on the screen:
 //   3. Click on the zones button (+0x1044; its functor is
-//      LobbyDialog_OnZoneButton 0x4424a0: lobby manager state 2, joins
+//      CLobbyDialog_OnZoneButton 0x4424a0: lobby manager state 2, joins
 //      group 2);
 //   4. when the zone list (+0x5d8c, the subgroups of group 2, filled by
 //      CLobbyDialog::OnIdle 0x4465e0) has entries: the zone list's cell
 //      functor CLobbyDialog::OnRoomListCell 0x442a30 for the first zone
 //      (JoinStateGroup: joins the zone);
 //   5. when the channel list (+0x5da8, the zone's subgroups) has entries:
-//      LobbyDialog_JoinGroupAt 0x442c90 for the first channel (manager
+//      CLobbyDialog_JoinGroupAt 0x442c90 for the first channel (manager
 //      state 3, joins the channel);
 //   6. when the manager (shared data +0x164) is in state 3 and the member
 //      list (+0x5dfc) shows at least one other member besides us: TEXT
@@ -211,9 +211,9 @@ constexpr std::uint32_t kSharedLobbyManager = 0x164;     // CLobbyManager*
 constexpr std::uint32_t kManagerState = 0xc;             // 1..6
 S3RE_CODE_CONSTANT std::uintptr_t kOnRoomListCell = S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell);   // CLobbyDialog::OnRoomListCell(element, index)
 S3RE_CODE_CONSTANT std::uintptr_t kOnJoinGame = S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame);       // CLobbyDialog::OnJoinGame(unused, index)
-S3RE_CODE_CONSTANT std::uintptr_t kJoinGroupAt = S3RE_CODE(0x00442c90, LobbyDialog_JoinGroupAt);      // LobbyDialog_JoinGroupAt(unused, index)
+S3RE_CODE_CONSTANT std::uintptr_t kJoinGroupAt = S3RE_CODE(0x00442c90, CLobbyDialog_JoinGroupAt);      // CLobbyDialog_JoinGroupAt(unused, index)
 S3RE_CODE_CONSTANT std::uintptr_t kOnSendChat = S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat);       // CLobbyDialog::OnSendChat(unused)
-S3RE_CODE_CONSTANT std::uintptr_t kOnNewGame = S3RE_CODE(0x00443340, LobbyDialog_ShowLobbyMessage);        // CLobbyDialog::OnNewGame(unused): PostCommand(12) unless busy
+S3RE_CODE_CONSTANT std::uintptr_t kOnNewGame = S3RE_CODE(0x00443340, CLobbyDialog_ShowLobbyMessage);        // CLobbyDialog::OnNewGame(unused): PostCommand(12) unless busy
 constexpr std::uint32_t kManagerStateChat = 3;
 
 // Frames to wait on a screen before clicking (the menus are up and idle).

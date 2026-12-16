@@ -229,7 +229,7 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* se
     constexpr std::uintptr_t kExtraText = 0x300;     // shown directly
     constexpr std::uintptr_t kThirdButton = 0x46c;   // hidden
     ui::CScreenGroup* const group = self;
-    group->ShowChild(1, self->edit_c.Element());
+    group->ShowChild(1, self->password_edit.Element());
     group->ShowChild(1, reinterpret_cast<ui::CScreenElement*>(
                             static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self) + kExtraText)));
     group->ShowChild(0, self->third_button.Element());

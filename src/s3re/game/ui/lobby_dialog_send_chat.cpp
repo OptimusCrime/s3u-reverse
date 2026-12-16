@@ -21,6 +21,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -39,18 +40,7 @@ namespace {
 using namespace lobby;
 
 namespace sc {
-constexpr std::uint32_t kSharedData = 0xc8;
-constexpr std::uint32_t kSharedManager = 0x164;
-constexpr std::uint32_t kChatEdit = 0x2a5c;  // CEditControl
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupByte28 = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);    // folded getter: AL = byte +0x28
-S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
 S3RE_CODE_CONSTANT std::uint32_t kComparePosChars = S3RE_CODE(0x0040a140, String_CompareChars);  // compare(pos, n, const char*, count)
-S3RE_CODE_CONSTANT std::uint32_t kSendGroupChat = S3RE_CODE(0x00454140, CLobbyManager_SendGroupChat);    // CLobbyManager::SendGroupChat
 }  // namespace sc
 
 }  // namespace
@@ -64,39 +54,25 @@ S3RE_HOOK(0x00443de0, CLobbyDialog_OnSendChat, OnSendChatFn, Original_CLobbyDial
 // group (when the lobby is in a group) and empties the chat line.
 std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dword) {
     String text;
-    text.allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Tidy(&text, nullptr, 0);
-    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-    alignas(4) std::uint8_t lock[0x10];
-    CallThis(sc::kLockConstruct, Addr(lock), CallThis(sc::kGetLock, shared));
-    __try {
-        auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), sc::kSharedManager));
+    StartEmpty(&text);
+    WithSharedLock(self->shared, [&] {
         Group group;
-        const Group* const got = manager->GetStateGroup(&group, 0);
-        const bool inGroup = (CallThis(sc::kGroupByte28, Addr(got)) & 0xff) != 0;
+        const bool inGroup = self->shared->lobby_manager->GetStateGroup(&group, 0)->joined != 0;
         group.Destroy();
-        if (inGroup) {
-            auto* edit = reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + sc::kChatEdit);
-            String typed;
-            const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(edit->GetText(&typed)));
-            msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0,
-                                       msvc6::detail::Npos());
-            EraseAndTidy(&typed);
-            if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
-                reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), sc::kSharedManager))
-                    ->SendGroupChat(&text);
-            }
-            String empty;
-            BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
-            edit->SetText(Addr(&empty));
-            EraseAndTidy(&empty);
+        if (!inGroup) {
+            return;
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            reinterpret_cast<framework::CLock*>(lock)->Unlock();
+        String typed;
+        text.AssignSubstr(self->chat_edit.GetText(&typed), 0, msvc6::detail::Npos());
+        EraseAndTidy(&typed);
+        if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
+            self->shared->lobby_manager->SendGroupChat(&text);
         }
-    }
-    reinterpret_cast<framework::CLock*>(lock)->Unlock();
+        String empty;
+        BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
+        self->chat_edit.SetText(Addr(&empty));
+        EraseAndTidy(&empty);
+    });
     EraseAndTidy(&text);
     return 0;
 }
@@ -112,6 +88,20 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace sc {
+constexpr std::uint32_t kSharedData = 0xc8;
+constexpr std::uint32_t kSharedManager = 0x164;
+constexpr std::uint32_t kChatEdit = 0x2a5c;  // CEditControl
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupByte28 = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);    // folded getter: AL = byte +0x28
+S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uint32_t kSendGroupChat = S3RE_CODE(0x00454140, CLobbyManager_SendGroupChat);    // CLobbyManager::SendGroupChat
+}  // namespace sc
 
 namespace scene = test::scene;
 

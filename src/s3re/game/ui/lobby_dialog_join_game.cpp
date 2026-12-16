@@ -42,6 +42,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -61,36 +62,11 @@ namespace {
 using namespace lobby;
 
 namespace jg {
-constexpr std::uint32_t kElementVbPtr = 0x4;
-constexpr std::uint32_t kSharedData = 0xc8;
-constexpr std::uint32_t kSharedBusy = 0x14;     // byte
-constexpr std::uint32_t kSharedClient = 0x160;  // CLobbyClient*
-constexpr std::uint32_t kGames = 0x5dc4;        // WCValOrderedVector<CGroup>
-constexpr std::uint32_t kGamesData = 0x5dcc;
-constexpr std::uint32_t kGamesLength = 0x5dd8;
 constexpr Dword kNoIndex = 0xffffffffu;
-constexpr std::uint32_t kPlayerBytes = 0x60;    // a CPlayer, generously
 }  // namespace jg
 
 namespace fn4 {
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kFixIndex = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // WCValOrderedVector<CGroup>::base_index_check
-S3RE_CODE_CONSTANT std::uint32_t kVersion = S3RE_CODE(0x00413b60, GameConfig_LobbyValue68);       // folded getter +0x68
-S3RE_CODE_CONSTANT std::uint32_t kRevision = S3RE_CODE(0x0049f540, DirkPlayer_RequestedRace);      // folded getter +0x6c
-S3RE_CODE_CONSTANT std::uint32_t kGameFlags = S3RE_CODE(0x0049dec0, GetMemberDword70);     // folded getter +0x70
-S3RE_CODE_CONSTANT std::uint32_t kAmazonsInstalled = S3RE_CODE(0x00413bd0, GameConfig_HasAmazons);  // GameConfig::HasAmazons
-S3RE_CODE_CONSTANT std::uint32_t kGroupFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);   // CGroup::GetFlag80
-S3RE_CODE_CONSTANT std::uint32_t kStartGoods = S3RE_CODE(0x00412300, GameSettings_StartGoods);    // folded getter +0x74
-S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);  // CLobbyClient::GetOwnPlayer
-S3RE_CODE_CONSTANT std::uint32_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
-S3RE_CODE_CONSTANT std::uint32_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);   // Menus::CDrawThread::PromptForCD
 S3RE_CODE_CONSTANT std::uint32_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);   // std::string::compare(const char*)
-S3RE_CODE_CONSTANT std::uint32_t kRequestJoin = S3RE_CODE(0x00467e00, CMenuSharedData_RequestJoinLobbyGame);   // CMenuSharedData::RequestJoinLobbyGame
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);
 }  // namespace fn4
 
 // Text ids (CGraphicsData::TextAddress).
@@ -100,8 +76,8 @@ constexpr Dword kTextNeedsPlayerId = 0x90139;  // raw-ok: a text id
 constexpr Dword kTextBusy = 0x900b3;  // raw-ok: a text id
 constexpr Dword kTextWrongVersion = 0x9001a;  // raw-ok: a text id
 constexpr Dword kAnyLanguage = 0xffffffffu;
-constexpr Dword kAmazonsGame = 1;          // bit 0 of the game's +0x70
-constexpr Dword kStartGoodsNeedingId = 2;
+constexpr Dword kAmazonsGame = 1;          // bit 0 of the game's flags
+constexpr Dword kLeagueNeedingId = 2;
 constexpr Dword kCdNormal = 0xf;
 constexpr Dword kCdAmazons = 0x10;
 constexpr Dword kCommandJoined = 9;        // PostCommand(9, 0)
@@ -117,30 +93,27 @@ void ShowTextMessage(CLobbyDialog* self, Dword id) {
 }
 
 bool OwnPlayerHasNoId(CLobbyDialog* self) {
-    alignas(4) std::uint8_t player[jg::kPlayerBytes];
-    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-    const Dword made = CallThis(fn4::kGetOwnPlayer, Field<Dword>(shared, jg::kSharedClient), Addr(player));
-    const bool none = CallThis(fn::kGetMember8, made) == 0;
-    CallThis(fn4::kPlayerDestroy, Addr(player));
+    Player player;
+    const Player* const own = self->shared->lobby_client->GetOwnPlayer(&player);
+    const bool none = CallThis(fn::kGetMember8, Addr(own)) == 0;
+    player.Destroy();
     return none;
 }
 
-void Join(CLobbyDialog* self, std::uintptr_t game) {
-    const Dword cd = (CallThis(fn4::kGameFlags, game) & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal;
+void Join(CLobbyDialog* self, const Group& game) {
+    const Dword cd = (game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal;
     String answer;
-    const Dword got = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_thread->PromptForCD(&answer, cd, 1)));
-    const bool given = CallThis(fn4::kCompareText, got, texts::kEmpty.address()) != 0;
+    const String* const got = self->menu_thread->PromptForCD(&answer, cd, 1);
+    const bool given = CallThis(fn4::kCompareText, Addr(got), texts::kEmpty.address()) != 0;
     EraseAndTidy(&answer);
     if (!given) {
         return;
     }
     String text;
     BuildText(&text, texts::kEmpty.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
-    self->shared->RequestJoinLobbyGame(game, &text);
+    self->shared->RequestJoinLobbyGame(Addr(&game), &text);
     EraseAndTidy(&text);
-    const std::uintptr_t vbptr = reinterpret_cast<std::uintptr_t>(self) + jg::kElementVbPtr;
-    reinterpret_cast<ui::CScreenElement*>(vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4))
-        ->PostCommand(kCommandJoined, 0);
+    self->Element()->PostCommand(kCommandJoined, 0);
 }
 
 }  // namespace
@@ -155,46 +128,32 @@ S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, OnJoinGameFn, Original_CLobbyDial
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
 std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword index) {
-    alignas(4) std::uint8_t game[kGroupBytes];
-    CallThis(fn::kGroupDefault, Addr(game));
+    Group game;
+    game.Construct();
     if (index != jg::kNoIndex && self->games.length != 0) {
-        alignas(4) std::uint8_t lock[0x10];
-        const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-        CallThis(fn4::kLockConstruct, Addr(lock), CallThis(fn4::kGetLock, shared));
         bool busy = false;
-        __try {
-            const Dword at = CallThis(fn4::kFixIndex, reinterpret_cast<std::uintptr_t>(self) + jg::kGames, index);
-            CallThis(fn::kGroupAssign, Addr(game), Field<Dword>(reinterpret_cast<std::uintptr_t>(self), jg::kGamesData) + at * kGroupBytes);
-            busy = Field<std::uint8_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), jg::kSharedBusy) != 0;
-        } __finally {
-            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-                reinterpret_cast<framework::CLock*>(lock)->Unlock();
-            }
-        }
-        reinterpret_cast<framework::CLock*>(lock)->Unlock();
-        const std::uintptr_t g = Addr(game);
-        if (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g))->LobbyValue68() ==
-                g_buildInfo.get()[0] &&
-            reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(g))->RequestedRace() == g_buildInfo.get()[1]) {
-            if ((CallThis(fn4::kGameFlags, g) & kAmazonsGame) != 0 &&
-                (g_config.get().HasAmazons() & 0xff) == 0) {
+        WithSharedLock(self->shared, [&] {
+            const Dword at = self->games.FixIndex(index);
+            game.Assign(self->games.Elements() + at);
+            busy = self->shared->busy != 0;
+        });
+        if (game.entry.build[0] == g_buildInfo.get()[0] && game.entry.build[1] == g_buildInfo.get()[1]) {
+            if ((game.entry.flags & kAmazonsGame) != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
                 ShowTextMessage(self, kTextNeedsAmazons);
-            } else if ((CallThis(fn4::kGroupFlag80, g) & 0xff) != 0) {
+            } else if ((game.GetFlag80() & 0xff) != 0) {
                 ShowTextMessage(self, kTextGameFull);
-            } else if (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(g))->StartGoods() ==
-                           kStartGoodsNeedingId &&
-                       OwnPlayerHasNoId(self)) {
+            } else if (game.entry.league == kLeagueNeedingId && OwnPlayerHasNoId(self)) {
                 ShowTextMessage(self, kTextNeedsPlayerId);
             } else if (busy) {
                 ShowTextMessage(self, kTextBusy);
             } else {
-                Join(self, g);
+                Join(self, game);
             }
         } else {
             ShowTextMessage(self, kTextWrongVersion);
         }
     }
-    return CallThis(fn::kGroupDestroy, Addr(game));
+    return game.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -211,6 +170,27 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dwor
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace fn4 {
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);  // CLobbyClient::GetOwnPlayer
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
+S3RE_CODE_CONSTANT std::uint32_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);   // Menus::CDrawThread::PromptForCD
+S3RE_CODE_CONSTANT std::uint32_t kRequestJoin = S3RE_CODE(0x00467e00, CMenuSharedData_RequestJoinLobbyGame);   // CMenuSharedData::RequestJoinLobbyGame
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);
+}  // namespace fn4
+
+namespace jg {
+constexpr std::uint32_t kElementVbPtr = 0x4;
+constexpr std::uint32_t kSharedData = 0xc8;
+constexpr std::uint32_t kSharedBusy = 0x14;     // byte
+constexpr std::uint32_t kGames = 0x5dc4;        // WCValOrderedVector<CGroup>
+constexpr std::uint32_t kGamesData = 0x5dcc;
+constexpr std::uint32_t kGamesLength = 0x5dd8;
+}  // namespace jg
 
 namespace scene = test::scene;
 

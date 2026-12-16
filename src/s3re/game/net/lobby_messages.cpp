@@ -155,12 +155,12 @@ void AppendSockAddr(void* self, const void* address) {
 void AppendGroup(void* self, const GroupRecord* group, bool entry) {
     AppendSockAddr(self, group);
     AppendField(self, group->guid, sizeof(group->guid));
-    AppendDword(self, group->a);
-    AppendDword(self, group->b);
-    AppendDword(self, group->c);
+    AppendDword(self, group->version);
+    AppendDword(self, group->build[0]);
+    AppendDword(self, group->build[1]);
     if (entry) {
-        AppendDword(self, group->d);
-        AppendDword(self, group->e);
+        AppendDword(self, group->flags);
+        AppendDword(self, group->league);
     }
 }
 

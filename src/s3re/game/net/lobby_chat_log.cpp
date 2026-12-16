@@ -263,8 +263,8 @@ void AssignFromText(Cleanups& c, String* target, const char* text) {
     temporary.Tidy(1);
 }
 
-std::uint32_t PlayersOf(LobbySession* session, std::uint32_t group) {
-    return reinterpret_cast<lobby::Group*>(GroupAt(session, group))->GetVector9c();
+lobby::PlayerVector* PlayersOf(LobbySession* session, std::uint32_t group) {
+    return reinterpret_cast<lobby::Group*>(GroupAt(session, group))->GetPlayers();
 }
 
 // The group's and the sender's names of a message whose group is group
@@ -284,7 +284,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     reinterpret_cast<lobby::Player*>(player)->ConstructWithId(
         Call(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8), message()));
     c.Push(kPlayerDestroy, player);
-    auto* const players = static_cast<VectorBase*>(Pointer(PlayersOf(session, index)));
+    auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
     std::uint32_t at = kNotFound;
     if (players->length != 0) {
@@ -296,7 +296,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     c.Pop();
     reinterpret_cast<lobby::Player*>(player)->Destroy();
     if (static_cast<std::int32_t>(at) >= 0) {
-        auto* const list = static_cast<VectorBase*>(Pointer(PlayersOf(session, index)));
+        auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =
             Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), list, at);
         AssignFromTemporary(c, sender, kTextGetName, list->data + checked * kPlayerBytes);

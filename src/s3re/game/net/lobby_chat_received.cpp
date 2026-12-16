@@ -79,7 +79,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void*);  // game/net/lobby_client_records.cpp
+lobby::PlayerVector* __fastcall LobbyClient_CGroup_GetPlayers(lobby::Group* self, void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
@@ -106,7 +106,7 @@ using namespace lobby_handlers;
 
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);         // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);          // CGroup::operator=
-constexpr std::uintptr_t kGroupPlayers = 0x005db530;         // CGroup::GetVector9c (its players)
+constexpr std::uintptr_t kGroupPlayers = 0x005db530;         // CGroup::GetPlayers (its players)
 constexpr std::uintptr_t kPlayerFromId = 0x005d9ec0;         // LobbyClient::CPlayer::CPlayer_id
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerAssign = S3RE_CODE(0x005da500, LobbyClient_CPlayer_Assign);         // CPlayer::operator=
 constexpr std::uintptr_t kChatDefault = 0x005dc4e0;          // LobbyClient::CPrivateChat::CPrivateChat
@@ -188,7 +188,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, c
     c.Push(kPlayerDestroy, key);
     std::uint32_t index = 0;
     const bool member = VectorFind(
-        static_cast<VectorBase*>(Pointer(Call(S3RE_CALL(kGroupPlayers, LobbyClient_CGroup_GetVector9c), group))),
+        reinterpret_cast<lobby::Group*>(group)->GetPlayers(),
         key, kContainsMode, &index);
     c.Pop();
     reinterpret_cast<lobby::Player*>(key)->Destroy();
@@ -201,7 +201,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, c
     reinterpret_cast<lobby::Player*>(key2)->ConstructWithId(Call(h.readPlayerId, message));
     c.Push(kPlayerDestroy, key2);
     auto* const players =
-        static_cast<VectorBase*>(Pointer(Call(S3RE_CALL(kGroupPlayers, LobbyClient_CGroup_GetVector9c), group)));
+        reinterpret_cast<lobby::Group*>(group)->GetPlayers();
     const bool hit = VectorFind(players, key2, kFindGroupMode, &index);
     const std::uint32_t at = hit ? players->data + index * kPlayerBytes : 0;
     AssignOrDefault<kPlayerBytes>(c, player, hit, at, kPlayerAssign, kPlayerDefault, kPlayerDestroy);

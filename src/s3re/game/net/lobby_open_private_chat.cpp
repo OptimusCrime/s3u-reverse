@@ -9,7 +9,7 @@
 //   Enter (0x60d670) the session's critical section (+0x4c);
 //   - the group's index in the session's groups (+0x11c; slot 3 (group, 1,
 //     &index) when there are groups, else or not found -1), its element
-//     (base_index_check 0x44d600), its players (CGroup::GetVector9c
+//     (base_index_check 0x44d600), its players (CGroup::GetPlayers
 //     0x5db530); the partner found there (slot 3 (partner, 1, &index)) is
 //     assigned to the local (CPlayer::operator= 0x5da500), else a
 //     default-constructed temporary CPlayer is;
@@ -130,8 +130,7 @@ void TakePartner(Cleanups& c, LobbySession* session, std::uint32_t group, std::u
     if (groups->length != 0 && FindIn(groups, group, &found) != 0) {
         index = found;
     }
-    auto* const players = static_cast<VectorBase*>(
-        Pointer(reinterpret_cast<lobby::Group*>(GroupAt(session, index))->GetVector9c()));
+    auto* const players = reinterpret_cast<lobby::Group*>(GroupAt(session, index))->GetPlayers();
     found = 0;
     if (players->length != 0 && FindIn(players, partner, &found) != 0) {
         local->Assign(players->data + found * kPlayerBytes);

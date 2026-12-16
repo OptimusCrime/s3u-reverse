@@ -38,6 +38,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -55,157 +56,127 @@ namespace {
 using namespace lobby;
 
 namespace gl {
-constexpr std::uint32_t kSharedData = 0xc8;
-constexpr std::uint32_t kSharedManager = 0x164;
-constexpr std::uint32_t kGames = 0x5dc4;      // WCValOrderedVector<LobbyClient::CGroup>
-constexpr std::uint32_t kGameCount = 0x5dd8;  // its count (+0x14)
-constexpr std::uint32_t kVectorData = 8;
-constexpr std::uint32_t kDescriptionBytes = 0x14;
 constexpr Dword kTextNoGames = 0x9016d;  // raw-ok: a text id
 constexpr Dword kTextNoSavedGames = 0x9001f;  // raw-ok: a text id; probably: the state group is a savegame group
 constexpr Dword kTextFull = 0x9016b;  // raw-ok: a text id; appended to the name (probably "full" / running)
 constexpr Dword kNoLine = 0xffffffffu;
 
 S3RE_CODE_CONSTANT std::uint32_t kTopLine = S3RE_CODE(0x00425140, AdjustorThunk_425140);
-S3RE_CODE_CONSTANT std::uint32_t kRemoveAllLines = S3RE_CODE(0x00423a70, CListView_RemoveAllLines);
-S3RE_CODE_CONSTANT std::uint32_t kAddLine = S3RE_CODE(0x004240f0, CListView_AddLine);
-S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
-S3RE_CODE_CONSTANT std::uint32_t kSetCellTextColor = S3RE_CODE(0x00424780, CListView_SetCellTextColor);
-S3RE_CODE_CONSTANT std::uint32_t kVisibleLines = S3RE_CODE(0x00424570, CListView_GetFullyVisibleLineCount);
-S3RE_CODE_CONSTANT std::uint32_t kLineCount = S3RE_CODE(0x00424580, CListView_GetLineCount);
-S3RE_CODE_CONSTANT std::uint32_t kScrollTo = S3RE_CODE(0x00425110, CListView_ScrollTo);
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
-S3RE_CODE_CONSTANT std::uint32_t kGroupByte28 = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
-S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);
 S3RE_CODE_CONSTANT std::uint32_t kGroupDataSize = S3RE_CODE(0x005dc1a0, AdjustorThunk_5dc1a0);
 S3RE_CODE_CONSTANT std::uint32_t kGroupData = S3RE_CODE(0x005dc1b0, AdjustorThunk_5dc1b0);
 S3RE_CODE_CONSTANT std::uint32_t kDescriptionFromData = S3RE_CODE(0x00450560, CLMGameDescription_ConstructFromData);
 S3RE_CODE_CONSTANT std::uint32_t kDescriptionName = S3RE_CODE(0x00450590, CLMGameDescription_GetName);
 S3RE_CODE_CONSTANT std::uint32_t kDescriptionDword = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);
-S3RE_CODE_CONSTANT std::uint32_t kDescriptionDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kGroupValue68 = S3RE_CODE(0x00413b60, GameConfig_LobbyValue68);
-S3RE_CODE_CONSTANT std::uint32_t kGroupValue54 = S3RE_CODE(0x0049f540, DirkPlayer_RequestedRace);
-S3RE_CODE_CONSTANT std::uint32_t kGroupValue70 = S3RE_CODE(0x0049dec0, GetMemberDword70);
-S3RE_CODE_CONSTANT std::uint32_t kGroupValue64 = S3RE_CODE(0x0049f510, GetMemberDword64);
-S3RE_CODE_CONSTANT std::uint32_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
-S3RE_CODE_CONSTANT std::uint32_t kGroupValue7c = S3RE_CODE(0x00412320, GameConfig_Dword7C);
-S3RE_CODE_CONSTANT std::uint32_t kGroupCount = S3RE_CODE(0x005db4f0, LobbyClient_CGroup_GetCountOr78);
-S3RE_CODE_CONSTANT std::uint32_t kGroupLeague = S3RE_CODE(0x00412300, GameSettings_StartGoods);
-S3RE_CODE_CONSTANT std::uint32_t kGroupFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);
 S3RE_CODE_CONSTANT std::uint32_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr Dword kHighlight = 0xff;
 }  // namespace gl
 
 using SprintfFn = int(__cdecl*)(char*, const char*, ...);
 
-std::uintptr_t Game(std::uintptr_t games, Dword k) {
-    return Field<Dword>(games, gl::kVectorData) + CallThis(gl::kIndexCheck, games, k) * kGroupBytes;
+Group* Game(GroupVector& games, Dword k) {
+    Group* const elements = games.Elements();
+    return elements + games.FixIndex(k);
 }
 
 const char* PtrOrEmpty(const String& s) {
     return s.ptr != nullptr ? s.ptr : reinterpret_cast<const char*>(g_stringNullBuffer.get());
 }
 
-void SetCell(std::uintptr_t list, Dword line, Dword column, const char* text, TextTemp temp) {
+void SetCell(ui::CListView* list, Dword line, Dword column, const char* text, TextTemp temp) {
     String cell;
     BuildText(&cell, text, EmptyStart::kTidy, temp);
-    reinterpret_cast<ui::CListView*>(list)->SetCellText(line, column, &cell);
+    list->SetCellText(line, column, &cell);
     EraseAndTidy(&cell);
 }
 
-void FormatName(CLobbyDialog* self, std::uintptr_t games, Dword k, char* buffer) {
+void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
     const auto sprintf = reinterpret_cast<SprintfFn>(gl::kSprintf);
-    const std::uintptr_t game = Game(games, k);
-    const bool sameVersion =
-        reinterpret_cast<const GameConfig*>(game)->LobbyValue68() == g_buildInfo[0] &&
-        reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(Game(games, k)))->RequestedRace() == g_buildInfo[1];
+    const GroupRecord& entry = Game(games, k)->entry;
+    const bool sameVersion = entry.build[0] == g_buildInfo[0] && Game(games, k)->entry.build[1] == g_buildInfo[1];
     String name;
     if (sameVersion) {
-        if ((CallThis(gl::kGroupValue70, Game(games, k)) & 1) != 0) {
-            CallThis(gl::kGroupName, Game(games, k), Addr(&name));
+        if ((Game(games, k)->entry.flags & 1) != 0) {
+            Game(games, k)->GetName(Addr(&name));
             const char* text = PtrOrEmpty(name);
-            const Dword extra = self->graphics
-                                    ->TextAddress(gl::kTextFull, kAllChars);
+            const Dword extra = self->graphics->TextAddress(gl::kTextFull, kAllChars);
             sprintf(buffer, texts::kTwoStrings.c_str(), text, reinterpret_cast<const char*>(extra));
         } else {
-            CallThis(gl::kGroupName, Game(games, k), Addr(&name));
+            Game(games, k)->GetName(Addr(&name));
             sprintf(buffer, texts::kPercentS.c_str(), PtrOrEmpty(name));
         }
     } else {
-        const std::uintptr_t first = Game(games, k);
-        const std::uintptr_t second = Game(games, k);
-        CallThis(gl::kGroupName, Game(games, k), Addr(&name));
+        const Group* const first = Game(games, k);
+        const Group* const second = Game(games, k);
+        Game(games, k)->GetName(Addr(&name));
         const char* text = PtrOrEmpty(name);
-        const auto low = static_cast<std::int32_t>(CallThis(gl::kGroupValue64, first)) % 100;
-        const auto high = static_cast<std::int32_t>(CallThis(gl::kGroupValue64, second)) / 100;
+        const std::int32_t low = static_cast<std::int32_t>(first->entry.version) % 100;
+        const std::int32_t high = static_cast<std::int32_t>(second->entry.version) / 100;
         sprintf(buffer, texts::kNameAndVersion.c_str(), text, high, low);
     }
     EraseAndTidy(&name);
 }
 
-void FillGame(CLobbyDialog* self, std::uintptr_t list, Dword k) {
+void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
     const auto sprintf = reinterpret_cast<SprintfFn>(gl::kSprintf);
-    const std::uintptr_t games = reinterpret_cast<std::uintptr_t>(self) + gl::kGames;
-    alignas(4) std::uint8_t description[gl::kDescriptionBytes];
+    GroupVector& games = self->games;
+    framework::CLMGeneric description;
     {
-        const std::uintptr_t sizeOf = Game(games, k);
-        const std::uintptr_t dataOf = Game(games, k);
-        const Dword size = CallThis(gl::kGroupDataSize, sizeOf);
-        const Dword data = CallThis(gl::kGroupData, dataOf);
-        CallThis(gl::kDescriptionFromData, Addr(description), data, size);
+        const Group* const sizeOf = Game(games, k);
+        const Group* const dataOf = Game(games, k);
+        const Dword size = CallThis(gl::kGroupDataSize, Addr(sizeOf));
+        const Dword data = CallThis(gl::kGroupData, Addr(dataOf));
+        CallThis(gl::kDescriptionFromData, Addr(&description), data, size);
     }
-    reinterpret_cast<ui::CListView*>(list)->AddLine(gl::kNoLine, 0);
+    list->AddLine(gl::kNoLine, 0);
     char buffer[1024];
     FormatName(self, games, k, buffer);
     SetCell(list, k, 0, buffer, TextTemp::kConstruct);
     {
         String name;
-        CallThis(gl::kSetCellText, list, k, 1, CallThis(gl::kDescriptionName, Addr(description), Addr(&name)));
+        const Dword text = CallThis(gl::kDescriptionName, Addr(&description), Addr(&name));
+        list->SetCellText(k, 1, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text)));
         EraseAndTidy(&name);
     }
     char number[128];
-    sprintf(number, texts::kIntFormat.c_str(), CallThis(gl::kDescriptionDword, Addr(description)));
+    sprintf(number, texts::kIntFormat.c_str(), CallThis(gl::kDescriptionDword, Addr(&description)));
     SetCell(list, k, 2, number, TextTemp::kConstruct);
     {
-        const std::uintptr_t first = Game(games, k);
-        const std::uintptr_t second = Game(games, k);
-        const Dword total = reinterpret_cast<const GameConfig*>(first)->Dword7C();
-        const Dword count = CallThis(gl::kGroupCount, second);
+        const Group* const first = Game(games, k);
+        Group* const second = Game(games, k);
+        const Dword total = first->max_players;
+        const Dword count = second->GetPlayerCount();
         char players[128];
         sprintf(players, texts::kIntSlashInt.c_str(), count, total);
         SetCell(list, k, 3, players, TextTemp::kConstruct);
     }
-    if (reinterpret_cast<const GameSettings*>(Game(games, k))->StartGoods() == 0) {
+    if (Game(games, k)->entry.league == 0) {
         SetCell(list, k, 4, texts::kEmpty.c_str(), TextTemp::kConstruct);
     }
-    if (reinterpret_cast<const GameSettings*>(Game(games, k))->StartGoods() == 1) {
+    if (Game(games, k)->entry.league == 1) {
         SetCell(list, k, 4, texts::kLeague.c_str(), TextTemp::kAssign);
     }
-    if (reinterpret_cast<const GameSettings*>(Game(games, k))->StartGoods() == 2) {
+    if (Game(games, k)->entry.league == 2) {
         SetCell(list, k, 4, texts::kClanLeague.c_str(), TextTemp::kAssign);
     }
-    if ((CallThis(gl::kGroupFlag80, Game(games, k)) & 0xff) != 0) {
-        reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(k, 3, gl::kHighlight);
+    if ((Game(games, k)->GetFlag80() & 0xff) != 0) {
+        list->SetCellTextColor(k, 3, gl::kHighlight);
     }
-    reinterpret_cast<framework::CLMGeneric*>(description)->Destroy();
+    description.Destroy();
 }
 
-void FillNoGames(CLobbyDialog* self, std::uintptr_t list) {
+void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
     Group group;
-    auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), gl::kSharedManager));
-    const Group* const got = manager->GetStateGroup(&group, 0);
-    const bool flag = (CallThis(gl::kGroupByte28, Addr(got)) & 0xff) != 0;
+    const Group* const got = self->shared->lobby_manager->GetStateGroup(&group, 0);
+    const bool flag = got->joined != 0;
     group.Destroy();
-    reinterpret_cast<ui::CListView*>(list)->AddLine(gl::kNoLine, 0);
-    const Dword text = self->graphics
-                           ->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
+    list->AddLine(gl::kNoLine, 0);
+    const Dword text = self->graphics->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
     SetCell(list, 0, 0, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kConstruct);
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, std::uintptr_t list);
+std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, ui::CListView* list);
 using FillGameListFn = decltype(&CLobbyDialog_FillGameList);
 
 S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, FillGameListFn, Original_CLobbyDialog_FillGameList,
@@ -213,9 +184,9 @@ S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, FillGameListFn, Original_CLobby
 
 // Purpose: Refills the lobby's list of games on offer (name, description,
 // a number, players and league per game) and keeps the scroll position.
-std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, std::uintptr_t list) {
-    auto top = static_cast<std::int32_t>(CallThis(gl::kTopLine, list));
-    reinterpret_cast<ui::CListView*>(list)->RemoveAllLines();
+std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, ui::CListView* list) {
+    auto top = static_cast<std::int32_t>(CallThis(gl::kTopLine, Addr(list)));
+    list->RemoveAllLines();
     if (self->games.length == 0) {
         FillNoGames(self, list);
     } else {
@@ -223,16 +194,16 @@ std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, st
             FillGame(self, list, k);
         }
     }
-    const auto visible = static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetFullyVisibleLineCount());
-    if (static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetLineCount()) - visible < top) {
+    const auto visible = static_cast<std::int32_t>(list->GetFullyVisibleLineCount());
+    if (static_cast<std::int32_t>(list->GetLineCount()) - visible < top) {
         const auto visibleAgain =
-            static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetFullyVisibleLineCount());
-        top = static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetLineCount()) - visibleAgain;
+            static_cast<std::int32_t>(list->GetFullyVisibleLineCount());
+        top = static_cast<std::int32_t>(list->GetLineCount()) - visibleAgain;
     }
     if (top < 0) {
         top = 0;
     }
-    return reinterpret_cast<ui::CListView*>(list)->ScrollTo(static_cast<Dword>(top));
+    return list->ScrollTo(static_cast<Dword>(top));
 }
 
 #if S3RE_WITH_TESTS
@@ -250,6 +221,66 @@ std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, st
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace gl {
+constexpr std::uint32_t kGroupCount = 0x005db4f0;  // CGroup::GetPlayerCount
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kGroupValue64 = S3RE_CODE(0x0049f510, GetMemberDword64);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kDescriptionDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kScrollTo = S3RE_CODE(0x00425110, CListView_ScrollTo);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kLineCount = S3RE_CODE(0x00424580, CListView_GetLineCount);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kVisibleLines = S3RE_CODE(0x00424570, CListView_GetFullyVisibleLineCount);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kSetCellTextColor = S3RE_CODE(0x00424780, CListView_SetCellTextColor);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kAddLine = S3RE_CODE(0x004240f0, CListView_AddLine);
+}  // namespace gl
+
+namespace gl {
+S3RE_CODE_CONSTANT std::uint32_t kRemoveAllLines = S3RE_CODE(0x00423a70, CListView_RemoveAllLines);
+}  // namespace gl
+
+namespace gl {
+constexpr std::uint32_t kSharedData = 0xc8;
+constexpr std::uint32_t kGames = 0x5dc4;      // WCValOrderedVector<LobbyClient::CGroup>
+constexpr std::uint32_t kGameCount = 0x5dd8;  // its count (+0x14)
+constexpr std::uint32_t kVectorData = 8;
+constexpr std::uint32_t kDescriptionBytes = 0x14;
+}  // namespace gl
 
 namespace scene = test::scene;
 
@@ -404,7 +435,8 @@ int Compare(test::Context& ctx, FillGameListFn ours, int cases) {
         options.seed = fill.Next64();
         const auto run = [&](FillGameListFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            return scene::Run(initial, options, [&] { return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, scene::SceneAt(kList)); });
+            return scene::Run(initial, options, [&] { return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr,
+                                                                 reinterpret_cast<ui::CListView*>(static_cast<std::uintptr_t>(scene::SceneAt(kList)))); });
         };
         const scene::Result a = run(Original_CLobbyDialog_FillGameList);
         std::memcpy(dialogAfter, g_dialog, sizeof(dialogAfter));
@@ -421,17 +453,17 @@ int Compare(test::Context& ctx, FillGameListFn ours, int cases) {
 
 }  // namespace
 
-// Wrong: the version's two parts swapped.
-std::uint32_t __fastcall WrongFillGameList(std::uintptr_t self, void* edx, std::uintptr_t list) {
-    test::ScopedJump swap(gl::kGroupValue64, reinterpret_cast<const void*>(&FakeDescriptionDword));
-    return CLobbyDialog_FillGameList(reinterpret_cast<CLobbyDialog*>(self), edx, list);
+// Wrong: another player count.
+std::uint32_t __fastcall WrongFillGameList(CLobbyDialog* self, void* edx, ui::CListView* list) {
+    test::ScopedJump swap(gl::kGroupCount, reinterpret_cast<const void*>(&FakeDescriptionDword));
+    return CLobbyDialog_FillGameList(self, edx, list);
 }
 
 S3RE_TEST(LobbyFillGameList_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_FillGameList, 2000), 0); }
 
 S3RE_TEST(LobbyFillGameList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<FillGameListFn>(&WrongFillGameList), 300) > 0);
+    S3RE_EXPECT(Compare(probe, &WrongFillGameList, 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 
