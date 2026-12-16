@@ -1,7 +1,7 @@
 // The dialog fonts (Dirk\dialog.cpp, wip/dialog-r10). VERIFY checks and DC
 // helpers: ui_dialog_gdi.h.
 //
-// Dialog::GetLineHeight (0x004168d0): thiscall (`this` unused; one unused
+// CScreenElement::GetLineHeight (0x004168d0): thiscall (`this` unused; one unused
 //   argument) ret 4: the dialog surface's DC (Dialog::Surface 0x416870, the
 //   GetDC retry loop), SelectObject of Dialog::Font(2) (VERIFY line 0x25e;
 //   the old font is not put back), GetTextMetricsA (0x260), ReleaseDC on a
@@ -37,7 +37,7 @@ Surface* DialogSurface() { return reinterpret_cast<Surface*>(S3RE_CALL(kDialogSu
 
 // Purpose: The height of one line of list box text (rows of text views,
 // list views and the game launch dialog).
-std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t) {
+std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t) {
     HDC dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kLineHeightFont))) == nullptr) {
@@ -52,9 +52,9 @@ std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t) {
     return height;
 }
 
-using GetLineHeightFn = std::int32_t(__fastcall*)(void* self, void* edx, std::uint32_t unused);
+using GetLineHeightFn = decltype(&CScreenElement_GetLineHeight);
 
-S3RE_HOOK(0x004168d0, Dialog_GetLineHeight, GetLineHeightFn, Original_Dialog_GetLineHeight,
-          Dialog_GetLineHeight);
+S3RE_HOOK(0x004168d0, CScreenElement_GetLineHeight, GetLineHeightFn, Original_CScreenElement_GetLineHeight,
+          CScreenElement_GetLineHeight);
 
 }  // namespace s3re::game

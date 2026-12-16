@@ -195,6 +195,9 @@ __forceinline std::uint32_t Player::Assign(const Player* other) { return Assign(
 __forceinline std::uint32_t Player::GetId() const {
     return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<Player*>(this), nullptr);
 }
+__forceinline std::uint32_t Player::GetClan() const {
+    return S3RE_CALL(0x00451100, ui::Folded_GetMember8)(this, nullptr);
+}
 __forceinline bool Player::IsSame(const Player* other) const {
     return (S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, other) & 0xff) != 0;
 }

@@ -143,7 +143,7 @@ void EmptyString(msvc6::String& s, std::uint8_t allocator) {
 // (strings destroyed when it throws), +0x50, the vtable.
 std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
     player->id = id;
-    player->unk08 = 0;
+    player->clan = 0;
     EmptyString(player->name, allocator);
     EmptyString(player->text1c, allocator);
     __try {

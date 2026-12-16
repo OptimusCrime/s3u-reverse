@@ -365,7 +365,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* /*e
         reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) + kAddressArgumentAboveReturn);
     Player* const player = static_cast<Player*>(self);
     player->id = id;
-    player->unk08 = unk08;
+    player->clan = unk08;
     BuildPlayerFromParameter(player, name, text, static_cast<std::uint8_t>(id), address);
     player->unk50 = unk50;
     player->vtable = vtables::kLobbyClientCPlayer;
@@ -380,7 +380,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*e
     Player* const player = reinterpret_cast<Player*>(self);
     const Player* const source = AsPointer<const Player>(other);
     player->id = source->id;
-    player->unk08 = source->unk08;
+    player->clan = source->clan;
     MakeEmpty(&player->name, static_cast<std::uint8_t>(other));
     CallAssignSubstr(&player->name, &source->name);
     __try {
@@ -436,7 +436,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* /
         return Word(self);
     }
     player->id = source->id;
-    player->unk08 = source->unk08;
+    player->clan = source->clan;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
     S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(player->address, nullptr, source->address);
@@ -775,7 +775,7 @@ std::uint32_t __fastcall WrongAssign(void* self, void* /*edx*/, std::uint32_t ot
     Player* const player = static_cast<Player*>(self);
     const Player* const source = AsPointer<const Player>(other);
     player->id = source->id;
-    player->unk08 = source->unk08;
+    player->clan = source->clan;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
     S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(player->address, nullptr, source->address);

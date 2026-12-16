@@ -34,6 +34,7 @@
 
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
+#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "msvc6/string.h"
@@ -99,23 +100,12 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMe
 S3RE_CODE_CONSTANT std::uintptr_t kOnOk = S3RE_CODE(0x00492d40, CMessageBox_OnOk);              // CMessageBox::OnOk (ours)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
-constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kDialogEnd = offsetof(CMessageBox, text_control);
-constexpr std::size_t kCancelButton = offsetof(CMessageBox, cancel_button);
-constexpr std::size_t kElement = 0xf4;
-constexpr std::int32_t kVtorDispBase = 0xf0;
+constexpr std::size_t kElement = sizeof(CMessageBox) + 4;  // behind the vtordisp
 
-constexpr std::size_t kButtonFunctor = 0x38;  // CTextButton: its callback object
-constexpr std::size_t kButtonKind = 0x44;     // CTextButton: 2 for the cancel button
 constexpr std::uint32_t kCancelKind = 2;
-constexpr std::size_t kEditFlags = 0x45;      // CEditControl: three option bytes +0x45..+0x47
 
 constexpr std::uint32_t kBoxImage = 0x20010;    // GUI group 2, frame 16
 constexpr std::uint32_t kInputImageId = 0x20011;  // GUI group 2, frame 17
-constexpr std::uint32_t kButtonSize = 0x94;
-constexpr std::uint32_t kEditSize = 0x90;
-constexpr std::uint32_t kStaticTextSize = 0x44;
 constexpr std::uint32_t kOkTextId = 0x90078;  // raw-ok: a text id (group 9, text 0x78), not an offset
 constexpr std::uint32_t kCancelTextId = 0x90079;  // raw-ok: a text id
 constexpr std::uint32_t kButtonFile = 0x20001;
@@ -129,9 +119,9 @@ enum : std::uint32_t {
     kFlagOk = 1,
     kFlagCancel = 2,
     kFlagInput = 4,
-    kFlagInputOption0 = 8,
-    kFlagInputOption1 = 16,
-    kFlagInputOption2 = 32,
+    kFlagAsciiOnly = 8,
+    kFlagAnyCharacter = 16,
+    kFlagPassword = 32,
 };
 
 // Lobby_ScaleBy4: the layout is in units of 4 pixels.
@@ -139,64 +129,28 @@ constexpr RECT Scaled(LONG left, LONG top, LONG right, LONG bottom) {
     return RECT{left * 4, top * 4, right * 4, bottom * 4};
 }
 
-struct StringBytes {  // a std::string passed by value (MSVC 6 layout, 16 bytes)
-    std::uint32_t words[4];
-};
+namespace build = ui::build;
+using build::Address;
+using ui::CScreenElement;
+using ui::StoreOwnVtables;
+using ui::CStaticText;
+using ui::CTextButton;
 
-std::uint32_t& Field(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's and its controls' fields
-}
-std::uint8_t& Byte(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint8_t*>(self + offset);  // raw-ok: the edit control's option bytes
-}
-
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, StringBytes text,
-                                          std::uint32_t mostDerived);
-using DeleteFn = void(__cdecl*)(std::uintptr_t block);
-
-template <typename F>
-std::uint32_t Call0(F fn, std::uintptr_t self) {
-    return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
-}
-template <typename F>
-void Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
-    reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
-}
-
-std::int32_t Displacement(std::uintptr_t vbptrAt) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptrAt, 0)))[1];
-}
-
-// A control's CScreenElement part (vbptr +4); null for a null control.
-template <typename Control>
-ui::CScreenElement* ElementOf(Control* control) {
-    return control == nullptr ? nullptr : control->Element();
-}
-
-std::uint32_t GuiImage(std::uintptr_t graphics, std::uint32_t id) {
-    std::uint32_t out = 0;
-    const auto* image = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-        (reinterpret_cast<gfx::CGraphicsData*>(graphics))
-            ->GuiImagePointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&out)), id)));
-    return *image;
-}
-
-std::uintptr_t New(std::uint32_t size) {
-    return reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(size));
-}
-
-void Unwind(std::uintptr_t self, int state, bool builtBase, std::uintptr_t pending) {
+void Unwind(CMessageBox* dialog, int state, bool builtBase, void* pending) {
     if (state >= 2) {  // 2, 3, 4, 6, 7: the block being constructed
-        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(pending);
+        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(pending);
     }
     if (state >= 1) {
-        Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
+        dialog->ui::CDialog::Destroy();
     }
     if (state >= 0 && builtBase) {
-        reinterpret_cast<ui::CScreenElement*>(self + kElement)->Destroy();
+        dialog->Element()->Destroy();
     }
+}
+
+// Memory for a control, with its CScreenElement behind it.
+void* New(std::size_t size) {
+    return S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(size);
 }
 
 }  // namespace
@@ -218,128 +172,107 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
     auto* const dialog = reinterpret_cast<CMessageBox*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
-    volatile std::uintptr_t pending = 0;
+    void* volatile pending = nullptr;
     __try {
         if (mostDerived != 0) {
-            Field(self, kElementVbPtr) = vbtables::kCMessageBox;
-            Field(self, kGroupVbPtr) = vbtables::kCMessageBox_group;
-            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
+            build::StartMostDerived(dialog, vbtables::kCMessageBox, vbtables::kCMessageBox_group);
             builtBase = true;
             state = 0;
         }
-        const std::uint32_t background = GuiImage(graphics, kBoxImage);
+        const std::uint32_t background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), kBoxImage);
         dialog->CDialog::Construct(Scaled(50, 40, 150, 90), background, 0);
-        dialog->text = reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(text)));
-        dialog->text_control = 0;
-        dialog->ok_button = 0;
-        dialog->cancel_button = 0;
-        dialog->input_field = 0;
+        dialog->text = build::As<msvc6::String>(text);
+        dialog->text_control = nullptr;
+        dialog->ok_button = nullptr;
+        dialog->cancel_button = nullptr;
+        dialog->input_field = nullptr;
         dialog->ok_functor.Bind(vtables::kCMessageBoxOkFunctor, dialog, static_cast<std::uint32_t>(kOnOk));
         state = 1;
-        Field(self, 0) = vtables::kCMessageBox;
-        Field(self, kGroupPart) = vtables::kCMessageBox_group;
-        Field(self, kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr))) =
-            vtables::kCMessageBox_element;
-        const std::int32_t displacement = Displacement(self + kElementVbPtr);
-        Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
+        StoreOwnVtables(dialog, vtables::kCMessageBox, vtables::kCMessageBox_group, vtables::kCMessageBox_element);
 
         if ((flags & kFlagOk) != 0) {  // 0x492909
-            const std::uintptr_t block = New(kButtonSize);
-            pending = block;
+            auto* button = static_cast<CTextButton*>(New(sizeof(ui::WithElement<CTextButton>)));
+            pending = button;
             state = 2;
-            std::uintptr_t button = 0;
-            if (block != 0) {
+            if (button != nullptr) {
                 const RECT rect = Scaled(120, 79, 145, 85);
-                button =
-                    reinterpret_cast<ui::CTextButton*>(block)->ConstructTextId(&rect, kOkTextId, 0, kButtonFile, 1);
+                button = build::As<CTextButton>(button->ConstructTextId(&rect, kOkTextId, 0, kButtonFile, 1));
             }
-            dialog->ok_button = reinterpret_cast<ui::CTextButton*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(button)));
-            Field(button, kButtonFunctor) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->ok_functor));
+            dialog->ok_button = button;
+            button->click_functor = &dialog->ok_functor;
             state = 1;
-            dialog->AddChild(ElementOf(dialog->ok_button));
-            dialog->SetDefaultButton(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->ok_button)));
+            dialog->AddChild(build::ElementOf(button));
+            dialog->SetDefaultButton(Address(button));
         }
         if ((flags & kFlagCancel) != 0) {  // 0x49299d
-            const std::uintptr_t block = New(kButtonSize);
-            pending = block;
+            auto* button = static_cast<CTextButton*>(New(sizeof(ui::WithElement<CTextButton>)));
+            pending = button;
             state = 3;
-            std::uintptr_t button = 0;
-            if (block != 0) {
+            if (button != nullptr) {
                 const RECT rect = Scaled(90, 79, 115, 85);
-                button =
-                    reinterpret_cast<ui::CTextButton*>(block)->ConstructTextId(&rect, kCancelTextId, 0, kButtonFile, 1);
+                button = build::As<CTextButton>(button->ConstructTextId(&rect, kCancelTextId, 0, kButtonFile, 1));
             }
-            dialog->cancel_button = reinterpret_cast<ui::CTextButton*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(button)));
-            Field(button, kButtonKind) = kCancelKind;
+            dialog->cancel_button = button;
+            button->command_id = kCancelKind;
             state = 1;
-            dialog->AddChild(ElementOf(dialog->cancel_button));
-            dialog->SetCancelButton(
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->cancel_button)));
+            dialog->AddChild(build::ElementOf(button));
+            dialog->SetCancelButton(Address(button));
         }
-        std::uintptr_t textControl = 0;
+        RECT textRect = Scaled(55, 45, 145, 75);
+        int textState = 7;
         if ((flags & kFlagInput) != 0) {  // 0x492a32
-            const std::uintptr_t block = New(kEditSize);
-            pending = block;
+            auto* edit = static_cast<ui::CEditControl*>(New(sizeof(ui::WithElement<ui::CEditControl>)));
+            pending = edit;
             state = 4;
-            std::uintptr_t edit = 0;
-            if (block != 0) {
-                StringBytes copy;
-                (reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(&copy)))
-                    ->FromSubstrDefault(reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(text)), 0,
-                                        kNpos);
-                edit = S3RE_CALL_AS(kEditConstruct, CEditControl_Construct, EditFn)(block, nullptr,
-                                                                                    Scaled(55, 69, 145, 75), copy, 1);
+            if (edit != nullptr) {
+                // The copy's bytes go over as they are: the control takes the string over.
+                msvc6::String copy;
+                copy.FromSubstrDefault(build::As<const msvc6::String>(text), 0, kNpos);
+                edit = build::As<ui::CEditControl>(S3RE_CALL(kEditConstruct, CEditControl_Construct)(
+                    Address(edit), nullptr, Scaled(55, 69, 145, 75), copy, 1));
             }
             state = 1;
-            dialog->input_field = reinterpret_cast<ui::CEditControl*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(edit)));
-            if (edit == 0) {
+            dialog->input_field = edit;
+            if (edit == nullptr) {
                 S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpInput, texts::kNetdialogsFile,
                                                                      kLpInputLine);
             }
-            dialog->AddChild(ElementOf(dialog->input_field));
-            dialog->background = GuiImage(graphics, kInputImageId);
-            if ((flags & kFlagInputOption0) != 0) {
-                Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field)), kEditFlags) = 1;
+            dialog->AddChild(build::ElementOf(edit));
+            dialog->background = build::GuiImage(build::As<gfx::CGraphicsData>(graphics), kInputImageId);
+            if ((flags & kFlagAsciiOnly) != 0) {
+                edit->ascii_only = 1;
             }
-            if ((flags & kFlagInputOption1) != 0) {
-                Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field)), kEditFlags + 1) = 1;
+            if ((flags & kFlagAnyCharacter) != 0) {
+                edit->any_character = 1;
             }
-            if ((flags & kFlagInputOption2) != 0) {
-                Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->input_field)), kEditFlags + 2) = 1;
+            if ((flags & kFlagPassword) != 0) {
+                edit->password = 1;
             }
-            ElementOf(dialog->input_field)->Virtual().SetFlag1F(0);
-            const std::uintptr_t textBlock = New(kStaticTextSize);
-            pending = textBlock;
-            state = 6;
-            if (textBlock != 0) {
-                const RECT rect = Scaled(55, 45, 145, 65);
-                textControl = reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(textBlock)->Construct(
-                    &rect, reinterpret_cast<const msvc6::String*>(title), kTextFont));
-            }
-        } else {  // 0x492b8e
-            const std::uintptr_t textBlock = New(kStaticTextSize);
-            pending = textBlock;
-            state = 7;
-            if (textBlock != 0) {
-                const RECT rect = Scaled(55, 45, 145, 75);
-                textControl = reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(textBlock)->Construct(
-                    &rect, reinterpret_cast<const msvc6::String*>(title), kTextFont));
-            }
+            edit->Element()->Virtual().SetFlag1F(0);
+            textRect = Scaled(55, 45, 145, 65);  // above the input field
+            textState = 6;
+        }
+        auto* textControl = static_cast<CStaticText*>(New(sizeof(CStaticText)));  // 0x492b8e without an input field
+        pending = textControl;
+        state = textState;
+        if (textControl != nullptr) {
+            textControl = static_cast<CStaticText*>(
+                textControl->Construct(&textRect, build::As<const msvc6::String>(title), kTextFont));
         }
         state = 1;
-        dialog->text_control = reinterpret_cast<ui::CStaticText*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(textControl)));
-        if (textControl == 0) {
+        dialog->text_control = textControl;
+        if (textControl == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
         }
-        dialog->text_control->SetFormat(kTextFormat);
-        dialog->text_control->Virtual().SetFlag1F(1);
-        dialog->AddChild(dialog->text_control);
-        if (dialog->input_field != 0) {
-            ElementOf(dialog->input_field)->Virtual().SetFocus(nullptr);
+        textControl->SetFormat(kTextFormat);
+        textControl->Virtual().SetFlag1F(1);
+        dialog->AddChild(textControl);
+        if (dialog->input_field != nullptr) {
+            dialog->input_field->Element()->Virtual().SetFocus(nullptr);
         }
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, state, builtBase, pending);
+            Unwind(dialog, state, builtBase, pending);
         }
     }
     return self;
@@ -358,6 +291,10 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
 // ---------------------------------------------------------------------------
 
 namespace {
+
+struct StringBytes {  // a std::string passed by value (MSVC 6 layout, 16 bytes)
+    std::uint32_t words[4];
+};
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -524,8 +461,9 @@ void CompareAll(test::Context& ctx, MessageBoxConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uintptr_t title,
                                          std::uintptr_t text, std::uint32_t flags, std::uint32_t mostDerived) {
     const std::uintptr_t result = CMessageBox_Construct(self, edx, graphics, title, text, flags, mostDerived);
-    if (Field(self, kCancelButton) != 0) {
-        Field(Field(self, kCancelButton), kButtonKind) = 3;
+    auto* const dialog = reinterpret_cast<CMessageBox*>(self);
+    if (dialog->cancel_button != nullptr) {
+        dialog->cancel_button->command_id = 3;
     }
     return result;
 }

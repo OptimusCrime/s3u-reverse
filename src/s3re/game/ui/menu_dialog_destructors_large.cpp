@@ -365,7 +365,7 @@ std::uint32_t __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
     dialog->map_file = nullptr;
     // The dictionary of the map's own team setups and its value member.
     const auto dictionary = reinterpret_cast<std::uintptr_t>(&dialog->team_setups);
-    *reinterpret_cast<std::uint32_t*>(&dialog->team_setups) = vtables::kWCValSkipListDict_IntString;
+    dialog->team_setups.vtable = vtables::kWCValSkipListDict_IntString;
     dialog->team_setups_value.Destroy();
     Call0(S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290), dictionary);
     EraseString(dialog->game_name);

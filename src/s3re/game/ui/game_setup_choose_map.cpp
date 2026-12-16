@@ -133,7 +133,6 @@ constexpr std::size_t kSelectedFlag = 0x31b4;
 constexpr std::size_t kPlayerCount = 0x31c0;
 constexpr std::size_t kFolder = 0x3220;
 constexpr std::size_t kName = 0x3230;
-constexpr std::size_t kTeamSetups = 0x3254;
 constexpr std::size_t kGraphicsFlag15c = 0x15c;
 
 constexpr std::uint32_t kMapSelectBytes = 0x26bc;
@@ -274,7 +273,7 @@ void AddTeamSetup(CGameSetupDialog* self, std::uint32_t chunk, std::uint32_t ind
         locals.pair.index = index;
         locals.pair.name.FromSubstrDefault(&locals.name, 0u, kAll);
         state = 5;
-        CallThis(S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert), reinterpret_cast<std::uintptr_t>(self) + kTeamSetups, &locals.pair);
+        CallThis(S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert), &self->team_setups, &locals.pair);
         state = 6;
         locals.pair.name.Erase(0u, msvc6::detail::Npos());
         locals.pair.name.Tidy(1u);
@@ -290,7 +289,7 @@ void AddTeamSetup(CGameSetupDialog* self, std::uint32_t chunk, std::uint32_t ind
 }
 
 void ReadTeamSetups(CGameSetupDialog* self) {
-    CallThis(S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear), reinterpret_cast<std::uintptr_t>(self) + kTeamSetups);
+    CallThis(S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear), &self->team_setups);
     std::uint32_t index = 0;
     std::uint32_t chunk;
     do {
@@ -309,7 +308,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
     const std::uint8_t selected = self->teams_locked != 0 ? 1 : 0;
     self->computers_locked = selected;
     self->humans_locked = selected;
-    self->team_setup = self->team_setup_count != 0 ? 0 : 1;
+    self->team_setup = self->team_setups.count != 0 ? 0 : 1;
     self->team_variant = 0;
     const bool eligible = self->single_player != 0 || Byte(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kGraphicsFlag15c) == 0;
     if (eligible && self->team_setup == 1) {

@@ -323,7 +323,7 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
     if (!answered) {
         return;
     }
-    const std::int32_t teamValue = (dialog->team_setup == 0 && dialog->team_setup_count != 0)
+    const std::int32_t teamValue = (dialog->team_setup == 0 && dialog->team_setups.count != 0)
                                        ? static_cast<std::int32_t>(dialog->team_variant)
                                        : kNoTeamValue;
     const String* const savedMulti = &g_mapDirSavedMulti;

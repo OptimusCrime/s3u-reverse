@@ -19,6 +19,7 @@ std::uint32_t __fastcall CScreenElement_DispatchMessage(s3re::game::ui::CScreenE
 std::uint32_t __fastcall CScreenElement_DrawClipped(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t surface, const RECT* clip);
 std::uint32_t __fastcall CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t surface, const RECT* rect, std::uint32_t unused);
 std::uint32_t __fastcall CScreenElement_FillBackground(s3re::game::ui::CScreenElement* self, void* edx, void* surface, const RECT* rect);
+std::int32_t __fastcall CScreenElement_GetLineHeight(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CScreenElement_GetScreen(s3re::game::ui::CScreenElement* self, void* edx);
 RECT* __fastcall CScreenElement_IntersectRects(void* self, void* edx, RECT* out, const RECT* a, const RECT* b);
 std::uint32_t __fastcall CScreenElement_Invalidate(s3re::game::ui::CScreenElement* self, void* edx);
@@ -69,6 +70,9 @@ __forceinline std::uint32_t CScreenElement::DrawRect(std::uint32_t surface, cons
 }
 __forceinline std::uint32_t CScreenElement::FillBackground(void* surface, const RECT* rect) {
     return S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)(this, nullptr, surface, rect);
+}
+__forceinline std::int32_t CScreenElement::GetLineHeight(std::uint32_t arg2) {
+    return S3RE_CALL(0x004168d0, s3re::game::CScreenElement_GetLineHeight)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CScreenElement::GetScreen() {
     return S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)(this, nullptr);

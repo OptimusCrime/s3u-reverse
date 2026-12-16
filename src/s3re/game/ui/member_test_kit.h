@@ -150,6 +150,15 @@ std::uint32_t __fastcall ThisOutStub(std::uint32_t self, void*, Dword<I>... args
     return Record(Id, self, values, sizeof...(I), false);
 }
 
+// The same for a stdcall callee (ECX not recorded).
+template <std::uint32_t Id, std::size_t... I>
+std::uint32_t __stdcall StdOutStub(Dword<I>... args) {
+    const std::uint32_t values[sizeof...(I) + 1] = {args..., 0};
+    return Record(Id, 0, values, sizeof...(I), false);
+}
+
+template <std::uint32_t Id, std::size_t... I>
+const void* StdOutStubFor(std::index_sequence<I...>) { return reinterpret_cast<const void*>(&StdOutStub<Id, I...>); }
 template <std::uint32_t Id, std::size_t... I>
 const void* ThisOutStubFor(std::index_sequence<I...>) { return reinterpret_cast<const void*>(&ThisOutStub<Id, I...>); }
 template <std::uint32_t Id, std::size_t... I>
@@ -184,6 +193,8 @@ public:
     Stubs& Fast() { return Patch(Address, FastStubFor<Address>(std::make_index_sequence<N>{})); }
     template <std::uint32_t Address, int N>
     Stubs& ThisOut() { return Patch(Address, ThisOutStubFor<Address>(std::make_index_sequence<N>{})); }
+    template <std::uint32_t Address, int N>
+    Stubs& StdOut() { return Patch(Address, StdOutStubFor<Address>(std::make_index_sequence<N>{})); }
     template <std::uint32_t Address, int N>
     Stubs& FastOut() { return Patch(Address, FastOutStubFor<Address>(std::make_index_sequence<N>{})); }
 

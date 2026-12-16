@@ -9,6 +9,7 @@
 #include "game/fileformats/map_file.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -122,8 +123,7 @@ struct CGameSetupDialog : ui::CDialog {
     msvc6::String game_name;  // 0x3240
     std::uint8_t updating;  // 0x3250 UpdateControls runs: ignore the controls' messages
     std::uint8_t unk3251[0x3];
-    std::uint8_t team_setups[0x74];  // 0x3254 WCValSkipListDict<int, String>: the map's own setups
-    std::uint32_t team_setup_count;  // 0x32c8 its entry count
+    watcom::SkipNonTempBase team_setups;  // 0x3254 WCValSkipListDict<int, String>: the map's own setups
     std::uint32_t team_setups_key;  // 0x32cc
     msvc6::String team_setups_value;  // 0x32d0
 
@@ -344,7 +344,7 @@ struct CConnectionDialog : ui::CDialog {
     s3re::game::ui::CListBox* player_list;  // 0x014c
     s3re::game::ui::CEditControl* name_edit;  // 0x0150
     s3re::game::ui::CEditControl* address_edit;  // 0x0154
-    std::uint32_t captions[4];  // 0x0158 CStaticText*
+    s3re::game::ui::CStaticText* captions[4];  // 0x0158
     s3re::game::ui::CStaticText* address_label;  // 0x0168
     s3re::game::ui::CStaticText* status_text;  // 0x016c
     ui::CFunctor provider_functor;  // 0x0170

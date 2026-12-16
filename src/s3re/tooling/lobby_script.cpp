@@ -361,7 +361,7 @@ Script g_script;  // only touched by the menu thread
 
 void DumpPlayer(const char* indent, const game::lobby::Player& p) {
     S3RE_LOG("lobby-dump: %splayer %u %s %s count=%u flags50=%u at %s", indent, p.id, Quote(p.name).c_str(),
-             Quote(p.text1c).c_str(), p.unk08, p.unk50, AddressText(p.address + 4).c_str());
+             Quote(p.text1c).c_str(), p.clan, p.unk50, AddressText(p.address + 4).c_str());
 }
 
 void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {

@@ -27,6 +27,8 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
+#include "game/ui/dialog_builder.h"
+#include "game/ui/dialog_destruction.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/credits_text.h"
@@ -100,15 +102,9 @@ constexpr std::uintptr_t kGfxGroup61 = 0x00413be0;         // GameConfig::GfxGro
 constexpr std::uintptr_t kCdAudioPlay = 0x00615ea0;        // Win32::CCDAudio::Play (ours)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
-constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kView = offsetof(CCreditsDialog, view);
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
 constexpr std::size_t kButton = offsetof(CCreditsDialog, close_button);
 constexpr std::size_t kButtonVbPtr = kButton + 4;
-constexpr std::size_t kMode = offsetof(CCreditsDialog, close_button.command_id);
-constexpr std::size_t kElement = 0x1a8;
-constexpr std::int32_t kVtorDispBase = 0x1a4;
+constexpr std::size_t kElement = sizeof(CCreditsDialog) + 4;  // behind the vtordisp
 constexpr std::uint32_t kModeValue = 1;          // probably CDialog's result mode
 constexpr std::uint32_t kBackgroundImage = 0x2001d;  // GUI group 2, frame 29
 constexpr LONG kScreenWidth = 800;
@@ -116,38 +112,23 @@ constexpr LONG kScreenHeight = 600;
 constexpr std::uint32_t kTrackWithGroup61 = 10;  // CD track when GFX group 61 is the second table
 constexpr std::uint32_t kTrackDefault = 12;
 
-std::uint32_t& Field(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's own fields
-}
+namespace build = ui::build;
+using build::Address;
+using ui::CScreenElement;
+using ui::StoreOwnVtables;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
-template <typename F>
-std::uint32_t Call0(F fn, std::uintptr_t self) {
-    return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
-}
-template <typename F>
-void Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
-    reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
-}
-
-std::int32_t Displacement(std::uintptr_t vbptrAt) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptrAt, 0)))[1];
-}
-
-void Unwind(std::uintptr_t self, int state, bool builtBase) {
+void Unwind(CCreditsDialog* dialog, int state, bool builtBase) {
     if (state >= 3) {
-        Call0(S3RE_CALL(kButtonDestroy, msvc6::CompleteDestructor_476ef0), self + kButton);
+        ui::DestroyComplete(dialog->close_button);
     }
     if (state >= 2) {
-        Call0(S3RE_CALL(kViewDestroy, CreditsView_Destroy), self + kView);
+        S3RE_CALL(kViewDestroy, CreditsView_Destroy)(reinterpret_cast<std::uintptr_t>(&dialog->view), nullptr);
     }
     if (state >= 1) {
-        Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
+        dialog->ui::CDialog::Destroy();
     }
     if (state >= 0 && builtBase) {
-        reinterpret_cast<ui::CScreenElement*>(self + kElement)->Destroy();
+        dialog->Element()->Destroy();
     }
 }
 
@@ -170,42 +151,28 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            Field(self, kElementVbPtr) = vbtables::kCCreditsDialog;
-            Field(self, kGroupVbPtr) = vbtables::kCCreditsDialog_group;
-            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
+            build::StartMostDerived(dialog, vbtables::kCCreditsDialog, vbtables::kCCreditsDialog_group);
             builtBase = true;
             state = 0;
         }
-        std::uint32_t background = 0;
-        const std::uint32_t* image = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            (reinterpret_cast<gfx::CGraphicsData*>(graphics))
-                ->GuiImagePointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)),
-                                  kBackgroundImage)));
+        const std::uint32_t background =
+            build::GuiImage(build::As<gfx::CGraphicsData>(graphics), kBackgroundImage);
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        dialog->CDialog::Construct(screen, *image, 0);
+        dialog->CDialog::Construct(screen, background, 0);
         state = 1;
-        Call0(S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct), self + kView);
+        S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct)(&dialog->view, nullptr);
         state = 2;
         dialog->close_button.Construct(screen, 0, 1);
         state = 3;
-        Field(self, 0) = vtables::kCCreditsDialog;
-        Field(self, kGroupPart) = vtables::kCCreditsDialog_group;
-        Field(self, kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr))) =
-            vtables::kCCreditsDialog_element;
-        const std::int32_t displacement = Displacement(self + kElementVbPtr);
-        Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
-        const std::uintptr_t surface =
-            Call0(S3RE_CALL(kSurface, Dialog_Surface),
-                  self + kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr)));
-        Call1(S3RE_CALL(kViewInit, game::credits::Credits_CreditsView_Init), self + kView, surface);
+        StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group,
+                        vtables::kCCreditsDialog_element);
+        S3RE_CALL(kViewInit, game::credits::Credits_CreditsView_Init)(
+            reinterpret_cast<credits::CreditsView*>(&dialog->view), nullptr,
+            build::As<framework::CSurface>(S3RE_CALL(kSurface, Dialog_Surface)()));
         dialog->close_button.command_id = kModeValue;
-        const std::uintptr_t button = self + kButton;
-        dialog->SetDefaultButton(button);
-        dialog->SetCancelButton(button);
-        // 0x492536: the button's element (null for a null button).
-        const std::uintptr_t buttonElement =
-            button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));
-        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
+        dialog->SetDefaultButton(Address(&dialog->close_button));
+        dialog->SetCancelButton(Address(&dialog->close_button));
+        dialog->AddChild(dialog->close_button.Element());
         // 0x492556: the credits music.
         const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;
         const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
@@ -213,7 +180,7 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
                                                      track);
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, state, builtBase);
+            Unwind(dialog, state, builtBase);
         }
     }
     return self;
@@ -307,7 +274,7 @@ void CompareAll(test::Context& ctx, CreditsDialogConstructFn ours, int cases) {
         .This<kViewConstruct, 0>()
         .This<kViewDestroy, 0>()
         .This<kButtonDestroy, 0>()
-        .This<kSurface, 0>()
+        .Cdecl<kSurface, 0>()
         .This<kViewInit, 1>()
         .This<kSetDefaultButton, 1>()
         .This<kSetCancelButton, 1>()
@@ -345,7 +312,7 @@ void CompareAll(test::Context& ctx, CreditsDialogConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics,
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result = CCreditsDialog_Construct(self, edx, graphics, mostDerived);
-    Field(self, kMode) = 2;
+    reinterpret_cast<CCreditsDialog*>(self)->close_button.command_id = 2;
     return result;
 }
 

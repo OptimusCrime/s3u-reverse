@@ -32,6 +32,8 @@
 
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
+#include "game/ui/dialog_builder.h"
+#include "game/ui/dialog_destruction.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "msvc6/string.h"
@@ -94,88 +96,52 @@ constexpr std::uintptr_t kSetDefaultButton = 0x00427920;   // CDialog::SetDefaul
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;    // CDialog::SetCancelButton
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
-constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kDialogEnd = offsetof(CBriefingDialog, graphics);
 constexpr std::size_t kTextView = offsetof(CBriefingDialog, text_view);
 constexpr std::size_t kTitleView = offsetof(CBriefingDialog, title_view);
 constexpr std::size_t kOkButton = offsetof(CBriefingDialog, ok_button);
 constexpr std::size_t kBackButton = offsetof(CBriefingDialog, back_button);
-constexpr std::size_t kElement = 0xaa4;
+constexpr std::size_t kElement = sizeof(CBriefingDialog) + 4;  // behind the vtordisp
 constexpr std::size_t kViewVbPtr = 4;     // a control's vbptr, relative to the control
-constexpr std::size_t kButtonResult = 0x44;  // a button's result field, relative to the button
-constexpr std::int32_t kVtorDispBase = 0xaa0;
 constexpr std::uint32_t kOkResult = 2;
 constexpr std::uint32_t kBackResult = 1;
 constexpr std::uint32_t kBackgroundImage = 0x20008;
 constexpr std::uint32_t kOkText = 0x900d1;    // raw-ok: a text id
 constexpr std::uint32_t kBackText = 0x900d2;  // raw-ok: a text id
 constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kSlotShow = 6;  // the element's virtual slot 6 (+0x18), called with 1
 constexpr LONG kScreenWidth = 800;
 constexpr LONG kScreenHeight = 600;
 
-std::uint32_t& Field(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's own fields
-}
+namespace build = ui::build;
+using build::Address;
+using ui::CScreenElement;
+using ui::StoreOwnVtables;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using ScaleFn = RECT*(__fastcall*)(std::uintptr_t self, void* edx, RECT* out, std::int32_t x, std::int32_t y,
-                                   std::int32_t right, std::int32_t bottom);
-
-template <typename F>
-void Call0(F fn, std::uintptr_t self) {
-    reinterpret_cast<Thiscall0>(fn)(self, nullptr);
-}
-template <typename F>
-void Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
-    reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
-}
-
-std::int32_t Displacement(std::uintptr_t vbptrAt) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptrAt, 0)))[1];
-}
-
-// The CScreenElement virtual base of a control at self + offset (0 for a
-// null control).
-std::uintptr_t ElementOf(std::uintptr_t self, std::size_t offset) {
-    const std::uintptr_t control = self + offset;
-    if (control == 0) {
-        return 0;
-    }
-    return control + kViewVbPtr + static_cast<std::size_t>(Displacement(control + kViewVbPtr));
-}
-
-void Unwind(std::uintptr_t self, int state, bool builtBase) {
+void Unwind(CBriefingDialog* dialog, int state, bool builtBase) {
     if (state >= 5) {
-        Call0(S3RE_CALL(kButtonDestroy, msvc6::CompleteDestructor_439520), self + kBackButton);
+        ui::DestroyComplete(dialog->back_button);
     }
     if (state >= 4) {
-        Call0(S3RE_CALL(kButtonDestroy, msvc6::CompleteDestructor_439520), self + kOkButton);
+        ui::DestroyComplete(dialog->ok_button);
     }
     if (state >= 3) {
-        Call0(S3RE_CALL(kTextViewDestroy, msvc6::CompleteDestructor_4416e0), self + kTitleView);
+        ui::DestroyComplete(dialog->title_view);
     }
     if (state >= 2) {
-        Call0(S3RE_CALL(kTextViewDestroy, msvc6::CompleteDestructor_4416e0), self + kTextView);
+        ui::DestroyComplete(dialog->text_view);
     }
     if (state >= 1) {
-        Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
+        dialog->ui::CDialog::Destroy();
     }
     if (state >= 0 && builtBase) {
-        reinterpret_cast<ui::CScreenElement*>(self + kElement)->Destroy();
+        dialog->Element()->Destroy();
     }
 }
 
 // A text view's text, scrolled to the top, then its element's slot 6 (1).
-void FillView(std::uintptr_t self, std::size_t view, std::uint32_t text) {
-    Call1(S3RE_CALL(kSetText, CTextView_SetText), self + view, text);
-    reinterpret_cast<ui::CTextView*>(self + view)->ScrollTo(0);
-    const std::uintptr_t vbptrAt = self + view + kViewVbPtr;
-    const std::uintptr_t element = vbptrAt + static_cast<std::size_t>(Displacement(vbptrAt));
-    const auto* vtable = reinterpret_cast<const Thiscall1*>(static_cast<std::uintptr_t>(Field(element, 0)));
-    vtable[kSlotShow](element, nullptr, 1);
+void FillView(ui::CTextView& view, std::uint32_t text) {
+    view.SetText(build::As<const msvc6::String>(text));
+    view.ScrollTo(0);
+    view.Element()->Virtual().SetFlag1F(1);
 }
 
 }  // namespace
@@ -199,57 +165,42 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            Field(self, kElementVbPtr) = vbtables::kCBriefingDialog;
-            Field(self, kGroupVbPtr) = vbtables::kCBriefingDialog_group;
-            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
+            build::StartMostDerived(dialog, vbtables::kCBriefingDialog, vbtables::kCBriefingDialog_group);
             builtBase = true;
             state = 0;
         }
-        std::uint32_t backgroundSlot = 0;
-        const std::uint32_t background = *reinterpret_cast<std::uint32_t*>(
-            (reinterpret_cast<gfx::CGraphicsData*>(graphicsData))
-                ->GuiImagePointer(reinterpret_cast<std::uint32_t>(&backgroundSlot), kBackgroundImage));
+        auto* const graphics = build::As<gfx::CGraphicsData>(graphicsData);
+        const std::uint32_t background = build::GuiImage(graphics, kBackgroundImage);
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         dialog->CDialog::Construct(screen, background, 0);
-        dialog->graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
+        dialog->graphics = graphics;
         state = 1;
-        dialog->draw_thread = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
-        RECT first{};
-        RECT second{};
-        const auto scale = [&](RECT* out, std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
-            return S3RE_CALL_AS(kScaleBy4, Lobby_ScaleBy4_44c450, ScaleFn)(self, nullptr, out, x, y, right, bottom);
-        };
-        dialog->text_view.Construct(scale(&first, 21, 15, 175, 72), 1, 1);
+        dialog->draw_thread = build::As<menus::CDrawThread>(drawThread);
+        build::Layout layout;
+        build::Layout other;  // the original alternates between two rectangles
+        dialog->text_view.Construct(layout.At(21, 15, 175, 72), 1, 1);
         state = 2;
-        dialog->title_view.Construct(scale(&second, 83, 83, 175, 135), 0, 1);
+        dialog->title_view.Construct(other.At(83, 83, 175, 135), 0, 1);
         state = 3;
-        dialog->ok_button.ConstructTextId(scale(&first, 170, 139, 195, 145), kOkText, 0, kButtonStyle, 1);
+        dialog->ok_button.ConstructTextId(layout.At(170, 139, 195, 145), kOkText, 0, kButtonStyle, 1);
         state = 4;
-        dialog->back_button.ConstructTextId(scale(&second, 140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
-        Field(self, 0) = vtables::kCBriefingDialog;
+        dialog->back_button.ConstructTextId(other.At(140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
         state = 5;
-        Field(self, kGroupPart) = vtables::kCBriefingDialog_group;
-        Field(self, kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr))) =
-            vtables::kCBriefingDialog_element;
-        const std::int32_t displacement = Displacement(self + kElementVbPtr);
-        Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
-        FillView(self, kTextView, text);
-        FillView(self, kTitleView, title);
+        StoreOwnVtables(dialog, vtables::kCBriefingDialog, vtables::kCBriefingDialog_group,
+                        vtables::kCBriefingDialog_element);
+        FillView(dialog->text_view, text);
+        FillView(dialog->title_view, title);
         dialog->back_button.command_id = kBackResult;
         dialog->ok_button.command_id = kOkResult;
-        dialog->AddChild(
-            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kTextView))));
-        dialog->AddChild(
-            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kTitleView))));
-        dialog->AddChild(
-            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kBackButton))));
-        dialog->AddChild(
-            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self, kOkButton))));
+        dialog->AddChild(dialog->text_view.Element());
+        dialog->AddChild(dialog->title_view.Element());
+        dialog->AddChild(dialog->back_button.Element());
+        dialog->AddChild(dialog->ok_button.Element());
         dialog->SetDefaultButton(reinterpret_cast<std::uintptr_t>(&dialog->ok_button));
         dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->back_button));
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, state, builtBase);
+            Unwind(dialog, state, builtBase);
         }
     }
     return self;
@@ -352,7 +303,7 @@ void CompareAll(test::Context& ctx, BriefingConstructFn ours, int cases) {
         .This<kTextViewDestroy, 0>()
         .This<kButtonDestroy, 0>()
         .ThisOut<kGuiImage, 2>()
-        .ThisOut<kScaleBy4, 5>()
+        .StdOut<kScaleBy4, 5>()
         .This<kTextViewConstruct, 3>()
         .This<kButtonConstruct, 5>()
         .This<kSetText, 1>()
@@ -393,8 +344,8 @@ std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::ui
                                          std::uint32_t mostDerived) {
     const std::uintptr_t result =
         CBriefingDialog_Construct(self, edx, graphicsData, drawThread, text, title, mostDerived);
-    Field(self, kBackButton + kButtonResult) = kOkResult;
-    Field(self, kOkButton + kButtonResult) = kBackResult;
+    reinterpret_cast<CBriefingDialog*>(self)->back_button.command_id = kOkResult;
+    reinterpret_cast<CBriefingDialog*>(self)->ok_button.command_id = kBackResult;
     return result;
 }
 

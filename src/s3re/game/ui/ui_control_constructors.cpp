@@ -64,7 +64,7 @@
 //   = 0, no-highlight +0x4f1 = flags bit 0, headers +0x4f2 = flags bit 2; the
 //   header group +0x4f4 (CScreenGroup(&*rect, 1) 0x416c70; unwind 0x423850);
 //   vtables 0x6568a0 / 0x656894 / 0x656810, vtordisp - 0x598. A line height
-//   of -1 becomes Dialog::GetLineHeight 0x4168d0(1) of the element; with
+//   of -1 becomes CScreenElement::GetLineHeight 0x4168d0(1) of the element; with
 //   headers, the header height = GetLineHeight(5) and the scroll bar's
 //   element SetRect 0x4156e0 to {right - 12, top + header, right, bottom}.
 //   The header group's element (behind its vbptr) added to the group, the
@@ -145,7 +145,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreen
 S3RE_CODE_CONSTANT std::uintptr_t kGroupSetFlag1F = S3RE_CODE(0x00417be0, CScreenGroup_SetFlag1F);         // CScreenGroup::SetFlag1F (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownUpdateText = S3RE_CODE(0x00422c20, CUpDown_UpdateText);       // CUpDown::UpdateText (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownOnButton = S3RE_CODE(0x00422e50, CUpDown_OnButtonClicked);         // CUpDown::OnButtonClicked (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);             // Dialog::GetLineHeight
+S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, CScreenElement_GetLineHeight);             // CScreenElement::GetLineHeight
 S3RE_CODE_CONSTANT std::uintptr_t kColumnVectorConstruct = S3RE_CODE(0x00429080, BareVectorConstructor_429080);  // WCBareVectorBase<CColumn>(capacity) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineVectorConstruct = S3RE_CODE(0x00429410, BareVectorConstructor_429410);    // WCBareVectorBase<CLine>(capacity) (ours)
 constexpr std::uintptr_t kSkipListConstruct = 0x0060b9f0;      // WCSkipNonTempBase::WCSkipNonTempBase (ours)
@@ -418,11 +418,11 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         ui::StoreVtables(control, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element);
         if (control->default_line_height == kNoLineHeight) {
             control->default_line_height =
-                CallAt(kLineHeight)(reinterpret_cast<std::uintptr_t>(control->Element()), nullptr, kTextLineHeight);
+                control->Element()->GetLineHeight(kTextLineHeight);
         }
         if (control->headers_shown != 0) {
             const std::uint32_t header =
-                CallAt(kLineHeight)(reinterpret_cast<std::uintptr_t>(control->Element()), nullptr, kHeaderLineHeight);
+                control->Element()->GetLineHeight(kHeaderLineHeight);
             control->header_height = header;
             const RECT placed{Minus(rect->right, kSideButtonWidth), Plus(rect->top, static_cast<LONG>(header)),
                               rect->right, rect->bottom};

@@ -144,7 +144,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
     const std::uint32_t variant = self->team_variant;
     PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
     PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
-    if (setup == kSetupFree && self->team_setup_count != 0) {
+    if (setup == kSetupFree && self->team_setups.count != 0) {
         // 0x48a175: the map's party setup.
         if (self->teams_locked == 0) {
             self->humans_locked = 0;

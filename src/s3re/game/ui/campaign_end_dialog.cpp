@@ -23,6 +23,8 @@
 
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
+#include "game/ui/dialog_builder.h"
+#include "game/ui/dialog_destruction.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -74,52 +76,31 @@ constexpr std::uintptr_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefault
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;     // CScreenGroup::AddChild (ours)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
-constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kImage = offsetof(CCampaignEndDialog, picture);
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
 constexpr std::size_t kButton = offsetof(CCampaignEndDialog, close_button);
 constexpr std::size_t kButtonVbPtr = kButton + 4;
-constexpr std::size_t kMode = offsetof(CCampaignEndDialog, close_button.command_id);
-constexpr std::size_t kElement = 0x158;
-constexpr std::int32_t kVtorDispBase = 0x154;
+constexpr std::size_t kElement = sizeof(CCampaignEndDialog) + 4;  // behind the vtordisp
 constexpr std::uint32_t kModeValue = 2;  // probably CDialog's result mode
 constexpr LONG kScreenWidth = 800;
 constexpr LONG kScreenHeight = 600;
 constexpr std::int32_t kPictureStep = 8;
 
-std::uint32_t& Field(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's own fields
-}
+namespace build = ui::build;
+using build::Address;
+using ui::CScreenElement;
+using ui::StoreOwnVtables;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
-template <typename F>
-void Call0(F fn, std::uintptr_t self) {
-    reinterpret_cast<Thiscall0>(fn)(self, nullptr);
-}
-template <typename F>
-void Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
-    reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
-}
-
-std::int32_t Displacement(std::uintptr_t vbptrAt) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptrAt, 0)))[1];
-}
-
-void Unwind(std::uintptr_t self, int state, bool builtBase) {
+void Unwind(CCampaignEndDialog* dialog, int state, bool builtBase) {
     if (state >= 3) {
-        Call0(S3RE_CALL(kButtonDestroy, msvc6::CompleteDestructor_476ef0), self + kButton);
+        ui::DestroyComplete(dialog->close_button);
     }
     if (state >= 2) {
-        Call0(kImageDestroy, self + kImage);
+        reinterpret_cast<void(__fastcall*)(void*, void*)>(kImageDestroy)(&dialog->picture, nullptr);
     }
     if (state >= 1) {
-        Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
+        dialog->ui::CDialog::Destroy();
     }
     if (state >= 0 && builtBase) {
-        reinterpret_cast<ui::CScreenElement*>(self + kElement)->Destroy();
+        dialog->Element()->Destroy();
     }
 }
 
@@ -143,9 +124,7 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            Field(self, kElementVbPtr) = vbtables::kCCampaignEndDialog;
-            Field(self, kGroupVbPtr) = vbtables::kCCampaignEndDialog_group;
-            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
+            build::StartMostDerived(dialog, vbtables::kCCampaignEndDialog, vbtables::kCCampaignEndDialog_group);
             builtBase = true;
             state = 0;
         }
@@ -157,24 +136,16 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         state = 2;
         dialog->close_button.Construct(screen, 0, 1);
         state = 3;
-        Field(self, 0) = vtables::kCCampaignEndDialog;
-        Field(self, kGroupPart) = vtables::kCCampaignEndDialog_group;
-        Field(self, kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr))) =
-            vtables::kCCampaignEndDialog_element;
-        const std::int32_t displacement = Displacement(self + kElementVbPtr);
-        Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
+        StoreOwnVtables(dialog, vtables::kCCampaignEndDialog, vtables::kCCampaignEndDialog_group,
+                        vtables::kCCampaignEndDialog_element);
         dialog->close_button.command_id = kModeValue;
-        const std::uintptr_t button = self + kButton;
-        dialog->SetCancelButton(button);
-        dialog->SetDefaultButton(button);
-        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(&dialog->picture));
-        // 0x476ead: the button's element (null for a null button).
-        const std::uintptr_t buttonElement =
-            button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));
-        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
+        dialog->SetCancelButton(Address(&dialog->close_button));
+        dialog->SetDefaultButton(Address(&dialog->close_button));
+        dialog->AddChild(&dialog->picture);
+        dialog->AddChild(dialog->close_button.Element());
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, state, builtBase);
+            Unwind(dialog, state, builtBase);
         }
     }
     return self;
@@ -305,7 +276,7 @@ void CompareAll(test::Context& ctx, CampaignEndConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                          std::int32_t picture, std::uint32_t mostDerived) {
     const std::uintptr_t result = CCampaignEndDialog_Construct(self, edx, a, b, picture, mostDerived);
-    Field(self, kMode) = 3;
+    reinterpret_cast<CCampaignEndDialog*>(self)->close_button.command_id = 3;
     return result;
 }
 

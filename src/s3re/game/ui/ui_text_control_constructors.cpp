@@ -46,7 +46,7 @@
 //   !(flags & 1); vtables 0x6565e0 / 0x6565d4 / 0x656550, vtordisp - 0x430;
 //   the DrawText format +0x428 = 0x2810 with word wrap, else 0x810; the
 //   scroll bar's functor (+0x174) = the callback; line height =
-//   Dialog::GetLineHeight(5); text rect top +0x3f4 = top + 4, bottom +0x3fc
+//   CScreenElement::GetLineHeight(5); text rect top +0x3f4 = top + 4, bottom +0x3fc
 //   = bottom - 4; visible rows = (bottom - top - 9) / line height (signed);
 //   the scroll bar's SetRange(first, count, visible) 0x41e380, UpdateLayout
 //   0x420d90, the scroll bar's element slot 6 (SetFlag1F) with 1. Unwind:
@@ -65,7 +65,7 @@
 //   unwind 0x409d50); vtables 0x656530 / 0x656524 / 0x6564a0, vtordisp -
 //   0x440; CControl's disabled byte +0xc = flags bit 2; the scroll bar's
 //   functor = the callback, its element slot 6 with 1. Then the line height
-//   as Dialog::GetLineHeight computes it, inlined (the control surface's DC,
+//   as CScreenElement::GetLineHeight computes it, inlined (the control surface's DC,
 //   SelectObject of Dialog::Font(2) VERIFY line 0x933, GetTextMetricsA
 //   0x934): +0x3f8 = ascent + descent, +0x3f4 = that + external leading;
 //   ReleaseDC; text rect top +0x400 = top + 4, bottom +0x408 = bottom - 4,
@@ -171,7 +171,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kItemsDestroy = S3RE_CODE(0x00409d50, StringVe
 S3RE_CODE_CONSTANT std::uintptr_t kTextViewOnScroll = S3RE_CODE(0x00421260, CTextView_OnScrollBarMoved);       // CTextView::OnScrollBarMoved (a missed start)
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnArrow = S3RE_CODE(0x00422590, CDropdown_OnArrowClicked);        // CDropdown::OnArrowClicked (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnList = S3RE_CODE(0x00422670, CDropdown_OnListSelect);         // CDropdown::OnListSelect (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);             // Dialog::GetLineHeight (ours)
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
@@ -425,7 +424,7 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
             control->word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
         control->scroll_bar.scroll_functor = &control->scroll_callback;
         const auto lineHeight = static_cast<std::int32_t>(
-            CallAt(kLineHeight)(reinterpret_cast<std::uintptr_t>(control->Element()), nullptr, kTextViewLineFont));
+            control->Element()->GetLineHeight(kTextViewLineFont));
         control->line_height = lineHeight;
         const LONG top = Plus(rect->top, kTextInset);
         control->client.top = top;
@@ -492,7 +491,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
         control->scroll_bar.scroll_functor = &control->scroll_callback;
         control->scroll_bar.Element()->Virtual().SetFlag1F(1);
 
-        // Dialog::GetLineHeight's code, inlined.
+        // CScreenElement::GetLineHeight's code, inlined.
         HDC dc = nullptr;
         SurfaceGetDC(reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), &dc);
         if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kListBoxFont))) == nullptr) {

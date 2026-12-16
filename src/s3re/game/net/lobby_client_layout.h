@@ -66,7 +66,7 @@ static_assert(sizeof(StatusMessageNode) == 0x10);
 struct Player {
     std::uint32_t vtable;        // +0x00
     std::uint32_t id;            // +0x04 (the comparisons use it)
-    std::uint32_t unk08;         // +0x08
+    std::uint32_t clan;          // +0x08 probably the clan's id, 0 = none (the game setup shows the clan button)
     msvc6::String name;          // +0x0c
     msvc6::String text1c;        // +0x1c
     std::uint8_t address[0x24];  // +0x2c a lobby address record (constructor 0x5ec9f0)
@@ -75,6 +75,7 @@ struct Player {
     // With typed arguments (game/net/lobby_group_access.h).
     std::uint32_t Assign(const Player* other);
     std::uint32_t GetId() const;
+    std::uint32_t GetClan() const;
     bool IsSame(const Player* other) const;
 
     // <generated methods: python tools/class_methods.py gen>

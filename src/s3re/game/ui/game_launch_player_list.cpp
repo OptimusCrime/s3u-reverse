@@ -114,7 +114,7 @@ std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*)
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 // ui/ui_dialog_fonts.cpp
-std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
+std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_lines.cpp
@@ -158,7 +158,7 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::Te
 constexpr std::uintptr_t kLineCount = 0x00424580;           // CListView::GetLineCount
 constexpr std::uintptr_t kRemoveAllLines = 0x00423a70;      // CListView::RemoveAllLines
 constexpr std::uintptr_t kAddLine = 0x004240f0;             // CListView::AddLine
-constexpr std::uintptr_t kLineHeight = 0x004168d0;          // Dialog::GetLineHeight
+constexpr std::uintptr_t kLineHeight = 0x004168d0;          // CScreenElement::GetLineHeight
 constexpr std::uintptr_t kSetCellText = 0x004245c0;         // CListView::SetCellText
 constexpr std::uintptr_t kSetCellImage = 0x004248e0;        // CListView::SetCellImage
 constexpr std::uintptr_t kCellImageButton = 0x00424f70;     // CListView::GetCellImageButton
@@ -470,14 +470,11 @@ void RebuildRows(CGameLaunchDialog* self, Locals& l) {
             list->AddLine(kSeparatorHeight, 1u);
             ++team;
         }
-        const std::uintptr_t element = ElementAt(reinterpret_cast<std::uintptr_t>(self) + 4);
-        std::int32_t height =
-            static_cast<std::int32_t>(CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), element, 1u));
+        std::int32_t height = self->Element()->GetLineHeight(1);
         if (height < kMinLineHeight) {
             height = kMinLineHeight;
         } else {
-            height = static_cast<std::int32_t>(
-                CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), ElementAt(reinterpret_cast<std::uintptr_t>(self) + 4), 1u));
+            height = self->Element()->GetLineHeight(1);
         }
         list->AddLine(height, 0u);
     }

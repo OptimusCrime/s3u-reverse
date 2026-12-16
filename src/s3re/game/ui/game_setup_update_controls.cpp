@@ -278,7 +278,7 @@ void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint
 void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
     const std::uint32_t setup = self->team_setup;
     if (setup == 0) {
-        if (self->team_setup_count == 0) {
+        if (self->team_setups.count == 0) {
             AppendText(self, f, state, kTextFreeSetup, 2, &f.t3c, &f.t2c);
             return;
         }

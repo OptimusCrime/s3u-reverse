@@ -3737,7 +3737,7 @@ DLGT_AFTER_THROW = {
     "CScreenElement_GetClippedDC": (0x00415e26, 0x00415f48, 0x0041603f),
     "CStaticText_Draw": (0x0041cbe9, 0x0041cd27, 0x0041ce4a, 0x0041cf6d, 0x0041d090, 0x0041d1b7, 0x0041d32a,
                          0x0041d4ae, 0x0041d5fa, 0x0041d62b, 0x0041d71e),
-    "Dialog_GetLineHeight": (0x00416a42, 0x00416b82, 0x00416bad, 0x00416bb7, 0x00416bbb, 0x00416bc1, 0x00416bca),
+    "CScreenElement_GetLineHeight": (0x00416a42, 0x00416b82, 0x00416bad, 0x00416bb7, 0x00416bbb, 0x00416bc1, 0x00416bca),
 }
 
 SPECS += [
@@ -3753,9 +3753,9 @@ SPECS += [
          presets=dlgt_label_state, globals=dlgt_globals, case_scale=3,
          exempt_blocks=DLGT_AFTER_THROW["CStaticText_Draw"],
          virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
-    Spec("Dialog_GetLineHeight", 0x004168d0, "fastcall", [anything, anything, anything],
+    Spec("CScreenElement_GetLineHeight", 0x004168d0, "fastcall", [anything, anything, anything],
          presets=lambda rng, pool, args: dlgt_surface_fields(rng), globals=dlgt_globals,
-         exempt_blocks=DLGT_AFTER_THROW["Dialog_GetLineHeight"],
+         exempt_blocks=DLGT_AFTER_THROW["CScreenElement_GetLineHeight"],
          virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
 ]
 

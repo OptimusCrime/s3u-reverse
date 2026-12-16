@@ -34,7 +34,7 @@
 // CDropdown::SetItems (0x004221d0): (const string vector&) ret 4: the list
 //   box SetItems; +0x27c = this + 0x648 and +0x180 = this + 0x630 (the
 //   drop list's rectangles, probably restored). With items: the list height
-//   (+0x664) = Dialog::GetLineHeight 0x4168d0(element, 2) * count, the edit
+//   (+0x664) = CScreenElement::GetLineHeight 0x4168d0(element, 2) * count, the edit
 //   field's text = item 0 (operator[] inlined as above, except that a
 //   failed resize gives index 0 at once, as the bare variant does), the
 //   list box SetSelection(0, 1); EAX = its. Without: the edit text = an
@@ -107,14 +107,14 @@ constexpr std::uintptr_t kListBoxGetSelection = 0x0041f3a0;   // CListBox::GetSe
 constexpr std::uintptr_t kListBoxGetItems = 0x0041f240;       // CListBox::GetItems (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kListBoxSetItems = S3RE_CODE(0x0041f0f0, CListBox_SetItems);       // CListBox::SetItems (ours, below)
 S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);           // CEditControl::SetText (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGetLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);         // Dialog::GetLineHeight (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGetLineHeight = S3RE_CODE(0x004168d0, CScreenElement_GetLineHeight);         // CScreenElement::GetLineHeight (ours)
 constexpr std::uintptr_t kStaticTextSetText = 0x0041c810;     // CStaticText::SetText (ours; string by value)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;               // the CRT's sprintf
 
 constexpr std::uint32_t kNoMaximum = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::int32_t kScrollMargin = 2;     // lines kept visible above an item scrolled to
-constexpr std::uint32_t kLineHeightFont = 2;  // Dialog::GetLineHeight's font of the dropdown
+constexpr std::uint32_t kLineHeightFont = 2;  // CScreenElement::GetLineHeight's font of the dropdown
 constexpr std::uint32_t kEmptyListLines = 3;  // the drop list's height without items
 constexpr std::size_t kTextBufferSize = 1024;
 
@@ -258,7 +258,7 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
     const std::uint32_t count = entries.length;
     if (count != 0) {
         const std::uint32_t height =
-            CallAt(kGetLineHeight)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, kLineHeightFont);
+            self->Element()->GetLineHeight(kLineHeightFont);
         self->list_height = static_cast<std::int32_t>(height * count);
         const std::uint32_t first = InlineIndex(entries, 0, kStringVectorResize, Resize::kBare);
         self->edit.SetText(Address(ItemAt(entries, first)));
@@ -272,7 +272,7 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
     self->edit.SetText(Address(&empty));
     empty.Destroy();
     const std::uint32_t height =
-        CallAt(kGetLineHeight)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, kLineHeightFont);
+        self->Element()->GetLineHeight(kLineHeightFont);
     self->list_height = static_cast<std::int32_t>(height * kEmptyListLines);
     return height;
 }

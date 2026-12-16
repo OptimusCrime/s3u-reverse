@@ -29,7 +29,7 @@ HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, 
                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
 std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, std::uint32_t surface, const RECT* clip,
                                          std::uint32_t b);
-std::int32_t __fastcall Dialog_GetLineHeight(void* self, void* edx, std::uint32_t unused);
+std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused);
 std::int32_t __fastcall DirectX_CSurface_ReleaseDC(ui::gdi::Surface* self, void* edx, HDC dc);
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
@@ -54,14 +54,14 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void* edx, std::ui
 
 using GetClippedDCFn = decltype(&CScreenElement_GetClippedDC);
 using StaticTextDrawFn = decltype(&CStaticText_Draw);
-using GetLineHeightFn = decltype(&Dialog_GetLineHeight);
+using GetLineHeightFn = decltype(&CScreenElement_GetLineHeight);
 using SurfaceReleaseDCFn = decltype(&DirectX_CSurface_ReleaseDC);
 using ReflowFn = decltype(&CTextView_Reflow);
 using TextViewDrawFn = decltype(&CTextView_Draw);
 using ListBoxDrawFn = decltype(&CListBox_Draw);
 extern GetClippedDCFn Original_CScreenElement_GetClippedDC;
 extern StaticTextDrawFn Original_CStaticText_Draw;
-extern GetLineHeightFn Original_Dialog_GetLineHeight;
+extern GetLineHeightFn Original_CScreenElement_GetLineHeight;
 extern SurfaceReleaseDCFn Original_DirectX_CSurface_ReleaseDC;
 extern ReflowFn Original_CTextView_Reflow;
 extern TextViewDrawFn Original_CTextView_Draw;
@@ -438,7 +438,7 @@ ui::Message RandomKey(test::Rng& args) {
 struct Functions {
     GetClippedDCFn getClippedDC = &CScreenElement_GetClippedDC;
     StaticTextDrawFn staticTextDraw = &CStaticText_Draw;
-    GetLineHeightFn getLineHeight = &Dialog_GetLineHeight;
+    GetLineHeightFn getLineHeight = &CScreenElement_GetLineHeight;
     SurfaceReleaseDCFn surfaceReleaseDC = &DirectX_CSurface_ReleaseDC;
     ReflowFn reflow = &CTextView_Reflow;
     TextViewDrawFn textViewDraw = &CTextView_Draw;
@@ -452,7 +452,7 @@ struct Functions {
 
 bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     const Functions original{Original_CScreenElement_GetClippedDC, Original_CStaticText_Draw,
-                             Original_Dialog_GetLineHeight, Original_DirectX_CSurface_ReleaseDC,
+                             Original_CScreenElement_GetLineHeight, Original_DirectX_CSurface_ReleaseDC,
                              Original_CTextView_Reflow, Original_CTextView_Draw,
                              Original_CListBox_Draw, Original_CTextButton_Draw, Original_CEditControl_OnKeyDown,
                              Original_CEditControl_OnChar, Original_CEditControl_ScrollToCursor,
@@ -494,12 +494,12 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const std::uint32_t unused = args.Next32();
             return WithFakes(args, [&] {
-                return static_cast<std::uint32_t>(fn(reinterpret_cast<void*>(base + kit::kThis), nullptr, unused));
+                return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::CScreenElement*>(base + kit::kThis), nullptr, unused));
             });
         };
     };
     ok = ok && kit::Compare(
-                   ctx, "Dialog::GetLineHeight", cases,
+                   ctx, "CScreenElement::GetLineHeight", cases,
                    [](test::Rng& rng, std::uint8_t* buffer) { SetUpSurface(rng, buffer); },
                    lineHeight(original.getLineHeight), lineHeight(ours.getLineHeight), 0xffffffffu, &Effect);
 
@@ -606,8 +606,8 @@ std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, st
     self->unk38 = self->unk38 == 0 ? 1 : 0;
     return result;
 }
-std::int32_t __fastcall WrongGetLineHeight(void* self, void* edx, std::uint32_t unused) {
-    return Dialog_GetLineHeight(self, edx, unused) + 1;
+std::int32_t __fastcall WrongGetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused) {
+    return CScreenElement_GetLineHeight(self, edx, unused) + 1;
 }
 std::int32_t __fastcall WrongSurfaceReleaseDC(ui::gdi::Surface* self, void* edx, HDC dc) {
     DirectX_CSurface_ReleaseDC(self, edx, dc);
@@ -692,7 +692,7 @@ S3RE_TEST(UiTextDraws_ComparisonDetectsWrongImplementation) {
     } kWrong[] = {
         {"CScreenElement::GetClippedDC", [](Functions& f) { f.getClippedDC = test::AnyFunction(&WrongGetClippedDC); }},
         {"CStaticText::Draw", [](Functions& f) { f.staticTextDraw = &WrongStaticTextDraw; }},
-        {"Dialog::GetLineHeight", [](Functions& f) { f.getLineHeight = &WrongGetLineHeight; }},
+        {"CScreenElement::GetLineHeight", [](Functions& f) { f.getLineHeight = &WrongGetLineHeight; }},
         {"DirectX::CSurface::ReleaseDC", [](Functions& f) { f.surfaceReleaseDC = &WrongSurfaceReleaseDC; }},
         {"CTextView::Reflow", [](Functions& f) { f.reflow = reinterpret_cast<ReflowFn>(&WrongReflow); }},
         {"CTextView::Draw", [](Functions& f) { f.textViewDraw = &WrongTextViewDraw; }},

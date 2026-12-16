@@ -56,6 +56,7 @@ struct CScreenElement {
     std::uint32_t DrawClipped(std::uint32_t surface, const RECT* clip);
     std::uint32_t DrawRect(std::uint32_t surface, const RECT* rect, std::uint32_t unused);
     std::uint32_t FillBackground(void* surface, const RECT* rect);
+    std::int32_t GetLineHeight(std::uint32_t arg2);
     std::uint32_t GetScreen();
     RECT* IntersectRects(RECT* out, const RECT* a, const RECT* b);
     std::uint32_t Invalidate();

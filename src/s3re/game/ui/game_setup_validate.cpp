@@ -340,7 +340,7 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void*
         Show(self, kTextMapNeedsS3);
         ok = false;
     }
-    if (self->team_setup == 0 && self->team_setup_count == 0) {
+    if (self->team_setup == 0 && self->team_setups.count == 0) {
         Show(self, kTextNoTeamSetups);
         ok = false;
     }

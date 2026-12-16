@@ -30,6 +30,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
+#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -84,6 +85,12 @@ namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
+namespace build = ui::build;
+using ui::CImageButton;
+using ui::CScreenElement;
+using ui::CStaticText;
+using ui::CTextButton;
+using ui::StoreOwnVtables;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;     // CScreenElement::CScreenElement()
 S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);       // CScreenElement::~CScreenElement
@@ -112,20 +119,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
-constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kBackground = 0xb4;
 constexpr std::size_t kDialogEnd = offsetof(CNationSelectDialog, race_picture0);
-constexpr std::size_t kButtons[] = {0xc4, 0x134, 0x1a4};
-constexpr std::size_t kTextButtons[] = {0x214, 0x2a8, 0x33c};
-constexpr std::size_t kImageButtons[] = {0x3d0, 0x450, 0x4d0, 0x550, 0x5d0};
-constexpr std::size_t kMidButtons[] = {0x7e8, 0x858, 0x8c8};
-constexpr std::size_t kLowButtons[] = {0x9c0, 0xa30};
-constexpr std::size_t kCaptions[] = {0xaa0, 0xae4, 0xb28};
-constexpr std::size_t kCloseButton = offsetof(CNationSelectDialog, close_button);
-constexpr std::size_t kFlagBB0 = offsetof(CNationSelectDialog, close_button.command_id);
-constexpr std::size_t kElement = 0xbe0;
-constexpr std::int32_t kVtorDispBase = 0xbdc;
+constexpr std::size_t kElement = sizeof(CNationSelectDialog) + 4;  // behind the vtordisp
 
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kCaptionText = 0x900e7;  // raw-ok: text id
@@ -173,34 +168,34 @@ S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
 S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {-1, kMember, kElementDestroy, kElement, kBuiltBase},  // 0
     S3RE_MEMBER(0, kDialogDestroy, kDialogEnd),            // 1
-    S3RE_MEMBER(1, kButtonDestroy, 0xc4),                  // 2..4
-    S3RE_MEMBER(2, kButtonDestroy, 0x134),
-    S3RE_MEMBER(3, kButtonDestroy, 0x1a4),
-    S3RE_MEMBER(4, kTextButtonDestroy, 0x214),             // 5..7
-    S3RE_MEMBER(5, kTextButtonDestroy, 0x2a8),
-    S3RE_MEMBER(6, kTextButtonDestroy, 0x33c),
-    S3RE_MEMBER(7, kImageButtonDestroy, 0x3d0),            // 8..12
-    S3RE_MEMBER(8, kImageButtonDestroy, 0x450),
-    S3RE_MEMBER(9, kImageButtonDestroy, 0x4d0),
-    S3RE_MEMBER(10, kImageButtonDestroy, 0x550),
-    S3RE_MEMBER(11, kImageButtonDestroy, 0x5d0),
-    S3RE_BLOCK(13, 12, s18, s38, s28, 0x650),              // 13..19
-    S3RE_BLOCK(20, 18, s28, s18, s38, 0x694),              // 20..26
-    S3RE_BLOCK(27, 25, s18, s28, s38, 0x6d8),              // 27..33
-    S3RE_BLOCK(34, 32, s28, s18, s38, 0x71c),              // 34..40
-    S3RE_BLOCK(41, 39, s18, s38, s48, 0x760),              // 41..47
-    S3RE_BLOCK(48, 46, s28, s48, s58, 0x7a4),              // 48..54
-    S3RE_MEMBER(53, kButtonDestroy, 0x7e8),                // 55..57
-    S3RE_MEMBER(55, kButtonDestroy, 0x858),
-    S3RE_MEMBER(56, kButtonDestroy, 0x8c8),
-    S3RE_BLOCK(58, 57, s28, s48, s58, 0x938),              // 58..64
-    S3RE_BLOCK(65, 63, s18, s48, s58, 0x97c),              // 65..71
-    S3RE_MEMBER(70, kButtonDestroy, 0x9c0),                // 72, 73
-    S3RE_MEMBER(72, kButtonDestroy, 0xa30),
-    S3RE_MEMBER(73, kStaticTextDestroy, 0xaa0),            // 74..76
-    S3RE_MEMBER(74, kStaticTextDestroy, 0xae4),
-    S3RE_MEMBER(75, kStaticTextDestroy, 0xb28),
-    S3RE_MEMBER(76, kButtonDestroy, 0xb6c),                // 77
+    S3RE_MEMBER(1, kButtonDestroy, offsetof(CNationSelectDialog, race_picture0)),                  // 2..4
+    S3RE_MEMBER(2, kButtonDestroy, offsetof(CNationSelectDialog, race_picture1)),
+    S3RE_MEMBER(3, kButtonDestroy, offsetof(CNationSelectDialog, race_picture2)),
+    S3RE_MEMBER(4, kTextButtonDestroy, offsetof(CNationSelectDialog, race_button0)),             // 5..7
+    S3RE_MEMBER(5, kTextButtonDestroy, offsetof(CNationSelectDialog, race_button1)),
+    S3RE_MEMBER(6, kTextButtonDestroy, offsetof(CNationSelectDialog, race_button2)),
+    S3RE_MEMBER(7, kImageButtonDestroy, offsetof(CNationSelectDialog, campaign_button0)),            // 8..12
+    S3RE_MEMBER(8, kImageButtonDestroy, offsetof(CNationSelectDialog, campaign_button1)),
+    S3RE_MEMBER(9, kImageButtonDestroy, offsetof(CNationSelectDialog, campaign_button2)),
+    S3RE_MEMBER(10, kImageButtonDestroy, offsetof(CNationSelectDialog, campaign_button3)),
+    S3RE_MEMBER(11, kImageButtonDestroy, offsetof(CNationSelectDialog, campaign_button4)),
+    S3RE_BLOCK(13, 12, s18, s38, s28, offsetof(CNationSelectDialog, race_label0)),              // 13..19
+    S3RE_BLOCK(20, 18, s28, s18, s38, offsetof(CNationSelectDialog, race_label1)),              // 20..26
+    S3RE_BLOCK(27, 25, s18, s28, s38, offsetof(CNationSelectDialog, race_label2)),              // 27..33
+    S3RE_BLOCK(34, 32, s28, s18, s38, offsetof(CNationSelectDialog, mission_cd_text0)),              // 34..40
+    S3RE_BLOCK(41, 39, s18, s38, s48, offsetof(CNationSelectDialog, mission_cd_text1)),              // 41..47
+    S3RE_BLOCK(48, 46, s28, s48, s58, offsetof(CNationSelectDialog, mission_cd_text2)),              // 48..54
+    S3RE_MEMBER(53, kButtonDestroy, offsetof(CNationSelectDialog, mission_cd_picture0)),                // 55..57
+    S3RE_MEMBER(55, kButtonDestroy, offsetof(CNationSelectDialog, mission_cd_picture1)),
+    S3RE_MEMBER(56, kButtonDestroy, offsetof(CNationSelectDialog, mission_cd_picture2)),
+    S3RE_BLOCK(58, 57, s28, s48, s58, offsetof(CNationSelectDialog, amazon_text0)),              // 58..64
+    S3RE_BLOCK(65, 63, s18, s48, s58, offsetof(CNationSelectDialog, amazon_text1)),              // 65..71
+    S3RE_MEMBER(70, kButtonDestroy, offsetof(CNationSelectDialog, amazon_picture0)),                // 72, 73
+    S3RE_MEMBER(72, kButtonDestroy, offsetof(CNationSelectDialog, amazon_picture1)),
+    S3RE_MEMBER(73, kStaticTextDestroy, offsetof(CNationSelectDialog, caption0)),            // 74..76
+    S3RE_MEMBER(74, kStaticTextDestroy, offsetof(CNationSelectDialog, caption1)),
+    S3RE_MEMBER(75, kStaticTextDestroy, offsetof(CNationSelectDialog, caption2)),
+    S3RE_MEMBER(76, kButtonDestroy, offsetof(CNationSelectDialog, close_button)),                // 77
     S3RE_BYVALUE(78), S3RE_BYVALUE(81), S3RE_BYVALUE(84), S3RE_BYVALUE(87), S3RE_BYVALUE(90),  // 78..92
 };
 #undef S3RE_BYVALUE
@@ -211,12 +206,12 @@ static_assert(sizeof(kUnwind) / sizeof(kUnwind[0]) == 93);
 
 String* StringOf(Frame& f, std::size_t which) { return which == kArg ? &f.argument : &f.s[which]; }
 
-void UnwindFrame(std::uintptr_t self, Frame& f, int state, std::uint32_t flags) {
+void UnwindFrame(CNationSelectDialog* dialog, Frame& f, int state, std::uint32_t flags) {
     while (state >= 0) {
         const FrameUnwind& e = kUnwind[state];
         if (e.flag == 0 || (flags & e.flag) != 0) {
             if (e.kind == kMember) {
-                CallThis(e.destroy, self + e.at);
+                CallThis(e.destroy, build::Address(dialog) + e.at);
             } else {
                 CallThis(e.destroy, StringOf(f, e.at));
             }
@@ -226,23 +221,14 @@ void UnwindFrame(std::uintptr_t self, Frame& f, int state, std::uint32_t flags) 
 }
 
 struct Context {
-    std::uintptr_t self;
+    CNationSelectDialog* dialog;
     Frame& f;
     volatile int& state;
     std::uint8_t allocator;  // the low byte of graphicsData (esp+0x88)
-    RECT rect;
-
-    std::uint32_t Scale(std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
-        return CallThis(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450), self, &rect, x, y, right, bottom);
-    }
-    RECT ScaledValue(std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
-        return *reinterpret_cast<const RECT*>(static_cast<std::uintptr_t>(Scale(x, y, right, bottom)));
-    }
+    build::Layout layout;
 };
 
-void NewButton(Context& c, std::size_t field, const RECT& rect) {
-    reinterpret_cast<CButton*>(c.self + field)->Construct(rect, 0, 1);
-}
+void NewButton(CButton& button, const RECT& rect) { button.Construct(rect, 0, 1); }
 
 // M = string(string(text)) (text a C string; the allocator bytes `alloc`):
 // `m` _Tidy'd at the current state, then states b, b + 1, b + 2 while the
@@ -281,7 +267,7 @@ void CopyText(Context& c, String* m, String* a, String* b2, const char* text, st
 struct TextBlock {
     int b;
     Str m, a, b2;
-    std::size_t field;
+    CStaticText& control;
     bool scaled;
     RECT rect;  // scaled by ScaleBy4, or in pixels
 };
@@ -293,9 +279,9 @@ void NewTextBlock(Context& c, const TextBlock& t) {
     CopyText(c, m, &f.s[t.a], &f.s[t.b2], texts::kEmpty.c_str(), c.allocator, t.b, false);
     c.state = t.b + 3;
     RECT pixels = t.rect;
-    const std::uint32_t rect = t.scaled ? c.Scale(t.rect.left, t.rect.top, t.rect.right, t.rect.bottom)
-                                        : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&pixels));
-    CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), c.self + t.field, rect, m, kFont);
+    const RECT* rect =
+        t.scaled ? c.layout.At(t.rect.left, t.rect.top, t.rect.right, t.rect.bottom) : &pixels;
+    t.control.Construct(rect, m, kFont);
     c.state = t.b + 6;
     msvc6::detail::Erase(m, 0, msvc6::detail::Npos());
     c.state = t.b + 5;
@@ -304,97 +290,100 @@ void NewTextBlock(Context& c, const TextBlock& t) {
 
 // 0x478335 and the like: a text set by value (the argument built in place;
 // states g .. g + 2), then its format.
-void SetTextByValue(Context& c, std::size_t field, const char* text, std::uint8_t alloc, int g,
+void SetTextByValue(Context& c, CStaticText& control, const char* text, std::uint8_t alloc, int g,
                     bool releaseInline) {
     Frame& f = c.f;
     CopyText(c, &f.argument, &f.s[s58], &f.s[s68], text, alloc, g, releaseInline);
     c.state = 77;
-    S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(c.self + field), nullptr, f.argument);
-    reinterpret_cast<ui::CStaticText*>(c.self + field)->SetFormat(kTextFormat);
+    S3RE_CALL(kSetText, CStaticText_SetText)(&control, nullptr, f.argument);
+    control.SetFormat(kTextFormat);
 }
 
-const char* Text(std::uint32_t address) { return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(address)); }
-
-void AddChildren(Context& c, std::initializer_list<std::int32_t> children) {
-    // Negative: the element of the embedded control at -offset; positive:
-    // the control itself.
-    for (const std::int32_t child : children) {
-        const std::uintptr_t target = child < 0 ? ElementOf(c.self, static_cast<std::size_t>(-child))
-                                                : c.self + static_cast<std::size_t>(child);
-        reinterpret_cast<ui::CScreenGroup*>(c.self + kGroupPart)
-            ->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(target)));
+void AddChildren(CNationSelectDialog* dialog, std::initializer_list<CScreenElement*> children) {
+    for (CScreenElement* const child : children) {
+        dialog->AddChild(child);
     }
 }
 
-std::uint32_t Background(Context& c, std::uint32_t graphics, std::uint32_t image) {
-    return *reinterpret_cast<const std::uint32_t*>(
-        CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphics, &c.f.imageOut, image));
+std::uint32_t Background(Context& c, gfx::CGraphicsData* graphics, std::uint32_t image) {
+    return *build::As<const std::uint32_t>(graphics->GuiImagePointer(build::Address(&c.f.imageOut), image));
+}
+
+void SetCaption(CStaticText& caption) {
+    caption.SetFormat(kCaptionFormat);
+    caption.SetFontType(kCaptionFontType);
 }
 
 // 0x4780e1: mode 0.
-void SetUpMode0(Context& c, std::uint32_t graphics) {
-    const std::uintptr_t self = c.self;
-    Field(self, kBackground) = Background(c, graphics, 0x20007);
-    Field(self, 0x108) = 14;
-    Field(self, 0x178) = 15;
-    Field(self, 0x2ec) = 15;
-    Field(self, 0x1e8) = 16;
-    Field(self, 0x258) = 14;
-    Field(self, 0x380) = 16;
-    reinterpret_cast<ui::CStaticText*>(self + kCaptions[0])->SetFormat(kCaptionFormat);
-    reinterpret_cast<ui::CStaticText*>(self + kCaptions[0])->SetFontType(kCaptionFontType);
-    const std::pair<std::size_t, std::uint32_t> labels[] = {{0x650, 0x900ea}, {0x694, 0x900eb}, {0x6d8, 0x900ec}};
-    for (const auto& [field, id] : labels) {
-        reinterpret_cast<ui::CStaticText*>(self + field)->SetTextId(id);
-        reinterpret_cast<ui::CStaticText*>(self + field)->SetFormat(kLabelFormat);
+void SetUpMode0(Context& c, gfx::CGraphicsData* graphics) {
+    CNationSelectDialog* const dialog = c.dialog;
+    dialog->background = Background(c, graphics, 0x20007);
+    dialog->race_picture0.command_id = 14;
+    dialog->race_picture1.command_id = 15;
+    dialog->race_button1.command_id = 15;
+    dialog->race_picture2.command_id = 16;
+    dialog->race_button0.command_id = 14;
+    dialog->race_button2.command_id = 16;
+    SetCaption(dialog->caption0);
+    const std::pair<CStaticText*, std::uint32_t> labels[] = {
+        {&dialog->race_label0, 0x900ea}, {&dialog->race_label1, 0x900eb}, {&dialog->race_label2, 0x900ec}};
+    for (const auto& [label, id] : labels) {
+        label->SetTextId(id);
+        label->SetFormat(kLabelFormat);
     }
-    AddChildren(c, {-0xb6c, 0x650, 0x6d8, 0x694, -0xc4, -0x134, -0x1a4, -0x214, -0x2a8, -0x33c, 0xaa0});
+    AddChildren(dialog, {dialog->close_button.Element(), &dialog->race_label0, &dialog->race_label2,
+                         &dialog->race_label1, dialog->race_picture0.Element(), dialog->race_picture1.Element(),
+                         dialog->race_picture2.Element(), dialog->race_button0.Element(),
+                         dialog->race_button1.Element(), dialog->race_button2.Element(), &dialog->caption0});
 }
 
 // 0x4782c7: mode 1.
-void SetUpMode1(Context& c, std::uint32_t graphics) {
-    const std::uintptr_t self = c.self;
-    Field(self, kBackground) = Background(c, graphics, 0x3c0004);
-    Field(self, 0x494) = 18;
-    Field(self, 0x89c) = 18;
-    Field(self, 0x414) = 17;
-    Field(self, 0x514) = 19;
-    Field(self, 0x82c) = 17;
-    Field(self, 0x90c) = 19;
-    reinterpret_cast<ui::CStaticText*>(self + kCaptions[1])->SetFormat(kCaptionFormat);
-    reinterpret_cast<ui::CStaticText*>(self + kCaptions[1])->SetFontType(kCaptionFontType);
+void SetUpMode1(Context& c, gfx::CGraphicsData* graphics) {
+    CNationSelectDialog* const dialog = c.dialog;
+    dialog->background = Background(c, graphics, 0x3c0004);
+    dialog->campaign_button1.command_id = 18;
+    dialog->mission_cd_picture1.command_id = 18;
+    dialog->campaign_button0.command_id = 17;
+    dialog->campaign_button2.command_id = 19;
+    dialog->mission_cd_picture0.command_id = 17;
+    dialog->mission_cd_picture2.command_id = 19;
+    SetCaption(dialog->caption1);
     auto text = [&](std::uint32_t id) {
         const std::uint32_t index = g_config.get().Dword28();
-        return Text(reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(id, index));
+        return build::As<const char>(graphics->TextAddress(id, index));
     };
-    SetTextByValue(c, 0x71c, text(0x90126), c.allocator, 78, true);
-    SetTextByValue(c, 0x760, text(0x90127), c.allocator, 81, true);
+    SetTextByValue(c, dialog->mission_cd_text0, text(0x90126), c.allocator, 78, true);
+    SetTextByValue(c, dialog->mission_cd_text1, text(0x90127), c.allocator, 81, true);
     // 0x4785b0: here the allocator bytes come from the argument's own
     // address (the original stores it in the slot it reads them from).
     const char* third = text(0x90128);
-    SetTextByValue(c, 0x7a4, third, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(&c.f.argument)), 84,
-                   true);
-    AddChildren(c, {-0xb6c, -0x3d0, -0x450, -0x4d0, 0x71c, 0x7a4, 0x760, -0x7e8, -0x8c8, -0x858, 0xae4});
+    SetTextByValue(c, dialog->mission_cd_text2, third,
+                   static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(&c.f.argument)), 84, true);
+    AddChildren(dialog,
+                {dialog->close_button.Element(), dialog->campaign_button0.Element(), dialog->campaign_button1.Element(),
+                 dialog->campaign_button2.Element(), &dialog->mission_cd_text0, &dialog->mission_cd_text2,
+                 &dialog->mission_cd_text1, dialog->mission_cd_picture0.Element(),
+                 dialog->mission_cd_picture2.Element(), dialog->mission_cd_picture1.Element(), &dialog->caption1});
 }
 
 // 0x4787f7: mode 2.
-void SetUpMode2(Context& c, std::uint32_t graphics) {
-    const std::uintptr_t self = c.self;
-    Field(self, kBackground) = Background(c, graphics, 0x300001);
-    Field(self, 0x594) = 20;
-    Field(self, 0xa04) = 20;
-    Field(self, 0x614) = 21;
-    Field(self, 0xa74) = 21;
-    reinterpret_cast<ui::CStaticText*>(self + kCaptions[2])->SetFormat(kCaptionFormat);
-    reinterpret_cast<ui::CStaticText*>(self + kCaptions[2])->SetFontType(kCaptionFontType);
-    SetTextByValue(c, 0x938,
-                   Text(reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(0x90164u, kAll)),
-                   c.allocator, 87, false);
+void SetUpMode2(Context& c, gfx::CGraphicsData* graphics) {
+    CNationSelectDialog* const dialog = c.dialog;
+    dialog->background = Background(c, graphics, 0x300001);
+    dialog->campaign_button3.command_id = 20;
+    dialog->amazon_picture0.command_id = 20;
+    dialog->campaign_button4.command_id = 21;
+    dialog->amazon_picture1.command_id = 21;
+    SetCaption(dialog->caption2);
+    SetTextByValue(c, dialog->amazon_text0, build::As<const char>(graphics->TextAddress(0x90164u, kAll)), c.allocator,
+                   87, false);
     // 0x478978: the allocator bytes from the text pointer (stored in the
     // slot they are read from).
-    const std::uint32_t second = reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(0x90165u, kAll);
-    SetTextByValue(c, 0x97c, Text(second), static_cast<std::uint8_t>(second), 90, true);
-    AddChildren(c, {-0xb6c, -0x550, -0x5d0, 0x938, 0x97c, -0x9c0, -0xa30, 0xb28});
+    const std::uint32_t second = graphics->TextAddress(0x90165u, kAll);
+    SetTextByValue(c, dialog->amazon_text1, build::As<const char>(second), static_cast<std::uint8_t>(second), 90, true);
+    AddChildren(dialog, {dialog->close_button.Element(), dialog->campaign_button3.Element(),
+                         dialog->campaign_button4.Element(), &dialog->amazon_text0, &dialog->amazon_text1,
+                         dialog->amazon_picture0.Element(), dialog->amazon_picture1.Element(), &dialog->caption2});
 }
 
 }  // namespace
@@ -418,12 +407,10 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
     volatile std::uint32_t flags = 0;
-    Context c{self, f, state, static_cast<std::uint8_t>(graphicsData), {}};
+    Context c{dialog, f, state, static_cast<std::uint8_t>(graphicsData), {}};
     __try {
         if (mostDerived != 0) {
-            Field(self, kElementVbPtr) = vbtables::kCNationSelectDialog;
-            Field(self, kGroupVbPtr) = vbtables::kCNationSelectDialog_group;
-            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
+            build::StartMostDerived(dialog, vbtables::kCNationSelectDialog, vbtables::kCNationSelectDialog_group);
             flags = kBuiltBase;
             state = 0;
         }
@@ -433,35 +420,37 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
         dialog->mode = mode;
 
         // 0x476f94: the buttons.
-        NewButton(c, kButtons[0], c.ScaledValue(81, 24, 118, 118));
+        NewButton(dialog->race_picture0, *c.layout.At(81, 24, 118, 118));
         state = 2;
-        NewButton(c, kButtons[1], c.ScaledValue(35, 24, 71, 91));
+        NewButton(dialog->race_picture1, *c.layout.At(35, 24, 71, 91));
         state = 3;
-        NewButton(c, kButtons[2], c.ScaledValue(124, 24, 161, 91));
+        NewButton(dialog->race_picture2, *c.layout.At(124, 24, 161, 91));
         state = 4;
         const struct {
-            std::int32_t x, y, right, bottom;
+            CTextButton& button;
+            std::uint32_t x, y, right, bottom;
             std::uint32_t text;
-        } textButtons[] = {{60, 110, 86, 121, 0x9002d}, {14, 41, 40, 52, 0x9002e}, {166, 50, 192, 61, 0x9002f}};
+        } textButtons[] = {{dialog->race_button0, 60, 110, 86, 121, 0x9002d},
+                           {dialog->race_button1, 14, 41, 40, 52, 0x9002e},
+                           {dialog->race_button2, 166, 50, 192, 61, 0x9002f}};
         for (int i = 0; i < 3; ++i) {
             const auto& t = textButtons[i];
-            CallThis(S3RE_CALL(kTextButtonId, CTextButton_ConstructTextId), self + kTextButtons[i],
-                     c.Scale(t.x, t.y, t.right, t.bottom), t.text, 0u, kButtonStyle, 1u);
+            t.button.ConstructTextId(c.layout.At(t.x, t.y, t.right, t.bottom), t.text, 0, kButtonStyle, 1);
             state = 5 + i;
         }
         const struct {
+            CImageButton& button;
             RECT rect;
             std::uint32_t image, a;
-        } imageButtons[] = {{{635, 174, 755, 365}, 0x3c0000, 0},
-                            {{70, 281, 278, 448}, 0x3c0000, 1},
-                            {{419, 35, 521, 235}, 0x3c0000, 2},
-                            {{46, 104, 209, 387}, 0x300002, 1},
-                            {{381, 416, 589, 597}, 0x300002, 0}};
+        } imageButtons[] = {{dialog->campaign_button0, {635, 174, 755, 365}, 0x3c0000, 0},
+                            {dialog->campaign_button1, {70, 281, 278, 448}, 0x3c0000, 1},
+                            {dialog->campaign_button2, {419, 35, 521, 235}, 0x3c0000, 2},
+                            {dialog->campaign_button3, {46, 104, 209, 387}, 0x300002, 1},
+                            {dialog->campaign_button4, {381, 416, 589, 597}, 0x300002, 0}};
         for (int i = 0; i < 5; ++i) {
             RECT rect = imageButtons[i].rect;
             const std::uint32_t a = imageButtons[i].a;
-            reinterpret_cast<ui::CImageButton*>(self + kImageButtons[i])
-                ->Construct(&rect, 0u, imageButtons[i].image, kAll, a, a, 1u);
+            imageButtons[i].button.Construct(&rect, 0u, imageButtons[i].image, kAll, a, a, 1u);
             state = 8 + i;
         }
 
@@ -471,53 +460,53 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
         constexpr RECT kTextRect6{521, 96, 621, 130};
         constexpr RECT kTextRect7{63, 401, 170, 441};
         constexpr RECT kTextRect8{613, 495, 721, 535};
-        NewTextBlock(c, {13, s18, s38, s28, 0x650, true, {83, 126, 115, 136}});
-        NewTextBlock(c, {20, s28, s18, s38, 0x694, true, {27, 89, 59, 99}});
-        NewTextBlock(c, {27, s18, s28, s38, 0x6d8, true, {146, 89, 178, 99}});
-        NewTextBlock(c, {34, s28, s18, s38, 0x71c, false, kTextRect4});
-        NewTextBlock(c, {41, s18, s38, s48, 0x760, false, kTextRect5});
-        NewTextBlock(c, {48, s28, s48, s58, 0x7a4, false, kTextRect6});
-        NewButton(c, kMidButtons[0], kTextRect4);
+        NewTextBlock(c, {13, s18, s38, s28, dialog->race_label0, true, {83, 126, 115, 136}});
+        NewTextBlock(c, {20, s28, s18, s38, dialog->race_label1, true, {27, 89, 59, 99}});
+        NewTextBlock(c, {27, s18, s28, s38, dialog->race_label2, true, {146, 89, 178, 99}});
+        NewTextBlock(c, {34, s28, s18, s38, dialog->mission_cd_text0, false, kTextRect4});
+        NewTextBlock(c, {41, s18, s38, s48, dialog->mission_cd_text1, false, kTextRect5});
+        NewTextBlock(c, {48, s28, s48, s58, dialog->mission_cd_text2, false, kTextRect6});
+        NewButton(dialog->mission_cd_picture0, kTextRect4);
         state = 55;
-        NewButton(c, kMidButtons[1], kTextRect5);
+        NewButton(dialog->mission_cd_picture1, kTextRect5);
         state = 56;
-        NewButton(c, kMidButtons[2], kTextRect6);
+        NewButton(dialog->mission_cd_picture2, kTextRect6);
         state = 57;
-        NewTextBlock(c, {58, s28, s48, s58, 0x938, false, kTextRect7});
-        NewTextBlock(c, {65, s18, s48, s58, 0x97c, false, kTextRect8});
-        NewButton(c, kLowButtons[0], kTextRect7);
+        NewTextBlock(c, {58, s28, s48, s58, dialog->amazon_text0, false, kTextRect7});
+        NewTextBlock(c, {65, s18, s48, s58, dialog->amazon_text1, false, kTextRect8});
+        NewButton(dialog->amazon_picture0, kTextRect7);
         state = 72;
-        NewButton(c, kLowButtons[1], kTextRect8);
+        NewButton(dialog->amazon_picture1, kTextRect8);
         state = 73;
 
         // 0x477f8d: the captions and the close button.
-        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), self + kCaptions[0], c.Scale(72, 9, 130, 15),
-                 kCaptionText, kFont);
+        dialog->caption0.ConstructTextId(c.layout.At(72, 9, 130, 15), kCaptionText, kFont);
         state = 74;
         RECT caption2{285, 534, 512, 564};
-        reinterpret_cast<ui::CStaticText*>(self + kCaptions[1])->ConstructTextId(&caption2, kCaptionText, kFont);
+        dialog->caption1.ConstructTextId(&caption2, kCaptionText, kFont);
         state = 75;
         RECT caption3{284, 24, 515, 64};
-        reinterpret_cast<ui::CStaticText*>(self + kCaptions[2])->ConstructTextId(&caption3, kCaptionText, kFont);
+        dialog->caption2.ConstructTextId(&caption3, kCaptionText, kFont);
         state = 76;
-        NewButton(c, kCloseButton, c.ScaledValue(0, 0, 1, 1));
-        StoreDialogVtables(self, vtables::kCNationSelectDialog, vtables::kCNationSelectDialog_group,
-                           vtables::kCNationSelectDialog_element, kVtorDispBase);
+        NewButton(dialog->close_button, *c.layout.At(0, 0, 1, 1));
+        StoreOwnVtables(dialog, vtables::kCNationSelectDialog, vtables::kCNationSelectDialog_group,
+                        vtables::kCNationSelectDialog_element);
         state = 77;
         dialog->close_button.command_id = 1;
 
         // 0x4780d3: the page.
+        auto* const graphics = build::As<gfx::CGraphicsData>(graphicsData);
         if (dialog->mode == 0) {
-            SetUpMode0(c, graphicsData);
+            SetUpMode0(c, graphics);
         } else if (dialog->mode == 1) {
-            SetUpMode1(c, graphicsData);
+            SetUpMode1(c, graphics);
         } else if (dialog->mode == 2) {
-            SetUpMode2(c, graphicsData);
+            SetUpMode2(c, graphics);
         }
         dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->close_button));
     } __finally {
         if (AbnormalTermination()) {
-            UnwindFrame(self, f, state, flags);
+            UnwindFrame(dialog, f, state, flags);
         }
     }
     return self;
@@ -654,7 +643,7 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
                                          std::uint32_t unused, std::uint32_t mode, std::uint32_t mostDerived) {
     const std::uintptr_t result = CNationSelectDialog_Construct(self, edx, graphicsData, unused, mode, mostDerived);
-    Field(self, kFlagBB0) = 0;
+    reinterpret_cast<CNationSelectDialog*>(self)->close_button.command_id = 0;
     return result;
 }
 
