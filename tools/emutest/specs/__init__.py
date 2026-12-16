@@ -124,3 +124,31 @@ def _bound_names(node) -> list[str]:
 
 
 _load()
+
+
+def _functions_returning_nothing() -> set[str]:
+    """The names of our functions declared `void` in src/s3re.
+
+    Not the naked ones: they are declared `void X();` whatever they return.
+    """
+    import re
+    root = _os.path.join(_os.path.dirname(__file__), "..", "..", "..", "src", "s3re")
+    declaration = re.compile(rb"^(?:inline )?void\s+__(?:fastcall|stdcall|cdecl)\s+(\w+)\((\)?)", re.M)
+    naked = re.compile(rb"__declspec\(naked\)[^;{(]*?(\w+)\(")
+    names, opaque = set(), set()
+    for folder, _, files in _os.walk(root):
+        for name in files:
+            if name.endswith(".cpp"):
+                with open(_os.path.join(folder, name), "rb") as f:
+                    text = f.read()
+                opaque.update(naked.findall(text))
+                for function, no_parameters in declaration.findall(text):
+                    (opaque if no_parameters else names).add(function)
+    return {name.decode() for name in names - opaque}
+
+
+# EAX after a function that returns nothing is a leftover: not compared.
+_returning_nothing = _functions_returning_nothing()
+for _spec in SPECS:  # noqa: F821 (from the parts)
+    if _spec.ours in _returning_nothing:
+        _spec.eax_mask = 0

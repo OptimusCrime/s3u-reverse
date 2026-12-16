@@ -51,9 +51,9 @@ struct CScreenElement {
     void* ConstructRect(const RECT* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     void* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t DispatchMessage(s3re::game::ui::Message message);
-    std::uint32_t DrawClipped(s3re::game::framework::CSurface* surface, const RECT* clip);
+    void DrawClipped(s3re::game::framework::CSurface* surface, const RECT* clip);
     std::uint32_t DrawRect(s3re::game::framework::CSurface* surface, const RECT* rect, const RECT* unused);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     std::int32_t GetLineHeight(std::uint32_t arg2);
@@ -103,13 +103,13 @@ struct CStaticText : CScreenElement {
     // <generated methods: python tools/class_methods.py gen>
     void* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
     std::uintptr_t ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
-    std::uint32_t Destroy();
+    void Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t arg4);
-    std::uint32_t SetColor(std::uint32_t colour);
-    std::uint32_t SetFontType(std::uint32_t fontType);
-    std::uint32_t SetFormat(std::uint32_t format);
-    std::uint32_t SetHighlight(std::uint32_t highlight);
-    std::uint32_t SetTextId(std::uint32_t textId);
+    void SetColor(std::uint32_t colour);
+    void SetFontType(std::uint32_t fontType);
+    void SetFormat(std::uint32_t format);
+    void SetHighlight(std::uint32_t highlight);
+    void SetTextId(std::uint32_t textId);
     // </generated methods>
 };
 static_assert(offsetof(CStaticText, text_colour) == 0x24);
@@ -153,7 +153,7 @@ struct CScreenGroup {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChild(s3re::game::ui::CScreenElement* child);
     s3re::game::ui::CScreenGroup* Construct(const RECT* rect, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
     std::uint32_t Draw_42a180(s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
@@ -164,8 +164,8 @@ struct CScreenGroup {
     std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnMoved_42a030(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnShow(std::uint32_t shown);
-    std::uint32_t PopModal(s3re::game::ui::CScreenElement* child);
-    std::uint32_t PushModal(s3re::game::ui::CScreenElement* element);
+    void PopModal(s3re::game::ui::CScreenElement* child);
+    void PushModal(s3re::game::ui::CScreenElement* element);
     std::uint32_t RemoveChild(s3re::game::ui::CScreenElement* child);
     std::uint32_t SetFlag1F(std::uint32_t argument);
     std::uint32_t SetFlag1F_429dd0(std::uint32_t argument);
@@ -190,14 +190,14 @@ struct CScreen : CScreenGroup {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CScreen* Construct(std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t GetScreen();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
     std::uint32_t HasQueuedMessages() const;
     std::uint32_t InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
     std::uint32_t OnMessage(s3re::game::ui::Message message);
     std::uint32_t PostMessage(s3re::game::ui::Message message);
-    std::uint32_t ProcessQueuedMessage();
+    void ProcessQueuedMessage();
     // </generated methods>
 };
 static_assert(sizeof(CScreen) == 0x94);
@@ -240,8 +240,8 @@ struct CControl {
     std::uint32_t OnShow(std::uint32_t shown);
     std::uint32_t OnTimer();
     std::uint32_t SetEnabled(std::uint32_t enabled);
-    std::uint32_t SetTooltipTextId(std::uint32_t textId);
-    std::uint32_t ShowTooltip();
+    void SetTooltipTextId(std::uint32_t textId);
+    void ShowTooltip();
     // </generated methods>
 };
 static_assert(offsetof(CControl, vbptr) == 0x3c - 0x38);
@@ -261,7 +261,7 @@ struct CGroupControl : CControl, CScreenGroup {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CGroupControl* Construct(RECT rect, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::uint32_t OnMouseEnter(s3re::game::ui::Message message);
     std::uint32_t OnMouseLeave(s3re::game::ui::Message message);

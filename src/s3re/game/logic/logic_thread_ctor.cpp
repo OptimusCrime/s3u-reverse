@@ -89,7 +89,7 @@ namespace s3re::game {
 framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
-std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 

@@ -201,36 +201,34 @@ std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, framewo
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
 // resets the lobby game's settings) and closes the screen.
-std::uint32_t __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, std::uint32_t) {
     const CGameLaunchDialog* const dialog = As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self));
     if (dialog->in_lobby == 0) {
         dialog->shared->RequestLeaveSession();
     } else {
         g_gameSettings.get().Reset();
     }
-    return self->Element()->PostCommand(kResultBack, 0);
+    self->Element()->PostCommand(kResultBack, 0);
 }
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
 // manager the game's team layout (probably to advertise the game).
-std::uint32_t __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::uint32_t) {
     const std::uint32_t hosts =
         g_gameSettings.get().FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
-        return hosts;
+        return;
     }
     const std::uint32_t sharedData = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self))->shared));
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(reinterpret_cast<MenuSharedData*>(sharedData)->GetLock());
-    std::uint32_t result = 0;
     __try {
         const std::uint32_t kind =
             g_gameSettings.get().TeamLayoutKind();
         reinterpret_cast<CLobbyManager*>(As<MenuSharedDataFields>(sharedData)->lobby_manager)->StartGame(kind);
     } __finally {
-        result = lock.Unlock();
+        lock.Unlock();
     }
-    return result;
 }
 
 // Purpose: When the game setup screen is shown, opens its map choice.
@@ -264,9 +262,9 @@ std::uint32_t __fastcall CGameSetupDialog_TeamRow(CGameSetupDialog*, void*, std:
 S3RE_HOOK(0x00492750, CCreditsDialog_OnMessage20, MessageFn, Original_CCreditsDialog_OnMessage20,
           CCreditsDialog_OnMessage20);
 S3RE_HOOK(0x00492790, CCreditsDialog_Draw, decltype(&CCreditsDialog_Draw), Original_CCreditsDialog_Draw, CCreditsDialog_Draw);
-S3RE_HOOK(0x0048c550, CGameLaunchDialog_OnCancel, decltype(&CGameLaunchDialog_OnCancel), Original_CGameLaunchDialog_OnCancel,
+S3RE_HOOK(0x0048c550, CGameLaunchDialog_OnCancel,decltype(&CGameLaunchDialog_OnCancel), Original_CGameLaunchDialog_OnCancel,
           CGameLaunchDialog_OnCancel);
-S3RE_HOOK(0x0048c820, CGameLaunchDialog_OnWarp, decltype(&CGameLaunchDialog_OnWarp), Original_CGameLaunchDialog_OnWarp, CGameLaunchDialog_OnWarp);
+S3RE_HOOK(0x0048c820, CGameLaunchDialog_OnWarp,decltype(&CGameLaunchDialog_OnWarp), Original_CGameLaunchDialog_OnWarp, CGameLaunchDialog_OnWarp);
 S3RE_HOOK(0x00486e60, CGameSetupDialog_OnParentChanged, Member1, Original_CGameSetupDialog_OnParentChanged,
           CGameSetupDialog_OnParentChanged);
 S3RE_HOOK(0x004882b0, CGameSetupDialog_OnTeamListChanged, decltype(&CGameSetupDialog_OnTeamListChanged), Original_CGameSetupDialog_OnTeamListChanged,
@@ -325,14 +323,14 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 struct Functions {
     MessageFn onMessage20 = &CCreditsDialog_OnMessage20;
     decltype(&CCreditsDialog_Draw) draw = &CCreditsDialog_Draw;
-    Member1 onCancel = reinterpret_cast<Member1>(&CGameLaunchDialog_OnCancel);
-    Member1 onWarp = reinterpret_cast<Member1>(&CGameLaunchDialog_OnWarp);
+    Member1 onCancel = static_cast<Member1>(test::AnyFunction(&CGameLaunchDialog_OnCancel));
+    Member1 onWarp = static_cast<Member1>(test::AnyFunction(&CGameLaunchDialog_OnWarp));
     Member1 onParentChanged = reinterpret_cast<Member1>(&CGameSetupDialog_OnParentChanged);
     Member3 onTeamListChanged = reinterpret_cast<Member3>(&CGameSetupDialog_OnTeamListChanged);
 };
 
 template <typename Fn, typename CallFn>
-void Pair(test::Context& ctx, const char* name, int cases, Fn original, Fn ours, CallFn call,
+void Pair(test::Context& ctx, const char* name, int cases, test::SameType<Fn> original, Fn ours, CallFn call,
           std::uint32_t mask = 0xffffffffu) {
     kit::Compare(
         ctx, name, cases, Setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
@@ -369,8 +367,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              return fn(base + kThis, nullptr, test::AnyPointer(a), test::AnyPointer(b), test::AnyPointer(c));
          });
     const auto m1 = [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); };
-    Pair(ctx, "CGameLaunchDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CGameLaunchDialog_OnCancel), f.onCancel, m1);
-    Pair(ctx, "CGameLaunchDialog::OnWarp", cases, reinterpret_cast<Member1>(Original_CGameLaunchDialog_OnWarp), f.onWarp, m1);
+    Pair(ctx, "CGameLaunchDialog::OnCancel", cases, static_cast<Member1>(test::AnyFunction(Original_CGameLaunchDialog_OnCancel)), f.onCancel, m1);
+    Pair(ctx, "CGameLaunchDialog::OnWarp", cases, static_cast<Member1>(test::AnyFunction(Original_CGameLaunchDialog_OnWarp)), f.onWarp, m1);
     Pair(ctx, "CGameSetupDialog::OnParentChanged", cases, reinterpret_cast<Member1>(Original_CGameSetupDialog_OnParentChanged),
          f.onParentChanged,
          [](Member1 fn, std::uintptr_t base, test::Rng& r) {
@@ -417,7 +415,8 @@ std::uint32_t __fastcall WrongOnWarp(std::uintptr_t self, void*, std::uint32_t) 
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, sharedData))));
     Call1(kLobbySetGameType, As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
-    return lock.Unlock();
+    lock.Unlock();
+    return 0;
 }
 std::uint32_t __fastcall WrongOnParentChanged(std::uintptr_t self, void*, std::uint32_t shown) {
     if (shown == 0) {  // the whole dword

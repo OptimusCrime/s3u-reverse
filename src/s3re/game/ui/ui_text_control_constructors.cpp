@@ -140,7 +140,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/controls.cpp
 // ui/screen_element.cpp
 framework::CSurface* __cdecl Dialog_Surface();
-std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
+void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_constructors.cpp
 // ui/ui_group_members.cpp
 // ui/ui_text_control_constructors.cpp
@@ -309,7 +309,7 @@ s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(ui::CStaticS
 
 // Purpose: Destroys a surface control: frees its off-screen surface and
 // takes it off the game drawer's list.
-std::uint32_t __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
+void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->vtable = vtables::kCStaticSurface;
     __try {
         const std::uint32_t surface = control->surface;
@@ -324,7 +324,7 @@ std::uint32_t __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, voi
             control->CScreenElement::Destroy();
         }
     }
-    return control->CScreenElement::Destroy();
+    control->CScreenElement::Destroy();
 }
 
 // Purpose: Builds a one-line text field (the player name and chat inputs):
@@ -597,7 +597,7 @@ using DropdownConstructFn = s3re::game::CDropdown*(__fastcall*)(s3re::game::CDro
 
 S3RE_HOOK(0x0041dd60, CStaticSurface_Construct, StaticSurfaceConstructFn, Original_CStaticSurface_Construct,
           CStaticSurface_Construct);
-S3RE_HOOK(0x0041dea0, CStaticSurface_Destroy, StaticSurfaceDestroyFn, Original_CStaticSurface_Destroy,
+S3RE_HOOK(0x0041dea0, CStaticSurface_Destroy, decltype(&CStaticSurface_Destroy), Original_CStaticSurface_Destroy,
           CStaticSurface_Destroy);
 S3RE_HOOK(0x00418820, CEditControl_Construct, EditConstructFn, Original_CEditControl_Construct,
           CEditControl_Construct);

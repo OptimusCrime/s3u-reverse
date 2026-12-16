@@ -94,15 +94,15 @@ std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.addr
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
+void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
 using SendAliveFn = decltype(&CNetSession_SendAliveToPlayers);
 
-S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, SendAliveFn, Original_CNetSession_SendAliveToPlayers,
+S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, decltype(&CNetSession_SendAliveToPlayers), Original_CNetSession_SendAliveToPlayers,
           CNetSession_SendAliveToPlayers);
 
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).
-std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
+void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
     watcom::IntVector ids;
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -137,7 +137,7 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, v
         }
     }
     ids.vtable = vtables::kWCVectorBase_int;
-    return ids.Destroy();
+    ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -274,7 +274,8 @@ void CompareAll(test::Context& ctx, SendAliveFn ours, int cases) {
 std::uint32_t __fastcall WrongSendAlive(std::uintptr_t self, void* edx) {
     const std::uint32_t local = g_choices.local;
     g_choices.local = local & 0xff;
-    const std::uint32_t result = CNetSession_SendAliveToPlayers(reinterpret_cast<net::NetSession*>(self), edx);
+    CNetSession_SendAliveToPlayers(reinterpret_cast<net::NetSession*>(self), edx);
+    const std::uint32_t result = 0;
     g_choices.local = local;
     return result;
 }
@@ -282,7 +283,7 @@ std::uint32_t __fastcall WrongSendAlive(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(NetSessionSendAlive_MatchOriginal) {
-    CompareAll(ctx, &CNetSession_SendAliveToPlayers, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetSession_SendAliveToPlayers), 400);
 }
 
 S3RE_TEST(NetSessionSendAlive_ComparisonDetectsWrongImplementation) {

@@ -111,15 +111,13 @@ std::uint32_t __fastcall GetMemberDword90(const void* self, void*) {
 }
 
 // Purpose: Stores a dword setting of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_SetDword28(GameConfig* self, void*, std::uint32_t value) {
+void __fastcall GameConfig_SetDword28(GameConfig* self, void*, std::uint32_t value) {
     self->dword28 = value;
-    return value;
 }
 
 // Purpose: Stores a dword setting of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_SetDword2C(GameConfig* self, void*, std::uint32_t value) {
+void __fastcall GameConfig_SetDword2C(GameConfig* self, void*, std::uint32_t value) {
     self->dword2c = value;
-    return value;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
@@ -193,9 +191,8 @@ std::uint32_t __fastcall GameConfig_Byte15A(const GameConfig* self, void*) {
 }
 
 // Purpose: Stores a flag of the game's configuration.
-std::uint32_t __fastcall GameConfig_SetByte24(GameConfig* self, void*, std::uint32_t value) {
+void __fastcall GameConfig_SetByte24(GameConfig* self, void*, std::uint32_t value) {
     self->clan_flag = static_cast<std::uint8_t>(value);
-    return self->clan_flag;
 }
 
 // Purpose: Stores a flag of the game's configuration.
@@ -205,9 +202,8 @@ std::uint32_t __fastcall GameConfig_SetByte5C(GameConfig* self, void*, std::uint
 }
 
 // Purpose: Stores a flag of the game's configuration (the campaign flag GetMemberByte189 reads).
-std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value) {
+void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value) {
     self->unk189 = static_cast<std::uint8_t>(value);
-    return self->unk189;
 }
 
 // Purpose: Gives the address of an object inside the configuration (+0x3c; probably a container).
@@ -247,8 +243,8 @@ S3RE_HOOK(0x00412370, GameConfig_Dword94, ConfigFieldGetFn, Original_GameConfig_
 S3RE_HOOK(0x00412340, GetMemberDword84, FoldedGetFn, Original_GetMemberDword84, GetMemberDword84);
 S3RE_HOOK(0x00412350, GetMemberDword8C, FoldedGetFn, Original_GetMemberDword8C, GetMemberDword8C);
 S3RE_HOOK(0x00412360, GetMemberDword90, FoldedGetFn, Original_GetMemberDword90, GetMemberDword90);
-S3RE_HOOK(0x004120b0, GameConfig_SetDword28, ConfigFieldSetFn, Original_GameConfig_SetDword28, GameConfig_SetDword28);
-S3RE_HOOK(0x004120c0, GameConfig_SetDword2C, ConfigFieldSetFn, Original_GameConfig_SetDword2C, GameConfig_SetDword2C);
+S3RE_HOOK(0x004120b0, GameConfig_SetDword28, decltype(&GameConfig_SetDword28), Original_GameConfig_SetDword28, GameConfig_SetDword28);
+S3RE_HOOK(0x004120c0, GameConfig_SetDword2C, decltype(&GameConfig_SetDword2C), Original_GameConfig_SetDword2C, GameConfig_SetDword2C);
 S3RE_HOOK(0x004120d0, GameConfig_HasDirectDraw, ConfigFieldGetFn, Original_GameConfig_HasDirectDraw, GameConfig_HasDirectDraw);
 S3RE_HOOK(0x004120f0, GameConfig_HasDirectInput, ConfigFieldGetFn, Original_GameConfig_HasDirectInput, GameConfig_HasDirectInput);
 S3RE_HOOK(0x00412100, GameConfig_Byte39, ConfigFieldGetFn, Original_GameConfig_Byte39, GameConfig_Byte39);
@@ -263,9 +259,9 @@ S3RE_HOOK(0x00412810, GameConfig_Byte5E, ConfigFieldGetFn, Original_GameConfig_B
 S3RE_HOOK(0x00412820, GameConfig_Byte5F, ConfigFieldGetFn, Original_GameConfig_Byte5F, GameConfig_Byte5F);
 S3RE_HOOK(0x00412800, GameConfig_Byte6C, ConfigFieldGetFn, Original_GameConfig_Byte6C, GameConfig_Byte6C);
 S3RE_HOOK(0x00414020, GameConfig_Byte15A, ConfigFieldGetFn, Original_GameConfig_Byte15A, GameConfig_Byte15A);
-S3RE_HOOK(0x00412280, GameConfig_SetByte24, ConfigFieldSetFn, Original_GameConfig_SetByte24, GameConfig_SetByte24);
+S3RE_HOOK(0x00412280, GameConfig_SetByte24, decltype(&GameConfig_SetByte24), Original_GameConfig_SetByte24, GameConfig_SetByte24);
 S3RE_HOOK(0x004122f0, GameConfig_SetByte5C, ConfigFieldSetFn, Original_GameConfig_SetByte5C, GameConfig_SetByte5C);
-S3RE_HOOK(0x00414040, GameConfig_SetByte189, ConfigFieldSetFn, Original_GameConfig_SetByte189, GameConfig_SetByte189);
+S3RE_HOOK(0x00414040, GameConfig_SetByte189, decltype(&GameConfig_SetByte189), Original_GameConfig_SetByte189, GameConfig_SetByte189);
 S3RE_HOOK(0x00412110, GameConfig_Object3C, ConfigFieldGetFn, Original_GameConfig_Object3C, GameConfig_Object3C);
 S3RE_HOOK(0x00412120, GameConfig_String14, ConfigFieldGetFn, Original_GameConfig_String14, GameConfig_String14);
 S3RE_HOOK(0x004120e0, GameConfig_HasDirectPlay, ConfigFieldGetFn, Original_GameConfig_HasDirectPlay, GameConfig_HasDirectPlay);
@@ -302,39 +298,44 @@ std::uint32_t __fastcall WrongHasDirectPlay(const GameConfig* self, void*) {
     return self->directplay;
 }
 
+template <typename T>
+const void* Fn(T function) {
+    return reinterpret_cast<const void*>(test::AnyFunction(function).address());
+}
+
 std::vector<Accessor> Accessors() {
     return {
-        {"GameConfig_Dword28", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_Dword28), reinterpret_cast<const void*>(&GameConfig_Dword28)},
-        {"GameConfig_Dword78", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_Dword78), reinterpret_cast<const void*>(&GameConfig_Dword78)},
-        {"GameConfig_Dword7C", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_Dword7C), reinterpret_cast<const void*>(&GameConfig_Dword7C)},
-        {"GameConfig_Dword80", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_Dword80), reinterpret_cast<const void*>(&GameConfig_Dword80)},
-        {"GameConfig_Dword94", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_Dword94), reinterpret_cast<const void*>(&GameConfig_Dword94)},
-        {"GetMemberDword84", Kind::Folded, reinterpret_cast<const void*>(Original_GetMemberDword84), reinterpret_cast<const void*>(&GetMemberDword84)},
-        {"GetMemberDword8C", Kind::Folded, reinterpret_cast<const void*>(Original_GetMemberDword8C), reinterpret_cast<const void*>(&GetMemberDword8C)},
-        {"GetMemberDword90", Kind::Folded, reinterpret_cast<const void*>(Original_GetMemberDword90), reinterpret_cast<const void*>(&GetMemberDword90)},
-        {"GameConfig_SetDword28", Kind::Set32, reinterpret_cast<const void*>(Original_GameConfig_SetDword28), reinterpret_cast<const void*>(&GameConfig_SetDword28)},
-        {"GameConfig_SetDword2C", Kind::Set32, reinterpret_cast<const void*>(Original_GameConfig_SetDword2C), reinterpret_cast<const void*>(&GameConfig_SetDword2C)},
-        {"GameConfig_HasDirectDraw", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_HasDirectDraw), reinterpret_cast<const void*>(&GameConfig_HasDirectDraw)},
-        {"GameConfig_HasDirectInput", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_HasDirectInput), reinterpret_cast<const void*>(&GameConfig_HasDirectInput)},
-        {"GameConfig_Byte39", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte39), reinterpret_cast<const void*>(&GameConfig_Byte39)},
-        {"GameConfig_Byte24", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte24), reinterpret_cast<const void*>(&GameConfig_Byte24)},
-        {"GameConfig_Byte58", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte58), reinterpret_cast<const void*>(&GameConfig_Byte58)},
-        {"GameConfig_Byte59", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte59), reinterpret_cast<const void*>(&GameConfig_Byte59)},
-        {"GameConfig_Byte5A", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte5A), reinterpret_cast<const void*>(&GameConfig_Byte5A)},
-        {"GameConfig_Byte5B", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte5B), reinterpret_cast<const void*>(&GameConfig_Byte5B)},
-        {"GameConfig_Byte5C", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte5C), reinterpret_cast<const void*>(&GameConfig_Byte5C)},
-        {"GameConfig_Byte5D", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte5D), reinterpret_cast<const void*>(&GameConfig_Byte5D)},
-        {"GameConfig_Byte5E", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte5E), reinterpret_cast<const void*>(&GameConfig_Byte5E)},
-        {"GameConfig_Byte5F", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte5F), reinterpret_cast<const void*>(&GameConfig_Byte5F)},
-        {"GameConfig_Byte6C", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte6C), reinterpret_cast<const void*>(&GameConfig_Byte6C)},
-        {"GameConfig_Byte15A", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte15A), reinterpret_cast<const void*>(&GameConfig_Byte15A)},
-        {"GameConfig_SetByte24", Kind::Set8, reinterpret_cast<const void*>(Original_GameConfig_SetByte24), reinterpret_cast<const void*>(&GameConfig_SetByte24)},
-        {"GameConfig_SetByte5C", Kind::Set8, reinterpret_cast<const void*>(Original_GameConfig_SetByte5C), reinterpret_cast<const void*>(&GameConfig_SetByte5C)},
-        {"GameConfig_SetByte189", Kind::Set8, reinterpret_cast<const void*>(Original_GameConfig_SetByte189), reinterpret_cast<const void*>(&GameConfig_SetByte189)},
-        {"GameConfig_Object3C", Kind::Address, reinterpret_cast<const void*>(Original_GameConfig_Object3C), reinterpret_cast<const void*>(&GameConfig_Object3C)},
-        {"GameConfig_String14", Kind::Address, reinterpret_cast<const void*>(Original_GameConfig_String14), reinterpret_cast<const void*>(&GameConfig_String14)},
-        {"GameConfig_HasDirectPlay", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_HasDirectPlay), reinterpret_cast<const void*>(&GameConfig_HasDirectPlay)},
-        {"GameConfig_FontSize", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_FontSize), reinterpret_cast<const void*>(&GameConfig_FontSize)},
+        {"GameConfig_Dword28", Kind::Get32, Fn(Original_GameConfig_Dword28), Fn(&GameConfig_Dword28)},
+        {"GameConfig_Dword78", Kind::Get32, Fn(Original_GameConfig_Dword78), Fn(&GameConfig_Dword78)},
+        {"GameConfig_Dword7C", Kind::Get32, Fn(Original_GameConfig_Dword7C), Fn(&GameConfig_Dword7C)},
+        {"GameConfig_Dword80", Kind::Get32, Fn(Original_GameConfig_Dword80), Fn(&GameConfig_Dword80)},
+        {"GameConfig_Dword94", Kind::Get32, Fn(Original_GameConfig_Dword94), Fn(&GameConfig_Dword94)},
+        {"GetMemberDword84", Kind::Folded, Fn(Original_GetMemberDword84), Fn(&GetMemberDword84)},
+        {"GetMemberDword8C", Kind::Folded, Fn(Original_GetMemberDword8C), Fn(&GetMemberDword8C)},
+        {"GetMemberDword90", Kind::Folded, Fn(Original_GetMemberDword90), Fn(&GetMemberDword90)},
+        {"GameConfig_SetDword28", Kind::Set32, Fn(Original_GameConfig_SetDword28), Fn(&GameConfig_SetDword28)},
+        {"GameConfig_SetDword2C", Kind::Set32, Fn(Original_GameConfig_SetDword2C), Fn(&GameConfig_SetDword2C)},
+        {"GameConfig_HasDirectDraw", Kind::Get8, Fn(Original_GameConfig_HasDirectDraw), Fn(&GameConfig_HasDirectDraw)},
+        {"GameConfig_HasDirectInput", Kind::Get8, Fn(Original_GameConfig_HasDirectInput), Fn(&GameConfig_HasDirectInput)},
+        {"GameConfig_Byte39", Kind::Get8, Fn(Original_GameConfig_Byte39), Fn(&GameConfig_Byte39)},
+        {"GameConfig_Byte24", Kind::Get8, Fn(Original_GameConfig_Byte24), Fn(&GameConfig_Byte24)},
+        {"GameConfig_Byte58", Kind::Get8, Fn(Original_GameConfig_Byte58), Fn(&GameConfig_Byte58)},
+        {"GameConfig_Byte59", Kind::Get8, Fn(Original_GameConfig_Byte59), Fn(&GameConfig_Byte59)},
+        {"GameConfig_Byte5A", Kind::Get8, Fn(Original_GameConfig_Byte5A), Fn(&GameConfig_Byte5A)},
+        {"GameConfig_Byte5B", Kind::Get8, Fn(Original_GameConfig_Byte5B), Fn(&GameConfig_Byte5B)},
+        {"GameConfig_Byte5C", Kind::Get8, Fn(Original_GameConfig_Byte5C), Fn(&GameConfig_Byte5C)},
+        {"GameConfig_Byte5D", Kind::Get8, Fn(Original_GameConfig_Byte5D), Fn(&GameConfig_Byte5D)},
+        {"GameConfig_Byte5E", Kind::Get8, Fn(Original_GameConfig_Byte5E), Fn(&GameConfig_Byte5E)},
+        {"GameConfig_Byte5F", Kind::Get8, Fn(Original_GameConfig_Byte5F), Fn(&GameConfig_Byte5F)},
+        {"GameConfig_Byte6C", Kind::Get8, Fn(Original_GameConfig_Byte6C), Fn(&GameConfig_Byte6C)},
+        {"GameConfig_Byte15A", Kind::Get8, Fn(Original_GameConfig_Byte15A), Fn(&GameConfig_Byte15A)},
+        {"GameConfig_SetByte24", Kind::Set8, Fn(Original_GameConfig_SetByte24), Fn(&GameConfig_SetByte24)},
+        {"GameConfig_SetByte5C", Kind::Set8, Fn(Original_GameConfig_SetByte5C), Fn(&GameConfig_SetByte5C)},
+        {"GameConfig_SetByte189", Kind::Set8, Fn(Original_GameConfig_SetByte189), Fn(&GameConfig_SetByte189)},
+        {"GameConfig_Object3C", Kind::Address, Fn(Original_GameConfig_Object3C), Fn(&GameConfig_Object3C)},
+        {"GameConfig_String14", Kind::Address, Fn(Original_GameConfig_String14), Fn(&GameConfig_String14)},
+        {"GameConfig_HasDirectPlay", Kind::Get32, Fn(Original_GameConfig_HasDirectPlay), Fn(&GameConfig_HasDirectPlay)},
+        {"GameConfig_FontSize", Kind::Get32, Fn(Original_GameConfig_FontSize), Fn(&GameConfig_FontSize)},
     };
 }
 

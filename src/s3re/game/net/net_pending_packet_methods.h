@@ -12,8 +12,8 @@ namespace s3re::game {
 
 std::uint32_t __fastcall NetPendingPacket_Acknowledge(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall NetPendingPacket_Construct(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t data, std::uint32_t time, std::uint32_t present);
-std::uint32_t __fastcall NetPendingPacket_CountResend(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void* edx);
+void __fastcall NetPendingPacket_CountResend(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t player);
+void __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void* edx);
 std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall NetPendingPacket_Resends(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
@@ -28,10 +28,10 @@ __forceinline std::uint32_t NetPendingPacket::Acknowledge(std::uint32_t player) 
 __forceinline std::uint32_t NetPendingPacket::Construct(std::uint32_t data, std::uint32_t time, std::uint32_t present) {
     return S3RE_CALL(0x0049d820, s3re::game::NetPendingPacket_Construct)(this, nullptr, data, time, present);
 }
-__forceinline std::uint32_t NetPendingPacket::CountResend(std::uint32_t player) {
+__forceinline void NetPendingPacket::CountResend(std::uint32_t player) {
     return S3RE_CALL(0x0049d8d0, s3re::game::NetPendingPacket_CountResend)(this, nullptr, player);
 }
-__forceinline std::uint32_t NetPendingPacket::FreeData() {
+__forceinline void NetPendingPacket::FreeData() {
     return S3RE_CALL(0x0049d870, s3re::game::NetPendingPacket_FreeData)(this, nullptr);
 }
 __forceinline std::uint32_t NetPendingPacket::IsAcknowledged(std::uint32_t player) {

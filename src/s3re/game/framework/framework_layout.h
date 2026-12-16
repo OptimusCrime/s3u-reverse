@@ -82,10 +82,10 @@ struct CWindowBase {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWindowBase* Construct();
-    std::uint32_t Destroy();
+    void Destroy();
     void Destructor();
     std::uint32_t PostMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
-    std::uint32_t Show();
+    void Show();
     std::uint32_t GetHandle() const;
     // </generated methods>
 };
@@ -117,7 +117,7 @@ struct CRegistryKey {
     s3re::game::framework::CRegistryKey* Copy(const s3re::game::framework::CRegistryKey* other);
     std::uint32_t Create(std::uint32_t parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
     std::uint32_t DeleteSubKey(const char* subKey);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);
     std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data, std::uint32_t* dataSize);
     std::uint32_t GetSubKey(s3re::game::framework::CRegistryKey* result, std::uint32_t index);
@@ -157,7 +157,7 @@ struct CException {
     void* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
     void* CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived);
     s3re::msvc6::String* Describe(s3re::msvc6::String* result);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t GetCode() const;
     // </generated methods>
 };
@@ -238,13 +238,13 @@ struct CSurface {
     std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     std::int32_t DDRestore();
     void* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Lock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags);
     std::uint32_t Release();
     std::uint32_t RestoreIfLost();
-    std::uint32_t SetCaps(std::uint32_t caps);
-    std::uint32_t SetPixelFormat(const void* format);
-    std::uint32_t UseOwnInterfaceForDrawing();
+    void SetCaps(std::uint32_t caps);
+    void SetPixelFormat(const void* format);
+    void UseOwnInterfaceForDrawing();
     // </generated methods>
 };
 static_assert(offsetof(CSurface, caps) == 0x14);
@@ -261,7 +261,7 @@ struct COffscreenSurface {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
-    std::uint32_t Create(std::uint32_t width, std::uint32_t height);
+    void Create(std::uint32_t width, std::uint32_t height);
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t RestoreIfLost();
     // </generated methods>
@@ -352,18 +352,18 @@ struct CGameDrawer {
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddSurface(void* surface);
+    void AddSurface(void* surface);
     void* Construct(const s3re::game::framework::CDirectDraw* directDraw);
     std::uint32_t Create(const void* guid);
     std::uint32_t CreateOnDevice(void* device);
-    std::uint32_t Destroy();
+    void Destroy();
     void Destroy_5b6d70();
     std::uint32_t Initialize(void* window);
     std::uint32_t ReleasePalettes(std::uint32_t unused);
     std::uint32_t ReleaseSurfaces(std::uint32_t unused);
     std::uint32_t RemoveSurface(void* surface);
     std::uint32_t RestoreSurfaces();
-    std::uint32_t SetPrimarySurface(void* primary);
+    void SetPrimarySurface(void* primary);
     std::uint32_t Shutdown();
     // </generated methods>
 };
@@ -431,8 +431,8 @@ struct CDirectSound {
     void* Construct();
     std::uint32_t DSDuplicateSoundBuffer(void* original, void** copy);
     void* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t Destroy();
-    std::uint32_t Disconnect();
+    void Destroy();
+    void Disconnect();
     std::uint32_t RestoreIfActive();
     // </generated methods>
 };
@@ -456,10 +456,10 @@ struct CDirectSoundBuffer {
     std::int32_t DSGetVolume(std::int32_t* volume);
     std::uint32_t DSRestore();
     void* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Release();
     std::uint32_t RestoreAll();
-    std::uint32_t SetCreateFlags(std::uint32_t flags);
+    void SetCreateFlags(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(CDirectSoundBuffer) == 12);
@@ -496,8 +496,8 @@ struct CDirectPlay {
     std::uint32_t DPLSetConnectionSettings(std::uint32_t a, std::uint32_t b, std::uint32_t c);
     std::uint32_t DPSetPlayerData(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
     std::uint32_t DPSetSessionDesc(std::uint32_t a, std::uint32_t b);
-    std::uint32_t Destroy();
-    std::uint32_t Disconnect();
+    void Destroy();
+    void Disconnect();
     s3re::watcom::VectorBase* GetPlayers(s3re::watcom::VectorBase* result, const void* runningSession);
     // </generated methods>
 };
@@ -515,14 +515,14 @@ struct CPlayer {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Clear();
     void* ConstructDefault();
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Equals(const s3re::game::framework::CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
     std::uint32_t GetName();
     std::uint32_t GetPlayerData(void* data, std::uint32_t size, std::uint32_t flags);
     std::uint32_t Less(const s3re::game::framework::CPlayer* other);
-    std::uint32_t SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay);
-    std::uint32_t SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
+    void SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay);
+    void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(CPlayer) == 0x2c);
@@ -539,7 +539,7 @@ struct CLobbyServer {
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
     void* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t GetSecond();
     std::uint32_t Less(const s3re::game::framework::CLobbyServer* other);
     // </generated methods>
@@ -558,13 +558,13 @@ struct CMemoryBlock {
     std::uint32_t used;      // +0x0c
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Append(const void* other);
+    void Append(const void* other);
     std::uint32_t AppendBytes(const void* p, std::uint32_t n);
     s3re::game::framework::CMemoryBlock* Assign(std::uint32_t other);
     std::uint8_t* At(std::uint32_t index);
     std::uint8_t* CheckedAt(std::uint32_t index);
     s3re::game::framework::CMemoryBlock* Copy(const void* other);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Equal(const void* other);
     std::uint32_t Reserve(std::uint32_t n);
     std::uint32_t Size();
@@ -584,7 +584,7 @@ struct CLMGeneric {
     std::uint32_t ConstructEmpty();
     std::uint32_t ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
     s3re::game::framework::CLMGeneric* CopyConstruct(std::uint32_t other);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Equal(const void* other);
     s3re::game::framework::CMemoryBlock* GetData();
     std::uint32_t GetDwordPayload();
@@ -597,7 +597,7 @@ struct CLMGeneric {
     s3re::msvc6::String* ReadString(s3re::msvc6::String* result, std::int32_t* offset);
     s3re::watcom::VectorBase* ReadTextList(s3re::watcom::VectorBase* result, std::uint32_t* cursor);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SetHeader(std::uint32_t header);
+    void SetHeader(std::uint32_t header);
     std::uint32_t Write(const void* p, std::uint32_t n);
     std::uint32_t WriteDword(std::uint32_t value);
     std::uint32_t WriteString(const s3re::msvc6::String* s);
@@ -621,20 +621,20 @@ struct CLMMessageBlock {
     std::int32_t resends;      // +0x20 resends so far (stops counting at 4)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AppendMessage(const void* message);
-    std::uint32_t AppendMessageId(std::uint32_t id);
+    void AppendMessage(const void* message);
+    void AppendMessageId(std::uint32_t id);
     s3re::game::framework::CLMMessageBlock* Assign(const s3re::game::framework::CLMMessageBlock* other);
     std::uint32_t Clear();
     s3re::game::framework::CLMMessageBlock* Construct(std::uint32_t key, std::uint32_t messageId);
     std::uint32_t ConstructFromBytes(std::uint32_t key, const void* p, std::uint32_t n);
     s3re::game::framework::CLMMessageBlock* Copy(const s3re::game::framework::CLMMessageBlock* other);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t FirstMessageId();
     s3re::watcom::VectorBase* GetMessages(s3re::watcom::VectorBase* result);
     std::uint32_t* GetResendAt(std::uint32_t* out);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t ScheduleResend(std::uint32_t now);
-    std::uint32_t SetSent(std::uint32_t time);
+    void ScheduleResend(std::uint32_t now);
+    void SetSent(std::uint32_t time);
     // </generated methods>
 };
 static_assert(offsetof(CLMMessageBlock, key) == 0x14);

@@ -246,7 +246,7 @@ std::uint32_t StrongestClaim(CGameData* world, std::int32_t i, std::int32_t j) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Recomputes who owns the land within 50 tiles of (x, y) after a
 // military building there changed (built, garrisoned, lost or destroyed):
@@ -254,7 +254,7 @@ std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*,
 // strongest near it; free tiles go to the strongest claim, owned tiles
 // without a claim of their owner go to the strongest other claim (destroying
 // buildings standing there), and the border marks are redrawn.
-std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     world->draw_call_counter = 0;
     std::memset(world->territory_scratch, 0, sizeof(world->territory_scratch));
     const std::int32_t cx = static_cast<std::int32_t>(x);
@@ -339,17 +339,15 @@ std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*,
     }
 
     // 3. Border marks.
-    std::uint32_t result = 0;
     for (std::int32_t i = -kBorderRadius; i <= kBorderRadius; ++i) {
         for (std::int32_t j = -kBorderRadius; j <= kBorderRadius; ++j) {
-            result = CGameData_UpdateBorderFlagsAround(world, nullptr, x + static_cast<std::uint32_t>(i),
+            CGameData_UpdateBorderFlagsAround(world, nullptr, x + static_cast<std::uint32_t>(i),
                                                        y + static_cast<std::uint32_t>(j));
         }
     }
-    return result;
 }
 
-S3RE_HOOK(0x00519a90, CGameData_RecalculateTerritory, TileFn, Original_CGameData_RecalculateTerritory,
+S3RE_HOOK(0x00519a90, CGameData_RecalculateTerritory, decltype(&CGameData_RecalculateTerritory), Original_CGameData_RecalculateTerritory,
           CGameData_RecalculateTerritory);
 
 #if S3RE_WITH_TESTS
@@ -542,7 +540,7 @@ using CycleBuildingFn = void(__fastcall*)(CGameData* world, void* edx, std::uint
 std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void* edx, std::uint32_t building);
 extern CycleCrushFn Original_CGameData_CrushBuilding;
 extern CycleBuildingFn Original_CGameData_ReleaseSiteWorkers;
-extern TileFn Original_CGameData_DestroyBuildingAt;
+extern decltype(&CGameData_DestroyBuildingAt) Original_CGameData_DestroyBuildingAt;
 
 namespace {
 
@@ -687,7 +685,8 @@ void CompareRecalculate(test::Context& ctx, TileFn candidate, int cases) {
                           static_cast<std::uint16_t>(ctx.rng().Chance(5, 6) ? 1 + ctx.rng().Below(100) : 0));
         }
         stubs.SetWorld(worlds.original());
-        const std::uint32_t expected = Original_CGameData_RecalculateTerritory(worlds.original(), nullptr, cx, cy);
+        Original_CGameData_RecalculateTerritory(worlds.original(), nullptr, cx, cy);
+        const std::uint32_t expected = 0;
         const std::vector<test::StubCall> expectedCalls = stubs.Take();
         const std::vector<DebugLogCall> expectedLogs = logs.Take();
         stubs.SetWorld(worlds.ours());
@@ -707,7 +706,8 @@ void CompareRecalculate(test::Context& ctx, TileFn candidate, int cases) {
 std::uint32_t __fastcall WrongRecalculateTerritory(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y) {
     const std::int32_t saved = world->offsets[1].distance;
     world->offsets[1].distance = 2;
-    const std::uint32_t result = CGameData_RecalculateTerritory(world, edx, x, y);
+    CGameData_RecalculateTerritory(world, edx, x, y);
+    const std::uint32_t result = 0;
     world->offsets[1].distance = saved;
     return result;
 }
@@ -828,7 +828,7 @@ void CompareCycle(test::Context& ctx, CycleCrushFn candidate, int cases, int& re
 }  // namespace
 
 S3RE_TEST(CGameData_RecalculateTerritory_MatchesOriginal) {
-    CompareRecalculate(ctx, &CGameData_RecalculateTerritory, 150);
+    CompareRecalculate(ctx, test::AnyFunction(&CGameData_RecalculateTerritory), 150);
 }
 S3RE_TEST(CGameData_RecalculateTerritory_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

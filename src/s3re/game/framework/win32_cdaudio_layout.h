@@ -20,15 +20,15 @@ struct CCDAudio {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
     void* Construct();
-    std::uint32_t Destroy();
-    std::uint32_t DoPlay(std::uint32_t from, std::uint32_t to);
-    std::uint32_t DoStop();
+    void Destroy();
+    void DoPlay(std::uint32_t from, std::uint32_t to);
+    void DoStop();
     std::uint32_t GetTrackCount();
     std::uint32_t Init(void* instance, void* notifyWindow);
     std::uint32_t Open();
     std::uint32_t Play(std::uint32_t from, std::uint32_t to);
     std::uint32_t SetTimeFormatTMSF();
-    std::uint32_t Stop();
+    void Stop();
     // </generated methods>
 };
 

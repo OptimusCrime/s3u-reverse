@@ -59,10 +59,10 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self,
+void __fastcall LobbyClient_CHelperThread_Destroy(void* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
-std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
+void __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
+void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
     lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, std::uint32_t value);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -89,12 +89,12 @@ using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
+void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* edx);
+void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* edx);
 
 namespace {
 
@@ -206,12 +206,12 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self
     return Word(object);
 }
 
-S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked, decltype(&LobbyClient_CLobbySession_SendLocked), Original_LobbyClient_CLobbySession_SendLocked,
+S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked,decltype(&LobbyClient_CLobbySession_SendLocked), Original_LobbyClient_CLobbySession_SendLocked,
           LobbyClient_CLobbySession_SendLocked);
 
 // Purpose: sends a message to the lobby server, unless the connection is
 // lost (CLobbyClient::Forward_5cba60 0x5dd730).
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
+void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
@@ -227,7 +227,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::Lobby
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, Obj0Fn, Original_LobbyClient_CPlayer_Construct,
@@ -282,12 +282,12 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self
     return a->text.len == b->text.len ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession, decltype(&LobbyClient_CLobbyClient_NewSession), Original_LobbyClient_CLobbyClient_NewSession,
+S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession,decltype(&LobbyClient_CLobbyClient_NewSession), Original_LobbyClient_CLobbyClient_NewSession,
           LobbyClient_CLobbyClient_NewSession);
 
 // Purpose: replaces the lobby client's session by a fresh one (before a
 // login), handing it the client's saved vector.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
+void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
     LobbyClient* const client = reinterpret_cast<LobbyClient*>(self);
     if (client->session != 0) {
         void* const old = Pointer(client->session);
@@ -301,7 +301,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient*
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
-    return S3RE_CALL_AS(kSessionSetVector60, watcom::LobbyClient_CLobbySession_SetVector60, Obj1Fn)(
+    S3RE_CALL_AS(kSessionSetVector60, watcom::LobbyClient_CLobbySession_SetVector60, Obj1Fn)(
         Pointer(client->session), nullptr, Word(client->vector08));
 }
 

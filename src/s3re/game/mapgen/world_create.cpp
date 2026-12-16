@@ -1064,7 +1064,7 @@ using GenerateRandomMapFn = std::uint32_t(__fastcall*)(CGameData* world, void* e
 // Purpose: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers,
 // landscapes, trees, stones and resources, optionally mirrored for fair multiplayer starts, then the
 // regions and areas.
-std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize,
+void __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize,
                                           std::uint32_t symmetry) {
     GameDebugLog(texts::kCreatingWorld);
     SeedRandomThroughGame(world, seed);
@@ -1106,10 +1106,10 @@ std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, st
     ApplySymmetry(world);
     FinishTiles(world);
     LogBorderErrors(world);
-    return CGameData_BuildRegionsAndAreas(world, nullptr);
+    CGameData_BuildRegionsAndAreas(world, nullptr);
 }
 
-S3RE_HOOK(0x005166d0, CGameData_GenerateRandomMap, GenerateRandomMapFn, Original_CGameData_GenerateRandomMap, CGameData_GenerateRandomMap);
+S3RE_HOOK(0x005166d0, CGameData_GenerateRandomMap, decltype(&CGameData_GenerateRandomMap), Original_CGameData_GenerateRandomMap, CGameData_GenerateRandomMap);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -1185,7 +1185,8 @@ void CompareGenerateRandomMap(test::Context& ctx, GenerateRandomMapFn candidate,
         PrepareWorld(worlds, zeroed);
         DebugLogRecorder log;
         const std::vector<std::uint8_t> before = SnapshotGlobals();
-        const std::uint32_t expected = Original_CGameData_GenerateRandomMap(worlds.original(), nullptr, c.seed, c.size, c.symmetry);
+        Original_CGameData_GenerateRandomMap(worlds.original(), nullptr, c.seed, c.size, c.symmetry);
+        const std::uint32_t expected = 0;
         const std::vector<DebugLogCall> expectedLog = log.Take();
         const std::vector<std::uint8_t> afterOriginal = SnapshotGlobals();
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, c.seed, c.size, c.symmetry);
@@ -1217,7 +1218,8 @@ constexpr GenerateRandomMapCase kOddCases[] = {
 // Wrong: one tile's height off by one.
 std::uint32_t __fastcall WrongGenerateRandomMapHeight(CGameData* world, void* edx, std::uint32_t seed, std::int32_t mapSize,
                                            std::uint32_t symmetry) {
-    const std::uint32_t result = CGameData_GenerateRandomMap(world, edx, seed, mapSize, symmetry);
+    CGameData_GenerateRandomMap(world, edx, seed, mapSize, symmetry);
+    const std::uint32_t result = 0;
     Height(world, mapSize / 2, mapSize / 3) ^= 1;
     return result;
 }
@@ -1226,22 +1228,23 @@ std::uint32_t __fastcall WrongGenerateRandomMapHeight(CGameData* world, void* ed
 std::uint32_t __fastcall WrongGenerateRandomMapLog(CGameData* world, void* edx, std::uint32_t seed, std::int32_t mapSize,
                                         std::uint32_t symmetry) {
     GameDebugLog(texts::kErrorTop, 0, 0, 0u);
-    return CGameData_GenerateRandomMap(world, edx, seed, mapSize, symmetry);
+    CGameData_GenerateRandomMap(world, edx, seed, mapSize, symmetry);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(CGameData_GenerateRandomMap_MatchesOriginal) {
-    CompareGenerateRandomMap(ctx, &CGameData_GenerateRandomMap, kRealCases, static_cast<int>(std::size(kRealCases)), /*zeroed=*/true);
+    CompareGenerateRandomMap(ctx, test::AnyFunction(&CGameData_GenerateRandomMap), kRealCases, static_cast<int>(std::size(kRealCases)), /*zeroed=*/true);
 }
 // Odd sizes on a zeroed world; on a world full of garbage only real sizes
 // (with odd sizes the height refinement writes past the map, and a ridge
 // walk may then wander over garbage heights out of the tile array).
 S3RE_TEST(CGameData_GenerateRandomMap_OddSizes_MatchesOriginal) {
-    CompareGenerateRandomMap(ctx, &CGameData_GenerateRandomMap, kOddCases, static_cast<int>(std::size(kOddCases)), /*zeroed=*/true);
+    CompareGenerateRandomMap(ctx, test::AnyFunction(&CGameData_GenerateRandomMap), kOddCases, static_cast<int>(std::size(kOddCases)), /*zeroed=*/true);
 }
 S3RE_TEST(CGameData_GenerateRandomMap_GarbageWorld_MatchesOriginal) {
-    CompareGenerateRandomMap(ctx, &CGameData_GenerateRandomMap, kRealCases, 4, /*zeroed=*/false);
+    CompareGenerateRandomMap(ctx, test::AnyFunction(&CGameData_GenerateRandomMap), kRealCases, 4, /*zeroed=*/false);
 }
 S3RE_TEST(CGameData_GenerateRandomMap_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

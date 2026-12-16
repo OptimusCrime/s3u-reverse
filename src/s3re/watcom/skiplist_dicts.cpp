@@ -70,8 +70,8 @@
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx);  // framework/directx_sound.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);       // net/protocol_messages.cpp
+void __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx);  // framework/directx_sound.cpp
+void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);       // net/protocol_messages.cpp
 void NoOp();                                                                         // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
 

@@ -81,15 +81,15 @@ std::uint32_t DestroyParameter(String* text) {
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* edx, s3re::game::framework::CSurface* surface, String text);
+void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* edx, s3re::game::framework::CSurface* surface, String text);
 using ShowTextScreenFn = decltype(&CDrawer_ShowTextScreen);
 
-S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, ShowTextScreenFn, Original_CDrawer_ShowTextScreen,
+S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, decltype(&CDrawer_ShowTextScreen), Original_CDrawer_ShowTextScreen,
           CDrawer_ShowTextScreen);
 
 // Purpose: shows a full-screen text (probably the start-up and network
 // status messages) on a surface through GDI and flips it to the screen.
-std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game::framework::CSurface* surface, String text) {
+void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game::framework::CSurface* surface, String text) {
     RECT rect{0, 0, g_displayWidth, g_displayHeight};
     void* dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
@@ -103,7 +103,7 @@ std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3
     g_importDrawTextA.get()(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);
     self->DoFlip();
-    return DestroyParameter(&text);
+    DestroyParameter(&text);
 }
 
 
@@ -192,7 +192,7 @@ ShowRun RunShow(ShowTextScreenFn fn, std::uint64_t seed, const std::vector<std::
                             a[1], message->allocator, Word(message->ptr), message->len});
             return 0u;
         });
-        run.eax = fn(test::AnyPointer(reinterpret_cast<void*>(0x1234)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(&surface), parameter);
+        run.eax = (fn(test::AnyPointer(reinterpret_cast<void*>(0x1234)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(&surface), parameter), 0u);
         run.gdi = gdi.log();
     }
     // EAX by kind: 0, the text's buffer, anything else (operator delete's).
@@ -252,13 +252,14 @@ void CompareShow(test::Context& ctx, ShowTextScreenFn candidate, int cases) {
 // Wrong: skips one scripted result before starting (a call too many).
 std::uint32_t __fastcall WrongShowTextScreen(void* self, void* edx, s3re::game::framework::CSurface* surface, String text) {
     ShowResult();
-    return CDrawer_ShowTextScreen(reinterpret_cast<CDrawer*>(self), edx, surface, text);
+    CDrawer_ShowTextScreen(reinterpret_cast<CDrawer*>(self), edx, surface, text);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(ShowTextScreen_MatchesOriginal) {
-    CompareShow(ctx, &CDrawer_ShowTextScreen, 3000);
+    CompareShow(ctx, test::AnyFunction(&CDrawer_ShowTextScreen), 3000);
 }
 
 S3RE_TEST(ShowTextScreen_ComparisonDetectsWrongImplementation) {

@@ -595,9 +595,9 @@ using SurfaceFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSurface* se
 using SurfaceDeletingFn = void*(__fastcall*)(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
 
 std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
+void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
 void* __fastcall DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* edx);
+void __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* edx);
 void* __fastcall CLandscapeSurface_DeletingDestroy(s3re::game::framework::CLandscapeSurface* self, void* edx, std::uint32_t flags);
 
 namespace {
@@ -619,18 +619,17 @@ std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, voi
     return 0;
 }
 
-S3RE_HOOK(0x005bf240, DirectX_CSurface_Destroy, SurfaceFn, Original_DirectX_CSurface_Destroy,
+S3RE_HOOK(0x005bf240, DirectX_CSurface_Destroy, decltype(&DirectX_CSurface_Destroy), Original_DirectX_CSurface_Destroy,
           DirectX_CSurface_Destroy);
 
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
-std::uint32_t __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* /*edx*/) {
+void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* /*edx*/) {
     AsSurface(self)->vtable = vtables::kCSurface;
     if (AsSurface(self)->createdInterface != nullptr) {
         DirectX_CSurface_Release(self, nullptr);
     }
     Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
-    return 0;
 }
 
 S3RE_HOOK(0x005bf220, DirectX_CSurface_DeletingDestroy, SurfaceDeletingFn,
@@ -646,19 +645,19 @@ void* __fastcall DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurfac
     return self;
 }
 
-S3RE_HOOK(0x0054be70, CLandscapeSurface_Destroy, decltype(&CLandscapeSurface_Destroy), Original_CLandscapeSurface_Destroy,
+S3RE_HOOK(0x0054be70, CLandscapeSurface_Destroy,decltype(&CLandscapeSurface_Destroy), Original_CLandscapeSurface_Destroy,
           CLandscapeSurface_Destroy);
 
 // Purpose: Destructor of the landscape surface (the map terrain drawing
 // surface): frees its four tables, then the surface.
-std::uint32_t __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/) {
+void __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/) {
     CLandscapeSurface* const landscape = self;
     landscape->surface.simple.vtable = vtables::kCLandscapeSurface;
     msvc6::GameOperatorDelete(landscape->table94);
     msvc6::GameOperatorDelete(landscape->table9c);
     msvc6::GameOperatorDelete(landscape->colours);
     msvc6::GameOperatorDelete(landscape->tableA4);
-    return DirectX_CSurface_Destroy(reinterpret_cast<s3re::game::framework::CSurface*>(self), nullptr);
+    DirectX_CSurface_Destroy(reinterpret_cast<s3re::game::framework::CSurface*>(self), nullptr);
 }
 
 S3RE_HOOK(0x0054be40, CLandscapeSurface_DeletingDestroy, decltype(&CLandscapeSurface_DeletingDestroy),
@@ -712,7 +711,7 @@ std::uint32_t RunDestroy(const DestroyFunctions& f, int op, std::uint8_t* object
 }
 
 void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int cases) {
-    const DestroyFunctions original{reinterpret_cast<SurfaceFn>(Original_DirectX_CSurface_Release), Original_DirectX_CSurface_Destroy,
+    const DestroyFunctions original{reinterpret_cast<SurfaceFn>(Original_DirectX_CSurface_Release), test::AnyFunction(Original_DirectX_CSurface_Destroy),
                                     Original_DirectX_CSurface_DeletingDestroy, test::AnyFunction(Original_CLandscapeSurface_Destroy),
                                     test::AnyFunction(Original_CLandscapeSurface_DeletingDestroy)};
     for (void*& slot : g_releaseVtable) {
@@ -754,8 +753,6 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
         }
         g_releaseLog = nullptr;
         if (op == 1 || op == 3) {
-            // The destructors' EAX is what the (hooked) ~CObject leaves;
-            // callers don't use it.
             results[0] = results[1] = 0;
         }
         bool same = S3RE_EXPECT_EQ(results[0], results[1]);
@@ -786,14 +783,14 @@ std::uint32_t __fastcall WrongRelease(void* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(DirectXSurfaceDestroy_MatchOriginal) {
-    CompareDestroy(ctx, {reinterpret_cast<SurfaceFn>(&DirectX_CSurface_Release), &DirectX_CSurface_Destroy, &DirectX_CSurface_DeletingDestroy,
+    CompareDestroy(ctx, {reinterpret_cast<SurfaceFn>(&DirectX_CSurface_Release), test::AnyFunction(&DirectX_CSurface_Destroy), &DirectX_CSurface_DeletingDestroy,
                          test::AnyFunction(&CLandscapeSurface_Destroy), test::AnyFunction(&CLandscapeSurface_DeletingDestroy)},
                    5000);
 }
 
 S3RE_TEST(DirectXSurfaceDestroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestroy(probe, {test::AnyFunction(&WrongRelease), &DirectX_CSurface_Destroy, &DirectX_CSurface_DeletingDestroy,
+    CompareDestroy(probe, {test::AnyFunction(&WrongRelease), test::AnyFunction(&DirectX_CSurface_Destroy), &DirectX_CSurface_DeletingDestroy,
                            test::AnyFunction(&CLandscapeSurface_Destroy), test::AnyFunction(&CLandscapeSurface_DeletingDestroy)},
                    500);
     S3RE_EXPECT(probe.failures() > 0);

@@ -97,14 +97,14 @@ std::uint32_t DestroyIntVector(watcom::VectorBase& v) {
 
 using SendToPlayerMaskFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const NetMessageHead* message);
 
-std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void* edx, const NetMessageHead* message);
+void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void* edx, const NetMessageHead* message);
 
-S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask, decltype(&CNetThread_SendToPlayerMask), Original_CNetThread_SendToPlayerMask,
+S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask,decltype(&CNetThread_SendToPlayerMask), Original_CNetThread_SendToPlayerMask,
           CNetThread_SendToPlayerMask);
 
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.
-std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
+void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
     watcom::IntVector ids{};
     S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&ids, nullptr, kLocalCapacity);
     ids.grow = kLocalGrow;
@@ -152,7 +152,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
             reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(setup->NetPlayer()));
         thread->local_player->Send(netPlayer, 0, &packet, size + 4);
     }
-    return DestroyIntVector(ids);
+    DestroyIntVector(ids);
 }
 
 #if S3RE_WITH_TESTS
@@ -271,13 +271,14 @@ std::uint32_t __fastcall WrongSize(net::NetThread* self, void* edx, const NetMes
         thread->local_player->Send(reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(netPlayer)), 0,
                                    nullptr, 0);
     }
-    return CNetThread_SendToPlayerMask(self, nullptr, message);
+    CNetThread_SendToPlayerMask(self, nullptr, message);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(NetSendToPlayerMask_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_SendToPlayerMask, 1500), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_SendToPlayerMask), 1500), 0);
 }
 
 S3RE_TEST(NetSendToPlayerMask_ComparisonDetectsWrongImplementation) {

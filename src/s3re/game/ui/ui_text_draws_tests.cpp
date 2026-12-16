@@ -30,7 +30,7 @@ HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, 
 std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                          std::uint32_t b);
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused);
-std::int32_t __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc);
+void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc);
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
                                        const RECT* b);
@@ -41,13 +41,13 @@ using OnKeyDownFn = decltype(&CEditControl_OnKeyDown);
 extern OnKeyDownFn Original_CEditControl_OnKeyDown;
 std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void* edx, ui::Message message);
 extern OnKeyDownFn Original_CEditControl_OnChar;
-std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void* edx);
+void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void* edx);
 using ScrollToCursorFn = decltype(&CEditControl_ScrollToCursor);
-extern ScrollToCursorFn Original_CEditControl_ScrollToCursor;
-std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+extern decltype(&CEditControl_ScrollToCursor) Original_CEditControl_ScrollToCursor;
+void __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
                                            const RECT* b);
 using EditDrawFn = decltype(&CEditControl_Draw);
-extern EditDrawFn Original_CEditControl_Draw;
+extern decltype(&CEditControl_Draw) Original_CEditControl_Draw;
 
 std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
                                          const RECT* b);
@@ -62,7 +62,7 @@ using ListBoxDrawFn = decltype(&CListBox_Draw);
 extern GetClippedDCFn Original_CScreenElement_GetClippedDC;
 extern StaticTextDrawFn Original_CStaticText_Draw;
 extern GetLineHeightFn Original_CScreenElement_GetLineHeight;
-extern SurfaceReleaseDCFn Original_DirectX_CSurface_ReleaseDC;
+extern decltype(&DirectX_CSurface_ReleaseDC) Original_DirectX_CSurface_ReleaseDC;
 extern ReflowFn Original_CTextView_Reflow;
 extern TextViewDrawFn Original_CTextView_Draw;
 extern ListBoxDrawFn Original_CListBox_Draw;
@@ -452,11 +452,11 @@ struct Functions {
 
 bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     const Functions original{Original_CScreenElement_GetClippedDC, Original_CStaticText_Draw,
-                             Original_CScreenElement_GetLineHeight, Original_DirectX_CSurface_ReleaseDC,
+                             Original_CScreenElement_GetLineHeight, test::AnyFunction(Original_DirectX_CSurface_ReleaseDC),
                              Original_CTextView_Reflow, Original_CTextView_Draw,
                              Original_CListBox_Draw, Original_CTextButton_Draw, Original_CEditControl_OnKeyDown,
-                             Original_CEditControl_OnChar, Original_CEditControl_ScrollToCursor,
-                             Original_CEditControl_Draw};
+                             Original_CEditControl_OnChar, test::AnyFunction(Original_CEditControl_ScrollToCursor),
+                             test::AnyFunction(Original_CEditControl_Draw)};
     kit::Stubs stubs;
     stubs.This<kCheckResultId, 2>().Cdecl<kDialogSurfaceId, 0>().This<0x00417480, 3>().This<0x0041ad70, 3>().This<0x00419630, 0>().This<0x0041a570, 0>().This<0x004187d0, 3>().Cdecl<0x00416c50, 0>();
     test::PatchJump(kThrowId, reinterpret_cast<const void*>(&ThrowStub));
@@ -507,7 +507,8 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const auto dc = reinterpret_cast<HDC>(static_cast<std::uintptr_t>(args.Next32()));
             return WithFakes(args, [&] {
-                return static_cast<std::uint32_t>(fn(reinterpret_cast<framework::CSurface*>(base + kSurface), nullptr, dc));
+                fn(reinterpret_cast<framework::CSurface*>(base + kSurface), nullptr, dc);
+                return 0;
             });
         };
     };
@@ -569,15 +570,17 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 
     auto scroll = [](ScrollToCursorFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
-            return WithFakes(args, [&] { return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::CEditControl*>(base + kit::kThis), nullptr)); });
+            WithFakes(args, [&] { return (fn(reinterpret_cast<ui::CEditControl*>(base + kit::kThis), nullptr), 0u); });
+            return 0;
         };
     };
     auto editDraw = [](EditDrawFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const std::uint32_t b = args.Next32();
             return WithFakes(args, [&] {
-                return fn(base + kit::kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
-                          reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b));
+                fn(base + kit::kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
+                   reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b));
+                return 0u;
             });
         };
     };
@@ -609,9 +612,8 @@ std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, fr
 std::int32_t __fastcall WrongGetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused) {
     return CScreenElement_GetLineHeight(self, edx, unused) + 1;
 }
-std::int32_t __fastcall WrongSurfaceReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc) {
-    DirectX_CSurface_ReleaseDC(self, edx, dc);
-    return 0;  // CheckResult's result dropped
+void __fastcall WrongSurfaceReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC) {
+    DirectX_CSurface_ReleaseDC(self, edx, nullptr);  // not the DC it was given
 }
 std::int32_t __fastcall WrongTextViewDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
                                           const RECT* b) {
@@ -655,7 +657,7 @@ std::uint32_t __fastcall WrongOnChar(std::uintptr_t self, void* edx, ui::Message
 std::int32_t __fastcall WrongScrollToCursor(std::uintptr_t self, void* edx) {
     auto& cursor = *reinterpret_cast<std::int32_t*>(self + 0x60);
     cursor += 1;  // scrolls to the character after the cursor
-    const std::int32_t result = CEditControl_ScrollToCursor(reinterpret_cast<ui::CEditControl*>(self), edx);
+    const std::int32_t result = (CEditControl_ScrollToCursor(reinterpret_cast<ui::CEditControl*>(self), edx), 0u);
     cursor -= 1;
     return result;
 }
@@ -664,7 +666,8 @@ std::uint32_t __fastcall WrongEditDraw(std::uintptr_t self, void* edx, framework
     auto& password = *reinterpret_cast<std::uint8_t*>(self - 0x29);
     const std::uint8_t saved = password;
     password = 0;  // passwords shown
-    const std::uint32_t result = CEditControl_Draw(self, edx, surface, area, b);
+    CEditControl_Draw(self, edx, surface, area, b);
+    const std::uint32_t result = 0;
     password = saved;
     return result;
 }
@@ -701,7 +704,7 @@ S3RE_TEST(UiTextDraws_ComparisonDetectsWrongImplementation) {
         {"CEditControl::OnKeyDown", [](Functions& f) { f.onKeyDown = &WrongOnKeyDown; }},
         {"CEditControl::OnChar", [](Functions& f) { f.onChar = &WrongOnChar; }},
         {"CEditControl::ScrollToCursor", [](Functions& f) { f.scrollToCursor = reinterpret_cast<ScrollToCursorFn>(&WrongScrollToCursor); }},
-        {"CEditControl::Draw", [](Functions& f) { f.editDraw = &WrongEditDraw; }},
+        {"CEditControl::Draw", [](Functions& f) { f.editDraw = test::AnyFunction(&WrongEditDraw); }},
     };
     for (const auto& wrong : kWrong) {
         Functions candidate;

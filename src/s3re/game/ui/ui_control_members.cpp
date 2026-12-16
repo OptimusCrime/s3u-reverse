@@ -213,18 +213,19 @@ std::uint32_t __fastcall CControl_SetEnabled(ui::CControl* self, void*, std::uin
 }
 
 // Purpose: Sets the text id of a control's tooltip (0: none).
-std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId) {
+void __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId) {
     auto* tooltipText = &self->tooltip_text;
     if (textId == 0) {
-        return reinterpret_cast<std::uint32_t>((tooltipText)
+        reinterpret_cast<std::uint32_t>((tooltipText)
                                                    ->AssignTextOrEmpty(reinterpret_cast<const char*>(
                                                        static_cast<std::uint32_t>(texts::kEmpty.address()))));
+        return;
     }
     // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
     // pushes TextAddress's two arguments before calling it.
     auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
     const char* const text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
-    return reinterpret_cast<std::uint32_t>(
+    reinterpret_cast<std::uint32_t>(
         tooltipText->AssignTextOrEmpty(text));
 }
 
@@ -308,18 +309,18 @@ std::uint32_t __fastcall CColumn_Equal(const ListColumn* self, void*, const List
 }
 
 // Purpose: Places a list view column (and its header text) at x.
-std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
+void __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height) {
     self->x = x;
     if (self->header == nullptr) {
-        return reinterpret_cast<std::uint32_t>(self);
+        return;
     }
     RECT rect;
     rect.left = static_cast<LONG>(x);
     rect.top = static_cast<LONG>(y);
     rect.right = static_cast<LONG>(self->width + x);
     rect.bottom = static_cast<LONG>(y + height);
-    return self->header
+    self->header
         ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
 }
 
@@ -497,7 +498,7 @@ using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*);
 
 S3RE_HOOK(0x004187d0, CControl_Draw, decltype(&CControl_Draw), Original_CControl_Draw, CControl_Draw);
 S3RE_HOOK(0x00418810, CControl_SetEnabled, SetEnabledFn, Original_CControl_SetEnabled, CControl_SetEnabled);
-S3RE_HOOK(0x00418330, CControl_SetTooltipTextId, SetEnabledFn, Original_CControl_SetTooltipTextId,
+S3RE_HOOK(0x00418330, CControl_SetTooltipTextId, decltype(&CControl_SetTooltipTextId), Original_CControl_SetTooltipTextId,
           CControl_SetTooltipTextId);
 S3RE_HOOK(0x00417f50, CScreen_HasQueuedMessages, HasQueuedFn, Original_CScreen_HasQueuedMessages,
           CScreen_HasQueuedMessages);
@@ -512,7 +513,7 @@ S3RE_HOOK(0x00427600, CColumn_Assign, ColumnCopyFn, Original_CColumn_Assign, CCo
 S3RE_HOOK(0x004277a0, CLine_CopyConstruct, LineCopyFn, Original_CLine_CopyConstruct, CLine_CopyConstruct);
 S3RE_HOOK(0x00427800, CLine_Assign, LineCopyFn, Original_CLine_Assign, CLine_Assign);
 S3RE_HOOK(0x00427830, CColumn_Equal, ColumnEqualFn, Original_CColumn_Equal, CColumn_Equal);
-S3RE_HOOK(0x00427650, CColumn_SetPosition, SetPositionFn, Original_CColumn_SetPosition, CColumn_SetPosition);
+S3RE_HOOK(0x00427650, CColumn_SetPosition, decltype(&CColumn_SetPosition), Original_CColumn_SetPosition, CColumn_SetPosition);
 S3RE_HOOK(0x0041d7a0, CStaticImage_Construct, StaticImageFn, Original_CStaticImage_Construct,
           CStaticImage_Construct);
 S3RE_HOOK(0x0041d960, CStaticFrame_Construct, StaticFrameFn, Original_CStaticFrame_Construct,
@@ -699,7 +700,11 @@ Run RunOn(std::uint8_t* buffer, Call call) {
     Run run{};
     g_base = reinterpret_cast<std::uintptr_t>(buffer);
     g_log = &run.calls;
-    run.eax = Normalize(call(reinterpret_cast<std::uintptr_t>(buffer)));
+    if constexpr (std::is_void_v<decltype(call(std::uintptr_t{}))>) {
+        call(reinterpret_cast<std::uintptr_t>(buffer));
+    } else {
+        run.eax = Normalize(call(reinterpret_cast<std::uintptr_t>(buffer)));
+    }
     g_log = nullptr;
     return run;
 }
@@ -718,10 +723,10 @@ bool CompareMember(test::Context& ctx, const char* name, Setup setup, CallA call
         const std::uint64_t argumentSeed = ctx.rng().Next64();
         test::Rng fillA(seed), fillB(seed);
         setup(fillA, buffer);
-        const Run ra = RunOn(buffer, [&](std::uintptr_t base) { return callOriginal(base, argumentSeed); });
+        const Run ra = RunOn(buffer, [&](std::uintptr_t base) -> decltype(auto) { return callOriginal(base, argumentSeed); });
         std::memcpy(afterOriginal, buffer, kBytes);
         setup(fillB, buffer);
-        const Run rb = RunOn(buffer, [&](std::uintptr_t base) { return callOurs(base, argumentSeed); });
+        const Run rb = RunOn(buffer, [&](std::uintptr_t base) -> decltype(auto) { return callOurs(base, argumentSeed); });
         if (!S3RE_EXPECT_EQ(ra.eax, rb.eax) || !S3RE_EXPECT(ra.calls == rb.calls) ||
             !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kBytes)) {
             ctx.Fail(__FILE__, __LINE__, "  %s case %d", name, i);
@@ -740,7 +745,7 @@ void RandomBuffer(test::Rng& rng, std::uint8_t* buffer) {
 struct Members {
     ControlDrawFn draw = reinterpret_cast<ControlDrawFn>(&CControl_Draw);
     SetEnabledFn setEnabled = &CControl_SetEnabled;
-    SetEnabledFn setTooltip = &CControl_SetTooltipTextId;
+    SetEnabledFn setTooltip = test::AnyFunction(&CControl_SetTooltipTextId);
     HasQueuedFn hasQueued = &CScreen_HasQueuedMessages;
     OnLButtonDownFn onLButtonDown = &CEditControl_OnLButtonDown;
     OnMovedFn onMoved = &CVScrollBar_OnMoved;
@@ -751,7 +756,7 @@ struct Members {
     LineCopyFn lineCopy = &CLine_CopyConstruct;
     LineCopyFn lineAssign = &CLine_Assign;
     ColumnEqualFn columnEqual = &CColumn_Equal;
-    SetPositionFn setPosition = &CColumn_SetPosition;
+    SetPositionFn setPosition = test::AnyFunction(&CColumn_SetPosition);
     StaticImageFn staticImage = &CStaticImage_Construct;
     StaticFrameFn staticFrame = &CStaticFrame_Construct;
     StaticColorFrameFn staticColorFrame = &CStaticColorIndexedFrame_Construct;

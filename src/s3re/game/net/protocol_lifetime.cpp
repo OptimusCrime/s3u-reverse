@@ -390,7 +390,7 @@ void DestroyBlockDict(lobby_protocol::BlockDict* dict, bool destroyBase) {
 
 // Purpose: destroys a lobby player's protocol state (its queues and
 // lists).
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p, void* edx) {
+void __fastcall Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p, void* edx) {
     static_cast<void>(edx);
     p->vtable = vtables::kCPlayerProtocol;
     S3RE_CALL(kGenericVectorBareResize, watcom::LobbyMessageVector_BareResize)(
@@ -413,28 +413,28 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p, void* 
         &p->sends.vtable, nullptr);
     DestroyBlockDict(&p->sentBlocks, true);
     p->sendQueue.vtable = vtables::kWCVectorBase_CLMGeneric;
-    return S3RE_CALL(kGenericVectorDestroy, watcom::ElementVectorDestructor_60a130)(
+    S3RE_CALL(kGenericVectorDestroy, watcom::ElementVectorDestructor_60a130)(
         &p->sendQueue, nullptr);
 }
 
 // Purpose: opens the connection to a lobby player, creating the player's
 // protocol state on first use.
-std::uint32_t __fastcall Lobby_CPlayerIndex_Open(PlayerIndex* entry, void* edx, std::uint32_t a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Open(PlayerIndex* entry, void* edx, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c) {
     static_cast<void>(edx);
     EnsureProtocol(entry, a, b, c, kOpenCheckLine);
-    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(
+    reinterpret_cast<lobby_protocol::PlayerProtocol*>(
                reinterpret_cast<lobby_protocol::PlayerProtocol*>(entry->protocol))
         ->Open();
 }
 
 // Purpose: answers a lobby player's connection request (accept or refuse),
 // creating the player's protocol state on first use.
-std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx, std::uint32_t a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
     static_cast<void>(edx);
     EnsureProtocol(entry, a, b, c, kAnswerCheckLine);
-    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(
+    reinterpret_cast<lobby_protocol::PlayerProtocol*>(
                reinterpret_cast<lobby_protocol::PlayerProtocol*>(entry->protocol))
         ->Answer(accept, value);
 }
@@ -507,19 +507,19 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBloc
 
 // Purpose: changes the connection timeout of a lobby player (probably),
 // checking that the player is known.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
                                                                   std::uint32_t value) {
     static_cast<void>(edx);
     if ((self->HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
     auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
-    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(player)->AdjustConnectionTimeout(value);
+    reinterpret_cast<lobby_protocol::PlayerProtocol*>(player)->AdjustConnectionTimeout(value);
 }
 
 // Purpose: applies the message ids of a lobby message to a player's
 // protocol state (probably the acknowledgements it carries).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
                                                                     s3re::game::framework::CLMGeneric* message) {
     static_cast<void>(edx);
     watcom::IntVector local{};
@@ -563,30 +563,27 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protoc
             S3RE_CALL(kUIntSortedDestroy, watcom::VectorDestructor_457a10)(
                 reinterpret_cast<watcom::VectorBase*>(&local), nullptr);
         });
-    std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 2
         [&] {
             local.vtable = vtables::kWCBareVectorBase_uint;
             if (local.data != 0) {
-                eax = msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
+                msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
             }
         },
         [&] {
             S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
                 reinterpret_cast<std::uint32_t*>(&local), nullptr);
         });
-    return eax;
 }
 
 // Purpose: asserts that a lobby player's connection is idle (throws the
 // lobby's sync error otherwise).
-std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx) {
+void __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx) {
     static_cast<void>(edx);
     const std::uint32_t idle = self->IsIdle_606550();
     if ((idle & 0xFF) == 0) {
         protocol::CheckFailedThrowing(kThrowSyncError, texts::kFalse, kIdleCheckLine);
     }
-    return idle;
 }
 
 using Ctor4Fn = s3re::game::lobby_protocol::PlayerProtocol*(__fastcall*)(s3re::game::lobby_protocol::PlayerProtocol*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
@@ -598,20 +595,20 @@ using Fn2Hook = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uin
 
 S3RE_HOOK(0x00603f20, Lobby_CPlayerProtocol_Construct, Ctor4Fn, Original_Lobby_CPlayerProtocol_Construct,
           Lobby_CPlayerProtocol_Construct);
-S3RE_HOOK(0x00606970, Lobby_CPlayerIndex_Open, decltype(&Lobby_CPlayerIndex_Open), Original_Lobby_CPlayerIndex_Open, Lobby_CPlayerIndex_Open);
-S3RE_HOOK(0x00606a10, Lobby_CPlayerIndex_Answer, Answer5Fn, Original_Lobby_CPlayerIndex_Answer,
+S3RE_HOOK(0x00606970, Lobby_CPlayerIndex_Open,decltype(&Lobby_CPlayerIndex_Open), Original_Lobby_CPlayerIndex_Open, Lobby_CPlayerIndex_Open);
+S3RE_HOOK(0x00606a10, Lobby_CPlayerIndex_Answer, decltype(&Lobby_CPlayerIndex_Answer), Original_Lobby_CPlayerIndex_Answer,
           Lobby_CPlayerIndex_Answer);
 S3RE_HOOK(0x00606e00, Lobby_CLobbyProtocol_Construct, decltype(&Lobby_CLobbyProtocol_Construct), Original_Lobby_CLobbyProtocol_Construct,
           Lobby_CLobbyProtocol_Construct);
 S3RE_HOOK(0x00606ef0, Lobby_CLobbyProtocol_Destroy, decltype(&Lobby_CLobbyProtocol_Destroy), Original_Lobby_CLobbyProtocol_Destroy,
           Lobby_CLobbyProtocol_Destroy);
-S3RE_HOOK(0x00604120, Lobby_CPlayerProtocol_Destroy, decltype(&Lobby_CPlayerProtocol_Destroy), Original_Lobby_CPlayerProtocol_Destroy,
+S3RE_HOOK(0x00604120, Lobby_CPlayerProtocol_Destroy,decltype(&Lobby_CPlayerProtocol_Destroy), Original_Lobby_CPlayerProtocol_Destroy,
           Lobby_CPlayerProtocol_Destroy);
-S3RE_HOOK(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout, decltype(&Lobby_CLobbyProtocol_AdjustPlayerTimeout),
+S3RE_HOOK(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout,decltype(&Lobby_CLobbyProtocol_AdjustPlayerTimeout),
           Original_Lobby_CLobbyProtocol_AdjustPlayerTimeout, Lobby_CLobbyProtocol_AdjustPlayerTimeout);
-S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds, decltype(&Lobby_CLobbyProtocol_AcknowledgeMessageIds),
+S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds,decltype(&Lobby_CLobbyProtocol_AcknowledgeMessageIds),
           Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
-S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle, decltype(&Lobby_CPlayerProtocol_CheckIdle), Original_Lobby_CPlayerProtocol_CheckIdle,
+S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle,decltype(&Lobby_CPlayerProtocol_CheckIdle), Original_Lobby_CPlayerProtocol_CheckIdle,
           Lobby_CPlayerProtocol_CheckIdle);
 S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, decltype(&Lobby_CLMMessageBlock_GetSize), Original_Lobby_CLMMessageBlock_GetSize,
           Lobby_CLMMessageBlock_GetSize);
@@ -646,7 +643,7 @@ struct Op {
 
 template <typename Fn>
 std::uintptr_t Raw(Fn fn) {
-    return reinterpret_cast<std::uintptr_t>(fn);
+    return test::AnyFunction(fn).address();
 }
 
 // Wrong version: the index mark one off.

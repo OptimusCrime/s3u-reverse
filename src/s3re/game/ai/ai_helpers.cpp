@@ -125,7 +125,7 @@ using FreeGridFn = void(__fastcall*)(ai::AiLandEvaluation* self, void* edx);
 using CopySixBytesFn = void(__fastcall*)(void* dst, const void* src);
 using SetWord4Fn = std::uint16_t(__fastcall*)(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
 
-std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);
+void __fastcall AI_SetCurrentPlayer(void* player);
 std::uint32_t __stdcall AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 std::uint32_t __stdcall AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 bool __fastcall AI_IsOnMap(std::int32_t v);
@@ -137,21 +137,20 @@ std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 void __fastcall AI_CopySixBytes(void* dst, const void* src);
-std::uint16_t __fastcall AI_SetWord4(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
+void __fastcall AI_SetWord4(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
 
-S3RE_HOOK(0x00551a30, AI_SetCurrentPlayer, SetCurrentPlayerFn, Original_AI_SetCurrentPlayer, AI_SetCurrentPlayer);
+S3RE_HOOK(0x00551a30, AI_SetCurrentPlayer, decltype(&AI_SetCurrentPlayer), Original_AI_SetCurrentPlayer, AI_SetCurrentPlayer);
 
 // Purpose: Makes a computer player the current one before it takes its turn:
 // the AI code finds "its" player number, settings and working data through
 // globals.
-std::uint32_t __fastcall AI_SetCurrentPlayer(void* player) {
+void __fastcall AI_SetCurrentPlayer(void* player) {
     const auto* computer = static_cast<const ComputerPlayer*>(player);
     g_aiPlayer = static_cast<ComputerPlayer*>(player);
     g_aiPlayerNumber = computer->player_number;
     g_aiPlayerSetup = &g_aiPlayerSetups[computer->setup_index];
     const std::uint32_t data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(computer->data));
     g_aiPlayerData = reinterpret_cast<AiPlayerData*>(data);
-    return data;
 }
 
 S3RE_HOOK(0x00551970, AI_WordListInsert, WordListFn, Original_AI_WordListInsert, AI_WordListInsert);
@@ -312,13 +311,12 @@ void __fastcall AI_CopySixBytes(void* dst, const void* src) {
     }
 }
 
-S3RE_HOOK(0x0055ca60, AI_SetWord4, SetWord4Fn, Original_AI_SetWord4, AI_SetWord4);
+S3RE_HOOK(0x0055ca60, AI_SetWord4, decltype(&AI_SetWord4), Original_AI_SetWord4, AI_SetWord4);
 
 // Purpose: Sets the tag of a computer player's record (probably its kind;
 // called by the records' constructors).
-std::uint16_t __fastcall AI_SetWord4(AiTaggedRecord* self, void* /*edx*/, std::uint32_t value) {
+void __fastcall AI_SetWord4(AiTaggedRecord* self, void* /*edx*/, std::uint32_t value) {
     self->tag = static_cast<std::uint16_t>(value);
-    return static_cast<std::uint16_t>(value);
 }
 
 S3RE_HOOK(0x00599610, AI_BuildingArea, BuildingAreaFn, Original_AI_BuildingArea, AI_BuildingArea);
@@ -421,7 +419,7 @@ std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t t
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __cdecl AI_CEvaLand_ResetGlobals();
 void* __fastcall AI_SiteTree_begin(ai::SiteTree* self, void* edx, std::uint32_t* out);
@@ -511,12 +509,12 @@ s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEva
     return evaluation->cells + (row * width + column);
 }
 
-S3RE_HOOK(0x00554530, AI_CEvaLand_GridSumAround, decltype(&AI_CEvaLand_GridSumAround), Original_AI_CEvaLand_GridSumAround, AI_CEvaLand_GridSumAround);
+S3RE_HOOK(0x00554530, AI_CEvaLand_GridSumAround,decltype(&AI_CEvaLand_GridSumAround), Original_AI_CEvaLand_GridSumAround, AI_CEvaLand_GridSumAround);
 
 // Purpose: Sums the evaluation values of the 3x3 grid cells around a cell
 // into it (probably how good the surroundings of a place are for a
 // building), three of them scaled to percentages.
-std::uint32_t __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+void __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
     auto* cell = static_cast<AiGridCell*>(AI_CEvaLand_GridCell(self, nullptr, x & 0xffff, y & 0xffff));
     cell->trees_around = 0;
@@ -557,7 +555,6 @@ std::uint32_t __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, v
     cell->grain_land_around = percent(sumB);
     cell->wine_land_around = percent(sumC);
     cell->rice_land_around = percent(sumD);
-    return low;
 }
 
 S3RE_HOOK(0x0055b770, AI_ResetAgentData, AgentResetFn, Original_AI_ResetAgentData, AI_ResetAgentData);
@@ -595,7 +592,7 @@ std::uint32_t __fastcall AI_ResetAgentData(AiAgentData* data, void* /*edx*/) {
     return kResetAgentDataResult;
 }
 
-S3RE_HOOK(0x00553e00, AI_CEvaLand_ResetGlobals, ClearGlobalsFn, Original_AI_CEvaLand_ResetGlobals, AI_CEvaLand_ResetGlobals);
+S3RE_HOOK(0x00553e00, AI_CEvaLand_ResetGlobals,decltype(&AI_CEvaLand_ResetGlobals), Original_AI_CEvaLand_ResetGlobals, AI_CEvaLand_ResetGlobals);
 
 // Purpose: Resets two AI globals (0x7e0568, 0x7e056c; meaning unknown)
 // when a computer player's turn is set up.
@@ -639,17 +636,17 @@ struct AiFunctions {
 };
 
 AiFunctions OriginalAi() {
-    return {Original_AI_SetCurrentPlayer, Original_AI_WordListInsert, Original_AI_WordListRemove,
+    return {test::AnyFunction(Original_AI_SetCurrentPlayer), Original_AI_WordListInsert, Original_AI_WordListRemove,
             Original_AI_IsOnMap,          Original_AI_ClampToMap,     Original_AI_AreaGoodsAmount,
             Original_AI_GetBuilding,      Original_AI_RecordBestCandidate, Original_AI_CEvaLand_GridCell,
-            Original_AI_CEvaLand_FreeGrid,         Original_AI_CopySixBytes,   Original_AI_SetWord4,
+            Original_AI_CEvaLand_FreeGrid,         Original_AI_CopySixBytes,   test::AnyFunction(Original_AI_SetWord4),
             Original_AI_BuildingArea,     Original_AI_FreeTileArea};
 }
 
 AiFunctions OurAi() {
-    return {&AI_SetCurrentPlayer, &AI_WordListInsert, &AI_WordListRemove, &AI_IsOnMap,
+    return {test::AnyFunction(&AI_SetCurrentPlayer), &AI_WordListInsert, &AI_WordListRemove, &AI_IsOnMap,
             &AI_ClampToMap,       &AI_AreaGoodsAmount, &AI_GetBuilding,   &AI_RecordBestCandidate,
-            &AI_CEvaLand_GridCell,         &AI_CEvaLand_FreeGrid,       &AI_CopySixBytes,  &AI_SetWord4,
+            &AI_CEvaLand_GridCell,         &AI_CEvaLand_FreeGrid,       &AI_CopySixBytes,  test::AnyFunction(&AI_SetWord4),
             &AI_BuildingArea,     &AI_FreeTileArea};
 }
 
@@ -974,13 +971,13 @@ struct Ai25Functions {
 
 Ai25Functions OriginalAi25() {
     return {Original_AI_CountBuildings, Original_AI_AreaAlongRow,  Original_CComputerPlayer_DoomNote,
-            Original_AI_CEvaLand_GridCellWrapped, Original_AI_CEvaLand_GridSumAround, Original_AI_ResetAgentData,
-            Original_AI_CEvaLand_ResetGlobals, Original_AI_SiteTree_begin};
+            Original_AI_CEvaLand_GridCellWrapped, test::AnyFunction(Original_AI_CEvaLand_GridSumAround), Original_AI_ResetAgentData,
+            test::AnyFunction(Original_AI_CEvaLand_ResetGlobals), Original_AI_SiteTree_begin};
 }
 
 Ai25Functions OurAi25() {
     return {&AI_CountBuildings, &AI_AreaAlongRow,  &CComputerPlayer_DoomNote,     &AI_CEvaLand_GridCellWrapped,
-            &AI_CEvaLand_GridSumAround,  &AI_ResetAgentData, &AI_CEvaLand_ResetGlobals, &AI_SiteTree_begin};
+            test::AnyFunction(&AI_CEvaLand_GridSumAround),  &AI_ResetAgentData, test::AnyFunction(&AI_CEvaLand_ResetGlobals), &AI_SiteTree_begin};
 }
 
 // S3.EXE memory the functions write: the two globals and the 20 vectors
@@ -1130,7 +1127,8 @@ std::uint32_t __fastcall WrongGridSumAround(ai::SiteTree* self, void* edx, std::
     AiGridCell saved;
     std::memcpy(&saved, cell, sizeof(saved));
     std::memset(cell, 0, offsetof(AiGridCell, grass_percent));  // the centre's values read as 0
-    const std::uint32_t result = AI_CEvaLand_GridSumAround(reinterpret_cast<ai::AiLandEvaluation*>(self), edx, x, y);
+    AI_CEvaLand_GridSumAround(reinterpret_cast<ai::AiLandEvaluation*>(self), edx, x, y);
+    const std::uint32_t result = 0;
     std::memcpy(cell, &saved, offsetof(AiGridCell, grass_percent));
     return result;
 }

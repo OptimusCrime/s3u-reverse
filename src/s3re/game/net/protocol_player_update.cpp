@@ -72,7 +72,7 @@ std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void*);        // game/net/protocol_messages.cpp
+void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void*);        // game/net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
                                                       const s3re::game::framework::CLMMessageBlock* other);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
@@ -167,22 +167,21 @@ std::uint32_t ResendAt(VectorBase* resend, std::uint32_t index) {
 }  // namespace
 
 using UpdateFn = std::uint32_t(__fastcall*)(PlayerProtocol* self, void* edx, std::uint32_t now);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* self, void* edx, std::uint32_t now);
+void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* self, void* edx, std::uint32_t now);
 
-S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, UpdateFn, Original_Lobby_CPlayerProtocol_Update,
+S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, decltype(&Lobby_CPlayerProtocol_Update), Original_Lobby_CPlayerProtocol_Update,
           Lobby_CPlayerProtocol_Update);
 
 // Purpose: the per-player protocol tick: sends queued messages, resends
 // blocks the other side has not acknowledged, sends acknowledgements, and
 // marks the connection timed out when nothing has come back for too long.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_t now) {
+void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_t now) {
     BlockIterator it{};
     VectorBase resend{};
     std::uint8_t block[kBlockBytes] = {};
     std::uint8_t acknowledge[kMessageBytes] = {};
     std::uint8_t minMissing[kMessageBytes] = {};
     Cleanups c;
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         Call(S3RE_CALL(kIteratorConstruct, watcom::SkipListIterConstructor_609fd0), &it,
              Address(&p->sentBlocks));
@@ -327,11 +326,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /
                     static_cast<const std::uintptr_t*>(Pointer(*static_cast<const std::uint32_t*>(Pointer(element))));
                 Call(vtable[0], element, 0);
             }
-            eax = msvc6::GameOperatorDelete(resend.data);
+            msvc6::GameOperatorDelete(resend.data);
         }
         c.PopTo(0);
     });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS
@@ -534,18 +532,19 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
 
 // Wrong: a clock one millisecond later.
 std::uint32_t __fastcall WrongUpdate(PlayerProtocol* self, void* edx, std::uint32_t now) {
-    return Lobby_CPlayerProtocol_Update(self, edx, now + 1);
+    Lobby_CPlayerProtocol_Update(self, edx, now + 1);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyProtocolUpdate_MatchOriginal) {
-    Compare(ctx, Original_Lobby_CPlayerProtocol_Update, &Lobby_CPlayerProtocol_Update, 4000);
+    Compare(ctx, test::AnyFunction(Original_Lobby_CPlayerProtocol_Update), test::AnyFunction(&Lobby_CPlayerProtocol_Update), 4000);
 }
 
 S3RE_TEST(LobbyProtocolUpdate_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_Lobby_CPlayerProtocol_Update, &WrongUpdate, 400);
+    Compare(probe, test::AnyFunction(Original_Lobby_CPlayerProtocol_Update), &WrongUpdate, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -100,20 +100,17 @@ inline void BuildMessage(String* message, const char* text, std::uint8_t allocat
     }
 }
 
-// The inlined release of a string's buffer (without clearing the string):
-// EAX as the original leaves it: 0 without a buffer, the decremented
-// reference count in the buffer address's low byte for a shared buffer,
-// else operator delete's.
-inline std::uint32_t ReleaseInline(const String* s) {
+// The inlined release of a string's buffer (without clearing the string).
+inline void ReleaseInline(const String* s) {
     if (s->ptr == nullptr) {
-        return 0;
+        return;
     }
     auto* count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
     if (*count != 0 && *count != kFrozen) {
         *count = static_cast<std::uint8_t>(*count - 1);
-        return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(s->ptr)) & 0xffffff00u) | *count;
+        return;
     }
-    return msvc6::GameOperatorDelete(count);
+    msvc6::GameOperatorDelete(count);
 }
 
 S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress
@@ -124,7 +121,7 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;         // TextAddress's second 
 constexpr std::uint32_t kMessageBoxOk = 1;
 
 // How the message is freed at the end: erase(0, npos) 0x407b10 and
-// _Tidy(true) (EAX: _Tidy's), or the erase and ReleaseInline (EAX: its).
+// _Tidy(true), or the erase and ReleaseInline.
 enum class End { kTidy, kRelease };
 
 struct MessageForm {
@@ -139,7 +136,7 @@ struct MessageForm {
 // (ShowMessageBox (&message, mode) on `drawThread`), the message built inline
 // (empty without a text) and destroyed inline: _Tidy_free while built or
 // erased, ~string around the message box.
-inline std::uint32_t ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, std::uint32_t textId,
+inline void ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, std::uint32_t textId,
                                      std::uint32_t race, std::uint8_t allocator, MessageForm form) {
     const char* text = reinterpret_cast<const char*>(
         dialog::CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, textId, race));
@@ -172,9 +169,10 @@ inline std::uint32_t ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawT
         }
     }
     if (form.end == End::kRelease) {
-        return ReleaseInline(&message);
+        ReleaseInline(&message);
+    } else {
+        message.Tidy(1);
     }
-    return dialog::CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
 }  // namespace s3re::game::ui::message

@@ -10,16 +10,16 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* edx);
+void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* self, void* edx, std::uint32_t timeout, std::uint32_t wakeMask);
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void* self, void* edx, std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);
-std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* edx);
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline std::uint32_t CWaitableBag::CGameThread_Destructor() {
+__forceinline void CWaitableBag::CGameThread_Destructor() {
     return S3RE_CALL(0x005b8460, s3re::game::Win32_CWin32WaitableBag_CGameThread_Destructor)(this, nullptr);
 }
 __forceinline std::uint32_t CWaitableBag::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
@@ -28,7 +28,7 @@ __forceinline std::uint32_t CWaitableBag::MsgWaitFor(std::uint32_t timeout, std:
 __forceinline std::uint32_t CWaitableBag::WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask) {
     return S3RE_CALL(0x0060da30, s3re::game::Win32_CWin32WaitableBag_WaitForDispatchingMessages)(this, nullptr, queue, timeout, wakeMask);
 }
-__forceinline std::uint32_t CWaitableBag::Waitable_Destructor() {
+__forceinline void CWaitableBag::Waitable_Destructor() {
     return S3RE_CALL(0x00463020, s3re::game::Win32_CWin32WaitableBag_Waitable_Destructor)(this, nullptr);
 }
 

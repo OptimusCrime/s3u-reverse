@@ -29,11 +29,11 @@ struct CDrawThread : framework::CGameDrawThread {
     s3re::game::gfx::CDrawThread* Construct();
     void* CreateDrawer();
     std::uint32_t Draw(std::uint32_t fullRedraw);
-    std::uint32_t FetchDrawData();
-    std::uint32_t OnExit();
+    void FetchDrawData();
+    void OnExit();
     void OnStart();
     std::uint32_t Setup(void* slot, void* producer, s3re::game::framework::CEvent* frameDone, std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby);
-    std::uint32_t SignalFrameDone();
+    void SignalFrameDone();
     // </generated methods>
 };
 #pragma pack(pop)

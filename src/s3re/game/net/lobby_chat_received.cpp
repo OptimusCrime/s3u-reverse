@@ -85,8 +85,8 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // 
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     s3re::game::lobby::ChatMessage* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
+void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);   // game/net/lobby_group.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -274,13 +274,12 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, 
     text.Destroy();
 }
 
-std::uint32_t HandleChat(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const ChatHandler& h) {
+void HandleChat(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const ChatHandler& h) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     std::uint8_t group[kGroupBytes] = {};
     std::uint8_t player[kPlayerBytes] = {};
     std::uint8_t chat[kPrivateChatBytes] = {};
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         reinterpret_cast<lobby::Group*>(group)->Construct();
         c.Push(kGroupDestroy, group);
@@ -298,39 +297,38 @@ std::uint32_t HandleChat(void* self, std::uint32_t sender, s3re::game::framework
         c.Pop();
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         c.Pop();
-        eax = reinterpret_cast<lobby::Group*>(group)->Destroy();
+        reinterpret_cast<lobby::Group*>(group)->Destroy();
     });
-    return eax;
 }
 
 }  // namespace
 
 using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* edx, std::uint32_t sender,
                                                                  s3re::game::framework::CLMGeneric* message);
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* edx, std::uint32_t sender,
                                                                   s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d0800, LobbyClient_CLobbySession_OnChatMessage, HandlerFn, Original_LobbyClient_CLobbySession_OnChatMessage,
+S3RE_HOOK(0x005d0800, LobbyClient_CLobbySession_OnChatMessage, decltype(&LobbyClient_CLobbySession_OnChatMessage), Original_LobbyClient_CLobbySession_OnChatMessage,
           LobbyClient_CLobbySession_OnChatMessage);
-S3RE_HOOK(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2, HandlerFn,
+S3RE_HOOK(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2, decltype(&LobbyClient_CLobbySession_OnChatMessage2),
           Original_LobbyClient_CLobbySession_OnChatMessage2, LobbyClient_CLobbySession_OnChatMessage2);
 
 // Purpose: a chat message arrived from the lobby server, either to a group
 // we joined or in a private chat: after checking it is consistent with the
 // session's groups and private chats, it is added to the session's chat
 // (unless the sender is on the ignore list).
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* /*edx*/, std::uint32_t sender,
                                                                  s3re::game::framework::CLMGeneric* message) {
-    return HandleChat(self, sender, message, kChatMessage);
+    HandleChat(self, sender, message, kChatMessage);
 }
 
 // Purpose: as OnChatMessage for the second chat message class (its group
 // messages carry one more field).
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* /*edx*/, std::uint32_t sender,
                                                                   s3re::game::framework::CLMGeneric* message) {
-    return HandleChat(self, sender, message, kChatMessage2);
+    HandleChat(self, sender, message, kChatMessage2);
 }
 
 #if S3RE_WITH_TESTS
@@ -491,21 +489,22 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
 std::uint32_t __fastcall WrongChatMessage2(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     ChatHandler h = kChatMessage2;
     h.swapIds = true;
-    return HandleChat(self, sender, message, h);
+    HandleChat(self, sender, message, h);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyChatReceived_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnChatMessage, &LobbyClient_CLobbySession_OnChatMessage,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnChatMessage), test::AnyFunction(&LobbyClient_CLobbySession_OnChatMessage),
             kChatMessage, 4000);
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnChatMessage2, &LobbyClient_CLobbySession_OnChatMessage2,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnChatMessage2), test::AnyFunction(&LobbyClient_CLobbySession_OnChatMessage2),
             kChatMessage2, 4000);
 }
 
 S3RE_TEST(LobbyChatReceived_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_OnChatMessage2, &WrongChatMessage2, kChatMessage2, 500);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnChatMessage2), &WrongChatMessage2, kChatMessage2, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

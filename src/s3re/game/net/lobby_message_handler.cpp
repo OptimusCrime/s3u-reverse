@@ -99,22 +99,15 @@ void AssignThroughTemporaries(String* target, const char* text) {
     LobbyAssertFailed(texts::kFalse, line);
 }
 
-using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, const void* message);
-
-namespace {
-
-template <std::int32_t Line>
-std::uint32_t __fastcall UnhandledMessage(void* /*self*/, void* /*edx*/, std::uint32_t /*key*/,
-                                          const void* /*message*/) {
-    LobbyAssertFalse(Line);
-}
-
-}  // namespace
+using HandlerFn = void(__fastcall*)(void* self, void* edx, std::uint32_t key, const void* message);
 
 // Purpose (each): A lobby message the client doesn't expect: the base
 // handler class's slot for it is an assertion that throws a data error
 // (the lobby session then reports the error and closes).
-#define S3RE_LOBBY_UNHANDLED(name, line)                                                        std::uint32_t __fastcall name(void* self, void* edx, std::uint32_t key, const void* message) {         return UnhandledMessage<line>(self, edx, key, message);                                 }
+#define S3RE_LOBBY_UNHANDLED(name, line)                                                              \
+    void __fastcall name(void* /*self*/, void* /*edx*/, std::uint32_t /*key*/, const void* /*message*/) { \
+        LobbyAssertFalse(line);                                                                       \
+    }
 
 // clang-format off
 S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_vf05, 0xa8f)
@@ -190,24 +183,25 @@ S3RE_HOOK(0x005f3790, Lobby_CLMMessageHandler_OnMessage28, HandlerFn, Original_L
 S3RE_HOOK(0x005f39c0, Lobby_CLMMessageHandler_OnMessage31, HandlerFn, Original_Lobby_CLMMessageHandler_OnMessage31, Lobby_CLMMessageHandler_OnMessage31);
 // clang-format on
 
-using DispatchFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* sender, s3re::game::framework::CLMGeneric* message);
+using DispatchFn = void(__fastcall*)(void* self, void* edx, void* sender, s3re::game::framework::CLMGeneric* message);
 
 // Purpose: Hands a message from the lobby server to the handler for its
 // id (the lobby client's handler class overrides them); ids the class
 // doesn't know go to the base class's dispatcher.
-std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void* sender, s3re::game::framework::CLMGeneric* message) {
+void __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void* sender, s3re::game::framework::CLMGeneric* message) {
     const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
         static_cast<std::uint8_t>(message->GetId());
     if (id >= kFirstId && id <= kLastId && kHandlerSlots[id - kFirstId] != kNoSlot) {
         const auto* vtable = *static_cast<HandlerFn* const*>(self);
-        return vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
+        vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
+        return;
     }
-    return S3RE_CALL_AS(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage, DispatchFn)(self, nullptr, sender,
+    S3RE_CALL_AS(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage, DispatchFn)(self, nullptr, sender,
                                                                                              message);
 }
 
-S3RE_HOOK(0x005eec50, Lobby_CLMMessageHandler_Dispatch, DispatchFn, Original_Lobby_CLMMessageHandler_Dispatch,
+S3RE_HOOK(0x005eec50, Lobby_CLMMessageHandler_Dispatch, decltype(&Lobby_CLMMessageHandler_Dispatch), Original_Lobby_CLMMessageHandler_Dispatch,
           Lobby_CLMMessageHandler_Dispatch);
 
 #if S3RE_WITH_TESTS
@@ -321,7 +315,7 @@ int CompareHandlers(test::Context& ctx, const std::vector<HandlerPair>& handlers
     return failures;
 }
 
-std::uint32_t __fastcall WrongHandler(void*, void*, std::uint32_t, const void*) {
+void __fastcall WrongHandler(void*, void*, std::uint32_t, const void*) {
     LobbyAssertFalse(0xb4e);  // wrong: the line before the last handler's
 }
 
@@ -339,10 +333,9 @@ std::vector<SlotCall>* g_slotLog = nullptr;
 std::uint32_t g_slotCase = 0;
 
 template <int Slot>
-std::uint32_t __fastcall RecordSlot(void* self, void*, std::uint32_t key, const void* message) {
+void __fastcall RecordSlot(void* self, void*, std::uint32_t key, const void* message) {
     g_slotLog->push_back({Slot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), key,
                           static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))});
-    return g_slotCase * 31 + static_cast<std::uint32_t>(Slot);
 }
 
 constexpr int kSlots = 41;
@@ -353,7 +346,6 @@ void FillSlots(HandlerFn* table, std::index_sequence<I...>) {
 }
 
 struct DispatchRun {
-    std::uint32_t eax;
     std::vector<SlotCall> slots;
     std::vector<test::StubCall> stubs;
 };
@@ -383,11 +375,11 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
         const DispatchFn fns[2] = {Original_Lobby_CLMMessageHandler_Dispatch, candidate};
         for (int k = 0; k < 2; ++k) {
             g_slotLog = &runs[k].slots;
-            runs[k].eax = fns[k](&object, nullptr, sender, test::AnyPointer(messageBytes));
+            fns[k](&object, nullptr, sender, test::AnyPointer(messageBytes));
             runs[k].stubs = stubs.Take();
             g_slotLog = nullptr;
         }
-        if (!S3RE_EXPECT_EQ(runs[0].eax, runs[1].eax) || !S3RE_EXPECT(runs[0].slots == runs[1].slots) ||
+        if (!S3RE_EXPECT(runs[0].slots == runs[1].slots) ||
             !S3RE_EXPECT(runs[0].stubs == runs[1].stubs)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, id %u", i, id);
             ++failures;
@@ -397,7 +389,7 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
 }
 
 // Wrong: id 19 goes to slot 5 instead of the base dispatcher.
-std::uint32_t __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, framework::CLMGeneric* message) {
+void __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, framework::CLMGeneric* message) {
     const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
         static_cast<std::uint8_t>(message->GetId());

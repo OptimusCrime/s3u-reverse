@@ -105,7 +105,7 @@ using DrawerPixelsFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std:
 
 // Purpose: Queues the shadow of an object for drawing in its screen row
 // (drawn before the objects themselves).
-std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, std::uint32_t sprite) {
     auto& queue = DrawerOf(self)->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -116,12 +116,11 @@ std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t 
             r.fraction = kFullFraction;
         });
     }
-    return static_cast<std::uint32_t>(row);
 }
 
 // Purpose: Queues a partly visible shadow (e.g. of a building under
 // construction).
-std::uint32_t __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction) {
     auto& queue = DrawerOf(self)->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -132,7 +131,6 @@ std::uint32_t __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int3
             r.fraction = fraction;
         });
     }
-    return static_cast<std::uint32_t>(row);
 }
 
 namespace {
@@ -158,25 +156,25 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
 
 // Purpose: Queues an object's image (a settler, building, tree, ...) for
 // drawing in its screen row.
-std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, std::uint32_t sprite, std::uint32_t param) {
-    return QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, 0);
+    QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, 0);
 }
 
 // Purpose: Queues a partly visible image (probably a building growing out of
 // its construction site).
-std::uint32_t __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, std::uint32_t sprite, std::uint32_t param,
                                                  std::uint32_t fraction) {
-    return QueueSpriteRecord(self, row, x, y, sprite, param, fraction, 0);
+    QueueSpriteRecord(self, row, x, y, sprite, param, fraction, 0);
 }
 
 // Purpose: Queues an image together with its player-colour layer (queued
 // before with QueueColourLayer), drawn right after it.
-std::uint32_t __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                                        std::uint32_t y, std::uint32_t sprite, std::uint32_t param,
                                                        std::uint32_t colourLayer) {
-    return QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, colourLayer);
+    QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, colourLayer);
 }
 
 // Purpose: Queues the player-colour layer of an image and returns its record,
@@ -220,7 +218,7 @@ std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, 
 
 // Purpose: Draws one bar of the statistics screen (probably a player's
 // value), `length` cells long.
-std::uint32_t __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
+void __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
                                                    std::uint32_t length) {
     CDrawer* drawer = DrawerOf(self);
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
@@ -240,12 +238,11 @@ std::uint32_t __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::ui
             ++pixel;
         }
     }
-    return colour;
 }
 
 // Purpose: Draws one pixel row of a character of the debug text font, with a
 // shadow.
-std::uint32_t __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
+void __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
                                               std::uint32_t bits) {
     CDrawer* drawer = DrawerOf(self);
     const auto colour = static_cast<std::uint16_t>(PackColour(230, 230, 230));
@@ -263,21 +260,20 @@ std::uint32_t __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_
             drawer->pixels_ec[halfPitchBelow * (row + 1) + column * kGlyphWidth + bit + 1] = 0;
         }
     }
-    return 0;
 }
 
-S3RE_HOOK(0x004d7c90, CDrawer_QueueShadow, Queue4Fn, Original_CDrawer_QueueShadow, CDrawer_QueueShadow);
-S3RE_HOOK(0x004d7d50, CDrawer_QueueShadowPart, Queue5Fn, Original_CDrawer_QueueShadowPart, CDrawer_QueueShadowPart);
-S3RE_HOOK(0x004d7e10, CDrawer_QueueSprite, Queue5Fn, Original_CDrawer_QueueSprite, CDrawer_QueueSprite);
-S3RE_HOOK(0x004d7f30, CDrawer_QueueSpritePart, Queue6Fn, Original_CDrawer_QueueSpritePart, CDrawer_QueueSpritePart);
-S3RE_HOOK(0x004d8050, CDrawer_QueueSpriteWithColour, Queue6Fn, Original_CDrawer_QueueSpriteWithColour,
+S3RE_HOOK(0x004d7c90, CDrawer_QueueShadow, decltype(&CDrawer_QueueShadow), Original_CDrawer_QueueShadow, CDrawer_QueueShadow);
+S3RE_HOOK(0x004d7d50, CDrawer_QueueShadowPart, decltype(&CDrawer_QueueShadowPart), Original_CDrawer_QueueShadowPart, CDrawer_QueueShadowPart);
+S3RE_HOOK(0x004d7e10, CDrawer_QueueSprite, decltype(&CDrawer_QueueSprite), Original_CDrawer_QueueSprite, CDrawer_QueueSprite);
+S3RE_HOOK(0x004d7f30, CDrawer_QueueSpritePart, decltype(&CDrawer_QueueSpritePart), Original_CDrawer_QueueSpritePart, CDrawer_QueueSpritePart);
+S3RE_HOOK(0x004d8050, CDrawer_QueueSpriteWithColour, decltype(&CDrawer_QueueSpriteWithColour), Original_CDrawer_QueueSpriteWithColour,
           CDrawer_QueueSpriteWithColour);
 S3RE_HOOK(0x004d8170, CDrawer_QueueColourLayer, Queue5Fn, Original_CDrawer_QueueColourLayer,
           CDrawer_QueueColourLayer);
-S3RE_HOOK(0x004d8240, CDrawer_AddHitArea, HitAreaFn, Original_CDrawer_AddHitArea, CDrawer_AddHitArea);
-S3RE_HOOK(0x004d7bd0, CDrawer_DrawStatisticsBar, DrawerPixelsFn, Original_CDrawer_DrawStatisticsBar,
+S3RE_HOOK(0x004d8240, CDrawer_AddHitArea,decltype(&CDrawer_AddHitArea), Original_CDrawer_AddHitArea, CDrawer_AddHitArea);
+S3RE_HOOK(0x004d7bd0, CDrawer_DrawStatisticsBar, decltype(&CDrawer_DrawStatisticsBar), Original_CDrawer_DrawStatisticsBar,
           CDrawer_DrawStatisticsBar);
-S3RE_HOOK(0x004d6950, CDrawer_DrawGlyphRow, DrawerPixelsFn, Original_CDrawer_DrawGlyphRow, CDrawer_DrawGlyphRow);
+S3RE_HOOK(0x004d6950, CDrawer_DrawGlyphRow, decltype(&CDrawer_DrawGlyphRow), Original_CDrawer_DrawGlyphRow, CDrawer_DrawGlyphRow);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -329,17 +325,20 @@ void CompareQueue(test::Context& ctx, Queue CDrawer::*queue, std::uint32_t capac
 
 #define S3RE_QUEUE_CALL(name, ...)                                                                \
     [](CDrawer* d, std::int32_t row, const std::uint32_t* a, bool original) -> std::uint32_t {    \
-        return original ? Original_##name(d, nullptr, row, __VA_ARGS__) : name(d, nullptr, row, __VA_ARGS__); \
+        (original ? Original_##name : &name)(d, nullptr, row, __VA_ARGS__);                       \
+        return 0;                                                                                 \
     }
 
 // Wrong: the record links to itself instead of the fresh empty record.
 std::uint32_t WrongQueueSprite(CDrawer* d, std::int32_t row, const std::uint32_t* a, bool original) {
     if (original) {
-        return Original_CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], a[2], a[3]);
+        Original_CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], a[2], a[3]);
+        return 0;
     }
     const std::uint32_t tail = IsDrawRow(row) ? d->sprites.tails[row] : 0;
     const std::uint32_t used = d->sprites.used;
-    const std::uint32_t result = CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], a[2], a[3]);
+    CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], a[2], a[3]);
+    const std::uint32_t result = 0;
     if (IsDrawRow(row) && used != 8000) {
         d->sprites.records[tail].next = tail;
     }
@@ -425,7 +424,7 @@ std::uint32_t __stdcall WrongAddHitArea(std::uint32_t kind, std::uint32_t x, std
 }  // namespace
 
 S3RE_TEST(CDrawer_AddHitArea_MatchesOriginal) {
-    CompareAddHitArea(ctx, &CDrawer_AddHitArea, 300);
+    CompareAddHitArea(ctx, test::AnyFunction(&CDrawer_AddHitArea), 300);
 }
 S3RE_TEST(CDrawer_AddHitArea_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -488,7 +487,7 @@ std::uint32_t __fastcall WrongGlyphRow(CDrawer* self, void* edx, std::uint32_t c
                                        std::uint32_t bits) {
     const std::int32_t height = g_displayHeight;
     g_displayHeight = 0;
-    const std::uint32_t r = CDrawer_DrawGlyphRow(self, edx, column, row, bits);
+    const std::uint32_t r = (CDrawer_DrawGlyphRow(self, edx, column, row, bits), 0u);
     g_displayHeight = height;
     return r;
 }
@@ -496,14 +495,14 @@ std::uint32_t __fastcall WrongGlyphRow(CDrawer* self, void* edx, std::uint32_t c
 }  // namespace
 
 S3RE_TEST(CDrawer_DrawStatisticsBar_MatchesOriginal) {
-    ComparePixels(ctx, Original_CDrawer_DrawStatisticsBar, &CDrawer_DrawStatisticsBar, false, 500);
+    ComparePixels(ctx, test::AnyFunction(Original_CDrawer_DrawStatisticsBar), test::AnyFunction(&CDrawer_DrawStatisticsBar), false, 500);
 }
 S3RE_TEST(CDrawer_DrawGlyphRow_MatchesOriginal) {
-    ComparePixels(ctx, Original_CDrawer_DrawGlyphRow, &CDrawer_DrawGlyphRow, true, 1000);
+    ComparePixels(ctx, test::AnyFunction(Original_CDrawer_DrawGlyphRow), test::AnyFunction(&CDrawer_DrawGlyphRow), true, 1000);
 }
 S3RE_TEST(CDrawer_DrawGlyphRow_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePixels(probe, Original_CDrawer_DrawGlyphRow, &WrongGlyphRow, true, 300);
+    ComparePixels(probe, test::AnyFunction(Original_CDrawer_DrawGlyphRow), &WrongGlyphRow, true, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

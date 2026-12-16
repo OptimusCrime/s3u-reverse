@@ -91,13 +91,13 @@ msvc6::String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, msvc6
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
+void __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 

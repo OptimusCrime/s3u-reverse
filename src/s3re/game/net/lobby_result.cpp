@@ -75,7 +75,7 @@
 namespace s3re::game {
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
+void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);           // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -195,40 +195,25 @@ bool FromChatPartner(LobbySession* session, std::uint32_t sender) {
     return found;
 }
 
-std::uint32_t WithLowByte(std::uint32_t eax, std::uint8_t byte) { return (eax & ~0xffu) | byte; }
-
 // The protocol's players updated (all but the sender when `keepSender`).
-std::uint32_t UpdatePlayers(LobbySession* session, std::uint32_t sender, bool keepSender) {
-    const std::uint32_t protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection));
-    std::uint32_t count = reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->GetPlayerCount();
-    if (static_cast<std::int32_t>(count) <= 0) {
-        return count;
-    }
-    std::int32_t i = 0;
-    do {
-        if (!keepSender || reinterpret_cast<lobby_protocol::LobbyProtocol*>(static_cast<std::uintptr_t>(protocol))
-                                   ->GetPlayerKeyAt(i) != sender) {
-            reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->Update_608ea0(
-                reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->GetPlayerKeyAt(i));
+void UpdatePlayers(LobbySession* session, std::uint32_t sender, bool keepSender) {
+    auto* const protocol = reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection);
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(protocol->GetPlayerCount()); ++i) {
+        if (!keepSender || protocol->GetPlayerKeyAt(i) != sender) {
+            protocol->Update_608ea0(protocol->GetPlayerKeyAt(i));
         }
-        ++i;
-        count = reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->GetPlayerCount();
-    } while (i < static_cast<std::int32_t>(count));
-    return count;
+    }
 }
 
 // After a logon or index server answer: the sender is the server now.
-std::uint32_t TakeServer(LobbySession* session, std::uint32_t sender, std::uint32_t eax) {
+void TakeServer(LobbySession* session, std::uint32_t sender) {
     session->connectionArg = sender;
-    eax = WithLowByte(eax, session->lobbyServer);
     if (session->lobbyServer != 0) {
-        eax = UpdatePlayers(session, sender, session->logonRetval == 0);
+        UpdatePlayers(session, sender, session->logonRetval == 0);
     }
-    eax = WithLowByte(eax, session->indexServer);
     if (session->indexServer != 0) {
-        eax = UpdatePlayers(session, sender, session->answerCode != kResultUpdatesAll);
+        UpdatePlayers(session, sender, session->answerCode != kResultUpdatesAll);
     }
-    return eax;
 }
 
 // Results 100 and 101: the private chat of GetDword8's player, checked;
@@ -257,22 +242,20 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
     return reinterpret_cast<lobby::Player*>(reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->GetPartner())->GetId();
 }
 
-std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
-                           const Options& options) {
+void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
+                  const Options& options) {
     if (!FromChatPartner(session, sender) && session->connectionArg != 0 && session->connectionArg != sender) {
         Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, kThrowDataError, kFoundLine);
     }
     const std::uint32_t result = Call(kGetResult, message);
     session->answerCode = result;
     GameDebugLog(texts::kLogResult, result);
-    std::uint32_t eax = result - 1;
 
     for (const LogonResult& r : kLogonResults) {
         if (r.result != result) {
             continue;
         }
         auto checkLobby = [&] {
-            eax = WithLowByte(eax, session->lobbyServer);
             if (session->lobbyServer == 0) {
                 Assert(r.lobbyFile, texts::kLobbyServer, r.lobbyCondition, kThrowDataError, r.lobbyLine);
             }
@@ -290,63 +273,64 @@ std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sen
             checkRetval();
         }
         session->logonRetval = r.newRetval + (options.wrongRetval && r.result == 2 ? 1 : 0);
-        return TakeServer(session, sender, eax);
+        TakeServer(session, sender);
+        return;
     }
     for (int k = 0; k < 2; ++k) {
         if (kIndexServerResults[k] == result) {
-            eax = WithLowByte(eax, session->indexServer);
             if (session->indexServer == 0) {
                 Assert(kFromChars, texts::kIndexServer, kFromChars, kThrowDataError, kIndexServerLines[k]);
             }
             session->answerReceived = 1;
-            return TakeServer(session, sender, eax);
+            TakeServer(session, sender);
+            return;
         }
     }
     if (result == kAcceptPrivateChat) {
         GameDebugLog(texts::kLogAcceptPrivateChat, Call(kGetResultValue, message));
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1629, true);
-        return AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
+        AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
+        return;
     }
     if (result == kRefusePrivateChat) {
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1637, false);
         AppendStatus(session, kStatusPrivateChat, kStatusChatRefused, partner);
-        return AppendStatus(session, kRefuseFollowUp.category, kRefuseFollowUp.code,
+        AppendStatus(session, kRefuseFollowUp.category, kRefuseFollowUp.code,
                             Call(kGetResultValue, message));
+        return;
     }
     for (const StatusResult& r : kStatusResults) {
         if (r.result == result) {
-            return AppendStatus(session, r.category, r.code, Call(kGetResultValue, message));
+            AppendStatus(session, r.category, r.code, Call(kGetResultValue, message));
+            return;
         }
     }
     GameDebugLog(texts::kLogUnknownResult, result);
-    return eax;
 }
 
-std::uint32_t Handle(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
+void Handle(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
-    std::uint32_t eax = 0;
-    Guarded(c, [&] { eax = HandleResult(c, session, sender, message, options); });
-    return eax;
+    Guarded(c, [&] { HandleResult(c, session, sender, message, options); });
 }
 
 }  // namespace
 
 using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* edx, std::uint32_t sender,
                                                             s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, HandlerFn, Original_LobbyClient_CLobbySession_OnResult,
+S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_CLobbySession_OnResult), Original_LobbyClient_CLobbySession_OnResult,
           LobbyClient_CLobbySession_OnResult);
 
 // Purpose: a result code from the lobby or index server or from a chat
 // partner: logon answers set the logon state and make the sender our
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* /*edx*/, std::uint32_t sender,
                                                             s3re::game::framework::CLMGeneric* message) {
-    return Handle(self, sender, message, Options{});
+    Handle(self, sender, message, Options{});
 }
 
 #if S3RE_WITH_TESTS
@@ -488,18 +472,19 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
 std::uint32_t __fastcall WrongResult(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     Options options;
     options.wrongRetval = true;
-    return Handle(self, sender, message, options);
+    Handle(self, sender, message, options);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyResult_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnResult, &LobbyClient_CLobbySession_OnResult, 12000);
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnResult), test::AnyFunction(&LobbyClient_CLobbySession_OnResult), 12000);
 }
 
 S3RE_TEST(LobbyResult_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_OnResult, &WrongResult, 2000);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnResult), &WrongResult, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

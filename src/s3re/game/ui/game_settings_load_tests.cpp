@@ -74,13 +74,13 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings*, void*, const m
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig*, void*);
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings*, void*);
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings*, void*);
-std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings*, void*, std::uint32_t, std::uint32_t);
+void __fastcall GameSettings_SetupLocalPlayer(GameSettings*, void*, std::uint32_t, std::uint32_t);
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings*, void*);
 std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings*, void*, std::uint32_t);
 std::uint32_t __fastcall CTeam_FirstClan(CTeam*, void*);
-std::uint32_t __fastcall CTeam_CheckClans(CTeam*, void*, std::uint32_t);
+void __fastcall CTeam_CheckClans(CTeam*, void*, std::uint32_t);
 void __fastcall DirkPlayer_SetType(DirkPlayer*, void*, std::uint32_t);
-std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer*, void*, std::uint32_t, std::uint32_t,
+void __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer*, void*, std::uint32_t, std::uint32_t,
                                                          s3re::game::framework::CPlayer*, std::uint32_t);
 std::uint32_t __fastcall DirkPlayer_Clan(const DirkPlayer*, void*);
 std::int32_t __fastcall PlayerVector_Index(VectorBase*, void*, std::int32_t);
@@ -91,13 +91,13 @@ extern LoadSaveGameFn Original_GameSettings_LoadSaveGame;
 extern ConfigFlagFn Original_GameConfig_HasAmazons;
 extern SettingsResultFn Original_GameSettings_IsHost;
 extern SettingsResultFn Original_GameSettings_IsMultiplayer;
-extern LocalPlayerFn Original_GameSettings_SetupLocalPlayer;
+extern decltype(&GameSettings_SetupLocalPlayer) Original_GameSettings_SetupLocalPlayer;
 extern SettingsResultFn Original_GameSettings_LowestFreeNetId;
 extern SettingsArgFn Original_GameSettings_FindTeamForClan;
 extern TeamResultFn Original_CTeam_FirstClan;
-extern TeamArgFn Original_CTeam_CheckClans;
+extern decltype(&CTeam_CheckClans) Original_CTeam_CheckClans;
 extern SetTypeFn Original_DirkPlayer_SetType;
-extern AttachFn Original_DirkPlayer_AttachNetPlayer;
+extern decltype(&DirkPlayer_AttachNetPlayer) Original_DirkPlayer_AttachNetPlayer;
 extern SetupResultFn Original_DirkPlayer_Clan;
 extern IndexFn Original_PlayerVector_Index;
 extern IndexFn Original_TeamVector_Index;
@@ -573,15 +573,15 @@ struct LocalFns {
 };
 
 LocalFns OriginalLocalFns() {
-    return {Original_GameSettings_SetupLocalPlayer, Original_GameSettings_LowestFreeNetId,
+    return {test::AnyFunction(Original_GameSettings_SetupLocalPlayer), Original_GameSettings_LowestFreeNetId,
             Original_GameSettings_FindTeamForClan,  Original_CTeam_FirstClan,
-            Original_CTeam_CheckClans,              Original_PlayerVector_Index,
+            test::AnyFunction(Original_CTeam_CheckClans),              Original_PlayerVector_Index,
             Original_TeamVector_Index,              Original_PlayerVector_ResizeClampLength};
 }
 
 LocalFns OurLocalFns() {
-    return {&GameSettings_SetupLocalPlayer, &GameSettings_LowestFreeNetId, &GameSettings_FindTeamForClan,
-            &CTeam_FirstClan,               &CTeam_CheckClans,             &PlayerVector_Index,
+    return {test::AnyFunction(&GameSettings_SetupLocalPlayer), &GameSettings_LowestFreeNetId, &GameSettings_FindTeamForClan,
+            &CTeam_FirstClan,               test::AnyFunction(&CTeam_CheckClans),             &PlayerVector_Index,
             &TeamVector_Index,              &PlayerVector_ResizeClampLength};
 }
 
@@ -656,7 +656,8 @@ void CompareLocalOps(test::Context& ctx, const LocalFns& candidate, int cases) {
 
 // Wrongs, one per operation.
 std::uint32_t __fastcall WrongSetupLocal(GameSettings* self, void* edx, std::uint32_t net, std::uint32_t clan) {
-    return GameSettings_SetupLocalPlayer(self, edx, net, clan) + 1;
+    GameSettings_SetupLocalPlayer(self, edx, net, clan + 1);
+    return 0;
 }
 std::uint32_t __fastcall WrongLowestFree(GameSettings* self, void* edx) {
     const std::uint32_t free = GameSettings_LowestFreeNetId(self, edx);
@@ -666,7 +667,8 @@ std::uint32_t __fastcall WrongFindTeam(GameSettings* self, void* edx, std::uint3
     return GameSettings_FindTeamForClan(self, edx, clan + 1);
 }
 std::uint32_t __fastcall WrongFirstClan(CTeam* self, void* edx) {
-    return CTeam_CheckClans(self, edx, 0);  // the last clan instead of the first
+    CTeam_CheckClans(self, edx, 0);
+    return 0;  // the last clan instead of the first
 }
 std::uint32_t __fastcall WrongCheckClans(CTeam* self, void* edx, std::uint32_t) {
     return CTeam_FirstClan(self, edx);
@@ -757,7 +759,7 @@ std::vector<std::uint32_t> DescribeSetup(const DirkPlayer& setup) {
 
 void CompareSetupOps(test::Context& ctx, const SetupFns& candidate, int cases) {
     GlobalSettingsGuard guard;
-    const SetupFns original{Original_DirkPlayer_SetType, Original_DirkPlayer_AttachNetPlayer,
+    const SetupFns original{Original_DirkPlayer_SetType, test::AnyFunction(Original_DirkPlayer_AttachNetPlayer),
                             Original_DirkPlayer_Clan, Original_GameConfig_HasAmazons};
     test::Rng& rng = ctx.rng();
     for (int c = 0; c < cases; ++c) {
@@ -812,7 +814,8 @@ void __fastcall WrongSetType(DirkPlayer* self, void* edx, std::uint32_t type) {
 }
 std::uint32_t __fastcall WrongAttach(DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b,
                                      s3re::game::framework::CPlayer* net, std::uint32_t flag) {
-    return DirkPlayer_AttachNetPlayer(self, edx, id + 1, b, net, flag);
+    DirkPlayer_AttachNetPlayer(self, edx, id + 1, b, net, flag);
+    return 0;
 }
 std::uint32_t __fastcall WrongClan(const DirkPlayer* self, void*) {
     return self->colour;
@@ -821,7 +824,7 @@ std::uint32_t __fastcall WrongAmazons(const GameConfig* self, void* edx) {
     return GameConfig_HasAmazons(self, edx) ^ 1;
 }
 
-const SetupFns kOurSetupFns{&DirkPlayer_SetType, &DirkPlayer_AttachNetPlayer, &DirkPlayer_Clan,
+const SetupFns kOurSetupFns{&DirkPlayer_SetType, test::AnyFunction(&DirkPlayer_AttachNetPlayer), &DirkPlayer_Clan,
                             &GameConfig_HasAmazons};
 
 // The two lock getters on random flag bytes: AL compared.

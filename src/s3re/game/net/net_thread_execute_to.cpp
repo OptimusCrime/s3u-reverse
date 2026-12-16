@@ -126,22 +126,22 @@ void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const std::uint8_t* message);
+void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const std::uint8_t* message);
 using OnNetExecuteToFn = decltype(&CNetThread_OnNetExecuteTo);
 
-S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, OnNetExecuteToFn, Original_CNetThread_OnNetExecuteTo,
+S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, decltype(&CNetThread_OnNetExecuteTo), Original_CNetThread_OnNetExecuteTo,
           CNetThread_OnNetExecuteTo);
 
 // Purpose: Another player announced how far the game may execute: raises
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
-std::uint32_t __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uint8_t* message) {
+void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uint8_t* message) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetExecuteToRefused);
         }
-        return 0;
+        return;
     }
     const std::uint32_t step = *reinterpret_cast<const std::uint32_t*>(message + 4);
     if (self->last_step <= step) {
@@ -171,7 +171,6 @@ std::uint32_t __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(entryAddress)));
         }
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -299,18 +298,19 @@ std::uint32_t __fastcall WrongExecuteTo(NetThread* self, void* edx, const std::u
     std::memcpy(copy, message, sizeof(copy));
     const std::uint32_t lower = self->last_step > 0 ? self->last_step - 1 : 0;
     std::memcpy(copy + 4, &lower, 4);
-    return CNetThread_OnNetExecuteTo(self, edx, copy);
+    CNetThread_OnNetExecuteTo(self, edx, copy);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(NetThreadExecuteTo_MatchOriginal) {
-    CompareAll(ctx, &CNetThread_OnNetExecuteTo, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetThread_OnNetExecuteTo), 400);
 }
 
 S3RE_TEST(NetThreadExecuteTo_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongExecuteTo, 200);
+    CompareAll(probe, test::AnyFunction(&WrongExecuteTo), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

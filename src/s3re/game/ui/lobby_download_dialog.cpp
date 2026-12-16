@@ -88,7 +88,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void NoOp();  // ai/ai_constant_slots.cpp
 // framework/win32_thread_members.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);  // ui/ui_control_destructors.cpp
+void __fastcall CDialog_Destroy(std::uintptr_t self, void*);  // ui/ui_control_destructors.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {

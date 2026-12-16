@@ -16,9 +16,9 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* edx);
+void __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* edx);
 using BlitVisibleAreaFn = decltype(&CLandscapeSurface_BlitVisibleArea);
-extern BlitVisibleAreaFn Original_CLandscapeSurface_BlitVisibleArea;
+extern decltype(&CLandscapeSurface_BlitVisibleArea) Original_CLandscapeSurface_BlitVisibleArea;
 
 namespace {
 
@@ -45,7 +45,8 @@ std::vector<std::uint32_t> Run(BlitVisibleAreaFn fn, const std::uint8_t* bytes) 
     std::vector<std::uint32_t> log;
     g_blitLog = &log;
     g_blitBase = reinterpret_cast<std::uint32_t>(surface);
-    const std::uint32_t eax = fn(surface, nullptr);
+    fn(surface, nullptr);
+    const std::uint32_t eax = 0;
     log.push_back(eax);
     log.insert(log.end(), reinterpret_cast<const std::uint32_t*>(surface),
                reinterpret_cast<const std::uint32_t*>(surface) + kSurfaceBytes / 4);
@@ -97,22 +98,24 @@ std::uint32_t __fastcall WrongBlitVisibleArea(void* self, void* edx) {
     if (scrollX + 8 >= width && width != 0) {
         const std::uint32_t reduced = (scrollX + 8) % width - 8;
         std::memcpy(bytes + 0x68, &reduced, 4);
-        const std::uint32_t eax = CLandscapeSurface_BlitVisibleArea(self, edx);
+        CLandscapeSurface_BlitVisibleArea(self, edx);
+        const std::uint32_t eax = 0;
         std::memcpy(bytes + 0x68, &scrollX, 4);
         return eax;
     }
-    return CLandscapeSurface_BlitVisibleArea(self, edx);
+    CLandscapeSurface_BlitVisibleArea(self, edx);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LandscapeBlit_MatchesOriginal) {
-    Compare(ctx, &CLandscapeSurface_BlitVisibleArea, 20000);
+    Compare(ctx, test::AnyFunction(&CLandscapeSurface_BlitVisibleArea), 20000);
 }
 
 S3RE_TEST(LandscapeBlit_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongBlitVisibleArea, 2000);
+    Compare(probe, test::AnyFunction(&WrongBlitVisibleArea), 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

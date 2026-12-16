@@ -14,7 +14,7 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGe
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data, std::uint32_t size, std::int32_t maxSize);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(s3re::game::framework::CLMGeneric* self, void* edx, const void* other);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(s3re::game::framework::CLMGeneric* self, void* edx);
@@ -27,7 +27,7 @@ s3re::watcom::VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(s3re::game::
 s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(s3re::game::framework::CLMGeneric* self, void* edx, s3re::msvc6::String* result, std::int32_t* offset);
 s3re::watcom::VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(s3re::game::framework::CLMGeneric* self, void* edx, s3re::watcom::VectorBase* result, std::uint32_t* cursor);
 std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t header);
+void __fastcall Lobby_CLMGeneric_SetHeader(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t header);
 std::uint32_t __fastcall Lobby_CLMGeneric_Write(s3re::game::framework::CLMGeneric* self, void* edx, const void* p, std::uint32_t n);
 std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(s3re::game::framework::CLMGeneric* self, void* edx, const s3re::msvc6::String* s);
@@ -52,7 +52,7 @@ __forceinline std::uint32_t CLMGeneric::ConstructFromData(const void* data, std:
 __forceinline s3re::game::framework::CLMGeneric* CLMGeneric::CopyConstruct(std::uint32_t other) {
     return S3RE_CALL(0x006045a0, s3re::game::Lobby_CLMGeneric_CopyConstruct)(this, nullptr, other);
 }
-__forceinline std::uint32_t CLMGeneric::Destroy() {
+__forceinline void CLMGeneric::Destroy() {
     return S3RE_CALL(0x00602190, s3re::game::Lobby_CLMGeneric_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::Equal(const void* other) {
@@ -91,7 +91,7 @@ __forceinline s3re::watcom::VectorBase* CLMGeneric::ReadTextList(s3re::watcom::V
 __forceinline std::uint32_t CLMGeneric::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x00601e60, s3re::game::Lobby_CLMGeneric_ScalarDeletingDestructor)(this, nullptr, flags);
 }
-__forceinline std::uint32_t CLMGeneric::SetHeader(std::uint32_t header) {
+__forceinline void CLMGeneric::SetHeader(std::uint32_t header) {
     return S3RE_CALL(0x00603270, s3re::game::Lobby_CLMGeneric_SetHeader)(this, nullptr, header);
 }
 __forceinline std::uint32_t CLMGeneric::Write(const void* p, std::uint32_t n) {

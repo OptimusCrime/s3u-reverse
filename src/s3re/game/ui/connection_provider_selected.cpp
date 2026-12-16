@@ -241,12 +241,13 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // connection type is picked, shows the IP address field only for TCP/IP and
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
-std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
+void __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
                                                               std::uint32_t /*sender*/, std::int32_t index) {
     if (self->shared->busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        return ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextBusy, kAnyRace, 0, form);
+        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextBusy, kAnyRace, 0, form);
+        return;
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
@@ -257,12 +258,12 @@ std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog*
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 using ProviderSelectedFn = std::uint32_t(__fastcall*)(CConnectionDialog* self, void* edx, std::uint32_t sender,
                                                       std::int32_t index);
-S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected, decltype(&CConnectionDialog_OnProviderSelected),
+S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected,decltype(&CConnectionDialog_OnProviderSelected),
           Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
 
 #if S3RE_WITH_TESTS
@@ -397,7 +398,8 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
 // Wrong: the address controls are always shown.
 std::uint32_t __fastcall WrongOnProviderSelected(CConnectionDialog* self, void* edx, std::uint32_t sender,
                                                  std::int32_t index) {
-    const std::uint32_t result = CConnectionDialog_OnProviderSelected(self, edx, sender, index);
+    CConnectionDialog_OnProviderSelected(self, edx, sender, index);
+    const std::uint32_t result = 0;
     ShowAddressControls(self, true);
     return result;
 }
@@ -405,7 +407,7 @@ std::uint32_t __fastcall WrongOnProviderSelected(CConnectionDialog* self, void* 
 }  // namespace
 
 S3RE_TEST(ConnectionProviderSelected_MatchOriginal) {
-    Compare(ctx, &CConnectionDialog_OnProviderSelected, 3000);
+    Compare(ctx, test::AnyFunction(&CConnectionDialog_OnProviderSelected), 3000);
 }
 
 S3RE_TEST(ConnectionProviderSelected_ComparisonDetectsWrongImplementation) {

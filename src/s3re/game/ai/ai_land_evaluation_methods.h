@@ -12,24 +12,24 @@ namespace s3re::game {
 
 void __fastcall AI_CEvaLand_AddArea(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
 s3re::game::ai::AiLandEvaluation* __fastcall AI_CEvaLand_Construct(s3re::game::ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(s3re::game::ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
+void __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
+void __fastcall AI_CEvaLand_EvaluateAllCells(s3re::game::ai::AiLandEvaluation* self, void* edx);
+void __fastcall AI_CEvaLand_EvaluateCell(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
 void __fastcall AI_CEvaLand_FillAreaSiteLists(s3re::game::ai::AiLandEvaluation* self, void* edx, s3re::game::ai::AiArea* record, std::uint32_t player);
 void __fastcall AI_CEvaLand_FreeGrid(s3re::game::ai::AiLandEvaluation* self, void* edx);
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellOfTile(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_CEvaLand_GridSumAround(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall AI_CEvaLand_GridSumAround(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
 void __fastcall AI_CEvaLand_Init(s3re::game::ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __fastcall AI_CEvaLand_ProcessPendingEvents(s3re::game::ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall AI_CEvaLand_ReevaluateAroundTile(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall AI_CEvaLand_RefillAreaSiteList(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t player, std::uint32_t area, std::uint32_t type);
-std::uint32_t __fastcall AI_CEvaLand_RemoveArea(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
-std::uint32_t __fastcall AI_CEvaLand_ResetGrid(s3re::game::ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_SumAllCells(s3re::game::ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(s3re::game::ai::AiLandEvaluation* self, void* edx);
+void __fastcall AI_CEvaLand_RemoveArea(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
+void __fastcall AI_CEvaLand_ResetGrid(s3re::game::ai::AiLandEvaluation* self, void* edx);
+void __fastcall AI_CEvaLand_SumAllCells(s3re::game::ai::AiLandEvaluation* self, void* edx);
+void __fastcall AI_CEvaLand_UpdateNextCells(s3re::game::ai::AiLandEvaluation* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -41,13 +41,13 @@ __forceinline void AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t p
 __forceinline s3re::game::ai::AiLandEvaluation* AiLandEvaluation::Construct() {
     return S3RE_CALL(0x00553e10, s3re::game::AI_CEvaLand_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t AiLandEvaluation::Destroy() {
+__forceinline void AiLandEvaluation::Destroy() {
     return S3RE_CALL(0x00553fe0, s3re::game::AI_CEvaLand_Destroy)(this, nullptr);
 }
-__forceinline std::uint32_t AiLandEvaluation::EvaluateAllCells() {
+__forceinline void AiLandEvaluation::EvaluateAllCells() {
     return S3RE_CALL(0x005540a0, s3re::game::AI_CEvaLand_EvaluateAllCells)(this, nullptr);
 }
-__forceinline std::uint32_t AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY) {
+__forceinline void AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY) {
     return S3RE_CALL(0x005540f0, s3re::game::AI_CEvaLand_EvaluateCell)(this, nullptr, cellX, cellY);
 }
 __forceinline void AiLandEvaluation::FillAreaSiteLists(s3re::game::ai::AiArea* record, std::uint32_t player) {
@@ -65,7 +65,7 @@ __forceinline s3re::game::ai::AiGridCell* AiLandEvaluation::GridCellOfTile(std::
 __forceinline s3re::game::ai::AiGridCell* AiLandEvaluation::GridCellWrapped(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00554730, s3re::game::AI_CEvaLand_GridCellWrapped)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
+__forceinline void AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00554530, s3re::game::AI_CEvaLand_GridSumAround)(this, nullptr, x, y);
 }
 __forceinline std::uint32_t AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius) {
@@ -77,22 +77,22 @@ __forceinline void AiLandEvaluation::Init() {
 __forceinline std::uint32_t AiLandEvaluation::ProcessPendingEvents() {
     return S3RE_CALL(0x00554980, s3re::game::AI_CEvaLand_ProcessPendingEvents)(this, nullptr);
 }
-__forceinline std::uint32_t AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x, std::uint32_t y) {
+__forceinline void AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005548b0, s3re::game::AI_CEvaLand_ReevaluateAroundTile)(this, nullptr, x, y);
 }
 __forceinline void AiLandEvaluation::RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type) {
     return S3RE_CALL(0x005579d0, s3re::game::AI_CEvaLand_RefillAreaSiteList)(this, nullptr, player, area, type);
 }
-__forceinline std::uint32_t AiLandEvaluation::RemoveArea(std::uint32_t area, std::uint32_t player) {
+__forceinline void AiLandEvaluation::RemoveArea(std::uint32_t area, std::uint32_t player) {
     return S3RE_CALL(0x00558e80, s3re::game::AI_CEvaLand_RemoveArea)(this, nullptr, area, player);
 }
-__forceinline std::uint32_t AiLandEvaluation::ResetGrid() {
+__forceinline void AiLandEvaluation::ResetGrid() {
     return S3RE_CALL(0x00554070, s3re::game::AI_CEvaLand_ResetGrid)(this, nullptr);
 }
-__forceinline std::uint32_t AiLandEvaluation::SumAllCells() {
+__forceinline void AiLandEvaluation::SumAllCells() {
     return S3RE_CALL(0x005546c0, s3re::game::AI_CEvaLand_SumAllCells)(this, nullptr);
 }
-__forceinline std::uint32_t AiLandEvaluation::UpdateNextCells() {
+__forceinline void AiLandEvaluation::UpdateNextCells() {
     return S3RE_CALL(0x005547a0, s3re::game::AI_CEvaLand_UpdateNextCells)(this, nullptr);
 }
 

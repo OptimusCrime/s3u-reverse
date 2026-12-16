@@ -100,7 +100,7 @@ watcom::VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, vo
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -119,7 +119,7 @@ std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*);
 
 namespace s3re::game::ui {
 // ui/lobby_dialog_members.cpp
-std::uint32_t __fastcall Lobby_ClearSerial(std::uintptr_t, void*);
+void __fastcall Lobby_ClearSerial(std::uintptr_t, void*);
 
 namespace {
 

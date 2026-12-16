@@ -15,10 +15,63 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <string>
 #include <vector>
 
 namespace s3re::test {
+
+std::uintptr_t ReturningZero(std::uintptr_t function, std::size_t stackBytes, bool callerCleans) {
+    static std::map<std::uintptr_t, std::uintptr_t> made;
+    static std::uint8_t* code = nullptr;
+    static std::size_t left = 0;
+    if (function == 0) {
+        return 0;
+    }
+    std::uintptr_t& thunk = made[function];
+    if (thunk != 0) {
+        return thunk;
+    }
+    std::vector<std::uint8_t> bytes;
+    const auto put32 = [&bytes](std::uint32_t value) {
+        for (int i = 0; i < 4; ++i) {
+            bytes.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+        }
+    };
+    // The stack arguments again, last one first: each push moves ESP, so the
+    // next one is at the same offset.
+    for (std::size_t i = 0; i < stackBytes; i += 4) {
+        bytes.insert(bytes.end(), {0xff, 0xb4, 0x24});  // push dword ptr [esp + stackBytes]
+        put32(static_cast<std::uint32_t>(stackBytes));
+    }
+    bytes.push_back(0xb8);  // mov eax, function
+    put32(static_cast<std::uint32_t>(function));
+    bytes.insert(bytes.end(), {0xff, 0xd0});  // call eax
+    if (callerCleans) {
+        bytes.insert(bytes.end(), {0x81, 0xc4});  // add esp, stackBytes
+        put32(static_cast<std::uint32_t>(stackBytes));
+    }
+    bytes.insert(bytes.end(), {0x33, 0xc0});  // xor eax, eax
+    if (callerCleans || stackBytes == 0) {
+        bytes.push_back(0xc3);  // ret
+    } else {
+        bytes.push_back(0xc2);  // ret stackBytes
+        bytes.push_back(static_cast<std::uint8_t>(stackBytes));
+        bytes.push_back(static_cast<std::uint8_t>(stackBytes >> 8));
+    }
+    if (left < bytes.size()) {
+        constexpr std::size_t kCodeBytes = 0x10000;
+        code = static_cast<std::uint8_t*>(
+            VirtualAlloc(nullptr, kCodeBytes, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+        left = kCodeBytes;
+    }
+    std::memcpy(code, bytes.data(), bytes.size());
+    thunk = reinterpret_cast<std::uintptr_t>(code);
+    code += bytes.size();
+    left -= bytes.size();
+    return thunk;
+}
+
 namespace {
 
 struct RegisteredTest {

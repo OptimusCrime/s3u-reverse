@@ -49,10 +49,7 @@ LOGBOOK session entry).
 - `MessageQueue` (logic_thread_layout.h) is opaque; map its ring-buffer
   fields when the net/bounce thread code is reimplemented.
 
-- **Results that are a void function's leftover EAX** (2026-12-16): about 20
-  functions end in `return CallThis(kStringTidy, ...)` (or `~string`, or
-  CControl's destructor) although our `String_Tidy` returns nothing, so the
-  value is whatever EAX holds. Nobody uses it where the file header names
-  the caller. Give each a defined result (0, after checking its callers)
-  and mask EAX in its in-process test and emulator spec. Find them:
-  `grep -rnE "return .*String_(Tidy|Destroy)" src/s3re/game`.
+- **Leftover results of virtual functions** (2026-12-16): about 340 virtual
+  functions still return a value that possibly nobody reads. A whole slot
+  must change at once (every class's version, the interface struct and all
+  callers through the table), so check the slot's callers first.

@@ -198,12 +198,11 @@ __forceinline std::uint32_t Player::GetClan() const {
 __forceinline bool Player::IsSame(const Player* other) const {
     return (S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(other)) & 0xff) != 0;
 }
-__forceinline std::uint32_t LobbyClient::OpenPrivateChat(const Group* group, const Player* partner,
-                                                         std::uint32_t waiting) {
-    return OpenPrivateChat(detail::Word(group), detail::Word(partner), waiting);
+__forceinline void LobbyClient::OpenPrivateChat(const Group* group, const Player* partner, std::uint32_t waiting) {
+    OpenPrivateChat(detail::Word(group), detail::Word(partner), waiting);
 }
-__forceinline std::uint32_t LobbyClient::SendPrivateChatMessage(const PrivateChat* chat, const msvc6::String* text) {
-    return SendPrivateChatMessage(detail::Word(chat), detail::Word(text));
+__forceinline void LobbyClient::SendPrivateChatMessage(const PrivateChat* chat, const msvc6::String* text) {
+    SendPrivateChatMessage(detail::Word(chat), detail::Word(text));
 }
 
 __forceinline PrivateChat* PrivateChatVector::Elements() const {

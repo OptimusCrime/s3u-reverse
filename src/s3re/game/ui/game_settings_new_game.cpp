@@ -113,7 +113,7 @@ namespace s3re::game {
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_local_player.cpp
-std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
+void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
                                                        std::uint32_t clan);
 // ui/game_settings_players.cpp
 std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
@@ -126,7 +126,7 @@ std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, 
 std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
+void __fastcall CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 

@@ -55,7 +55,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
+void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -74,8 +74,8 @@ using Session0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::LobbySession* s
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
+void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
+void __fastcall LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
 
 namespace {
 
@@ -256,14 +256,13 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread, decltype(&LobbyClient_CLobbySession_StopHelperThread),
+S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread,decltype(&LobbyClient_CLobbySession_StopHelperThread),
           Original_LobbyClient_CLobbySession_StopHelperThread, LobbyClient_CLobbySession_StopHelperThread);
 
 // Purpose: stops the session's helper thread (a quit message, up to five
 // seconds' wait) and deletes it.
-std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
+void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
-    std::uint32_t eax = Word(session->helperThread);
     if (session->helperThread != nullptr) {
         void* error = nullptr;
         __try {
@@ -273,22 +272,20 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::Lobby
                 msvc6::DeleteCaughtException(error);
             }
         }
-        eax = Word(session->helperThread);
         if (session->helperThread != nullptr) {
             std::uint8_t* const second = ThreadBase(session->helperThread) + 4;  // the vtable after it
-            eax = DeleteVirtually(second);
+            DeleteVirtually(second);
         }
     }
     session->helperThread = nullptr;
-    return eax;
 }
 
-S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, Session0Fn, Original_LobbyClient_CLobbySession_Destroy,
+S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, decltype(&LobbyClient_CLobbySession_Destroy), Original_LobbyClient_CLobbySession_Destroy,
           LobbyClient_CLobbySession_Destroy);
 
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
-std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
+void __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
     std::uint8_t* const object = Bytes(session);
     session->vtable = vtables::kCLobbySession;
     session->vtable48 = vtables::kCLobbySession_messageHandler;
@@ -300,7 +297,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session
             Unwind(object, state);
         }
     }
-    return reinterpret_cast<s3re::game::lobby::CUDPSession*>(object)->Destroy();
+    reinterpret_cast<s3re::game::lobby::CUDPSession*>(object)->Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -557,20 +554,20 @@ std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
 
 S3RE_TEST(LobbySessionLifetime_MatchOriginal) {
     Compare(ctx,
-            {"StopHelperThread", reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_StopHelperThread),
-             reinterpret_cast<void*>(&LobbyClient_CLobbySession_StopHelperThread), false},
+            {"StopHelperThread", reinterpret_cast<void*>(test::AnyFunction(Original_LobbyClient_CLobbySession_StopHelperThread).address()),
+             reinterpret_cast<void*>(test::AnyFunction(&LobbyClient_CLobbySession_StopHelperThread).address()), false},
             1500);
     Compare(ctx,
-            {"Destroy", reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Destroy),
-             reinterpret_cast<void*>(&LobbyClient_CLobbySession_Destroy), true},
+            {"Destroy", reinterpret_cast<void*>(test::AnyFunction(Original_LobbyClient_CLobbySession_Destroy).address()),
+             reinterpret_cast<void*>(test::AnyFunction(&LobbyClient_CLobbySession_Destroy).address()), true},
             3000);
 }
 
 S3RE_TEST(LobbySessionLifetime_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe,
-            {"WrongDestroy", reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Destroy),
-             reinterpret_cast<void*>(&WrongDestroy), true},
+            {"WrongDestroy", reinterpret_cast<void*>(test::AnyFunction(Original_LobbyClient_CLobbySession_Destroy).address()),
+             reinterpret_cast<void*>(test::AnyFunction(&WrongDestroy).address()), true},
             1500);
     S3RE_EXPECT(probe.failures() > 0);
 }

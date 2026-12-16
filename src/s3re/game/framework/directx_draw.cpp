@@ -560,15 +560,14 @@ void* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSur
 }
 
 S3RE_HOOK(0x005bf2a0, DirectX_CSurface_UseOwnInterfaceForDrawing,
-          decltype(&DirectX_CSurface_UseOwnInterfaceForDrawing), Original_DirectX_CSurface_UseOwnInterfaceForDrawing,
+         decltype(&DirectX_CSurface_UseOwnInterfaceForDrawing), Original_DirectX_CSurface_UseOwnInterfaceForDrawing,
           DirectX_CSurface_UseOwnInterfaceForDrawing);
 
 // Purpose: After creating a surface: draw into the surface itself (a flip
 // chain draws into its back buffer instead).
-std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* /*edx*/) {
+void __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* /*edx*/) {
     CSimpleSurface& simple = self->simple;
     simple.surface = simple.createdInterface;
-    return Address(simple.createdInterface);
 }
 
 S3RE_HOOK(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw, decltype(&DirectX_CSimpleSurface_SetDirectDraw),
@@ -614,23 +613,21 @@ std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* sel
     return 1;
 }
 
-S3RE_HOOK(0x005bf3d0, DirectX_CSurface_SetCaps, decltype(&DirectX_CSurface_SetCaps), Original_DirectX_CSurface_SetCaps,
+S3RE_HOOK(0x005bf3d0, DirectX_CSurface_SetCaps,decltype(&DirectX_CSurface_SetCaps), Original_DirectX_CSurface_SetCaps,
           DirectX_CSurface_SetCaps);
 
 // Purpose: Sets extra DirectDraw capability bits for the next Create (e.g.
 // system memory for the window's back buffer).
-std::uint32_t __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* /*edx*/, std::uint32_t caps) {
+void __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* /*edx*/, std::uint32_t caps) {
     self->caps = caps;
-    return caps;
 }
 
-S3RE_HOOK(0x005bf3e0, DirectX_CSurface_SetPixelFormat, decltype(&DirectX_CSurface_SetPixelFormat),
+S3RE_HOOK(0x005bf3e0, DirectX_CSurface_SetPixelFormat,decltype(&DirectX_CSurface_SetPixelFormat),
           Original_DirectX_CSurface_SetPixelFormat, DirectX_CSurface_SetPixelFormat);
 
 // Purpose: Sets the pixel format for the next Create.
-std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* self, void* /*edx*/, const void* format) {
+void __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* self, void* /*edx*/, const void* format) {
     std::memcpy(self->pixelFormat, format, kPixelFormatBytes);
-    return 0;  // the original leaves EAX as the caller had it (both callers ignore it)
 }
 
 S3RE_HOOK(0x005bf400, DirectX_CSurface_DDRestore, decltype(&DirectX_CSurface_DDRestore),
@@ -798,11 +795,11 @@ void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(void* base, void* /*edx
     return object;
 }
 
-S3RE_HOOK(0x005bf800, DirectX_CPrimarySurface_Create, decltype(&DirectX_CPrimarySurface_Create),
+S3RE_HOOK(0x005bf800, DirectX_CPrimarySurface_Create,decltype(&DirectX_CPrimarySurface_Create),
           Original_DirectX_CPrimarySurface_Create, DirectX_CPrimarySurface_Create);
 
 // Purpose: Creates the primary surface (the screen) for windowed drawing.
-std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void* /*edx*/) {
+void __fastcall DirectX_CPrimarySurface_Create(void* self, void* /*edx*/) {
     CSurface* const base = VirtualBase(self);
     SurfaceDesc desc{};
     desc.size = sizeof(SurfaceDesc);
@@ -811,7 +808,7 @@ std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void* /*edx*
     AddPixelFormat(base, desc, kSdCaps | kSdPixelFormat);
     CreateWithOwner(base, desc);
     base->UseOwnInterfaceForDrawing();
-    return base->DDGetSurfaceDesc();
+    base->DDGetSurfaceDesc();
 }
 
 S3RE_HOOK(0x005bf890, DirectX_CPrimaryFlipSurface_Construct, decltype(&DirectX_CPrimaryFlipSurface_Construct),
@@ -946,15 +943,14 @@ std::uint32_t CreateSized(CSurface* surface, std::uint32_t width, std::uint32_t 
 
 }  // namespace
 
-S3RE_HOOK(0x005bfaf0, DirectX_COffscreenSurface_Create, decltype(&DirectX_COffscreenSurface_Create),
+S3RE_HOOK(0x005bfaf0, DirectX_COffscreenSurface_Create,decltype(&DirectX_COffscreenSurface_Create),
           Original_DirectX_COffscreenSurface_Create, DirectX_COffscreenSurface_Create);
 
 // Purpose: Creates the off-screen surface with the given size.
-std::uint32_t __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t width,
+void __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t width,
                                                           std::uint32_t height) {
-    const std::uint32_t result = CreateSized(AsSurface(self), width, height, kCapsOffscreenPlain);
+    CreateSized(AsSurface(self), width, height, kCapsOffscreenPlain);
     reinterpret_cast<COffscreenSurface*>(self)->contentsValid = 1;
-    return result;
 }
 
 S3RE_HOOK(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost, decltype(&DirectX_COffscreenSurface_RestoreIfLost),
@@ -982,14 +978,14 @@ s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(fr
     return self;
 }
 
-S3RE_HOOK(0x005bfbc0, DirectX_COverlaySurface_Create, decltype(&DirectX_COverlaySurface_Create),
+S3RE_HOOK(0x005bfbc0, DirectX_COverlaySurface_Create,decltype(&DirectX_COverlaySurface_Create),
           Original_DirectX_COverlaySurface_Create, DirectX_COverlaySurface_Create);
 
 // Purpose: Creates the overlay surface (in video memory) with the given
 // size.
-std::uint32_t __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t width,
+void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t width,
                                                         std::uint32_t height) {
-    return CreateSized(self, width, height, kCapsOverlay | kCapsVideoMemory);
+    CreateSized(self, width, height, kCapsOverlay | kCapsVideoMemory);
 }
 
 S3RE_HOOK(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay, decltype(&DirectX_COverlaySurface_DDUpdateOverlay),

@@ -141,7 +141,7 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
 
 // Purpose: Destroys a message queue: logs its peak fill, frees the lock,
 // the event and the ring.
-std::uint32_t __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
+void __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
     auto* self = reinterpret_cast<MessageQueue*>(part - kHandlePart);
     __try {
         *reinterpret_cast<std::uint32_t*>(self) = vtables::kCEventQueue;
@@ -163,14 +163,14 @@ std::uint32_t __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
             CallAt(CallAddress(S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)))(part, nullptr);
         }
     }
-    return CallAt(CallAddress(S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)))(part, nullptr);
+    CallAt(CallAddress(S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)))(part, nullptr);
 }
 
 using ConstructFn = MessageQueue*(__fastcall*)(MessageQueue* self, void* edx, std::uint32_t capacity);
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);
 
 S3RE_HOOK(0x00430780, CEventQueue_Construct, ConstructFn, Original_CEventQueue_Construct, CEventQueue_Construct);
-S3RE_HOOK(0x004308e0, CEventQueue_Destroy, DestroyFn, Original_CEventQueue_Destroy, CEventQueue_Destroy);
+S3RE_HOOK(0x004308e0, CEventQueue_Destroy, decltype(&CEventQueue_Destroy), Original_CEventQueue_Destroy, CEventQueue_Destroy);
 
 
 #if S3RE_WITH_TESTS
@@ -269,7 +269,7 @@ void CompareAll(test::Context& ctx, ConstructFn construct, DestroyFn destroy, in
             return Catching(r, 7, [&] { return fn(base + kThis + kHandlePart, nullptr); });
         };
     };
-    kit::Compare(ctx, "CEventQueue::~CEventQueue", cases, &SetUpQueue, tear(Original_CEventQueue_Destroy),
+    kit::Compare(ctx, "CEventQueue::~CEventQueue", cases, &SetUpQueue, tear(test::AnyFunction(Original_CEventQueue_Destroy)),
                  tear(destroy), 0xffffffffu, &Effect);
 }
 
@@ -284,7 +284,7 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t part, void*) {
 
 S3RE_TEST(EventQueueLifetime_MatchOriginal) {
     g_thrown = 0;
-    CompareAll(ctx, &CEventQueue_Construct, &CEventQueue_Destroy, 2000);
+    CompareAll(ctx, &CEventQueue_Construct, test::AnyFunction(&CEventQueue_Destroy), 2000);
     S3RE_EXPECT(g_thrown > 500);
 }
 
@@ -292,7 +292,7 @@ S3RE_TEST(EventQueueLifetime_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 2; ++k) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, k == 0 ? &WrongConstruct : &CEventQueue_Construct,
-                   k == 1 ? &WrongDestroy : &CEventQueue_Destroy, 300);
+                   k == 1 ? &WrongDestroy : test::AnyFunction(&CEventQueue_Destroy), 300);
         if (probe.failures() == 0) {
             ctx.Fail(__FILE__, __LINE__, "  wrong queue function %d not caught", k);
         }

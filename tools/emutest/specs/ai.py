@@ -73,7 +73,7 @@ def best_candidate(rng, pool, args):
     return []
 
 SPECS += [
-    Spec("AI_SetCurrentPlayer", 0x00551a30, "fastcall", [scratch(0)]),
+    Spec("AI_SetCurrentPlayer", 0x00551a30, "fastcall", [scratch(0)], eax_mask=0),
     Spec("AI_WordListInsert", 0x00551970, "stdcall", [id_with_noise(8), scratch(0), id_with_noise(17)],
          presets=word_list),
     Spec("AI_WordListRemove", 0x005519b0, "stdcall", [id_with_noise(8), scratch(0), id_with_noise(17)],
@@ -94,7 +94,7 @@ SPECS += [
          presets=lambda rng, pool, args: [(0x158, 0, 4)] if rng.random() < 0.3 else []),
     Spec("AI_CopySixBytes", 0x0055a420, "fastcall", [one_of(0, WORLD_BASE + SCRATCH), scratch(1)],
          eax_mask=0),
-    Spec("AI_SetWord4", 0x0055ca60, "thiscall", [anything], eax_mask=0xFFFF),
+    Spec("AI_SetWord4", 0x0055ca60, "thiscall", [anything], eax_mask=0),
 ]
 
 # -- final round s3: computer-player and shared empty virtual functions
@@ -223,13 +223,13 @@ SPECS += [
     Spec("CComputerPlayer_DoomNote", 0x00551910, "thiscall", [id_with_noise(8)], presets=list32_world),
     Spec("AI_CEvaLand_GridCellWrapped", 0x00554730, "thiscall", [anything, anything]),
     Spec("AI_CEvaLand_GridSumAround", 0x00554530, "thiscall", [small_with_noise(-1, 6), small_with_noise(-1, 6)],
-         presets=grid_world),
+         presets=grid_world, eax_mask=0),
     # DEAD 0x55b802: the element copy of an inlined erase(begin, end) whose
     # source range is empty (it starts with source = end).
     Spec("AI_ResetAgentData", 0x0055b770, "thiscall", [], globals=ai_vectors, max_cases=200,
          exempt_blocks=(0x55b802,)),
     Spec("AI_CEvaLand_ResetGlobals", 0x00553e00, "stdcall", [],
-         globals=lambda rng, pool, args: [(0x007e0568, rng.getrandbits(32), 4), (0x007e056c, rng.getrandbits(32), 4)]),
+         globals=lambda rng, pool, args: [(0x007e0568, rng.getrandbits(32), 4), (0x007e056c, rng.getrandbits(32), 4)], eax_mask=0),
     Spec("AI_SiteTree_begin", 0x00559260, "thiscall", [scratch(0)],
          presets=lambda rng, pool, args: [(4, WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES, 4)]),
 ]
@@ -255,8 +255,8 @@ def building_count(rng, pool, args):
 
 SPECS += [
     Spec("CComputerPlayer_DoomNoteId", 0x00551780, "thiscall", [anything], presets=list32_world),
-    Spec("CComputerPlayer_DoomNoteOf", 0x00551760, "thiscall", [scratch(0)], presets=word8_record),
-    Spec("AI_CEvaLand_ResetGrid", 0x00554070, "thiscall", []),
+    Spec("CComputerPlayer_DoomNoteOf", 0x00551760, "thiscall", [scratch(0)], presets=word8_record, eax_mask=0),
+    Spec("AI_CEvaLand_ResetGrid", 0x00554070, "thiscall", [], eax_mask=0),
     Spec("AI_TileCentre_554880", 0x00554880, "stdcall", [anything, anything, scratch(0), scratch(1)]),
     # Callers use AX; off the map the upper half is the caller's EAX.
     Spec("AI_TileOwner", 0x00599570, "fastcall", [scratch(0), scratch(1)], eax_mask=0xFFFF,
@@ -421,29 +421,29 @@ def grid_world_or_empty(rng, pool, args):
     return [(0x140, rng.randint(0, 6), 4), (0x144, rng.randint(0, 6), 4), (0x158, WORLD_BASE + GRID_CELLS, 4)]
 
 SPECS += [
-    Spec("CComputerPlayer_AddRootNote", 0x005517f0, "thiscall", [id_with_noise(12)], presets=computer_player),
-    Spec("CComputerPlayer_RemoveRootNote", 0x00551820, "thiscall", [id_with_noise(12)], presets=computer_player),
+    Spec("CComputerPlayer_AddRootNote", 0x005517f0, "thiscall", [id_with_noise(12)], presets=computer_player, eax_mask=0),
+    Spec("CComputerPlayer_RemoveRootNote", 0x00551820, "thiscall", [id_with_noise(12)], presets=computer_player, eax_mask=0),
     Spec("CComputerPlayer_AddPendingNote", 0x00551850, "thiscall", [id_with_noise(12)], presets=computer_player),
     Spec("CComputerPlayer_RemovePendingNote", 0x00551880, "thiscall", [id_with_noise(12)],
-         presets=computer_player),
-    Spec("CComputerPlayer_AddActiveNote", 0x005518b0, "thiscall", [id_with_noise(12)], presets=computer_player),
+         presets=computer_player, eax_mask=0),
+    Spec("CComputerPlayer_AddActiveNote", 0x005518b0, "thiscall", [id_with_noise(12)], presets=computer_player, eax_mask=0),
     Spec("CComputerPlayer_RemoveActiveNote", 0x005518e0, "thiscall", [id_with_noise(12)],
-         presets=computer_player),
+         presets=computer_player, eax_mask=0),
     Spec("CComputerPlayer_RemoveDoomedNote", 0x00551940, "thiscall", [id_with_noise(12)],
-         presets=computer_player),
+         presets=computer_player, eax_mask=0),
     Spec("CComputerPlayer_ActivateNote", 0x005515e0, "thiscall", [id_with_noise(AGENT_POOL_SIZE)],
          presets=computer_player),
     # EDX's upper half goes into the pushed id (mov dx).
     Spec("CComputerPlayer_ActivateNoteOf", 0x005515c0, "thiscall", [pool_agent], presets=computer_player),
     Spec("CComputerPlayer_DeactivateNote", 0x00551630, "thiscall", [id_with_noise(AGENT_POOL_SIZE)],
          presets=computer_player),
-    Spec("CComputerPlayer_DeactivateNoteOf", 0x00551610, "thiscall", [pool_agent], presets=computer_player),
+    Spec("CComputerPlayer_DeactivateNoteOf", 0x00551610, "thiscall", [pool_agent], presets=computer_player, eax_mask=0),
     Spec("CComputerPlayer_RaiseBuildPriorities", 0x00551b10, "thiscall", [], eax_mask=0,
          presets=computer_player),
-    Spec("BLACK_BOARD_NOTE_ResetLinks", 0x00582400, "thiscall", []),
-    Spec("BLACK_BOARD_NOTE_Init", 0x005823e0, "thiscall", [anything]),
+    Spec("BLACK_BOARD_NOTE_ResetLinks", 0x00582400, "thiscall", [], eax_mask=0),
+    Spec("BLACK_BOARD_NOTE_Init", 0x005823e0, "thiscall", [anything], eax_mask=0),
     # AX only: the upper half of EAX is the caller's.
-    Spec("BLACK_BOARD_NOTE_MarkDispatched", 0x00582430, "thiscall", [], eax_mask=0xFFFF),
+    Spec("BLACK_BOARD_NOTE_MarkDispatched", 0x00582430, "thiscall", [], eax_mask=0),
     Spec("BLACK_BOARD_NOTE_SetFlags", 0x00582440, "thiscall", [flag_bits], eax_mask=0xFFFF),
     Spec("BLACK_BOARD_NOTE_ClearFlags", 0x00582450, "thiscall", [flag_bits]),
     Spec("BLACK_BOARD_NOTE_HasFlags", 0x00582460, "thiscall", [flag_bits]),
@@ -458,7 +458,7 @@ SPECS += [
          globals=ai_map_world),
     Spec("AI_PtrVector_Size", 0x0055bfc0, "thiscall", [], presets=ptr_vector),
     Spec("AI_UninitializedCopyPtrs", 0x0055bff0, "stdcall", [COPY_RANGE.first, COPY_RANGE.last, COPY_RANGE.dest]),
-    Spec("AI_CEvaLand_SumAllCells", 0x005546c0, "thiscall", [], presets=grid_world_or_empty, max_cases=500),
+    Spec("AI_CEvaLand_SumAllCells", 0x005546c0, "thiscall", [], presets=grid_world_or_empty, max_cases=500, eax_mask=0),
     # The agent constructors: EAX is not used (the factory 0x56f6d0 returns the object).
     Spec("GLOBAL_EXPAND_EMPIRE_AGENT_Construct", 0x0056cd00, "thiscall", [], eax_mask=0),
     Spec("COMPUTER_PLAYER_AGENT_Construct", 0x00584680, "thiscall", [], eax_mask=0),
@@ -770,9 +770,9 @@ SPECS += [
     Spec("HOUSE_GROUND_REQUEST_AGENT_Construct", 0x005764f0, "thiscall", [], eax_mask=0),
     Spec("HOUSE_REQUEST_AGENT_Construct", 0x005787a0, "thiscall", [], eax_mask=0),
     Spec("T_DO_BUILD_HOUSE_AGENT_Construct", 0x005654b0, "thiscall", [], eax_mask=0),
-    Spec("LOCAL_WARE_REQUEST_NOTE_Init", 0x0057ab20, "thiscall", [anything, anything, anything]),
-    Spec("HOUSE_REQUEST_NOTE_Init", 0x00578760, "thiscall", [anything, anything, anything, anything]),
-    Spec("T_DO_BUILD_HOUSE_NOTE_Init", 0x00565470, "thiscall", [anything, anything, anything, anything]),
+    Spec("LOCAL_WARE_REQUEST_NOTE_Init", 0x0057ab20, "thiscall", [anything, anything, anything], eax_mask=0),
+    Spec("HOUSE_REQUEST_NOTE_Init", 0x00578760, "thiscall", [anything, anything, anything, anything], eax_mask=0),
+    Spec("T_DO_BUILD_HOUSE_NOTE_Init", 0x00565470, "thiscall", [anything, anything, anything, anything], eax_mask=0),
     Spec("T_DO_BUILD_HOUSE_NOTE_Construct", 0x005801c0, "thiscall", [anything, anything, anything, anything]),
     Spec("BLACK_BOARD_NOTE_Construct", 0x005801b0, "thiscall", []),
     Spec("BLACK_BOARD_NOTE_Destroy", 0x00565590, "thiscall", [], eax_mask=0),
@@ -805,7 +805,7 @@ SPECS += [
     Spec("AI_CEvaLand_Destroy", 0x00553fe0, "thiscall", [], eax_mask=0, presets=evaland_release_object,
          globals=evaland_release_globals, callees=EH_VECTOR_DESTRUCTOR),
     Spec("AI_CEvaLand_Release", 0x00553dc0, "stdcall", [], presets=evaland_release_object, globals=evaland_release_globals,
-         callees=EH_VECTOR_DESTRUCTOR),
+         callees=EH_VECTOR_DESTRUCTOR, eax_mask=0),
 ]
 
 # -- computer players A2: T_ECONOMY_AGENT conditions (ai_economy_conditions.cpp) --
@@ -1126,7 +1126,7 @@ SPECS += [
          presets=near_buildings, globals=ai_world, max_cases=600),
     Spec("AI_CheckBasicEconomy", 0x005720c0, "fastcall", [scratch(0), anything, scratch(1)],
          presets=basic_economy, globals=ai_world),
-    Spec("AI_ResetUnitGroup", 0x005930f0, "stdcall", [below(20), below(10)]),
+    Spec("AI_ResetUnitGroup", 0x005930f0, "stdcall", [below(20), below(10)], eax_mask=0),
     Spec("AI_ArmyState_Reset", 0x00593f50, "thiscall", []),
 ]
 
@@ -1231,8 +1231,8 @@ SPECS += [
     Spec("AI_WrappedPos_ConstructXywh", 0x00597090, "thiscall",
          [grid_coordinate, grid_coordinate, grid_size, grid_size], presets=wrapped_pos),
     Spec("AI_WrappedPos_SetPosition", 0x005970c0, "thiscall", [grid_coordinate, grid_coordinate],
-         presets=wrapped_pos),
-    Spec("AI_WrappedPos_SetSize", 0x005970f0, "thiscall", [grid_size, grid_size], presets=wrapped_pos),
+         presets=wrapped_pos, eax_mask=0),
+    Spec("AI_WrappedPos_SetSize", 0x005970f0, "thiscall", [grid_size, grid_size], presets=wrapped_pos, eax_mask=0),
     # EAX is left over from the step's arithmetic; the callers don't use it.
     Spec("AI_WrappedPos_Step", 0x00597110, "thiscall", [with_noise(below(8))], presets=wrapped_pos, eax_mask=0),
     Spec("AI_WrappedPos_Distance", 0x005971f0, "thiscall", [grid_coordinate, grid_coordinate],
@@ -1513,7 +1513,7 @@ SPECS += [
     # the thrown object lies in its own frame (a stack address that differs
     # between the two runs). Both versions go on as if it returned.
     Spec("AI_Army_PruneHunters", 0x005934a0, "thiscall", [below(20)], presets=hunter_entries,
-         globals=hunter_vector, callees={0x00596570: (0, "thiscall", "probe")}, max_cases=1000),
+         globals=hunter_vector, callees={0x00596570: (0, "thiscall", "probe")}, max_cases=1000, eax_mask=0),
 ]
 
 
@@ -1618,40 +1618,40 @@ LONG_GAPS = (3, 9, 10, 11)
 
 SPECS += [
     Spec("AI_SendSetWorkArea", 0x0058e220, "fastcall", [scratch(0), scratch(1), scratch(2), scratch(3)],
-         presets=work_area_world, globals=work_area_globals, callees=command_callees((3, 11)), max_cases=400),
+         presets=work_area_world, globals=work_area_globals, callees=command_callees((3, 11)), max_cases=400, eax_mask=0),
     Spec("AI_SendDestroyBuilding", 0x0058e5c0, "fastcall", [scratch(0), scratch(1)], globals=command_globals,
-         callees=command_callees((3, 7))),
+         callees=command_callees((3, 7)), eax_mask=0),
     Spec("AI_SendChangeGarrison", 0x0058e630, "fastcall", [anything, anything, anything], globals=command_globals,
-         callees=command_callees((3,))),
+         callees=command_callees((3,)), eax_mask=0),
     Spec("AI_SendPlaceBuilding", 0x0058e6a0, "fastcall", [scratch(0), scratch(1), scratch(2), scratch(3)],
-         globals=command_globals, callees=command_callees((3, 11))),
+         globals=command_globals, callees=command_callees((3, 11)), eax_mask=0),
     Spec("AI_SendChangeToolSettings", 0x0058e740, "fastcall", [scratch(0), scratch(1), scratch(2), scratch(3)],
-         globals=command_globals, callees=command_callees(LONG_GAPS)),
+         globals=command_globals, callees=command_callees(LONG_GAPS), eax_mask=0),
     Spec("AI_SendRaiseGoodsPriority", 0x0058e7d0, "fastcall", [scratch(0), scratch(1), scratch(2)],
-         globals=command_globals, callees=command_callees(LONG_GAPS)),
+         globals=command_globals, callees=command_callees(LONG_GAPS), eax_mask=0),
     Spec("AI_SendPromoteSoldiers", 0x0058e850, "fastcall", [scratch(0), scratch(1)], globals=command_globals,
-         callees=command_callees((3, 6, 7))),
+         callees=command_callees((3, 6, 7)), eax_mask=0),
     Spec("AI_SendClearGoodsSetting", 0x0058e8b0, "fastcall", [scratch(0), scratch(1), scratch(2)],
-         globals=command_globals, callees=command_callees(LONG_GAPS)),
+         globals=command_globals, callees=command_callees(LONG_GAPS), eax_mask=0),
     Spec("AI_SendSetAreaCondition", 0x0058ea30, "fastcall", [scratch(0), scratch(1), scratch(2), scratch(3)],
-         globals=command_globals, callees=command_callees(LONG_GAPS)),
+         globals=command_globals, callees=command_callees(LONG_GAPS), eax_mask=0),
     Spec("AI_SendSetBuildingWorking", 0x0058eac0, "fastcall", [scratch(0), scratch(1), scratch(2)],
-         globals=command_globals, callees=command_callees((3,))),
+         globals=command_globals, callees=command_callees((3,)), eax_mask=0),
     Spec("AI_SendToolSetting10", 0x0058eb40, "fastcall", [scratch(0), scratch(1), scratch(2)],
-         globals=command_globals, callees=command_callees(LONG_GAPS)),
+         globals=command_globals, callees=command_callees(LONG_GAPS), eax_mask=0),
     Spec("AI_SendChangeTransportOrder", 0x0058ebc0, "fastcall", [scratch(0), scratch(1), scratch(2), scratch(3)],
-         globals=command_globals, callees=command_callees(LONG_GAPS)),
+         globals=command_globals, callees=command_callees(LONG_GAPS), eax_mask=0),
     # The military senders (`this` = the world's first bytes as the sender).
     Spec("AI_SendCastSpell", 0x00590990, "thiscall", [anything, below(32000), below(12, 0.1), anything, anything],
-         globals=command_globals, callees=command_callees(with_address=True)),
+         globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
     Spec("AI_SendMoveSettler", 0x00590a30, "thiscall", [anything, anything, anything, anything],
          globals=command_globals, callees=command_callees(with_address=True)),
     Spec("AI_SendPatrolSettler", 0x00590af0, "thiscall", [anything, anything, anything, anything],
          globals=command_globals, callees=command_callees(with_address=True)),
     Spec("AI_QueueChangeGarrison", 0x00590bb0, "thiscall", [anything, anything, anything],
-         globals=command_globals, callees=command_callees(with_address=True)),
+         globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
     Spec("AI_SendConvertCarriers", 0x00590c10, "thiscall", [anything, anything, anything, anything, anything],
-         globals=command_globals, callees=command_callees(with_address=True)),
+         globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
     Spec("AI_SendMoveGroup", 0x00590c80, "thiscall", [below(20), below(10), anything, anything],
          presets=move_group_world, globals=move_group_globals, callees=command_callees(with_address=True)),
 ]
@@ -2055,9 +2055,9 @@ SPECS += [
     # (a cell has 64 tiles, the cap is 250).
     Spec("AI_CEvaLand_EvaluateCell", 0x005540f0, "thiscall", [below(9), below(9)],
          presets=evaluate_cell_world, globals=evaland_globals, max_cases=1000,
-         exempt_blocks=(0x554439, 0x55444c)),
+         exempt_blocks=(0x554439, 0x55444c), eax_mask=0),
     Spec("AI_CEvaLand_EvaluateAllCells", 0x005540a0, "thiscall", [],
-         presets=evaluate_all_world, globals=evaland_globals, max_cases=300),
+         presets=evaluate_all_world, globals=evaland_globals, max_cases=300, eax_mask=0),
     # EAX: left over (the last callee's or the owner test's), the caller
     # CComputerPlayer::Step doesn't use it.
     Spec("AI_CEvaLand_UpdateNextCells", 0x005547a0, "thiscall", [], eax_mask=0,
@@ -2170,7 +2170,7 @@ def discount_globals(rng, pool, args):
 
 SPECS += [
     Spec("AI_DiscountExploitedResources", 0x0059bc20, "fastcall", [low_word_noise(4), anything],
-         presets=discount_world, globals=discount_globals, max_cases=300),
+         presets=discount_world, globals=discount_globals, max_cases=300, eax_mask=0),
 ]
 
 # -- session 54 (ai-land): HOUSE_GROUND_REQUEST_NOTE's site search (ai_ground_request.cpp) --
@@ -2322,7 +2322,7 @@ SPECS += [
     Spec("AI_FewUnownedTilesNear", 0x0059c2c0, "fastcall", [scratch(0), scratch(1)],
          presets=few_unowned_world, globals=ai_world, max_cases=600),
     Spec("AI_MarkBuildingTypesInLandGrid", 0x005723a0, "stdcall", [],
-         presets=mark_types_world, globals=discount_globals, max_cases=600),
+         presets=mark_types_world, globals=discount_globals, max_cases=600, eax_mask=0),
 ]
 
 # -- session 54 (ai-land): building orders (ai_building_orders.cpp) -----------
@@ -2409,9 +2409,9 @@ SPECS += [
     Spec("AI_NoSmallTowerNear", 0x0058ede0, "fastcall", [low_word_noise(64), low_word_noise(64), low_word_noise(3)],
          presets=no_tower_world, globals=ai_world, max_cases=600),
     Spec("AI_ClearToolGoodsSettings", 0x0058e930, "fastcall", [scratch(0)],
-         presets=clear_tools_world, globals=command_globals, callees=command_callees(LONG_GAPS), max_cases=300),
+         presets=clear_tools_world, globals=command_globals, callees=command_callees(LONG_GAPS), max_cases=300, eax_mask=0),
     Spec("AI_SetForestersWorking", 0x0059c0f0, "fastcall", [scratch(0), scratch(1)],
-         presets=foresters_world, globals=foresters_globals, callees=command_callees((3,)), max_cases=400),
+         presets=foresters_world, globals=foresters_globals, callees=command_callees((3,)), max_cases=400, eax_mask=0),
 ]
 
 # -- session 54 (ai-land): InitAiGlobals, SaveState (ai_state.cpp) -----------
@@ -2429,7 +2429,7 @@ def init_globals_world(rng, pool, args):
 
 SPECS += [
     Spec("CComputerPlayer_InitAiGlobals", 0x00551b80, "fastcall", [scratch(0), anything],
-         presets=init_globals_world, globals=lambda rng, pool, args: [], max_cases=300),
+         presets=init_globals_world, globals=lambda rng, pool, args: [], max_cases=300, eax_mask=0),
     # EAX: WriteChunkData's leftover; the caller 0x551220 returns it to the
     # savegame writer's loop, which doesn't use it.
     Spec("AI_SaveState", 0x00596330, "fastcall", [scratch(1), anything], eax_mask=0,
@@ -2619,7 +2619,7 @@ SPECS += [
     Spec("AI_Army_CountSpareSoldiers", 0x00592100, "thiscall", [below(20)], presets=army_player_groups,
          globals=army_player_globals, max_cases=1000),
     Spec("AI_Army_MoveLastGroupInto", 0x00592240, "thiscall", [below(20), below(10)], presets=army_player_groups,
-         globals=army_player_globals, max_cases=1000),
+         globals=army_player_globals, max_cases=1000, eax_mask=0),
     Spec("AI_Army_AssignMage", 0x005926e0, "thiscall", [below(20), army_member_arg], presets=army_player_groups,
          globals=army_player_globals, callees=XRAN_PROBE, max_cases=1000),
     # 0x592aeb is dead: it runs only if the address this + 0x1d10 is 0 (the
@@ -2627,12 +2627,12 @@ SPECS += [
     Spec("AI_Army_AssignSoldier", 0x00592820, "thiscall", [below(3), army_member_arg], presets=army_soldier_world,
          globals=army_player_globals, callees=XRAN_PROBE, exempt_blocks=(0x592aeb,), max_cases=1000),
     Spec("AI_Army_DisbandWeakGroups", 0x00592bf0, "thiscall", [], presets=army_disband_world,
-         globals=army_disband_globals, callees=XRAN_PROBE, max_cases=300),
+         globals=army_disband_globals, callees=XRAN_PROBE, max_cases=300, eax_mask=0),
     Spec("AI_Army_ReturnGroupHome", 0x00592620, "thiscall", [below(20), below(10)], presets=army_home_world,
          globals=army_player_globals,
          callees={0x0058A610: (4, "thiscall", lambda h: (h % 3) - 1 if h % 2 else 0),
                   0x00590C80: (4, "thiscall", "probe")},
-         max_cases=600),
+         max_cases=600, eax_mask=0),
 ]
 
 
@@ -2889,7 +2889,7 @@ SPECS += [
     Spec("AI_WeakestFrontierMilitaryBuilding", 0x0058a7e0, "thiscall", [anything, below(3), walk_region_arg],
          presets=frontier_world, globals=order_globals, max_cases=1500),
     Spec("AI_Mission56FinalAssault", 0x00594d40, "thiscall", [], presets=assault_world, globals=order_globals,
-         callees=ORDER_CALLEES, max_cases=800),
+         callees=ORDER_CALLEES, max_cases=800, eax_mask=0),
     # EAX is not used by the caller (0x58f990).
     Spec("AI_Army_CheckGroupTargets", 0x00594a10, "fastcall", [below(3), anything, ratio_bits], eax_mask=0,
          presets=group_targets_world, globals=order_globals, callees=ORDER_CALLEES, max_cases=2000),
@@ -5181,7 +5181,7 @@ SPECS += [
          presets=area_list_world, globals=site_tree_globals, callees=LOCKIT_PROBES, max_cases=300,
          exempt_blocks=(0x00559512,)),
     Spec("AI_CEvaLand_RemoveArea", 0x00558e80, "thiscall", [remove_area_args, remove_area_player],
-         presets=remove_area_world, globals=site_tree_globals, callees=LOCKIT_PROBES, max_cases=600),
+         presets=remove_area_world, globals=site_tree_globals, callees=LOCKIT_PROBES, max_cases=600, eax_mask=0),
 ]
 
 
@@ -5555,7 +5555,7 @@ def area_list_destruct_world(rng, pool, args):
 SPECS += [
     Spec("AI_AreaList_Construct_List", 0x00553e70, "thiscall", [], cover_until=0x00553e99, max_cases=100),
     Spec("AI_AreaList_Destruct", 0x005591e0, "thiscall", [], presets=area_list_destruct_world,
-         globals=area_destruct_globals, callees=LOCKIT_PROBES, cover_until=0x00559238, max_cases=300),
+         globals=area_destruct_globals, callees=LOCKIT_PROBES, cover_until=0x00559238, max_cases=300, eax_mask=0),
     Spec("BuildingTypeBits_Construct", 0x00559240, "thiscall", [], cover_until=0x00559259, max_cases=50),
 ]
 

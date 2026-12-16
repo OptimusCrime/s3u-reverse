@@ -175,11 +175,10 @@ std::uint32_t DropOwnGroup(LobbySession* session, std::uint32_t index) {
     return j;
 }
 
-std::uint32_t HandleRemovePlayer(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
+void HandleRemovePlayer(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     lobby::Player player{};
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         if (sender != session->connectionArg) {
             AssertFromServer(kTidyTemps, kFromServerLine);
@@ -197,23 +196,21 @@ std::uint32_t HandleRemovePlayer(void* self, std::uint32_t sender, s3re::game::f
         ClosePartnerChats(c, session, message, index, options);
         const std::uint32_t ownId = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
         const std::uint32_t playerId = Call(kReadPlayerId, message);
-        eax = playerId;
         if (playerId == ownId) {
-            eax = DropOwnGroup(session, index);
+            DropOwnGroup(session, index);
         }
     });
-    return eax;
 }
 
 }  // namespace
 
 using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(void* self, void* edx,
+void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(void* self, void* edx,
                                                                            std::uint32_t sender,
                                                                            s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup, HandlerFn,
+S3RE_HOOK(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup, decltype(&LobbyClient_CLobbySession_OnRemovePlayerFromGroup),
           Original_LobbyClient_CLobbySession_OnRemovePlayerFromGroup,
           LobbyClient_CLobbySession_OnRemovePlayerFromGroup);
 
@@ -221,10 +218,10 @@ S3RE_HOOK(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup, Handler
 // copy of the group loses the player, private chats with that player in
 // the group are closed, and when the player is us, the group and all its
 // private chats are dropped.
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(void* self, void* /*edx*/,
+void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(void* self, void* /*edx*/,
                                                                            std::uint32_t sender,
                                                                            s3re::game::framework::CLMGeneric* message) {
-    return HandleRemovePlayer(self, sender, message, Options{});
+    HandleRemovePlayer(self, sender, message, Options{});
 }
 
 #if S3RE_WITH_TESTS
@@ -366,19 +363,20 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
 std::uint32_t __fastcall WrongRemovePlayer(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     Options options;
     options.swapLogArguments = true;
-    return HandleRemovePlayer(self, sender, message, options);
+    HandleRemovePlayer(self, sender, message, options);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyRemovePlayer_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnRemovePlayerFromGroup,
-            &LobbyClient_CLobbySession_OnRemovePlayerFromGroup, 5000);
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnRemovePlayerFromGroup),
+            test::AnyFunction(&LobbyClient_CLobbySession_OnRemovePlayerFromGroup), 5000);
 }
 
 S3RE_TEST(LobbyRemovePlayer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_OnRemovePlayerFromGroup, &WrongRemovePlayer, 500);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnRemovePlayerFromGroup), &WrongRemovePlayer, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -217,16 +217,16 @@ using Spell4Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y,
 
 // Purpose: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a
 // more valuable kind (e.g. Roman iron into gold).
-U __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x, U y) {
+void __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
                                      Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
     const std::int32_t race = world->players[player].race;
     U spell = 0;
     if (!SpellOfRace(race, kSpells, kConvertAssertLine, spell)) {
-        return 0;
+        return;
     }
     if (!HasMana(world, player, spell)) {
-        return 0;
+        return;
     }
     GameDebugLog(texts::kConvertGoodsMax, g_spellMaxObjects[spell]);
     bool done = false;
@@ -275,20 +275,19 @@ U __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x,
     if (done) {
         Pay(world, player, spell);
     }
-    return 0;
 }
 
 // Purpose: Spells 21, 22, 23 and 26 (one per race): the gods drop four random heaps of goods at a spot.
-U __fastcall CGameData_SpellGodlyGoods(CGameData* world, void*, U player, U x, U y) {
+void __fastcall CGameData_SpellGodlyGoods(CGameData* world, void*, U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
                                      Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
     const std::int32_t race = world->players[player].race;
     U spell = 0;
     if (!SpellOfRace(race, kSpells, kGodlyAssertLine, spell)) {
-        return 0;
+        return;
     }
     if (!HasMana(world, player, spell)) {
-        return 0;
+        return;
     }
     Random(world);  // 0x549a33: the first number is thrown away
     for (U n = 0; n < kGodlyDrops; ++n) {
@@ -314,7 +313,6 @@ U __fastcall CGameData_SpellGodlyGoods(CGameData* world, void*, U player, U x, U
         SpawnStationaryEffect(world, ex, ey, kGodlySparkle, tick);
     }
     Pay(world, player, spell);
-    return 0;
 }
 
 namespace {
@@ -351,11 +349,11 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
 }  // namespace
 
 // Purpose: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
-U __fastcall CGameData_SpellGoodsBan(CGameData* world, void*, U player, U x, U y, U settler) {
+void __fastcall CGameData_SpellGoodsBan(CGameData* world, void*, U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsBan);
     GameDebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     U count = 0;
@@ -384,14 +382,13 @@ U __fastcall CGameData_SpellGoodsBan(CGameData* world, void*, U player, U x, U y
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 // Purpose: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
-U __fastcall CGameData_SpellGoodsSummon(CGameData* world, void*, U player, U x, U y, U settler) {
+void __fastcall CGameData_SpellGoodsSummon(CGameData* world, void*, U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsSummon);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     U count = 0;
@@ -420,15 +417,14 @@ U __fastcall CGameData_SpellGoodsSummon(CGameData* world, void*, U player, U x, 
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
-S3RE_HOOK(0x00549bd0, CGameData_SpellConvertGoods, Spell3Fn, Original_CGameData_SpellConvertGoods,
+S3RE_HOOK(0x00549bd0, CGameData_SpellConvertGoods, decltype(&CGameData_SpellConvertGoods), Original_CGameData_SpellConvertGoods,
           CGameData_SpellConvertGoods);
-S3RE_HOOK(0x005499b0, CGameData_SpellGodlyGoods, Spell3Fn, Original_CGameData_SpellGodlyGoods,
+S3RE_HOOK(0x005499b0, CGameData_SpellGodlyGoods, decltype(&CGameData_SpellGodlyGoods), Original_CGameData_SpellGodlyGoods,
           CGameData_SpellGodlyGoods);
-S3RE_HOOK(0x0054aa40, CGameData_SpellGoodsBan, Spell4Fn, Original_CGameData_SpellGoodsBan, CGameData_SpellGoodsBan);
-S3RE_HOOK(0x0054acd0, CGameData_SpellGoodsSummon, Spell4Fn, Original_CGameData_SpellGoodsSummon,
+S3RE_HOOK(0x0054aa40, CGameData_SpellGoodsBan, decltype(&CGameData_SpellGoodsBan), Original_CGameData_SpellGoodsBan, CGameData_SpellGoodsBan);
+S3RE_HOOK(0x0054acd0, CGameData_SpellGoodsSummon, decltype(&CGameData_SpellGoodsSummon), Original_CGameData_SpellGoodsSummon,
           CGameData_SpellGoodsSummon);
 
 #if S3RE_WITH_TESTS
@@ -578,31 +574,31 @@ U __fastcall WrongSpellGodlyGoods(CGameData* world, void*, U player, U x, U y) {
 
 // Wrong: GoodsSummon takes the goods of every owner.
 U __fastcall WrongSpellGoodsSummon(CGameData* world, void*, U player, U x, U y, U settler) {
-    return CGameData_SpellGoodsBan(world, nullptr, player, x, y, settler);
+    return (CGameData_SpellGoodsBan(world, nullptr, player, x, y, settler), 0u);
 }
 
 }  // namespace
 
 S3RE_TEST(CGameData_SpellConvertGoods_MatchesOriginal) {
-    CompareSpell3(ctx, Original_CGameData_SpellConvertGoods, &CGameData_SpellConvertGoods, 300, true);
+    CompareSpell3(ctx, test::AnyFunction(Original_CGameData_SpellConvertGoods), test::AnyFunction(&CGameData_SpellConvertGoods), 300, true);
 }
 S3RE_TEST(CGameData_SpellGodlyGoods_MatchesOriginal) {
-    CompareSpell3(ctx, Original_CGameData_SpellGodlyGoods, &CGameData_SpellGodlyGoods, 300, false);
+    CompareSpell3(ctx, test::AnyFunction(Original_CGameData_SpellGodlyGoods), test::AnyFunction(&CGameData_SpellGodlyGoods), 300, false);
 }
 S3RE_TEST(CGameData_SpellGodlyGoods_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSpell3(probe, Original_CGameData_SpellGodlyGoods, &WrongSpellGodlyGoods, 300, false);
+    CompareSpell3(probe, test::AnyFunction(Original_CGameData_SpellGodlyGoods), &WrongSpellGodlyGoods, 300, false);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SpellGoodsBan_MatchesOriginal) {
-    CompareSpell4(ctx, Original_CGameData_SpellGoodsBan, &CGameData_SpellGoodsBan, 300);
+    CompareSpell4(ctx, test::AnyFunction(Original_CGameData_SpellGoodsBan), test::AnyFunction(&CGameData_SpellGoodsBan), 300);
 }
 S3RE_TEST(CGameData_SpellGoodsSummon_MatchesOriginal) {
-    CompareSpell4(ctx, Original_CGameData_SpellGoodsSummon, &CGameData_SpellGoodsSummon, 300);
+    CompareSpell4(ctx, test::AnyFunction(Original_CGameData_SpellGoodsSummon), test::AnyFunction(&CGameData_SpellGoodsSummon), 300);
 }
 S3RE_TEST(CGameData_SpellGoodsSummon_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSpell4(probe, Original_CGameData_SpellGoodsSummon, &WrongSpellGoodsSummon, 300);
+    CompareSpell4(probe, test::AnyFunction(Original_CGameData_SpellGoodsSummon), &WrongSpellGoodsSummon, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

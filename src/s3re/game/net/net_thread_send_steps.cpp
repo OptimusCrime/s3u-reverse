@@ -106,15 +106,15 @@ std::uint32_t FirstPendingValue(net::NetThread* thread) {
 
 using SendStepMessagesFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
 
-std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self, void* edx);
+void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046b270, CNetThread_SendStepMessages, decltype(&CNetThread_SendStepMessages), Original_CNetThread_SendStepMessages,
+S3RE_HOOK(0x0046b270, CNetThread_SendStepMessages,decltype(&CNetThread_SendStepMessages), Original_CNetThread_SendStepMessages,
           CNetThread_SendStepMessages);
 
 // Purpose: Probably the net thread's regular send: the host tells every
 // other player up to which step the game may run (with ping information
 // when players are overdue); a client reports to the host.
-std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
+void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
     watcom::IntVector ids{};
     ids.Construct(kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -184,10 +184,10 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*
     // 0x46b586: the local vector's inlined destructor.
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data == 0) {
-        return 0;
+        return;
     }
     watcom::ErrorHook(Word(&ids));
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
 }
 
 #if S3RE_WITH_TESTS
@@ -305,18 +305,20 @@ std::uint32_t __fastcall WrongClamp(net::NetThread* self, void* edx) {
         std::memcpy(&value, record + 6, 4);
         ++value;
         std::memcpy(record + 6, &value, 4);
-        const std::uint32_t result = CNetThread_SendStepMessages(self, edx);
+        CNetThread_SendStepMessages(self, edx);
+        const std::uint32_t result = 0;
         --value;
         std::memcpy(record + 6, &value, 4);
         return result;
     }
-    return CNetThread_SendStepMessages(self, edx);
+    CNetThread_SendStepMessages(self, edx);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(NetSendStepMessages_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_SendStepMessages, 3000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_SendStepMessages), 3000), 0);
 }
 
 S3RE_TEST(NetSendStepMessages_ComparisonDetectsWrongImplementation) {

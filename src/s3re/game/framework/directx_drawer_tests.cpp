@@ -104,7 +104,7 @@ struct Op {
 
 template <typename T>
 const void* Fn(T f) {
-    return reinterpret_cast<const void*>(f);
+    return reinterpret_cast<const void*>(test::AnyFunction(f).address());
 }
 
 #define S3RE_OP(name, arity, ignoreEax) Op{#name, Fn(Original_##name), Fn(&name), arity, ignoreEax}

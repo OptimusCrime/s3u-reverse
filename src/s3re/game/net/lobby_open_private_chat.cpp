@@ -62,7 +62,7 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framewor
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
+void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);      // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -177,7 +177,7 @@ void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, st
 using OpenPrivateChatFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
                                                      std::uint32_t partner, std::uint32_t a3);
 void LobbyClient_CLobbySession_OpenPrivateChat();
-std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
 
 S3RE_FRAME_THUNK(LobbyClient_CLobbySession_OpenPrivateChat, OpenPrivateChatBody, 0x2f8, 0xc)
 
@@ -187,13 +187,12 @@ S3RE_HOOK_NAKED(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat, OpenPriva
 // Purpose: opens a private chat with another player of a lobby group:
 // connects to that player directly, tells them, and keeps the chat in the
 // session's list.
-std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
+void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const std::uint32_t group = args[0];
     const std::uint32_t partner = args[1];
     Player* const local = FrameAt<Player>(frame, kPlayerAt);
     Cleanups c;
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         local->Construct();
         c.Push(kPlayerDestroy, local);
@@ -218,9 +217,8 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
             session->lock->Leave();
         }
         c.Pop();
-        eax = local->Destroy();
+        local->Destroy();
     });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS

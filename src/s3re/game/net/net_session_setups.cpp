@@ -141,16 +141,16 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
 }  // namespace
 
 using SendPlayerSetupsFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t closed);
-std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
+void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
 
-S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups, decltype(&CNetSession_SendPlayerSetups), Original_CNetSession_SendPlayerSetups,
+S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups,decltype(&CNetSession_SendPlayerSetups), Original_CNetSession_SendPlayerSetups,
           CNetSession_SendPlayerSetups);
 
 // Purpose: sends every player's setup (race, team, colour, ...) to all
 // players in one message, probably so the joined players' game launch
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
-std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
+void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
     static_assert(sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
@@ -174,7 +174,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
     frame.lock.Unlock();
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
     self->local_player->Send(kSendToAll, kSendGuaranteed, frame.packet, size);
-    return S3RE_CALL_AS(kSetupDestruct, DirkPlayer_Destruct, Member0)(setup, nullptr);
+    S3RE_CALL_AS(kSetupDestruct, DirkPlayer_Destruct, Member0)(setup, nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -282,26 +282,26 @@ int Compare(test::Context& ctx, SendPlayerSetupsFn ours, int cases) {
     };
     kit::Compare(
         ctx, "SendPlayerSetups", cases, setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(Original_CNetSession_SendPlayerSetups, base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, 0xffffffffu, &Effects);
+        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_CNetSession_SendPlayerSetups), base, r); },
+        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, 0, &Effects);
     return ctx.failures() - before;
 }
 
 // Wrong: the header's type from the whole dword instead of its low byte
 // (differs for 0x100 / 0xff00).
-std::uint32_t __fastcall WrongSendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed) {
-    return CNetSession_SendPlayerSetups(self, edx, closed != 0 ? 1 : 0);
+void __fastcall WrongSendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed) {
+    CNetSession_SendPlayerSetups(self, edx, closed != 0 ? 1 : 0);
 }
 
 }  // namespace
 
 S3RE_TEST(NetSessionSetups_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetSession_SendPlayerSetups, 600), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetSession_SendPlayerSetups), 600), 0);
 }
 
 S3RE_TEST(NetSessionSetups_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongSendPlayerSetups, 600) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongSendPlayerSetups), 600) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

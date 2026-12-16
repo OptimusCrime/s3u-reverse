@@ -116,7 +116,7 @@ void CScreenElement_OnLButtonDown();
 // ui/ui_list_view_setters.cpp
 std::uint32_t __fastcall CListView_LayoutCells(ui::CListView* self, void*);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 

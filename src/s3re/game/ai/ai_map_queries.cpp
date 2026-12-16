@@ -157,7 +157,7 @@ std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type);
 std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t type);
-std::uint32_t __fastcall AI_TakeBestCandidate(std::uint32_t type);
+void __fastcall AI_TakeBestCandidate(std::uint32_t type);
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);
 std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
 std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player);
@@ -172,7 +172,7 @@ S3RE_HOOK(0x00599990, AI_ResourceAmountAt, CoordFn, Original_AI_ResourceAmountAt
 S3RE_HOOK(0x005999e0, AI_ResourceKindAt, CoordFn, Original_AI_ResourceKindAt, AI_ResourceKindAt);
 S3RE_HOOK(0x0058ed30, AI_TerritoryRadius, TypePtrFn, Original_AI_TerritoryRadius, AI_TerritoryRadius);
 S3RE_HOOK(0x0058ed70, AI_SiteKindOf, TypeFn, Original_AI_SiteKindOf, AI_SiteKindOf);
-S3RE_HOOK(0x0058ecb0, AI_TakeBestCandidate, TypeFn, Original_AI_TakeBestCandidate, AI_TakeBestCandidate);
+S3RE_HOOK(0x0058ecb0, AI_TakeBestCandidate, decltype(&AI_TakeBestCandidate), Original_AI_TakeBestCandidate, AI_TakeBestCandidate);
 S3RE_HOOK(0x0059dbb0, AI_CountSitesInArea, CountFn, Original_AI_CountSitesInArea, AI_CountSitesInArea);
 S3RE_HOOK(0x0059dc70, AI_CountAreaSettlersOfType, CountFn, Original_AI_CountAreaSettlersOfType,
           AI_CountAreaSettlersOfType);
@@ -304,7 +304,7 @@ std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg) {
 
 // Purpose: Takes the best place found for a building type for building
 // it: moves it to the "taken" candidates and clears it.
-std::uint32_t __fastcall AI_TakeBestCandidate(std::uint32_t typeArg) {
+void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg) {
     const std::uint32_t type = typeArg & 0xffff;
     AiPlayerData* data = g_aiPlayerData;
     // (Not range-checked, like the original's address arithmetic.)
@@ -316,7 +316,6 @@ std::uint32_t __fastcall AI_TakeBestCandidate(std::uint32_t typeArg) {
     best.score = 0;
     best.a = 0;
     best.b = 0;
-    return reinterpret_cast<std::uint32_t>(data);
 }
 
 // Purpose: How many construction sites a player has in an economy area,
@@ -392,14 +391,14 @@ MapQueries OriginalQueries() {
     return {Original_AI_BuildingAt,       Original_AI_AreaAt,          Original_AI_BuildingRecordArea,
             Original_AI_WalkRegionAlongRow, Original_AI_StoneAmountAt, Original_AI_IsTreeAt,
             Original_AI_ResourceAmountAt, Original_AI_ResourceKindAt,  Original_AI_TerritoryRadius,
-            Original_AI_SiteKindOf,       Original_AI_TakeBestCandidate, Original_AI_CountSitesInArea,
+            Original_AI_SiteKindOf,       test::AnyFunction(Original_AI_TakeBestCandidate), Original_AI_CountSitesInArea,
             Original_AI_CountAreaSettlersOfType, Original_AI_TeamHasActivePlayer};
 }
 
 MapQueries OurQueries() {
     return {&AI_BuildingAt,       &AI_AreaAt,          &AI_BuildingRecordArea,  &AI_WalkRegionAlongRow,
             &AI_StoneAmountAt,    &AI_IsTreeAt,        &AI_ResourceAmountAt,    &AI_ResourceKindAt,
-            &AI_TerritoryRadius,  &AI_SiteKindOf,      &AI_TakeBestCandidate,   &AI_CountSitesInArea,
+            &AI_TerritoryRadius,  &AI_SiteKindOf,      test::AnyFunction(&AI_TakeBestCandidate),   &AI_CountSitesInArea,
             &AI_CountAreaSettlersOfType, &AI_TeamHasActivePlayer};
 }
 
@@ -541,9 +540,9 @@ void CompareQueries(test::Context& ctx, const MapQueries& candidate, int cases) 
         case 10: {
             const std::uint32_t type = ctx.rng().Below(100) | (ctx.rng().Chance(1, 4) ? ctx.rng().Next32() << 16 : 0);
             use(false);
-            ra = original.take(type) - reinterpret_cast<std::uint32_t>(dataA.data());
+            original.take(type);
             use(true);
-            rb = candidate.take(type) - reinterpret_cast<std::uint32_t>(dataB.data());
+            candidate.take(type);
             break;
         }
         case 11: {

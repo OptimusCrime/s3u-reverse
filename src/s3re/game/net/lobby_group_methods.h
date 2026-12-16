@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(s3re::game::lobby::Group* self, void* edx, std::uint32_t group);
+void __fastcall LobbyClient_CGroup_AddVisibleGroup(s3re::game::lobby::Group* self, void* edx, std::uint32_t group);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(s3re::game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(s3re::game::lobby::Group* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CGroup_Clear(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void* edx, std::uint32_t id, std::uint32_t unk28, std::uint32_t name, std::uint32_t text, std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data, std::uint32_t size);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(s3re::game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
+void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CGroup_GetGroups(s3re::game::lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_GetGuid(s3re::game::lobby::Group* self, void* edx, std::uint32_t result);
@@ -30,9 +30,9 @@ std::uint32_t __fastcall LobbyClient_CGroup_GetText(s3re::game::lobby::Group* se
 s3re::watcom::VectorBase* __fastcall LobbyClient_CGroup_GetTextIds(s3re::game::lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(s3re::game::lobby::Group* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall LobbyClient_CGroup_Less(s3re::game::lobby::Group* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(s3re::game::lobby::Group* self, void* edx, std::uint32_t player);
+void __fastcall LobbyClient_CGroup_RemovePlayer(s3re::game::lobby::Group* self, void* edx, std::uint32_t player);
 void __fastcall LobbyClient_CGroup_SetBlock84(s3re::game::lobby::Group* self, void* edx, std::uint32_t source);
-std::uint32_t __fastcall LobbyClient_CGroup_SetPlayerCounts(s3re::game::lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+void __fastcall LobbyClient_CGroup_SetPlayerCounts(s3re::game::lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 }  // namespace s3re::game
 
@@ -50,7 +50,7 @@ void __fastcall LobbyClient_CGroup_SetVector100(s3re::game::lobby::Group* self, 
 
 namespace s3re::game::lobby {
 
-__forceinline std::uint32_t Group::AddVisibleGroup(std::uint32_t group) {
+__forceinline void Group::AddVisibleGroup(std::uint32_t group) {
     return S3RE_CALL(0x005db880, s3re::game::LobbyClient_CGroup_AddVisibleGroup)(this, nullptr, group);
 }
 __forceinline s3re::game::lobby::Group* Group::Assign(const s3re::game::lobby::Group* other) {
@@ -71,7 +71,7 @@ __forceinline s3re::game::lobby::Group* Group::ConstructFull(std::uint32_t id, s
 __forceinline s3re::game::lobby::Group* Group::Copy(const s3re::game::lobby::Group* other) {
     return S3RE_CALL(0x005daa50, s3re::game::LobbyClient_CGroup_Copy)(this, nullptr, other);
 }
-__forceinline std::uint32_t Group::Destroy() {
+__forceinline void Group::Destroy() {
     return S3RE_CALL(0x005dac50, s3re::game::LobbyClient_CGroup_Destroy)(this, nullptr);
 }
 __forceinline s3re::msvc6::String* Group::GetAddressText(s3re::msvc6::String* result) {
@@ -113,13 +113,13 @@ __forceinline std::uint32_t Group::InsertVector9c(std::uint32_t value) {
 __forceinline std::uint32_t Group::Less(std::uint32_t other) {
     return S3RE_CALL(0x005db570, s3re::game::LobbyClient_CGroup_Less)(this, nullptr, other);
 }
-__forceinline std::uint32_t Group::RemovePlayer(std::uint32_t player) {
+__forceinline void Group::RemovePlayer(std::uint32_t player) {
     return S3RE_CALL(0x005db7e0, s3re::game::LobbyClient_CGroup_RemovePlayer)(this, nullptr, player);
 }
 __forceinline void Group::SetBlock84(std::uint32_t source) {
     return S3RE_CALL(0x005dc1c0, s3re::game::LobbyClient_CGroup_SetBlock84)(this, nullptr, source);
 }
-__forceinline std::uint32_t Group::SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+__forceinline void Group::SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return S3RE_CALL(0x005dbf60, s3re::game::LobbyClient_CGroup_SetPlayerCounts)(this, nullptr, a, b, c);
 }
 __forceinline void Group::SetVector100(std::uint32_t other) {

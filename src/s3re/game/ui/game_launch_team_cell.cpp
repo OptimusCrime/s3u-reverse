@@ -85,12 +85,12 @@ constexpr std::uint32_t kNotReady = 0;
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
 GameSettings& Settings() { return g_gameSettings.get(); }
-std::uint32_t Tidy(String* s, std::uint32_t built) {
-    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
+void Tidy(String* s, std::uint32_t built) {
+    S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
 }
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
-std::uint32_t ShowText(CGameLaunchDialog* self, std::uint32_t textId, const std::uint32_t* rowSlot) {
+void ShowText(CGameLaunchDialog* self, std::uint32_t textId, const std::uint32_t* rowSlot) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
     const auto* allocator = reinterpret_cast<const std::uint8_t*>(rowSlot);
     String message;
@@ -130,22 +130,22 @@ std::uint32_t ShowText(CGameLaunchDialog* self, std::uint32_t textId, const std:
             message.Destroy();
         }
     }
-    return Tidy(&message, 1);
+    Tidy(&message, 1);
 }
 
 // The local player joins the row's player's team (leaving "ready" when the
 // team changes).
-std::uint32_t JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
+void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
     const std::uint32_t id = static_cast<std::uint32_t>(self->PlayerIdForRow(row));
     if (id == kNoPlayer) {
-        return id;
+        return;
     }
     const std::uint32_t local = Settings().LocalPlayerId();
     const std::uint32_t team = Settings().PlayerSetup(id)->Party();
     if (Settings().PlayerSetupById(local)->Party() != team) {
         Settings().PlayerSetupById(local)->SetFlag54(kNotReady);
     }
-    return Settings().PlayerSetupById(local)->RequestParty(team);
+    Settings().PlayerSetupById(local)->RequestParty(team);
 }
 
 }  // namespace
@@ -154,35 +154,38 @@ std::uint32_t JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // local player asks to join that player's team, unless the game's settings
 // don't allow team changes (host, savegame, fixed teams: then a message
 // says so).
-std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*edx*/, std::uint32_t /*column*/,
+void __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*edx*/, std::uint32_t /*column*/,
                                                       std::uint32_t row, std::uint32_t /*c*/) {
     const std::uint32_t party = Settings().FirstSetupHasParty();
     if ((party & 0xff) == 0) {
-        return party;
+        return;
     }
     framework::CLock lock{};  // a Win32::CLock (one pointer)
     lock.Lock(self->shared->GetLock());
     const std::int32_t state = self->shared->net_state;
-    const std::uint32_t unlocked = lock.Unlock();
+    lock.Unlock();
     if (state != kStateSetup && state != kStateSetupToo) {
-        return unlocked;
+        return;
     }
     const std::uint32_t rowSlot = row;
     if ((Settings().IsHost() & 0xff) != 0) {
-        return ShowText(self, kTextHost, &rowSlot);
+        ShowText(self, kTextHost, &rowSlot);
+        return;
     }
     if (Settings().IsSavegame() != 0) {
-        return ShowText(self, kTextSavegame, &rowSlot);
+        ShowText(self, kTextSavegame, &rowSlot);
+        return;
     }
     if (Settings().Option2A() != 0) {
-        return ShowText(self, kTextOption2A, &rowSlot);
+        ShowText(self, kTextOption2A, &rowSlot);
+        return;
     }
-    return JoinTeamOfRow(self, row);
+    JoinTeamOfRow(self, row);
 }
 
 using OnTeamCellFn = std::uint32_t(__fastcall*)(CGameLaunchDialog* self, void* edx, std::uint32_t column,
                                                 std::uint32_t row, std::uint32_t c);
-S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell, decltype(&CGameLaunchDialog_OnTeamCell), Original_CGameLaunchDialog_OnTeamCell,
+S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell,decltype(&CGameLaunchDialog_OnTeamCell), Original_CGameLaunchDialog_OnTeamCell,
           CGameLaunchDialog_OnTeamCell);
 
 #if S3RE_WITH_TESTS
@@ -320,7 +323,7 @@ void Compare(test::Context& ctx, OnTeamCellFn ours, int cases) {
             return scene::Run(
                 initial, options, [&] { return scene::Norm(f(self, nullptr, column, row, c)); }, &stubs);
         };
-        const scene::Result a = run(Original_CGameLaunchDialog_OnTeamCell);
+        const scene::Result a = run(test::AnyFunction(Original_CGameLaunchDialog_OnTeamCell));
         const scene::Result b = run(ours);
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CGameLaunchDialog_OnTeamCell", i)) {
             break;
@@ -335,7 +338,8 @@ std::uint32_t __fastcall WrongOnTeamCell(CGameLaunchDialog* self, void*, std::ui
     if ((party & 0xff) == 0 || self->shared->net_state != kStateSetup ||
         (Call0(kIsHost, g_gameSettings.address()) & 0xff) != 0) {
         // Replay the right version from the start (the stubs' random answers are drawn again).
-        return CGameLaunchDialog_OnTeamCell(self, nullptr, column, row, c);
+        CGameLaunchDialog_OnTeamCell(self, nullptr, column, row, c);
+        return 0;
     }
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(
@@ -355,7 +359,7 @@ std::uint32_t __fastcall WrongOnTeamCell(CGameLaunchDialog* self, void*, std::ui
 }  // namespace
 
 S3RE_TEST(GameLaunchTeamCell_MatchOriginal) {
-    Compare(ctx, &CGameLaunchDialog_OnTeamCell, 1500);
+    Compare(ctx, test::AnyFunction(&CGameLaunchDialog_OnTeamCell), 1500);
 }
 
 S3RE_TEST(GameLaunchTeamCell_ComparisonDetectsWrongImplementation) {

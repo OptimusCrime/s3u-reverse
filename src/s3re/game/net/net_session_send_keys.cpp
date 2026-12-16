@@ -84,15 +84,15 @@ std::uint32_t Word(const void* p) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void* edx, const VectorBase* keys);
+void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void* edx, const VectorBase* keys);
 using SendTypedKeysFn = decltype(&CNetSession_SendTypedKeys);
 
-S3RE_HOOK(0x00471ed0, CNetSession_SendTypedKeys, SendTypedKeysFn, Original_CNetSession_SendTypedKeys,
+S3RE_HOOK(0x00471ed0, CNetSession_SendTypedKeys, decltype(&CNetSession_SendTypedKeys), Original_CNetSession_SendTypedKeys,
           CNetSession_SendTypedKeys);
 
 // Purpose: Sends the keys the local player typed in the network game setup
 // (its chat line) to the other players as a message of type 0x1b.
-std::uint32_t __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const VectorBase* keys) {
+void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const VectorBase* keys) {
     KeysMessage message{};
     S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&message.recipients, nullptr, kRecipientsCapacity);
     message.recipients.grow = kRecipientsGrow;
@@ -109,9 +109,9 @@ std::uint32_t __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*,
     // 0x471fd1..0x472004: ~WCBareVectorBase<int> inlined.
     message.recipients.vtable = vtables::kWCBareVectorBase_int;
     if (message.recipients.data == 0) {
-        return 0;
+        return;
     }
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message.recipients.data)));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message.recipients.data)));
 }
 
 #if S3RE_WITH_TESTS
@@ -194,17 +194,19 @@ std::uint32_t __fastcall WrongSend(std::uintptr_t self, void* edx, const VectorB
         auto* const block = reinterpret_cast<std::uint16_t*>(static_cast<std::uintptr_t>(shorter.data));
         const std::uint16_t last = block[shorter.length - 1];
         block[shorter.length - 1] = static_cast<std::uint16_t>(last ^ 1);
-        const std::uint32_t result = CNetSession_SendTypedKeys(reinterpret_cast<net::NetSession*>(self), edx, keys);
+        CNetSession_SendTypedKeys(reinterpret_cast<net::NetSession*>(self), edx, keys);
+        const std::uint32_t result = 0;
         block[shorter.length - 1] = last;
         return result;
     }
-    return CNetSession_SendTypedKeys(reinterpret_cast<net::NetSession*>(self), edx, keys);
+    CNetSession_SendTypedKeys(reinterpret_cast<net::NetSession*>(self), edx, keys);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(NetSessionSendKeys_MatchOriginal) {
-    CompareAll(ctx, &CNetSession_SendTypedKeys, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetSession_SendTypedKeys), 400);
 }
 
 S3RE_TEST(NetSessionSendKeys_ComparisonDetectsWrongImplementation) {

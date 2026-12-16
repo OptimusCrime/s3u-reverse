@@ -136,7 +136,7 @@ namespace s3re::game {
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);           // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // game/framework/framework_helpers.cpp
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void*);     // game/net/lobby_memory_block.cpp
+void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void*);     // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);          // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -167,8 +167,8 @@ using Group0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::Group* self, void
 using Group1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, std::uint32_t player);
+void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
+void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* edx, std::uint32_t other);
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* edx, lobby::GroupVector* result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* edx, std::uint32_t result);
@@ -358,8 +358,8 @@ void BuildGroup(Group* group, volatile std::int32_t* state) {
     group->Clear();
 }
 
-// ~CGroup's body; EAX of the name's inlined _Tidy(true).
-std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
+// ~CGroup's body;
+void DestroyGroup(Group* group, volatile std::int32_t* state) {
     group->vtable = vtables::kLobbyClientCGroup;
     *state = 7;
     S3RE_CALL(kGroupsBareResize, watcom::LobbyGroupVector_BareResize)(
@@ -397,16 +397,16 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     // The name.
     *state = 10;
     group->name.Erase(0, msvc6::detail::Npos());
-    return msvc6::detail::TidyFreeReturningEax(&group->name);
+    msvc6::detail::TidyFreeReturningEax(&group->name);
 }
 
 }  // namespace
 
 S3RE_HOOK(0x005da750, LobbyClient_CGroup_Construct, decltype(&LobbyClient_CGroup_Construct), Original_LobbyClient_CGroup_Construct,
           LobbyClient_CGroup_Construct);
-S3RE_HOOK(0x005dac50, LobbyClient_CGroup_Destroy, Group0Fn, Original_LobbyClient_CGroup_Destroy,
+S3RE_HOOK(0x005dac50, LobbyClient_CGroup_Destroy, decltype(&LobbyClient_CGroup_Destroy), Original_LobbyClient_CGroup_Destroy,
           LobbyClient_CGroup_Destroy);
-S3RE_HOOK(0x005db7e0, LobbyClient_CGroup_RemovePlayer, decltype(&LobbyClient_CGroup_RemovePlayer), Original_LobbyClient_CGroup_RemovePlayer,
+S3RE_HOOK(0x005db7e0, LobbyClient_CGroup_RemovePlayer,decltype(&LobbyClient_CGroup_RemovePlayer), Original_LobbyClient_CGroup_RemovePlayer,
           LobbyClient_CGroup_RemovePlayer);
 S3RE_HOOK(0x005dbe30, LobbyClient_CGroup_AssignTextIds, decltype(&LobbyClient_CGroup_AssignTextIds), Original_LobbyClient_CGroup_AssignTextIds,
           LobbyClient_CGroup_AssignTextIds);
@@ -428,29 +428,27 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(Group* self, v
 }
 
 // Purpose: destroys a lobby group record.
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(Group* self, void* /*edx*/) {
+void __fastcall LobbyClient_CGroup_Destroy(Group* self, void* /*edx*/) {
     volatile std::int32_t state = -1;
-    std::uint32_t eax = 0;
     __try {
-        eax = DestroyGroup(self, &state);
+        DestroyGroup(self, &state);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, kUnwind, state);
         }
     }
-    return eax;
 }
 
 // Purpose: removes a player from the group's player list (probably when
 // the server reports that the player left the group).
-std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*/, std::uint32_t player) {
+void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*/, std::uint32_t player) {
     lobby::PlayerVector* const players = &self->players;
     std::int32_t index = 0;
     if (players->length == 0) {
-        return 0;
+        return;
     }
     if (players->Virtual().Find(AsPointer<const void>(player), kFindModeIndex, &index) == 0) {
-        return 0;
+        return;
     }
     lobby::Player* const elements = players->Elements();
     for (std::int32_t i = index; i < static_cast<std::int32_t>(players->length - 1); ++i) {
@@ -460,7 +458,6 @@ std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, voi
     Call1(*AsPointer<const std::uintptr_t>(last->vtable), last, 0);
     players->length -= 1;
     players->filled -= 1;
-    return 0;
 }
 
 // Purpose: replaces the group's list of unsigned ints at +0xd4 (probably

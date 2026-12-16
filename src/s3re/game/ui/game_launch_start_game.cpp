@@ -114,19 +114,19 @@ bool DiffersFrom(const String& s, const char* text) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void* edx, std::uint32_t sender);
 using StartGameFn = decltype(&CGameLaunchDialog_OnStartGame);
 
-S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, StartGameFn, Original_CGameLaunchDialog_OnStartGame,
+S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, decltype(&CGameLaunchDialog_OnStartGame), Original_CGameLaunchDialog_OnStartGame,
           CGameLaunchDialog_OnStartGame);
 
 // Purpose: The game launch dialog's start button: when every player is
 // ready, asks for the CD the game needs (the Amazons add-on's when an
 // Amazon may play) and starts the game unless the player cancels.
-std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, std::uint32_t) {
     const std::uint32_t canStart = self->CanStartGame();
     if ((canStart & 0xff) == 0) {
-        return canStart;
+        return;
     }
     const std::uint32_t cd = RequiredCd();
     GameDebugLog(texts::kRequiringCdLog, cd);
@@ -140,17 +140,18 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, 
             answer.TidyFree();
         }
     }
-    const std::uint32_t released = ui::message::ReleaseInline(&answer);
+    ui::message::ReleaseInline(&answer);
     if (!go) {
-        return released;
+        return;
     }
     if (self->in_lobby != 0) {
-        return self->Element()->PostCommand(kCommandStartGame, 0u);
+        self->Element()->PostCommand(kCommandStartGame, 0u);
+        return;
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
     self->shared->requested_state = kNetStateStartGame;
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS
@@ -279,18 +280,19 @@ std::uint32_t __fastcall WrongOnStartGame(std::uintptr_t self, void* edx, std::u
         GameDebugLog(texts::kRequiringCdLog, kCdGame);
         return 0;
     }
-    return CGameLaunchDialog_OnStartGame(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);
+    CGameLaunchDialog_OnStartGame(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(GameLaunchStartGame_MatchOriginal) {
-    Compare(ctx, &CGameLaunchDialog_OnStartGame, Original_CGameLaunchDialog_OnStartGame, 1500);
+    Compare(ctx, test::AnyFunction(&CGameLaunchDialog_OnStartGame), test::AnyFunction(Original_CGameLaunchDialog_OnStartGame), 1500);
 }
 
 S3RE_TEST(GameLaunchStartGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<StartGameFn>(&WrongOnStartGame), reinterpret_cast<StartGameFn>(Original_CGameLaunchDialog_OnStartGame), 300);
+    Compare(probe, reinterpret_cast<StartGameFn>(&WrongOnStartGame), static_cast<StartGameFn>(test::AnyFunction(Original_CGameLaunchDialog_OnStartGame)), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

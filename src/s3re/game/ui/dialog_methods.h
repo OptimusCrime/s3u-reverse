@@ -11,10 +11,10 @@
 namespace s3re::game {
 
 s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, RECT rect, std::uint32_t background, std::uint32_t mostDerived);
-std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip);
 std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
+void __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::uint32_t parent);
 
@@ -25,7 +25,7 @@ namespace s3re::game::ui {
 __forceinline s3re::game::ui::CDialog* CDialog::Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00427850, s3re::game::CDialog_Construct)(this, nullptr, rect, background, mostDerived);
 }
-__forceinline std::uint32_t CDialog::Destroy() {
+__forceinline void CDialog::Destroy() {
     return S3RE_CALL(0x0042a0a0, s3re::game::CDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CDialog::FillBackground(s3re::game::framework::CSurface* surface, const RECT* clip) {
@@ -34,7 +34,7 @@ __forceinline std::uint32_t CDialog::FillBackground(s3re::game::framework::CSurf
 __forceinline std::uint32_t CDialog::OnKeyDown(s3re::game::ui::Message message) {
     return S3RE_CALL(0x00427940, s3re::game::CDialog_OnKeyDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
-__forceinline std::uint32_t CDialog::SetCancelButton(std::uint32_t button) {
+__forceinline void CDialog::SetCancelButton(std::uint32_t button) {
     return S3RE_CALL(0x00427930, s3re::game::CDialog_SetCancelButton)(this, nullptr, button);
 }
 __forceinline std::uint32_t CDialog::SetDefaultButton(std::uint32_t button) {

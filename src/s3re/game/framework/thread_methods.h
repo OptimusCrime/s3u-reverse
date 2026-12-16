@@ -13,7 +13,7 @@ namespace s3re::game {
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Win32_CThread_Equal(s3re::game::framework::CThread* self, void* edx, const void* other);
 void __fastcall Win32_CThread_HandleUnhandledException(s3re::game::framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
-std::uint32_t __fastcall Win32_CThread_OnStart(void* self, void* edx);
+void __fastcall Win32_CThread_OnStart(void* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_SetPriority(s3re::game::framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CThread_Start(s3re::game::framework::CThread* self, void* edx, std::uint32_t parameter);
 
@@ -30,7 +30,7 @@ __forceinline std::uint32_t CThread::Equal(const void* other) {
 __forceinline void CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     return S3RE_CALL(0x0060e5e0, s3re::game::Win32_CThread_HandleUnhandledException)(this, nullptr, kind, exception);
 }
-__forceinline std::uint32_t CThread::OnStart() {
+__forceinline void CThread::OnStart() {
     return S3RE_CALL(0x00610370, s3re::game::Win32_CThread_OnStart)(this, nullptr);
 }
 __forceinline std::uint32_t CThread::SetPriority(std::uint32_t priority) {

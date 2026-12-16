@@ -81,7 +81,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
+void __fastcall DirectX_CGameThread_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -175,10 +175,10 @@ bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, void** cau
 std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
 s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* edx);
+void __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* edx, void* window);
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);
+void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
+void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* edx, std::uint32_t active);
 
@@ -193,13 +193,13 @@ S3RE_HOOK(0x005b6520, DirectX_CGameThread_OnActivate, ThreadArgFn, Original_Dire
           DirectX_CGameThread_OnActivate);
 S3RE_HOOK(0x005b6530, DirectX_CGameDrawThread_Construct, decltype(&DirectX_CGameDrawThread_Construct), Original_DirectX_CGameDrawThread_Construct,
           DirectX_CGameDrawThread_Construct);
-S3RE_HOOK(0x005b65a0, DirectX_CGameDrawThread_Destroy, decltype(&DirectX_CGameDrawThread_Destroy), Original_DirectX_CGameDrawThread_Destroy,
+S3RE_HOOK(0x005b65a0, DirectX_CGameDrawThread_Destroy,decltype(&DirectX_CGameDrawThread_Destroy), Original_DirectX_CGameDrawThread_Destroy,
           DirectX_CGameDrawThread_Destroy);
 S3RE_HOOK(0x005b65c0, DirectX_CGameDrawThread_StartWithWindow, StartWithWindowFn,
           Original_DirectX_CGameDrawThread_StartWithWindow, DirectX_CGameDrawThread_StartWithWindow);
-S3RE_HOOK(0x005b65d0, DirectX_CGameDrawThread_OnStart, decltype(&DirectX_CGameDrawThread_OnStart), Original_DirectX_CGameDrawThread_OnStart,
+S3RE_HOOK(0x005b65d0, DirectX_CGameDrawThread_OnStart,decltype(&DirectX_CGameDrawThread_OnStart), Original_DirectX_CGameDrawThread_OnStart,
           DirectX_CGameDrawThread_OnStart);
-S3RE_HOOK(0x005b6670, DirectX_CGameDrawThread_OnExit, decltype(&DirectX_CGameDrawThread_OnExit), Original_DirectX_CGameDrawThread_OnExit,
+S3RE_HOOK(0x005b6670, DirectX_CGameDrawThread_OnExit,decltype(&DirectX_CGameDrawThread_OnExit), Original_DirectX_CGameDrawThread_OnExit,
           DirectX_CGameDrawThread_OnExit);
 S3RE_HOOK(0x005b66a0, DirectX_CGameDrawThread_Step, decltype(&DirectX_CGameDrawThread_Step), Original_DirectX_CGameDrawThread_Step,
           DirectX_CGameDrawThread_Step);
@@ -242,12 +242,12 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
 
 // Purpose: destructor of the draw thread's framework part (ECX is its
 // CWin32Handle part, 4 bytes in).
-std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* /*edx*/) {
+void __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* /*edx*/) {
     auto* const thread = reinterpret_cast<CGameDrawThread*>(static_cast<std::uint8_t*>(handle) - 4);
     thread->waitable.vtable = kGameDrawThreadVtable;
     thread->waitable.handle.vtable = kGameDrawThreadHandleVtable;
     g_drawThread = nullptr;
-    return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(handle, nullptr);
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(handle, nullptr);
 }
 
 // Purpose: starts the draw thread for the game window.
@@ -258,22 +258,22 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGam
 
 // Purpose: the draw thread's start-up: creates its drawer and initializes
 // it for the game window (on failure, cleans up and passes the error on).
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* /*edx*/) {
+void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* /*edx*/) {
     static_cast<framework::CGameThread*>(self)->OnStart();
-    return CreateAndInitializeDrawer(self);
+    CreateAndInitializeDrawer(self);
 }
 
 // Purpose: the draw thread's shutdown: shuts the drawer down and deletes it.
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* /*edx*/) {
+void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* /*edx*/) {
     if (self->drawer == nullptr) {
-        return 0;
+        return;
     }
     CallSlot(self->drawer, kDrawerSlotShutdown);
     if (self->drawer != nullptr) {
         CallSlot(self->drawer, kSlotDelete, 1);
     }
     self->drawer = nullptr;
-    return static_cast<framework::CGameThread*>(self)->OnExit();
+    static_cast<framework::CGameThread*>(self)->OnExit();
 }
 
 // Purpose: one step of the draw thread: draws a frame (completely when a
@@ -418,11 +418,11 @@ std::uint32_t CallTarget(const Guarded* g) {
         case Target::Start: return g->f->start(self, nullptr);
         case Target::GameOnActivate: return g->f->gameOnActivate(self, nullptr, g->argument) & 0xff;
         case Target::Construct: return Rel(g->f->construct(self, nullptr));
-        case Target::Destroy: return g->f->destroy(&self->waitable.handle, nullptr);
+        case Target::Destroy: g->f->destroy(&self->waitable.handle, nullptr); return 0u;
         case Target::StartWithWindow:
             return g->f->startWithWindow(self, nullptr, reinterpret_cast<void*>(g->argument));
-        case Target::OnStart: return g->f->onStart(self, nullptr);
-        case Target::OnExit: return g->f->onExit(self, nullptr);
+        case Target::OnStart: return (g->f->onStart(self, nullptr), 0u);
+        case Target::OnExit: return (g->f->onExit(self, nullptr), 0u);
         case Target::Step: return g->f->step(self, nullptr);
         case Target::OnActivate: return g->f->onActivate(self, nullptr, g->argument);
     }
@@ -543,17 +543,17 @@ Case MakeCase(test::Rng& rng, Target target) {
     return c;
 }
 
-constexpr Functions kOurs{DirectX_CGameThread_Start,        DirectX_CGameThread_OnActivate,
-                          DirectX_CGameDrawThread_Construct, DirectX_CGameDrawThread_Destroy,
-                          DirectX_CGameDrawThread_StartWithWindow, DirectX_CGameDrawThread_OnStart,
-                          DirectX_CGameDrawThread_OnExit,     DirectX_CGameDrawThread_Step,
+const Functions kOurs{DirectX_CGameThread_Start,        DirectX_CGameThread_OnActivate,
+                          DirectX_CGameDrawThread_Construct, test::AnyFunction(DirectX_CGameDrawThread_Destroy),
+                          DirectX_CGameDrawThread_StartWithWindow, test::AnyFunction(DirectX_CGameDrawThread_OnStart),
+                          test::AnyFunction(DirectX_CGameDrawThread_OnExit),     DirectX_CGameDrawThread_Step,
                           DirectX_CGameDrawThread_OnActivate};
 
 void Compare(test::Context& ctx, Target target, const Functions& f, int cases) {
     const Functions originals{Original_DirectX_CGameThread_Start,           Original_DirectX_CGameThread_OnActivate,
-                              Original_DirectX_CGameDrawThread_Construct,   Original_DirectX_CGameDrawThread_Destroy,
-                              Original_DirectX_CGameDrawThread_StartWithWindow, Original_DirectX_CGameDrawThread_OnStart,
-                              Original_DirectX_CGameDrawThread_OnExit,      Original_DirectX_CGameDrawThread_Step,
+                              Original_DirectX_CGameDrawThread_Construct,   test::AnyFunction(Original_DirectX_CGameDrawThread_Destroy),
+                              Original_DirectX_CGameDrawThread_StartWithWindow, test::AnyFunction(Original_DirectX_CGameDrawThread_OnStart),
+                              test::AnyFunction(Original_DirectX_CGameDrawThread_OnExit),      Original_DirectX_CGameDrawThread_Step,
                               Original_DirectX_CGameDrawThread_OnActivate};
     for (int i = 0; i < cases; ++i) {
         const Case c = MakeCase(ctx.rng(), target);
@@ -590,7 +590,7 @@ std::uint32_t __fastcall WrongOnStart(CGameDrawThread* self, void* edx) {
         }
     };
     __try {
-        return DirectX_CGameDrawThread_OnStart(reinterpret_cast<framework::CGameDrawThread*>(self), edx);
+        return (DirectX_CGameDrawThread_OnStart(reinterpret_cast<framework::CGameDrawThread*>(self), edx), 0u);
     } __except (Guard::Filter(AsThread(self))) {
     }
     return 0;
@@ -609,7 +609,7 @@ S3RE_TEST(DirectX_CGameDrawThread_OnStart_MatchesOriginal) { Compare(ctx, Target
 S3RE_TEST(DirectX_CGameDrawThread_OnStart_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Functions wrong = kOurs;
-    wrong.onStart = &WrongOnStart;
+    wrong.onStart = test::AnyFunction(&WrongOnStart);
     Compare(probe, Target::OnStart, wrong, 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }

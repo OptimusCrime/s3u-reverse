@@ -122,7 +122,7 @@ SPECS += [
     # 0x4a25d6: dead (dx < 0 with dy > 0 was already sent to sextant 2).
     Spec("Pathing_ChooseSextant", 0x004a23e0, "thiscall", [scratch(0)], presets=path_choose_sextant,
          max_cases=3000, exempt_blocks=(0x4a25d6,)),
-    Spec("Pathing_SetupLineStep", 0x004a3d30, "thiscall", [scratch(0)], presets=path_line_step, max_cases=1000),
+    Spec("Pathing_SetupLineStep", 0x004a3d30, "thiscall", [scratch(0)], presets=path_line_step, max_cases=1000, eax_mask=0),
 ]
 
 

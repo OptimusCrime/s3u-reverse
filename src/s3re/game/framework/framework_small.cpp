@@ -68,9 +68,9 @@ namespace s3re::game {
 // win32_classes.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
 // framework_helpers.cpp
-std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
+void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
+void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
 
 namespace {

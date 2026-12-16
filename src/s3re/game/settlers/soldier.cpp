@@ -97,19 +97,19 @@ std::uint32_t __fastcall CGameData_IsOtherPlayerNear(CGameData* world, void* edx
                                                      std::uint32_t radius, std::uint32_t player);
 std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_QueuePendingEvent(CGameData* world, void* edx, std::uint32_t type,
+void __fastcall CGameData_QueuePendingEvent(CGameData* world, void* edx, std::uint32_t type,
                                                      std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall CGameData_FindNearbyOwnCatapult(CGameData* world, void* edx, std::uint32_t settler,
                                                            std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_ClearSettlerJob(CGameData* world, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
+void __fastcall CGameData_ClearSettlerJob(CGameData* world, void* edx, std::uint32_t settler);
+void __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                                       std::uint32_t owner);
 std::uint32_t __stdcall NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t __stdcall NeighbourY(std::uint32_t y, std::uint32_t direction);
-std::uint32_t __fastcall MapEffects_SpawnArrow(layout::MapEffectTable* self, void* edx, std::uint32_t, std::uint32_t,
+void __fastcall MapEffects_SpawnArrow(layout::MapEffectTable* self, void* edx, std::uint32_t, std::uint32_t,
                                                std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                                std::uint32_t, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall MapEffects_Spawn_544f80(layout::MapEffectTable* self, void* edx, std::uint32_t a1,
+void __fastcall MapEffects_Spawn_544f80(layout::MapEffectTable* self, void* edx, std::uint32_t a1,
                                                  std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                  std::uint32_t a5);
 

@@ -63,7 +63,7 @@ void* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* s
 void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                             const String* file);
-std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
+void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
 void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 
@@ -78,7 +78,7 @@ extern GfxConstructFn Original_CGraphicsData_Construct;
 extern GfxDeletingFn Original_CGraphicsData_DeletingDestroy;
 extern GfxDestroyFn Original_CGraphicsData_Destroy;
 extern GfxFindDirectoryFn Original_CGraphicsData_FindDirectoryContainingFile;
-extern GfxDetachFn Original_CGraphicsData_DetachFromMedium;
+extern decltype(&CGraphicsData_DetachFromMedium) Original_CGraphicsData_DetachFromMedium;
 extern GfxOpenFn Original_CGraphicsData_Open;
 
 namespace {
@@ -103,14 +103,14 @@ Functions Originals() {
             Original_CGraphicsData_DeletingDestroy,
             Original_CGraphicsData_Destroy,
             Original_CGraphicsData_FindDirectoryContainingFile,
-            Original_CGraphicsData_DetachFromMedium,
+            test::AnyFunction(Original_CGraphicsData_DetachFromMedium),
             Original_CGraphicsData_Open};
 }
 
 Functions Ours() {
     return {&CGraphicsData_Construct,      &CGraphicsData_DeletingDestroy,
             &CGraphicsData_Destroy,        &CGraphicsData_FindDirectoryContainingFile,
-            &CGraphicsData_DetachFromMedium, &CGraphicsData_Open};
+            test::AnyFunction(&CGraphicsData_DetachFromMedium), &CGraphicsData_Open};
 }
 
 constexpr std::uintptr_t kStringVectorConstruct = 0x005fda00;
@@ -150,7 +150,7 @@ std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
     case Op::Find:
         return reinterpret_cast<std::uint32_t>(f->find(call->self, nullptr, call->result, call->folders, call->file));
-    case Op::Detach: return f->detach(test::AnyPointer(call->self), nullptr, call->a);
+    case Op::Detach: return (f->detach(test::AnyPointer(call->self), nullptr, call->a), 0u);
     case Op::Open: f->open(test::AnyPointer(call->self), nullptr, call->format, call->basePath, call->b, call->c); return 0;
     }
     return 0;
@@ -579,7 +579,8 @@ std::uint32_t __fastcall WrongDetach(void* self, void* edx, std::uint32_t otherw
     if (g_importGetDriveTypeA.get()(root) == DRIVE_CDROM) {
         return 0;
     }
-    return CGraphicsData_DetachFromMedium(reinterpret_cast<gfx::CGraphicsData*>(self), edx, otherwise);
+    CGraphicsData_DetachFromMedium(reinterpret_cast<gfx::CGraphicsData*>(self), edx, otherwise);
+    return 0;
 }
 
 // Wrong: the language count from the last text table, not the first.

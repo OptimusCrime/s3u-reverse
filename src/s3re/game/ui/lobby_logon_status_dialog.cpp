@@ -83,7 +83,7 @@ namespace s3re::game {
 s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {

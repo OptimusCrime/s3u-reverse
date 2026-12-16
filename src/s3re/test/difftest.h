@@ -20,6 +20,7 @@
 // Inputs are generated from a seed derived from the test name, so a failure
 // reproduces on every run. Set S3RE_TEST_SEED to try other inputs.
 
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -133,19 +134,94 @@ private:
     std::uintptr_t address_;
 };
 
+// A small piece of code that calls `function` (with stackBytes of stack
+// arguments, which a __cdecl function leaves to its caller) and returns 0: the tests compare EAX, where a function
+// that returns nothing leaves whatever it happened to use last. One per
+// function; they are never freed.
+std::uintptr_t ReturningZero(std::uintptr_t function, std::size_t stackBytes, bool callerCleans = false);
+
 // A function as the function type of a test's table, where that differs from
-// its own only in how the object pointer is declared.
+// its own only in how the object pointer is declared, or in returning
+// nothing (then the table's function returns 0).
 class AnyFunction {
 public:
     template <class F>
     explicit AnyFunction(F* function) : address_(reinterpret_cast<std::uintptr_t>(function)) {}
+    // ECX and EDX hold the first two arguments.
+    template <class Ecx, class Edx, class... Stack>
+    explicit AnyFunction(void(__fastcall* function)(Ecx, Edx, Stack...))
+        : address_(ReturningZero(reinterpret_cast<std::uintptr_t>(function),
+                                 StackBytes<Stack...>())) {
+        static_assert(sizeof(Ecx) <= 4 && sizeof(Edx) <= 4);
+    }
+    // Only ECX.
+    template <class Ecx>
+    explicit AnyFunction(void(__fastcall* function)(Ecx))
+        : address_(ReturningZero(reinterpret_cast<std::uintptr_t>(function), 0)) {
+        static_assert(sizeof(Ecx) <= 4);
+    }
+    template <class... Stack>
+    explicit AnyFunction(void(__stdcall* function)(Stack...))
+        : address_(ReturningZero(reinterpret_cast<std::uintptr_t>(function), StackBytes<Stack...>())) {}
+    template <class... Stack>
+    explicit AnyFunction(void(__cdecl* function)(Stack...))
+        : address_(ReturningZero(reinterpret_cast<std::uintptr_t>(function), StackBytes<Stack...>(), true)) {}
     template <class R, class... Args>
     operator FastcallOf<R, Args...>() const {
         return reinterpret_cast<FastcallOf<R, Args...>>(address_);
     }
+    template <class R, class... Args>
+    using StdcallOf = R(__stdcall*)(Args...);
+    template <class R, class... Args>
+    operator StdcallOf<R, Args...>() const {
+        return reinterpret_cast<StdcallOf<R, Args...>>(address_);
+    }
+    template <class R, class... Args>
+    using CdeclOf = R(__cdecl*)(Args...);
+    template <class R, class... Args>
+    operator CdeclOf<R, Args...>() const {
+        return reinterpret_cast<CdeclOf<R, Args...>>(address_);
+    }
+
+    // For a test that keeps its functions as plain addresses.
+    std::uintptr_t address() const { return address_; }
 
 private:
+    template <class... Stack>
+    static constexpr std::size_t StackBytes() {
+        return (std::size_t{0} + ... + ((sizeof(Stack) + 3) / 4 * 4));
+    }
     std::uintptr_t address_;
+};
+
+// The parameter type of a comparison's original function, which takes the
+// type of ours.
+template <class T>
+struct SameTypeOf {
+    using Type = T;
+};
+template <class T>
+using SameType = typename SameTypeOf<T>::Type;
+
+// What a test runs: a function returning a number (compared as EAX) or
+// nothing (then 0).
+class Action {
+public:
+    template <class F, class = std::enable_if_t<!std::is_same_v<std::decay_t<F>, Action>>>
+    Action(F function) {
+        if constexpr (std::is_void_v<decltype(function())>) {
+            call_ = [function]() mutable {
+                function();
+                return 0u;
+            };
+        } else {
+            call_ = function;
+        }
+    }
+    std::uint32_t operator()() const { return call_(); }
+
+private:
+    std::function<std::uint32_t()> call_;
 };
 
 }  // namespace s3re::test

@@ -105,15 +105,15 @@ void DestroyString(msvc6::String& s) {
 
 using EnterSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 
-std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
 
-S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession, decltype(&MenuCNetThread_EnterSession), Original_MenuCNetThread_EnterSession,
+S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_EnterSession), Original_MenuCNetThread_EnterSession,
           MenuCNetThread_EnterSession);
 
 // Purpose: Probably enters the chosen or new multiplayer session from the
 // menus: creates the local player, lists it and switches the shared state
 // to "create" (host) or "join".
-std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
+void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     self->shared->BeginNetOperation(0);
     self->RefreshConnectionShortcuts();
     Call0(kSessionCall, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->session)));
@@ -166,7 +166,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, vo
         }
     }
     lock.Unlock();
-    return self->shared->EndNetOperation(0);
+    self->shared->EndNetOperation(0);
 }
 
 #if S3RE_WITH_TESTS
@@ -260,7 +260,8 @@ std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx) {
     auto* const thread = self;
     auto* const shared = reinterpret_cast<MenuSharedData*>(thread->shared);
     const std::int32_t request = shared->requested_state;
-    const std::uint32_t result = MenuCNetThread_EnterSession(self, edx);
+    MenuCNetThread_EnterSession(self, edx);
+    const std::uint32_t result = 0;
     shared->requested_state = request;
     return result;
 }
@@ -268,7 +269,7 @@ std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(MenuNetThreadEnter_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &MenuCNetThread_EnterSession, 2000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_EnterSession), 2000), 0);
 }
 
 S3RE_TEST(MenuNetThreadEnter_ComparisonDetectsWrongImplementation) {

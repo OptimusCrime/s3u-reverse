@@ -64,7 +64,7 @@ using msvc6::String;
 
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
@@ -88,7 +88,7 @@ using SndOpenFn = decltype(&CSoundData_Open);
 
 extern SndConstructFn Original_CSoundData_Construct;
 extern SndDeletingFn Original_CSoundData_DeletingDestroy;
-extern SndDestroyFn Original_CSoundData_Destroy;
+extern decltype(&CSoundData_Destroy) Original_CSoundData_Destroy;
 extern decltype(&CSoundData_Close) Original_CSoundData_Close;
 extern decltype(&CSoundData_ReleaseBuffers) Original_CSoundData_ReleaseBuffers;
 extern decltype(&CSoundData_Restore) Original_CSoundData_Restore;
@@ -121,14 +121,14 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_CSoundData_Construct, Original_CSoundData_DeletingDestroy, Original_CSoundData_Destroy,
+    return {Original_CSoundData_Construct, Original_CSoundData_DeletingDestroy, test::AnyFunction(Original_CSoundData_Destroy),
             Original_CSoundData_Close,     Original_CSoundData_ReleaseBuffers,  Original_CSoundData_Restore,
             Original_CSoundData_SetVolume, Original_CSoundData_GetVolume,       Original_CSoundData_DetachFromMedium,
             Original_CSoundData_FindDirectoryContainingFile, Original_CSoundData_Open};
 }
 
 Functions Ours() {
-    return {&CSoundData_Construct, &CSoundData_DeletingDestroy, &CSoundData_Destroy,
+    return {&CSoundData_Construct, &CSoundData_DeletingDestroy, test::AnyFunction(&CSoundData_Destroy),
             &CSoundData_Close,     &CSoundData_ReleaseBuffers,  &CSoundData_Restore,
             &CSoundData_SetVolume, &CSoundData_GetVolume,       &CSoundData_DetachFromMedium,
             &CSoundData_FindDirectoryContainingFile, &CSoundData_Open};
@@ -197,7 +197,7 @@ struct Call {
 
 std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
-        case Op::Destroy: return f->destroy(static_cast<s3re::game::sound::CSoundData*>(call->self), nullptr);
+        case Op::Destroy: f->destroy(static_cast<s3re::game::sound::CSoundData*>(call->self), nullptr); return 0;
         case Op::Deleting:
             return reinterpret_cast<std::uint32_t>(
                 f->deleting(static_cast<s3re::game::sound::CSoundData*>(call->self), nullptr, call->a));

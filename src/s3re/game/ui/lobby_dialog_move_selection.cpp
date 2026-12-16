@@ -69,25 +69,25 @@ constexpr std::int32_t kInvalidSenderLine = 1675;
 constexpr std::uint32_t kTextCantMove = 0x9008b;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;   // TextAddress's second argument
 
-std::uint32_t ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
+void ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    return ui::message::ShowTextMessage(self->graphics, self->menu_thread, kTextCantMove, kAnyRace, allocator, form);
+    ui::message::ShowTextMessage(self->graphics, self->menu_thread, kTextCantMove, kAnyRace, allocator, form);
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, std::uint32_t sender);
 using OnMoveSelectionFn = decltype(&CLobbyDialog_OnMoveSelectionButton);
 
-S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, OnMoveSelectionFn,
+S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, decltype(&CLobbyDialog_OnMoveSelectionButton),
           Original_CLobbyDialog_OnMoveSelectionButton, CLobbyDialog_OnMoveSelectionButton);
 
 // Purpose: One of the three buttons of the lobby dialog that move a
 // selection (probably the player or group list's) was pressed: the lobby
 // manager makes the move when it is allowed, otherwise a message says it
 // can't be done.
-std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, std::uint32_t sender) {
+void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, std::uint32_t sender) {
     const auto* const button = reinterpret_cast<const ui::CScreenElement*>(static_cast<std::uintptr_t>(sender));
     std::uint32_t mask = button == self->previous_button.Element() ? 1u
                          : button == self->next_button.Element()   ? 2u
@@ -99,9 +99,10 @@ std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, 
         mask = sender;  // not reached: the assert throws
     }
     if ((self->selection_position & mask) != 0) {
-        return WithSharedLock(self->shared, [&] { self->shared->lobby_manager->MoveSelection(mask); });
+        WithSharedLock(self->shared, [&] { self->shared->lobby_manager->MoveSelection(mask); });
+        return;
     }
-    return ShowCantMove(self, static_cast<std::uint8_t>(sender));
+    ShowCantMove(self, static_cast<std::uint8_t>(sender));
 }
 
 #if S3RE_WITH_TESTS
@@ -201,7 +202,7 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
         };
         std::vector<std::uint8_t> da;
         std::vector<std::uint8_t> db;
-        const scene::Result a = run(Original_CLobbyDialog_OnMoveSelectionButton, &da);
+        const scene::Result a = run(test::AnyFunction(Original_CLobbyDialog_OnMoveSelectionButton), &da);
         const scene::Result b = run(ours, &db);
         bool same = scene::Same(ctx, a, b, 0xffffffffu, "OnMoveSelectionButton", i);
         same &= S3RE_EXPECT_MEM_EQ(da.data(), db.data(), kDialogBytes);
@@ -219,15 +220,17 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
 std::uint32_t __fastcall WrongOnMoveSelection(std::uintptr_t self, void* edx, std::uint32_t sender) {
     if (sender == static_cast<std::uint32_t>(ElementOf(self, 0x5b8c)) && (Field(self, kAllowedMoves) & 2) != 0) {
         auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
-        return WithSharedLock(dialog->shared, [&] { dialog->shared->lobby_manager->MoveSelection(4); });
+        WithSharedLock(dialog->shared, [&] { dialog->shared->lobby_manager->MoveSelection(4); });
+        return 0;
     }
-    return CLobbyDialog_OnMoveSelectionButton(reinterpret_cast<CLobbyDialog*>(self), edx, sender);
+    CLobbyDialog_OnMoveSelectionButton(reinterpret_cast<CLobbyDialog*>(self), edx, sender);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyMoveSelectionButton_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnMoveSelectionButton, 3000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnMoveSelectionButton), 3000), 0);
 }
 
 S3RE_TEST(LobbyMoveSelectionButton_ComparisonDetectsWrongImplementation) {

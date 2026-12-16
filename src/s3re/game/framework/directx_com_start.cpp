@@ -53,7 +53,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);            // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/);  // framework/win32_app_start.cpp
+void __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/);  // framework/win32_app_start.cpp
 
 namespace {
 
@@ -107,32 +107,32 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
 using ComStartFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppSetActiveFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t active);
 
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CApplication_OnStart(void* self, void* edx);
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
+void __fastcall DirectX_CApplication_OnStart(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* edx);
 
-S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart, decltype(&DirectX_CGameThread_OnStart), Original_DirectX_CGameThread_OnStart,
+S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart,decltype(&DirectX_CGameThread_OnStart), Original_DirectX_CGameThread_OnStart,
           DirectX_CGameThread_OnStart);
 
 // Purpose: start-up of every game thread (logic, draw, network): the base
 // thread's start-up, then COM for this thread (counted, so that the
 // destructor can check it was undone).
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* /*edx*/) {
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* /*edx*/) {
     S3RE_CALL_AS(kThreadOnStart, msvc6::JmpThunk_60e5d0, ThisFn)(self, nullptr);
     InitializeCom(texts::kGamebaseFile.c_str(), kLineGamebase);
-    return ++self->com_count;
+    ++self->com_count;
 }
 
-S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, ComStartFn, Original_DirectX_CApplication_OnStart,
+S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, decltype(&DirectX_CApplication_OnStart), Original_DirectX_CApplication_OnStart,
           DirectX_CApplication_OnStart);
 
 // Purpose: start-up of the application's (main) thread: the windowed
 // application's start-up (message queue), then COM for this thread.
-std::uint32_t __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/) {
+void __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/) {
     S3RE_CALL(kWindowedAppOnStart, Win32_CWindowedApp_OnStart)(
         static_cast<std::uint8_t*>(self) - kWindowedAppOffset, nullptr);
-    return InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
+    InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }
 
 S3RE_HOOK(0x005b8c30, DirectX_CApplication_SetActive, AppSetActiveFn, Original_DirectX_CApplication_SetActive,
@@ -252,7 +252,7 @@ ComRun RunCom(const ComFunctions& f, std::uint32_t op, const std::uint8_t* start
 }
 
 int CompareCom(test::Context& ctx, const ComFunctions& candidate, int cases) {
-    const ComFunctions original{reinterpret_cast<ComStartFn>(Original_DirectX_CGameThread_OnStart), Original_DirectX_CApplication_OnStart,
+    const ComFunctions original{static_cast<ComStartFn>(test::AnyFunction(Original_DirectX_CGameThread_OnStart)), test::AnyFunction(Original_DirectX_CApplication_OnStart),
                                 Original_DirectX_CApplication_SetActive, Original_DirectX_CApplication_IsActive};
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
@@ -289,7 +289,7 @@ std::uint32_t __fastcall WrongAppStart(void* self, void*) {
 
 S3RE_TEST(DirectXComStart_MatchOriginal) {
     CompareCom(ctx,
-               {reinterpret_cast<ComStartFn>(&DirectX_CGameThread_OnStart), &DirectX_CApplication_OnStart, &DirectX_CApplication_SetActive,
+               {static_cast<ComStartFn>(test::AnyFunction(&DirectX_CGameThread_OnStart)), test::AnyFunction(&DirectX_CApplication_OnStart), &DirectX_CApplication_SetActive,
                 &DirectX_CApplication_IsActive},
                2000);
 }
@@ -297,7 +297,7 @@ S3RE_TEST(DirectXComStart_MatchOriginal) {
 S3RE_TEST(DirectXComStart_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareCom(probe,
-                           {reinterpret_cast<ComStartFn>(&DirectX_CGameThread_OnStart), &WrongAppStart, &DirectX_CApplication_SetActive,
+                           {static_cast<ComStartFn>(test::AnyFunction(&DirectX_CGameThread_OnStart)), &WrongAppStart, &DirectX_CApplication_SetActive,
                             &DirectX_CApplication_IsActive},
                            400) > 0);
 }

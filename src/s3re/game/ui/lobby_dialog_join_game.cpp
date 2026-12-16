@@ -118,16 +118,16 @@ void Join(CLobbyDialog* self, const Group& game) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, Dword unused, Dword index);
+void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, Dword unused, Dword index);
 using OnJoinGameFn = decltype(&CLobbyDialog_OnJoinGame);
 
-S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, OnJoinGameFn, Original_CLobbyDialog_OnJoinGame,
+S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, decltype(&CLobbyDialog_OnJoinGame), Original_CLobbyDialog_OnJoinGame,
           CLobbyDialog_OnJoinGame);
 
 // Purpose: Joins the lobby game the player picked in the game list, after
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
-std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword index) {
+void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword index) {
     Group game;
     game.Construct();
     if (index != jg::kNoIndex && self->games.length != 0) {
@@ -153,7 +153,7 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dwor
             ShowTextMessage(self, kTextWrongVersion);
         }
     }
-    return game.Destroy();
+    game.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -314,7 +314,7 @@ int Compare(test::Context& ctx, OnJoinGameFn ours, int cases) {
                 return 0u;
             });
         };
-        const scene::Result a = run(Original_CLobbyDialog_OnJoinGame);
+        const scene::Result a = run(test::AnyFunction(Original_CLobbyDialog_OnJoinGame));
         const scene::Result b = run(ours);
         if (!scene::Same(ctx, a, b, 0, "OnJoinGame", i)) {
             ++failures;
@@ -331,12 +331,13 @@ std::uint32_t __fastcall WrongOnJoinGame(std::uintptr_t self, void* edx, Dword u
     auto& busy = Field<std::uint8_t>(Field<Dword>(self, jg::kSharedData), jg::kSharedBusy);
     const std::uint8_t saved = busy;
     busy = 0;
-    const std::uint32_t result = CLobbyDialog_OnJoinGame(reinterpret_cast<CLobbyDialog*>(self), edx, unused, index);
+    CLobbyDialog_OnJoinGame(reinterpret_cast<CLobbyDialog*>(self), edx, unused, index);
+    const std::uint32_t result = 0;
     busy = saved;
     return result;
 }
 
-S3RE_TEST(LobbyOnJoinGame_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnJoinGame, 2000), 0); }
+S3RE_TEST(LobbyOnJoinGame_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnJoinGame), 2000), 0); }
 
 S3RE_TEST(LobbyOnJoinGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

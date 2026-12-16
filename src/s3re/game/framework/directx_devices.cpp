@@ -170,7 +170,7 @@ using EnumModesFn = std::uint32_t(__stdcall*)(const void* desc, void* drawer);
 
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx);
 void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
+void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
 void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
 std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
@@ -208,16 +208,16 @@ void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectD
     return self;
 }
 
-S3RE_HOOK(0x005b7670, DirectX_CDirectDrawDevice_Destroy, decltype(&DirectX_CDirectDrawDevice_Destroy), Original_DirectX_CDirectDrawDevice_Destroy,
+S3RE_HOOK(0x005b7670, DirectX_CDirectDrawDevice_Destroy,decltype(&DirectX_CDirectDrawDevice_Destroy), Original_DirectX_CDirectDrawDevice_Destroy,
           DirectX_CDirectDrawDevice_Destroy);
 
 // Purpose: destructor of a device record (frees its two names).
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/) {
+void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/) {
     DirectDrawDevice* const device = self;
     msvc6::detail::Erase(&device->name, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&device->name);
     msvc6::detail::Erase(&device->description, 0, msvc6::detail::Npos());
-    return msvc6::detail::TidyFreeReturningEax(&device->description);
+    msvc6::detail::TidyFreeReturningEax(&device->description);
 }
 
 S3RE_HOOK(0x005b8560, DirectX_CDirectDrawDevice_CopyConstruct, decltype(&DirectX_CDirectDrawDevice_CopyConstruct),

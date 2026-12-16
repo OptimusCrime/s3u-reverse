@@ -36,7 +36,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+void __fastcall AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 
 namespace {
 

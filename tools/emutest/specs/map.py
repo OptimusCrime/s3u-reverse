@@ -259,32 +259,32 @@ SPECS += [
     Spec("CGameData_AssignTileToArea", 0x004e5450, "thiscall",
          [below(384), below(384), below(AREA_LIMIT)]),
     Spec("CGameData_RemoveTileFromArea", 0x004e54a0, "thiscall", [below(384), below(384)],
-         presets=tile_area_of_args),
+         presets=tile_area_of_args, eax_mask=0),
     Spec("CGameData_SetTileAreaMarked", 0x005194b0, "thiscall",
-         [below(384, 0.05), below(384, 0.05), anything]),
+         [below(384, 0.05), below(384, 0.05), anything], eax_mask=0),
     Spec("CGameData_SetAreaBuildingSlotA", 0x004ddfe0, "thiscall",
-         [between(0, 2000), below(64)], presets=building_on_map),
+         [between(0, 2000), below(64)], presets=building_on_map, eax_mask=0),
     Spec("CGameData_SetAreaBuildingSlotB", 0x004de040, "thiscall",
-         [between(0, 2000), below(64)], presets=building_on_map),
+         [between(0, 2000), below(64)], presets=building_on_map, eax_mask=0),
     # map marks (map_marks.cpp)
     Spec("CGameData_SetDiagonalTileByteB", 0x00518d10, "thiscall", [anything], eax_mask=0,
          presets=diagonal_map_size, max_cases=300),
     Spec("CGameData_ClearDiagonalTileByteB", 0x00518dc0, "thiscall", [anything], eax_mask=0,
          presets=diagonal_map_size, max_cases=300),
     Spec("CGameData_ClearSightSlice", 0x00518ec0, "thiscall", [below(60, 0.1)],
-         presets=slice_map_size, max_cases=300),
+         presets=slice_map_size, max_cases=300, eax_mask=0),
     # flood fills (flood_fills.cpp)
     Spec("CGameData_FloodFillTileWord16", 0x0051c6c0, "thiscall",
-         [below(12), below(12), anything], presets=flood_replace(0x16, 2), max_cases=150),
+         [below(12), below(12), anything], presets=flood_replace(0x16, 2), max_cases=150, eax_mask=0),
     Spec("CGameData_FloodFillTileByte10", 0x0051c8a0, "thiscall",
-         [below(12), below(12), anything], presets=flood_replace(0x10, 1), max_cases=150),
+         [below(12), below(12), anything], presets=flood_replace(0x10, 1), max_cases=150, eax_mask=0),
     Spec("CGameData_FloodMarkAreaTerrain5To7", 0x0051cee0, "thiscall",
          [below(12), below(12), anything], eax_mask=0, presets=flood_marked(True), max_cases=150),
     Spec("CGameData_FloodSetByte10MarkedTiles", 0x0051d450, "thiscall",
          [below(12), below(12), anything], eax_mask=0, presets=flood_marked(False), max_cases=150),
     Spec("CGameData_MoveTileToAreaAndQueue", 0x004e6430, "thiscall",
          [below(384), below(384), below(AREA_LIMIT, 0.1), below(AREA_LIMIT)],
-         presets=area_of_args_matching),
+         presets=area_of_args_matching, eax_mask=0),
     # terrain and borders (map_terrain.cpp)
     Spec("CGameData_ReplaceTerrainF3", 0x0051a400, "thiscall", [anything],
          presets=map_size(between(-1, 14))),
@@ -295,11 +295,11 @@ SPECS += [
          presets=territory),
     # batch 14: region merges, area flood, requests, placement, terrain passes
     Spec("CGameData_FloodMoveArea", 0x004e62c0, "thiscall", [below(12), below(12), between(1, 6)],
-         presets=flood_area, max_cases=150),
+         presets=flood_area, max_cases=150, eax_mask=0),
     Spec("CGameData_MergeTileWord16Regions", 0x0051c5e0, "thiscall", [between(1, 10), between(1, 10)],
-         presets=merge_regions(0x16, 2, 0xe125e4, 0xe125e8, 0x2000, False), max_cases=500),
+         presets=merge_regions(0x16, 2, 0xe125e4, 0xe125e8, 0x2000, False), max_cases=500, eax_mask=0),
     Spec("CGameData_MergeTileByte10Regions", 0x0051ca00, "thiscall", [between(1, 10), between(1, 10)],
-         presets=merge_regions(0x10, 1, 0xe114d8, 0xe114dc, 0x100, True), max_cases=500),
+         presets=merge_regions(0x10, 1, 0xe114d8, 0xe114dc, 0x100, True), max_cases=500, eax_mask=0),
     Spec("CGameData_GrowTerrain", 0x00519470, "thiscall", [below(4), below(4), between(-5, 110)],
          presets=small_map_terrain, max_cases=600),
     Spec("CGameData_UpdateAllBorderFlags", 0x0051a420, "thiscall", [], presets=small_territory,
@@ -544,7 +544,7 @@ SPECS += [
          max_cases=300),
     Spec("CGameData_SetOwnerOfFreeTile", 0x0051b5d0, "thiscall",
          [between(1, 8), between(1, 8), lambda rng, pool: rng.choice([0, 1, 2, 0xff, 0x100, rng.getrandbits(32)])],
-         presets=free_tile_owner, max_cases=400),
+         presets=free_tile_owner, max_cases=400, eax_mask=0),
     Spec("CGameData_MergeAreaContents", 0x004e5a20, "thiscall", two_areas(), eax_mask=0,
          presets=merge_area_contents, max_cases=300),
     Spec("CGameData_JoinAreasAtTile", 0x004e6150, "thiscall", [between(1, 8), between(1, 8)], eax_mask=0,
@@ -674,15 +674,15 @@ def castle_buildings(rng, pool, args):
     return fields
 
 SPECS += [
-    Spec("CGameData_ClearAreaGoodsSettings1D2", 0x004ff3c0, "thiscall", [below(0x1000)]),
+    Spec("CGameData_ClearAreaGoodsSettings1D2", 0x004ff3c0, "thiscall", [below(0x1000)], eax_mask=0),
     Spec("CGameData_FloodAssignMarkedTiles", 0x004e6cd0, "thiscall",
-         [below(12), below(12), between(1, 6), below(3)], presets=flood_assign, max_cases=150),
+         [below(12), below(12), between(1, 6), below(3)], presets=flood_assign, max_cases=150, eax_mask=0),
     Spec("CGameData_TakeBuildingExtraTiles", 0x004dd6f0, "thiscall", [between(1, 64)], presets=take_extra_tiles,
-         max_cases=300),
+         max_cases=300, eax_mask=0),
     Spec("CGameData_ReleaseBuildingExtraTiles", 0x004dda10, "thiscall", [between(1, 64)],
-         presets=release_extra_tiles, max_cases=300),
+         presets=release_extra_tiles, max_cases=300, eax_mask=0),
     Spec("CGameData_UnblockCastleTiles", 0x004dfa60, "thiscall", [], presets=castle_buildings,
-         max_cases=200),
+         max_cases=200, eax_mask=0),
 ]
 
 
@@ -859,7 +859,7 @@ SPECS += [
     Spec("CGameData_RecalculateTerritory", 0x00519a90, "thiscall", [territory_args, territory_args],
          presets=territory_world, max_cases=25, max_instructions=400_000_000,
          callees={0x004d97b0: (2, "thiscall", "probe"), 0x0051b5d0: (3, "thiscall", "probe"),
-                  0x0051b640: (2, "thiscall", "probe")}),
+                  0x0051b640: (2, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -1091,7 +1091,7 @@ def loaded_terrain_map(rng, pool, args):
     return fields
 
 SPECS += [
-    Spec("CGameData_PrepareLoadedTerrain", 0x00519540, "thiscall", [], presets=loaded_terrain_map, max_cases=200),
+    Spec("CGameData_PrepareLoadedTerrain", 0x00519540, "thiscall", [], presets=loaded_terrain_map, max_cases=200, eax_mask=0),
 ]
 
 
@@ -1178,7 +1178,7 @@ SPECS += [
     # player taken out) is the same code as the covered "keine Kreisposition" paths. 0x5075cc is dead:
     # symmetry 0 reaches it after a placement only if the attempt counter were 1,000,000.
     Spec("CGameData_AddPlayerTowns", 0x005074b0, "thiscall", [], presets=add_towns_state,
-         callees=ADD_TOWNS_PROBES, max_cases=600, exempt_blocks=(0x507d72, 0x50778e, 0x5079cb, 0x5075cc)),
+         callees=ADD_TOWNS_PROBES, max_cases=600, exempt_blocks=(0x507d72, 0x50778e, 0x5079cb, 0x5075cc), eax_mask=0),
 ]
 
 

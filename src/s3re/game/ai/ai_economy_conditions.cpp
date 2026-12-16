@@ -931,10 +931,14 @@ void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/)
         return;
     }
     switch (static_cast<Race>(agent->race)) {
-    case Race::Roman: Request(B::LargeTemple, 35000); return;
-    case Race::Egyptian: Request(B::Pyramid, 35000); return;
-    case Race::Asian: Request(B::LargePagoda, 35000); return;
-    case Race::Amazon: Request(B::AmazonLargeTemple, 35000); return;
+    case Race::Roman: Request(B::LargeTemple, 35000);
+    return;
+    case Race::Egyptian: Request(B::Pyramid, 35000);
+    return;
+    case Race::Asian: Request(B::LargePagoda, 35000);
+    return;
+    case Race::Amazon: Request(B::AmazonLargeTemple, 35000);
+    return;
     }
 }
 

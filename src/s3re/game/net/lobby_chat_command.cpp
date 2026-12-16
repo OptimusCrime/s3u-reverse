@@ -68,14 +68,14 @@
 namespace s3re::game {
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);             // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 void* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
+void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
@@ -511,7 +511,7 @@ void Command::Run() {
 using RunChatCommandFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
                                                     const String* text);
 void LobbyClient_CLobbySession_RunChatCommand();
-std::uint32_t __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
 
 S3RE_FRAME_THUNK(LobbyClient_CLobbySession_RunChatCommand, RunChatCommandBody, 0x31c, 8)
 
@@ -521,7 +521,7 @@ S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCom
 // Purpose: runs a "/" command typed into the lobby chat: ignoring or
 // no longer ignoring a player, switching the chat log, whispering to a
 // player of the group; any other command goes to the lobby server.
-std::uint32_t __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
+void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const std::uint32_t group = args[0];
     const auto* const text = static_cast<const String*>(Pointer(args[1]));
@@ -529,7 +529,6 @@ std::uint32_t __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* fr
     std::uint8_t* const local = frame + kGroupAt;
     String* const name = FrameAt<String>(frame, kNameAt);
     Cleanups c;
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         reinterpret_cast<framework::CLock*>(lock)->Lock(session->lock);
         c.Push(kLockDestroy, lock);
@@ -544,9 +543,8 @@ std::uint32_t __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* fr
         c.Pop();
         Call(kGroupDestroy, local);
         c.Pop();
-        eax = reinterpret_cast<framework::CLock*>(lock)->Unlock();
+        reinterpret_cast<framework::CLock*>(lock)->Unlock();
     });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS

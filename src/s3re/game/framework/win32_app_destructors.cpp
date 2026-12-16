@@ -96,10 +96,10 @@ namespace s3re::game {
 void NoOp();                                                                // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
-std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);          // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self,
+void __fastcall Win32_CThread_Destroy(void* self, void*);          // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CWindowedApp_Destructor(void* self,
                                                        void* /*edx*/);           // framework/win32_app_destructors.cpp
-std::uint32_t __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
+void __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
 
 namespace {
 
@@ -254,12 +254,12 @@ using AppDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppDeletingFn = std::uintptr_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using DestroyLinkFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* link);
 
-std::uint32_t __fastcall DirectX_CGameApp_Destructor(void* self, void* edx);
-std::uint32_t __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* edx);
-std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* edx);
-std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);
-std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self, void* edx);
+void __fastcall DirectX_CGameApp_Destructor(void* self, void* edx);
+void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* edx);
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* edx);
+void __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* edx);
+void __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);
+void __fastcall Win32_CWindowedApp_Destructor(void* self, void* edx);
 std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void* edx, void* link);
 std::uintptr_t __fastcall DirectX_CGameApp_DeletingDestructor(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t flags);
 std::uintptr_t __fastcall DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t flags);
@@ -268,17 +268,17 @@ std::uintptr_t __fastcall Win32_CMessagedThread_DeletingDestructor(void* self, v
 std::uintptr_t __fastcall Win32_CWindowedApp_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uintptr_t __fastcall Win32_CApplication_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 
-S3RE_HOOK(0x005b53d0, DirectX_CGameApp_Destructor, AppDestroyFn, Original_DirectX_CGameApp_Destructor,
+S3RE_HOOK(0x005b53d0, DirectX_CGameApp_Destructor, decltype(&DirectX_CGameApp_Destructor), Original_DirectX_CGameApp_Destructor,
           DirectX_CGameApp_Destructor);
-S3RE_HOOK(0x005b8460, Win32_CWin32WaitableBag_CGameThread_Destructor, AppDestroyFn,
+S3RE_HOOK(0x005b8460, Win32_CWin32WaitableBag_CGameThread_Destructor, decltype(&Win32_CWin32WaitableBag_CGameThread_Destructor),
           Original_Win32_CWin32WaitableBag_CGameThread_Destructor, Win32_CWin32WaitableBag_CGameThread_Destructor);
-S3RE_HOOK(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor, AppDestroyFn,
+S3RE_HOOK(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor, decltype(&Win32_CWin32WaitableBag_Waitable_Destructor),
           Original_Win32_CWin32WaitableBag_Waitable_Destructor, Win32_CWin32WaitableBag_Waitable_Destructor);
-S3RE_HOOK(0x005b59d0, DirectX_CGameAppDraw_Destructor, AppDestroyFn, Original_DirectX_CGameAppDraw_Destructor,
+S3RE_HOOK(0x005b59d0, DirectX_CGameAppDraw_Destructor, decltype(&DirectX_CGameAppDraw_Destructor), Original_DirectX_CGameAppDraw_Destructor,
           DirectX_CGameAppDraw_Destructor);
-S3RE_HOOK(0x0060f340, Win32_CMessagedThread_Destructor, AppDestroyFn, Original_Win32_CMessagedThread_Destructor,
+S3RE_HOOK(0x0060f340, Win32_CMessagedThread_Destructor, decltype(&Win32_CMessagedThread_Destructor), Original_Win32_CMessagedThread_Destructor,
           Win32_CMessagedThread_Destructor);
-S3RE_HOOK(0x0060f7c0, Win32_CWindowedApp_Destructor, AppDestroyFn, Original_Win32_CWindowedApp_Destructor,
+S3RE_HOOK(0x0060f7c0, Win32_CWindowedApp_Destructor, decltype(&Win32_CWindowedApp_Destructor), Original_Win32_CWindowedApp_Destructor,
           Win32_CWindowedApp_Destructor);
 S3RE_HOOK(0x005b7ff0, WCValListBase_CGameThread_DestroyLink, DestroyLinkFn,
           Original_WCValListBase_CGameThread_DestroyLink, WCValListBase_CGameThread_DestroyLink);
@@ -297,7 +297,7 @@ S3RE_HOOK(0x006101a0, Win32_CApplication_DeletingDestructor, AppDeletingFn,
 
 // Purpose: destructor of the game application: deletes every game thread
 // still in its list, then the windowed-application part.
-std::uint32_t __fastcall DirectX_CGameApp_Destructor(void* self, void* /*edx*/) {
+void __fastcall DirectX_CGameApp_Destructor(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - 0x44;
     std::uint8_t* const vbptr = object + 4;
     Store(object, vtables::kCGameApp);
@@ -305,24 +305,24 @@ std::uint32_t __fastcall DirectX_CGameApp_Destructor(void* self, void* /*edx*/) 
     Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - 0x3c));
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - 0x68));
     DestroyThreadBag(object + 0x20, /*ediIsList=*/true);
-    return S3RE_CALL(kWindowedAppDestroy, Win32_CWindowedApp_Destructor)(object + 0x24, nullptr);
+    S3RE_CALL(kWindowedAppDestroy, Win32_CWindowedApp_Destructor)(object + 0x24, nullptr);
 }
 
 // Purpose: destructor of the game application's thread list: deletes the
 // threads still in it.
-std::uint32_t __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* /*edx*/) {
-    return DestroyThreadBag(Bytes(self), /*ediIsList=*/false);
+void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* /*edx*/) {
+    DestroyThreadBag(Bytes(self), /*ediIsList=*/false);
 }
 
 // Purpose: destructor of a bag of waitables (the menu's network thread
 // waits on one): deletes the waitables still in it.
-std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* /*edx*/) {
-    return DestroyThreadBag(Bytes(self), /*ediIsList=*/false, kWaitableBagVtables);
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* /*edx*/) {
+    DestroyThreadBag(Bytes(self), /*ediIsList=*/false, kWaitableBagVtables);
 }
 
 // Purpose: destructor of the drawing game application (then the game
 // application's).
-std::uint32_t __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* /*edx*/) {
+void __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - 0x4c;
     std::uint8_t* const vbptr = object + 4;
     Store(object, vtables::kCGameAppDraw);
@@ -330,30 +330,29 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* /*edx
                                     vtables::kCGameAppDraw_queue});
     Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - 0x44));
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - 0x70));
-    return S3RE_CALL(kGameAppDestroy, DirectX_CGameApp_Destructor)(object + 0x44, nullptr);
+    S3RE_CALL(kGameAppDestroy, DirectX_CGameApp_Destructor)(object + 0x44, nullptr);
 }
 
 // Purpose: destructor of a thread with a message queue (deletes its
 // "started" event).
-std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self, void* /*edx*/) {
+void __fastcall Win32_CMessagedThread_Destructor(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - 0x10;
     std::uint8_t* const vbptr = object;
     StoreVirtualBaseVtables(vbptr, {vtables::kCMessagedThread_thread, vtables::kCMessagedThread_handle,
                                     vtables::kCMessagedThread_queue});
     StoreVtordisp(vbptr, 1, 0xc);
-    const std::int32_t lastEntry = Entry(vbptr, 1);  // (the original's EAX without an event)
     auto* const event = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(Load(object + 4)));
     if (event == nullptr) {
-        return static_cast<std::uint32_t>(lastEntry);
+        return;
     }
     const auto deleting = reinterpret_cast<Arg1Fn>(
         *reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(Load(event + 4))));
-    return deleting(event + 4, nullptr, 1);
+    deleting(event + 4, nullptr, 1);
 }
 
 // Purpose: destructor of a windowed application (its messaged-thread and
 // application parts).
-std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self, void* /*edx*/) {
+void __fastcall Win32_CWindowedApp_Destructor(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - 0x24;
     std::uint8_t* const vbptr = object + 4;
     Store(object, vtables::kCWindowedApp);
@@ -364,7 +363,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self, void* /*edx*/
     // (the compiler's null check of the CMessagedThread base at +0xc)
     std::uint8_t* const messaged = object != nullptr ? object + 0xc : nullptr;
     S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(messaged + 0x10), nullptr);
-    return S3RE_CALL(kApplicationDestroy, Win32_CApplication_Destroy)(object + 0x14, nullptr);
+    S3RE_CALL(kApplicationDestroy, Win32_CApplication_Destroy)(object + 0x14, nullptr);
 }
 
 // Purpose: frees a link of the game-thread list (the list's own
@@ -476,12 +475,12 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_DirectX_CGameApp_Destructor,
-            Original_Win32_CWin32WaitableBag_CGameThread_Destructor,
-            Original_DirectX_CGameAppDraw_Destructor,
-            Original_Win32_CMessagedThread_Destructor,
-            Original_Win32_CWindowedApp_Destructor,
-            Original_Win32_CWin32WaitableBag_Waitable_Destructor,
+    return {test::AnyFunction(Original_DirectX_CGameApp_Destructor),
+            test::AnyFunction(Original_Win32_CWin32WaitableBag_CGameThread_Destructor),
+            test::AnyFunction(Original_DirectX_CGameAppDraw_Destructor),
+            test::AnyFunction(Original_Win32_CMessagedThread_Destructor),
+            test::AnyFunction(Original_Win32_CWindowedApp_Destructor),
+            test::AnyFunction(Original_Win32_CWin32WaitableBag_Waitable_Destructor),
             Original_WCValListBase_CGameThread_DestroyLink,
             {test::AnyFunction(Original_DirectX_CGameApp_DeletingDestructor), test::AnyFunction(Original_DirectX_CGameAppDraw_DeletingDestructor),
              Original_DirectX_CApplication_DeletingDestructor, Original_Win32_CMessagedThread_DeletingDestructor,
@@ -489,12 +488,12 @@ Functions Originals() {
 }
 
 Functions Ours() {
-    return {&DirectX_CGameApp_Destructor,
-            &Win32_CWin32WaitableBag_CGameThread_Destructor,
-            &DirectX_CGameAppDraw_Destructor,
-            &Win32_CMessagedThread_Destructor,
-            &Win32_CWindowedApp_Destructor,
-            &Win32_CWin32WaitableBag_Waitable_Destructor,
+    return {test::AnyFunction(&DirectX_CGameApp_Destructor),
+            test::AnyFunction(&Win32_CWin32WaitableBag_CGameThread_Destructor),
+            test::AnyFunction(&DirectX_CGameAppDraw_Destructor),
+            test::AnyFunction(&Win32_CMessagedThread_Destructor),
+            test::AnyFunction(&Win32_CWindowedApp_Destructor),
+            test::AnyFunction(&Win32_CWin32WaitableBag_Waitable_Destructor),
             &WCValListBase_CGameThread_DestroyLink,
             {test::AnyFunction(&DirectX_CGameApp_DeletingDestructor), test::AnyFunction(&DirectX_CGameAppDraw_DeletingDestructor),
              &DirectX_CApplication_DeletingDestructor, &Win32_CMessagedThread_DeletingDestructor,
@@ -694,7 +693,8 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 std::uint32_t __fastcall WrongMessagedDestructor(void* self, void* edx) {
-    const std::uint32_t r = Win32_CMessagedThread_Destructor(self, edx);
+    Win32_CMessagedThread_Destructor(self, edx);
+    const std::uint32_t r = 0;
     StoreVtordisp(Bytes(self) - 0x10, 1, 0x10);  // wrong: the vtordisp distance
     return r;
 }

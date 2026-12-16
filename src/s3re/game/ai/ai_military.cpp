@@ -136,7 +136,7 @@ std::uint32_t __fastcall AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void*, v
 std::uint32_t __fastcall AI_NearestFreeInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
 std::uint32_t __fastcall AI_FirstUnassignedMilitaryBuilding(void*, void*, std::uint32_t player);  // ai/ai_army_orders.cpp
 void __fastcall AI_ArmyState_TickAttackDelays(ai::AiArmyState* self, void*);  // ai/ai_army_attack.cpp
-std::uint32_t __fastcall AI_ProcessWorldEvents(void*, void*);  // ai/ai_world_events.cpp
+void __fastcall AI_ProcessWorldEvents(void*, void*);  // ai/ai_world_events.cpp
 
 namespace {
 

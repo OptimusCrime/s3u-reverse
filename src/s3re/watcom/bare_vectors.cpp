@@ -138,7 +138,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct CTeam;
 void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);      // framework/framework_helpers.cpp
-std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void* edx);  // ui/game_teams.cpp
+void __fastcall CTeam_Destroy(CTeam* self, void* edx);  // ui/game_teams.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {

@@ -197,11 +197,11 @@ SPECS += [
     Spec("CGameData_PlaceSettlerNear", 0x0050ce80, "thiscall",
          [below(0x3000), below(384, 0.03), below(384)], presets=place_settler, max_cases=400),
     Spec("CGameData_SendNearestSettlerToPile", 0x004ddbd0, "thiscall",
-         [between(1, 0x800), below(20), anything], presets=pile_and_waiting),
+         [between(1, 0x800), below(20), anything], presets=pile_and_waiting, eax_mask=0),
     Spec("CGameData_SendNearestSettlerToBuilding", 0x004ddd70, "thiscall", [between(1, 0x800)],
-         presets=building_and_waiting),
+         presets=building_and_waiting, eax_mask=0),
     Spec("CGameData_RemoveSettlerFromLists", 0x0050dff0, "thiscall", [between(1, 8)],
-         presets=settler_lists_world, globals=settler_lists_globals, max_cases=500),
+         presets=settler_lists_world, globals=settler_lists_globals, max_cases=500, eax_mask=0),
     Spec("CGameData_SendNearestWorkerToBuilding", 0x004db500, "thiscall",
          [between(1, 0x800), below(40), lambda rng, pool: rng.choice([rng.randrange(70), rng.getrandbits(32)])],
          presets=worker_and_list, globals=worker_globals, max_cases=1000),
@@ -308,7 +308,7 @@ def traffic_tile(rng, pool, args):
 
 SPECS += [
     Spec("CGameData_AddTileTraffic", 0x00503940, "thiscall", [TILE, TILE], presets=traffic_tile,
-         max_cases=2000),
+         max_cases=2000, eax_mask=0),
     Spec("CGameData_IsWalkingJob", 0x004fa6d0, "thiscall", [below(0x180, 0.3)], max_cases=4000),
     Spec("CGameData_IsStationaryJob", 0x004fa880, "thiscall", [below(0x180, 0.3)], max_cases=4000),
 ]
@@ -481,9 +481,9 @@ SPECS += [
           lambda rng, pool: rng.randrange(60) if rng.random() < 0.3 else rng.randrange(384)],
          eax_mask=0, presets=water_spawn_state, max_cases=300),
     Spec("CGameData_SetSoldierAnimationInBuilding", 0x0050e140, "thiscall", [between(1, 0x7cfe)],
-         presets=soldier_animation_state, globals=gfx_global, max_cases=1000),
+         presets=soldier_animation_state, globals=gfx_global, max_cases=1000, eax_mask=0),
     Spec("CGameData_SetSettlerSavedAnimation", 0x0050e320, "thiscall", [below(0x8000), below(0x180)],
-         presets=saved_animation_state, globals=gfx_global, max_cases=1000),
+         presets=saved_animation_state, globals=gfx_global, max_cases=1000, eax_mask=0),
     Spec("CGameData_TileSlope", 0x004faa70, "thiscall", [slope_coordinate, slope_coordinate],
          presets=slope_state, max_cases=2000),
 ]
@@ -497,7 +497,7 @@ def miner_state(rng, pool, args):
             (settler + 0x6, rng.randrange(384), 2), (BUILDINGS + building * BUILDING_BYTES + 0x6, art, 1)]
 
 SPECS += [
-    Spec("CGameData_MinerJobEnter", 0x004f9a00, "thiscall", [below(0x7d00)], presets=miner_state, max_cases=1000),
+    Spec("CGameData_MinerJobEnter", 0x004f9a00, "thiscall", [below(0x7d00)], presets=miner_state, max_cases=1000, eax_mask=0),
 ]
 
 
@@ -591,7 +591,7 @@ def idle_state(rng, pool, args):
 
 SPECS += [
     Spec("CGameData_ResetSettlerToIdle", 0x0050cf50, "thiscall", [between(1, 0x3000)],
-         presets=idle_state, max_cases=1500),
+         presets=idle_state, max_cases=1500, eax_mask=0),
 ]
 
 

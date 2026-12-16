@@ -56,7 +56,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobb
                                                                std::uint32_t flag175);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
+void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 
 namespace {
@@ -157,16 +157,16 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self,
     return Finish(chat, source->flag174, source->flag175, source->unk178);
 }
 
-S3RE_HOOK(0x005dc6f0, LobbyClient_CPrivateChat_Destroy, decltype(&LobbyClient_CPrivateChat_Destroy), Original_LobbyClient_CPrivateChat_Destroy,
+S3RE_HOOK(0x005dc6f0, LobbyClient_CPrivateChat_Destroy,decltype(&LobbyClient_CPrivateChat_Destroy), Original_LobbyClient_CPrivateChat_Destroy,
           LobbyClient_CPrivateChat_Destroy);
 
 // Purpose: destructor.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
+void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
     PrivateChat* const chat = self;
     chat->vtable = vtables::kCPrivateChat;
     BuildPartner(chat,
                  [chat] { chat->partner.Destroy(); });
-    return chat->group.Destroy();
+    chat->group.Destroy();
 }
 
 S3RE_HOOK(0x005dc7a0, LobbyClient_CPrivateChat_Assign, decltype(&LobbyClient_CPrivateChat_Assign), Original_LobbyClient_CPrivateChat_Assign,

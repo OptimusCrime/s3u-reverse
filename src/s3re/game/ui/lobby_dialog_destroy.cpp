@@ -90,10 +90,10 @@ namespace s3re::game {
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/net_small.cpp
-std::uint32_t __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*);
+void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*);
 // ui/controls.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
+void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_group_members.cpp
 
 using namespace ui;
@@ -296,13 +296,13 @@ void CloseTransfer(CLobbyDialog* dialog) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x00441850, CLobbyDialog_Destroy, Member0, Original_CLobbyDialog_Destroy, CLobbyDialog_Destroy);
+void __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void* edx);
+S3RE_HOOK(0x00441850, CLobbyDialog_Destroy, decltype(&CLobbyDialog_Destroy), Original_CLobbyDialog_Destroy, CLobbyDialog_Destroy);
 
 // Purpose: Destroys the lobby's main screen: empties the lobby lists, hides
 // its sub-dialogs, logs off the lobby (clearing the stored login) when
 // logged on, closes a running transfer, then destroys its controls.
-std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CLobbyDialog>(self);
     StoreOwnVtables(dialog, vtables::kCLobbyDialog, vtables::kCLobbyDialog_group, vtables::kCLobbyDialog_element);
     EmptyLists(dialog);
@@ -329,7 +329,7 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
         Call0(S3RE_CALL(kGroupVectorDestroy, watcom::ElementVectorDestructor_44d690), At(*groups));
     }
     DestroyMembers(dialog);
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -456,19 +456,21 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
 // Wrong: the login cleared also when not logged on.
 std::uint32_t __fastcall WrongDestroy(std::uintptr_t self, void* edx) {
     ObjectFromElement<CLobbyDialog>(self)->leaving = 1;
-    return CLobbyDialog_Destroy(self, edx);
+    CLobbyDialog_Destroy(self, edx);
+    return 0;
 }
 
 // Wrong: one control destroyed twice.
 std::uint32_t __fastcall WrongDestroy2(std::uintptr_t self, void* edx) {
     DestroyButton(ObjectFromElement<CLobbyDialog>(self)->private_button);
-    return CLobbyDialog_Destroy(self, edx);
+    CLobbyDialog_Destroy(self, edx);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(CLobbyDialogDestroy_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_Destroy, 300), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_Destroy), 300), 0);
 }
 
 S3RE_TEST(CLobbyDialogDestroy_ComparisonDetectsWrongImplementation) {

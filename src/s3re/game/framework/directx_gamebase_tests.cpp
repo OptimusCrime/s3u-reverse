@@ -28,9 +28,9 @@ using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, void*
                                                     std::uint32_t b, std::uint32_t c);
 using GetApplicationFn = std::uint8_t*(__cdecl*)();
 
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
+void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
+void __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(void* self, void* edx, void* window);

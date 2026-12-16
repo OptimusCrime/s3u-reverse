@@ -112,7 +112,7 @@ framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_edit_text.cpp
-std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*);
+void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*);
 
 namespace {
 
@@ -328,7 +328,7 @@ std::int32_t FittingChars(HDC dc, const WString& text, std::int32_t width, std::
 
 // Purpose: Scrolls the edit control's text so that the cursor is visible,
 // in steps of three characters.
-std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
+void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
     HDC dc = nullptr;
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
@@ -376,12 +376,12 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void
             visibleGuard.armed = false;
         }
     }
-    return SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
+    SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
 }
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
 // (as '*' for a password), and the cursor line while it has the focus.
-std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* area,
+void __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* area,
                                            const RECT* b) {
     using namespace ui::gdi;
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
@@ -456,7 +456,7 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework
     DestroyNarrow(&shown);
     shownGuard.armed = false;
     visibleGuard.armed = false;
-    return S3RE_CALL_AS(kWideTidy, msvc6::WString_Tidy, WideTidyResultFn)(&visible, nullptr, 1);
+    S3RE_CALL_AS(kWideTidy, msvc6::WString_Tidy, WideTidyResultFn)(&visible, nullptr, 1);
 }
 
 // ui::Message: game/ui/ui_message.h.
@@ -560,8 +560,8 @@ using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, u
 
 using EditDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
                                               const RECT* b);
-S3RE_HOOK(0x00419b80, CEditControl_Draw, EditDrawFn, Original_CEditControl_Draw, CEditControl_Draw);
-S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor, decltype(&CEditControl_ScrollToCursor), Original_CEditControl_ScrollToCursor,
+S3RE_HOOK(0x00419b80, CEditControl_Draw, decltype(&CEditControl_Draw), Original_CEditControl_Draw, CEditControl_Draw);
+S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor,decltype(&CEditControl_ScrollToCursor), Original_CEditControl_ScrollToCursor,
           CEditControl_ScrollToCursor);
 S3RE_HOOK(0x00419280, CEditControl_OnChar, OnKeyDownFn, Original_CEditControl_OnChar, CEditControl_OnChar);
 S3RE_HOOK(0x00418fe0, CEditControl_OnKeyDown, OnKeyDownFn, Original_CEditControl_OnKeyDown,

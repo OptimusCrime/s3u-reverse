@@ -76,31 +76,31 @@ struct NetSession {
     framework::CLocalPlayer* LocalPlayer();
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t BecomeHost(std::uint32_t arg2);
+    void BecomeHost(std::uint32_t arg2);
     void CloseJoining();
-    std::uint32_t CloseSession();
+    void CloseSession();
     std::uint32_t CombinedSyncFlags();
     s3re::game::net::NetSession* Construct();
     std::uint32_t CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan, std::uint32_t text);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t data);
-    std::uint32_t Destroy();
+    void Destroy();
     s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
-    std::uint32_t KillPlayer(std::uint32_t target, std::uint32_t reason);
+    void KillPlayer(std::uint32_t target, std::uint32_t reason);
     std::uint32_t OnCreatePlayer(std::uint32_t player);
     std::uint32_t OnDeletePlayer(std::uintptr_t player);
     std::uint32_t OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
-    std::uint32_t RememberRemotePlayer(std::uint32_t player);
+    void RememberRemotePlayer(std::uint32_t player);
     std::uint32_t RemotePlayer();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SendAliveToPlayers();
-    std::uint32_t SendKillPlayer(s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
-    std::uint32_t SendPlayerSetups(std::uint32_t closed);
-    std::uint32_t SendTypedKeys(const s3re::watcom::VectorBase* keys);
+    void SendAliveToPlayers();
+    void SendKillPlayer(s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
+    void SendPlayerSetups(std::uint32_t closed);
+    void SendTypedKeys(const s3re::watcom::VectorBase* keys);
     void SetMaxPlayers(std::uint32_t count);
     std::uint32_t SetPlayerData(const s3re::game::framework::CPlayer* player);
-    std::uint32_t SyncPlayerList(std::uint32_t records);
+    void SyncPlayerList(std::uint32_t records);
     std::uint32_t vf11(std::uint32_t arg2);
     // </generated methods>
 };

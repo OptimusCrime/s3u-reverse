@@ -34,18 +34,18 @@ constexpr std::uint32_t kMissionsPerValue = 48;
 
 using ConfigFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx);
 
-std::uint32_t __fastcall GameConfig_ReadSerial(GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_WriteSerial(GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_WriteCampaigns(GameConfig* self, void* edx);
+void __fastcall GameConfig_ReadSerial(GameConfig* self, void* edx);
+void __fastcall GameConfig_WriteSerial(GameConfig* self, void* edx);
+void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void* edx);
+void __fastcall GameConfig_WriteSettings(GameConfig* self, void* edx);
+void __fastcall GameConfig_WriteCampaigns(GameConfig* self, void* edx);
 // r20-part1 (console_config_read_settings.cpp).
-std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void* edx);
-extern ConfigFn Original_GameConfig_ReadSerial;
-extern ConfigFn Original_GameConfig_WriteSerial;
-extern ConfigFn Original_GameConfig_ReadCampaigns;
-extern ConfigFn Original_GameConfig_WriteSettings;
-extern ConfigFn Original_GameConfig_WriteCampaigns;
-extern ConfigFn Original_GameConfig_ReadSettings;
+void __fastcall GameConfig_ReadSettings(GameConfig* self, void* edx);
+extern decltype(&GameConfig_ReadSerial) Original_GameConfig_ReadSerial;
+extern decltype(&GameConfig_WriteSerial) Original_GameConfig_WriteSerial;
+extern decltype(&GameConfig_ReadCampaigns) Original_GameConfig_ReadCampaigns;
+extern decltype(&GameConfig_WriteSettings) Original_GameConfig_WriteSettings;
+extern decltype(&GameConfig_WriteCampaigns) Original_GameConfig_WriteCampaigns;
+extern decltype(&GameConfig_ReadSettings) Original_GameConfig_ReadSettings;
 
 }  // namespace s3re::game::config_registry

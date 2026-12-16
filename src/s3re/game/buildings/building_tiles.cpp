@@ -87,26 +87,22 @@ using IndexFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uin
 
 // Purpose: Removes a building from the map: its tiles no longer point to it and it no longer belongs to a
 // player. Used when a building is destroyed or torn down. CGameData::RemoveBuildingFromTiles (0x4d9940).
-std::uint32_t __fastcall CGameData_RemoveBuildingFromTiles(CGameData* world, void*,
+void __fastcall CGameData_RemoveBuildingFromTiles(CGameData* world, void*,
                                                            std::uint32_t buildingId) {
     Building& building = world->buildings[buildingId];
     TileAt(world, building.x, building.y).object_number = 0;
     TileAt(world, building.door_x, building.door_y).object = 0;
     TileAt(world, building.x, building.y).flags &= static_cast<std::uint8_t>(~layout::kTileHasBuilding);
     building.owner = kUnusedRecord;
-    return 0;  // callers ignore EAX
 }
 
 // Purpose: A settler that was inside a building (in one of its slots) leaves it and appears on the
 // building's exit tile. CGameData::LeaveBuildingSlot (0x50cc10).
-std::uint32_t __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void*,
+void __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void*,
                                                      std::uint32_t settlerId) {
-    // EAX = world + settler * 0x40, left over from the address arithmetic (one caller keeps the upper half).
-    const std::uint32_t result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) +
-                                 settlerId * static_cast<std::uint32_t>(sizeof(Settler));
     Settler& settler = world->settlers[settlerId];
     if ((settler.flags & kSettlerInSlot) == 0) {
-        return result;
+        return;
     }
     const Building& building = world->buildings[settler.building];
     const std::uint32_t slotX = building.x + (settler.slot & kSlotOffsetMask) + 1;
@@ -115,30 +111,29 @@ std::uint32_t __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void*,
     settler.x = building.door_x;
     settler.y = building.door_y;
     settler.direction = kStateLeftSlot;
-    return result;
 }
 
 // Purpose: Moves a settler onto the first of the two special tiles of its building (probably the building's
 // main tile, where work happens). CGameData::MoveSettlerToBuildingTileA (0x50de90).
-std::uint32_t __fastcall CGameData_MoveSettlerToBuildingTileA(CGameData* world, void*,
+void __fastcall CGameData_MoveSettlerToBuildingTileA(CGameData* world, void*,
                                                               std::uint32_t settler) {
-    return MoveSettlerToBuildingTile(world, settler, kTileA);
+    MoveSettlerToBuildingTile(world, settler, kTileA);
 }
 
 // Purpose: Moves a settler onto the second special tile of its building (probably the door/flag tile).
 // CGameData::MoveSettlerToBuildingTileB (0x50df40).
-std::uint32_t __fastcall CGameData_MoveSettlerToBuildingTileB(CGameData* world, void*,
+void __fastcall CGameData_MoveSettlerToBuildingTileB(CGameData* world, void*,
                                                               std::uint32_t settler) {
-    return MoveSettlerToBuildingTile(world, settler, kTileB);
+    MoveSettlerToBuildingTile(world, settler, kTileB);
 }
 
-S3RE_HOOK(0x004d9940, CGameData_RemoveBuildingFromTiles, IndexFn,
+S3RE_HOOK(0x004d9940, CGameData_RemoveBuildingFromTiles, decltype(&CGameData_RemoveBuildingFromTiles),
           Original_CGameData_RemoveBuildingFromTiles, CGameData_RemoveBuildingFromTiles);
-S3RE_HOOK(0x0050cc10, CGameData_LeaveBuildingSlot, IndexFn, Original_CGameData_LeaveBuildingSlot,
+S3RE_HOOK(0x0050cc10, CGameData_LeaveBuildingSlot, decltype(&CGameData_LeaveBuildingSlot), Original_CGameData_LeaveBuildingSlot,
           CGameData_LeaveBuildingSlot);
-S3RE_HOOK(0x0050de90, CGameData_MoveSettlerToBuildingTileA, IndexFn,
+S3RE_HOOK(0x0050de90, CGameData_MoveSettlerToBuildingTileA, decltype(&CGameData_MoveSettlerToBuildingTileA),
           Original_CGameData_MoveSettlerToBuildingTileA, CGameData_MoveSettlerToBuildingTileA);
-S3RE_HOOK(0x0050df40, CGameData_MoveSettlerToBuildingTileB, IndexFn,
+S3RE_HOOK(0x0050df40, CGameData_MoveSettlerToBuildingTileB, decltype(&CGameData_MoveSettlerToBuildingTileB),
           Original_CGameData_MoveSettlerToBuildingTileB, CGameData_MoveSettlerToBuildingTileB);
 
 #if S3RE_WITH_TESTS
@@ -182,6 +177,9 @@ void PrepareCase(test::Context& ctx, test::WorldPair& worlds, std::uint32_t sett
 }
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world, bool isAddress) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     return isAddress ? value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world))
                      : value;
 }
@@ -222,26 +220,26 @@ std::uint32_t __fastcall WrongRemoveBuildingFromTiles(CGameData* world, void*,
 }  // namespace
 
 S3RE_TEST(CGameData_RemoveBuildingFromTiles_MatchesOriginal) {
-    Compare(ctx, Original_CGameData_RemoveBuildingFromTiles, &CGameData_RemoveBuildingFromTiles,
+    Compare(ctx, test::AnyFunction(Original_CGameData_RemoveBuildingFromTiles), test::AnyFunction(&CGameData_RemoveBuildingFromTiles),
             Arg::Building, false, false, 120);
 }
 S3RE_TEST(CGameData_RemoveBuildingFromTiles_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_CGameData_RemoveBuildingFromTiles, &WrongRemoveBuildingFromTiles,
+    Compare(probe, test::AnyFunction(Original_CGameData_RemoveBuildingFromTiles), &WrongRemoveBuildingFromTiles,
             Arg::Building, false, false, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_LeaveBuildingSlot_MatchesOriginal) {
-    Compare(ctx, Original_CGameData_LeaveBuildingSlot, &CGameData_LeaveBuildingSlot, Arg::Settler,
+    Compare(ctx, test::AnyFunction(Original_CGameData_LeaveBuildingSlot), test::AnyFunction(&CGameData_LeaveBuildingSlot), Arg::Settler,
             true, true, 120);
 }
 S3RE_TEST(CGameData_MoveSettlerToBuildingTileA_MatchesOriginal) {
-    Compare(ctx, Original_CGameData_MoveSettlerToBuildingTileA,
-            &CGameData_MoveSettlerToBuildingTileA, Arg::Settler, false, true, 120);
+    Compare(ctx, test::AnyFunction(Original_CGameData_MoveSettlerToBuildingTileA),
+            test::AnyFunction(&CGameData_MoveSettlerToBuildingTileA), Arg::Settler, false, true, 120);
 }
 S3RE_TEST(CGameData_MoveSettlerToBuildingTileB_MatchesOriginal) {
-    Compare(ctx, Original_CGameData_MoveSettlerToBuildingTileB,
-            &CGameData_MoveSettlerToBuildingTileB, Arg::Settler, false, true, 120);
+    Compare(ctx, test::AnyFunction(Original_CGameData_MoveSettlerToBuildingTileB),
+            test::AnyFunction(&CGameData_MoveSettlerToBuildingTileB), Arg::Settler, false, true, 120);
 }
 #endif  // S3RE_WITH_TESTS
 

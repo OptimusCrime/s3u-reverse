@@ -546,7 +546,7 @@ void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirec
         static_cast<framework::CDirectInputDevice*>(self)->Release();
     }
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&device->waitable.handle, nullptr);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();  // (callers ignore EAX)
+    reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
 S3RE_HOOK(0x005b9ec0, DirectX_CDirectInputDevice_Create, decltype(&DirectX_CDirectInputDevice_Create), Original_DirectX_CDirectInputDevice_Create,
@@ -708,7 +708,7 @@ void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, 
         void* const handlePart = mouse->event + 4;  // the event's CWin32Handle part
         Method<Member1Fn>(handlePart, kSlotDelete)(handlePart, nullptr, 1);
     }
-    reinterpret_cast<framework::CDirectInputDevice*>(self)->Destroy();  // (callers ignore EAX)
+    reinterpret_cast<framework::CDirectInputDevice*>(self)->Destroy();
 }
 
 S3RE_HOOK(0x005ba230, DirectX_CDIMouse_Initialize, decltype(&DirectX_CDIMouse_Initialize), Original_DirectX_CDIMouse_Initialize,

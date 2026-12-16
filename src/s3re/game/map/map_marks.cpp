@@ -87,10 +87,10 @@ void __fastcall CGameData_ClearDiagonalTileByteB(CGameData* world, void*, std::u
 
 // Purpose: Clears one field (probably a resource or effect value) in every eighth row of the map. The
 // landscape update does one slice per step so the work is spread over time.
-std::uint32_t __fastcall CGameData_ClearSightSlice(CGameData* world, void*,
+void __fastcall CGameData_ClearSightSlice(CGameData* world, void*,
                                                         std::uint32_t first) {
     if (first >= MapSize(world)) {
-        return first;
+        return;
     }
     std::uint32_t x = 0;
     std::uint32_t row = TileOffset(0, first);  // 32-bit tile offsets, stepped like the original
@@ -102,14 +102,13 @@ std::uint32_t __fastcall CGameData_ClearSightSlice(CGameData* world, void*,
         }
         row += kSliceRows * kTileBytes;
     }
-    return x;
 }
 
 S3RE_HOOK(0x00518d10, CGameData_SetDiagonalTileByteB, FlagsFn,
           Original_CGameData_SetDiagonalTileByteB, CGameData_SetDiagonalTileByteB);
 S3RE_HOOK(0x00518dc0, CGameData_ClearDiagonalTileByteB, FlagsFn,
           Original_CGameData_ClearDiagonalTileByteB, CGameData_ClearDiagonalTileByteB);
-S3RE_HOOK(0x00518ec0, CGameData_ClearSightSlice, SliceFn,
+S3RE_HOOK(0x00518ec0, CGameData_ClearSightSlice, decltype(&CGameData_ClearSightSlice),
           Original_CGameData_ClearSightSlice, CGameData_ClearSightSlice);
 
 #if S3RE_WITH_TESTS
@@ -199,7 +198,7 @@ S3RE_TEST(CGameData_ClearDiagonalTileByteB_MatchesOriginal) {
                      &CGameData_ClearDiagonalTileByteB, 200);
 }
 S3RE_TEST(CGameData_ClearSightSlice_MatchesOriginal) {
-    CompareSlice(ctx, Original_CGameData_ClearSightSlice, &CGameData_ClearSightSlice,
+    CompareSlice(ctx, test::AnyFunction(Original_CGameData_ClearSightSlice), test::AnyFunction(&CGameData_ClearSightSlice),
                  200);
 }
 #endif  // S3RE_WITH_TESTS

@@ -113,14 +113,14 @@ using B = BuildingType;
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
+void __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+void __fastcall AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
 void __fastcall COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
+void __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
-std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
+void __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
 

@@ -96,17 +96,17 @@ constexpr std::uint32_t kArmyStateBytes = 0x51c;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* edx);
+void __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall AI_SaveState(void* file, void* edx);
 
-S3RE_HOOK(0x00551b80, CComputerPlayer_InitAiGlobals, decltype(&CComputerPlayer_InitAiGlobals), Original_CComputerPlayer_InitAiGlobals,
+S3RE_HOOK(0x00551b80, CComputerPlayer_InitAiGlobals,decltype(&CComputerPlayer_InitAiGlobals), Original_CComputerPlayer_InitAiGlobals,
           CComputerPlayer_InitAiGlobals);
 S3RE_HOOK(0x00596330, AI_SaveState, ThisFn, Original_AI_SaveState, AI_SaveState);
 
 // Purpose: Points the computer players' globals at the game's world when a
 // computer player is made (map size, no current player or land evaluation
 // yet) and resets the shared land evaluation's bookkeeping.
-std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* /*edx*/) {
+void __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* /*edx*/) {
     const auto* computer = reinterpret_cast<const ComputerPlayer*>(self);
     g_aiWorld = reinterpret_cast<CGameData*>(computer->world);
     const auto size = static_cast<std::uint16_t>(reinterpret_cast<const CGameData*>(computer->world)->map_size);
@@ -119,7 +119,6 @@ std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self,
     const std::uint32_t players = S3RE_CALL(kCountPlayersTakingPart, AI_CountPlayersTakingPart)();
     g_aiPlayersTakingPart = players;
     g_aiUnk7e340c = 0;
-    return players;
 }
 
 // Purpose: Writes the computer players' military orders, census and army
@@ -283,7 +282,8 @@ void CompareState(test::Context& ctx, ThisFn init, ThisFn save, int cases) {
             InitGlobals start{};
             rng.Fill(&start, sizeof(start));
             WriteInitGlobals(start);
-            const std::uint32_t ra = Original_CComputerPlayer_InitAiGlobals(computer, nullptr);
+            Original_CComputerPlayer_InitAiGlobals(computer, nullptr);
+            const std::uint32_t ra = 0;
             const InitGlobals a = ReadInitGlobals();
             WriteInitGlobals(start);
             const std::uint32_t rb = init(computer, nullptr);
@@ -311,7 +311,8 @@ void CompareState(test::Context& ctx, ThisFn init, ThisFn save, int cases) {
 }
 
 std::uint32_t __fastcall WrongInit(void* self, void* edx) {
-    const std::uint32_t result = CComputerPlayer_InitAiGlobals(reinterpret_cast<ai::ComputerPlayer*>(self), edx);
+    CComputerPlayer_InitAiGlobals(reinterpret_cast<ai::ComputerPlayer*>(self), edx);
+    const std::uint32_t result = 0;
     g_aiMapSizeY = static_cast<std::uint16_t>(g_aiMapSizeY - 1);  // wrong: y size one smaller
     return result;
 }
@@ -425,7 +426,7 @@ std::uint32_t __fastcall WrongLoadState(void* file, void* edx) {
 }  // namespace
 
 S3RE_TEST(AiState_MatchOriginal) {
-    CompareState(ctx, reinterpret_cast<ThisFn>(&CComputerPlayer_InitAiGlobals), &AI_SaveState, 400);
+    CompareState(ctx, static_cast<ThisFn>(test::AnyFunction(&CComputerPlayer_InitAiGlobals)), &AI_SaveState, 400);
     CompareLoadState(ctx, &AI_LoadState, &AI_LoadGlobals, 200);
 }
 
@@ -438,7 +439,7 @@ S3RE_TEST(AiLoadState_ComparisonDetectsWrongImplementation) {
 S3RE_TEST(AiState_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 2; ++k) {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareState(quiet, k == 0 ? &WrongInit : reinterpret_cast<ThisFn>(&CComputerPlayer_InitAiGlobals),
+        CompareState(quiet, k == 0 ? &WrongInit : static_cast<ThisFn>(test::AnyFunction(&CComputerPlayer_InitAiGlobals)),
                      k == 0 ? &AI_SaveState : &WrongSave, 400);
         S3RE_EXPECT(quiet.failures() > 0);
     }

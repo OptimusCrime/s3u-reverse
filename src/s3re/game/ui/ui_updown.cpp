@@ -53,7 +53,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -82,16 +82,16 @@ using UpdateTextFn = std::uint32_t(__fastcall*)(CUpDown* self, void* edx);
 using OnButtonClickedFn = std::uint32_t(__fastcall*)(CUpDown* self, void* edx, std::uintptr_t button);
 
 std::int32_t __fastcall CUpDown_GetValue(CUpDown* self, void* edx);
-std::uint32_t __fastcall CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);
-std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
-std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* edx);
-std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* edx, std::uintptr_t button);
+void __fastcall CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);
+void __fastcall CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
+void __fastcall CUpDown_UpdateText(CUpDown* self, void* edx);
+void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* edx, std::uintptr_t button);
 
 S3RE_HOOK(0x00422b80, CUpDown_GetValue, GetValueFn, Original_CUpDown_GetValue, CUpDown_GetValue);
-S3RE_HOOK(0x00422b90, CUpDown_SetValue, SetValueFn, Original_CUpDown_SetValue, CUpDown_SetValue);
-S3RE_HOOK(0x00422bf0, CUpDown_SetRange, SetRangeFn, Original_CUpDown_SetRange, CUpDown_SetRange);
-S3RE_HOOK(0x00422c20, CUpDown_UpdateText, UpdateTextFn, Original_CUpDown_UpdateText, CUpDown_UpdateText);
-S3RE_HOOK(0x00422e50, CUpDown_OnButtonClicked, OnButtonClickedFn, Original_CUpDown_OnButtonClicked,
+S3RE_HOOK(0x00422b90, CUpDown_SetValue, decltype(&CUpDown_SetValue), Original_CUpDown_SetValue, CUpDown_SetValue);
+S3RE_HOOK(0x00422bf0, CUpDown_SetRange, decltype(&CUpDown_SetRange), Original_CUpDown_SetRange, CUpDown_SetRange);
+S3RE_HOOK(0x00422c20, CUpDown_UpdateText, decltype(&CUpDown_UpdateText), Original_CUpDown_UpdateText, CUpDown_UpdateText);
+S3RE_HOOK(0x00422e50, CUpDown_OnButtonClicked, decltype(&CUpDown_OnButtonClicked), Original_CUpDown_OnButtonClicked,
           CUpDown_OnButtonClicked);
 
 // Purpose: Returns the number a spinner shows.
@@ -101,35 +101,34 @@ std::int32_t __fastcall CUpDown_GetValue(CUpDown* self, void* /*edx*/) {
 
 // Purpose: Sets the number a spinner shows (kept within its range); on a
 // change the text is updated and the owner notified.
-std::uint32_t __fastcall CUpDown_SetValue(CUpDown* self, void* /*edx*/, std::int32_t value) {
+void __fastcall CUpDown_SetValue(CUpDown* self, void* /*edx*/, std::int32_t value) {
     if (value < self->min) {
         value = self->min;
     } else if (value > self->max) {
         value = self->max;
     }
     if (value == self->value) {
-        return static_cast<std::uint32_t>(value);
+        return;
     }
     self->value = value;
-    const std::uint32_t eax = self->UpdateText();
+    self->UpdateText();
     ui::CFunctor* listener = self->listener;
-    if (listener == nullptr) {
-        return eax;
+    if (listener != nullptr) {
+        // The original passes 0 for a null up-down (dead: this is never null).
+        listener->Invoke(self->Element());
     }
-    // The original passes 0 for a null up-down (dead: this is never null).
-    return listener->Invoke(self->Element());
 }
 
 // Purpose: Sets a spinner's range and re-clamps its value.
-std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int32_t min, std::int32_t max) {
+void __fastcall CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int32_t min, std::int32_t max) {
     self->min = min;
     const std::int32_t value = self->value;
     self->max = max;
-    return self->SetValue(value);
+    self->SetValue(value);
 }
 
 // Purpose: Shows a spinner's value as its text.
-std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
+void __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat, self->value);
     // The argument string first (its _Tidy(false)), then string(buffer),
@@ -144,12 +143,12 @@ std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     msvc6::String_AssignSubstr(&argument, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_TidyFree(&copy, nullptr);  // the temporaries' destructors (inlined _Tidy(true))
     msvc6::String_TidyFree(&text, nullptr);
-    return S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);
+    S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
 // up or down within the range.
-std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, std::uintptr_t button) {
+void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, std::uintptr_t button) {
     std::int32_t value = self->value;
     if (button == reinterpret_cast<std::uintptr_t>(self->up.Element())) {
         if (value < self->max) {
@@ -163,7 +162,7 @@ std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, s
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kDialogFile,
                                                                        kInvalidSenderLine);
     }
-    return self->SetValue(value);
+    self->SetValue(value);
 }
 
 #if S3RE_WITH_TESTS
@@ -299,9 +298,9 @@ bool SameResults(test::Context& ctx, const Result& a, const Result& b) {
 
 struct Members {
     GetValueFn getValue = &CUpDown_GetValue;
-    SetValueFn setValue = &CUpDown_SetValue;
-    SetRangeFn setRange = &CUpDown_SetRange;
-    OnButtonClickedFn onButtonClicked = &CUpDown_OnButtonClicked;
+    SetValueFn setValue = test::AnyFunction(&CUpDown_SetValue);
+    SetRangeFn setRange = test::AnyFunction(&CUpDown_SetRange);
+    OnButtonClickedFn onButtonClicked = test::AnyFunction(&CUpDown_OnButtonClicked);
 };
 
 // GetValue, SetValue, SetRange, OnButtonClicked.
@@ -318,10 +317,19 @@ void CompareMembers(test::Context& ctx, const Members& ours, int cases) {
                 return static_cast<std::uint32_t>(original ? Original_CUpDown_GetValue(self, nullptr)
                                                            : ours.getValue(self, nullptr));
             case 1:
-                return original ? Original_CUpDown_SetValue(self, nullptr, arg0) : ours.setValue(self, nullptr, arg0);
+                if (original) {
+                    Original_CUpDown_SetValue(self, nullptr, arg0);
+                } else {
+                    ours.setValue(self, nullptr, arg0);
+                }
+                return 0;
             case 2:
-                return original ? Original_CUpDown_SetRange(self, nullptr, arg0, arg1)
-                                : ours.setRange(self, nullptr, arg0, arg1);
+                if (original) {
+                    Original_CUpDown_SetRange(self, nullptr, arg0, arg1);
+                } else {
+                    ours.setRange(self, nullptr, arg0, arg1);
+                }
+                return 0;
             default: {
                 std::uintptr_t button = ElementThrough(self->vbptr) + 1;  // not a button
                 if (sender < 2) {
@@ -329,8 +337,12 @@ void CompareMembers(test::Context& ctx, const Members& ours, int cases) {
                 } else if (sender < 4) {
                     button = reinterpret_cast<std::uintptr_t>(self->down.Element());
                 }
-                return original ? Original_CUpDown_OnButtonClicked(self, nullptr, button)
-                                : ours.onButtonClicked(self, nullptr, button);
+                if (original) {
+                    Original_CUpDown_OnButtonClicked(self, nullptr, button);
+                } else {
+                    ours.onButtonClicked(self, nullptr, button);
+                }
+                return 0;
             }
             }
         };
@@ -355,12 +367,12 @@ void CompareMembers(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong: a value below the minimum is kept.
-std::uint32_t __fastcall WrongSetValue(CUpDown* self, void* edx, std::int32_t value) {
+void __fastcall WrongSetValue(CUpDown* self, void* edx, std::int32_t value) {
     if (value < self->min) {
         self->value = value;
-        return static_cast<std::uint32_t>(value);
+        return;
     }
-    return CUpDown_SetValue(self, edx, value);
+    CUpDown_SetValue(self, edx, value);
 }
 
 void CompareUpdateText(test::Context& ctx, UpdateTextFn candidate, int cases) {
@@ -369,8 +381,8 @@ void CompareUpdateText(test::Context& ctx, UpdateTextFn candidate, int cases) {
         Result a, b;
         {
             test::ScopedJump jump(kSetText, reinterpret_cast<const void*>(&SetTextRecorder));
-            RunOne(nullptr, seed, [&](CUpDown* self) { return Original_CUpDown_UpdateText(self, nullptr); }, a);
-            RunOne(nullptr, seed, [&](CUpDown* self) { return candidate(self, nullptr); }, b);
+            RunOne(nullptr, seed, [&](CUpDown* self) { Original_CUpDown_UpdateText(self, nullptr); return 0u; }, a);
+            RunOne(nullptr, seed, [&](CUpDown* self) { candidate(self, nullptr); return 0u; }, b);
         }
         if (!SameResults(ctx, a, b)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: value %d", i, reinterpret_cast<CUpDown*>(a.bytes + kGuard)->value);
@@ -385,7 +397,8 @@ std::uint32_t __fastcall WrongUpdateText(CUpDown* self, void*) {
     msvc6::Sprintf(buffer, "%u", self->value);
     msvc6::String argument{};
     msvc6::String_AssignChars(&argument, nullptr, buffer, msvc6::detail::Length(buffer));
-    return S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);
+    S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);
+    return 0;
 }
 
 }  // namespace
@@ -396,12 +409,12 @@ S3RE_TEST(CUpDown_Members_MatchOriginal) {
 S3RE_TEST(CUpDown_Members_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Members wrong;
-    wrong.setValue = &WrongSetValue;
+    wrong.setValue = test::AnyFunction(&WrongSetValue);
     CompareMembers(probe, wrong, 20000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CUpDown_UpdateText_MatchesOriginal) {
-    CompareUpdateText(ctx, &CUpDown_UpdateText, 3000);
+    CompareUpdateText(ctx, test::AnyFunction(&CUpDown_UpdateText), 3000);
 }
 S3RE_TEST(CUpDown_UpdateText_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

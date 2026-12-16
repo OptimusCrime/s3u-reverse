@@ -86,24 +86,24 @@ void RemovePending(VectorBase* pending, std::uint32_t packet) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void* edx, const std::uint8_t* message,
+void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void* edx, const std::uint8_t* message,
                                                      std::uint32_t player);
 using OnNetAcknowledgeFn = decltype(&CNetThread_OnNetAcknowledge);
 
-S3RE_HOOK(0x0046d190, CNetThread_OnNetAcknowledge, OnNetAcknowledgeFn, Original_CNetThread_OnNetAcknowledge,
+S3RE_HOOK(0x0046d190, CNetThread_OnNetAcknowledge, decltype(&CNetThread_OnNetAcknowledge), Original_CNetThread_OnNetAcknowledge,
           CNetThread_OnNetAcknowledge);
 
 // Purpose: A player acknowledged one of our guaranteed packets: records its
 // ping and, once every player has acknowledged it, drops the packet from
 // the resend list.
-std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::uint8_t* message,
+void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::uint8_t* message,
                                                      std::uint32_t player) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetAcknowledgeRefused);
         }
-        return 0;
+        return;
     }
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetOnNetAcknowledge, player, static_cast<std::uint32_t>(message[4]),
@@ -119,18 +119,19 @@ std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, con
         }
     }
     if (packet == 0) {
-        return ++view->unmatched;
+        ++view->unmatched;
+        return;
     }
     if ((reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->IsAcknowledged(player) & 0xff) == 0) {
         const std::uint32_t sent = reinterpret_cast<net::NetPendingPacket*>(packet)->GetSentTime();
         self->OnPingTimeReceived(player, self->now - sent);
     }
     if ((reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->Acknowledge(player) & 0xff) == 0) {
-        return 0;
+        return;
     }
     RemovePending(&view->pending, packet);
     reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->FreeData();
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet)));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet)));
 }
 
 #if S3RE_WITH_TESTS
@@ -259,18 +260,19 @@ std::uint32_t __fastcall WrongAcknowledge(NetThread* self, void* edx, const std:
             break;
         }
     }
-    return CNetThread_OnNetAcknowledge(self, edx, copy, player);
+    CNetThread_OnNetAcknowledge(self, edx, copy, player);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(NetThreadAcknowledge_MatchOriginal) {
-    CompareAll(ctx, &CNetThread_OnNetAcknowledge, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetThread_OnNetAcknowledge), 400);
 }
 
 S3RE_TEST(NetThreadAcknowledge_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongAcknowledge, 200);
+    CompareAll(probe, test::AnyFunction(&WrongAcknowledge), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -142,9 +142,9 @@ std::uint32_t __fastcall CGameData_BuildingInputWord24(CGameData* world, void*, 
 
 // Purpose: Sets the 'next building wanting these goods' link of one of a building's inputs (see
 // BuildingInputWord2A).
-std::uint32_t __fastcall CGameData_SetBuildingInputWord2A(CGameData* world, void*, std::uint32_t building,
+void __fastcall CGameData_SetBuildingInputWord2A(CGameData* world, void*, std::uint32_t building,
                                                           std::uint32_t goods, std::uint32_t value) {
-    return SetWord(world, building, goods, value, kWord2A, texts::kIllegalGoodCheck3);
+    SetWord(world, building, goods, value, kWord2A, texts::kIllegalGoodCheck3);
 }
 
 // Purpose: Sets how many of one kind of goods a building has asked for.
@@ -157,7 +157,7 @@ S3RE_HOOK(0x004df150, CGameData_BuildingInputWord2A, GetInputFn, Original_CGameD
           CGameData_BuildingInputWord2A);
 S3RE_HOOK(0x004df220, CGameData_BuildingInputWord24, GetInputFn, Original_CGameData_BuildingInputWord24,
           CGameData_BuildingInputWord24);
-S3RE_HOOK(0x004df2f0, CGameData_SetBuildingInputWord2A, SetInputFn, Original_CGameData_SetBuildingInputWord2A,
+S3RE_HOOK(0x004df2f0, CGameData_SetBuildingInputWord2A, decltype(&CGameData_SetBuildingInputWord2A), Original_CGameData_SetBuildingInputWord2A,
           CGameData_SetBuildingInputWord2A);
 S3RE_HOOK(0x004df3c0, CGameData_SetBuildingInputWord24, SetInputFn, Original_CGameData_SetBuildingInputWord24,
           CGameData_SetBuildingInputWord24);
@@ -318,6 +318,9 @@ void CompareGet(test::Context& ctx, GetInputFn original, GetInputFn candidate, i
 }
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
 }
 
@@ -353,7 +356,7 @@ S3RE_TEST(CGameData_BuildingInputWord24_MatchesOriginal) {
     CompareGet(ctx, Original_CGameData_BuildingInputWord24, &CGameData_BuildingInputWord24, 20000);
 }
 S3RE_TEST(CGameData_SetBuildingInputWord2A_MatchesOriginal) {
-    CompareSet(ctx, Original_CGameData_SetBuildingInputWord2A, &CGameData_SetBuildingInputWord2A, 20000);
+    CompareSet(ctx, test::AnyFunction(Original_CGameData_SetBuildingInputWord2A), test::AnyFunction(&CGameData_SetBuildingInputWord2A), 20000);
 }
 S3RE_TEST(CGameData_SetBuildingInputWord24_MatchesOriginal) {
     CompareSet(ctx, Original_CGameData_SetBuildingInputWord24, &CGameData_SetBuildingInputWord24, 20000);
@@ -411,6 +414,9 @@ void SetUpRequests(test::Context& ctx, test::WorldPair& worlds) {
 }
 
 std::uint32_t RelativeToWorld(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
     return value >= base && value - base < kTestWorld ? value - base : value;
 }

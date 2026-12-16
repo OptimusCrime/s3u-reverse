@@ -105,5 +105,5 @@ SPECS += [
     Spec("CGameData_GenerateRandomMap", 0x005166d0, "thiscall",
          [anything, one_of(65, 72, 80, 96, 64, 33),
           lambda rng, pool: rng.choice([0, 0, 0, 1, 2, 3, rng.getrandbits(32)])],
-         presets=create_world, max_cases=10, max_instructions=3_000_000_000, quick_cases=1),
+         presets=create_world, max_cases=10, max_instructions=3_000_000_000, quick_cases=1, eax_mask=0),
 ]

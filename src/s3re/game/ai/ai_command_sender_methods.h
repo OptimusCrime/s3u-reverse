@@ -11,9 +11,9 @@
 namespace s3re::game {
 
 void __fastcall AI_InitBattleSpellSlots(s3re::game::ai::AiCommandSender* self, void* edx);
-std::uint32_t __fastcall AI_QueueChangeGarrison(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t building, std::uint32_t op);
-std::uint32_t __fastcall AI_SendCastSpell(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_SendConvertCarriers(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);
+void __fastcall AI_QueueChangeGarrison(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t building, std::uint32_t op);
+void __fastcall AI_SendCastSpell(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
+void __fastcall AI_SendConvertCarriers(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_SendMoveGroup(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_SendMoveSettler(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_SendPatrolSettler(s3re::game::ai::AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
@@ -25,13 +25,13 @@ namespace s3re::game::ai {
 __forceinline void AiCommandSender::InitBattleSpellSlots() {
     return S3RE_CALL(0x00590870, s3re::game::AI_InitBattleSpellSlots)(this, nullptr);
 }
-__forceinline std::uint32_t AiCommandSender::QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op) {
+__forceinline void AiCommandSender::QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op) {
     return S3RE_CALL(0x00590bb0, s3re::game::AI_QueueChangeGarrison)(this, nullptr, player, building, op);
 }
-__forceinline std::uint32_t AiCommandSender::SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y) {
+__forceinline void AiCommandSender::SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00590990, s3re::game::AI_SendCastSpell)(this, nullptr, player, priest, slot, x, y);
 }
-__forceinline std::uint32_t AiCommandSender::SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y) {
+__forceinline void AiCommandSender::SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00590c10, s3re::game::AI_SendConvertCarriers)(this, nullptr, player, kind, count, x, y);
 }
 __forceinline std::uint32_t AiCommandSender::SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y) {

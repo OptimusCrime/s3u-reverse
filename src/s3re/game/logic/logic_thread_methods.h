@@ -17,18 +17,18 @@ std::uint32_t __fastcall CLogicThread_ChatInputKey(s3re::game::CLogicThread* sel
 std::uint8_t __fastcall CLogicThread_CheckGameEnd(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_CheckLobbyConnections(s3re::game::CLogicThread* self, void* edx);
 std::int32_t __fastcall CLogicThread_CheckVictoryConditions(s3re::game::CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_ClearMessages(s3re::game::CLogicThread* self, void* edx);
+void __fastcall CLogicThread_ClearMessages(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_ClearPendingUiRefresh(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_ClearSelection(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(s3re::game::CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_CountMilitaryBuildings(s3re::game::CLogicThread* self, void* edx, std::int32_t* out);
+void __fastcall CLogicThread_CountMilitaryBuildings(s3re::game::CLogicThread* self, void* edx, std::int32_t* out);
 std::uint32_t __fastcall CLogicThread_CountTilesOwnedBy(s3re::game::CLogicThread* self, void* edx, std::uint32_t player, const std::int32_t* points, std::int32_t count);
 std::uint32_t __fastcall CLogicThread_CountTilesOwnedByEither(s3re::game::CLogicThread* self, void* edx, std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count);
 std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_DrawBuildingRouteOverlay(s3re::game::CLogicThread* self, void* edx, std::uint32_t building);
-std::uint32_t __fastcall CLogicThread_DrawOverlayLine(s3re::game::CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
-std::uint32_t __fastcall CLogicThread_DrawWorkAreaOverlay(s3re::game::CLogicThread* self, void* edx, std::uint32_t building);
+void __fastcall CLogicThread_DrawOverlayLine(s3re::game::CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
+void __fastcall CLogicThread_DrawWorkAreaOverlay(s3re::game::CLogicThread* self, void* edx, std::uint32_t building);
 std::uint32_t __fastcall CLogicThread_ExecuteCommands(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_FinishGame(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(s3re::game::CLogicThread* self, void* edx, std::uint32_t area, std::uint32_t good);
@@ -39,7 +39,7 @@ void __fastcall CLogicThread_OnStart(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_PlayNextMusicTrack(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_PollLobbyChat(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_PollLobbyStatus(s3re::game::CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_PrepareDrawData(s3re::game::CLogicThread* self, void* edx, std::uint32_t force);
+void __fastcall CLogicThread_PrepareDrawData(s3re::game::CLogicThread* self, void* edx, std::uint32_t force);
 void __fastcall CLogicThread_ProcessEvents(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_PublishDrawData(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_PushUiFeedback(s3re::game::CLogicThread* self, void* edx, std::uint32_t value);
@@ -48,14 +48,14 @@ void __fastcall CLogicThread_RemoveSettlerFromGroups(void* self, void* edx, std:
 bool __fastcall CLogicThread_SaveGame(s3re::game::CLogicThread* self, void* edx, const s3re::msvc6::String* name);
 std::uint32_t __fastcall CLogicThread_SaveGameToSlot(s3re::game::CLogicThread* self, void* edx, std::uint32_t multiplayer, std::int32_t slot);
 std::uint32_t __fastcall CLogicThread_SelectSettlerGroup(s3re::game::CLogicThread* self, void* edx, std::uint32_t group);
-std::uint32_t __fastcall CLogicThread_SelectSettlersOfType(s3re::game::CLogicThread* self, void* edx, std::uint32_t type, std::uint32_t mode);
+void __fastcall CLogicThread_SelectSettlersOfType(s3re::game::CLogicThread* self, void* edx, std::uint32_t type, std::uint32_t mode);
 void __fastcall CLogicThread_SendGameStatusToLobby(s3re::game::CLogicThread* self, void* edx, std::uint32_t force);
-std::uint32_t __fastcall CLogicThread_Setup(s3re::game::CLogicThread* self, void* edx, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
+void __fastcall CLogicThread_Setup(s3re::game::CLogicThread* self, void* edx, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
 void __fastcall CLogicThread_ShowTutorialText(s3re::game::CLogicThread* self, void* edx, const s3re::msvc6::WString* text, std::int32_t kind);
 void __fastcall CLogicThread_StartMusic(s3re::game::CLogicThread* self, void* edx, std::int32_t playlist);
 void __fastcall CLogicThread_StopMusic(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_StoreSettlerGroup(s3re::game::CLogicThread* self, void* edx, std::uint32_t slot);
-std::uint32_t __fastcall CLogicThread_SumGoldPerPlayer(s3re::game::CLogicThread* self, void* edx, std::int32_t* out);
+void __fastcall CLogicThread_SumGoldPerPlayer(s3re::game::CLogicThread* self, void* edx, std::int32_t* out);
 std::uint32_t __fastcall CLogicThread_SumGoodsNear(s3re::game::CLogicThread* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good, std::int32_t player);
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(s3re::game::CLogicThread* self, void* edx, std::uint32_t group);
@@ -87,7 +87,7 @@ __forceinline void CLogicThread::CheckLobbyConnections() {
 __forceinline std::int32_t CLogicThread::CheckVictoryConditions() {
     return S3RE_CALL(0x005145c0, CLogicThread_CheckVictoryConditions)(this, nullptr);
 }
-__forceinline std::uint32_t CLogicThread::ClearMessages() {
+__forceinline void CLogicThread::ClearMessages() {
     return S3RE_CALL(0x0051e650, CLogicThread_ClearMessages)(this, nullptr);
 }
 __forceinline std::uint32_t CLogicThread::ClearPendingUiRefresh() {
@@ -99,7 +99,7 @@ __forceinline std::uint32_t CLogicThread::ClearSelection() {
 __forceinline std::uint32_t CLogicThread::CommitMultiplayerSave() {
     return S3RE_CALL(0x0050af70, CLogicThread_CommitMultiplayerSave)(this, nullptr);
 }
-__forceinline std::uint32_t CLogicThread::CountMilitaryBuildings(std::int32_t* out) {
+__forceinline void CLogicThread::CountMilitaryBuildings(std::int32_t* out) {
     return S3RE_CALL(0x00514a00, CLogicThread_CountMilitaryBuildings)(this, nullptr, out);
 }
 __forceinline std::uint32_t CLogicThread::CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count) {
@@ -117,10 +117,10 @@ __forceinline std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
 __forceinline void CLogicThread::DrawBuildingRouteOverlay(std::uint32_t building) {
     return S3RE_CALL(0x005236b0, CLogicThread_DrawBuildingRouteOverlay)(this, nullptr, building);
 }
-__forceinline std::uint32_t CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
+__forceinline void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
     return S3RE_CALL(0x00523560, CLogicThread_DrawOverlayLine)(this, nullptr, x0, y0, x1, y1, value);
 }
-__forceinline std::uint32_t CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
+__forceinline void CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
     return S3RE_CALL(0x00523840, CLogicThread_DrawWorkAreaOverlay)(this, nullptr, building);
 }
 __forceinline std::uint32_t CLogicThread::ExecuteCommands() {
@@ -153,7 +153,7 @@ __forceinline void CLogicThread::PollLobbyChat() {
 __forceinline void CLogicThread::PollLobbyStatus() {
     return S3RE_CALL(0x00540980, CLogicThread_PollLobbyStatus)(this, nullptr);
 }
-__forceinline std::uint32_t CLogicThread::PrepareDrawData(std::uint32_t force) {
+__forceinline void CLogicThread::PrepareDrawData(std::uint32_t force) {
     return S3RE_CALL(0x0051f110, CLogicThread_PrepareDrawData)(this, nullptr, force);
 }
 __forceinline void CLogicThread::ProcessEvents() {
@@ -180,13 +180,13 @@ __forceinline std::uint32_t CLogicThread::SaveGameToSlot(std::uint32_t multiplay
 __forceinline std::uint32_t CLogicThread::SelectSettlerGroup(std::uint32_t group) {
     return S3RE_CALL(0x00542660, CLogicThread_SelectSettlerGroup)(this, nullptr, group);
 }
-__forceinline std::uint32_t CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) {
+__forceinline void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) {
     return S3RE_CALL(0x00542b60, CLogicThread_SelectSettlersOfType)(this, nullptr, type, mode);
 }
 __forceinline void CLogicThread::SendGameStatusToLobby(std::uint32_t force) {
     return S3RE_CALL(0x00540500, CLogicThread_SendGameStatusToLobby)(this, nullptr, force);
 }
-__forceinline std::uint32_t CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
+__forceinline void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
     return S3RE_CALL(0x0053c970, CLogicThread_Setup)(this, nullptr, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10);
 }
 __forceinline void CLogicThread::ShowTutorialText(const s3re::msvc6::WString* text, std::int32_t kind) {
@@ -201,7 +201,7 @@ __forceinline void CLogicThread::StopMusic() {
 __forceinline std::uint32_t CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
     return S3RE_CALL(0x00542820, CLogicThread_StoreSettlerGroup)(this, nullptr, slot);
 }
-__forceinline std::uint32_t CLogicThread::SumGoldPerPlayer(std::int32_t* out) {
+__forceinline void CLogicThread::SumGoldPerPlayer(std::int32_t* out) {
     return S3RE_CALL(0x00514b40, CLogicThread_SumGoldPerPlayer)(this, nullptr, out);
 }
 __forceinline std::uint32_t CLogicThread::SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good, std::int32_t player) {

@@ -158,7 +158,7 @@ struct TerrainGrid {
 U __fastcall CGameData_IsTransformableTerrain(CGameData* world, void*, U kind, U terrain);
 U __fastcall CGameData_NextTransformTerrain(CGameData* world, void*, const TerrainGrid* grid, U from, U to);
 U __fastcall CGameData_CanTerrainsBorder(CGameData* world, void*, const TerrainGrid* grid, U a, U b);
-U __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy);
+void __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy);
 
 namespace {
 static_assert(sizeof(TerrainGrid) == 0x2018);
@@ -381,7 +381,7 @@ U __fastcall CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, 
 // kind's main terrain and the land around it changes outwards as far as it
 // can, with edge terrains in between; if it would reach land that may not
 // change, the whole spread is undone.
-U __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy) {
+void __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy) {
     const std::size_t bytes = static_cast<U>(grid->side) * kGridStride;
     std::uint8_t marks[kGridStride * kGridStride];
     std::uint8_t savedTerrain[kGridStride * kGridStride];
@@ -442,7 +442,6 @@ U __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGr
             break;
         }
     }
-    return 0;
 }
 
 // Purpose: Changes the terrain around a spot (a land spell, or the ground
@@ -533,22 +532,21 @@ U __fastcall CGameData_TransformTerrainAround(CGameData* world, void*, U kind, s
 
 // Purpose: Spells 0..3: change the land around a spot (dry a swamp, melt
 // snow, turn land into desert, green a desert).
-U __fastcall CGameData_SpellTransformLand(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U spell) {
+void __fastcall CGameData_SpellTransformLand(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U spell) {
     if (!HasMana(world, player, spell)) {
-        return 0;
+        return;
     }
     const U changed = world->TransformTerrainAround(spell, static_cast<U>(x), static_cast<U>(y));
     if ((changed & 0xff) != 0) {
         Pay(world, player, spell);
     }
-    return 0;
 }
 
 // Purpose: Spell 4: puts stones on free land around a spot.
-U __fastcall CGameData_SpellCreateStones(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall CGameData_SpellCreateStones(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::Spell4);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool placed = false;
     for (std::int32_t i = 0; i < g_spellRingCounts[kSpell]; ++i) {
@@ -609,7 +607,6 @@ U __fastcall CGameData_SpellCreateStones(CGameData* world, void*, U player, std:
     if (placed) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 namespace {
@@ -642,10 +639,10 @@ bool CanPlantCursedTree(CGameData* world, std::int32_t x, std::int32_t y) {
 
 // Purpose: Spell 30 ("TreeCurse"): plants young trees on free grass around a
 // spot, probably to block an enemy's building land.
-U __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::TreeCurse);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     GameDebugLog(texts::kTreeCurseOffsets, g_spellRingCounts[kSpell]);
     U planted = 0;
@@ -665,15 +662,14 @@ U __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::in
     if (planted != 0) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 using KindTerrainFn = U(__fastcall*)(CGameData*, void*, U kind, U terrain);
 using GridTerrainFn = U(__fastcall*)(CGameData*, void*, const TerrainGrid* grid, U a, U b);
 using SpreadFn = U(__fastcall*)(CGameData*, void*, TerrainGrid* grid, U gx, U gy);
 using TransformFn = U(__fastcall*)(CGameData*, void*, U kind, std::int32_t x, std::int32_t y);
-using TransformLandFn = U(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y, U spell);
-using LandSpellFn = U(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y);
+using TransformLandFn = void(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y, U spell);
+using LandSpellFn = void(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y);
 
 S3RE_HOOK(0x00548a10, CGameData_IsTransformableTerrain, KindTerrainFn, Original_CGameData_IsTransformableTerrain,
           CGameData_IsTransformableTerrain);
@@ -681,15 +677,15 @@ S3RE_HOOK(0x00548bb0, CGameData_NextTransformTerrain, GridTerrainFn, Original_CG
           CGameData_NextTransformTerrain);
 S3RE_HOOK(0x00548d50, CGameData_CanTerrainsBorder, GridTerrainFn, Original_CGameData_CanTerrainsBorder,
           CGameData_CanTerrainsBorder);
-S3RE_HOOK(0x00548760, CGameData_SpreadTerrainTransform, SpreadFn, Original_CGameData_SpreadTerrainTransform,
+S3RE_HOOK(0x00548760, CGameData_SpreadTerrainTransform, decltype(&CGameData_SpreadTerrainTransform), Original_CGameData_SpreadTerrainTransform,
           CGameData_SpreadTerrainTransform);
 S3RE_HOOK(0x00548380, CGameData_TransformTerrainAround, TransformFn, Original_CGameData_TransformTerrainAround,
           CGameData_TransformTerrainAround);
-S3RE_HOOK(0x00548340, CGameData_SpellTransformLand, TransformLandFn, Original_CGameData_SpellTransformLand,
+S3RE_HOOK(0x00548340, CGameData_SpellTransformLand, decltype(&CGameData_SpellTransformLand), Original_CGameData_SpellTransformLand,
           CGameData_SpellTransformLand);
-S3RE_HOOK(0x00548fb0, CGameData_SpellCreateStones, LandSpellFn, Original_CGameData_SpellCreateStones,
+S3RE_HOOK(0x00548fb0, CGameData_SpellCreateStones, decltype(&CGameData_SpellCreateStones), Original_CGameData_SpellCreateStones,
           CGameData_SpellCreateStones);
-S3RE_HOOK(0x005492a0, CGameData_SpellTreeCurse, LandSpellFn, Original_CGameData_SpellTreeCurse,
+S3RE_HOOK(0x005492a0, CGameData_SpellTreeCurse, decltype(&CGameData_SpellTreeCurse), Original_CGameData_SpellTreeCurse,
           CGameData_SpellTreeCurse);
 
 #if S3RE_WITH_TESTS
@@ -883,7 +879,7 @@ void CompareSpread(test::Context& ctx, SpreadFn candidate, int cases) {
         const TerrainGrid& g = grids[0];
         const U gx = 1 + ctx.rng().Below(static_cast<U>(g.side - 2));
         const U gy = 1 + ctx.rng().Below(static_cast<U>(g.side - 2));
-        SpreadCall expected{Original_CGameData_SpreadTerrainTransform, worlds.original(), &grids[0], gx, gy};
+        SpreadCall expected{test::AnyFunction(Original_CGameData_SpreadTerrainTransform), worlds.original(), &grids[0], gx, gy};
         SpreadCall actual{candidate, worlds.ours(), &grids[1], gx, gy};
         bool expectedThrew = false;
         {
@@ -1099,7 +1095,7 @@ U __fastcall WrongTransformTerrainAround(CGameData* world, void*, U kind, std::i
 }
 
 // Wrong: stones come in 10 variants.
-U __fastcall WrongSpellCreateStones(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall WrongSpellCreateStones(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     CGameData_SpellCreateStones(world, nullptr, player, x, y);
     for (U tx = 0; tx < world->map_size; ++tx) {
         for (U ty = 0; ty < world->map_size; ++ty) {
@@ -1108,11 +1104,10 @@ U __fastcall WrongSpellCreateStones(CGameData* world, void*, U player, std::int3
             }
         }
     }
-    return 0;
 }
 
 // Wrong: the cursed trees may also stand on worn paths.
-U __fastcall WrongSpellTreeCurse(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall WrongSpellTreeCurse(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     for (U tx = 0; tx < world->map_size; ++tx) {
         for (U ty = 0; ty < world->map_size; ++ty) {
             if (world->tiles[tx][ty].terrain == kTerrainWornPath) {
@@ -1120,7 +1115,7 @@ U __fastcall WrongSpellTreeCurse(CGameData* world, void*, U player, std::int32_t
             }
         }
     }
-    return CGameData_SpellTreeCurse(world, nullptr, player, x, y);
+    CGameData_SpellTreeCurse(world, nullptr, player, x, y);
 }
 
 }  // namespace
@@ -1140,7 +1135,7 @@ S3RE_TEST(CGameData_CanTerrainsBorder_MatchesOriginal) {
     CompareBorder(ctx, &CGameData_CanTerrainsBorder, 0x101 * 0x101 + 5000);
 }
 S3RE_TEST(CGameData_SpreadTerrainTransform_MatchesOriginal) {
-    CompareSpread(ctx, &CGameData_SpreadTerrainTransform, 3000);
+    CompareSpread(ctx, test::AnyFunction(&CGameData_SpreadTerrainTransform), 3000);
 }
 S3RE_TEST(CGameData_SpreadTerrainTransform_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

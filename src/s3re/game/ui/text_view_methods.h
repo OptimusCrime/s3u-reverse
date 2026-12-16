@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CTextView_AppendLine(s3re::game::ui::CTextView* self, void* edx, const s3re::msvc6::String* line, std::uint32_t scroll);
+void __fastcall CTextView_AppendLine(s3re::game::ui::CTextView* self, void* edx, const s3re::msvc6::String* line, std::uint32_t scroll);
 std::uint32_t __fastcall CTextView_Clear(s3re::game::ui::CTextView* self, void* edx);
 s3re::game::ui::CTextView* __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
-std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CTextView_Destroy(std::uintptr_t self, void* edx);
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rect);
 s3re::msvc6::String* __fastcall CTextView_GetText(s3re::game::ui::CTextView* self, void* edx, s3re::msvc6::String* result);
@@ -21,7 +21,7 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void* edx, con
 std::uint32_t __fastcall CTextView_OnScrollBarMoved(s3re::game::ui::CTextView* self, void* edx, std::uint32_t arg2, std::uint32_t line);
 std::int32_t __fastcall CTextView_Reflow(s3re::game::ui::CTextView* self, void* edx);
 std::uint32_t __fastcall CTextView_ScrollTo(s3re::game::ui::CTextView* self, void* edx, std::uint32_t line);
-std::uint32_t __fastcall CTextView_SetMaxLines(s3re::game::ui::CTextView* self, void* edx, std::uint32_t maxLines);
+void __fastcall CTextView_SetMaxLines(s3re::game::ui::CTextView* self, void* edx, std::uint32_t maxLines);
 std::uint32_t __fastcall CTextView_SetText(s3re::game::ui::CTextView* self, void* edx, const s3re::msvc6::String* text);
 std::uint32_t __fastcall CTextView_UpdateLayout(s3re::game::ui::CTextView* self, void* edx);
 
@@ -29,7 +29,7 @@ std::uint32_t __fastcall CTextView_UpdateLayout(s3re::game::ui::CTextView* self,
 
 namespace s3re::game::ui {
 
-__forceinline std::uint32_t CTextView::AppendLine(const s3re::msvc6::String* line, std::uint32_t scroll) {
+__forceinline void CTextView::AppendLine(const s3re::msvc6::String* line, std::uint32_t scroll) {
     return S3RE_CALL(0x00420a40, s3re::game::CTextView_AppendLine)(this, nullptr, line, scroll);
 }
 __forceinline std::uint32_t CTextView::Clear() {
@@ -38,7 +38,7 @@ __forceinline std::uint32_t CTextView::Clear() {
 __forceinline s3re::game::ui::CTextView* CTextView::Construct(const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00420510, s3re::game::CTextView_Construct)(this, nullptr, rect, flags, mostDerived);
 }
-__forceinline std::uint32_t CTextView::Destroy() {
+__forceinline void CTextView::Destroy() {
     return S3RE_CALL(0x0042a380, s3re::game::CTextView_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::int32_t CTextView::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
@@ -62,7 +62,7 @@ __forceinline std::int32_t CTextView::Reflow() {
 __forceinline std::uint32_t CTextView::ScrollTo(std::uint32_t line) {
     return S3RE_CALL(0x00420d60, s3re::game::CTextView_ScrollTo)(this, nullptr, line);
 }
-__forceinline std::uint32_t CTextView::SetMaxLines(std::uint32_t maxLines) {
+__forceinline void CTextView::SetMaxLines(std::uint32_t maxLines) {
     return S3RE_CALL(0x00420d40, s3re::game::CTextView_SetMaxLines)(this, nullptr, maxLines);
 }
 __forceinline std::uint32_t CTextView::SetText(const s3re::msvc6::String* text) {

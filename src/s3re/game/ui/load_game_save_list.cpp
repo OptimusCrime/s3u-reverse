@@ -171,9 +171,7 @@ void JoinInto(String* target, String* joined, const String* left, const char* ri
     }
 }
 
-// The erase(0, npos) of a string going out of scope, _Tidy_free'd on
-// unwinding (states 3, 7, 10, 43 and 44), then _Tidy(true) (EAX its).
-std::uint32_t EraseThenTidy(String* s) {
+void EraseThenTidy(String* s) {
     __try {
         msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
     } __finally {
@@ -181,13 +179,13 @@ std::uint32_t EraseThenTidy(String* s) {
             msg::TidyFree(s);
         }
     }
-    return CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), s, 1u);
+    CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), s, 1u);
 }
 
 // The inline string from `text` passed to `use`, then erased (the held and
 // copy strings constructed or assigned as given).
 template <typename Use>
-std::uint32_t WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use use) {
+void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use use) {
     String s;
     msg::StartEmpty(&s, 0);
     __try {
@@ -213,7 +211,7 @@ std::uint32_t WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy c
             msg::TidyFree(&s);
         }
     }
-    return CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), &s, 1u);
+    CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), &s, 1u);
 }
 
 using fileformats::SaveHeaderChunk;
@@ -315,16 +313,16 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
+void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
 using FillSaveGameListFn = decltype(&CLoadGameDialog_FillSaveGameList);
 
-S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, FillSaveGameListFn,
+S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, decltype(&CLoadGameDialog_FillSaveGameList),
           Original_CLoadGameDialog_FillSaveGameList, CLoadGameDialog_FillSaveGameList);
 
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
-std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
+void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     String folder{};
     String pattern{};
     String joinedFolder{};
@@ -382,7 +380,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self,
             folder.Destroy();
         }
     }
-    return EraseThenTidy(&folder);  // state 44
+    EraseThenTidy(&folder);  // state 44
 }
 
 #if S3RE_WITH_TESTS
@@ -584,7 +582,8 @@ void Compare(test::Context& ctx, FillSaveGameListFn ours, int cases) {
 
 // Wrong: an extra logged step after the original work.
 std::uint32_t __fastcall WrongFillSaveGameList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CLoadGameDialog_FillSaveGameList(reinterpret_cast<CLoadGameDialog*>(self), edx);
+    CLoadGameDialog_FillSaveGameList(reinterpret_cast<CLoadGameDialog*>(self), edx);
+    const std::uint32_t result = 0;
     scene::Log({0xbadu});
     return result;
 }
@@ -592,7 +591,7 @@ std::uint32_t __fastcall WrongFillSaveGameList(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(LoadGameSaveList_MatchOriginal) {
-    Compare(ctx, &CLoadGameDialog_FillSaveGameList, 800);
+    Compare(ctx, test::AnyFunction(&CLoadGameDialog_FillSaveGameList), 800);
 }
 
 S3RE_TEST(LoadGameSaveList_ComparisonDetectsWrongImplementation) {

@@ -384,7 +384,7 @@ std::uint32_t __fastcall SurfaceCopy_Blt(void* src, void* dst, std::uint32_t cou
                                          const SurfaceCopyRect* dstRects);
 std::uint32_t __fastcall SurfaceCopy_BltFast(void* src, void* dst, std::uint32_t count, const SurfaceCopyRect* srcRects,
                                              const SurfaceCopyRect* dstRects);
-std::uint32_t __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* src, void* dst, double* out);
+void __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* src, void* dst, double* out);
 std::uintptr_t __fastcall SurfaceCopy_SelectFastest(void* src, void* dst);
 
 S3RE_HOOK(0x005c3900, Cpu_GetSignature, CpuFn, Original_Cpu_GetSignature, Cpu_GetSignature);
@@ -435,7 +435,7 @@ std::uint32_t __cdecl Cpu_HasMmx() {
     return succeeded;
 }
 
-S3RE_HOOK(0x005c3810, Cpu_Detect, CpuFn, Original_Cpu_Detect, Cpu_Detect);
+S3RE_HOOK(0x005c3810, Cpu_Detect,decltype(&Cpu_Detect), Original_Cpu_Detect, Cpu_Detect);
 
 // Purpose: identifies the CPU (signature, MMX, a name for Intel Pentium /
 // Pentium Pro / Pentium II and some AMD models) before the copy benchmark.
@@ -586,12 +586,12 @@ std::uint32_t __fastcall SurfaceCopy_BltFast(void* src, void* dst, std::uint32_t
     return result;
 }
 
-S3RE_HOOK(0x005c4140, SurfaceCopy_MeasureTime, MeasureTimeFn, Original_SurfaceCopy_MeasureTime,
+S3RE_HOOK(0x005c4140, SurfaceCopy_MeasureTime, decltype(&SurfaceCopy_MeasureTime), Original_SurfaceCopy_MeasureTime,
           SurfaceCopy_MeasureTime);
 
 // Purpose: times a copy routine on the common area of two surfaces (about
 // 0.2 s or 50 runs) and gives the mean time per copy in seconds.
-std::uint32_t __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* src, void* dst, double* out) {
+void __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* src, void* dst, double* out) {
     ddraw::SurfaceDesc srcDesc;
     ddraw::SurfaceDesc dstDesc;
     LockWhole(src, &srcDesc, kLockWait);
@@ -627,7 +627,6 @@ std::uint32_t __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* s
         } while (!(seconds >= kMeasureSeconds) && calls < kMaxMeasureCalls);
     }
     *out = seconds / static_cast<double>(static_cast<std::int32_t>(calls));
-    return 0;
 }
 
 S3RE_HOOK(0x005c3740, SurfaceCopy_SelectFastest, SelectFastestFn, Original_SurfaceCopy_SelectFastest,

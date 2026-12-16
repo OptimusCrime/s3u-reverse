@@ -40,7 +40,7 @@ struct CConnectionShortcut {
     void* Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
     void* ConstructEmpty();
     void* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
-    std::uint32_t Destroy();
+    void Destroy();
     s3re::game::framework::Guid* GetServiceProvider();
     s3re::msvc6::String* GetShortName();
     bool SameConnection(const s3re::game::framework::CConnectionShortcut* other);

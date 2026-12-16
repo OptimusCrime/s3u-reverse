@@ -60,7 +60,7 @@ std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void*,
                                                        std::uint32_t key);  // game/net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void*,
+void __fastcall Lobby_RemoveKey_609c10(void* self, void*,
                                                 std::uint32_t key);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 
@@ -161,10 +161,10 @@ using ReceivedAcknowledgeFn = std::uint32_t(__fastcall*)(lobby_protocol::PlayerP
 // Purpose: Handles the acknowledgement of a sent message block: advances
 // the in-sequence acknowledgement counter, adds the block's sends and bytes
 // to the statistics and forgets the block.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
+void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
     PlayerProtocol* const p = self;
     if (!RecordAcknowledged(p, &msgid)) {
-        return 0;
+        return;
     }
     if (p->state == kStateAnswered && msgid == kOpeningMessageId) {
         p->state = kStateOpen;
@@ -186,10 +186,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protoco
             Ptr(S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, Word(&msgid))));
     }
     S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, Word(&msgid));
-    return S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sentBlocks, nullptr, Word(&msgid));
+    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sentBlocks, nullptr, Word(&msgid));
 }
 
-S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge, decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),
+S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge,decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),
           Original_Lobby_CPlayerProtocol_ReceivedAcknowledge, Lobby_CPlayerProtocol_ReceivedAcknowledge);
 
 #if S3RE_WITH_TESTS
@@ -296,7 +296,7 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
                 },
                 &stubs);
         };
-        const test::scene::Result a = run(Original_Lobby_CPlayerProtocol_ReceivedAcknowledge);
+        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CPlayerProtocol_ReceivedAcknowledge));
         const test::scene::Result b = run(ours);
         if (!test::scene::Same(ctx, a, b, 0, "ReceivedAcknowledge", n)) {
             return;
@@ -307,7 +307,8 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
 // Wrong: the blocks counter is not counted.
 std::uint32_t __fastcall WrongReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid) {
     const std::uint32_t before = self->ackedBlocks;
-    const std::uint32_t r = Lobby_CPlayerProtocol_ReceivedAcknowledge(self, edx, msgid);
+    Lobby_CPlayerProtocol_ReceivedAcknowledge(self, edx, msgid);
+    const std::uint32_t r = 0;
     self->ackedBlocks = before;
     return r;
 }
@@ -315,7 +316,7 @@ std::uint32_t __fastcall WrongReceivedAcknowledge(lobby_protocol::PlayerProtocol
 }  // namespace
 
 S3RE_TEST(LobbyReceivedAcknowledge_MatchOriginal) {
-    Compare(ctx, &Lobby_CPlayerProtocol_ReceivedAcknowledge, 3000);
+    Compare(ctx, test::AnyFunction(&Lobby_CPlayerProtocol_ReceivedAcknowledge), 3000);
 }
 
 S3RE_TEST(LobbyReceivedAcknowledge_ComparisonDetectsWrongImplementation) {

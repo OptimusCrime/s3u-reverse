@@ -27,8 +27,8 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(s3re::game
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(s3re::game::framework::CDirectPlay* self, void* edx);
+void __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
+void __fastcall DirectX_CDirectPlay_Disconnect(s3re::game::framework::CDirectPlay* self, void* edx);
 s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(s3re::game::framework::CDirectPlay* self, void* edx, s3re::watcom::VectorBase* result, const void* runningSession);
 
 }  // namespace s3re::game
@@ -86,10 +86,10 @@ __forceinline std::uint32_t CDirectPlay::DPSetPlayerData(std::uint32_t a, std::u
 __forceinline std::uint32_t CDirectPlay::DPSetSessionDesc(std::uint32_t a, std::uint32_t b) {
     return S3RE_CALL(0x005c0930, s3re::game::DirectX_CDirectPlay_DPSetSessionDesc)(this, nullptr, a, b);
 }
-__forceinline std::uint32_t CDirectPlay::Destroy() {
+__forceinline void CDirectPlay::Destroy() {
     return S3RE_CALL(0x005c0740, s3re::game::DirectX_CDirectPlay_Destroy)(this, nullptr);
 }
-__forceinline std::uint32_t CDirectPlay::Disconnect() {
+__forceinline void CDirectPlay::Disconnect() {
     return S3RE_CALL(0x005c07d0, s3re::game::DirectX_CDirectPlay_Disconnect)(this, nullptr);
 }
 __forceinline s3re::watcom::VectorBase* CDirectPlay::GetPlayers(s3re::watcom::VectorBase* result, const void* runningSession) {

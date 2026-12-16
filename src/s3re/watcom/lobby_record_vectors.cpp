@@ -111,7 +111,7 @@ namespace s3re::game {
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(game::lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
+void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CGroup_Less(game::lobby::Group* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);

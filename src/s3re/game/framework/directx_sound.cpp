@@ -214,31 +214,28 @@ void* __fastcall DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSo
     return self;
 }
 
-S3RE_HOOK(0x005c1da0, DirectX_CDirectSound_Disconnect, decltype(&DirectX_CDirectSound_Disconnect), Original_DirectX_CDirectSound_Disconnect,
+S3RE_HOOK(0x005c1da0, DirectX_CDirectSound_Disconnect,decltype(&DirectX_CDirectSound_Disconnect), Original_DirectX_CDirectSound_Disconnect,
           DirectX_CDirectSound_Disconnect);
 
 // Purpose: releases the DirectSound object (after the subclass released
 // its buffers).
-std::uint32_t __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* /*edx*/) {
+void __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* /*edx*/) {
     CallVirtual(self, kSlotReleaseBuffers);
-    const std::uint32_t references = ComRelease(self->sound);
+    ComRelease(self->sound);
     self->sound = nullptr;
-    return references;
 }
 
-S3RE_HOOK(0x005c1d00, DirectX_CDirectSound_Destroy, decltype(&DirectX_CDirectSound_Destroy), Original_DirectX_CDirectSound_Destroy,
+S3RE_HOOK(0x005c1d00, DirectX_CDirectSound_Destroy,decltype(&DirectX_CDirectSound_Destroy), Original_DirectX_CDirectSound_Destroy,
           DirectX_CDirectSound_Destroy);
 
 // Purpose: destructor of the DirectSound object: disconnects it and
 // unregisters it.
-std::uint32_t __fastcall DirectX_CDirectSound_Destroy(s3re::game::framework::CDirectSound* self, void* /*edx*/) {
+void __fastcall DirectX_CDirectSound_Destroy(s3re::game::framework::CDirectSound* self, void* /*edx*/) {
     self->vtable = vtables::kCDirectSound;
-    std::uint32_t result = 0;
     if (self->sound != nullptr) {
-        result = DirectX_CDirectSound_Disconnect(self, nullptr);
+        DirectX_CDirectSound_Disconnect(self, nullptr);
     }
     g_directSound = nullptr;
-    return result;
 }
 
 S3RE_HOOK(0x005c1ce0, DirectX_CDirectSound_DeletingDestroy, decltype(&DirectX_CDirectSound_DeletingDestroy),
@@ -302,16 +299,16 @@ std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(framework::CDirectSo
     return references;
 }
 
-S3RE_HOOK(0x005c1fe0, DirectX_CDirectSoundBuffer_Destroy, decltype(&DirectX_CDirectSoundBuffer_Destroy), Original_DirectX_CDirectSoundBuffer_Destroy,
+S3RE_HOOK(0x005c1fe0, DirectX_CDirectSoundBuffer_Destroy,decltype(&DirectX_CDirectSoundBuffer_Destroy), Original_DirectX_CDirectSoundBuffer_Destroy,
           DirectX_CDirectSoundBuffer_Destroy);
 
 // Purpose: destructor of a sound buffer wrapper: releases the buffer.
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/) {
+void __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/) {
     self->vtable = vtables::kCDirectSoundBuffer;
     if (self->buffer == nullptr) {
-        return 0;
+        return;
     }
-    return DirectX_CDirectSoundBuffer_Release(self, nullptr);
+    DirectX_CDirectSoundBuffer_Release(self, nullptr);
 }
 
 S3RE_HOOK(0x005c1f90, DirectX_CDirectSoundBuffer_DeletingDestroy, decltype(&DirectX_CDirectSoundBuffer_DeletingDestroy),
@@ -394,13 +391,12 @@ std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(framework::CDirec
     return static_cast<std::int32_t>(DirectX_CheckDSResult(&self->buffer, nullptr, hr, where));
 }
 
-S3RE_HOOK(0x005c2050, DirectX_CDirectSoundBuffer_SetCreateFlags, decltype(&DirectX_CDirectSoundBuffer_SetCreateFlags),
+S3RE_HOOK(0x005c2050, DirectX_CDirectSoundBuffer_SetCreateFlags,decltype(&DirectX_CDirectSoundBuffer_SetCreateFlags),
           Original_DirectX_CDirectSoundBuffer_SetCreateFlags, DirectX_CDirectSoundBuffer_SetCreateFlags);
 
 // Purpose: sets extra DSBCAPS flags for when the buffer is created.
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_SetCreateFlags(framework::CDirectSoundBuffer* self, void* /*edx*/, std::uint32_t flags) {
+void __fastcall DirectX_CDirectSoundBuffer_SetCreateFlags(framework::CDirectSoundBuffer* self, void* /*edx*/, std::uint32_t flags) {
     self->createFlags = flags;
-    return flags;  // EAX keeps the argument
 }
 
 S3RE_HOOK(0x005c2060, DirectX_CDirectSoundBuffer_DSCreateSoundBuffer, decltype(&DirectX_CDirectSoundBuffer_DSCreateSoundBuffer),

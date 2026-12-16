@@ -11,18 +11,18 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void* edx, s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
-std::uint32_t __fastcall MenuCNetThread_CreateSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
-std::uint32_t __fastcall MenuCNetThread_EnterSession(s3re::game::menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_LeaveSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t setRequest);
-std::uint32_t __fastcall MenuCNetThread_OnExit(s3re::game::menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_OnStart(s3re::game::menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_PollSession(s3re::game::menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(s3re::game::menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(s3re::game::menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_ResetSessions(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state);
+void __fastcall MenuCNetThread_CreateSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
+void __fastcall MenuCNetThread_EnterSession(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_LeaveSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t setRequest);
+void __fastcall MenuCNetThread_OnExit(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_OnStart(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_PollSession(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_RefreshConnectionShortcuts(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_RefreshSessionLists(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_ResetSessions(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state);
 std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(s3re::game::menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_SendTypedKeys(s3re::game::menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -31,40 +31,40 @@ namespace s3re::game::menus {
 __forceinline std::uint32_t CNetThread::Construct(s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag) {
     return S3RE_CALL(0x0045eee0, s3re::game::MenuCNetThread_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, session, shared, flag);
 }
-__forceinline std::uint32_t CNetThread::CreateSession(std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password) {
+__forceinline void CNetThread::CreateSession(std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password) {
     return S3RE_CALL(0x004611e0, s3re::game::MenuCNetThread_CreateSession)(this, nullptr, playerName, sessionName, password);
 }
-__forceinline std::uint32_t CNetThread::EnterSession() {
+__forceinline void CNetThread::EnterSession() {
     return S3RE_CALL(0x00460e80, s3re::game::MenuCNetThread_EnterSession)(this, nullptr);
 }
-__forceinline std::uint32_t CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setRequest) {
+__forceinline void CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setRequest) {
     return S3RE_CALL(0x00461c00, s3re::game::MenuCNetThread_LeaveSession)(this, nullptr, state, setRequest);
 }
-__forceinline std::uint32_t CNetThread::OnExit() {
+__forceinline void CNetThread::OnExit() {
     return S3RE_CALL(0x0045f4a0, s3re::game::MenuCNetThread_OnExit)(this, nullptr);
 }
-__forceinline std::uint32_t CNetThread::OnStart() {
+__forceinline void CNetThread::OnStart() {
     return S3RE_CALL(0x0045f380, s3re::game::MenuCNetThread_OnStart)(this, nullptr);
 }
-__forceinline std::uint32_t CNetThread::PollSession() {
+__forceinline void CNetThread::PollSession() {
     return S3RE_CALL(0x004625e0, s3re::game::MenuCNetThread_PollSession)(this, nullptr);
 }
-__forceinline std::uint32_t CNetThread::RefreshConnectionShortcuts() {
+__forceinline void CNetThread::RefreshConnectionShortcuts() {
     return S3RE_CALL(0x00460120, s3re::game::MenuCNetThread_RefreshConnectionShortcuts)(this, nullptr);
 }
-__forceinline std::uint32_t CNetThread::RefreshSessionLists() {
+__forceinline void CNetThread::RefreshSessionLists() {
     return S3RE_CALL(0x00461f60, s3re::game::MenuCNetThread_RefreshSessionLists)(this, nullptr);
 }
-__forceinline std::uint32_t CNetThread::ResetSessions(std::uint32_t state) {
+__forceinline void CNetThread::ResetSessions(std::uint32_t state) {
     return S3RE_CALL(0x00461a20, s3re::game::MenuCNetThread_ResetSessions)(this, nullptr, state);
 }
 __forceinline std::uint32_t CNetThread::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x0045f030, s3re::game::MenuCNetThread_ScalarDeletingDestructor)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, flags);
 }
-__forceinline std::uint32_t CNetThread::SendTypedKeys() {
+__forceinline void CNetThread::SendTypedKeys() {
     return S3RE_CALL(0x00462650, s3re::game::MenuCNetThread_SendTypedKeys)(this, nullptr);
 }
-__forceinline std::uint32_t CNetThread::Step() {
+__forceinline void CNetThread::Step() {
     return S3RE_CALL(0x0045f4c0, s3re::game::MenuCNetThread_Step)(this, nullptr);
 }
 

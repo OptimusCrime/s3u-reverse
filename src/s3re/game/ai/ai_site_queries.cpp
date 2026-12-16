@@ -145,7 +145,7 @@ S3RE_HOOK(0x00571ee0, AI_NextGarrisonedMilitaryBuilding, NextMilitaryFn, Origina
 S3RE_HOOK(0x005720c0, AI_CheckBasicEconomy, BasicEconomyFn, Original_AI_CheckBasicEconomy, AI_CheckBasicEconomy);
 S3RE_HOOK(0x00572420, AI_CountNodeBuildingsByType, CountNodeBuildingsFn, Original_AI_CountNodeBuildingsByType,
           AI_CountNodeBuildingsByType);
-S3RE_HOOK(0x005930f0, AI_ResetUnitGroup, ResetGroupFn, Original_AI_ResetUnitGroup, AI_ResetUnitGroup);
+S3RE_HOOK(0x005930f0, AI_ResetUnitGroup,decltype(&AI_ResetUnitGroup), Original_AI_ResetUnitGroup, AI_ResetUnitGroup);
 S3RE_HOOK(0x00593f50, AI_ArmyState_Reset, ArmyResetFn, Original_AI_ArmyState_Reset, AI_ArmyState_Reset);
 
 // Purpose: Whether the computer player already has a building order for
@@ -368,13 +368,13 @@ struct SiteQueries {
 
 SiteQueries OriginalSiteQueries() {
     return {Original_AI_HasSiteNoteInArea, Original_AI_HasBuildingNear, Original_AI_CountBuildingsNear,
-            Original_AI_NextGarrisonedMilitaryBuilding, Original_AI_CheckBasicEconomy, Original_AI_ResetUnitGroup,
+            Original_AI_NextGarrisonedMilitaryBuilding, Original_AI_CheckBasicEconomy, test::AnyFunction(Original_AI_ResetUnitGroup),
             Original_AI_ArmyState_Reset};
 }
 
 SiteQueries OurSiteQueries() {
     return {&AI_HasSiteNoteInArea, &AI_HasBuildingNear, &AI_CountBuildingsNear, &AI_NextGarrisonedMilitaryBuilding,
-            &AI_CheckBasicEconomy, &AI_ResetUnitGroup,  &AI_ArmyState_Reset};
+            &AI_CheckBasicEconomy, test::AnyFunction(&AI_ResetUnitGroup),  &AI_ArmyState_Reset};
 }
 
 constexpr std::uint32_t kMap = 400;

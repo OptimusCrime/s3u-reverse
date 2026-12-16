@@ -235,7 +235,6 @@ void SendSetupGuarded(std::uint32_t self, std::uint32_t id, const GameSetupPacke
 // 0x470610..0x4708a8: the game setup from the settings.
 void BuildGameSetup(GameSetupPacket* packet) {
     std::memset(packet, 0, sizeof(*packet));  // the original's uninitialized bytes: 0 here
-    const auto settings = static_cast<std::uint32_t>(g_gameSettings.address());
     Settings0(kIsSavegame);  // called once more, the result unused
     std::uint32_t values[5] = {};
     g_gameSettings->RandomMapParams(

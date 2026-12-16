@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::CNationSelectDialog* __fastcall CNationSelectDialog_Construct(s3re::game::CNationSelectDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* arg3, std::uint32_t mode, std::uint32_t mostDerived);
-std::uint32_t __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void* edx);
 
 }  // namespace s3re::game
 
@@ -20,7 +20,7 @@ namespace s3re::game {
 __forceinline s3re::game::CNationSelectDialog* CNationSelectDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* arg3, std::uint32_t mode, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00476f10, CNationSelectDialog_Construct)(this, nullptr, graphicsData, arg3, mode, mostDerived);
 }
-__forceinline std::uint32_t CNationSelectDialog::Destroy() {
+__forceinline void CNationSelectDialog::Destroy() {
     return S3RE_CALL(0x0049ad10, CNationSelectDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 

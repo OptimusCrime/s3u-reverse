@@ -117,8 +117,8 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
 
 // Purpose: Switches the lobby to the zone of the pressed button (probably
 // the lobby rooms, groups, game list and game setup tabs).
-std::uint32_t __fastcall CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, std::uint32_t button) {
-    return WithSharedLock(self->shared, [&](const framework::CLock& lock) {
+void __fastcall CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, std::uint32_t button) {
+    WithSharedLock(self->shared, [&](const framework::CLock& lock) {
         std::uint32_t state = Address(lock.section);  // the original's leftover register value
         for (std::size_t k = 0; k < 4; ++k) {
             if (button == Address(self->zone_buttons[k].Element())) {
@@ -137,14 +137,14 @@ using ZoneButtonFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, s
 
 // Purpose: Leaves the current lobby zone (probably the dialog's back or
 // leave button): the lobby manager changes to state -1.
-std::uint32_t __fastcall CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uint32_t /*button*/) {
-    return WithSharedLock(self->shared, [&] { ChangeStateWithEmptyText(self, zb::kStateLeave); });
+void __fastcall CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uint32_t /*button*/) {
+    WithSharedLock(self->shared, [&] { ChangeStateWithEmptyText(self, zb::kStateLeave); });
 }
 
-S3RE_HOOK(0x004427e0, CLobbyDialog_OnLeaveButton, ZoneButtonFn, Original_LobbyDialog_OnLeaveButton,
+S3RE_HOOK(0x004427e0, CLobbyDialog_OnLeaveButton, decltype(&CLobbyDialog_OnLeaveButton), Original_LobbyDialog_OnLeaveButton,
           CLobbyDialog_OnLeaveButton);
 
-S3RE_HOOK(0x004424a0, CLobbyDialog_OnZoneButton, ZoneButtonFn, Original_LobbyDialog_OnZoneButton,
+S3RE_HOOK(0x004424a0, CLobbyDialog_OnZoneButton, decltype(&CLobbyDialog_OnZoneButton), Original_LobbyDialog_OnZoneButton,
           CLobbyDialog_OnZoneButton);
 
 #if S3RE_WITH_TESTS
@@ -243,32 +243,34 @@ int CompareZoneButton(test::Context& ctx, ZoneButtonFn original, ZoneButtonFn ou
 std::uint32_t __fastcall WrongZoneButton(CLobbyDialog* self, void* edx, std::uint32_t button) {
     const std::uintptr_t fourth = Address(self->zone_buttons[3].Element());
     const std::uintptr_t third = Address(self->zone_buttons[2].Element());
-    return CLobbyDialog_OnZoneButton(self, edx, button == third ? fourth : button == fourth ? third : button);
+    CLobbyDialog_OnZoneButton(self, edx, button == third ? fourth : button == fourth ? third : button);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyZoneButton_MatchOriginal) {
-    CompareZoneButton(ctx, Original_LobbyDialog_OnZoneButton, &CLobbyDialog_OnZoneButton, 3000);
+    CompareZoneButton(ctx, test::AnyFunction(Original_LobbyDialog_OnZoneButton), test::AnyFunction(&CLobbyDialog_OnZoneButton), 3000);
 }
 
 S3RE_TEST(LobbyZoneButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareZoneButton(probe, Original_LobbyDialog_OnZoneButton, &WrongZoneButton, 300) > 0);
+    S3RE_EXPECT(CompareZoneButton(probe, test::AnyFunction(Original_LobbyDialog_OnZoneButton), test::AnyFunction(&WrongZoneButton), 300) > 0);
 }
 
 S3RE_TEST(LobbyLeaveButton_MatchOriginal) {
-    CompareZoneButton(ctx, Original_LobbyDialog_OnLeaveButton, &CLobbyDialog_OnLeaveButton, 1000);
+    CompareZoneButton(ctx, test::AnyFunction(Original_LobbyDialog_OnLeaveButton), test::AnyFunction(&CLobbyDialog_OnLeaveButton), 1000);
 }
 
 // Wrong: state 1 instead of -1 (ChangeState records the state).
 std::uint32_t __fastcall WrongLeaveButton(CLobbyDialog* self, void* edx, std::uint32_t) {
-    return CLobbyDialog_OnZoneButton(self, edx, static_cast<std::uint32_t>(Address(self->zone_buttons[0].Element())));
+    CLobbyDialog_OnZoneButton(self, edx, static_cast<std::uint32_t>(Address(self->zone_buttons[0].Element())));
+    return 0;
 }
 
 S3RE_TEST(LobbyLeaveButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareZoneButton(probe, Original_LobbyDialog_OnLeaveButton, &WrongLeaveButton, 300) > 0);
+    S3RE_EXPECT(CompareZoneButton(probe, test::AnyFunction(Original_LobbyDialog_OnLeaveButton), test::AnyFunction(&WrongLeaveButton), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

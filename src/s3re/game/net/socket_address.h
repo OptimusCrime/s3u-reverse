@@ -32,7 +32,7 @@ struct SocketAddress {
     s3re::msvc6::String* GetText(s3re::msvc6::String* result, std::uint32_t withPort);
     std::uint32_t Less(const s3re::game::lobby::SocketAddress* other);
     void Resolve();
-    std::uint32_t SetPort(std::uint32_t port);
+    void SetPort(std::uint32_t port);
     std::uint32_t vf00(const s3re::game::lobby::SocketAddress* a);
     // </generated methods>
 };

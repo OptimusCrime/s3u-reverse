@@ -130,14 +130,13 @@ void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     EraseAndFree(c, &text);
 }
 
-std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const OwnPlayerHandler& h) {
+void HandleOwnPlayer(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const OwnPlayerHandler& h) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     volatile std::uint32_t flags = 0;
     String first{};
     String second{};
     AddressByValue address{};
-    std::uint32_t result = 0;
     Guarded(c, [&] {
         if (sender != session->connectionArg) {
             AssertFromServer(kTidyTemps, h.fromServerLine);
@@ -206,37 +205,35 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, s3re::game::fram
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                 texts::kLpPlayer.c_str(), texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
         }
-        result = session->ownPlayer;
     });
-    return result;
 }
 
 }  // namespace
 
 using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage14(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage14(void* self, void* edx, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message);
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnClanLogon(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnClanLogon(void* self, void* edx, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d7300, LobbyClient_CLobbySession_OnMessage14, HandlerFn, Original_LobbyClient_CLobbySession_OnMessage14,
+S3RE_HOOK(0x005d7300, LobbyClient_CLobbySession_OnMessage14, decltype(&LobbyClient_CLobbySession_OnMessage14), Original_LobbyClient_CLobbySession_OnMessage14,
           LobbyClient_CLobbySession_OnMessage14);
-S3RE_HOOK(0x005d7830, LobbyClient_CLobbySession_OnClanLogon, HandlerFn, Original_LobbyClient_CLobbySession_OnClanLogon,
+S3RE_HOOK(0x005d7830, LobbyClient_CLobbySession_OnClanLogon, decltype(&LobbyClient_CLobbySession_OnClanLogon), Original_LobbyClient_CLobbySession_OnClanLogon,
           LobbyClient_CLobbySession_OnClanLogon);
 
 // Purpose: probably the lobby server's logon answer with the own player's
 // id: the session creates its own player record.
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage14(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage14(void* self, void* /*edx*/, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message) {
-    return HandleOwnPlayer(self, sender, message, kMessage14);
+    HandleOwnPlayer(self, sender, message, kMessage14);
 }
 
 // Purpose: the clan server's logon answer: logged, and the session creates
 // its own player record with the id and name from the message.
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnClanLogon(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnClanLogon(void* self, void* /*edx*/, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message) {
-    return HandleOwnPlayer(self, sender, message, kClanLogon);
+    HandleOwnPlayer(self, sender, message, kClanLogon);
 }
 
 #if S3RE_WITH_TESTS
@@ -336,14 +333,14 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
 }  // namespace
 
 S3RE_TEST(LobbyOwnPlayer_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnMessage14, &LobbyClient_CLobbySession_OnMessage14, 3000);
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnClanLogon, &LobbyClient_CLobbySession_OnClanLogon, 3000);
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage14), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage14), 3000);
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnClanLogon), test::AnyFunction(&LobbyClient_CLobbySession_OnClanLogon), 3000);
 }
 
 S3RE_TEST(LobbyOwnPlayer_ComparisonDetectsWrongImplementation) {
     // The two handlers read different messages: each must be caught as the other.
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_OnMessage14, &LobbyClient_CLobbySession_OnClanLogon, 200);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage14), test::AnyFunction(&LobbyClient_CLobbySession_OnClanLogon), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

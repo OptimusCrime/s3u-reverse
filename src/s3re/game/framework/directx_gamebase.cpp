@@ -102,9 +102,9 @@ using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, void*
                                                     std::uint32_t b, std::uint32_t c);
 using GetApplicationFn = std::uint8_t*(__cdecl*)();
 
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
+void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
+void __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(void* self, void* edx, void* window);
@@ -115,14 +115,14 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(void* self, void* 
                                                               std::uint32_t command, std::uint32_t x, std::uint32_t y);
 std::uint8_t* __cdecl DirectX_GetApplication();
 
-S3RE_HOOK(0x005b6490, DirectX_CGameThread_RequestQuit, decltype(&DirectX_CGameThread_RequestQuit), Original_DirectX_CGameThread_RequestQuit,
+S3RE_HOOK(0x005b6490, DirectX_CGameThread_RequestQuit,decltype(&DirectX_CGameThread_RequestQuit), Original_DirectX_CGameThread_RequestQuit,
           DirectX_CGameThread_RequestQuit);
 
 // Purpose: asks a game thread to end (its loop returns 0).
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* /*edx*/) {
+void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* /*edx*/) {
     Enter(self);
     self->requests |= kRequestQuit;
-    return Leave(self);
+    Leave(self);
 }
 
 S3RE_HOOK(0x005b64b0, DirectX_CGameThread_SetActive, decltype(&DirectX_CGameThread_SetActive), Original_DirectX_CGameThread_SetActive,
@@ -140,15 +140,15 @@ std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* s
     return reinterpret_cast<ThisFn>(flag != 0 ? kEventSet : kEventReset)(self->event, nullptr);
 }
 
-S3RE_HOOK(0x005b64f0, DirectX_CGameThread_RequestStop, decltype(&DirectX_CGameThread_RequestStop), Original_DirectX_CGameThread_RequestStop,
+S3RE_HOOK(0x005b64f0, DirectX_CGameThread_RequestStop,decltype(&DirectX_CGameThread_RequestStop), Original_DirectX_CGameThread_RequestStop,
           DirectX_CGameThread_RequestStop);
 
 // Purpose: asks a game thread to stop with a result (its loop returns it).
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* /*edx*/, std::uint32_t result) {
+void __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* /*edx*/, std::uint32_t result) {
     Enter(self);
     self->stop_result = result;
     self->requests |= kRequestStop;
-    return Leave(self);
+    Leave(self);
 }
 
 S3RE_HOOK(0x005b63d0, DirectX_CGameThread_Main, decltype(&DirectX_CGameThread_Main), Original_DirectX_CGameThread_Main,

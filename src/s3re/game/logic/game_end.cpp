@@ -97,14 +97,12 @@ using SumGoodsNearFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx,
 
 // Purpose: For the game-end check: counts each player's finished military buildings (small and large towers,
 // castles); a player without any has lost.
-std::uint32_t __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self, void*, std::int32_t* out) {
+void __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self, void*, std::int32_t* out) {
     std::memset(out, 0, kPlayers * sizeof(std::int32_t));
-    std::uint32_t last = 0;
     for (std::uint32_t building = 1; building <= WorldOf(self)->building_high_water; ++building) {
         CGameData* world = WorldOf(self);
         const Building& record = world->buildings[building];
         const std::uint32_t player = record.owner;
-        last = player;
         if (player == kNoPlayer || record.buildup != 0) {
             continue;
         }
@@ -116,7 +114,6 @@ std::uint32_t __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self,
             out[player] += 1;
         }
     }
-    return last;
 }
 
 // Purpose: For the game-end check: how many of a list of tiles belong to a player (e.g. mission goals like
@@ -148,7 +145,7 @@ std::uint32_t __fastcall CLogicThread_CountTilesOwnedByEither(CLogicThread* self
 
 // Purpose: For the game-end check: how much gold each player has lying in their areas (campaign goals like
 // 'don't let the enemy collect 70 gold').
-std::uint32_t __fastcall CLogicThread_SumGoldPerPlayer(CLogicThread* self, void*, std::int32_t* out) {
+void __fastcall CLogicThread_SumGoldPerPlayer(CLogicThread* self, void*, std::int32_t* out) {
     std::memset(out, 0, kPlayers * sizeof(std::int32_t));
     std::uint32_t area = 1;
     for (; area <= WorldOf(self)->area_high_water; ++area) {
@@ -163,7 +160,6 @@ std::uint32_t __fastcall CLogicThread_SumGoldPerPlayer(CLogicThread* self, void*
             out[player] += world->piles[pile].amount;
         }
     }
-    return area;
 }
 
 // Purpose: For campaign mission goals: whether a finished building of a given type (of a given player, or of
@@ -225,13 +221,13 @@ std::uint32_t __fastcall CLogicThread_SumGoodsNear(CLogicThread* self, void*, st
     return sum;
 }
 
-S3RE_HOOK(0x00514a00, CLogicThread_CountMilitaryBuildings, CountPerPlayerFn,
+S3RE_HOOK(0x00514a00, CLogicThread_CountMilitaryBuildings, decltype(&CLogicThread_CountMilitaryBuildings),
           Original_CLogicThread_CountMilitaryBuildings, CLogicThread_CountMilitaryBuildings);
 S3RE_HOOK(0x00514a90, CLogicThread_CountTilesOwnedBy, CountOwnedFn, Original_CLogicThread_CountTilesOwnedBy,
           CLogicThread_CountTilesOwnedBy);
 S3RE_HOOK(0x00514ae0, CLogicThread_CountTilesOwnedByEither, CountOwnedEitherFn,
           Original_CLogicThread_CountTilesOwnedByEither, CLogicThread_CountTilesOwnedByEither);
-S3RE_HOOK(0x00514b40, CLogicThread_SumGoldPerPlayer, CountPerPlayerFn,
+S3RE_HOOK(0x00514b40, CLogicThread_SumGoldPerPlayer, decltype(&CLogicThread_SumGoldPerPlayer),
           Original_CLogicThread_SumGoldPerPlayer, CLogicThread_SumGoldPerPlayer);
 S3RE_HOOK(0x00514bf0, CLogicThread_IsBuildingNear, IsBuildingNearFn, Original_CLogicThread_IsBuildingNear,
           CLogicThread_IsBuildingNear);
@@ -293,7 +289,8 @@ void SetUpPlayers(test::Context& ctx, test::WorldPair& worlds) {
 // Wrong: counts mills (17, between the military types) too.
 std::uint32_t __fastcall WrongCountMilitaryBuildings(CLogicThread* self, void* edx, std::int32_t* out) {
     CGameData* world = WorldOf(self);
-    const std::uint32_t result = CLogicThread_CountMilitaryBuildings(self, edx, out);
+    CLogicThread_CountMilitaryBuildings(self, edx, out);
+    const std::uint32_t result = 0;
     for (std::uint32_t building = 1; building <= world->building_high_water; ++building) {
         const Building& record = world->buildings[building];
         const std::uint32_t player = record.owner;
@@ -322,7 +319,8 @@ void CompareBuildingCounts(test::Context& ctx, CountPerPlayerFn candidate, int c
             });
         }
         f.FillOutputs(ctx);
-        const std::uint32_t expected = Original_CLogicThread_CountMilitaryBuildings(f.original(), nullptr, f.outA);
+        Original_CLogicThread_CountMilitaryBuildings(f.original(), nullptr, f.outA);
+        const std::uint32_t expected = 0;
         const std::uint32_t actual = candidate(f.ours(), nullptr, f.outB);
         if (!S3RE_EXPECT_EQ(expected, actual) || !f.SameOutputs(ctx) ||
             ((i % 16 == 15 || i == cases - 1) && !f.worlds.Checkpoint(ctx))) {
@@ -351,7 +349,7 @@ std::uint32_t RandomOwnerArgument(test::Context& ctx) {
 }  // namespace
 
 S3RE_TEST(CLogicThread_CountMilitaryBuildings_MatchesOriginal) {
-    CompareBuildingCounts(ctx, &CLogicThread_CountMilitaryBuildings, 200);
+    CompareBuildingCounts(ctx, test::AnyFunction(&CLogicThread_CountMilitaryBuildings), 200);
 }
 S3RE_TEST(CLogicThread_CountMilitaryBuildings_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -418,8 +416,10 @@ S3RE_TEST(CLogicThread_SumGoldPerPlayer_MatchesOriginal) {
             f.worlds.Both([&](CGameData* w) { w->areas[area].piles_by_goods[kGoods10] = static_cast<std::uint16_t>(first); });
         }
         f.FillOutputs(ctx);
-        const std::uint32_t expected = Original_CLogicThread_SumGoldPerPlayer(f.original(), nullptr, f.outA);
-        const std::uint32_t actual = CLogicThread_SumGoldPerPlayer(f.ours(), nullptr, f.outB);
+        Original_CLogicThread_SumGoldPerPlayer(f.original(), nullptr, f.outA);
+        const std::uint32_t expected = 0;
+        CLogicThread_SumGoldPerPlayer(f.ours(), nullptr, f.outB);
+        const std::uint32_t actual = 0;
         if (!S3RE_EXPECT_EQ(expected, actual) || !f.SameOutputs(ctx) ||
             ((i % 16 == 15 || i == 299) && !f.worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: %u areas", i, count);

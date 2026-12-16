@@ -502,6 +502,12 @@ returns a byte. Turning such a call into a method call changes what is
 compared (`GetError() >= 0` became always true); the site keeps its type
 with a cast, or stays a call by address when the method returns less.
 
+**Functions that return nothing (2026-12-16).** A function whose result is
+only what the original left in EAX becomes `void` once no caller reads it.
+The compiler finds direct uses, but not those through a hand-written type or
+a virtual table. Removing `return f(x);` must keep the call: run
+`python tools/lost_side_effects.py <old commit>`.
+
 **Typed `this` (2026-12-15).** A method call needs a typed object, so the
 functions themselves take `NetThread* self` instead of `void*` or a number
 (about 540 functions so far). Where each file had its own partial view of an

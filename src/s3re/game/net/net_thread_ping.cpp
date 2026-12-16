@@ -114,17 +114,17 @@ void FreeBlock(VectorBase* vector) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void* edx, std::uint32_t player,
+void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void* edx, std::uint32_t player,
                                                        std::uint32_t ping);
 using OnPingFn = decltype(&CNetThread_OnPingTimeReceived);
 
-S3RE_HOOK(0x0046ec90, CNetThread_OnPingTimeReceived, OnPingFn, Original_CNetThread_OnPingTimeReceived,
+S3RE_HOOK(0x0046ec90, CNetThread_OnPingTimeReceived, decltype(&CNetThread_OnPingTimeReceived), Original_CNetThread_OnPingTimeReceived,
           CNetThread_OnPingTimeReceived);
 
 // Purpose: Records a player's measured ping, keeps a trimmed average of its
 // last pings and, once every player has been measured, adapts the network
 // timings to the slowest one.
-std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint32_t player,
+void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint32_t player,
                                                        std::uint32_t ping) {
     net::NetThread* const view = self;
     watcom::IntVector ids;
@@ -207,9 +207,9 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
     sorted.vtable = vtables::kWCExcept;
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data == 0) {
-        return 0;
+        return;
     }
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
 }
 
 #if S3RE_WITH_TESTS
@@ -322,7 +322,8 @@ void CompareAll(test::Context& ctx, OnPingFn ours, int cases) {
 
 // Wrong: the plain average also for many pings.
 std::uint32_t __fastcall WrongPing(NetThread* self, void* edx, std::uint32_t player, std::uint32_t ping) {
-    const std::uint32_t result = CNetThread_OnPingTimeReceived(self, edx, player, ping);
+    CNetThread_OnPingTimeReceived(self, edx, player, ping);
+    const std::uint32_t result = 0;
     net::NetThread* const view = self;
     if (view->ping_count[player] >= kFewPings) {
         view->average_ping[player] += 1;
@@ -333,12 +334,12 @@ std::uint32_t __fastcall WrongPing(NetThread* self, void* edx, std::uint32_t pla
 }  // namespace
 
 S3RE_TEST(NetThreadPing_MatchOriginal) {
-    CompareAll(ctx, &CNetThread_OnPingTimeReceived, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetThread_OnPingTimeReceived), 400);
 }
 
 S3RE_TEST(NetThreadPing_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongPing, 200);
+    CompareAll(probe, test::AnyFunction(&WrongPing), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

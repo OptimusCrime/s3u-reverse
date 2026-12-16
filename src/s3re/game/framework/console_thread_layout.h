@@ -85,8 +85,8 @@ struct ConsoleThreadFields {
     void DestroyMembers();
     void EnterGame();
     void EnterMenus(std::uint32_t flag);
-    std::uint32_t EnterState();
-    std::uint32_t ForwardUnhandledException(std::uint32_t a, std::uint32_t b);
+    void EnterState();
+    void ForwardUnhandledException(std::uint32_t a, std::uint32_t b);
     void InstallMissionCDGraphics();
     void LeaveGame();
     void LeaveMenus();
@@ -94,7 +94,7 @@ struct ConsoleThreadFields {
     std::uint32_t Main();
     void OnExit();
     std::uint32_t OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
-    std::uint32_t ParseCommandLine();
+    void ParseCommandLine();
     void ReleaseDirectDraw();
     void RenameOldMultiplayerMaps();
     void RunPatches();

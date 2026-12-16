@@ -51,18 +51,18 @@ struct CNetThread : framework::CGameThread {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Construct(s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
-    std::uint32_t CreateSession(std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
-    std::uint32_t EnterSession();
-    std::uint32_t LeaveSession(std::uint32_t state, std::uint32_t setRequest);
-    std::uint32_t OnExit();
-    std::uint32_t OnStart();
-    std::uint32_t PollSession();
-    std::uint32_t RefreshConnectionShortcuts();
-    std::uint32_t RefreshSessionLists();
-    std::uint32_t ResetSessions(std::uint32_t state);
+    void CreateSession(std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
+    void EnterSession();
+    void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
+    void OnExit();
+    void OnStart();
+    void PollSession();
+    void RefreshConnectionShortcuts();
+    void RefreshSessionLists();
+    void ResetSessions(std::uint32_t state);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SendTypedKeys();
-    std::uint32_t Step();
+    void SendTypedKeys();
+    void Step();
     // </generated methods>
 };
 static_assert(offsetof(CNetThread, shared) == 0x44);

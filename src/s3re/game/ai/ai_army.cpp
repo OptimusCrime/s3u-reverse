@@ -93,12 +93,12 @@ using PruneHuntersFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx
 AiGroupOrders* __fastcall AI_Army_Reset(AiGroupOrders* self, void* edx);
 std::uint32_t __fastcall AI_Army_GroupFightingShareAbove(AiGroupOrders* self, void* edx, std::uint32_t player,
                                                          std::uint32_t group, std::int32_t percent);
-std::uint32_t __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* edx, std::uint32_t player);
+void __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* edx, std::uint32_t player);
 
 S3RE_HOOK(0x00591e00, AI_Army_Reset, ArmyResetFn, Original_AI_Army_Reset, AI_Army_Reset);
 S3RE_HOOK(0x00593040, AI_Army_GroupFightingShareAbove, FightingShareFn, Original_AI_Army_GroupFightingShareAbove,
           AI_Army_GroupFightingShareAbove);
-S3RE_HOOK(0x005934a0, AI_Army_PruneHunters, PruneHuntersFn, Original_AI_Army_PruneHunters, AI_Army_PruneHunters);
+S3RE_HOOK(0x005934a0, AI_Army_PruneHunters, decltype(&AI_Army_PruneHunters), Original_AI_Army_PruneHunters, AI_Army_PruneHunters);
 
 // Purpose: Resets the computer players' military orders (unit groups,
 // targets, gather points, hunters) at game start, when the AI state is
@@ -153,11 +153,11 @@ std::uint32_t __fastcall AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/
 
 // Purpose: Drops the hunters of a computer player whose prey is gone or
 // has left the player's land, so that they can get new orders.
-std::uint32_t __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     AiVector& hunters = g_aiHunterVectors.get()[player];
     auto* entry = reinterpret_cast<HunterEntry*>(hunters.begin);
     if (hunters.begin >= hunters.end) {
-        return hunters.end;
+        return;
     }
     do {
         if (entry->target != 0) {
@@ -182,7 +182,6 @@ std::uint32_t __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/
         hunters.end -= sizeof(HunterEntry);
         ++entry;  // original quirk: skips the entry that moved into this slot
     } while (reinterpret_cast<std::uint32_t>(entry) < hunters.end);
-    return hunters.end;
 }
 
 #if S3RE_WITH_TESTS
@@ -243,11 +242,11 @@ struct ArmyQueries {
 };
 
 ArmyQueries OriginalArmyQueries() {
-    return {Original_AI_Army_GroupFightingShareAbove, Original_AI_Army_PruneHunters};
+    return {Original_AI_Army_GroupFightingShareAbove, test::AnyFunction(Original_AI_Army_PruneHunters)};
 }
 
 ArmyQueries OurArmyQueries() {
-    return {&AI_Army_GroupFightingShareAbove, &AI_Army_PruneHunters};
+    return {&AI_Army_GroupFightingShareAbove, test::AnyFunction(&AI_Army_PruneHunters)};
 }
 
 constexpr std::uint32_t kTestTiles = 64;   // prey stand on tiles 0..63 x 0..63
@@ -321,13 +320,12 @@ void CompareArmyQueries(test::Context& ctx, const ArmyQueries& candidate, int ca
             AiVector& vector = g_aiHunterVectors.get()[player];
             vector.begin = reinterpret_cast<std::uint32_t>(&huntersA[0]);
             vector.end = reinterpret_cast<std::uint32_t>(&huntersA[count]);
-            ra = original.pruneHunters(selfA, nullptr, player) - reinterpret_cast<std::uint32_t>(&huntersA[0]);
+            original.pruneHunters(selfA, nullptr, player);
             const std::uint32_t endA = vector.end - reinterpret_cast<std::uint32_t>(&huntersA[0]);
             vector.begin = reinterpret_cast<std::uint32_t>(&huntersB[0]);
             vector.end = reinterpret_cast<std::uint32_t>(&huntersB[count]);
-            rb = candidate.pruneHunters(selfB, nullptr, player) - reinterpret_cast<std::uint32_t>(&huntersB[0]);
+            candidate.pruneHunters(selfB, nullptr, player);
             const std::uint32_t endB = vector.end - reinterpret_cast<std::uint32_t>(&huntersB[0]);
-            same &= S3RE_EXPECT_EQ(ra, rb);
             same &= S3RE_EXPECT_EQ(endA, endB);
             same &= S3RE_EXPECT_MEM_EQ(huntersA, huntersB, sizeof(huntersA));
             same &= S3RE_EXPECT_MEM_EQ(armyA.data(), armyB.data(), armyA.size());

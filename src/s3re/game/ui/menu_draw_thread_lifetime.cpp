@@ -71,7 +71,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_draw_thread.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void*);
+void __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 // framework/win32_classes.cpp
@@ -189,7 +189,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
 
 // Purpose: Destroys the menu thread: its timer, the list of objects
 // it waits for and its screen's parts, then the game draw thread.
-std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
+void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
     auto* const self = reinterpret_cast<CDrawThread*>(handlePart - kHandlePart);
     StoreVtables(self);
     if (const std::uint32_t timer = self->timer; timer != 0) {
@@ -199,7 +199,7 @@ std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void
     framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
                                 vtables::kWCIsvSListBase_MsgConsole);
     self->screen.CScreenGroup::Destroy();
-    return Call0(S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy), handlePart);
+    Call0(S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy), handlePart);
 }
 
 using ConstructFn = s3re::game::menus::CDrawThread*(__fastcall*)(CDrawThread* self, void* edx, std::uint32_t eventQueue,
@@ -207,7 +207,7 @@ using ConstructFn = s3re::game::menus::CDrawThread*(__fastcall*)(CDrawThread* se
                                                std::uint32_t menuState, std::uint32_t mostDerived);
 S3RE_HOOK(0x00492f50, MenusDrawThread_Construct, ConstructFn, Original_MenusDrawThread_Construct,
           MenusDrawThread_Construct);
-S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, Member0, Original_MenusDrawThread_Destroy, MenusDrawThread_Destroy);
+S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, decltype(&MenusDrawThread_Destroy), Original_MenusDrawThread_Destroy, MenusDrawThread_Destroy);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -300,7 +300,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 
 struct Functions {
     ConstructFn construct = &MenusDrawThread_Construct;
-    Member0 destroy = &MenusDrawThread_Destroy;
+    Member0 destroy = test::AnyFunction(&MenusDrawThread_Destroy);
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {

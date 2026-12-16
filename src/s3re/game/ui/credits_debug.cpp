@@ -113,8 +113,8 @@ void __fastcall Credits_ReportCaughtException(void* exception, const char* messa
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, void* owner);
 std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std::int32_t now);
-std::uint32_t __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
-std::uint32_t __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
+void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
+void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
 std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* edx);
 
 using FileHandleFn = std::uint32_t(__fastcall*)(void** self, void* edx);
@@ -133,8 +133,8 @@ S3RE_HOOK(0x0059e7d0, Credits_ReportCreatingException, ReportFn, Original_Credit
 S3RE_HOOK(0x0059f210, cmy_impuls_Timer_Construct, TimerConstructFn, Original_cmy_impuls_Timer_Construct,
           cmy_impuls_Timer_Construct);
 S3RE_HOOK(0x0059f230, cmy_impuls_Timer_Fire, TimerNowFn, Original_cmy_impuls_Timer_Fire, cmy_impuls_Timer_Fire);
-S3RE_HOOK(0x0059f250, cmy_impuls_Timer_Update, TimerNowFn, Original_cmy_impuls_Timer_Update, cmy_impuls_Timer_Update);
-S3RE_HOOK(0x0059f2a0, cmy_impuls_Timer_Restart, TimerNowFn, Original_cmy_impuls_Timer_Restart,
+S3RE_HOOK(0x0059f250, cmy_impuls_Timer_Update, decltype(&cmy_impuls_Timer_Update), Original_cmy_impuls_Timer_Update, cmy_impuls_Timer_Update);
+S3RE_HOOK(0x0059f2a0, cmy_impuls_Timer_Restart, decltype(&cmy_impuls_Timer_Restart), Original_cmy_impuls_Timer_Restart,
           cmy_impuls_Timer_Restart);
 S3RE_HOOK(0x0059fdf0, Credits_FileHandle_Destroy, FileHandleFn, Original_Credits_FileHandle_Destroy,
           Credits_FileHandle_Destroy);
@@ -205,28 +205,26 @@ std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* /*edx*/, 
 
 // Purpose: Lets the credits' timer tick when its time has come (catching
 // up on missed ticks, or skipping them).
-std::uint32_t __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
+void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
     if (self->next > now) {
-        return 0;  // (EAX is not used)
+        return;
     }
     const auto fire = reinterpret_cast<TimerNowFn>(kTimerFire);
     if (self->catch_up != 0) {
         do {
             fire(self, nullptr, now);
         } while (self->next <= now);
-        return 0;
+        return;
     }
     fire(self, nullptr, now);
     if (self->clamp != 0 && self->next < now) {
         self->next = now;
     }
-    return 0;
 }
 
 // Purpose: Restarts the credits' timer: the next tick one interval from now.
-std::uint32_t __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
+void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
     self->next = self->interval + now;
-    return static_cast<std::uint32_t>(self->next);
 }
 
 // Purpose: Closes the credits text loader's file when an exception leaves it
@@ -322,7 +320,7 @@ struct TimerFunctions {
 
 void CompareTimer(test::Context& ctx, const TimerFunctions& candidate, int cases) {
     const TimerFunctions original{Original_cmy_impuls_Timer_Construct, Original_cmy_impuls_Timer_Fire,
-                                  Original_cmy_impuls_Timer_Update, Original_cmy_impuls_Timer_Restart};
+                                  test::AnyFunction(Original_cmy_impuls_Timer_Update), test::AnyFunction(Original_cmy_impuls_Timer_Restart)};
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         std::vector<std::int32_t> callsA, callsB;
@@ -375,7 +373,8 @@ std::uint32_t __fastcall WrongUpdate(cmy::Timer* self, void* edx, std::int32_t n
     // Wrong: no clamping.
     const std::uint8_t clamp = self->clamp;
     self->clamp = 0;
-    const std::uint32_t result = cmy_impuls_Timer_Update(self, edx, now);
+    cmy_impuls_Timer_Update(self, edx, now);
+    const std::uint32_t result = 0;
     self->clamp = clamp;
     return result;
 }
@@ -387,8 +386,8 @@ S3RE_TEST(CreditsDebug_MatchOriginal) {
                   {&Credits_DebugPrint, &Credits_DebugPrintLine, &Credits_DebugPrint2, &Credits_DebugPrintFileLine,
                    &Credits_ReportCaughtUnknown, &Credits_ReportCreatingException, &Credits_ReportCaughtException},
                   2000);
-    CompareTimer(ctx, {&cmy_impuls_Timer_Construct, &cmy_impuls_Timer_Fire, &cmy_impuls_Timer_Update,
-                       &cmy_impuls_Timer_Restart},
+    CompareTimer(ctx, {&cmy_impuls_Timer_Construct, &cmy_impuls_Timer_Fire, test::AnyFunction(&cmy_impuls_Timer_Update),
+                       test::AnyFunction(&cmy_impuls_Timer_Restart)},
                  4000);
 }
 
@@ -404,7 +403,7 @@ S3RE_TEST(CreditsDebug_ComparisonDetectsWrongImplementation) {
     {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);
         CompareTimer(quiet, {&cmy_impuls_Timer_Construct, &cmy_impuls_Timer_Fire, &WrongUpdate,
-                             &cmy_impuls_Timer_Restart},
+                             test::AnyFunction(&cmy_impuls_Timer_Restart)},
                      4000);
         S3RE_EXPECT(quiet.failures() > 0);
     }

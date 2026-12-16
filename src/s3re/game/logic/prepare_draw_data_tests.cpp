@@ -36,8 +36,8 @@
 namespace s3re::game {
 
 using PrepareDrawDataTestFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t force);
-std::uint32_t __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force);
-extern PrepareDrawDataTestFn Original_CLogicThread_PrepareDrawData;
+void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force);
+extern decltype(&CLogicThread_PrepareDrawData) Original_CLogicThread_PrepareDrawData;
 
 namespace {
 
@@ -336,7 +336,7 @@ void ComparePrepare(test::Context& ctx, PrepareDrawDataTestFn candidate, int cas
         const std::uint32_t force = Pick<std::uint32_t>(ctx.rng(), {0, 0, 1, 0x100, 0x101});
         const std::uint32_t request = ctx.rng().Chance(1, 6) ? 0 : 1 + ctx.rng().Below(3);
         const Outcome expected =
-            Run(Original_CLogicThread_PrepareDrawData, buffer.data(), initial, globals, force, request);
+            Run(test::AnyFunction(Original_CLogicThread_PrepareDrawData), buffer.data(), initial, globals, force, request);
         const Outcome actual = Run(candidate, buffer.data(), initial, globals, force, request);
         bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
         same &= S3RE_EXPECT_EQ(expected.lastDrawn, actual.lastDrawn);
@@ -356,7 +356,7 @@ void ComparePrepare(test::Context& ctx, PrepareDrawDataTestFn candidate, int cas
 // Wrong: the tooltip is cleared to 0 instead of -1.
 std::uint32_t __fastcall WrongPrepareDrawData(CLogicThread* self, void* edx, std::uint32_t force) {
     const std::uint32_t tooltip = self->tooltip;
-    const std::uint32_t eax = CLogicThread_PrepareDrawData(self, edx, force);
+    const std::uint32_t eax = (CLogicThread_PrepareDrawData(self, edx, force), 0u);
     if (self->tooltip != tooltip) {
         self->tooltip = 0;
     }
@@ -366,7 +366,7 @@ std::uint32_t __fastcall WrongPrepareDrawData(CLogicThread* self, void* edx, std
 }  // namespace
 
 S3RE_TEST(CLogicThread_PrepareDrawData_MatchesOriginal) {
-    ComparePrepare(ctx, &CLogicThread_PrepareDrawData, 60);
+    ComparePrepare(ctx, test::AnyFunction(&CLogicThread_PrepareDrawData), 60);
 }
 
 S3RE_TEST(CLogicThread_PrepareDrawData_ComparisonDetectsWrongImplementation) {

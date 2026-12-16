@@ -110,7 +110,7 @@ std::uint32_t __fastcall CScreenGroup_FillBackground(std::uintptr_t self, void*,
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 void* __stdcall Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
+void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
@@ -294,15 +294,15 @@ namespace {
 
 // Purpose: Opens a control's tooltip: a text box below the mouse, sized to
 // the text and kept on the screen, added to the root screen.
-std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
+void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     if (self->tooltip != nullptr) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->tooltip));
+        return;
     }
     const char* empty = texts::kEmpty;
     const std::int32_t differs = self->tooltip_text.CompareChars(0, self->tooltip_text.len, empty,
                                                                  static_cast<std::uint32_t>(std::strlen(empty)));
     if (differs == 0) {
-        return 0;
+        return;
     }
     auto* const screen = reinterpret_cast<ui::CScreenGroup*>(self->Element()->Virtual().GetScreen());
     const RECT screenRect = *screen->Element()->Rect();
@@ -346,7 +346,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     }
     self->tooltip->SetFontType(kTooltipStyle);
     auto* const root = reinterpret_cast<ui::CScreenGroup*>(self->Element()->Virtual().GetScreen());
-    return root->GroupVirtual().AddChild(self->tooltip);
+    root->GroupVirtual().AddChild(self->tooltip);
 }
 
 using StaticSurfaceDrawFn = std::uint32_t(__fastcall*)(StaticSurface* self, void* edx, framework::CSurface* surface,
@@ -363,7 +363,7 @@ S3RE_HOOK(0x00421a20, CTextView_FillBackground, FillBackgroundFn, Original_CText
 S3RE_HOOK(0x00420340, CListBox_FillBackground, FillBackgroundFn, Original_CListBox_FillBackground,
           CListBox_FillBackground);
 S3RE_HOOK(0x004232f0, CProgressBar_Draw, ProgressDrawFn, Original_CProgressBar_Draw, CProgressBar_Draw);
-S3RE_HOOK(0x00418550, CControl_ShowTooltip, ShowTooltipFn, Original_CControl_ShowTooltip, CControl_ShowTooltip);
+S3RE_HOOK(0x00418550, CControl_ShowTooltip, decltype(&CControl_ShowTooltip), Original_CControl_ShowTooltip, CControl_ShowTooltip);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -695,7 +695,7 @@ struct Members {
     FillBackgroundFn textViewFill = &CTextView_FillBackground;
     FillBackgroundFn listBoxFill = &CListBox_FillBackground;
     ProgressDrawFn progressDraw = &CProgressBar_Draw;
-    ShowTooltipFn showTooltip = &CControl_ShowTooltip;
+    ShowTooltipFn showTooltip = test::AnyFunction(&CControl_ShowTooltip);
 };
 
 std::uint32_t Arg(std::uint64_t seed, int k) {
@@ -707,7 +707,7 @@ constexpr std::size_t kArgRect = 0x1f00;
 
 bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     const Members original{Original_CStaticSurface_Draw, Original_CTextView_FillBackground,
-                           Original_CListBox_FillBackground, Original_CProgressBar_Draw, Original_CControl_ShowTooltip};
+                           Original_CListBox_FillBackground, Original_CProgressBar_Draw, test::AnyFunction(Original_CControl_ShowTooltip)};
     bool ok = true;
     ok = ok && CompareMember(
                    ctx, "CStaticSurface::Draw", &SetUpStaticSurface,
@@ -792,7 +792,8 @@ std::uint32_t __fastcall WrongProgressDraw(std::uintptr_t self, void* edx, frame
 }
 std::uint32_t __fastcall WrongShowTooltip(ui::CControl* self, void* edx) {
     self->mouse_y += 1;  // the box one pixel lower
-    const std::uint32_t result = CControl_ShowTooltip(self, edx);
+    CControl_ShowTooltip(self, edx);
+    const std::uint32_t result = 0;
     self->mouse_y -= 1;
     return result;
 }

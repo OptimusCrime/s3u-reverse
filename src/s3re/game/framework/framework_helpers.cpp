@@ -146,7 +146,7 @@ std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextSt
 s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
-std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
+void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -273,15 +273,14 @@ std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* /*edx*/) {
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x00601250, Lobby_FreeBlock_601250, decltype(&Lobby_FreeBlock_601250), Original_Lobby_FreeBlock_601250, Lobby_FreeBlock_601250);
+S3RE_HOOK(0x00601250, Lobby_FreeBlock_601250,decltype(&Lobby_FreeBlock_601250), Original_Lobby_FreeBlock_601250, Lobby_FreeBlock_601250);
 
 // Purpose: Frees the buffer of a lobby memory block and empties it.
-std::uint32_t __fastcall Lobby_FreeBlock_601250(CMemoryBlock* block, void* /*edx*/) {
+void __fastcall Lobby_FreeBlock_601250(CMemoryBlock* block, void* /*edx*/) {
     msvc6::GameOperatorDelete(block->data);
     block->data = nullptr;
     block->used = 0;
     block->reserved = 0;
-    return 0;
 }
 
 S3RE_HOOK(0x005c0ef0, DirectX_CPlayer_Clear, decltype(&DirectX_CPlayer_Clear), Original_DirectX_CPlayer_Clear, DirectX_CPlayer_Clear);
@@ -491,7 +490,7 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
             As<OwningPointer>(objectA)->pointee = As<OwningPointer>(objectB)->pointee = nullptr;
         }
         if (op == 0 || op == 10) {
-            ra = rb = 0;  // what delete leaves in EAX is not part of the contract
+            ra = rb = 0;
         }
         bool same = S3RE_EXPECT_EQ(Relative(ra, objectA), Relative(rb, objectB));
         same &= S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());

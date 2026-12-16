@@ -28,11 +28,11 @@ struct CTextSurface {
     std::uint8_t busy;              // +0x90 set while drawing or locked
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
+    void AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
     std::uint32_t Construct();
-    std::uint32_t Create(std::int32_t width, std::int32_t height);
+    void Create(std::int32_t width, std::int32_t height);
     void Destroy();
-    std::uint32_t DestroyBitmapAndFonts();
+    void DestroyBitmapAndFonts();
     std::uint32_t Lock();
     void Unlock();
     std::uint32_t GetPitch() const;
@@ -53,8 +53,8 @@ TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void* edx, TextRe
                                            const TextRect* rect, std::uint32_t flags, const msvc6::String* text);
 TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* edx, TextRect* result, std::int32_t font,
                                                const TextRect* rect, std::uint32_t flags, const msvc6::WString* text);
-std::uint32_t __fastcall CTextSurface_Create(CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
-std::uint32_t __fastcall CTextSurface_AddFont(CTextSurface* self, void* edx, std::int32_t font, const msvc6::String* face,
+void __fastcall CTextSurface_Create(CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
+void __fastcall CTextSurface_AddFont(CTextSurface* self, void* edx, std::int32_t font, const msvc6::String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic);
 TextRect* __cdecl CTextSurface_DrawTextF(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                          std::uint32_t flags, const char* format, ...);

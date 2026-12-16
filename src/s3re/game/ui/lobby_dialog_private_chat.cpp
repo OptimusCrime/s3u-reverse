@@ -89,7 +89,7 @@ void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
 // Purpose: Opens a private chat with a player in the first free chat slot of
 // the lobby dialog; its text shows "Warte auf Antwort" (waiting for an
 // answer) when `waiting` is set, else nothing.
-std::uint32_t __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
+void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
                                                      std::uint32_t waiting) {
     using VectorConstructFn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
     using VectorDestroyFn = std::uint32_t(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t);
@@ -134,14 +134,14 @@ std::uint32_t __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*,
         S3RE_CALL(pc::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile,
                                                                  pc::kNoFreeSlotLine);
     }
-    return S3RE_CALL_AS(pc::kVectorDestroy, msvc6::EhVector_Destroy, VectorDestroyFn)(
+    S3RE_CALL_AS(pc::kVectorDestroy, msvc6::EhVector_Destroy, VectorDestroyFn)(
         texts, pc::kStringBytes, pc::kStringCount, pc::kStringDestroy);
 }
 
 using OpenPrivateChatFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t player,
                                                      std::uint32_t waiting);
 
-S3RE_HOOK(0x0044aba0, CLobbyDialog_OpenPrivateChat, OpenPrivateChatFn, Original_LobbyDialog_OpenPrivateChat,
+S3RE_HOOK(0x0044aba0, CLobbyDialog_OpenPrivateChat, decltype(&CLobbyDialog_OpenPrivateChat), Original_LobbyDialog_OpenPrivateChat,
           CLobbyDialog_OpenPrivateChat);
 
 #if S3RE_WITH_TESTS
@@ -225,7 +225,7 @@ int CompareOpenPrivateChat(test::Context& ctx, OpenPrivateChatFn ours, int cases
             return hash;
         };
     };
-    const bool ok = kit::Compare(ctx, "OpenPrivateChat", cases, NoSetup, make(Original_LobbyDialog_OpenPrivateChat),
+    const bool ok = kit::Compare(ctx, "OpenPrivateChat", cases, NoSetup, make(test::AnyFunction(Original_LobbyDialog_OpenPrivateChat)),
                                  make(ours));
     test::UnpatchJump(pc::kOperatorDelete);
     test::UnpatchJump(pc::kOperatorNew);
@@ -236,7 +236,8 @@ int CompareOpenPrivateChat(test::Context& ctx, OpenPrivateChatFn ours, int cases
 // Wrong: the "waiting" byte inverted.
 std::uint32_t __fastcall WrongOpenPrivateChat(CLobbyDialog* self, void* edx, std::uint32_t player,
                                               std::uint32_t waiting) {
-    const std::uint32_t eax = CLobbyDialog_OpenPrivateChat(self, edx, player, waiting);
+    CLobbyDialog_OpenPrivateChat(self, edx, player, waiting);
+    const std::uint32_t eax = 0;
     self->slot_flags[0] ^= 1;
     return eax;
 }
@@ -244,7 +245,7 @@ std::uint32_t __fastcall WrongOpenPrivateChat(CLobbyDialog* self, void* edx, std
 }  // namespace
 
 S3RE_TEST(LobbyOpenPrivateChat_MatchOriginal) {
-    CompareOpenPrivateChat(ctx, &CLobbyDialog_OpenPrivateChat, 3000);
+    CompareOpenPrivateChat(ctx, test::AnyFunction(&CLobbyDialog_OpenPrivateChat), 3000);
 }
 
 S3RE_TEST(LobbyOpenPrivateChat_ComparisonDetectsWrongImplementation) {

@@ -194,19 +194,19 @@ SPECS += [
          presets=ui_feedback_count),
     # game-end counts (game_end.cpp)
     Spec("CLogicThread_CountMilitaryBuildings", 0x00514a00, "logicthread", [scratch(0)],
-         presets=game_end_buildings, max_cases=500),
+         presets=game_end_buildings, max_cases=500, eax_mask=0),
     Spec("CLogicThread_CountTilesOwnedBy", 0x00514a90, "logicthread",
          [below(4, 0.1), scratch(0), between(-2, 20)], presets=owned_points),
     Spec("CLogicThread_CountTilesOwnedByEither", 0x00514ae0, "logicthread",
          [below(4, 0.1), below(4, 0.1), scratch(0), between(-2, 20)], presets=owned_points),
     Spec("CLogicThread_SumGoldPerPlayer", 0x00514b40, "logicthread", [scratch(0)],
-         presets=area_piles),
+         presets=area_piles, eax_mask=0),
     Spec("CGameData_CenterCameraOnLocalPlayer", 0x0051b6b0, "thiscall", [],
          presets=local_player_camera, globals=screen_size),
     Spec("CLogicThread_DrawOverlayLine", 0x00523560, "logicthread", line_args(), presets=line_map,
-         max_cases=500),
+         max_cases=500, eax_mask=0),
     Spec("CLogicThread_DrawWorkAreaOverlay", 0x00523840, "logicthread", [between(1, 0x100)],
-         presets=work_area, max_cases=150),
+         presets=work_area, max_cases=150, eax_mask=0),
 ]
 
 
@@ -696,7 +696,7 @@ def remove_from_groups_globals(rng, pool, args):
 SPECS += [
     Spec("CGameData_WearPath", 0x0051b7f0, "thiscall", [TILE, TILE], presets=wear_path_world),
     Spec("CGameData_QueueMarkedTileWithRoom", 0x0051d000, "thiscall", [TILE, TILE],
-         presets=clear_around_world),
+         presets=clear_around_world, eax_mask=0),
     Spec("CGameData_SetSettlerAnimation", 0x0050e2c0, "thiscall", [below(0x8000), below(40)],
          presets=settler_animation_world,
          globals=lambda rng, pool, args: [(0x007a8010, WORLD_BASE + GFX_OBJECT, 4)]),
@@ -808,15 +808,15 @@ def condition_kind(rng, pool):
 
 SPECS += [
     Spec("CGameData_RecallSiteCarriers", 0x004dee20, "thiscall", [between(1, 40)],
-         presets=carriers_of_building, callees=CARRIER_PROBES, max_cases=800),
+         presets=carriers_of_building, callees=CARRIER_PROBES, max_cases=800, eax_mask=0),
     Spec("CGameData_RecallBuildingCarriers", 0x004deec0, "thiscall", [between(1, 40)],
-         presets=carriers_of_building, callees=CARRIER_PROBES, max_cases=800),
+         presets=carriers_of_building, callees=CARRIER_PROBES, max_cases=800, eax_mask=0),
     Spec("CGameData_RecallCarriersOfOtherSites", 0x004df8e0, "thiscall", [between(1, 31)], eax_mask=0,
          presets=sites_in_areas, callees={0x004dee20: (1, "thiscall", "probe")}, max_cases=800),
     Spec("CGameData_ChangePileGood", 0x004dfb40, "thiscall", [between(1, 1000), pile_good_arg], eax_mask=0,
          presets=pile_for_good_change,
          callees={0x00506080: (1, "thiscall", "probe"), 0x005061b0: (2, "thiscall", "probe")}),
-    Spec("CGameData_SetPromotionCost", 0x00508450, "thiscall", [below(20)], presets=soldier_levels),
+    Spec("CGameData_SetPromotionCost", 0x00508450, "thiscall", [below(20)], presets=soldier_levels, eax_mask=0),
     Spec("CGameData_OpenDockLineTile", 0x004dbab0, "thiscall", [below(384), below(384), anything], eax_mask=0,
          presets=owned_tile,
          callees={0x0051b640: (2, "thiscall", "probe"), 0x0051b5d0: (3, "thiscall", "probe"),
@@ -824,7 +824,7 @@ SPECS += [
     Spec("CGameData_PlaceDockLine", 0x004db710, "thiscall", [between(1, 40), dock_coordinate, dock_coordinate],
          eax_mask=0, presets=dock_world, callees={0x004dbab0: (3, "thiscall", "probe")}, max_cases=300),
     Spec("CGameData_ResetAreaConditionCounters", 0x0051bc20, "thiscall", [below(64), condition_kind],
-         case_scale=2),
+         case_scale=2, eax_mask=0),
 ]
 
 
@@ -1786,7 +1786,7 @@ def area_number(rng, pool):
 
 
 SPECS += [
-    Spec("CLogicThread_Setup", 0x0053c970, "logicthread", [anything] * 10),
+    Spec("CLogicThread_Setup", 0x0053c970, "logicthread", [anything] * 10, eax_mask=0),
     Spec("CLogicThread_ClearMessages", 0x0051e650, "logicthread", [], presets=message_lifetimes),
     # EAX: the original's points past the last line (callers don't use it).
     Spec("CLogicThread_AgeMessages", 0x0051e680, "logicthread", [], eax_mask=0, presets=message_lifetimes),
@@ -2371,7 +2371,7 @@ SPECS += [
                   0x005b7ff0: (1, "thiscall", "probe"), 0x0060b560: (0, "thiscall", "probe"),
                   0x0059f200: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
                   0x00610330: (0, "thiscall", "probe"), 0x005b60a0: (0, "thiscall", "probe")},
-         virtuals={0: 1}, exempt_blocks=(0x0053c905,)),
+         virtuals={0: 1}, exempt_blocks=(0x0053c905,), eax_mask=0),
     Spec("CLogicThread_DeletingDestroy", 0x0053c7a0, "fastcall", [thread_self, anything, below(4)],
          callees={0x0053c7d0: (0, "thiscall", "probe")}),
 ]
@@ -3524,7 +3524,7 @@ SPECS += [
          [lambda rng, pool: rng.choice([1, 64, 1 << rng.randrange(16), rng.getrandbits(32)])],
          callees=EQ_CALLEES, new_fails=0.3, new_fails_size=(0x14, 0x18)),  # the event and the lock (the ring fails when huge)
     Spec("CEventQueue_Destroy", 0x004308e0, "fastcall", [one_of(WORLD_BASE + 4), anything],
-         presets=event_queue_fields, callees=EQ_CALLEES, virtuals={0x00: 1}),
+         presets=event_queue_fields, callees=EQ_CALLEES, virtuals={0x00: 1}, eax_mask=0),
 ]
 
 # CEventQueue_Wait (message_queue.cpp, console-r11): the queue at world

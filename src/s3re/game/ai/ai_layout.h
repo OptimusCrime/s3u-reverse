@@ -118,10 +118,10 @@ struct BlackBoardNote {
     std::uint32_t ExecuteAtHandler();
     s3re::game::ai::BlackBoardNote* FindChildOfType(std::uint32_t type);
     std::uint32_t HasFlags(std::uint32_t bits);
-    std::uint32_t Init(std::uint32_t type);
-    std::uint32_t MarkDispatched();
+    void Init(std::uint32_t type);
+    void MarkDispatched();
     std::uint32_t ReportToRequester(std::uint32_t result, std::uint32_t value);
-    std::uint32_t ResetLinks();
+    void ResetLinks();
     std::uint32_t SetFlags(std::uint32_t bits);
     // </generated methods>
 };
@@ -275,14 +275,14 @@ struct ComputerPlayer {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ActivateNote(std::uint32_t id);
-    std::uint32_t AddActiveNote(std::uint32_t id);
+    void AddActiveNote(std::uint32_t id);
     void AddAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
     std::uint32_t AddNote(s3re::game::ai::BlackBoardNote* noteAddress, std::uint32_t parent, const s3re::game::ai::BlackBoardAgent* requesterAddress);
     std::uint32_t AddNoteUnder(s3re::game::ai::BlackBoardNote* note, const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester);
     std::uint32_t AddPendingNote(std::uint32_t id);
-    std::uint32_t AddRootNote(std::uint32_t id);
+    void AddRootNote(std::uint32_t id);
     s3re::game::ai::ComputerPlayer* Construct(s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);
-    std::uint32_t DeactivateNote(std::uint32_t id);
+    void DeactivateNote(std::uint32_t id);
     void DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
     void DeleteDoomedNotes();
     std::uint32_t DeleteNote(std::uint32_t id);
@@ -291,14 +291,14 @@ struct ComputerPlayer {
     void DispatchNote(s3re::game::ai::BlackBoardNote* noteAddress);
     void DispatchPendingNotes();
     std::uint32_t DoomNote(std::uint32_t id);
-    std::uint32_t DoomNoteId(std::uint32_t id);
+    void DoomNoteId(std::uint32_t id);
     void Init();
-    std::uint32_t InitAiGlobals();
+    void InitAiGlobals();
     void RaiseBuildPriorities();
-    std::uint32_t RemoveActiveNote(std::uint32_t id);
-    std::uint32_t RemoveDoomedNote(std::uint32_t id);
-    std::uint32_t RemovePendingNote(std::uint32_t id);
-    std::uint32_t RemoveRootNote(std::uint32_t id);
+    void RemoveActiveNote(std::uint32_t id);
+    void RemoveDoomedNote(std::uint32_t id);
+    void RemovePendingNote(std::uint32_t id);
+    void RemoveRootNote(std::uint32_t id);
     void RunAgents();
     void Shutdown();
     void StartBestBuilding();
@@ -600,15 +600,15 @@ struct AiGroupOrders {
     void AttackEnemyCatapults(std::uint32_t player);
     std::uint32_t CountSpareGroups(std::uint32_t player);
     std::uint32_t CountSpareSoldiers(std::uint32_t player);
-    std::uint32_t DisbandWeakGroups();
+    void DisbandWeakGroups();
     std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
     std::uint32_t GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, std::int32_t percent);
     void HuntEnemyMages(std::uint32_t player);
     void HuntEnemyThieves(std::uint32_t player);
-    std::uint32_t MoveLastGroupInto(std::uint32_t player, std::uint32_t group);
-    std::uint32_t PruneHunters(std::uint32_t player);
+    void MoveLastGroupInto(std::uint32_t player, std::uint32_t group);
+    void PruneHunters(std::uint32_t player);
     void RebuildAssignedSettlers();
-    std::uint32_t ReturnGroupHome(std::uint32_t player, std::uint32_t group);
+    void ReturnGroupHome(std::uint32_t player, std::uint32_t group);
     void SendHunter(std::uint32_t player, std::uint32_t prey);
     // </generated methods>
 };
@@ -769,24 +769,24 @@ struct AiLandEvaluation {
     // <generated methods: python tools/class_methods.py gen>
     void AddArea(std::uint32_t area, std::uint32_t player);
     s3re::game::ai::AiLandEvaluation* Construct();
-    std::uint32_t Destroy();
-    std::uint32_t EvaluateAllCells();
-    std::uint32_t EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
+    void Destroy();
+    void EvaluateAllCells();
+    void EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
     void FillAreaSiteLists(s3re::game::ai::AiArea* record, std::uint32_t player);
     void FreeGrid();
     s3re::game::ai::AiGridCell* GridCell(std::uint32_t x, std::uint32_t y);
     s3re::game::ai::AiGridCell* GridCellOfTile(std::uint32_t x, std::uint32_t y);
     s3re::game::ai::AiGridCell* GridCellWrapped(std::uint32_t x, std::uint32_t y);
-    std::uint32_t GridSumAround(std::uint32_t x, std::uint32_t y);
+    void GridSumAround(std::uint32_t x, std::uint32_t y);
     std::uint32_t HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
     void Init();
     std::uint32_t ProcessPendingEvents();
-    std::uint32_t ReevaluateAroundTile(std::uint32_t x, std::uint32_t y);
+    void ReevaluateAroundTile(std::uint32_t x, std::uint32_t y);
     void RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type);
-    std::uint32_t RemoveArea(std::uint32_t area, std::uint32_t player);
-    std::uint32_t ResetGrid();
-    std::uint32_t SumAllCells();
-    std::uint32_t UpdateNextCells();
+    void RemoveArea(std::uint32_t area, std::uint32_t player);
+    void ResetGrid();
+    void SumAllCells();
+    void UpdateNextCells();
     // </generated methods>
 };
 static_assert(offsetof(AiLandEvaluation, areas_changed) == 0x0f0);
@@ -818,9 +818,9 @@ struct AiCommandSender {
 
     // <generated methods: python tools/class_methods.py gen>
     void InitBattleSpellSlots();
-    std::uint32_t QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op);
-    std::uint32_t SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
-    std::uint32_t SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);
+    void QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op);
+    void SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
+    void SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);
     std::uint32_t SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);
     std::uint32_t SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
     std::uint32_t SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
@@ -846,10 +846,10 @@ struct WrappedPos {
     s3re::game::ai::WrappedPos* Construct();
     s3re::game::ai::WrappedPos* ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint32_t Distance(std::uint32_t x, std::uint32_t y);
-    std::uint32_t SetPosition(std::uint32_t x, std::uint32_t y);
-    std::uint32_t SetSize(std::uint32_t width, std::uint32_t height);
+    void SetPosition(std::uint32_t x, std::uint32_t y);
+    void SetSize(std::uint32_t width, std::uint32_t height);
     void Step(std::uint32_t direction);
-    std::uint32_t Wrap();
+    void Wrap();
     std::uint32_t WrapCoords(std::int16_t* x, std::int16_t* y);
     // </generated methods>
 };

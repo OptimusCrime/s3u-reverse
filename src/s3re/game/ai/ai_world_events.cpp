@@ -546,17 +546,17 @@ void RefreshHomeAreas() {
 using NoArgFn = std::uint32_t(__fastcall*)(void* ecx, void* edx);
 using NearestStartFn = std::int32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
 
-std::uint32_t __fastcall AI_ProcessWorldEvents(void* ecx, void* edx);
+void __fastcall AI_ProcessWorldEvents(void* ecx, void* edx);
 std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* self, void* edx, std::uint32_t player);
 
-S3RE_HOOK(0x00590da0, AI_ProcessWorldEvents, NoArgFn, Original_AI_ProcessWorldEvents, AI_ProcessWorldEvents);
+S3RE_HOOK(0x00590da0, AI_ProcessWorldEvents, decltype(&AI_ProcessWorldEvents), Original_AI_ProcessWorldEvents, AI_ProcessWorldEvents);
 S3RE_HOOK(0x0058b1a0, AI_MilitaryBuildingNearestStart, NearestStartFn, Original_AI_MilitaryBuildingNearestStart,
           AI_MilitaryBuildingNearestStart);
 
 // Purpose: Lets the computer players react to what happened in the world
 // since their last turn: dead settlers and catapults, lost, captured and
 // attacked buildings, changed areas.
-std::uint32_t __fastcall AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
+void __fastcall AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
     bool areasChanged = false;
     while (g_aiMapWorld.get()->event_index.write != g_aiMapWorld.get()->event_index.read) {
         CGameData* world = g_aiMapWorld;
@@ -596,7 +596,6 @@ std::uint32_t __fastcall AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
     if (areasChanged) {
         RefreshHomeAreas();
     }
-    return 0;
 }
 
 // Purpose: The computer player's castle (else large, else small tower)
@@ -835,7 +834,7 @@ struct EventFunctions {
 };
 
 void CompareEvents(test::Context& ctx, const EventFunctions& candidate, int cases) {
-    const EventFunctions original{Original_AI_ProcessWorldEvents, Original_AI_MilitaryBuildingNearestStart};
+    const EventFunctions original{test::AnyFunction(Original_AI_ProcessWorldEvents), Original_AI_MilitaryBuildingNearestStart};
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
     const EventState saved = EventState::Capture(world);
@@ -911,7 +910,8 @@ std::uint32_t __fastcall WrongProcess(void* ecx, void* edx) {
             area = static_cast<std::uint16_t>(area + 100);
         }
     }
-    const std::uint32_t result = AI_ProcessWorldEvents(ecx, edx);
+    AI_ProcessWorldEvents(ecx, edx);
+    const std::uint32_t result = 0;
     for (auto& row : g_aiGroupOrders.get().home_areas) {
         for (std::uint16_t& area : row) {
             area = static_cast<std::uint16_t>(area - 100);
@@ -937,7 +937,7 @@ std::int32_t __fastcall WrongNearestStart(void* self, void* edx, std::uint32_t p
 }  // namespace
 
 S3RE_TEST(AiWorldEvents_MatchOriginal) {
-    CompareEvents(ctx, EventFunctions{&AI_ProcessWorldEvents, &AI_MilitaryBuildingNearestStart}, 4000);
+    CompareEvents(ctx, EventFunctions{test::AnyFunction(&AI_ProcessWorldEvents), &AI_MilitaryBuildingNearestStart}, 4000);
 }
 
 S3RE_TEST(AiWorldEvents_ComparisonDetectsWrongImplementation) {
@@ -948,7 +948,7 @@ S3RE_TEST(AiWorldEvents_ComparisonDetectsWrongImplementation) {
     }
     {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareEvents(quiet, EventFunctions{&AI_ProcessWorldEvents, &WrongNearestStart}, 3000);
+        CompareEvents(quiet, EventFunctions{test::AnyFunction(&AI_ProcessWorldEvents), &WrongNearestStart}, 3000);
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }

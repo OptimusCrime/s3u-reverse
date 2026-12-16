@@ -231,7 +231,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* ed
                                                             std::uint32_t lParam);
 void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
 void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* edx);
+void __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* edx);
 
 S3RE_HOOK(0x0060fea0, Win32_CWindow_Create, WindowCreateFn, Original_Win32_CWindow_Create, Win32_CWindow_Create);
 S3RE_HOOK(0x0060ff00, Win32_CWindow_CreateEx, WindowCreateExFn, Original_Win32_CWindow_CreateEx,
@@ -257,7 +257,7 @@ S3RE_HOOK(0x005b5ea0, DirectX_CGameMainWindow_WindowProc, WindowProcFn, Original
 S3RE_HOOK(0x0060f9a0, Win32_CWindowBase_Destructor, decltype(&Win32_CWindowBase_Destructor), Original_Win32_CWindowBase_Destructor,
           Win32_CWindowBase_Destructor);
 S3RE_HOOK(0x0060fe90, Win32_CWindow_Destructor, decltype(&Win32_CWindow_Destructor), Original_Win32_CWindow_Destructor, Win32_CWindow_Destructor);
-S3RE_HOOK(0x005b5d30, DirectX_CGameMainWindow_Destructor, WindowDestroyFn, Original_DirectX_CGameMainWindow_Destructor,
+S3RE_HOOK(0x005b5d30, DirectX_CGameMainWindow_Destructor, decltype(&DirectX_CGameMainWindow_Destructor), Original_DirectX_CGameMainWindow_Destructor,
           DirectX_CGameMainWindow_Destructor);
 
 // Purpose: creates an ordinary overlapped window with the given title
@@ -421,10 +421,10 @@ void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* sel
 }
 
 // Purpose: destructor of the game's window (forgets the main window).
-std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*edx*/) {
+void __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*edx*/) {
     *static_cast<std::uint32_t*>(self) = vtables::kCGameMainWindow;
     g_gameMainWindow = nullptr;
-    return S3RE_CALL_AS(kWindowDestroy, Win32_CWindow_Destructor, ThisFn)(self, nullptr);
+    S3RE_CALL_AS(kWindowDestroy, Win32_CWindow_Destructor, ThisFn)(self, nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -632,7 +632,7 @@ Functions Originals() {
             Original_DirectX_CGameMainWindow_WindowProc,
             test::AnyFunction(Original_Win32_CWindowBase_Destructor),
             test::AnyFunction(Original_Win32_CWindow_Destructor),
-            Original_DirectX_CGameMainWindow_Destructor};
+            test::AnyFunction(Original_DirectX_CGameMainWindow_Destructor)};
 }
 
 Functions Ours() {
@@ -649,7 +649,7 @@ Functions Ours() {
             &DirectX_CGameMainWindow_WindowProc,
             test::AnyFunction(&Win32_CWindowBase_Destructor),
             test::AnyFunction(&Win32_CWindow_Destructor),
-            &DirectX_CGameMainWindow_Destructor};
+            test::AnyFunction(&DirectX_CGameMainWindow_Destructor)};
 }
 
 constexpr std::uint32_t kOpCount = 14;

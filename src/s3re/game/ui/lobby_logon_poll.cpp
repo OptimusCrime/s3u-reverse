@@ -72,18 +72,16 @@ constexpr std::uint32_t kMessageBoxQuestion = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCommandNameChanged = 2;  // PostCommand's command
 
-std::uint32_t AskLogOn(CLogonDialog* self) {
+void AskLogOn(CLogonDialog* self) {
     std::uint32_t answer = 0;
     ui::message::MessageForm form;
     form.mode = kMessageBoxQuestion;
     form.answer = &answer;
-    std::uint32_t eax =
-        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
-        eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self),
-                       self->log_on_button.Element());
+        CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self),
+                 self->log_on_button.Element());
     }
-    return eax;
 }
 
 // Under the lock (0x439df7..0x439ed1).
@@ -108,10 +106,11 @@ void StoreName(CLogonDialog* self) {
     self->Element()->PostCommand(kCommandNameChanged, 0u);
 }
 
-std::uint32_t LogOnNow(CLogonDialog* self) {
+void LogOnNow(CLogonDialog* self) {
     if (self->shared->online == 0) {
         ui::CScreenElement* const element = self != nullptr ? self->Element() : nullptr;
-        return CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), element);
+        CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), element);
+        return;
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
@@ -122,30 +121,28 @@ std::uint32_t LogOnNow(CLogonDialog* self) {
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uint32_t a);
+void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uint32_t a);
 using OnPollFn = decltype(&CLogonDialog_OnPoll);
 
-S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, OnPollFn, Original_CLogonDialog_OnPoll, CLogonDialog_OnPoll);
+S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, decltype(&CLogonDialog_OnPoll), Original_CLogonDialog_OnPoll, CLogonDialog_OnPoll);
 
 // Purpose: The logon dialog's regular poll: asks whether to log on when a
 // handler asked for that, and logs on (or, when already logged on, stores
 // the new player name) when one was requested.
-std::uint32_t __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uint32_t) {
+void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uint32_t) {
     if (self->unk_cc != 0) {
         AskLogOn(self);
     }
-    std::uint32_t eax = 0;
     if (self->prefill != 0) {
-        eax = LogOnNow(self);
+        LogOnNow(self);
     }
     *&self->prefill = 0;
     *&self->unk_cc = 0;
-    return eax;
 }
 
 #if S3RE_WITH_TESTS
@@ -302,13 +299,16 @@ std::uint32_t __fastcall WrongOnPoll(std::uintptr_t self, void*, std::uint32_t) 
     if (ask) {
         AskLogOn(reinterpret_cast<CLogonDialog*>(self));
     }
-    return now ? LogOnNow(reinterpret_cast<CLogonDialog*>(self)) : 0;
+    if (now) {
+        LogOnNow(reinterpret_cast<CLogonDialog*>(self));
+    }
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyLogonPoll_MatchOriginal) {
-    Compare(ctx, &CLogonDialog_OnPoll, 4000);
+    Compare(ctx, test::AnyFunction(&CLogonDialog_OnPoll), 4000);
 }
 
 S3RE_TEST(LobbyLogonPoll_ComparisonDetectsWrongImplementation) {

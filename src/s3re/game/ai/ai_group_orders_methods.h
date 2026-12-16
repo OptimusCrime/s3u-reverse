@@ -16,15 +16,15 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(s3re::game::ai::AiGroupOrders* se
 void __fastcall AI_Army_AttackEnemyCatapults(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall AI_Army_CountSpareGroups(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall AI_Army_CountSpareSoldiers(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Army_DisbandWeakGroups(s3re::game::ai::AiGroupOrders* self, void* edx);
+void __fastcall AI_Army_DisbandWeakGroups(s3re::game::ai::AiGroupOrders* self, void* edx);
 std::int32_t __fastcall AI_Army_FindSpareGroup(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
 std::uint32_t __fastcall AI_Army_GroupFightingShareAbove(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group, std::int32_t percent);
 void __fastcall AI_Army_HuntEnemyMages(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
 void __fastcall AI_Army_HuntEnemyThieves(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Army_MoveLastGroupInto(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
-std::uint32_t __fastcall AI_Army_PruneHunters(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+void __fastcall AI_Army_MoveLastGroupInto(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
+void __fastcall AI_Army_PruneHunters(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
 void __fastcall AI_Army_RebuildAssignedSettlers(s3re::game::ai::AiGroupOrders* self, void* edx);
-std::uint32_t __fastcall AI_Army_ReturnGroupHome(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
+void __fastcall AI_Army_ReturnGroupHome(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
 void __fastcall AI_Army_SendHunter(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey);
 
 }  // namespace s3re::game
@@ -49,7 +49,7 @@ __forceinline std::uint32_t AiGroupOrders::CountSpareGroups(std::uint32_t player
 __forceinline std::uint32_t AiGroupOrders::CountSpareSoldiers(std::uint32_t player) {
     return S3RE_CALL(0x00592100, s3re::game::AI_Army_CountSpareSoldiers)(this, nullptr, player);
 }
-__forceinline std::uint32_t AiGroupOrders::DisbandWeakGroups() {
+__forceinline void AiGroupOrders::DisbandWeakGroups() {
     return S3RE_CALL(0x00592bf0, s3re::game::AI_Army_DisbandWeakGroups)(this, nullptr);
 }
 __forceinline std::int32_t AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay) {
@@ -64,16 +64,16 @@ __forceinline void AiGroupOrders::HuntEnemyMages(std::uint32_t player) {
 __forceinline void AiGroupOrders::HuntEnemyThieves(std::uint32_t player) {
     return S3RE_CALL(0x00593ad0, s3re::game::AI_Army_HuntEnemyThieves)(this, nullptr, player);
 }
-__forceinline std::uint32_t AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t group) {
+__forceinline void AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t group) {
     return S3RE_CALL(0x00592240, s3re::game::AI_Army_MoveLastGroupInto)(this, nullptr, player, group);
 }
-__forceinline std::uint32_t AiGroupOrders::PruneHunters(std::uint32_t player) {
+__forceinline void AiGroupOrders::PruneHunters(std::uint32_t player) {
     return S3RE_CALL(0x005934a0, s3re::game::AI_Army_PruneHunters)(this, nullptr, player);
 }
 __forceinline void AiGroupOrders::RebuildAssignedSettlers() {
     return S3RE_CALL(0x00591c40, s3re::game::AI_Army_RebuildAssignedSettlers)(this, nullptr);
 }
-__forceinline std::uint32_t AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t group) {
+__forceinline void AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t group) {
     return S3RE_CALL(0x00592620, s3re::game::AI_Army_ReturnGroupHome)(this, nullptr, player, group);
 }
 __forceinline void AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {

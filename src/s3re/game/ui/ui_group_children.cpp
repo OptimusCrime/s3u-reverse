@@ -195,7 +195,7 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
 
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
-std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
+void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
     std::uint32_t child = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(element));
     Push(self->saved_focus, kPtrListNewLink, &self->focus);
     Push(self->saved_captured, kPtrListNewLink, &self->captured);
@@ -216,7 +216,6 @@ std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, u
     reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(
         reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(group->focus)));
     self->captured = child;
-    return child;
 }
 
 // Purpose: Sends a command notification (a type 0x40 message with two
@@ -231,7 +230,7 @@ std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, vo
 
 S3RE_HOOK(0x00416f10, CScreenGroup_AddChild, decltype(&CScreenGroup_AddChild), Original_CScreenGroup_AddChild, CScreenGroup_AddChild);
 S3RE_HOOK(0x00416fe0, CScreenGroup_RemoveChild, decltype(&CScreenGroup_RemoveChild), Original_CScreenGroup_RemoveChild, CScreenGroup_RemoveChild);
-S3RE_HOOK(0x00417920, CScreenGroup_PushModal, decltype(&CScreenGroup_PushModal), Original_CScreenGroup_PushModal, CScreenGroup_PushModal);
+S3RE_HOOK(0x00417920, CScreenGroup_PushModal,decltype(&CScreenGroup_PushModal), Original_CScreenGroup_PushModal, CScreenGroup_PushModal);
 S3RE_HOOK(0x00416140, CScreenElement_PostCommand, decltype(&CScreenElement_PostCommand), Original_CScreenElement_PostCommand,
           CScreenElement_PostCommand);
 
@@ -376,7 +375,7 @@ void ComparePostCommand(test::Context& ctx, PostCommandFn ours, int cases) {
 struct Members {
     ChildFn addChild = &CScreenGroup_AddChild;
     ChildFn removeChild = &CScreenGroup_RemoveChild;
-    ChildFn pushModal = &CScreenGroup_PushModal;
+    ChildFn pushModal = test::AnyFunction(&CScreenGroup_PushModal);
     PostCommandFn postCommand = &CScreenElement_PostCommand;
 };
 
@@ -388,7 +387,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         .Cdecl<kDynamicCast, 5>();
     test::PatchJump(kBoolListNewLink, reinterpret_cast<const void*>(&BoolLinkStub));
     const ChildFn originals[3] = {Original_CScreenGroup_AddChild, Original_CScreenGroup_RemoveChild,
-                                  Original_CScreenGroup_PushModal};
+                                  test::AnyFunction(Original_CScreenGroup_PushModal)};
     const ChildFn mine[3] = {ours.addChild, ours.removeChild, ours.pushModal};
     const char* names[3] = {"AddChild", "RemoveChild", "PushModal"};
     for (int k = 0; k < 3; ++k) {
@@ -418,9 +417,8 @@ std::uint32_t __fastcall WrongRemoveChild(ui::CScreenGroup* group, void* edx, ui
     Field<std::uint32_t>(self, kFocus) ^= 1;
     return result;
 }
-std::uint32_t __fastcall WrongPushModal(ui::CScreenGroup* self, void* edx, ui::CScreenElement* child) {
-    CScreenGroup_PushModal(self, edx, child);
-    return 0;  // EAX not the child
+void __fastcall WrongPushModal(ui::CScreenGroup*, void*, ui::CScreenElement*) {
+    // Wrong: the element never becomes modal.
 }
 std::uint32_t __fastcall WrongPostCommand(ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b) {
     return CScreenElement_PostCommand(self, edx, b, a);  // values swapped

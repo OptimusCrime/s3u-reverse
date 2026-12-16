@@ -60,7 +60,7 @@ namespace s3re::game::credits {
 // ui/credits_layout.cpp
 s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void*);
 // ui/credits_view.cpp
-std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);
+void __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
@@ -73,12 +73,12 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_cdaudio.cpp
 // ui/controls.cpp
 // ui/menu_dialog_destructors.cpp
-std::uint32_t __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void*);
+void __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void*);
 // ui/screen_element.cpp
 framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
-std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
+void __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 

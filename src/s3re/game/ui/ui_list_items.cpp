@@ -86,7 +86,7 @@ namespace s3re::game {
 // ui/ui_group_members.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -193,7 +193,7 @@ using Set2Fn = std::uint32_t(__fastcall*)(s3re::game::ui::CProgressBar* self, vo
 
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
-std::uint32_t __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom::VectorBase* items) {
+void __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom::VectorBase* items) {
     watcom::VectorBase& own = ItemsOf(self);
     self->selection = static_cast<std::int32_t>(kNoSelection);
     if (&own != items) {
@@ -207,12 +207,12 @@ std::uint32_t __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re
         }
     }
     UpdateRange(self, 0);
-    return self->UpdateLayout();
+    self->UpdateLayout();
 }
 
 // Purpose: Appends an item to a list box (chat lines, messages), dropping
 // the oldest beyond its maximum, and optionally scrolls it into view.
-std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo) {
+void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo) {
     auto index = static_cast<std::int32_t>(self->items.length);
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
         &self->items, nullptr, static_cast<std::uint32_t>(index), item);
@@ -234,21 +234,21 @@ std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re:
                                      target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
-    return self->UpdateLayout();
+    self->UpdateLayout();
 }
 
 // Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
 // in its field.
-std::uint32_t __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
+void __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
     self->list.SetSelection(index, 1);
     const std::uint32_t selection = self->list.GetSelection();
     auto& items = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(self->list.GetItems()));
     const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection), kStringVectorResize, Resize::kBare);
-    return self->edit.SetText(ItemAt(items, i));
+    self->edit.SetText(ItemAt(items, i));
 }
 
 // Purpose: Fills a dropdown's list and shows its first entry (or nothing).
-std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items) {
+void __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items) {
     self->list.SetItems(reinterpret_cast<const s3re::watcom::VectorBase*>(items));
     self->list.listener = &self->list_callback;
     self->arrow.click_functor = &self->arrow_callback;
@@ -260,7 +260,8 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
         self->list_height = static_cast<std::int32_t>(height * count);
         const std::uint32_t first = InlineIndex(entries, 0, kStringVectorResize, Resize::kBare);
         self->edit.SetText(ItemAt(entries, first));
-        return self->list.SetSelection(0, 1);
+        self->list.SetSelection(0, 1);
+        return;
     }
     String empty{};
     // Its allocator byte is the low byte of the argument (the compiler let
@@ -272,12 +273,11 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
     const std::uint32_t height =
         self->Element()->GetLineHeight(kLineHeightFont);
     self->list_height = static_cast<std::int32_t>(height * kEmptyListLines);
-    return height;
 }
 
 // Purpose: Shows a progress bar's value (and its number); the bar fills
 // value / maximum.
-std::uint32_t __fastcall CProgressBar_SetProgress(ui::CProgressBar* bar, void*, std::uint32_t maximum,
+void __fastcall CProgressBar_SetProgress(ui::CProgressBar* bar, void*, std::uint32_t maximum,
                                                   std::uint32_t value) {
     bar->value = value;
     bar->maximum = maximum;
@@ -285,14 +285,14 @@ std::uint32_t __fastcall CProgressBar_SetProgress(ui::CProgressBar* bar, void*, 
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
     String argument{};
     BuildString(&argument, buffer);
-    return S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(&bar->text, nullptr, argument);
+    S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(&bar->text, nullptr, argument);
 }
 
-S3RE_HOOK(0x0041f0f0, CListBox_SetItems, decltype(&CListBox_SetItems), Original_CListBox_SetItems, CListBox_SetItems);
-S3RE_HOOK(0x0041f250, CListBox_AddItem, decltype(&CListBox_AddItem), Original_CListBox_AddItem, CListBox_AddItem);
-S3RE_HOOK(0x00422120, CDropdown_SetSelection, decltype(&CDropdown_SetSelection), Original_CDropdown_SetSelection, CDropdown_SetSelection);
-S3RE_HOOK(0x004221d0, CDropdown_SetItems, decltype(&CDropdown_SetItems), Original_CDropdown_SetItems, CDropdown_SetItems);
-S3RE_HOOK(0x00423160, CProgressBar_SetProgress, Set2Fn, Original_CProgressBar_SetProgress, CProgressBar_SetProgress);
+S3RE_HOOK(0x0041f0f0, CListBox_SetItems,decltype(&CListBox_SetItems), Original_CListBox_SetItems, CListBox_SetItems);
+S3RE_HOOK(0x0041f250, CListBox_AddItem,decltype(&CListBox_AddItem), Original_CListBox_AddItem, CListBox_AddItem);
+S3RE_HOOK(0x00422120, CDropdown_SetSelection,decltype(&CDropdown_SetSelection), Original_CDropdown_SetSelection, CDropdown_SetSelection);
+S3RE_HOOK(0x004221d0, CDropdown_SetItems,decltype(&CDropdown_SetItems), Original_CDropdown_SetItems, CDropdown_SetItems);
+S3RE_HOOK(0x00423160, CProgressBar_SetProgress, decltype(&CProgressBar_SetProgress), Original_CProgressBar_SetProgress, CProgressBar_SetProgress);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -430,11 +430,11 @@ std::uint32_t __fastcall EditSetTextStub(std::uint32_t self, void*, const String
 }
 
 struct Members {
-    SetItemsFn setItems = reinterpret_cast<SetItemsFn>(&CListBox_SetItems);
+    SetItemsFn setItems = static_cast<SetItemsFn>(test::AnyFunction(&CListBox_SetItems));
     AddItemFn addItem = test::AnyFunction(&CListBox_AddItem);
-    Set1Fn select = &CDropdown_SetSelection;
-    SetItemsFn dropdownItems = reinterpret_cast<SetItemsFn>(&CDropdown_SetItems);
-    Set2Fn progress = &CProgressBar_SetProgress;
+    Set1Fn select = test::AnyFunction(&CDropdown_SetSelection);
+    SetItemsFn dropdownItems = static_cast<SetItemsFn>(test::AnyFunction(&CDropdown_SetItems));
+    Set2Fn progress = test::AnyFunction(&CProgressBar_SetProgress);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -518,26 +518,29 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 // empty list two lines high; value and maximum swapped.
 std::uint32_t __fastcall WrongSetItems(std::uintptr_t self, void* edx, const s3re::watcom::VectorBase* items) {
     const std::uint32_t selection = Field<std::uint32_t>(self, list_box::kSelection);
-    const std::uint32_t eax = CListBox_SetItems(reinterpret_cast<ui::CListBox*>(self), edx, items);
+    CListBox_SetItems(reinterpret_cast<ui::CListBox*>(self), edx, items);
+    const std::uint32_t eax = 0;
     Field<std::uint32_t>(self, list_box::kSelection) = selection;
     return eax;
 }
 std::uint32_t __fastcall WrongAddItem(ui::CListBox* self, void* edx, const s3re::msvc6::String* item, std::uint32_t scrollTo) {
     Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPage) ^= 1;
-    const std::uint32_t eax = CListBox_AddItem(self, edx, item, scrollTo);
+    const std::uint32_t eax = (CListBox_AddItem(self, edx, item, scrollTo), 0u);
     Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPage) ^= 1;
     return eax;
 }
 std::uint32_t __fastcall WrongSelect(CDropdown* self, void* edx, std::uint32_t index) {
-    return CDropdown_SetSelection(reinterpret_cast<CDropdown*>(self), edx, index + 1);
+    return (CDropdown_SetSelection(reinterpret_cast<CDropdown*>(self), edx, index + 1), 0u);
 }
 std::uint32_t __fastcall WrongDropdownItems(std::uintptr_t self, void* edx, std::uintptr_t items) {
-    const std::uint32_t eax = CDropdown_SetItems(reinterpret_cast<CDropdown*>(self), edx, items);
+    CDropdown_SetItems(reinterpret_cast<CDropdown*>(self), edx, items);
+    const std::uint32_t eax = 0;
     Field<std::uint32_t>(self, dropdown::kListHeight) += 1;
     return eax;
 }
 std::uint32_t __fastcall WrongProgress(ui::CProgressBar* self, void* edx, std::uint32_t maximum, std::uint32_t value) {
-    return CProgressBar_SetProgress(self, edx, value, maximum);
+    CProgressBar_SetProgress(self, edx, value, maximum);
+    return 0;
 }
 
 }  // namespace

@@ -71,7 +71,7 @@ std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*);  // w
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
+void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {

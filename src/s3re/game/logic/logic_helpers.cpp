@@ -98,28 +98,27 @@ using SettlerAnimationFn = std::uint32_t(__fastcall*)(CGameData* world, void* ed
                                                       std::uint32_t kind);
 using RemoveFromGroupsFn = void(__fastcall*)(void* self, void* edx, std::uint32_t settler, std::uint32_t group);
 
-std::uint32_t __fastcall CGameData_WearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
+void __fastcall CGameData_WearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
                                                                   std::uint32_t y);
 std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 void __fastcall CLogicThread_RemoveSettlerFromGroups(void* self, void* edx, std::uint32_t settler,
                                                      std::uint32_t group);
 
-S3RE_HOOK(0x0051b7f0, CGameData_WearPath, PositionFn, Original_CGameData_WearPath,
+S3RE_HOOK(0x0051b7f0, CGameData_WearPath, decltype(&CGameData_WearPath), Original_CGameData_WearPath,
           CGameData_WearPath);
 
 // Purpose: Turns a much-walked grass tile into a worn path (which decays
 // back to grass in UpdateEnvironment) if its neighbours are grass or path,
 // smoothing grass variants around it.
-std::uint32_t __fastcall CGameData_WearPath(CGameData* world, void* /*edx*/, std::uint32_t x,
+void __fastcall CGameData_WearPath(CGameData* world, void* /*edx*/, std::uint32_t x,
                                                      std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(world, centre);
     const std::uint8_t terrain = tile.terrain;
-    const std::uint32_t result = reinterpret_cast<std::uint32_t>(world) + TileIndexBytes(x, y);
     if (terrain != kTerrainGrass && !IsGrassVariant(terrain)) {
-        return result;
+        return;
     }
     // The six neighbours: variants become grass, anything but grass or path
     // stops the walk (the changes made so far stay).
@@ -130,41 +129,39 @@ std::uint32_t __fastcall CGameData_WearPath(CGameData* world, void* /*edx*/, std
             neighbour.terrain = kTerrainGrass;
             neighbour.draw_flags |= layout::kTileDrawRedraw;
         } else if (value != kTerrainGrass && value != kTerrainWornPath) {
-            return result;
+            return;
         }
     }
     tile.terrain = kTerrainWornPath;
     tile.draw_flags |= layout::kTileDrawRedraw;
     tile.traffic = static_cast<std::uint8_t>(tile.traffic + kWornPathTraffic);
-    return result;
 }
 
-S3RE_HOOK(0x0051d000, CGameData_QueueMarkedTileWithRoom, PositionFn,
+S3RE_HOOK(0x0051d000, CGameData_QueueMarkedTileWithRoom, decltype(&CGameData_QueueMarkedTileWithRoom),
           Original_CGameData_QueueMarkedTileWithRoom, CGameData_QueueMarkedTileWithRoom);
 
 // Purpose: One step of a flood fill over marked tiles that only spreads to
 // places with room: no blocked tile and no mountain within two steps
 // (probably to find space for something large).
-std::uint32_t __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* /*edx*/, std::uint32_t x,
+void __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* /*edx*/, std::uint32_t x,
                                                                   std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(world, centre);
-    const std::uint32_t result = reinterpret_cast<std::uint32_t>(world) + TileIndexBytes(x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & layout::kTileFloodMark) == 0 || (flags & layout::kTileBlocked) != 0) {
-        return result;
+        return;
     }
     for (const std::int32_t delta : kRadius2) {
         if ((TileNear(world, centre, delta).flags & layout::kTileBlocked) != 0) {
-            return result;
+            return;
         }
     }
     if (IsMountain(tile.terrain)) {
-        return result;
+        return;
     }
     for (const std::int32_t delta : kRadius2) {
         if (IsMountain(TileNear(world, centre, delta).terrain)) {
-            return result;
+            return;
         }
     }
     std::uint32_t& index = world->tile_ring_index.write;
@@ -173,7 +170,6 @@ std::uint32_t __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, voi
     tile.flags &= static_cast<std::uint8_t>(~layout::kTileFloodMark);
     const std::uint32_t next = index + 1;
     index = next == kTileRingEntries ? 0 : next;
-    return next;
 }
 
 S3RE_HOOK(0x0050e2c0, CGameData_SetSettlerAnimation, SettlerAnimationFn, Original_CGameData_SetSettlerAnimation,
@@ -277,8 +273,8 @@ void ComparePosition(test::Context& ctx, Fn original, Fn candidate, bool objects
         SetUpTiles(ctx, worlds, x, y, objects);
         const std::uint32_t index = ctx.rng().Chance(1, 8) ? kTileRingEntries - 1 : ctx.rng().Below(kTileRingEntries);
         worlds.Both([&](CGameData* w) { w->tile_ring_index.write = index; });
-        expected = original(worlds.original(), nullptr, x, y) - (objects ? reinterpret_cast<std::uint32_t>(worlds.original()) : 0);
-        actual = candidate(worlds.ours(), nullptr, x, y) - (objects ? reinterpret_cast<std::uint32_t>(worlds.ours()) : 0);
+        expected = original(worlds.original(), nullptr, x, y);
+        actual = candidate(worlds.ours(), nullptr, x, y);
         if (!objects && expected > kTileRingEntries) {  // a tile address: relative to the world
             expected -= reinterpret_cast<std::uint32_t>(worlds.original());
             actual -= reinterpret_cast<std::uint32_t>(worlds.ours());
@@ -290,7 +286,7 @@ void ComparePosition(test::Context& ctx, Fn original, Fn candidate, bool objects
 std::uint32_t __fastcall WrongWearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
     const std::uint8_t saved = tile.draw_flags;
-    const std::uint32_t result = CGameData_WearPath(world, edx, x, y);
+    const std::uint32_t result = (CGameData_WearPath(world, edx, x, y), 0u);
     if (tile.terrain == 0x1c) {  // noqa-style: terrain value
         tile.draw_flags = saved;
     }
@@ -362,24 +358,24 @@ void __fastcall WrongRemoveFromGroups(void* self, void* edx, std::uint32_t settl
 }  // namespace
 
 S3RE_TEST(CGameData_WearPath_MatchesOriginal) {
-    ComparePosition<PositionFn>(ctx, Original_CGameData_WearPath, &CGameData_WearPath, true, 5000);
+    ComparePosition<PositionFn>(ctx, test::AnyFunction(Original_CGameData_WearPath), test::AnyFunction(&CGameData_WearPath), true, 5000);
 }
 
 S3RE_TEST(CGameData_WearPath_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePosition<PositionFn>(probe, Original_CGameData_WearPath, &WrongWearPath, true, 2000);
+    ComparePosition<PositionFn>(probe, test::AnyFunction(Original_CGameData_WearPath), &WrongWearPath, true, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
 S3RE_TEST(CGameData_QueueMarkedTileWithRoom_MatchesOriginal) {
-    ComparePosition<PositionFn>(ctx, Original_CGameData_QueueMarkedTileWithRoom,
-                                &CGameData_QueueMarkedTileWithRoom, false, 5000);
+    ComparePosition<PositionFn>(ctx, test::AnyFunction(Original_CGameData_QueueMarkedTileWithRoom),
+                                test::AnyFunction(&CGameData_QueueMarkedTileWithRoom), false, 5000);
 }
 
 S3RE_TEST(CGameData_QueueMarkedTileWithRoom_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     // Wrong pairing: the "no owner" queue step has no neighbourhood checks.
-    ComparePosition<PositionFn>(probe, Original_CGameData_QueueMarkedTileWithRoom,
+    ComparePosition<PositionFn>(probe, test::AnyFunction(Original_CGameData_QueueMarkedTileWithRoom),
                                 reinterpret_cast<PositionFn>(0x0051d3d0), false, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }

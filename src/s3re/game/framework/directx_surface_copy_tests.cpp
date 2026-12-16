@@ -330,7 +330,7 @@ std::uint32_t __cdecl Cpu_HasMmx();
 std::uint32_t __cdecl Cpu_Detect();
 extern CpuTestFn Original_Cpu_GetSignature;
 extern CpuTestFn Original_Cpu_HasMmx;
-extern CpuTestFn Original_Cpu_Detect;
+extern decltype(&Cpu_Detect) Original_Cpu_Detect;
 
 namespace {
 
@@ -378,7 +378,7 @@ int CompareCpu(test::Context& ctx, CpuTestFn signature, CpuTestFn mmx, CpuTestFn
         for (std::uint32_t& v : start) {
             v = rng.Next32();
         }
-        const CpuTestFn originals[3] = {Original_Cpu_GetSignature, Original_Cpu_HasMmx, Original_Cpu_Detect};
+        const CpuTestFn originals[3] = {test::AnyFunction(Original_Cpu_GetSignature), test::AnyFunction(Original_Cpu_HasMmx), test::AnyFunction(Original_Cpu_Detect)};
         const CpuTestFn ours[3] = {signature, mmx, detect};
         const std::uint32_t which = static_cast<std::uint32_t>(i % 3);
         const CpuOutcome expected = RunCpu(originals[which], start, which != 2);
@@ -405,12 +405,12 @@ std::uint32_t __cdecl WrongSignature() {
 }  // namespace
 
 S3RE_TEST(SurfaceCopy_Cpu_MatchOriginal) {
-    CompareCpu(ctx, &Cpu_GetSignature, &Cpu_HasMmx, &Cpu_Detect, 60);
+    CompareCpu(ctx, &Cpu_GetSignature, &Cpu_HasMmx, test::AnyFunction(&Cpu_Detect), 60);
 }
 
 S3RE_TEST(SurfaceCopy_Cpu_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareCpu(probe, &WrongSignature, &Cpu_HasMmx, &Cpu_Detect, 6) > 0);
+    S3RE_EXPECT(CompareCpu(probe, test::AnyFunction(&WrongSignature), &Cpu_HasMmx, test::AnyFunction(&Cpu_Detect), 6) > 0);
 }
 
 // --- The five copy routines and the timing on fake surfaces ----------------
@@ -424,14 +424,14 @@ std::uint32_t __fastcall SurfaceCopy_Fpu(void*, void*, std::uint32_t, const Copy
 std::uint32_t __fastcall SurfaceCopy_Mmx(void*, void*, std::uint32_t, const CopyRect*, const CopyRect*);
 std::uint32_t __fastcall SurfaceCopy_Blt(void*, void*, std::uint32_t, const CopyRect*, const CopyRect*);
 std::uint32_t __fastcall SurfaceCopy_BltFast(void*, void*, std::uint32_t, const CopyRect*, const CopyRect*);
-std::uint32_t __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* src, void* dst, double* out);
+void __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* src, void* dst, double* out);
 std::uintptr_t __fastcall SurfaceCopy_SelectFastest(void* src, void* dst);
 extern CopyRoutineTestFn Original_SurfaceCopy_Movs;
 extern CopyRoutineTestFn Original_SurfaceCopy_Fpu;
 extern CopyRoutineTestFn Original_SurfaceCopy_Mmx;
 extern CopyRoutineTestFn Original_SurfaceCopy_Blt;
 extern CopyRoutineTestFn Original_SurfaceCopy_BltFast;
-extern MeasureTimeTestFn Original_SurfaceCopy_MeasureTime;
+extern decltype(&SurfaceCopy_MeasureTime) Original_SurfaceCopy_MeasureTime;
 extern SelectFastestTestFn Original_SurfaceCopy_SelectFastest;
 
 namespace {
@@ -657,7 +657,7 @@ int CompareMeasure(test::Context& ctx, MeasureTimeTestFn candidate, int cases) {
                                         : rng.Below(60);
         script.busy = rng.Below(3);
         TimedSurfaces fakes;
-        const MeasureOutcome expected = RunMeasure(Original_SurfaceCopy_MeasureTime, script, fakes);
+        const MeasureOutcome expected = RunMeasure(test::AnyFunction(Original_SurfaceCopy_MeasureTime), script, fakes);
         const MeasureOutcome actual = RunMeasure(candidate, script, fakes);
         bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
         same = S3RE_EXPECT_EQ(expected.out, actual.out) && same;
@@ -675,7 +675,8 @@ int CompareMeasure(test::Context& ctx, MeasureTimeTestFn candidate, int cases) {
 
 // Wrong: the mean over one call more.
 std::uint32_t __fastcall WrongMeasure(std::uintptr_t routine, void* src, void* dst, double* out) {
-    const std::uint32_t eax = SurfaceCopy_MeasureTime(routine, src, dst, out);
+    SurfaceCopy_MeasureTime(routine, src, dst, out);
+    const std::uint32_t eax = 0;
     *out = *out * 0.5;
     return eax;
 }
@@ -758,7 +759,7 @@ S3RE_TEST(SurfaceCopy_Routines_ComparisonDetectsWrongImplementation) {
 }
 
 S3RE_TEST(SurfaceCopy_MeasureTime_MatchOriginal) {
-    CompareMeasure(ctx, &SurfaceCopy_MeasureTime, 400);
+    CompareMeasure(ctx, test::AnyFunction(&SurfaceCopy_MeasureTime), 400);
 }
 
 S3RE_TEST(SurfaceCopy_MeasureTime_ComparisonDetectsWrongImplementation) {

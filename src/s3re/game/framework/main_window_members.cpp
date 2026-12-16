@@ -56,7 +56,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
-std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*edx*/);  // framework/win32_windows.cpp
+void __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*edx*/);  // framework/win32_windows.cpp
 std::uint32_t __fastcall Win32_CWindow_CreateEx(void* self, void* /*edx*/,
                                                 const void* createStruct);                // framework/win32_windows.cpp
 void* __fastcall Win32_CWindow_GetWindowClass(void* /*self*/, void* /*edx*/, void* out);  // framework/win32_windows.cpp
@@ -128,12 +128,12 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t c
 
 // Purpose: Destroys the main window object: its cursor cache, then the
 // base window.
-std::uint32_t __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
+void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
     const auto address = reinterpret_cast<std::uintptr_t>(self);
     self->cursor_cache.vtable = vtables::kWCSkipListBase_IntHICON;
     watcom::SkipListOf(&self->cursor_cache)->Clear();
     self->cursor_cache.vtable = vtables::kWCExcept;
-    return CallThis(S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor), address);
+    CallThis(S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor), address);
 }
 
 // Purpose: Creates the game's window: a topmost popup over the whole
@@ -198,7 +198,7 @@ using WindowClassFn = WNDCLASSA*(__fastcall*)(Self* self, void* edx, WNDCLASSA* 
 
 S3RE_HOOK(0x0045aca0, CSiedlerMainWindow_Construct, ConstructFn, Original_CSiedlerMainWindow_Construct,
           CSiedlerMainWindow_Construct);
-S3RE_HOOK(0x0045ad60, CSiedlerMainWindow_Destroy, DestroyFn, Original_CSiedlerMainWindow_Destroy,
+S3RE_HOOK(0x0045ad60, CSiedlerMainWindow_Destroy, decltype(&CSiedlerMainWindow_Destroy), Original_CSiedlerMainWindow_Destroy,
           CSiedlerMainWindow_Destroy);
 S3RE_HOOK(0x0045ade0, CSiedlerMainWindow_Create, CreateFn, Original_CSiedlerMainWindow_Create,
           CSiedlerMainWindow_Create);

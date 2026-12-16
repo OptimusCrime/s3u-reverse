@@ -53,7 +53,7 @@ void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::C
                                                         const String* second);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(framework::CLobbyServer* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(framework::CLobbyServer* self, void* edx, const s3re::game::framework::CLobbyServer* other);
-std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self, void* edx);
+void __fastcall LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self, void* edx);
 
 namespace {
 
@@ -146,12 +146,12 @@ void EraseAndFree(String* s) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c5a70, LobbyClient_CLobbyServer_Destroy, LobbyServerGetFn, Original_LobbyClient_CLobbyServer_Destroy,
+S3RE_HOOK(0x005c5a70, LobbyClient_CLobbyServer_Destroy, decltype(&LobbyClient_CLobbyServer_Destroy), Original_LobbyClient_CLobbyServer_Destroy,
           LobbyClient_CLobbyServer_Destroy);
 
 // Purpose: destructor of a lobby server record (GetLobbyServer's local, when
 // an exception unwinds it).
-std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self, void* /*edx*/) {
+void __fastcall LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self, void* /*edx*/) {
     CLobbyServer* const server = self;
     __try {
         EraseAndFree(&server->second);
@@ -168,7 +168,6 @@ std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(s3re::game::framework:
             msvc6::String_TidyFree(&server->first, nullptr);
         }
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -378,7 +377,8 @@ bool CompareDestroy(test::Context& ctx, LobbyServerGetFn ours, int cases) {
         };
         std::vector<String> keptA = survivors(sa);
         std::vector<String> keptB = survivors(sb);
-        const std::uint32_t eaxA = Original_LobbyClient_CLobbyServer_Destroy(sa, nullptr);
+        Original_LobbyClient_CLobbyServer_Destroy(sa, nullptr);
+        const std::uint32_t eaxA = 0;
         const std::uint32_t eaxB = ours(sb, nullptr);
         bool same = S3RE_EXPECT_EQ(eaxA, eaxB) && S3RE_EXPECT_MEM_EQ(a, b, sizeof(a)) &&
                     S3RE_EXPECT_EQ(keptA.size(), keptB.size());
@@ -427,7 +427,7 @@ S3RE_TEST(LobbyServer_MatchOriginal) {
             {&LobbyClient_CLobbyServer_Construct, &LobbyClient_CLobbyServer_ConstructFrom,
              reinterpret_cast<LobbyServerGetFn>(&LobbyClient_CLobbyServer_GetSecond), test::AnyFunction(&LobbyClient_CLobbyServer_Less)},
             20000);
-    CompareDestroy(ctx, &LobbyClient_CLobbyServer_Destroy, 3000);
+    CompareDestroy(ctx, test::AnyFunction(&LobbyClient_CLobbyServer_Destroy), 3000);
 }
 
 S3RE_TEST(LobbyServer_ComparisonDetectsWrongImplementation) {

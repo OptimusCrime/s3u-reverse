@@ -58,15 +58,15 @@ struct CMainMenu : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CheckSerialNumber();
     s3re::game::CMainMenu* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t OnCampaignButton(std::uintptr_t sender);
     std::uint32_t OnCredits(std::uint32_t arg2);
-    std::uint32_t OnHelpButton(std::uintptr_t sender);
-    std::uint32_t OnInternetButton(std::uint32_t sender);
+    void OnHelpButton(std::uintptr_t sender);
+    void OnInternetButton(std::uint32_t sender);
     std::uint32_t OnLanButton(std::uint32_t sender);
-    std::uint32_t OnOptionButton(std::uintptr_t sender);
+    void OnOptionButton(std::uintptr_t sender);
     std::uint32_t OnSinglePlayerButton(std::uintptr_t sender);
-    std::uint32_t OnTutorialButton(std::uintptr_t sender);
+    void OnTutorialButton(std::uintptr_t sender);
     // </generated methods>
 };
 static_assert(offsetof(CMainMenu, campaign_button) == 0x15c);
@@ -118,7 +118,7 @@ struct CNationSelectDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CNationSelectDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* arg3, std::uint32_t mode, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     // </generated methods>
 };
 static_assert(offsetof(CNationSelectDialog, race_picture1) == 0x134);
@@ -156,7 +156,7 @@ struct CCampaignDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCampaignDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t OnStartMission(std::uintptr_t sender);
     // </generated methods>
 };
@@ -180,7 +180,7 @@ struct CBriefingDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CBriefingDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, const s3re::msvc6::String* text, const s3re::msvc6::String* title, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     // </generated methods>
 };
@@ -199,7 +199,7 @@ struct CGameStatsDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CGameStatsDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     // </generated methods>
 };
 static_assert(offsetof(CGameStatsDialog, close_button) == 0x6c4);
@@ -212,7 +212,7 @@ struct CCampaignEndDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCampaignEndDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(CCampaignEndDialog) == 0x154);
@@ -224,7 +224,7 @@ struct CCreditsDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCreditsDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     std::uint32_t OnMessage20(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
     // </generated methods>
@@ -243,8 +243,8 @@ struct CMessageBox : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CMessageBox* Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
-    std::uint32_t Destroy();
-    std::uint32_t OnOk(std::uint32_t arg2);
+    void Destroy();
+    void OnOk(std::uint32_t arg2);
     // </generated methods>
 };
 static_assert(offsetof(CMessageBox, ok_functor) == 0xd8);

@@ -30,7 +30,7 @@ struct CEventFile {
     void Destroy();
     std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
     std::uint32_t ReadEvent();
-    std::uint32_t SetHeaderValue(std::uint32_t value);
+    void SetHeaderValue(std::uint32_t value);
     std::uint32_t WriteEvent(std::uint32_t packet);
     std::uint32_t GetLastStep() const;
     // </generated methods>

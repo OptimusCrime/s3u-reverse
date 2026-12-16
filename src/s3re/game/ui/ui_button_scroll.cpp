@@ -147,7 +147,7 @@ std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*) {
 
 // Purpose: A button was clicked: toggles a toggle button, tells its click
 // listener and posts its command to the screen.
-std::uint32_t __fastcall CButton_Click(CButton* self, void*) {
+void __fastcall CButton_Click(CButton* self, void*) {
     if (self->toggle != 0) {
         self->checked = self->checked == 0 ? 1 : 0;
     }
@@ -155,23 +155,23 @@ std::uint32_t __fastcall CButton_Click(CButton* self, void*) {
         self->click_functor->Invoke(self->Element());
     }
     if (self->command_id == 0) {
-        return 0;
+        return;
     }
     Message message{};  // (only the type byte and the id are set in the original)
     message.type = kCommandMessage;
     message.command = self->command_id;
-    return self->Element()->Virtual().Post(message);
+    self->Element()->Virtual().Post(message);
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
-std::uint32_t __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked) {
+void __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked) {
     if (self->toggle == 0) {
-        return self->toggle;
+        return;
     }
     if (self->checked == static_cast<std::uint8_t>(checked)) {
-        return self->checked;
+        return;
     }
-    return self->Click();
+    self->Click();
 }
 
 // Purpose: A button loses the focus: a held button is released without a
@@ -254,25 +254,25 @@ std::uint32_t __fastcall CVScrollBar_ScrollBy(CVScrollBar* self, void*, std::int
 }
 
 // Purpose: Moves a scroll bar to a position (no clamping).
-std::uint32_t __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position) {
+void __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position) {
     if (self->position == position) {
-        return static_cast<std::uint32_t>(position);  // (EAX is the caller's in the original; callers overwrite it)
+        return;
     }
     self->position = position;
-    return ScrollChanged(self, position);
+    ScrollChanged(self, position);
 }
 
 // Purpose: Sets a scroll bar's position, range and page size (after the
 // list's contents changed).
-std::uint32_t __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
+void __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
                                               std::int32_t page) {
     if (self->range == range && self->position == position && self->page == page) {
-        return static_cast<std::uint32_t>(range);
+        return;
     }
     self->page = page;
     self->range = range;
     self->position = position;
-    return ScrollChanged(self, position);
+    ScrollChanged(self, position);
 }
 
 // Purpose: A scroll bar's position.
@@ -282,20 +282,19 @@ std::uint32_t __fastcall CVScrollBar_GetPosition(const CVScrollBar* self, void*)
 
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
-std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t) {
+void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t) {
     const RECT field = *self->Element()->Rect();
     if (self->open == 0) {
         const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
                         self->list_height + field.bottom + kListExtra};
         self->list.Element()->SetRect(&list);
-        const std::uint32_t result = self->GroupVirtual().AddChild(self->list.Element());
+        self->GroupVirtual().AddChild(self->list.Element());
         self->open = 1;
         g_openDropdown.get() = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
-        return result;
+        return;
     }
-    const std::uint32_t result = self->GroupVirtual().RemoveChild(self->list.Element());
+    self->GroupVirtual().RemoveChild(self->list.Element());
     self->open = 0;
-    return result;
 }
 
 // Purpose: A dropdown gains or loses the focus: an open list of another
@@ -331,17 +330,17 @@ using ElementDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx,
                                                  const RECT* b);
 
 S3RE_HOOK(0x0041a990, CButton_IsPressed, ButtonGetFn, Original_CButton_IsPressed, CButton_IsPressed);
-S3RE_HOOK(0x0041a9b0, CButton_Click, ButtonClickFn, Original_CButton_Click, CButton_Click);
-S3RE_HOOK(0x0041aa20, CButton_SetChecked, ButtonSetFn, Original_CButton_SetChecked, CButton_SetChecked);
+S3RE_HOOK(0x0041a9b0, CButton_Click, decltype(&CButton_Click), Original_CButton_Click, CButton_Click);
+S3RE_HOOK(0x0041aa20, CButton_SetChecked, decltype(&CButton_SetChecked), Original_CButton_SetChecked, CButton_SetChecked);
 S3RE_HOOK(0x0041aa40, CButton_KillFocus, ElementFn, Original_CButton_KillFocus, CButton_KillFocus);
 S3RE_HOOK(0x0041aaa0, CButton_OnLButtonDown, ElementMessageFn, Original_CButton_OnLButtonDown, CButton_OnLButtonDown);
 S3RE_HOOK(0x0041ab10, CButton_OnLButtonUp, ElementMessageFn, Original_CButton_OnLButtonUp, CButton_OnLButtonUp);
 S3RE_HOOK(0x0041ab70, CButton_OnMouseLeave, ElementMessageFn, Original_CButton_OnMouseLeave, CButton_OnMouseLeave);
 S3RE_HOOK(0x0041e290, CVScrollBar_ScrollBy, ScrollByFn, Original_CVScrollBar_ScrollBy, CVScrollBar_ScrollBy);
-S3RE_HOOK(0x0041e330, CVScrollBar_SetPosition, ScrollByFn, Original_CVScrollBar_SetPosition, CVScrollBar_SetPosition);
-S3RE_HOOK(0x0041e380, CVScrollBar_SetRange, ScrollRangeFn, Original_CVScrollBar_SetRange, CVScrollBar_SetRange);
+S3RE_HOOK(0x0041e330, CVScrollBar_SetPosition, decltype(&CVScrollBar_SetPosition), Original_CVScrollBar_SetPosition, CVScrollBar_SetPosition);
+S3RE_HOOK(0x0041e380, CVScrollBar_SetRange, decltype(&CVScrollBar_SetRange), Original_CVScrollBar_SetRange, CVScrollBar_SetRange);
 S3RE_HOOK(0x0041e400, CVScrollBar_GetPosition, ScrollGetFn, Original_CVScrollBar_GetPosition, CVScrollBar_GetPosition);
-S3RE_HOOK(0x00422590, CDropdown_OnArrowClicked, ArrowFn, Original_CDropdown_OnArrowClicked, CDropdown_OnArrowClicked);
+S3RE_HOOK(0x00422590, CDropdown_OnArrowClicked, decltype(&CDropdown_OnArrowClicked), Original_CDropdown_OnArrowClicked, CDropdown_OnArrowClicked);
 S3RE_HOOK(0x00422770, CDropdown_OnFocusChanged, ElementArgFn, Original_CDropdown_OnFocusChanged,
           CDropdown_OnFocusChanged);
 S3RE_HOOK(0x004227d0, CDropdown_Draw, ElementDrawFn, Original_CDropdown_Draw, CDropdown_Draw);
@@ -598,26 +597,26 @@ std::int32_t SmallArg(std::uint64_t seed, int k) {
 
 struct Members {
     ButtonGetFn isPressed = &CButton_IsPressed;
-    ButtonClickFn click = &CButton_Click;
-    ButtonSetFn setChecked = &CButton_SetChecked;
+    ButtonClickFn click = test::AnyFunction(&CButton_Click);
+    ButtonSetFn setChecked = test::AnyFunction(&CButton_SetChecked);
     ElementFn killFocus = &CButton_KillFocus;
     ElementMessageFn onLButtonDown = &CButton_OnLButtonDown;
     ElementMessageFn onLButtonUp = &CButton_OnLButtonUp;
     ElementMessageFn onMouseLeave = &CButton_OnMouseLeave;
     ScrollByFn scrollBy = &CVScrollBar_ScrollBy;
-    ScrollByFn setPosition = &CVScrollBar_SetPosition;
-    ScrollRangeFn setRange = &CVScrollBar_SetRange;
+    ScrollByFn setPosition = test::AnyFunction(&CVScrollBar_SetPosition);
+    ScrollRangeFn setRange = test::AnyFunction(&CVScrollBar_SetRange);
     ScrollGetFn getPosition = &CVScrollBar_GetPosition;
-    ArrowFn onArrowClicked = &CDropdown_OnArrowClicked;
+    ArrowFn onArrowClicked = test::AnyFunction(&CDropdown_OnArrowClicked);
     ElementArgFn onFocusChanged = &CDropdown_OnFocusChanged;
     ElementDrawFn draw = &CDropdown_Draw;
 };
 
 Members OriginalMembers() {
-    return {Original_CButton_IsPressed,      Original_CButton_Click,          Original_CButton_SetChecked,
+    return {Original_CButton_IsPressed,      test::AnyFunction(Original_CButton_Click),          test::AnyFunction(Original_CButton_SetChecked),
             Original_CButton_KillFocus,      Original_CButton_OnLButtonDown,  Original_CButton_OnLButtonUp,
-            Original_CButton_OnMouseLeave,   Original_CVScrollBar_ScrollBy,   Original_CVScrollBar_SetPosition,
-            Original_CVScrollBar_SetRange,   Original_CVScrollBar_GetPosition, Original_CDropdown_OnArrowClicked,
+            Original_CButton_OnMouseLeave,   Original_CVScrollBar_ScrollBy,   test::AnyFunction(Original_CVScrollBar_SetPosition),
+            test::AnyFunction(Original_CVScrollBar_SetRange),   Original_CVScrollBar_GetPosition, test::AnyFunction(Original_CDropdown_OnArrowClicked),
             Original_CDropdown_OnFocusChanged, Original_CDropdown_Draw};
 }
 
@@ -739,7 +738,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
 // Wrong versions for the harness check.
 std::uint32_t __fastcall WrongClick(CButton* self, void* edx) {
     self->toggle = 0;  // never toggles
-    return CButton_Click(self, edx);
+    return (CButton_Click(self, edx), 0u);
 }
 std::uint32_t __fastcall WrongOnLButtonUp(std::uintptr_t self, void*, Message) {
     CButton& button = *ObjectFromElement<CButton>(self);
@@ -756,7 +755,7 @@ std::uint32_t __fastcall WrongScrollBy(CVScrollBar* self, void* edx, std::int32_
 }
 std::uint32_t __fastcall WrongArrow(CDropdown* self, void* edx, std::uint32_t button) {
     self->list_height += 1;
-    const std::uint32_t result = CDropdown_OnArrowClicked(self, edx, button);
+    const std::uint32_t result = (CDropdown_OnArrowClicked(self, edx, button), 0u);
     self->list_height -= 1;
     return result;
 }

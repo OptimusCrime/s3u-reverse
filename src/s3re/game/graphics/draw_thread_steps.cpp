@@ -170,10 +170,10 @@ s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::
 std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby);
-std::uint32_t __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
+void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
 void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* edx);
 std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
-std::uint32_t __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* edx);
+void __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* edx);
 
 using ConstructFn = decltype(&CDrawThread_Construct);
 using SetupFn = decltype(&CDrawThread_Setup);
@@ -182,11 +182,11 @@ using DrawFn = decltype(&CDrawThread_Draw);
 
 S3RE_HOOK(0x0042c2d0, CDrawThread_Construct, decltype(&CDrawThread_Construct), Original_CDrawThread_Construct, CDrawThread_Construct);
 S3RE_HOOK(0x0042c350, CDrawThread_Setup, decltype(&CDrawThread_Setup), Original_CDrawThread_Setup, CDrawThread_Setup);
-S3RE_HOOK(0x0042c670, CDrawThread_OnExit, ThreadFn, Original_CDrawThread_OnExit, CDrawThread_OnExit);
+S3RE_HOOK(0x0042c670, CDrawThread_OnExit, decltype(&CDrawThread_OnExit), Original_CDrawThread_OnExit, CDrawThread_OnExit);
 S3RE_HOOK(0x0042c6a0, CDrawThread_CreateDrawer, decltype(&CDrawThread_CreateDrawer), Original_CDrawThread_CreateDrawer,
           CDrawThread_CreateDrawer);
 S3RE_HOOK(0x0042c710, CDrawThread_Draw, DrawFn, Original_CDrawThread_Draw, CDrawThread_Draw);
-S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData, decltype(&CDrawThread_FetchDrawData), Original_CDrawThread_FetchDrawData,
+S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData,decltype(&CDrawThread_FetchDrawData), Original_CDrawThread_FetchDrawData,
           CDrawThread_FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
@@ -223,14 +223,14 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/
 
 // Purpose: the draw thread's shutdown: frees its draw data, then the
 // framework part's shutdown (the drawer).
-std::uint32_t __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
+void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
     void* const data = self->draw_data;
     if (data != nullptr) {
         S3RE_CALL_AS(kDrawDataDestroy, DrawData_Destroy, MemberFn)(data, nullptr);
         msvc6::GameOperatorDelete(data);
     }
     self->draw_data = nullptr;
-    return reinterpret_cast<framework::CGameDrawThread*>(self)->OnExit();
+    reinterpret_cast<framework::CGameDrawThread*>(self)->OnExit();
 }
 
 // Purpose: creates the thread's drawer (the in-game CDrawer).
@@ -266,17 +266,16 @@ std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/,
 
 // Purpose: waits (with a timeout) for the logic thread's next draw data
 // and takes it, leaving the old one in the shared slot for refilling.
-std::uint32_t __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* /*edx*/) {
+void __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* /*edx*/) {
     std::uint32_t result = 0;
     void* caught = nullptr;
     if (FetchGuarded(self, &result, &caught)) {
-        return result;
+        return;
     }
     LogNoDrawData();
     if (caught != nullptr) {
         msvc6::DeleteCaughtException(caught);
     }
-    return kFetchContinuation;
 }
 
 #if S3RE_WITH_TESTS
@@ -393,10 +392,10 @@ std::uint32_t CallTarget(const Guarded* g) {
         case Target::Setup:
             return g->f->setup(g->thread, nullptr, reinterpret_cast<void*>(a[0]), reinterpret_cast<void*>(a[1]),
                                test::AnyPointer(a[2]), a[3], a[4], a[5], a[6]);
-        case Target::OnExit: return g->f->onExit(g->thread, nullptr);
+        case Target::OnExit: return (g->f->onExit(g->thread, nullptr), 0u);
         case Target::CreateDrawer: return Rel(reinterpret_cast<std::uint32_t>(g->f->createDrawer(g->thread, nullptr)));
         case Target::Draw: g->f->draw(g->thread, nullptr, a[0]); return 0;  // (EAX not used, see above)
-        case Target::FetchDrawData: return g->f->fetchDrawData(g->thread, nullptr);
+        case Target::FetchDrawData: return (g->f->fetchDrawData(g->thread, nullptr), 0u);
     }
     return 0;
 }
@@ -529,13 +528,13 @@ Case MakeCase(test::Rng& rng, Target target) {
     return c;
 }
 
-constexpr Functions kOurs{CDrawThread_Construct, CDrawThread_Setup, CDrawThread_OnExit,
-                          CDrawThread_CreateDrawer, CDrawThread_Draw, CDrawThread_FetchDrawData};
+const Functions kOurs{CDrawThread_Construct, CDrawThread_Setup, test::AnyFunction(CDrawThread_OnExit),
+                          CDrawThread_CreateDrawer, CDrawThread_Draw, test::AnyFunction(CDrawThread_FetchDrawData)};
 
 void Compare(test::Context& ctx, Target target, const Functions& f, int cases) {
     const Functions originals{Original_CDrawThread_Construct, Original_CDrawThread_Setup,
-                              Original_CDrawThread_OnExit,    Original_CDrawThread_CreateDrawer,
-                              Original_CDrawThread_Draw,      Original_CDrawThread_FetchDrawData};
+                              test::AnyFunction(Original_CDrawThread_OnExit),    Original_CDrawThread_CreateDrawer,
+                              Original_CDrawThread_Draw,      test::AnyFunction(Original_CDrawThread_FetchDrawData)};
     const std::int32_t saved7dfd28 = g_unk7dfd28;
     for (int i = 0; i < cases; ++i) {
         const Case c = MakeCase(ctx.rng(), target);
@@ -597,7 +596,7 @@ S3RE_TEST(CDrawThread_Draw_MatchesOriginal) { Compare(ctx, Target::Draw, kOurs, 
 S3RE_TEST(CDrawThread_Draw_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Functions wrong = kOurs;
-    wrong.draw = reinterpret_cast<DrawFn>(&WrongDraw);
+    wrong.draw = static_cast<DrawFn>(test::AnyFunction(&WrongDraw));
     Compare(probe, Target::Draw, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
@@ -605,7 +604,7 @@ S3RE_TEST(CDrawThread_FetchDrawData_MatchesOriginal) { Compare(ctx, Target::Fetc
 S3RE_TEST(CDrawThread_FetchDrawData_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Functions wrong = kOurs;
-    wrong.fetchDrawData = reinterpret_cast<ThreadFn>(&WrongFetchDrawData);
+    wrong.fetchDrawData = test::AnyFunction(&WrongFetchDrawData);
     Compare(probe, Target::FetchDrawData, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }

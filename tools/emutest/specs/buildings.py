@@ -91,11 +91,11 @@ SPECS += [
     Spec("CGameData_RemoveBuildingFromTiles", 0x004d9940, "thiscall", [between(0, 2000)],
          eax_mask=0, presets=building_arg_on_map),
     Spec("CGameData_LeaveBuildingSlot", 0x0050cc10, "thiscall", [between(0, 4000)],
-         presets=settler_in_building),
+         presets=settler_in_building, eax_mask=0),
     Spec("CGameData_MoveSettlerToBuildingTileA", 0x0050de90, "thiscall", [between(0, 4000)],
-         presets=settler_in_building),
+         presets=settler_in_building, eax_mask=0),
     Spec("CGameData_MoveSettlerToBuildingTileB", 0x0050df40, "thiscall", [between(0, 4000)],
-         presets=settler_in_building),
+         presets=settler_in_building, eax_mask=0),
     # building input goods (building_goods.cpp)
     Spec("CGameData_BuildingInputWord2A", 0x004df150, "thiscall", [below(4096), below(36, 0.1)],
          presets=input_goods),
@@ -675,5 +675,5 @@ SPECS += [
     # map without the building).
     Spec("CGameData_DestroyBuildingAt", 0x004d97b0, "thiscall", [between(30, 350), between(30, 350)],
          presets=destroy_at_world, max_cases=500, callees={0x004d9250: (1, "thiscall", "probe")},
-         exempt_blocks=(0x4d9909,)),
+         exempt_blocks=(0x4d9909,), eax_mask=0),
 ]

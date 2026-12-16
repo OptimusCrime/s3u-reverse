@@ -41,7 +41,8 @@ from S3.EXE and our function from s3re.dll in an x86 emulator (Unicorn)
 on identical arguments and a lazily-random world, compares EAX, every
 byte written to the world/S3.EXE, bytes popped and callee-saved
 registers, and reports basic-block coverage of the original. The gate is
-0 mismatches and every block covered; add presets to a spec when random
+0 mismatches and every block covered (EAX is not compared when our function
+is declared `void`: `specs/__init__.py` reads the declarations); add presets to a spec when random
 data doesn't reach a branch (`globals` sets S3.EXE globals, which
 otherwise keep their image values; `edx` sets EDX for __fastcall
 helpers; `cover_until`/`exempt_blocks` handle code past a false function

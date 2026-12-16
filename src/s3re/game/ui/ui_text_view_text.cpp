@@ -94,7 +94,7 @@ std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const Str
 
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
-std::uint32_t __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
+void __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(self->line_count, self->first_line) <
                           self->visible_lines;
     String& text = self->text;
@@ -111,11 +111,11 @@ std::uint32_t __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const 
             ScrollToEnd(self);
         }
     }
-    return self->UpdateLayout();
+    self->UpdateLayout();
 }
 
 S3RE_HOOK(0x00420890, CTextView_SetText, decltype(&CTextView_SetText), Original_CTextView_SetText, CTextView_SetText);
-S3RE_HOOK(0x00420a40, CTextView_AppendLine, decltype(&CTextView_AppendLine), Original_CTextView_AppendLine, CTextView_AppendLine);
+S3RE_HOOK(0x00420a40, CTextView_AppendLine,decltype(&CTextView_AppendLine), Original_CTextView_AppendLine, CTextView_AppendLine);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -199,7 +199,7 @@ void SetUp(test::Rng& r, std::uint8_t* b) {
 
 struct Members {
     SetTextFn setText = &CTextView_SetText;
-    AppendLineFn append = &CTextView_AppendLine;
+    AppendLineFn append = test::AnyFunction(&CTextView_AppendLine);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -240,7 +240,7 @@ std::uint32_t __fastcall WrongSetText(ui::CTextView* self, void* edx, const Stri
     return eax;
 }
 std::uint32_t __fastcall WrongAppend(ui::CTextView* self, void* edx, const String* line, std::uint32_t scroll) {
-    return CTextView_AppendLine(self, edx, line, scroll == 0 ? 1 : 0);
+    return (CTextView_AppendLine(self, edx, line, scroll == 0 ? 1 : 0), 0u);
 }
 
 }  // namespace

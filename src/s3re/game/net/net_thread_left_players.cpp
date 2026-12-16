@@ -100,7 +100,7 @@ std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);  // game/net/net_small.
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, std::uint32_t,
+void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, std::uint32_t,
                                                  std::uint32_t player);  // game/net/net_session_small.cpp
 std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
 }  // namespace s3re::game
@@ -308,9 +308,9 @@ void TakeOverAsHost(net::NetThread* thread) {
 }  // namespace
 
 using UpdatePlayerPresenceFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
-std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void* edx);
+void __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046e290, CNetThread_UpdatePlayerPresence, decltype(&CNetThread_UpdatePlayerPresence),
+S3RE_HOOK(0x0046e290, CNetThread_UpdatePlayerPresence,decltype(&CNetThread_UpdatePlayerPresence),
           Original_CNetThread_UpdatePlayerPresence, CNetThread_UpdatePlayerPresence);
 
 // Purpose: In a network game, notices players that have left (marked, or
@@ -318,7 +318,7 @@ S3RE_HOOK(0x0046e290, CNetThread_UpdatePlayerPresence, decltype(&CNetThread_Upda
 // the game, and when the time server (host) was among them, switches to
 // the "no time server" state in which a player may take over as the new
 // host.
-std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
+void __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         const std::uint8_t wasActive = self->player_active[p];
         // The flag keeps the callee's AL as it is (not only 0 / 1).
@@ -346,7 +346,6 @@ std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, v
     if (self->host_player == nullptr && self->is_host == 0) {
         TakeOverAsHost(self);
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -502,7 +501,7 @@ int Compare(test::Context& ctx, UpdatePlayerPresenceFn ours, int cases) {
             test::UnpatchJump(kDynamicCast);
             return result;
         };
-        const test::scene::Result a = run(Original_CNetThread_UpdatePlayerPresence);
+        const test::scene::Result a = run(test::AnyFunction(Original_CNetThread_UpdatePlayerPresence));
         const test::scene::Result b = run(ours);
         if (!test::scene::Same(ctx, a, b, 0, "UpdatePlayerPresence", i)) {
             ++failures;
@@ -517,17 +516,17 @@ std::uint32_t __fastcall WrongPresence(net::NetThread* self, void* edx) {
     auto* const thread = self;
     const std::uint8_t playing = thread->playing;
     thread->playing = 0;
-    const std::uint32_t eax = CNetThread_UpdatePlayerPresence(self, edx);
+    CNetThread_UpdatePlayerPresence(self, edx);
     if (thread->host_index == kNoPlayer && thread->ttp_refused == 1) {
         thread->playing = playing;
     }
-    return eax;
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(NetThreadPlayerPresence_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetThread_UpdatePlayerPresence, 3000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetThread_UpdatePlayerPresence), 3000), 0);
 }
 
 S3RE_TEST(NetThreadPlayerPresence_ComparisonDetectsWrongImplementation) {

@@ -177,11 +177,11 @@ void JoinUnderLock(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t
     DestroyInline(&s);
 }
 
-std::uint32_t OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index) {
+void OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index) {
     if (index == kNone) {
-        return kNone;  // the original's EAX is its SEH chain head here (ignored by the callers)
+        return;
     }
-    return WithSharedLock(self->shared, [&](const framework::CLock& lock) {
+    WithSharedLock(self->shared, [&](const framework::CLock& lock) {
         // (the string's allocator byte: the low byte of the lock's section)
         JoinUnderLock(self, groups, kind, index,
                       static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(lock.section)));
@@ -190,26 +190,26 @@ std::uint32_t OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::ui
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void* edx, std::uint32_t a,
+void __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void* edx, std::uint32_t a,
                                                      std::uint32_t index);
-std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void* edx, std::uint32_t a,
+void __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void* edx, std::uint32_t a,
                                                       std::uint32_t index);
 using OnListCellFn = decltype(&CLobbyDialog_OnRoomListCell);
 
-S3RE_HOOK(0x00442a30, CLobbyDialog_OnRoomListCell, OnListCellFn, Original_CLobbyDialog_OnRoomListCell,
+S3RE_HOOK(0x00442a30, CLobbyDialog_OnRoomListCell, decltype(&CLobbyDialog_OnRoomListCell), Original_CLobbyDialog_OnRoomListCell,
           CLobbyDialog_OnRoomListCell);
-S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell, decltype(&CLobbyDialog_OnGroupListCell), Original_CLobbyDialog_OnGroupListCell,
+S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell,decltype(&CLobbyDialog_OnGroupListCell), Original_CLobbyDialog_OnGroupListCell,
           CLobbyDialog_OnGroupListCell);
 
 // Purpose: A click on a room in the lobby's room list: joins that chat room.
-std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(self, &self->zones, kKindRoom, index);
+void __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
+    OnListCell(self, &self->zones, kKindRoom, index);
 }
 
 // Purpose: A click on a game in the lobby's game list: joins that game's
 // group.
-std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(self, &self->groups, kKindGroup, index);
+void __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
+    OnListCell(self, &self->groups, kKindGroup, index);
 }
 
 #if S3RE_WITH_TESTS
@@ -306,21 +306,21 @@ int Compare(test::Context& ctx, OnListCellFn ours, OnListCellFn original, std::s
 
 // Wrong: the room list joins as a game group (kind 2).
 std::uint32_t __fastcall WrongOnRoomListCell(std::uintptr_t self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(reinterpret_cast<CLobbyDialog*>(self), &reinterpret_cast<CLobbyDialog*>(self)->zones, kKindGroup,
-                      index);
+    OnListCell(reinterpret_cast<CLobbyDialog*>(self), &reinterpret_cast<CLobbyDialog*>(self)->zones, kKindGroup, index);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyListCells_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnRoomListCell, Original_CLobbyDialog_OnRoomListCell, kRooms, 2000), 0);
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnGroupListCell, Original_CLobbyDialog_OnGroupListCell, kGroups, 2000),
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnRoomListCell), test::AnyFunction(Original_CLobbyDialog_OnRoomListCell), kRooms, 2000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnGroupListCell), test::AnyFunction(Original_CLobbyDialog_OnGroupListCell), kGroups, 2000),
                    0);
 }
 
 S3RE_TEST(LobbyListCells_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnListCellFn>(&WrongOnRoomListCell), Original_CLobbyDialog_OnRoomListCell, kRooms, 300) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnListCellFn>(&WrongOnRoomListCell), test::AnyFunction(Original_CLobbyDialog_OnRoomListCell), kRooms, 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

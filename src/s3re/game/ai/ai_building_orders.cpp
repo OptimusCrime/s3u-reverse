@@ -55,13 +55,13 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_commands.cpp
+void __fastcall AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
+void __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 ai::AiPlayerData** __fastcall AI_FindNode(ai::AiPlayerData** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
-std::uint32_t __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
+void __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 
 namespace {
 
@@ -90,14 +90,14 @@ using ForestersFn = std::uint32_t(__fastcall*)(const std::uint16_t* area, const 
 
 std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
 std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);
-std::uint32_t __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building);
-std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);
+void __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building);
+void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);
 
 S3RE_HOOK(0x0058e200, AI_OrderPlaceBuilding, OrderPlaceFn, Original_AI_OrderPlaceBuilding, AI_OrderPlaceBuilding);
 S3RE_HOOK(0x0058ede0, AI_NoSmallTowerNear, NoTowerFn, Original_AI_NoSmallTowerNear, AI_NoSmallTowerNear);
-S3RE_HOOK(0x0058e930, AI_ClearToolGoodsSettings, ClearToolsFn, Original_AI_ClearToolGoodsSettings,
+S3RE_HOOK(0x0058e930, AI_ClearToolGoodsSettings, decltype(&AI_ClearToolGoodsSettings), Original_AI_ClearToolGoodsSettings,
           AI_ClearToolGoodsSettings);
-S3RE_HOOK(0x0059c0f0, AI_SetForestersWorking, ForestersFn, Original_AI_SetForestersWorking, AI_SetForestersWorking);
+S3RE_HOOK(0x0059c0f0, AI_SetForestersWorking, decltype(&AI_SetForestersWorking), Original_AI_SetForestersWorking, AI_SetForestersWorking);
 
 // Purpose: Sends the command that places a computer player's building site
 // (the last step of a ground request).
@@ -116,7 +116,7 @@ std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, s
 
 // Purpose: Clears the computer player's goods settings for the tools in a
 // building's area (probably so the toolsmith makes them on demand again).
-std::uint32_t __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building) {
+void __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building) {
     const CGameData* world = g_aiWorld;
     const std::uint8_t owner = world->buildings[*building].owner;
     const std::uint32_t area = S3RE_CALL(kBuildingArea, AI_BuildingArea)(building);
@@ -126,13 +126,12 @@ std::uint32_t __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building
         const std::uint8_t goods = Value(tool);
         S3RE_CALL(kSendClearGoodsSetting, AI_SendClearGoodsSetting)(&goods, &owner, &area);
     }
-    return 1;
 }
 
 // Purpose: Lets a computer player's foresters in an area work only while
 // the area has few logs for its woodcutters (fewer than 5 per woodcutter);
 // an Amazon forester next to an apiary is left alone.
-std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player) {
+void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player) {
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[*player].race);
     const std::uint8_t logs = Value(Good::Log);
@@ -140,7 +139,7 @@ std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const
     AiPlayerData* node = nullptr;
     const AiPlayerData* found = *S3RE_CALL(kFindNode, AI_FindNode)(&node, *player, *area);
     if (found == nullptr) {
-        return 0;
+        return;
     }
     const std::uint8_t working =
         amount / kLogsPerWoodcutter < found->building_counts[Value(BuildingType::Woodcutter)] ? 1 : 0;
@@ -162,7 +161,6 @@ std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const
         }
         S3RE_CALL(kSendSetBuildingWorking, AI_SendSetBuildingWorking)(&owner, &buildingId, &working);
     }
-    return end;
 }
 
 #if S3RE_WITH_TESTS
@@ -286,7 +284,7 @@ void SetUpOrderWorld(test::Rng& rng, CGameData* world, NodeLists& lists) {
 
 void CompareOrders(test::Context& ctx, const OrderFunctions& candidate, int cases) {
     const OrderFunctions original = {Original_AI_OrderPlaceBuilding, Original_AI_NoSmallTowerNear,
-                                     Original_AI_ClearToolGoodsSettings, Original_AI_SetForestersWorking};
+                                     test::AnyFunction(Original_AI_ClearToolGoodsSettings), test::AnyFunction(Original_AI_SetForestersWorking)};
     SavedOrderGlobals saved;
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
@@ -368,7 +366,8 @@ std::uint32_t __fastcall WrongForesters(const std::uint16_t* area, const std::ui
         doors.push_back(world->tiles[building.door_x][building.door_y].area);
         world->tiles[building.door_x][building.door_y].area = *area;
     }
-    const std::uint32_t result = AI_SetForestersWorking(area, player);
+    AI_SetForestersWorking(area, player);
+    const std::uint32_t result = 0;
     for (std::size_t id = doors.size(); id-- > 0;) {
         layout::Building& building = world->buildings[id];
         world->tiles[building.door_x][building.door_y].area = doors[id];
@@ -380,14 +379,14 @@ std::uint32_t __fastcall WrongForesters(const std::uint16_t* area, const std::ui
 
 S3RE_TEST(AiBuildingOrders_MatchOriginal) {
     CompareOrders(ctx,
-                  {&AI_OrderPlaceBuilding, &AI_NoSmallTowerNear, &AI_ClearToolGoodsSettings, &AI_SetForestersWorking},
+                  {&AI_OrderPlaceBuilding, &AI_NoSmallTowerNear, test::AnyFunction(&AI_ClearToolGoodsSettings), test::AnyFunction(&AI_SetForestersWorking)},
                   2000);
 }
 
 S3RE_TEST(AiBuildingOrders_ComparisonDetectsWrongImplementation) {
     const OrderFunctions wrongs[] = {
-        {&AI_OrderPlaceBuilding, &WrongNoTower, &AI_ClearToolGoodsSettings, &AI_SetForestersWorking},
-        {&AI_OrderPlaceBuilding, &AI_NoSmallTowerNear, &AI_ClearToolGoodsSettings, &WrongForesters},
+        {&AI_OrderPlaceBuilding, &WrongNoTower, test::AnyFunction(&AI_ClearToolGoodsSettings), test::AnyFunction(&AI_SetForestersWorking)},
+        {&AI_OrderPlaceBuilding, &AI_NoSmallTowerNear, test::AnyFunction(&AI_ClearToolGoodsSettings), &WrongForesters},
     };
     for (const OrderFunctions& wrong : wrongs) {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);

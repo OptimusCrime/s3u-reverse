@@ -89,15 +89,15 @@ void EraseAndFree(Cleanups& c, String* s) {
 using CreateGroupFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
                                                  std::uint32_t parent);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* edx, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* edx, std::uint32_t group,
                                                                std::uint32_t parent);
 
-S3RE_HOOK(0x005cab50, LobbyClient_CLobbySession_CreateGroup, CreateGroupFn, Original_LobbyClient_CLobbySession_CreateGroup,
+S3RE_HOOK(0x005cab50, LobbyClient_CLobbySession_CreateGroup, decltype(&LobbyClient_CLobbySession_CreateGroup), Original_LobbyClient_CLobbySession_CreateGroup,
           LobbyClient_CLobbySession_CreateGroup);
 
 // Purpose: asks the lobby server to add a group (probably a new game or
 // chat room) to a parent group.
-std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* /*edx*/, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                                std::uint32_t parent) {
     Cleanups c;
     framework::CLock lock{};
@@ -106,14 +106,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
     String third{};
     std::uint8_t info[kInfoBytes] = {};
     std::uint8_t message[kMessageBytes] = {};
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         lock.Lock(self->lock);
         c.Push(kLockDestroy, &lock);
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) != 0) {
             c.Pop();
-            eax = lock.Unlock();
+            lock.Unlock();
             return;
         }
         const char* const empty = texts::kEmpty.c_str();
@@ -140,9 +139,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
         EraseAndFree(c, &second);
         EraseAndFree(c, &first);
         c.Pop();
-        eax = lock.Unlock();
+        lock.Unlock();
     });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS
@@ -215,18 +213,19 @@ void Compare(test::Context& ctx, CreateGroupFn original, CreateGroupFn ours, int
 
 // Wrong: group and parent swapped.
 std::uint32_t __fastcall WrongCreateGroup(LobbySession* self, void* edx, std::uint32_t group, std::uint32_t parent) {
-    return LobbyClient_CLobbySession_CreateGroup(self, edx, parent, group);
+    LobbyClient_CLobbySession_CreateGroup(self, edx, parent, group);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyCreateGroup_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_CreateGroup, &LobbyClient_CLobbySession_CreateGroup, 3000);
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_CreateGroup), test::AnyFunction(&LobbyClient_CLobbySession_CreateGroup), 3000);
 }
 
 S3RE_TEST(LobbyCreateGroup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_CreateGroup, &WrongCreateGroup, 300);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_CreateGroup), &WrongCreateGroup, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

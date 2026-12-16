@@ -146,7 +146,7 @@ using SettlerKindFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, st
 
 // Purpose: Creates a number of new settlers of one type for a player on free land of that player near a
 // place (probably new inhabitants from a residence, or the start settlers).
-std::uint32_t __fastcall CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count,
+void __fastcall CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count,
                                                        std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                                        std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -170,7 +170,6 @@ std::uint32_t __fastcall CGameData_SpawnSettlersAround(CGameData* world, void*, 
             ++world->players[player].population_limit_base;
         }
     }
-    return 0;  // callers don't use EAX
 }
 
 namespace {
@@ -199,7 +198,7 @@ bool HasSettlerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Places a map's ships (and other water units) when a map is loaded: creates settlers of one type
 // on free water tiles near a place, none next to another settler.
-std::uint32_t __fastcall CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uint32_t count,
+void __fastcall CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uint32_t count,
                                                         std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                                         std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -214,15 +213,14 @@ std::uint32_t __fastcall CGameData_SpawnSettlersOnWater(CGameData* world, void*,
         CGameData_CreateSettler(world, nullptr, tx, ty, type, player);
         --remaining;
     }
-    return 0;  // the caller doesn't use EAX
 }
 
 // Purpose: A worker takes its place inside its building: the first free tile of the building's row
 // becomes its spot, and the slot number tells where it is drawn.
-std::uint32_t __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler) {
+void __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler) {
     Settler& worker = world->settlers[settler];
     if ((worker.flags & kSettlerInSlot) != 0) {
-        return 0;
+        return;
     }
     const Building& building = world->buildings[worker.building];
     const std::uint32_t y = building.y;
@@ -243,12 +241,11 @@ std::uint32_t __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, st
     worker.y = static_cast<std::uint16_t>(y);
     worker.direction = kSlotDirection;
     TileAtOffset(world, TileOffset(x, y)).settler = static_cast<std::uint16_t>(settler);
-    return 0;  // callers don't use EAX
 }
 
 // Purpose: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked
 // in a chain (the catapult, and probably what the gong workshop makes).
-std::uint32_t __fastcall CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
+void __fastcall CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
                                                        std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t main = CGameData_CreateSettler(world, nullptr, x, y, type, player);
     world->settlers[main].slot = kSevenTileMainSlot;
@@ -263,12 +260,11 @@ std::uint32_t __fastcall CGameData_CreateSevenTileUnit(CGameData* world, void*, 
         world->settlers[part].job = kPartJob;
         previous = part;
     }
-    return 0;  // callers don't use EAX
 }
 
 // Purpose: Shows a soldier inside a military building with the animation for its kind of soldier, the
 // building's size and the race.
-std::uint32_t __fastcall CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint32_t settler) {
+void __fastcall CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint32_t settler) {
     const Settler& soldier = world->settlers[settler];
     std::uint32_t kind = kSoldierInBuildingAnimation;
     for (std::uint32_t k = 0; k < std::size(kSoldierAnimationOrder); ++k) {
@@ -290,32 +286,31 @@ std::uint32_t __fastcall CGameData_SetSoldierAnimationInBuilding(CGameData* worl
     if (building.race == Value(Race::Asian)) {
         kind += 2 * kAnimationsPerRace;
     }
-    return CGameData_SetSettlerAnimation(world, nullptr, settler, kind);
+    CGameData_SetSettlerAnimation(world, nullptr, settler, kind);
 }
 
 // Purpose: Prepares the animation a settler goes back to after an interruption (e.g. after a pause in
 // its work): the animation id and its frame count are stored in the saved fields.
-std::uint32_t __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
+void __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
                                                             std::uint32_t kind) {
     Settler& record = world->settlers[settler];
     // The original reads the table twice.
     record.saved_animation = g_settlerAnimations[record.race + kind * kAnimationRaces];
     const std::uint32_t frames = CGraphicsData_SequenceFrameCount(reinterpret_cast<gfx::CGraphicsData*>(g_gfxData.get()), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1;
     record.saved_counter = static_cast<std::uint16_t>(frames);
-    return frames;
 }
 
-S3RE_HOOK(0x0050cb20, CGameData_SpawnSettlersAround, SpawnFn, Original_CGameData_SpawnSettlersAround,
+S3RE_HOOK(0x0050cb20, CGameData_SpawnSettlersAround, decltype(&CGameData_SpawnSettlersAround), Original_CGameData_SpawnSettlersAround,
           CGameData_SpawnSettlersAround);
-S3RE_HOOK(0x0050ccb0, CGameData_EnterBuildingSlot, SettlerFn, Original_CGameData_EnterBuildingSlot,
+S3RE_HOOK(0x0050ccb0, CGameData_EnterBuildingSlot, decltype(&CGameData_EnterBuildingSlot), Original_CGameData_EnterBuildingSlot,
           CGameData_EnterBuildingSlot);
-S3RE_HOOK(0x0050dd20, CGameData_CreateSevenTileUnit, SevenTileFn, Original_CGameData_CreateSevenTileUnit,
+S3RE_HOOK(0x0050dd20, CGameData_CreateSevenTileUnit, decltype(&CGameData_CreateSevenTileUnit), Original_CGameData_CreateSevenTileUnit,
           CGameData_CreateSevenTileUnit);
-S3RE_HOOK(0x0050dc10, CGameData_SpawnSettlersOnWater, SpawnFn, Original_CGameData_SpawnSettlersOnWater,
+S3RE_HOOK(0x0050dc10, CGameData_SpawnSettlersOnWater, decltype(&CGameData_SpawnSettlersOnWater), Original_CGameData_SpawnSettlersOnWater,
           CGameData_SpawnSettlersOnWater);
-S3RE_HOOK(0x0050e140, CGameData_SetSoldierAnimationInBuilding, SettlerFn,
+S3RE_HOOK(0x0050e140, CGameData_SetSoldierAnimationInBuilding, decltype(&CGameData_SetSoldierAnimationInBuilding),
           Original_CGameData_SetSoldierAnimationInBuilding, CGameData_SetSoldierAnimationInBuilding);
-S3RE_HOOK(0x0050e320, CGameData_SetSettlerSavedAnimation, SettlerKindFn, Original_CGameData_SetSettlerSavedAnimation,
+S3RE_HOOK(0x0050e320, CGameData_SetSettlerSavedAnimation, decltype(&CGameData_SetSettlerSavedAnimation), Original_CGameData_SetSettlerSavedAnimation,
           CGameData_SetSettlerSavedAnimation);
 
 #if S3RE_WITH_TESTS
@@ -580,7 +575,7 @@ void CompareSavedAnimation(test::Context& ctx, SettlerKindFn candidate, int case
             return;
         }
         worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<std::uint8_t>(race); });
-        expected = Original_CGameData_SetSettlerSavedAnimation(worlds.original(), nullptr, settler, kind);
+        expected = (Original_CGameData_SetSettlerSavedAnimation(worlds.original(), nullptr, settler, kind), 0u);
         actual = candidate(worlds.ours(), nullptr, settler, kind);
     });
 }
@@ -588,7 +583,8 @@ void CompareSavedAnimation(test::Context& ctx, SettlerKindFn candidate, int case
 // Wrong: stores the frame count without the -1.
 std::uint32_t __fastcall WrongSetSettlerSavedAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind) {
-    const std::uint32_t result = CGameData_SetSettlerSavedAnimation(world, edx, settler, kind);
+    CGameData_SetSettlerSavedAnimation(world, edx, settler, kind);
+    const std::uint32_t result = 0;
     ++world->settlers[settler].saved_counter;
     return result;
 }
@@ -630,7 +626,7 @@ void CompareSoldierAnimation(test::Context& ctx, SettlerFn candidate, int cases)
         if (!gfx.PrepareSprite(ctx, g_settlerAnimations[kind * 4 + settlerRace])) {
             return;
         }
-        expected = Original_CGameData_SetSoldierAnimationInBuilding(worlds.original(), nullptr, settler);
+        expected = (Original_CGameData_SetSoldierAnimationInBuilding(worlds.original(), nullptr, settler), 0u);
         actual = candidate(worlds.ours(), nullptr, settler);
     });
 }
@@ -639,7 +635,8 @@ void CompareSoldierAnimation(test::Context& ctx, SettlerFn candidate, int cases)
 // of 54. (The graphics data is only prepared for the right kind, so the
 // mistake is applied to the result: kind 0x1b lower means a different id.)
 std::uint32_t __fastcall WrongSetSoldierAnimationInBuilding(CGameData* world, void* edx, std::uint32_t settler) {
-    const std::uint32_t result = CGameData_SetSoldierAnimationInBuilding(world, edx, settler);
+    CGameData_SetSoldierAnimationInBuilding(world, edx, settler);
+    const std::uint32_t result = 0;
     Settler& s = world->settlers[settler];
     if (RaceOf(world->buildings[s.building]) == Race::Asian) {
         s.animation = g_settlerAnimations[s.race + (s.direction == 0 ? 0 : 0)];  // some other id
@@ -650,7 +647,7 @@ std::uint32_t __fastcall WrongSetSoldierAnimationInBuilding(CGameData* world, vo
 }  // namespace
 
 S3RE_TEST(CGameData_SpawnSettlersAround_MatchesOriginal) {
-    CompareSpawn(ctx, &CGameData_SpawnSettlersAround, 2000);
+    CompareSpawn(ctx, test::AnyFunction(&CGameData_SpawnSettlersAround), 2000);
 }
 S3RE_TEST(CGameData_SpawnSettlersAround_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -658,7 +655,7 @@ S3RE_TEST(CGameData_SpawnSettlersAround_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SpawnSettlersOnWater_MatchesOriginal) {
-    CompareSpawnOnWater(ctx, &CGameData_SpawnSettlersOnWater, 1500);
+    CompareSpawnOnWater(ctx, test::AnyFunction(&CGameData_SpawnSettlersOnWater), 1500);
 }
 S3RE_TEST(CGameData_SpawnSettlersOnWater_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -666,7 +663,7 @@ S3RE_TEST(CGameData_SpawnSettlersOnWater_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_EnterBuildingSlot_MatchesOriginal) {
-    CompareEnterSlot(ctx, &CGameData_EnterBuildingSlot, 10000);
+    CompareEnterSlot(ctx, test::AnyFunction(&CGameData_EnterBuildingSlot), 10000);
 }
 S3RE_TEST(CGameData_EnterBuildingSlot_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -674,7 +671,7 @@ S3RE_TEST(CGameData_EnterBuildingSlot_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_CreateSevenTileUnit_MatchesOriginal) {
-    CompareSevenTile(ctx, &CGameData_CreateSevenTileUnit, 2000);
+    CompareSevenTile(ctx, test::AnyFunction(&CGameData_CreateSevenTileUnit), 2000);
 }
 S3RE_TEST(CGameData_CreateSevenTileUnit_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -682,7 +679,7 @@ S3RE_TEST(CGameData_CreateSevenTileUnit_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SetSoldierAnimationInBuilding_MatchesOriginal) {
-    CompareSoldierAnimation(ctx, &CGameData_SetSoldierAnimationInBuilding, 5000);
+    CompareSoldierAnimation(ctx, test::AnyFunction(&CGameData_SetSoldierAnimationInBuilding), 5000);
 }
 S3RE_TEST(CGameData_SetSoldierAnimationInBuilding_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -690,7 +687,7 @@ S3RE_TEST(CGameData_SetSoldierAnimationInBuilding_ComparisonDetectsWrongImplemen
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SetSettlerSavedAnimation_MatchesOriginal) {
-    CompareSavedAnimation(ctx, &CGameData_SetSettlerSavedAnimation, 5000);
+    CompareSavedAnimation(ctx, test::AnyFunction(&CGameData_SetSettlerSavedAnimation), 5000);
 }
 S3RE_TEST(CGameData_SetSettlerSavedAnimation_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

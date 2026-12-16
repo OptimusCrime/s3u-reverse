@@ -34,12 +34,12 @@ std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void*
 std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
 void* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* edx);
+void __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* edx, void* owner);
 std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* edx, std::uint32_t caps);
-std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* self, void* edx, const void* format);
+void __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* edx, std::uint32_t caps);
+void __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* self, void* edx, const void* format);
 std::int32_t __fastcall DirectX_CSurface_DDRestore(framework::CSurface* self, void* edx);
 
 // ---- DirectX::CFlipSurface (`base` = the CSurface part where noted)
@@ -54,7 +54,7 @@ std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlip
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
 s3re::game::framework::CPrimarySurfaceObject* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void* edx, std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void* edx);
+void __fastcall DirectX_CPrimarySurface_Create(void* self, void* edx);
 s3re::game::framework::CPrimaryFlipSurfaceObject* __fastcall DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(void* base, void* edx, std::uint32_t flags);
@@ -64,11 +64,11 @@ std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(s3re::game::framewor
 // ---- DirectX::COffscreenSurface / COverlaySurface / CPalette
 void* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* edx);
 void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* edx, std::uint32_t width,
+void __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* edx, std::uint32_t width,
                                                           std::uint32_t height);
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* edx);
 s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* edx, std::uint32_t width,
+void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* edx, std::uint32_t width,
                                                         std::uint32_t height);
 std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* edx, void* destination);
 std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* edx, void* sourceRect,

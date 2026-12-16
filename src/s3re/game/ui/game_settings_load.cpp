@@ -111,7 +111,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const msvc6::String* location);
 // ui/game_settings_local_player.cpp
-std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
+void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
                                                        std::uint32_t clan);
 // ui/game_settings_players.cpp
 std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
@@ -125,7 +125,7 @@ std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void*, st
 std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
+void __fastcall CTeam_Destroy(CTeam* self, void*);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;

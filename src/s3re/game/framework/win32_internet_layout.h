@@ -21,7 +21,7 @@ struct CInternetHandle {
     std::uint32_t Attach(void* handle, std::uint32_t owns);
     std::uint32_t Close();
     void* Construct(void* handle, std::uint32_t owns);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t arg3, std::uint32_t arg4);
     void* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t GetHandle() const;

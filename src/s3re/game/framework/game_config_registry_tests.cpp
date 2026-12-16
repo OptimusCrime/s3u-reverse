@@ -453,7 +453,8 @@ int CompareRegistry(test::Context& ctx, ConfigFn original, ConfigFn candidate, i
 
 // Wrong: drops the serial's last character when a seed was found.
 std::uint32_t __fastcall WrongSerialReadShortText(GameConfig* self, void* edx) {
-    const std::uint32_t result = GameConfig_ReadSerial(self, edx);
+    GameConfig_ReadSerial(self, edx);
+    const std::uint32_t result = 0;
     if (self->serial_unencoded == 0 && self->serial.len > 0) {
         msvc6::String_Erase(&self->serial, nullptr, self->serial.len - 1, 1);
     }
@@ -463,7 +464,8 @@ std::uint32_t __fastcall WrongSerialReadShortText(GameConfig* self, void* edx) {
 // Wrong: keeps serial_unencoded after writing.
 std::uint32_t __fastcall WrongSerialWriteKeepsFlag(GameConfig* self, void* edx) {
     const std::uint8_t flag = self->serial_unencoded;
-    const std::uint32_t result = GameConfig_WriteSerial(self, edx);
+    GameConfig_WriteSerial(self, edx);
+    const std::uint32_t result = 0;
     self->serial_unencoded = flag;
     return result;
 }
@@ -471,7 +473,8 @@ std::uint32_t __fastcall WrongSerialWriteKeepsFlag(GameConfig* self, void* edx) 
 // Wrong: leaves campaign_ids_changed as it was.
 std::uint32_t __fastcall WrongCampaignsKeepFlag(GameConfig* self, void* edx) {
     const std::uint8_t flag = self->campaign_ids_changed;
-    const std::uint32_t result = GameConfig_ReadCampaigns(self, edx);
+    GameConfig_ReadCampaigns(self, edx);
+    const std::uint32_t result = 0;
     self->campaign_ids_changed = flag;
     return result;
 }
@@ -479,7 +482,8 @@ std::uint32_t __fastcall WrongCampaignsKeepFlag(GameConfig* self, void* edx) {
 // Wrong: leaves campaign_ids_changed set after writing.
 std::uint32_t __fastcall WrongWriteCampaignsKeepFlag(GameConfig* self, void* edx) {
     const std::uint8_t flag = self->campaign_ids_changed;
-    const std::uint32_t result = GameConfig_WriteCampaigns(self, edx);
+    GameConfig_WriteCampaigns(self, edx);
+    const std::uint32_t result = 0;
     self->campaign_ids_changed = flag;
     return result;
 }
@@ -488,14 +492,16 @@ std::uint32_t __fastcall WrongWriteCampaignsKeepFlag(GameConfig* self, void* edx
 std::uint32_t __fastcall WrongSettingsBanner(GameConfig* self, void* edx) {
     const std::uint32_t banner = self->banner_ids[0];
     self->banner_ids[0] = self->font_size;
-    const std::uint32_t result = GameConfig_WriteSettings(self, edx);
+    GameConfig_WriteSettings(self, edx);
+    const std::uint32_t result = 0;
     self->banner_ids[0] = banner;
     return result;
 }
 
 // Wrong: the second CDAudio flag (+0x5f) taken as != 0 instead of > 1.
 std::uint32_t __fastcall WrongReadSettingsCdAudio(GameConfig* self, void* edx) {
-    const std::uint32_t result = GameConfig_ReadSettings(self, edx);
+    GameConfig_ReadSettings(self, edx);
+    const std::uint32_t result = 0;
     if (self->bytes58[6] != 0) {
         self->bytes58[7] = 1;
     }
@@ -507,7 +513,7 @@ std::uint32_t __fastcall WrongReadSettingsCdAudio(GameConfig* self, void* edx) {
 S3RE_TEST(GameConfigReadSettings_MatchesOriginal) {
     const std::uint32_t groupSet = g_gfxGroupSet;
     g_tested = kReadSettings;
-    CompareRegistry(ctx, Original_GameConfig_ReadSettings, &GameConfig_ReadSettings, 1000);
+    CompareRegistry(ctx, test::AnyFunction(Original_GameConfig_ReadSettings), test::AnyFunction(&GameConfig_ReadSettings), 1000);
     g_tested = 0;
     g_gfxGroupSet = groupSet;
 }
@@ -516,57 +522,57 @@ S3RE_TEST(GameConfigReadSettings_ComparisonDetectsWrongImplementation) {
     const std::uint32_t groupSet = g_gfxGroupSet;
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     g_tested = kReadSettings;
-    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_ReadSettings, &WrongReadSettingsCdAudio, 200) > 0);
+    S3RE_EXPECT(CompareRegistry(probe, test::AnyFunction(Original_GameConfig_ReadSettings), &WrongReadSettingsCdAudio, 200) > 0);
     g_tested = 0;
     g_gfxGroupSet = groupSet;
 }
 
 S3RE_TEST(GameConfigReadSerial_MatchesOriginal) {
-    CompareRegistry(ctx, Original_GameConfig_ReadSerial, &GameConfig_ReadSerial, 1000);
+    CompareRegistry(ctx, test::AnyFunction(Original_GameConfig_ReadSerial), test::AnyFunction(&GameConfig_ReadSerial), 1000);
 }
 
 S3RE_TEST(GameConfigReadSerial_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_ReadSerial, &WrongSerialReadShortText, 200) > 0);
+    S3RE_EXPECT(CompareRegistry(probe, test::AnyFunction(Original_GameConfig_ReadSerial), &WrongSerialReadShortText, 200) > 0);
 }
 
 S3RE_TEST(GameConfigWriteSerial_MatchesOriginal) {
-    CompareRegistry(ctx, Original_GameConfig_WriteSerial, &GameConfig_WriteSerial, 1000);
+    CompareRegistry(ctx, test::AnyFunction(Original_GameConfig_WriteSerial), test::AnyFunction(&GameConfig_WriteSerial), 1000);
 }
 
 S3RE_TEST(GameConfigWriteSerial_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_WriteSerial, &WrongSerialWriteKeepsFlag, 200) > 0);
+    S3RE_EXPECT(CompareRegistry(probe, test::AnyFunction(Original_GameConfig_WriteSerial), &WrongSerialWriteKeepsFlag, 200) > 0);
 }
 
 S3RE_TEST(GameConfigReadCampaigns_MatchesOriginal) {
-    CompareRegistry(ctx, Original_GameConfig_ReadCampaigns, &GameConfig_ReadCampaigns, 1000);
+    CompareRegistry(ctx, test::AnyFunction(Original_GameConfig_ReadCampaigns), test::AnyFunction(&GameConfig_ReadCampaigns), 1000);
 }
 
 S3RE_TEST(GameConfigReadCampaigns_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_ReadCampaigns, &WrongCampaignsKeepFlag, 200) > 0);
+    S3RE_EXPECT(CompareRegistry(probe, test::AnyFunction(Original_GameConfig_ReadCampaigns), &WrongCampaignsKeepFlag, 200) > 0);
 }
 
 S3RE_TEST(GameConfigWriteSettings_MatchesOriginal) {
-    CompareRegistry(ctx, Original_GameConfig_WriteSettings, &GameConfig_WriteSettings, 1000);
+    CompareRegistry(ctx, test::AnyFunction(Original_GameConfig_WriteSettings), test::AnyFunction(&GameConfig_WriteSettings), 1000);
 }
 
 S3RE_TEST(GameConfigWriteSettings_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_WriteSettings, &WrongSettingsBanner, 200) > 0);
+    S3RE_EXPECT(CompareRegistry(probe, test::AnyFunction(Original_GameConfig_WriteSettings), &WrongSettingsBanner, 200) > 0);
 }
 
 S3RE_TEST(GameConfigWriteCampaigns_MatchesOriginal) {
     g_tested = kWriteCampaigns;
-    CompareRegistry(ctx, Original_GameConfig_WriteCampaigns, &GameConfig_WriteCampaigns, 1000);
+    CompareRegistry(ctx, test::AnyFunction(Original_GameConfig_WriteCampaigns), test::AnyFunction(&GameConfig_WriteCampaigns), 1000);
     g_tested = 0;
 }
 
 S3RE_TEST(GameConfigWriteCampaigns_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     g_tested = kWriteCampaigns;
-    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_WriteCampaigns, &WrongWriteCampaignsKeepFlag, 200) > 0);
+    S3RE_EXPECT(CompareRegistry(probe, test::AnyFunction(Original_GameConfig_WriteCampaigns), &WrongWriteCampaignsKeepFlag, 200) > 0);
     g_tested = 0;
 }
 

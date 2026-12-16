@@ -54,7 +54,7 @@ struct CFTPThread {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::menus::CFTPThread* ConstructFile(const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
     s3re::game::menus::CFTPThread* ConstructFiles(const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
-    std::uint32_t CloseConnection();
+    void CloseConnection();
     std::uint32_t Position();
     s3re::msvc6::String* ResponseText(s3re::msvc6::String* result);
     std::uint32_t GetError() const;

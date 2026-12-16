@@ -63,7 +63,7 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // 
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     s3re::game::lobby::ChatMessage* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
@@ -280,7 +280,7 @@ void Unignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint
 using IgnorePlayerFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, const String* name,
                                                   std::uint32_t group, std::uint32_t ignore);
 void LobbyClient_CLobbySession_IgnorePlayer();
-std::uint32_t __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
 
 S3RE_FRAME_THUNK(LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerBody, 0xdc, 0xc)
 
@@ -290,14 +290,13 @@ S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayer
 // Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
 // the players of that name on the session's ignore list (or takes them off)
 // and tells the user in the chat.
-std::uint32_t __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
+void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
     static_assert(kFrameBelow == 0xdc);
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const auto* const name = static_cast<const String*>(Pointer(args[0]));
     const std::uint32_t group = args[1];
     String* const copy = FrameAt<String>(frame, kCopyAt);
     Cleanups c;
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         copy->Default(frame + kCopyAllocatorAt);
         c.Push(kStringDestroy, copy);
@@ -336,9 +335,8 @@ std::uint32_t __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* fram
         c.Retarget(kStringTidyFree);
         copy->Erase(0, Npos());
         c.Pop();
-        eax = Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), copy, 1);
+        Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), copy, 1);
     });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS

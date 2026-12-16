@@ -95,8 +95,8 @@ constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probabl
 void TidyFree(String* s) { ui::message::TidyFree(s); }
 void Destroy(String* s) { s->Destroy(); }
 
-std::uint32_t ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
-    return ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
+void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
 }
 
 bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
@@ -150,48 +150,52 @@ void StartNewGame(CConnectionDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void* edx, std::uint32_t sender);
-std::uint32_t __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void* edx, std::uint32_t sender);
 using ConnectionButtonFn = decltype(&CConnectionDialog_OnSearchGames);
 
-S3RE_HOOK(0x0047df70, CConnectionDialog_OnSearchGames, ConnectionButtonFn, Original_CConnectionDialog_OnSearchGames,
+S3RE_HOOK(0x0047df70, CConnectionDialog_OnSearchGames, decltype(&CConnectionDialog_OnSearchGames), Original_CConnectionDialog_OnSearchGames,
           CConnectionDialog_OnSearchGames);
-S3RE_HOOK(0x0047efd0, CConnectionDialog_OnNewGame, decltype(&CConnectionDialog_OnNewGame), Original_CConnectionDialog_OnNewGame,
+S3RE_HOOK(0x0047efd0, CConnectionDialog_OnNewGame,decltype(&CConnectionDialog_OnNewGame), Original_CConnectionDialog_OnNewGame,
           CConnectionDialog_OnNewGame);
 
 // Purpose: The connection dialog's "search games" button: opens the chosen
 // connection (with the address typed in) so that the running games can be
 // listed; refused while another network task runs or without a connection.
-std::uint32_t __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, std::uint32_t) {
+void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, std::uint32_t) {
     if (Busy(self)) {
         MessageForm form;
         form.end = End::kRelease;
-        return ShowText(self, kTextBusy, kAnyRace, form);
+        ShowText(self, kTextBusy, kAnyRace, form);
+        return;
     }
     const std::uint32_t selection = Selection(self);
     if (selection == kNoSelection) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        return ShowText(self, kTextNoConnection, selection, form);
+        ShowText(self, kTextNoConnection, selection, form);
+        return;
     }
     String address;
     WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
-    return ui::message::ReleaseInline(&address);
+    ui::message::ReleaseInline(&address);
 }
 
 // Purpose: The connection dialog's "new game" button: with a connection
 // and a player name, stores the name, opens the connection if needed and
 // moves on to the game setup.
-std::uint32_t __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std::uint32_t) {
+void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std::uint32_t) {
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
     if (Busy(self)) {
-        return ShowText(self, kTextBusy, kAnyRace, form);
+        ShowText(self, kTextBusy, kAnyRace, form);
+        return;
     }
     const std::uint32_t selection = Selection(self);
     if (selection == kNoSelection) {
-        return ShowText(self, kTextNoConnection, selection, form);
+        ShowText(self, kTextNoConnection, selection, form);
+        return;
     }
     String name;
     bool empty = false;
@@ -199,7 +203,8 @@ std::uint32_t __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, vo
              [&] { empty = static_cast<std::uint32_t>(name.CompareText(texts::kEmpty.c_str())) == 0; });
     msvc6::String_Tidy(&name, nullptr, 1);
     if (empty) {
-        return ShowText(self, kTextNoName, kAnyRace, form);
+        ShowText(self, kTextNoName, kAnyRace, form);
+        return;
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
@@ -210,7 +215,7 @@ std::uint32_t __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, vo
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS
@@ -362,10 +367,12 @@ void Compare(test::Context& ctx, ConnectionButtonFn ours, ConnectionButtonFn ori
 std::uint32_t __fastcall WrongOnNewGame(std::uintptr_t self, void* edx, std::uint32_t sender) {
     const auto* const shared = reinterpret_cast<CConnectionDialog*>(self)->shared;
     if (shared->busy != 0 || shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
-        return CConnectionDialog_OnNewGame(reinterpret_cast<CConnectionDialog*>(self), edx, sender);
+        CConnectionDialog_OnNewGame(reinterpret_cast<CConnectionDialog*>(self), edx, sender);
+        return 0;
     }
     if (Selection(reinterpret_cast<CConnectionDialog*>(self)) == kNoSelection) {
-        return CConnectionDialog_OnNewGame(reinterpret_cast<CConnectionDialog*>(self), edx, sender);
+        CConnectionDialog_OnNewGame(reinterpret_cast<CConnectionDialog*>(self), edx, sender);
+        return 0;
     }
     std::uint32_t lock = 0;
     CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kShared)));
@@ -376,13 +383,13 @@ std::uint32_t __fastcall WrongOnNewGame(std::uintptr_t self, void* edx, std::uin
 }  // namespace
 
 S3RE_TEST(ConnectionSearchNewGame_MatchOriginal) {
-    Compare(ctx, &CConnectionDialog_OnSearchGames, Original_CConnectionDialog_OnSearchGames, 3000);
-    Compare(ctx, &CConnectionDialog_OnNewGame, Original_CConnectionDialog_OnNewGame, 3000);
+    Compare(ctx, test::AnyFunction(&CConnectionDialog_OnSearchGames), test::AnyFunction(Original_CConnectionDialog_OnSearchGames), 3000);
+    Compare(ctx, test::AnyFunction(&CConnectionDialog_OnNewGame), test::AnyFunction(Original_CConnectionDialog_OnNewGame), 3000);
 }
 
 S3RE_TEST(ConnectionSearchNewGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<ConnectionButtonFn>(&WrongOnNewGame), reinterpret_cast<ConnectionButtonFn>(Original_CConnectionDialog_OnNewGame), 500);
+    Compare(probe, reinterpret_cast<ConnectionButtonFn>(&WrongOnNewGame), static_cast<ConnectionButtonFn>(test::AnyFunction(Original_CConnectionDialog_OnNewGame)), 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -91,7 +91,7 @@ std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const s
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
+void __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
@@ -593,7 +593,8 @@ void __fastcall T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* /
     const BuildOrderRule& rule = kRules[index];
     switch (rule.kind) {
     case Kind::None: return;
-    case Kind::AtPosition: OrderAtPosition(rule, x, y); return;
+    case Kind::AtPosition: OrderAtPosition(rule, x, y);
+    return;
     default: break;
     }
     if (!IsAllowed(rule)) {

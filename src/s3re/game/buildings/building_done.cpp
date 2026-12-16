@@ -363,7 +363,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
 
 using BuildingDoneFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
 

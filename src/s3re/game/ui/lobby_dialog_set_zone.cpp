@@ -68,7 +68,7 @@ bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
 // Purpose: Switches the lobby dialog to another zone (rooms, groups, chat,
 // games, game setup): shows that zone's panel, resets the chat input
 // outside the chat zone and presses the matching tab button.
-std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
+void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
     const bool chatShown = Contains(self, self->chat_page.Element());
     ui::CScreenGroup* const group = self;
     group->ShowChild(1u, self->menu_page.Element());
@@ -111,12 +111,11 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::ui
             self->chat_edit.Element()->Virtual().SetFocus(nullptr);
         }
     }
-    return 0;
 }
 
 using SetZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t zone);
 
-S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone, decltype(&CLobbyDialog_SetZone), Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
+S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone,decltype(&CLobbyDialog_SetZone), Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
 
 #if S3RE_WITH_TESTS
 // ---- tests
@@ -227,7 +226,7 @@ int CompareSetZone(test::Context& ctx, SetZoneFn ours, int cases) {
             return 0u;  // EAX unused by the caller
         };
     };
-    const bool ok = kit::Compare(ctx, "SetZone", cases, NoSetup, make(Original_CLobbyDialog_SetZone), make(ours));
+    const bool ok = kit::Compare(ctx, "SetZone", cases, NoSetup, make(test::AnyFunction(Original_CLobbyDialog_SetZone)), make(ours));
     for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
         test::UnpatchJump(it->address);
     }
@@ -236,13 +235,13 @@ int CompareSetZone(test::Context& ctx, SetZoneFn ours, int cases) {
 
 // Wrong: zone 6 shows the panel of zone 4.
 std::uint32_t __fastcall WrongSetZone(CLobbyDialog* self, void* edx, std::uint32_t zone) {
-    return CLobbyDialog_SetZone(self, edx, zone == 6 ? 4 : zone);
+    return (CLobbyDialog_SetZone(self, edx, zone == 6 ? 4 : zone), 0u);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbySetZone_MatchOriginal) {
-    CompareSetZone(ctx, &CLobbyDialog_SetZone, 3000);
+    CompareSetZone(ctx, test::AnyFunction(&CLobbyDialog_SetZone), 3000);
 }
 
 S3RE_TEST(LobbySetZone_ComparisonDetectsWrongImplementation) {

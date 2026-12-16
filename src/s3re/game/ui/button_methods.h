@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CButton_Click(s3re::game::CButton* self, void* edx);
+void __fastcall CButton_Click(s3re::game::CButton* self, void* edx);
 s3re::game::CButton* __fastcall CButton_Construct(s3re::game::CButton* self, void* edx, RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
 void __fastcall CButton_Destroy(std::uintptr_t self, void* edx);
 std::uint8_t __fastcall CButton_IsChecked(s3re::game::CButton* self, void* edx);
@@ -19,13 +19,13 @@ std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void* edx, s3re::game::ui::Message arg2);
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CButton_SetChecked(s3re::game::CButton* self, void* edx, std::uint32_t checked);
+void __fastcall CButton_SetChecked(s3re::game::CButton* self, void* edx, std::uint32_t checked);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline std::uint32_t CButton::Click() {
+__forceinline void CButton::Click() {
     return S3RE_CALL(0x0041a9b0, CButton_Click)(this, nullptr);
 }
 __forceinline s3re::game::CButton* CButton::Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived) {
@@ -52,7 +52,7 @@ __forceinline std::uint32_t CButton::OnLButtonUp(s3re::game::ui::Message arg2) {
 __forceinline std::uint32_t CButton::OnMouseLeave(s3re::game::ui::Message message) {
     return S3RE_CALL(0x0041ab70, CButton_OnMouseLeave)(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
-__forceinline std::uint32_t CButton::SetChecked(std::uint32_t checked) {
+__forceinline void CButton::SetChecked(std::uint32_t checked) {
     return S3RE_CALL(0x0041aa20, CButton_SetChecked)(this, nullptr, checked);
 }
 

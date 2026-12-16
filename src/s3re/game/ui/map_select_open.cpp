@@ -98,7 +98,7 @@ void __cdecl Hooked_DebugLog(const char*, ...);
 // framework/game_config.cpp
 // ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 

@@ -81,7 +81,7 @@ std::uint32_t __fastcall GamePlayerStatusIndex(::s3re::watcom::VectorBase* self,
 namespace s3re::game {
 
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 using lobby::GroupRecord;
 

@@ -147,7 +147,7 @@ int CatchFilter(const EXCEPTION_POINTERS* info, Caught* out) {
 
 namespace {
 
-std::uint32_t Guarded(const std::function<std::uint32_t()>& call, Caught* caught) {
+std::uint32_t Guarded(const test::Action& call, Caught* caught) {
     std::uint32_t eax = 0;
     __try {
         eax = call();
@@ -158,7 +158,7 @@ std::uint32_t Guarded(const std::function<std::uint32_t()>& call, Caught* caught
 
 }  // namespace
 
-Result Run(const std::uint8_t* initial, const RunOptions& options, const std::function<std::uint32_t()>& call,
+Result Run(const std::uint8_t* initial, const RunOptions& options, const test::Action& call,
            CalleeStubs* stubs) {
     State& s = Current();
     std::memcpy(s.scene, initial, kSceneBytes);

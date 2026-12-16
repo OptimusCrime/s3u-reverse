@@ -134,7 +134,7 @@ std::uint32_t __fastcall CGameData_SpreadTerrainRandomly(CGameData* world, void*
 // Purpose: Updates the 'territory border' mark of a tile and its neighbours: a tile is on the border if it
 // is owned land next to land of another owner. Probably what the game uses to draw the border
 // stones.
-std::uint32_t __fastcall CGameData_UpdateBorderFlagsAround(CGameData* world, void*, std::uint32_t x,
+void __fastcall CGameData_UpdateBorderFlagsAround(CGameData* world, void*, std::uint32_t x,
                                                            std::uint32_t y) {
     static constexpr std::int32_t kNeighbours[6] = {kRow, kRow + kColumn, kColumn, -kRow, -kRow - kColumn, -kColumn};
     for (std::uint32_t entry = 0; entry < kAroundEntries; ++entry) {
@@ -158,14 +158,13 @@ std::uint32_t __fastcall CGameData_UpdateBorderFlagsAround(CGameData* world, voi
         std::uint8_t& flags = TileAtOffset(world, tile).draw_flags;
         flags = border ? static_cast<std::uint8_t>(flags | kBorderFlag) : static_cast<std::uint8_t>(flags & ~kBorderFlag);
     }
-    return 0;
 }
 
 S3RE_HOOK(0x0051a400, CGameData_ReplaceTerrainF3, ReplaceF3Fn, Original_CGameData_ReplaceTerrainF3,
           CGameData_ReplaceTerrainF3);
 S3RE_HOOK(0x00519330, CGameData_SpreadTerrainRandomly, SpreadTerrainFn,
           Original_CGameData_SpreadTerrainRandomly, CGameData_SpreadTerrainRandomly);
-S3RE_HOOK(0x0051a460, CGameData_UpdateBorderFlagsAround, AroundFn, Original_CGameData_UpdateBorderFlagsAround,
+S3RE_HOOK(0x0051a460, CGameData_UpdateBorderFlagsAround, decltype(&CGameData_UpdateBorderFlagsAround), Original_CGameData_UpdateBorderFlagsAround,
           CGameData_UpdateBorderFlagsAround);
 
 using GrowTerrainFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t from,
@@ -276,9 +275,9 @@ void CompareBorderFlags(test::Context& ctx, AroundFn candidate, int cases) {
         const std::uint32_t y = ctx.rng().Below(size);
         SetUpOffsets(ctx, worlds);
         SetUpTerritory(ctx, worlds, size, x, y);
-        const std::uint32_t expected = Original_CGameData_UpdateBorderFlagsAround(worlds.original(), nullptr, x, y);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, x, y);
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
+        Original_CGameData_UpdateBorderFlagsAround(worlds.original(), nullptr, x, y);
+        candidate(worlds.ours(), nullptr, x, y);
+        if ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it)", i);
             return;
         }
@@ -288,7 +287,7 @@ void CompareBorderFlags(test::Context& ctx, AroundFn candidate, int cases) {
 }  // namespace
 
 S3RE_TEST(CGameData_UpdateBorderFlagsAround_MatchesOriginal) {
-    CompareBorderFlags(ctx, &CGameData_UpdateBorderFlagsAround, 3000);
+    CompareBorderFlags(ctx, test::AnyFunction(&CGameData_UpdateBorderFlagsAround), 3000);
 }
 S3RE_TEST(CGameData_UpdateBorderFlagsAround_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

@@ -22,11 +22,11 @@ struct CUDPSession {
     std::uint32_t AddSender(std::uint32_t address);
     std::int32_t Close();
     void* Construct();
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t IsReadable();
     std::uint32_t Open(std::uint32_t port);
     std::uint32_t Receive(char* buffer, std::uint32_t length, std::uint32_t* lplpFrom);
-    std::uint32_t RemoveSender(void* address);
+    void RemoveSender(void* address);
     void* ScalarDeletingDestructor(std::uint32_t flags);
     std::int32_t SendTo(s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
     std::uint32_t Wait(std::uint32_t milliseconds, std::uint32_t throwOnTimeout);

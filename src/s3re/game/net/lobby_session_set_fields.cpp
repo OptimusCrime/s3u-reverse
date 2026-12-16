@@ -32,7 +32,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
-std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
+void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

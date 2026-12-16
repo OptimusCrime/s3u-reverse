@@ -201,9 +201,9 @@ U __fastcall CGameData_IsSpellTarget(CGameData* world, void*, U settler) {
 
 // Purpose: Makes a settler drop what it was doing (claimed tiles, its place in the idle list) before a
 // spell takes it over or changes it.
-U __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler) {
+void __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler) {
     Settler& s = world->settlers[settler];
-    const auto result = static_cast<U>(reinterpret_cast<std::uintptr_t>(world) + settler * sizeof(Settler));
+    static_cast<U>(reinterpret_cast<std::uintptr_t>(world) + settler * sizeof(Settler));
     // 0x54b00f: a geologist's or pioneer's claimed tile.
     if (HasWorkTarget(TypeOf(s)) && s.saved_animation != kNoWorkTarget) {
         if (s.job == SettlerJob::UnitWalk) {
@@ -237,12 +237,11 @@ U __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler) {
             world->settlers[s.next].prev = s.prev;
         }
     }
-    return result;
 }
 
 // Purpose: Spells 10, 12, 16, 17, 24 and 25: for a while, strengthens the caster's soldiers or weakens
 // the enemy's around a spot (a settler flag that the fight code reads).
-U __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, std::int32_t x, std::int32_t y,
+void __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, std::int32_t x, std::int32_t y,
                                          U spell) {
     GameDebugLog(texts::kChangeSettler, player, x, y, spell);
     struct Mark {
@@ -261,10 +260,10 @@ U __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, std:
     default:
         // 0x54a00a: never reached (ExecuteSpell passes only these six);
         // the original would go on with an uninitialized duration index.
-        return 0;
+        return;
     }
     if (!HasMana(world, player, spell)) {
-        return 0;
+        return;
     }
     bool done = false;
     std::int32_t count = 0;
@@ -301,14 +300,13 @@ U __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, std:
     if (done) {
         Pay(world, player, spell);
     }
-    return 0;
 }
 
 // Purpose: Spell 11 (Roman): converts enemy soldiers and units around a spot to the caster's side.
-U __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U x, U y) {
+void __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U x, U y) {
     constexpr U kSpell = Value(Spell::Spell11);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     std::int32_t count = 0;
@@ -348,7 +346,6 @@ U __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 namespace {
@@ -375,10 +372,10 @@ void MoveSpellTarget(CGameData* world, U number, Destination destination) {
 
 // Purpose: Spell 13 (Egyptian): pulls the enemy units standing around one of the caster's settlers
 // over to a chosen spot.
-U __fastcall CGameData_SpellTeleportEnemies(CGameData* world, void*, U player, U x, U y, U centreSettler) {
+void __fastcall CGameData_SpellTeleportEnemies(CGameData* world, void*, U player, U x, U y, U centreSettler) {
     constexpr U kSpell = Value(Spell::Spell13);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     std::int32_t count = 0;
@@ -410,15 +407,14 @@ U __fastcall CGameData_SpellTeleportEnemies(CGameData* world, void*, U player, U
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 // Purpose: Spell 14 (Asian): gathers the own team's units around a spot at one of the caster's
 // settlers.
-U __fastcall CGameData_SpellGatherUnits(CGameData* world, void*, U player, U x, U y, U centreSettler) {
+void __fastcall CGameData_SpellGatherUnits(CGameData* world, void*, U player, U x, U y, U centreSettler) {
     constexpr U kSpell = Value(Spell::Spell14);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     std::int32_t count = 0;
@@ -451,14 +447,13 @@ U __fastcall CGameData_SpellGatherUnits(CGameData* world, void*, U player, U x, 
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 // Purpose: Spell 15 (Egyptian): turns the enemy bowmen around a spot into unarmed pioneers.
-U __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x, U y) {
+void __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x, U y) {
     constexpr U kSpell = Value(Spell::Spell15);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     std::int32_t count = 0;
@@ -494,23 +489,22 @@ U __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x,
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 using MarkSoldiersFn = U(__fastcall*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y, U spell);
 
 S3RE_HOOK(0x0054af60, CGameData_IsSpellTarget, SettlerFn, Original_CGameData_IsSpellTarget, CGameData_IsSpellTarget);
-S3RE_HOOK(0x0054b000, CGameData_ReleaseSpellTarget, SettlerFn, Original_CGameData_ReleaseSpellTarget,
+S3RE_HOOK(0x0054b000, CGameData_ReleaseSpellTarget, decltype(&CGameData_ReleaseSpellTarget), Original_CGameData_ReleaseSpellTarget,
           CGameData_ReleaseSpellTarget);
-S3RE_HOOK(0x00549f40, CGameData_SpellMarkSoldiers, MarkSoldiersFn, Original_CGameData_SpellMarkSoldiers,
+S3RE_HOOK(0x00549f40, CGameData_SpellMarkSoldiers, decltype(&CGameData_SpellMarkSoldiers), Original_CGameData_SpellMarkSoldiers,
           CGameData_SpellMarkSoldiers);
-S3RE_HOOK(0x0054a370, CGameData_SpellConvertSettlers, Spell3Fn, Original_CGameData_SpellConvertSettlers,
+S3RE_HOOK(0x0054a370, CGameData_SpellConvertSettlers, decltype(&CGameData_SpellConvertSettlers), Original_CGameData_SpellConvertSettlers,
           CGameData_SpellConvertSettlers);
-S3RE_HOOK(0x0054a7c0, CGameData_SpellTeleportEnemies, Spell4Fn, Original_CGameData_SpellTeleportEnemies,
+S3RE_HOOK(0x0054a7c0, CGameData_SpellTeleportEnemies, decltype(&CGameData_SpellTeleportEnemies), Original_CGameData_SpellTeleportEnemies,
           CGameData_SpellTeleportEnemies);
-S3RE_HOOK(0x0054a540, CGameData_SpellGatherUnits, Spell4Fn, Original_CGameData_SpellGatherUnits,
+S3RE_HOOK(0x0054a540, CGameData_SpellGatherUnits, decltype(&CGameData_SpellGatherUnits), Original_CGameData_SpellGatherUnits,
           CGameData_SpellGatherUnits);
-S3RE_HOOK(0x0054a1e0, CGameData_SpellDisarmBowmen, Spell3Fn, Original_CGameData_SpellDisarmBowmen,
+S3RE_HOOK(0x0054a1e0, CGameData_SpellDisarmBowmen, decltype(&CGameData_SpellDisarmBowmen), Original_CGameData_SpellDisarmBowmen,
           CGameData_SpellDisarmBowmen);
 
 #if S3RE_WITH_TESTS
@@ -620,7 +614,7 @@ constexpr U kMarkSpells[] = {10, 12, 16, 17, 24, 25};
 void CompareMarkSoldiers(test::Context& ctx, MarkSoldiersFn candidate, int cases) {
     CompareSpells(ctx, cases, [&](bool original, CGameData* w, U player, U x, U y, U, U pick) {
         const U spell = kMarkSpells[pick % 6];
-        (original ? Original_CGameData_SpellMarkSoldiers : candidate)(w, nullptr, player, static_cast<std::int32_t>(x),
+        (original ? MarkSoldiersFn{test::AnyFunction(Original_CGameData_SpellMarkSoldiers)} : candidate)(w, nullptr, player, static_cast<std::int32_t>(x),
                                                                        static_cast<std::int32_t>(y), spell);
     });
 }
@@ -656,7 +650,7 @@ U __fastcall WrongSpellConvertSettlers(CGameData* world, void*, U player, U x, U
 
 // Wrong: spell 16 marks with spell 17's bit.
 U __fastcall WrongSpellMarkSoldiers(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U spell) {
-    return CGameData_SpellMarkSoldiers(world, nullptr, player, x, y, spell == 16 ? 17 : spell);
+    return (CGameData_SpellMarkSoldiers(world, nullptr, player, x, y, spell == 16 ? 17 : spell), 0u);
 }
 
 }  // namespace
@@ -685,11 +679,9 @@ S3RE_TEST(CGameData_ReleaseSpellTarget_MatchesOriginal) {
             SetUpUnitWorld(ctx, worlds);
         }
         const U settler = ctx.rng().Below(kTestSettlers + 1);
-        const U expected = Original_CGameData_ReleaseSpellTarget(worlds.original(), nullptr, settler) -
-                           static_cast<U>(reinterpret_cast<std::uintptr_t>(worlds.original()));
-        const U actual = CGameData_ReleaseSpellTarget(worlds.ours(), nullptr, settler) -
-                         static_cast<U>(reinterpret_cast<std::uintptr_t>(worlds.ours()));
-        if (!S3RE_EXPECT_EQ(expected, actual) || (i % 20 == 19 && !worlds.Checkpoint(ctx))) {
+        Original_CGameData_ReleaseSpellTarget(worlds.original(), nullptr, settler);
+        CGameData_ReleaseSpellTarget(worlds.ours(), nullptr, settler);
+        if (i % 20 == 19 && !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: settler %u", i, settler);
             return;
         }
@@ -698,7 +690,7 @@ S3RE_TEST(CGameData_ReleaseSpellTarget_MatchesOriginal) {
 }
 
 S3RE_TEST(CGameData_SpellMarkSoldiers_MatchesOriginal) {
-    CompareMarkSoldiers(ctx, &CGameData_SpellMarkSoldiers, 200);
+    CompareMarkSoldiers(ctx, test::AnyFunction(&CGameData_SpellMarkSoldiers), 200);
 }
 S3RE_TEST(CGameData_SpellMarkSoldiers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -706,21 +698,21 @@ S3RE_TEST(CGameData_SpellMarkSoldiers_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SpellConvertSettlers_MatchesOriginal) {
-    CompareSpell3(ctx, Original_CGameData_SpellConvertSettlers, &CGameData_SpellConvertSettlers, 200);
+    CompareSpell3(ctx, test::AnyFunction(Original_CGameData_SpellConvertSettlers), test::AnyFunction(&CGameData_SpellConvertSettlers), 200);
 }
 S3RE_TEST(CGameData_SpellConvertSettlers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSpell3(probe, Original_CGameData_SpellConvertSettlers, &WrongSpellConvertSettlers, 200);
+    CompareSpell3(probe, test::AnyFunction(Original_CGameData_SpellConvertSettlers), &WrongSpellConvertSettlers, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SpellTeleportEnemies_MatchesOriginal) {
-    CompareSpell4(ctx, Original_CGameData_SpellTeleportEnemies, &CGameData_SpellTeleportEnemies, 200);
+    CompareSpell4(ctx, test::AnyFunction(Original_CGameData_SpellTeleportEnemies), test::AnyFunction(&CGameData_SpellTeleportEnemies), 200);
 }
 S3RE_TEST(CGameData_SpellGatherUnits_MatchesOriginal) {
-    CompareSpell4(ctx, Original_CGameData_SpellGatherUnits, &CGameData_SpellGatherUnits, 200);
+    CompareSpell4(ctx, test::AnyFunction(Original_CGameData_SpellGatherUnits), test::AnyFunction(&CGameData_SpellGatherUnits), 200);
 }
 S3RE_TEST(CGameData_SpellDisarmBowmen_MatchesOriginal) {
-    CompareSpell3(ctx, Original_CGameData_SpellDisarmBowmen, &CGameData_SpellDisarmBowmen, 200);
+    CompareSpell3(ctx, test::AnyFunction(Original_CGameData_SpellDisarmBowmen), test::AnyFunction(&CGameData_SpellDisarmBowmen), 200);
 }
 #endif  // S3RE_WITH_TESTS
 

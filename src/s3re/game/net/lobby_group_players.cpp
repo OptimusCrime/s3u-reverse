@@ -150,11 +150,10 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     return 0;
 }
 
-std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const PlayerHandler& h) {
+void HandlePlayerToGroup(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const PlayerHandler& h) {
     LobbySession* const session = SessionOf(self);
     Cleanups c;
     lobby::Player unused{};
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         unused.Construct();
         c.Push(kPlayerDestroy, &unused);
@@ -167,48 +166,47 @@ std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, s3re::game::
         }
         AddPlayer(c, session, message, index, h);
         c.Pop();
-        eax = unused.Destroy();
+        unused.Destroy();
     });
-    return eax;
 }
 
 }  // namespace
 
 using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(void* self, void* edx, std::uint32_t sender,
                                                                       s3re::game::framework::CLMGeneric* message);
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage37(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage37(void* self, void* edx, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message);
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void* edx, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup, HandlerFn,
+S3RE_HOOK(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup, decltype(&LobbyClient_CLobbySession_OnAddPlayerToGroup),
           Original_LobbyClient_CLobbySession_OnAddPlayerToGroup, LobbyClient_CLobbySession_OnAddPlayerToGroup);
-S3RE_HOOK(0x005d5f60, LobbyClient_CLobbySession_OnMessage37, HandlerFn, Original_LobbyClient_CLobbySession_OnMessage37,
+S3RE_HOOK(0x005d5f60, LobbyClient_CLobbySession_OnMessage37, decltype(&LobbyClient_CLobbySession_OnMessage37), Original_LobbyClient_CLobbySession_OnMessage37,
           LobbyClient_CLobbySession_OnMessage37);
-S3RE_HOOK(0x005d6520, LobbyClient_CLobbySession_OnMessage38, HandlerFn, Original_LobbyClient_CLobbySession_OnMessage38,
+S3RE_HOOK(0x005d6520, LobbyClient_CLobbySession_OnMessage38, decltype(&LobbyClient_CLobbySession_OnMessage38), Original_LobbyClient_CLobbySession_OnMessage38,
           LobbyClient_CLobbySession_OnMessage38);
 
 // Purpose: the lobby server added a player to a group: the session's copy
 // of the group gets the player.
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(void* self, void* /*edx*/, std::uint32_t sender,
                                                                       s3re::game::framework::CLMGeneric* message) {
-    return HandlePlayerToGroup(self, sender, message, kAddPlayer);
+    HandlePlayerToGroup(self, sender, message, kAddPlayer);
 }
 
 // Purpose: probably the lobby server's full player record for a group
 // (message 37: a player with two texts and a count) added to the session's
 // copy of the group.
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage37(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage37(void* self, void* /*edx*/, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message) {
-    return HandlePlayerToGroup(self, sender, message, kMessage37);
+    HandlePlayerToGroup(self, sender, message, kMessage37);
 }
 
 // Purpose: as message 37 with one more count (message 38).
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void* /*edx*/, std::uint32_t sender,
                                                                s3re::game::framework::CLMGeneric* message) {
-    return HandlePlayerToGroup(self, sender, message, kMessage38);
+    HandlePlayerToGroup(self, sender, message, kMessage38);
 }
 
 #if S3RE_WITH_TESTS
@@ -360,26 +358,27 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const Playe
 std::uint32_t __fastcall WrongMessage37(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     PlayerHandler h = kMessage37;
     std::swap(h.readTextA, h.readTextB);
-    return HandlePlayerToGroup(self, sender, message, h);
+    HandlePlayerToGroup(self, sender, message, h);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyGroupPlayers_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnAddPlayerToGroup, &LobbyClient_CLobbySession_OnAddPlayerToGroup,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnAddPlayerToGroup), test::AnyFunction(&LobbyClient_CLobbySession_OnAddPlayerToGroup),
             kAddPlayer, 3000);
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnMessage37, &LobbyClient_CLobbySession_OnMessage37, kMessage37,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage37), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage37), kMessage37,
             3000);
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnMessage38, &LobbyClient_CLobbySession_OnMessage38, kMessage38,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage38), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage38), kMessage38,
             3000);
 }
 
 S3RE_TEST(LobbyGroupPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_OnMessage37, &WrongMessage37, kMessage37, 300);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage37), &WrongMessage37, kMessage37, 300);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe2, Original_LobbyClient_CLobbySession_OnMessage38, &LobbyClient_CLobbySession_OnMessage37, kMessage38,
+    Compare(probe2, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage38), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage37), kMessage38,
             300);
     S3RE_EXPECT(probe2.failures() > 0);
 }

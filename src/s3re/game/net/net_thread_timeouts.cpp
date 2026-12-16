@@ -124,9 +124,9 @@ std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
 }  // namespace
 
 using ReportSilentPlayersFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
-std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void* edx);
+void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers, decltype(&CNetThread_ReportSilentPlayers), Original_CNetThread_ReportSilentPlayers,
+S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers,decltype(&CNetThread_ReportSilentPlayers), Original_CNetThread_ReportSilentPlayers,
           CNetThread_ReportSilentPlayers);
 
 // Purpose: In a network game, tells the game (net -> logic message 3) about
@@ -134,7 +134,7 @@ S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers, decltype(&CNetThread_Repor
 // our packets unacknowledged by them, for longer than the timeout. Probably
 // what shows the "waiting for player" state; repeated at most once per
 // timeout per player.
-std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
+void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
     watcom::IntVector players;
     std::uint8_t message[kMessageBytes] = {kMessageSilentPlayer, 0, kMessageBytes, 0, 0, 0, 0, 0};
     players.Construct(kLocalCapacity, kLocalGrow);
@@ -202,20 +202,18 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, vo
                 reinterpret_cast<watcom::VectorBase*>(&players), nullptr);
         });
     // 0x46e24a: the local destroyed.
-    std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 2
         [&] {
             players.vtable = kIntBareVtable;
             if (players.data != 0) {
                 watcom::ErrorHook(Word(&players));
-                eax = msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(players.data)));
+                msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(players.data)));
             }
         },
         [&] {
             S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
                 reinterpret_cast<std::uint32_t*>(&players), nullptr);
         });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS
@@ -331,7 +329,7 @@ int Compare(test::Context& ctx, ReportSilentPlayersFn ours, int cases) {
             g_plan.calls = 0;
             return test::scene::Run(initial.data(), options, [&] { return fn(reinterpret_cast<net::NetThread*>(SceneAt(kThis)), nullptr); }, &stubs);
         };
-        const test::scene::Result a = run(Original_CNetThread_ReportSilentPlayers);
+        const test::scene::Result a = run(test::AnyFunction(Original_CNetThread_ReportSilentPlayers));
         const test::scene::Result b = run(ours);
         if (!test::scene::Same(ctx, a, b, 0xffffffffu, "ReportSilentPlayers", i)) {
             ++failures;
@@ -344,7 +342,8 @@ int Compare(test::Context& ctx, ReportSilentPlayersFn ours, int cases) {
 std::uint32_t __fastcall WrongReport(net::NetThread* self, void* edx) {
     auto* const thread = self;
     ++thread->silence_timeout;
-    const std::uint32_t eax = CNetThread_ReportSilentPlayers(self, edx);
+    CNetThread_ReportSilentPlayers(self, edx);
+    const std::uint32_t eax = 0;
     --thread->silence_timeout;
     return eax;
 }
@@ -352,7 +351,7 @@ std::uint32_t __fastcall WrongReport(net::NetThread* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(NetThreadSilentPlayers_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetThread_ReportSilentPlayers, 3000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetThread_ReportSilentPlayers), 3000), 0);
 }
 
 S3RE_TEST(NetThreadSilentPlayers_ComparisonDetectsWrongImplementation) {

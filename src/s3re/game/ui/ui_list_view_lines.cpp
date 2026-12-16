@@ -60,7 +60,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CLine_Destroy(s3re::game::ListLine* self, void*);
+void __fastcall CLine_Destroy(s3re::game::ListLine* self, void*);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
@@ -159,7 +159,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
 
 // Purpose: Appends a line to a list view (with a cell for every column) and
 // lays the view out again.
-std::uint32_t __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::uint32_t flag) {
+void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
         height = self->default_line_height;
     }
@@ -209,14 +209,14 @@ std::uint32_t __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint
         self->CreateCell(newLine, column);
     }
     self->LayoutLines();
-    return self->LayoutCells();
+    self->LayoutCells();
 }
 
 using LayoutFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx);
 using AddLineFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag);
 
 S3RE_HOOK(0x004252c0, CListView_LayoutLines, decltype(&CListView_LayoutLines), Original_CListView_LayoutLines, CListView_LayoutLines);
-S3RE_HOOK(0x004240f0, CListView_AddLine, decltype(&CListView_AddLine), Original_CListView_AddLine, CListView_AddLine);
+S3RE_HOOK(0x004240f0, CListView_AddLine,decltype(&CListView_AddLine), Original_CListView_AddLine, CListView_AddLine);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -294,7 +294,7 @@ void ListView(test::Rng& r, std::uint8_t* b) {
 
 struct Members {
     LayoutFn layout = &CListView_LayoutLines;
-    AddLineFn add = &CListView_AddLine;
+    AddLineFn add = test::AnyFunction(&CListView_AddLine);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -339,7 +339,8 @@ std::uint32_t __fastcall WrongLayout(ui::CListView* self, void* edx) {
     return result;
 }
 std::uint32_t __fastcall WrongAdd(ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag) {
-    return CListView_AddLine(self, edx, height, flag & 0xff);  // the flag as a byte
+    CListView_AddLine(self, edx, height, flag & 0xff);
+    return 0;  // the flag as a byte
 }
 
 }  // namespace

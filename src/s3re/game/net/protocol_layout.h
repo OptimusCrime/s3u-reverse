@@ -71,30 +71,30 @@ struct PlayerProtocol {
     std::uint32_t timeout;               // +0x2a8
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AcknowledgeUpTo(std::uint32_t value);
-    std::uint32_t AdjustConnectionTimeout(std::uint32_t value);
-    std::uint32_t Answer(std::uint32_t accept, std::uint32_t value);
+    void AcknowledgeUpTo(std::uint32_t value);
+    void AdjustConnectionTimeout(std::uint32_t value);
+    void Answer(std::uint32_t accept, std::uint32_t value);
     std::uint32_t Close();
     std::uint32_t CloseKind();
     std::uint32_t GetState();
     void HoldBackMessagesFrom(s3re::game::framework::CLMMessageBlock* block, std::uint32_t index);
     std::uint32_t IsClosedOrIdle();
     std::uint32_t IsIdle_606550();
-    std::uint32_t Open();
+    void Open();
     std::uint32_t ReceiveBlock(s3re::game::framework::CLMMessageBlock* block, std::uint32_t flag);
-    std::uint32_t ReceivedAcknowledge(std::uint32_t msgid);
-    std::uint32_t ReceivedCloseConnection();
-    std::uint32_t ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag);
-    std::uint32_t Reset();
+    void ReceivedAcknowledge(std::uint32_t msgid);
+    void ReceivedCloseConnection();
+    void ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag);
+    void Reset();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t Send(std::uint32_t message);
-    std::uint32_t SendAcknowledgements();
-    std::uint32_t SendQueuedMessages(std::uint32_t value);
-    std::uint32_t SetClosed();
-    std::uint32_t SetTimer_6062f0(std::uint32_t value);
+    void SendAcknowledgements();
+    void SendQueuedMessages(std::uint32_t value);
+    void SetClosed();
+    void SetTimer_6062f0(std::uint32_t value);
     std::uint32_t TakeInSequence(std::uint32_t msgid);
     std::uint32_t TakeNextBlock(s3re::game::framework::CLMMessageBlock* out);
-    std::uint32_t Update(std::uint32_t now);
+    void Update(std::uint32_t now);
     // </generated methods>
 };
 static_assert(offsetof(PlayerProtocol, sendQueue) == 0x4);
@@ -129,7 +129,7 @@ struct PlayerIndex {
     s3re::game::lobby_protocol::PlayerIndex* Assign(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
     s3re::game::lobby_protocol::PlayerIndex* Construct(std::uint32_t a);
     void* Copy(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
@@ -152,23 +152,23 @@ struct LobbyProtocol {
     std::uint32_t directCount;             // +0x850 the blocks sent directly
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AnswerPlayer(std::uint32_t key);
-    std::uint32_t FilterReceivedBlock(std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages);
+    void AnswerPlayer(std::uint32_t key);
+    void FilterReceivedBlock(std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages);
     std::uint32_t GetPlayer(std::uint32_t key);
     std::uint32_t GetPlayerCount();
     std::uint32_t GetPlayerKeyAt(std::uint32_t index);
-    std::uint32_t HandleBlockMessages(std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
+    void HandleBlockMessages(std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
     std::uint32_t HasPlayer(std::uint32_t key);
-    std::uint32_t OnCloseConnection(std::uint32_t index, std::uint32_t unused);
-    std::uint32_t OnMinMissingAcknowledge(std::uint32_t index, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnOpenConnection(std::uint32_t key, void* message, std::uint32_t accept);
-    std::uint32_t OpenPlayer(std::uint32_t key);
-    std::uint32_t ReceiveData(std::uint32_t key, std::uint32_t data, std::uint32_t size);
+    void OnCloseConnection(std::uint32_t index, std::uint32_t unused);
+    void OnMinMissingAcknowledge(std::uint32_t index, s3re::game::framework::CLMGeneric* message);
+    void OnOpenConnection(std::uint32_t key, void* message, std::uint32_t accept);
+    void OpenPlayer(std::uint32_t key);
+    void ReceiveData(std::uint32_t key, std::uint32_t data, std::uint32_t size);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SendMessage(std::uint32_t key, void* message, std::uint32_t direct);
-    std::uint32_t UpdatePlayers();
-    std::uint32_t Update_608ea0(std::uint32_t index);
-    std::uint32_t Update_608ec0(std::uint32_t index);
+    void UpdatePlayers();
+    void Update_608ea0(std::uint32_t index);
+    void Update_608ec0(std::uint32_t index);
     // </generated methods>
 };
 static_assert(offsetof(LobbyProtocol, players) == 0x20);

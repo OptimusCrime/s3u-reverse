@@ -135,7 +135,7 @@ using VoidNoArgFn = void(__fastcall*)(s3re::game::ui::CControl* self, void* edx)
 
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
 void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
-std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
+void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
 void* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void* edx);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void* edx, const RECT* rect);
@@ -147,7 +147,7 @@ std::uint32_t __fastcall CScreenElement_IsOffScreen(ui::CScreenElement* self, vo
 std::uint32_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* edx, Message message);
 std::uint32_t __fastcall CScreenElement_WantsMessage(ui::CScreenElement* self, void* edx, const Message* message);
 std::uint32_t __fastcall CScreenElement_DispatchMessage(ui::CScreenElement* self, void* edx, Message message);
-std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip);
+void __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip);
 std::uint32_t __fastcall CScreenElement_DrawRect(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* rect,
                                                  const RECT* unused);
 RECT* __fastcall CScreenElement_IntersectRects(void* self, void* edx, RECT* out, const RECT* a, const RECT* b);
@@ -241,17 +241,16 @@ void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* se
     return self;
 }
 
-S3RE_HOOK(0x004156b0, CScreenElement_Destroy, DtorFn, Original_CScreenElement_Destroy, CScreenElement_Destroy);
+S3RE_HOOK(0x004156b0, CScreenElement_Destroy, decltype(&CScreenElement_Destroy), Original_CScreenElement_Destroy, CScreenElement_Destroy);
 
 // Purpose: Destructor of a UI element: removes it from its parent.
-std::uint32_t __fastcall CScreenElement_Destroy(ui::CScreenElement* self, void* /*edx*/) {
+void __fastcall CScreenElement_Destroy(ui::CScreenElement* self, void* /*edx*/) {
     AsElement(self)->vtable = vtables::kCScreenElement;
     void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
     if (parent == nullptr) {
-        return reinterpret_cast<std::uint32_t>(self);
+        return;
     }
-    return reinterpret_cast<ui::CScreenGroup*>(parent)->GroupVirtual().RemoveChild(
-        self);
+    reinterpret_cast<ui::CScreenGroup*>(parent)->GroupVirtual().RemoveChild(self);
 }
 
 S3RE_HOOK(0x00415640, CScreenElement_DeletingDestroy, DeletingDtorFn, Original_CScreenElement_DeletingDestroy,
@@ -533,12 +532,12 @@ std::uint32_t __fastcall CScreenElement_TrackMouse(ui::CScreenElement* self, voi
     return ui::AsElement(self)->Virtual().OnMouseLeave(message);
 }
 
-S3RE_HOOK(0x00415aa0, CScreenElement_DrawClipped, decltype(&CScreenElement_DrawClipped), Original_CScreenElement_DrawClipped,
+S3RE_HOOK(0x00415aa0, CScreenElement_DrawClipped,decltype(&CScreenElement_DrawClipped), Original_CScreenElement_DrawClipped,
           CScreenElement_DrawClipped);
 
 // Purpose: Draws the part of the element inside a clip rectangle (if any),
-// then marks it as drawn. EAX: the draw handler's result, or IsRectEmpty's.
-std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void* /*edx*/, framework::CSurface* surface,
+// then marks it as drawn.
+void __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void* /*edx*/, framework::CSurface* surface,
                                                     const RECT* clip) {
     RECT visible;
     IntersectRect(&visible, clip, CScreenElement_Rect(self, nullptr));
@@ -548,7 +547,6 @@ std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, vo
                                             static_cast<const void*>(&visible));
     }
     AsElement(self)->needs_redraw = 0;
-    return result;
 }
 
 S3RE_HOOK(0x00415af0, CScreenElement_DrawRect, decltype(&CScreenElement_DrawRect), Original_CScreenElement_DrawRect, CScreenElement_DrawRect);
@@ -1389,13 +1387,13 @@ constexpr int kOperations = 58;
 
 Functions OriginalFunctions() {
     return {test::AnyFunction(Original_CScreenElement_Construct),     test::AnyFunction(Original_CScreenElement_ConstructRect),
-            Original_CScreenElement_Destroy,       test::AnyFunction(Original_CScreenElement_DeletingDestroy),
+            test::AnyFunction(Original_CScreenElement_Destroy),       test::AnyFunction(Original_CScreenElement_DeletingDestroy),
             Original_CScreenElement_Rect,          Original_CScreenElement_SetRect,
             Original_CScreenElement_MoveBy,        reinterpret_cast<Arg1Fn>(Original_CScreenElement_SetParent),
             Original_CScreenElement_ContainsPoint, reinterpret_cast<NoArgFn>(Original_CScreenElement_NeedsRedraw),
             reinterpret_cast<NoArgFn>(Original_CScreenElement_IsOffScreen), reinterpret_cast<MessageFn>(Original_CScreenElement_OnMessage),
             reinterpret_cast<MessagePtrFn>(Original_CScreenElement_WantsMessage),  reinterpret_cast<MessageFn>(Original_CScreenElement_DispatchMessage),
-            Original_CScreenElement_DrawClipped,   Original_CScreenElement_DrawRect,
+            test::AnyFunction(Original_CScreenElement_DrawClipped),   Original_CScreenElement_DrawRect,
             Original_CScreenElement_IntersectRects, reinterpret_cast<Arg1Fn>(Original_CScreenElement_SetFocus),
             reinterpret_cast<NoArgFn>(Original_CScreenElement_KillFocus),     reinterpret_cast<NoArgFn>(Original_CScreenElement_Invalidate),
             reinterpret_cast<MessageFn>(Original_CScreenElement_TrackMouse),    reinterpret_cast<Arg1Fn>(Original_CScreenElement_OnParentChanged),
@@ -1420,11 +1418,11 @@ Functions OriginalFunctions() {
 }
 
 Functions OurFunctions() {
-    return {test::AnyFunction(&CScreenElement_Construct),     test::AnyFunction(&CScreenElement_ConstructRect), &CScreenElement_Destroy,
+    return {test::AnyFunction(&CScreenElement_Construct),     test::AnyFunction(&CScreenElement_ConstructRect), test::AnyFunction(&CScreenElement_Destroy),
             test::AnyFunction(&CScreenElement_DeletingDestroy), &CScreenElement_Rect,        &CScreenElement_SetRect,
             &CScreenElement_MoveBy,        reinterpret_cast<Arg1Fn>(&CScreenElement_SetParent),     &CScreenElement_ContainsPoint,
             reinterpret_cast<NoArgFn>(&CScreenElement_NeedsRedraw),   reinterpret_cast<NoArgFn>(&CScreenElement_IsOffScreen), reinterpret_cast<MessageFn>(&CScreenElement_OnMessage),
-            reinterpret_cast<MessagePtrFn>(&CScreenElement_WantsMessage),  reinterpret_cast<MessageFn>(&CScreenElement_DispatchMessage), &CScreenElement_DrawClipped,
+            reinterpret_cast<MessagePtrFn>(&CScreenElement_WantsMessage),  reinterpret_cast<MessageFn>(&CScreenElement_DispatchMessage), test::AnyFunction(&CScreenElement_DrawClipped),
             &CScreenElement_DrawRect,      &CScreenElement_IntersectRects, reinterpret_cast<Arg1Fn>(&CScreenElement_SetFocus),
             reinterpret_cast<NoArgFn>(&CScreenElement_KillFocus),     reinterpret_cast<NoArgFn>(&CScreenElement_Invalidate),    reinterpret_cast<MessageFn>(&CScreenElement_TrackMouse),
             reinterpret_cast<Arg1Fn>(&CScreenElement_OnParentChanged),        reinterpret_cast<NoArgFn>(&CScreenElement_GetScreen), &CScreenElement_SetFlag1F,

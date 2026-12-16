@@ -60,7 +60,7 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
+void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible);
 // ui/ui_list_view_setters.cpp
 void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t line);
@@ -128,28 +128,28 @@ CUpDown* __fastcall CListView_GetCellUpDown(ui::CListView* self, void*, std::uin
 }
 
 // Purpose: Selects a line of a list view and optionally scrolls it into view.
-std::uint32_t __fastcall CListView_SelectLine(ui::CListView* self, void*, std::uint32_t line, std::uint32_t scroll) {
+void __fastcall CListView_SelectLine(ui::CListView* self, void*, std::uint32_t line, std::uint32_t scroll) {
     self->SetSelection(line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
         EnsureVisible(self->selection, self->top_line, self->visible_lines,
                       [&](std::uint32_t top) { self->ScrollTo(top); });
     }
-    return self->Element()->Virtual().Invalidate();
+    self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
-std::uint32_t __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
+void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible) {
     self->selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
         EnsureVisible(self->selection, self->first_visible, self->visible,
                       [&](std::uint32_t top) { reinterpret_cast<ui::CTextView*>(self)->ScrollTo(top); });
     }
-    return self->Element()->Virtual().Invalidate();
+    self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
-std::uint32_t __fastcall CListBox_SelectString(ui::CListBox* self, void*, std::uint32_t text,
+void __fastcall CListBox_SelectString(ui::CListBox* self, void*, std::uint32_t text,
                                                std::uint32_t ensureVisible) {
     std::uint32_t index = 0;
     std::uint32_t found = 0;
@@ -158,7 +158,7 @@ std::uint32_t __fastcall CListBox_SelectString(ui::CListBox* self, void*, std::u
                     .Find(reinterpret_cast<const void*>(text), 1, &index);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
-    return self->SetSelection(selection, ensureVisible);
+    self->SetSelection(selection, ensureVisible);
 }
 
 S3RE_HOOK(0x00424eb0, CListView_GetCellEdit, decltype(&CListView_GetCellEdit), Original_CListView_GetCellEdit, CListView_GetCellEdit);
@@ -169,9 +169,9 @@ S3RE_HOOK(0x00424f70, CListView_GetCellImageButton, decltype(&CListView_GetCellI
 S3RE_HOOK(0x00424fd0, CListView_GetCellStaticFrame, decltype(&CListView_GetCellStaticFrame), Original_CListView_GetCellStaticFrame,
           CListView_GetCellStaticFrame);
 S3RE_HOOK(0x00425030, CListView_GetCellUpDown, decltype(&CListView_GetCellUpDown), Original_CListView_GetCellUpDown, CListView_GetCellUpDown);
-S3RE_HOOK(0x00425090, CListView_SelectLine, decltype(&CListView_SelectLine), Original_CListView_SelectLine, CListView_SelectLine);
-S3RE_HOOK(0x0041f3b0, CListBox_SetSelection, decltype(&CListBox_SetSelection), Original_CListBox_SetSelection, CListBox_SetSelection);
-S3RE_HOOK(0x0041f4f0, CListBox_SelectString, decltype(&CListBox_SelectString), Original_CListBox_SelectString, CListBox_SelectString);
+S3RE_HOOK(0x00425090, CListView_SelectLine,decltype(&CListView_SelectLine), Original_CListView_SelectLine, CListView_SelectLine);
+S3RE_HOOK(0x0041f3b0, CListBox_SetSelection,decltype(&CListBox_SetSelection), Original_CListBox_SetSelection, CListBox_SetSelection);
+S3RE_HOOK(0x0041f4f0, CListBox_SelectString,decltype(&CListBox_SelectString), Original_CListBox_SelectString, CListBox_SelectString);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -234,9 +234,9 @@ void SelectionFields(test::Rng& r, std::uint8_t* b, std::int32_t selection, std:
 struct Members {
     CellFn cells[5] = {reinterpret_cast<CellFn>(&CListView_GetCellEdit), reinterpret_cast<CellFn>(&CListView_GetCellStaticText), reinterpret_cast<CellFn>(&CListView_GetCellImageButton),
                        reinterpret_cast<CellFn>(&CListView_GetCellStaticFrame), reinterpret_cast<CellFn>(&CListView_GetCellUpDown)};
-    SelectFn selectLine = reinterpret_cast<SelectFn>(&CListView_SelectLine);
-    SelectFn listSelect = reinterpret_cast<SelectFn>(&CListBox_SetSelection);
-    SelectFn selectString = reinterpret_cast<SelectFn>(&CListBox_SelectString);
+    SelectFn selectLine = static_cast<SelectFn>(test::AnyFunction(&CListView_SelectLine));
+    SelectFn listSelect = static_cast<SelectFn>(test::AnyFunction(&CListBox_SetSelection));
+    SelectFn selectString = static_cast<SelectFn>(test::AnyFunction(&CListBox_SelectString));
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -276,7 +276,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [](test::Rng& r, std::uint8_t* b) {
             SelectionFields(r, b, off::kListViewSelection, off::kListViewTopLine, off::kListViewVisible);
         },
-        call2(reinterpret_cast<SelectFn>(Original_CListView_SelectLine)), call2(reinterpret_cast<SelectFn>(ours.selectLine)), 0xffffffffu, &Effect);
+        call2(static_cast<SelectFn>(test::AnyFunction(Original_CListView_SelectLine))), call2(reinterpret_cast<SelectFn>(ours.selectLine)), 0xffffffffu, &Effect);
     // The list box stores the index itself: it is drawn like a selection.
     auto listBoxCall = [](SelectFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
@@ -292,7 +292,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [](test::Rng& r, std::uint8_t* b) {
             SelectionFields(r, b, off::kListBoxSelection, off::kListBoxTop, off::kListBoxVisible);
         },
-        listBoxCall(reinterpret_cast<SelectFn>(Original_CListBox_SetSelection)), listBoxCall(reinterpret_cast<SelectFn>(ours.listSelect)), 0xffffffffu, &Effect);
+        listBoxCall(static_cast<SelectFn>(test::AnyFunction(Original_CListBox_SetSelection))), listBoxCall(reinterpret_cast<SelectFn>(ours.listSelect)), 0xffffffffu, &Effect);
     kit::Compare(
         ctx, "SelectString", cases,
         [](test::Rng& r, std::uint8_t* b) {
@@ -332,7 +332,8 @@ std::uint32_t __fastcall WrongSelectString(std::uintptr_t self, void* edx, std::
     const std::uintptr_t items = self + off::kListBoxItems;
     const std::uint32_t found = watcom::VectorAt(items).Find(reinterpret_cast<const void*>(text), 1, &index);  // no count check
     (void)edx;
-    return S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(reinterpret_cast<ui::CListBox*>(self), nullptr, found != 0 ? index : 0xffffffffu, flag);
+    S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(reinterpret_cast<ui::CListBox*>(self), nullptr, found != 0 ? index : 0xffffffffu, flag);
+    return 0;
 }
 
 }  // namespace

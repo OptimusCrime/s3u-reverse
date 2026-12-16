@@ -45,7 +45,7 @@ void* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlay
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);         // game/framework/folded_getters.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
+void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
     void* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp
 }  // namespace s3re::game
@@ -150,7 +150,6 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
         reinterpret_cast<void*>(self->local_player), nullptr,
         reinterpret_cast<const s3re::game::framework::DirectPlayName*>(&dpname), reinterpret_cast<const void*>(bytes),
         size);
-    const std::uintptr_t settings = g_gameSettings.address();
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
         g_gameSettings->SetupLocalPlayer(
             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), clan);

@@ -23,9 +23,9 @@ using framework::CSurface;
 
 using InitFn = std::uint32_t(__fastcall*)(CreditsView* self, void* edx, CSurface* surface);
 using ViewFn = void(__fastcall*)(CreditsView* self, void* edx);
-extern InitFn Original_Credits_CreditsView_Init;
+void __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
+extern decltype(&Credits_CreditsView_Init) Original_Credits_CreditsView_Init;
 extern ViewFn Original_Credits_CreditsView_Draw;
-std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* edx);
 
 namespace {
@@ -136,7 +136,7 @@ void CompareView(test::Context& ctx, InitFn initFn, ViewFn drawFn, int cases) {
         const std::uint64_t seed = rng.Next64();
         const bool init = rng.Chance(1, 2);
         Outcome a{}, b{};
-        Run(init, Original_Credits_CreditsView_Init, Original_Credits_CreditsView_Draw, seed, start, a);
+        Run(init, test::AnyFunction(Original_Credits_CreditsView_Init), Original_Credits_CreditsView_Draw, seed, start, a);
         Run(init, initFn, drawFn, seed, start, b);
         bool same = S3RE_EXPECT(a.log == b.log) && S3RE_EXPECT(a.calls == b.calls);
         same &= S3RE_EXPECT_EQ(a.loadedName, b.loadedName) && S3RE_EXPECT_MEM_EQ(a.view, b.view, sizeof(a.view));
@@ -160,7 +160,8 @@ void CompareView(test::Context& ctx, InitFn initFn, ViewFn drawFn, int cases) {
 }
 
 std::uint32_t __fastcall WrongInit(CreditsView* self, void* edx, CSurface* surface) {
-    const std::uint32_t eax = Credits_CreditsView_Init(self, edx, surface);
+    Credits_CreditsView_Init(self, edx, surface);
+    const std::uint32_t eax = 0;
     ++self->width;  // wrong
     return eax;
 }
@@ -168,7 +169,7 @@ std::uint32_t __fastcall WrongInit(CreditsView* self, void* edx, CSurface* surfa
 }  // namespace
 
 S3RE_TEST(CreditsView_MatchOriginal) {
-    CompareView(ctx, &Credits_CreditsView_Init, &Credits_CreditsView_Draw, 2000);
+    CompareView(ctx, test::AnyFunction(&Credits_CreditsView_Init), &Credits_CreditsView_Draw, 2000);
 }
 
 S3RE_TEST(CreditsView_ComparisonDetectsWrongImplementation) {

@@ -356,7 +356,7 @@ using PositionAtFn = void(__fastcall*)(MapEffect* self, void* edx, std::int32_t 
 using SetMapSizeFn = std::int32_t(__fastcall*)(MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
 
 void __fastcall MapEffect_PositionAt(MapEffect* self, void* edx, std::int32_t tick, std::int32_t* x, std::int32_t* y);
-std::int32_t __fastcall MapEffects_SetMapSize(MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
+void __fastcall MapEffects_SetMapSize(MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
 
 namespace {
 
@@ -415,12 +415,12 @@ void __fastcall MapEffect_PositionAt(MapEffect* self, void* /*edx*/, std::int32_
     }
 }
 
-S3RE_HOOK(0x00544320, MapEffects_SetMapSize, SetMapSizeFn, Original_MapEffects_SetMapSize, MapEffects_SetMapSize);
+S3RE_HOOK(0x00544320, MapEffects_SetMapSize, decltype(&MapEffects_SetMapSize), Original_MapEffects_SetMapSize, MapEffects_SetMapSize);
 
 // Purpose: Sets up the map effect table's grid of 256-pixel blocks for the
 // map size at the start of a game (probably to find the effects to draw).
 // `a` is the map size in tiles, `b` a margin (200 at the only call).
-std::int32_t __fastcall MapEffects_SetMapSize(MapEffectTable* self, void* /*edx*/, std::int32_t a, std::int32_t b) {
+void __fastcall MapEffects_SetMapSize(MapEffectTable* self, void* /*edx*/, std::int32_t a, std::int32_t b) {
     const auto ua = static_cast<std::uint32_t>(a), ub = static_cast<std::uint32_t>(b);
     // Probably the map's size in pixels (24 per tile across, 9 down) plus
     // twice the margin; 32-bit wrap-around as in the original.
@@ -435,7 +435,6 @@ std::int32_t __fastcall MapEffects_SetMapSize(MapEffectTable* self, void* /*edx*
     // Meaning of the sixteenth unknown.
     const std::int32_t cells = static_cast<std::int32_t>(static_cast<std::uint32_t>(blocksY) * static_cast<std::uint32_t>(blocksX)) / 16;
     self->block_count_16 = cells;
-    return cells;
 }
 
 // ---------------------------------------------------------------------------
@@ -670,9 +669,9 @@ void CompareEffectMath(test::Context& ctx, PositionAtFn positionAt, SetMapSizeFn
             const std::int32_t sb = ctx.rng().Chance(1, 8) ? static_cast<std::int32_t>(ctx.rng().Next32()) : ctx.rng().Range(-10, 300);
             ctx.rng().Fill(a + kCounters, kCounterBytes);
             std::memcpy(b + kCounters, a + kCounters, kCounterBytes);
-            const std::int32_t ra = Original_MapEffects_SetMapSize(tableA, nullptr, sa, sb);
-            const std::int32_t rb = setMapSize(tableB, nullptr, sa, sb);
-            if (!S3RE_EXPECT_EQ(ra, rb) || !S3RE_EXPECT_MEM_EQ(a + kCounters, b + kCounters, kCounterBytes)) {
+            Original_MapEffects_SetMapSize(tableA, nullptr, sa, sb);
+            setMapSize(tableB, nullptr, sa, sb);
+            if (!S3RE_EXPECT_MEM_EQ(a + kCounters, b + kCounters, kCounterBytes)) {
                 ctx.Fail(__FILE__, __LINE__, "  case %d: SetMapSize(%d, %d)", i, sa, sb);
                 return;
             }
@@ -716,12 +715,12 @@ void __fastcall WrongPositionAt(MapEffect* self, void* edx, std::int32_t tick, s
 }  // namespace
 
 S3RE_TEST(MapEffect_Math_MatchesOriginal) {
-    CompareEffectMath(ctx, &MapEffect_PositionAt, &MapEffects_SetMapSize, 50000);
+    CompareEffectMath(ctx, &MapEffect_PositionAt, test::AnyFunction(&MapEffects_SetMapSize), 50000);
 }
 
 S3RE_TEST(MapEffect_Math_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareEffectMath(probe, &WrongPositionAt, &MapEffects_SetMapSize, 5000);
+    CompareEffectMath(probe, &WrongPositionAt, test::AnyFunction(&MapEffects_SetMapSize), 5000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
@@ -874,17 +873,17 @@ std::uint32_t __fastcall MapEffects_Add(MapEffectTable* self, void* /*edx*/, con
     return MapEffects_LinkIntoCell(self, nullptr, static_cast<std::uint32_t>(cell), slot);
 }
 
-std::uint32_t __fastcall MapEffects_Spawn_5450d0(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_5450d0(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-std::uint32_t __fastcall MapEffects_Spawn_545120(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_545120(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-std::uint32_t __fastcall MapEffects_Spawn_544f20(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_544f20(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-std::uint32_t __fastcall MapEffects_Spawn_545070(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_545070(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-std::uint32_t __fastcall MapEffects_Spawn_544f80(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_544f80(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-std::uint32_t __fastcall MapEffects_Spawn_544dc0(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_544dc0(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                  std::uint32_t a6, std::uint32_t a7);
 std::uint32_t __fastcall MapEffects_Spawn_544e70(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
@@ -895,27 +894,27 @@ std::uint32_t __fastcall MapEffects_Spawn_545860(MapEffectTable* self, void* edx
                                                  std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
                                                  std::uint32_t a9);
 
-S3RE_HOOK(0x005450d0, MapEffects_Spawn_5450d0, Spawn5Fn, Original_MapEffects_Spawn_5450d0, MapEffects_Spawn_5450d0);
+S3RE_HOOK(0x005450d0, MapEffects_Spawn_5450d0, decltype(&MapEffects_Spawn_5450d0), Original_MapEffects_Spawn_5450d0, MapEffects_Spawn_5450d0);
 
 // Purpose: Adds one map effect of a fixed kind (35 ticks, graphics
 // 0x30001; meaning unknown).
-std::uint32_t __fastcall MapEffects_Spawn_5450d0(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_5450d0(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
     MapEffect effect;
     MapEffect_Make_543ef0(&effect, Edx(a1), /*duration*/ 35, /*+0x06*/ 10, a2, a3, a4, a5, /*+0x2c*/ 0x30001,
                           /*+0x32*/ 2);
-    return MapEffects_Add(self, nullptr, &effect);
+    MapEffects_Add(self, nullptr, &effect);
 }
 
-S3RE_HOOK(0x00545120, MapEffects_Spawn_545120, Spawn5Fn, Original_MapEffects_Spawn_545120, MapEffects_Spawn_545120);
+S3RE_HOOK(0x00545120, MapEffects_Spawn_545120, decltype(&MapEffects_Spawn_545120), Original_MapEffects_Spawn_545120, MapEffects_Spawn_545120);
 
 // Purpose: Adds one stationary map effect with the value 24 (0x18; record
 // +0x34, meaning unknown) at a position.
-std::uint32_t __fastcall MapEffects_Spawn_545120(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_545120(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t, std::uint32_t) {
     MapEffect effect;
     MapEffect_Make_543f70(&effect, Edx(a1), a2, a3, /*+0x34*/ 24);
-    return MapEffects_Add(self, nullptr, &effect);
+    MapEffects_Add(self, nullptr, &effect);
 }
 
 namespace {
@@ -934,31 +933,31 @@ std::uint32_t SpawnPair(MapEffectTable* self, std::uint32_t a1, std::uint32_t a2
 
 }  // namespace
 
-S3RE_HOOK(0x00544f20, MapEffects_Spawn_544f20, Spawn5Fn, Original_MapEffects_Spawn_544f20, MapEffects_Spawn_544f20);
+S3RE_HOOK(0x00544f20, MapEffects_Spawn_544f20, decltype(&MapEffects_Spawn_544f20), Original_MapEffects_Spawn_544f20, MapEffects_Spawn_544f20);
 
 // Purpose: Adds a moving effect (graphics 0xd0026) plus a stationary one
 // with the value 93 (0x5d) at the start (probably a projectile and its
 // launch effect).
-std::uint32_t __fastcall MapEffects_Spawn_544f20(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_544f20(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
-    return SpawnPair(self, a1, a2, a3, a4, a5, 93);
+    SpawnPair(self, a1, a2, a3, a4, a5, 93);
 }
 
-S3RE_HOOK(0x00545070, MapEffects_Spawn_545070, Spawn5Fn, Original_MapEffects_Spawn_545070, MapEffects_Spawn_545070);
+S3RE_HOOK(0x00545070, MapEffects_Spawn_545070, decltype(&MapEffects_Spawn_545070), Original_MapEffects_Spawn_545070, MapEffects_Spawn_545070);
 
 // Purpose: The same pair of effects as 0x544f20 with the value 99 (0x63)
 // for the stationary one.
-std::uint32_t __fastcall MapEffects_Spawn_545070(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_545070(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
-    return SpawnPair(self, a1, a2, a3, a4, a5, 99);
+    SpawnPair(self, a1, a2, a3, a4, a5, 99);
 }
 
-S3RE_HOOK(0x00544f80, MapEffects_Spawn_544f80, Spawn5Fn, Original_MapEffects_Spawn_544f80, MapEffects_Spawn_544f80);
+S3RE_HOOK(0x00544f80, MapEffects_Spawn_544f80, decltype(&MapEffects_Spawn_544f80), Original_MapEffects_Spawn_544f80, MapEffects_Spawn_544f80);
 
 // Purpose: Adds four staggered effects (graphics 0xd0031) around a position
 // plus a stationary one with the value 93 (0x5d) (probably a burst of
 // sparks or smoke).
-std::uint32_t __fastcall MapEffects_Spawn_544f80(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_544f80(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
     struct Burst {
         std::uint32_t delay;  // ticks after a1
@@ -973,14 +972,14 @@ std::uint32_t __fastcall MapEffects_Spawn_544f80(MapEffectTable* self, void* /*e
         MapEffects_Add(self, nullptr, &effect);
     }
     MapEffect_Make_543f70(&effect, Edx(a1), a2, a3, /*+0x34*/ 93);
-    return MapEffects_Add(self, nullptr, &effect);
+    MapEffects_Add(self, nullptr, &effect);
 }
 
-S3RE_HOOK(0x00544dc0, MapEffects_Spawn_544dc0, Spawn7Fn, Original_MapEffects_Spawn_544dc0, MapEffects_Spawn_544dc0);
+S3RE_HOOK(0x00544dc0, MapEffects_Spawn_544dc0, decltype(&MapEffects_Spawn_544dc0), Original_MapEffects_Spawn_544dc0, MapEffects_Spawn_544dc0);
 
 // Purpose: Adds one effect whose graphics and offsets depend on a variant
 // 0..3 (probably a direction or a race).
-std::uint32_t __fastcall MapEffects_Spawn_544dc0(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
+void __fastcall MapEffects_Spawn_544dc0(MapEffectTable* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                  std::uint32_t a6, std::uint32_t a7) {
     static constexpr std::uint32_t kGraphics[4] = {0xd000f, 0x170016, 0x210015, 0x2b0014};
@@ -989,7 +988,7 @@ std::uint32_t __fastcall MapEffects_Spawn_544dc0(MapEffectTable* self, void* /*e
     MapEffect effect;
     MapEffect_Make_543ce0(&effect, nullptr, a3, offsets0[a2] + a1, offsets1[a2], a4, a5, a6, a7, kGraphics[a2],
                           /*+0x32*/ 12);
-    return MapEffects_Add(self, nullptr, &effect);
+    MapEffects_Add(self, nullptr, &effect);
 }
 
 S3RE_HOOK(0x00544e70, MapEffects_Spawn_544e70, Spawn7Fn, Original_MapEffects_Spawn_544e70, MapEffects_Spawn_544e70);
@@ -1057,16 +1056,16 @@ struct AddFunctions {
 
 AddFunctions OriginalAdd() {
     return {Original_MapEffects_FindFreeSlot, Original_MapEffects_CellOfPosition, Original_MapEffects_LinkIntoCell,
-            Original_MapEffects_Add,          Original_MapEffects_Spawn_5450d0,  Original_MapEffects_Spawn_545120,
-            Original_MapEffects_Spawn_544f20, Original_MapEffects_Spawn_545070,  Original_MapEffects_Spawn_544f80,
-            Original_MapEffects_Spawn_544dc0, Original_MapEffects_Spawn_544e70,  Original_MapEffects_Spawn_545860};
+            Original_MapEffects_Add,          test::AnyFunction(Original_MapEffects_Spawn_5450d0),  test::AnyFunction(Original_MapEffects_Spawn_545120),
+            test::AnyFunction(Original_MapEffects_Spawn_544f20), test::AnyFunction(Original_MapEffects_Spawn_545070),  test::AnyFunction(Original_MapEffects_Spawn_544f80),
+            test::AnyFunction(Original_MapEffects_Spawn_544dc0), Original_MapEffects_Spawn_544e70,  Original_MapEffects_Spawn_545860};
 }
 
 AddFunctions OurAdd() {
     return {&MapEffects_FindFreeSlot, &MapEffects_CellOfPosition, &MapEffects_LinkIntoCell,
-            &MapEffects_Add,          &MapEffects_Spawn_5450d0,  &MapEffects_Spawn_545120,
-            &MapEffects_Spawn_544f20, &MapEffects_Spawn_545070,  &MapEffects_Spawn_544f80,
-            &MapEffects_Spawn_544dc0, &MapEffects_Spawn_544e70,  &MapEffects_Spawn_545860};
+            &MapEffects_Add,          test::AnyFunction(&MapEffects_Spawn_5450d0),  test::AnyFunction(&MapEffects_Spawn_545120),
+            test::AnyFunction(&MapEffects_Spawn_544f20), test::AnyFunction(&MapEffects_Spawn_545070),  test::AnyFunction(&MapEffects_Spawn_544f80),
+            test::AnyFunction(&MapEffects_Spawn_544dc0), &MapEffects_Spawn_544e70,  &MapEffects_Spawn_545860};
 }
 
 std::uint32_t RunAdd(const AddFunctions& f, int op, MapEffectTable* table, const std::uint32_t* a,

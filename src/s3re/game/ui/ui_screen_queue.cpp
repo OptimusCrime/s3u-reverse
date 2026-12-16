@@ -115,15 +115,15 @@ using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx,
 
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
-std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*) {
+void __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*) {
     const std::uint32_t queued =
         reinterpret_cast<const ui::CScreen*>(self)->HasQueuedMessages();
     if (static_cast<std::uint8_t>(queued) == 0) {
-        return queued;
+        return;
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
     TakeMessage(reinterpret_cast<ui::CScreen*>(self)->messages, message);
-    return Dispatch(VirtualBase(self, 4), message);
+    Dispatch(VirtualBase(self, 4), message);
 }
 
 // Purpose: A screen's message handler: first the messages its elements
@@ -142,7 +142,7 @@ std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message m
 
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
-std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
+void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
     std::uint32_t captured = 0;
     if (watcom::SLink* const link = TakeFirst(self->saved_captured); link != nullptr) {
         captured = link->data;
@@ -160,20 +160,20 @@ std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3
 
     watcom::SLink* const link = TakeFirst(self->saved_focus);
     if (link == nullptr) {
-        return 0;
+        return;
     }
     auto* const focus = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(link->data));
-    const std::uint32_t deleted = DeleteLink(self->saved_focus, link);
+    DeleteLink(self->saved_focus, link);
     if (focus == nullptr) {
-        return deleted;
+        return;
     }
-    return focus->Virtual().SetFocus(nullptr);
+    focus->Virtual().SetFocus(nullptr);
 }
 
-S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, ProcessFn, Original_CScreen_ProcessQueuedMessage,
+S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, decltype(&CScreen_ProcessQueuedMessage), Original_CScreen_ProcessQueuedMessage,
           CScreen_ProcessQueuedMessage);
 S3RE_HOOK(0x00417e70, CScreen_OnMessage, OnMessageFn, Original_CScreen_OnMessage, CScreen_OnMessage);
-S3RE_HOOK(0x00417a30, CScreenGroup_PopModal, decltype(&CScreenGroup_PopModal), Original_CScreenGroup_PopModal, CScreenGroup_PopModal);
+S3RE_HOOK(0x00417a30, CScreenGroup_PopModal,decltype(&CScreenGroup_PopModal), Original_CScreenGroup_PopModal, CScreenGroup_PopModal);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -229,7 +229,7 @@ std::uint32_t QueueEffect(const kit::Call& call, const std::uint32_t* raw) {
 }
 
 struct Members {
-    ProcessFn process = &CScreen_ProcessQueuedMessage;
+    ProcessFn process = test::AnyFunction(&CScreen_ProcessQueuedMessage);
     OnMessageFn onMessage = &CScreen_OnMessage;
     PopModalFn popModal = test::AnyFunction(&CScreenGroup_PopModal);
 };
@@ -308,7 +308,8 @@ std::uint32_t __fastcall WrongOnMessage(std::uintptr_t self, void* edx, Message 
     return Dispatch(VirtualBase(screen, 4), message);
 }
 std::uint32_t __fastcall WrongPopModal(std::uintptr_t self, void* edx, s3re::game::ui::CScreenElement* child) {
-    const std::uint32_t result = CScreenGroup_PopModal(test::AnyPointer(self), edx, child);
+    CScreenGroup_PopModal(test::AnyPointer(self), edx, child);
+    const std::uint32_t result = 0;
     Field<std::uint32_t>(self, kGroupCaptured) = 0;  // the capture not restored
     return result;
 }

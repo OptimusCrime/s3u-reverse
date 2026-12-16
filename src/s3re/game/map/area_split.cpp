@@ -695,11 +695,11 @@ void __fastcall CGameData_SplitAreaAtTile(CGameData* world, void*, std::uint32_t
 
 // Purpose: Makes a tile impassable (e.g. when something is built or placed on it) and updates the
 // regions and areas that the tile connected.
-std::uint32_t __fastcall CGameData_BlockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall CGameData_BlockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & kTileBlocked) != 0) {
-        return x * layout::kMapRowTiles + flags;
+        return;
     }
     tile.flags = static_cast<std::uint8_t>(flags | kTileBlocked);
     if (tile.walk_region != 0) {
@@ -709,16 +709,16 @@ std::uint32_t __fastcall CGameData_BlockTile(CGameData* world, void*, std::uint3
     if (area != 0 && area < layout::kTileAreaWater) {
         CGameData_SplitAreaAtTile(world, nullptr, x, y);
     }
-    return CGameData_SplitWord16RegionsAround(world, nullptr, x, y);
+    CGameData_SplitWord16RegionsAround(world, nullptr, x, y);
 }
 
 // Purpose: Makes a blocked tile passable again (the opposite of BlockTile) and joins it to the regions and
 // areas around it.
-std::uint32_t __fastcall CGameData_UnblockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall CGameData_UnblockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & kTileBlocked) == 0) {
-        return x * layout::kMapRowTiles + flags;
+        return;
     }
     tile.flags = static_cast<std::uint8_t>(flags & ~kTileBlocked);
     if (tile.walk_region == 0) {
@@ -727,34 +727,31 @@ std::uint32_t __fastcall CGameData_UnblockTile(CGameData* world, void*, std::uin
     if (tile.area == 0 && tile.owner != kNoOwner) {
         CGameData_JoinAreasAtTile(world, nullptr, x, y);
     }
-    return CGameData_AssignWord16RegionsAround(world, nullptr, x, y);
+    CGameData_AssignWord16RegionsAround(world, nullptr, x, y);
 }
 
 // Purpose: Gives a tile that has no owner yet to a player (e.g. when territory grows), and puts it and the
 // goods pile lying on it into that player's area.
-std::uint32_t __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+void __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
                                                       std::uint32_t owner) {
-    const std::uint32_t index = x * layout::kMapRowTiles + y;
     Tile& tile = TileAt(world, x, y);
     if (tile.owner != kNoOwner) {
-        return index;
+        return;
     }
     tile.owner = static_cast<std::uint8_t>(owner);
-    const std::uint32_t areaIndex = index * 3 + kTileAreaWordBytes / 8;  // * 8 = the tile's area word
     // The original compares all 32 bits of the argument here.
     if (tile.area != 0 || (tile.flags & kTileBlocked) != 0 || owner == kNoOwner) {
-        return areaIndex;
+        return;
     }
     CGameData_JoinAreasAtTile(world, nullptr, x, y);
-    return CGameData_AddTilePileToArea(world, nullptr, x, y);
+    CGameData_AddTilePileToArea(world, nullptr, x, y);
 }
 
 // Purpose: Resets one of an area's per-goods settings arrays (+0x1d2, 36 bytes) to 0.
-std::uint32_t __fastcall CGameData_ClearAreaGoodsSettings1D2(CGameData* world, void*, std::uint32_t area) {
+void __fastcall CGameData_ClearAreaGoodsSettings1D2(CGameData* world, void*, std::uint32_t area) {
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
         world->areas[area].settings3[i] = 0;
     }
-    return 0;
 }
 
 namespace {
@@ -807,10 +804,10 @@ void ShipTile(const Building& record, std::uint32_t& direction, std::uint32_t& x
 // Purpose: Takes the extra tiles a building needs beyond its site: blocks the seven tiles next to the war
 // machine workshops and the large gong (where the machine they make stands), or, for a shipyard, launches
 // the ship it has built onto its ship tile (a new ship settler). Marks the building as done.
-std::uint32_t __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
+void __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
     Building& record = world->buildings[building];
     if (record.workshop.extra_tiles == kExtraDone) {
-        return building;
+        return;
     }
     const std::uint8_t type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
@@ -818,7 +815,7 @@ std::uint32_t __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void
             if (record.unk36 <= kMaxUnk36ForDone) {
                 record.workshop.extra_tiles = kExtraDone;
             }
-            return building;
+            return;
         }
         const std::uint32_t cx = record.x + static_cast<std::uint32_t>(offset[0]);
         const std::uint32_t cy = record.y + static_cast<std::uint32_t>(offset[1]);
@@ -827,25 +824,24 @@ std::uint32_t __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void
         }
         for (const auto& step : kExtraTiles) {
             if (CGameData_IsFreeOfCatapultsNearby(world, nullptr, cx + step[0], cy + step[1]) == 0) {
-                return 0;
+                return;
             }
         }
-        std::uint32_t result = 0;
         for (const auto& step : kExtraTiles) {
-            result = CGameData_BlockTile(world, nullptr, cx + step[0], cy + step[1]);
+            CGameData_BlockTile(world, nullptr, cx + step[0], cy + step[1]);
         }
         record.workshop.extra_tiles = kExtraDone;
-        return result;
+        return;
     }
     if (type != kShipyard || record.work_x == kNoShipPosition) {
-        return building;
+        return;
     }
     std::uint32_t direction = 0;
     std::uint32_t x = 0;
     std::uint32_t y = 0;
     ShipTile(record, direction, x, y);
     if (TileAt(world, x, y).settler != 0) {
-        return y;
+        return;
     }
     const std::uint8_t state = record.workshop.state & kStateMask;
     std::uint32_t ship = 0;
@@ -857,7 +853,7 @@ std::uint32_t __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void
         ship = record.work_y;  // as the original (a stale register)
     }
     if (ship == 0) {
-        return 0;
+        return;
     }
     // The original addresses the settler as settlers + (ship << 6), in 32 bits like this indexing.
     Settler& settler = world->settlers[ship];
@@ -868,29 +864,24 @@ std::uint32_t __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void
     settler.saved_animation = 0;
     settler.direction = (direction + 2) % kDirectionCount;
     record.workshop.extra_tiles = kExtraDone;
-    return (direction + 2) / kDirectionCount;  // the original's EAX after the division
 }
 
 // Purpose: The opposite of TakeBuildingExtraTiles, probably when such a building is removed: frees the
 // seven extra tiles again, or for a shipyard removes the ship standing on its ship tile.
-std::uint32_t __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
+void __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
     const Building& record = world->buildings[building];
-    // The original's EAX: world + building * 0x3a (without the table's start).
-    const std::uint32_t recordAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) +
-                                        building * static_cast<std::uint32_t>(sizeof(Building));
     const std::uint8_t type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
         // (The original also compares the state's high nibble with 0x14, which never matches.)
         const std::uint32_t cx = record.x + static_cast<std::uint32_t>(offset[0]);
         const std::uint32_t cy = record.y + static_cast<std::uint32_t>(offset[1]);
-        std::uint32_t result = 0;
         for (const auto& step : kExtraTiles) {
-            result = CGameData_UnblockTile(world, nullptr, cx + step[0], cy + step[1]);
+            CGameData_UnblockTile(world, nullptr, cx + step[0], cy + step[1]);
         }
-        return result;
+        return;
     }
     if (type != kShipyard || record.workshop.state == 0) {
-        return recordAddress;
+        return;
     }
     std::uint32_t direction = 0;
     std::uint32_t x = 0;
@@ -899,13 +890,12 @@ std::uint32_t __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, v
     Tile& tile = TileAt(world, x, y);
     world->settlers[tile.settler].owner = kGone;
     tile.settler = 0;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&tile));
 }
 
 // Purpose: For every castle (type 18, 0x12), unblocks one or two tiles at a fixed place next to it that
 // depends on the owner's race (Romans: (x-2, y+3); Egyptians: (x, y+7) and (x, y+6)). Probably repairs
 // tiles after a savegame is loaded.
-std::uint32_t __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*) {
+void __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*) {
     std::uint32_t count = world->building_high_water;
     for (std::uint32_t building = 1; building <= count; ++building) {
         const Building& record = world->buildings[building];
@@ -931,20 +921,19 @@ std::uint32_t __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*) {
         }
         count = world->building_high_water;
     }
-    return count;
 }
 
 using AreaFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t area);
 using BuildingFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
 using WorldFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 
-S3RE_HOOK(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2, AreaFn, Original_CGameData_ClearAreaGoodsSettings1D2,
+S3RE_HOOK(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2, decltype(&CGameData_ClearAreaGoodsSettings1D2), Original_CGameData_ClearAreaGoodsSettings1D2,
           CGameData_ClearAreaGoodsSettings1D2);
-S3RE_HOOK(0x004dd6f0, CGameData_TakeBuildingExtraTiles, BuildingFn, Original_CGameData_TakeBuildingExtraTiles,
+S3RE_HOOK(0x004dd6f0, CGameData_TakeBuildingExtraTiles, decltype(&CGameData_TakeBuildingExtraTiles), Original_CGameData_TakeBuildingExtraTiles,
           CGameData_TakeBuildingExtraTiles);
-S3RE_HOOK(0x004dda10, CGameData_ReleaseBuildingExtraTiles, BuildingFn, Original_CGameData_ReleaseBuildingExtraTiles,
+S3RE_HOOK(0x004dda10, CGameData_ReleaseBuildingExtraTiles, decltype(&CGameData_ReleaseBuildingExtraTiles), Original_CGameData_ReleaseBuildingExtraTiles,
           CGameData_ReleaseBuildingExtraTiles);
-S3RE_HOOK(0x004dfa60, CGameData_UnblockCastleTiles, WorldFn, Original_CGameData_UnblockCastleTiles,
+S3RE_HOOK(0x004dfa60, CGameData_UnblockCastleTiles, decltype(&CGameData_UnblockCastleTiles), Original_CGameData_UnblockCastleTiles,
           CGameData_UnblockCastleTiles);
 S3RE_HOOK(0x004e6510, CGameData_InitArea, InitAreaFn, Original_CGameData_InitArea, CGameData_InitArea);
 S3RE_HOOK(0x004e64c0, CGameData_AllocArea, AllocAreaFn, Original_CGameData_AllocArea, CGameData_AllocArea);
@@ -956,9 +945,9 @@ S3RE_HOOK(0x004e6150, CGameData_JoinAreasAtTile, TileFn, Original_CGameData_Join
           CGameData_JoinAreasAtTile);
 S3RE_HOOK(0x004e5d50, CGameData_SplitAreaAtTile, TileFn, Original_CGameData_SplitAreaAtTile,
           CGameData_SplitAreaAtTile);
-S3RE_HOOK(0x0051b6f0, CGameData_BlockTile, BlockTileFn, Original_CGameData_BlockTile, CGameData_BlockTile);
-S3RE_HOOK(0x0051b770, CGameData_UnblockTile, BlockTileFn, Original_CGameData_UnblockTile, CGameData_UnblockTile);
-S3RE_HOOK(0x0051b5d0, CGameData_SetOwnerOfFreeTile, SetOwnerFn, Original_CGameData_SetOwnerOfFreeTile,
+S3RE_HOOK(0x0051b6f0, CGameData_BlockTile, decltype(&CGameData_BlockTile), Original_CGameData_BlockTile, CGameData_BlockTile);
+S3RE_HOOK(0x0051b770, CGameData_UnblockTile, decltype(&CGameData_UnblockTile), Original_CGameData_UnblockTile, CGameData_UnblockTile);
+S3RE_HOOK(0x0051b5d0, CGameData_SetOwnerOfFreeTile, decltype(&CGameData_SetOwnerOfFreeTile), Original_CGameData_SetOwnerOfFreeTile,
           CGameData_SetOwnerOfFreeTile);
 
 #if S3RE_WITH_TESTS
@@ -1316,6 +1305,9 @@ std::uint32_t SetUpJoinMap(test::Context& ctx, test::WorldPair& worlds, std::uin
 }
 
 std::uint32_t RelativeIfPointer(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
     return value - base < kTestWorld ? value - base : value;
 }
@@ -1325,7 +1317,7 @@ std::uint32_t __fastcall WrongUnblockTile(CGameData* world, void* edx, std::uint
     std::uint8_t& walk = TileAt(world, x, y).walk_region;
     const std::uint8_t saved = walk;
     walk = 1;
-    const std::uint32_t result = CGameData_UnblockTile(world, edx, x, y);
+    const std::uint32_t result = (CGameData_UnblockTile(world, edx, x, y), 0u);
     if (saved == 0 && walk == 1) {
         walk = 0;
     }
@@ -1356,10 +1348,9 @@ void CompareUnblockTile(test::Context& ctx, BlockTileFn candidate, int cases) {
             tile.area = area;
             tile.owner = owner;
         });
-        const std::uint32_t expected =
-            RelativeIfPointer(Original_CGameData_UnblockTile(worlds.original(), nullptr, x, y), worlds.original());
-        const std::uint32_t actual = RelativeIfPointer(candidate(worlds.ours(), nullptr, x, y), worlds.ours());
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 8 == 7 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
+        Original_CGameData_UnblockTile(worlds.original(), nullptr, x, y);
+        candidate(worlds.ours(), nullptr, x, y);
+        if ((i % 8 == 7 || i == cases - 1) && !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 7 before it): (%u, %u) map %u", i, x, y, size);
             return;
         }
@@ -1373,7 +1364,8 @@ std::uint32_t __fastcall WrongSetOwnerOfFreeTile(CGameData* world, void* edx, st
     if (tileOwner != 0xff) {
         tileOwner = 0xff;
     }
-    return CGameData_SetOwnerOfFreeTile(world, edx, x, y, owner);
+    CGameData_SetOwnerOfFreeTile(world, edx, x, y, owner);
+    return 0;
 }
 
 void CompareSetOwnerOfFreeTile(test::Context& ctx, SetOwnerFn candidate, int cases) {
@@ -1407,7 +1399,7 @@ void CompareSetOwnerOfFreeTile(test::Context& ctx, SetOwnerFn candidate, int cas
         const std::uint32_t owner = ctx.rng().Chance(1, 8) ? 0xff : ctx.rng().Chance(1, 20) ? 0x100 + ctx.rng().Below(owners)
                                                                                            : ctx.rng().Below(owners);
         const std::uint32_t expected =
-            RelativeIfPointer(Original_CGameData_SetOwnerOfFreeTile(worlds.original(), nullptr, x, y, owner), worlds.original());
+            RelativeIfPointer((Original_CGameData_SetOwnerOfFreeTile(worlds.original(), nullptr, x, y, owner), 0u), worlds.original());
         const std::uint32_t actual = RelativeIfPointer(candidate(worlds.ours(), nullptr, x, y, owner), worlds.ours());
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 8 == 7 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 7 before it): (%u, %u) owner %u map %u", i, x, y, owner,
@@ -1497,7 +1489,7 @@ std::uint32_t __fastcall WrongBlockTile(CGameData* world, void* edx, std::uint32
     std::uint8_t& walk = TileAt(world, x, y).walk_region;
     const std::uint8_t saved = walk;
     walk = 0;
-    const std::uint32_t result = CGameData_BlockTile(world, edx, x, y);
+    const std::uint32_t result = (CGameData_BlockTile(world, edx, x, y), 0u);
     walk = saved;
     return result;
 }
@@ -1515,7 +1507,7 @@ void CompareBlockTile(test::Context& ctx, BlockTileFn candidate, int cases) {
                 const auto area = static_cast<std::uint16_t>(layout::kTileAreaWater + ctx.rng().Below(4));
                 worlds.Both([&](CGameData* w) { w->tiles[x][y].area = area; });
             }
-            expected = Original_CGameData_BlockTile(worlds.original(), nullptr, x, y);
+            expected = (Original_CGameData_BlockTile(worlds.original(), nullptr, x, y), 0u);
             actual = candidate(worlds.ours(), nullptr, x, y);
         });
 }
@@ -1563,7 +1555,7 @@ S3RE_TEST(CGameData_JoinAreasAtTile_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_UnblockTile_MatchesOriginal) {
-    CompareUnblockTile(ctx, &CGameData_UnblockTile, 1500);
+    CompareUnblockTile(ctx, test::AnyFunction(&CGameData_UnblockTile), 1500);
 }
 S3RE_TEST(CGameData_UnblockTile_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -1571,7 +1563,7 @@ S3RE_TEST(CGameData_UnblockTile_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SetOwnerOfFreeTile_MatchesOriginal) {
-    CompareSetOwnerOfFreeTile(ctx, &CGameData_SetOwnerOfFreeTile, 2000);
+    CompareSetOwnerOfFreeTile(ctx, test::AnyFunction(&CGameData_SetOwnerOfFreeTile), 2000);
 }
 S3RE_TEST(CGameData_SetOwnerOfFreeTile_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -1587,7 +1579,7 @@ S3RE_TEST(CGameData_SplitAreaAtTile_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_BlockTile_MatchesOriginal) {
-    CompareBlockTile(ctx, &CGameData_BlockTile, 1500);
+    CompareBlockTile(ctx, test::AnyFunction(&CGameData_BlockTile), 1500);
 }
 S3RE_TEST(CGameData_BlockTile_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -1707,7 +1699,8 @@ void BlockExtraTiles(test::Context& ctx, test::WorldPair& worlds, std::uint32_t 
 // Wrong: never marks the building as done.
 std::uint32_t __fastcall WrongTakeBuildingExtraTiles(CGameData* world, void* edx, std::uint32_t building) {
     const std::uint8_t done = world->buildings[building].workshop.extra_tiles;
-    const std::uint32_t result = CGameData_TakeBuildingExtraTiles(world, edx, building);
+    CGameData_TakeBuildingExtraTiles(world, edx, building);
+    const std::uint32_t result = 0;
     world->buildings[building].workshop.extra_tiles = done;
     return result;
 }
@@ -1719,7 +1712,8 @@ std::uint32_t __fastcall WrongReleaseBuildingExtraTiles(CGameData* world, void* 
     if (type == Value(B::BallistaWorkshop)) {
         type = Value(B::SmallPagoda);
     }
-    const std::uint32_t result = CGameData_ReleaseBuildingExtraTiles(world, edx, building);
+    CGameData_ReleaseBuildingExtraTiles(world, edx, building);
+    const std::uint32_t result = 0;
     type = saved;
     return result;
 }
@@ -1800,7 +1794,8 @@ void CompareUnblockCastleTiles(test::Context& ctx, WorldFn candidate, int cases)
                 }
             }
         }
-        const std::uint32_t expected = Original_CGameData_UnblockCastleTiles(worlds.original(), nullptr);
+        Original_CGameData_UnblockCastleTiles(worlds.original(), nullptr);
+        const std::uint32_t expected = 0;
         const std::uint32_t actual = candidate(worlds.ours(), nullptr);
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 4 == 3 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 3 before it): %u buildings, map %u", i, count, size);
@@ -1815,8 +1810,10 @@ S3RE_TEST(CGameData_ClearAreaGoodsSettings1D2_MatchesOriginal) {
     test::WorldPair worlds(ctx, kTestWorld);
     for (int i = 0; i < 4000; ++i) {
         const std::uint32_t area = ctx.rng().Below(0x1000);
-        const std::uint32_t expected = Original_CGameData_ClearAreaGoodsSettings1D2(worlds.original(), nullptr, area);
-        const std::uint32_t actual = CGameData_ClearAreaGoodsSettings1D2(worlds.ours(), nullptr, area);
+        Original_CGameData_ClearAreaGoodsSettings1D2(worlds.original(), nullptr, area);
+        const std::uint32_t expected = 0;
+        CGameData_ClearAreaGoodsSettings1D2(worlds.ours(), nullptr, area);
+        const std::uint32_t actual = 0;
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 512 == 511) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 511 before it): area %u", i, area);
             return;
@@ -1824,27 +1821,27 @@ S3RE_TEST(CGameData_ClearAreaGoodsSettings1D2_MatchesOriginal) {
     }
 }
 S3RE_TEST(CGameData_TakeBuildingExtraTiles_MatchesOriginal) {
-    CompareExtraTiles<BuildingFn>(ctx, Original_CGameData_TakeBuildingExtraTiles, &CGameData_TakeBuildingExtraTiles,
+    CompareExtraTiles<BuildingFn>(ctx, test::AnyFunction(Original_CGameData_TakeBuildingExtraTiles), test::AnyFunction(&CGameData_TakeBuildingExtraTiles),
                                   800, false);
 }
 S3RE_TEST(CGameData_TakeBuildingExtraTiles_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareExtraTiles<BuildingFn>(probe, Original_CGameData_TakeBuildingExtraTiles, &WrongTakeBuildingExtraTiles, 200,
+    CompareExtraTiles<BuildingFn>(probe, test::AnyFunction(Original_CGameData_TakeBuildingExtraTiles), &WrongTakeBuildingExtraTiles, 200,
                                   false);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_ReleaseBuildingExtraTiles_MatchesOriginal) {
-    CompareExtraTiles<BuildingFn>(ctx, Original_CGameData_ReleaseBuildingExtraTiles,
-                                  &CGameData_ReleaseBuildingExtraTiles, 800, true);
+    CompareExtraTiles<BuildingFn>(ctx, test::AnyFunction(Original_CGameData_ReleaseBuildingExtraTiles),
+                                  test::AnyFunction(&CGameData_ReleaseBuildingExtraTiles), 800, true);
 }
 S3RE_TEST(CGameData_ReleaseBuildingExtraTiles_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareExtraTiles<BuildingFn>(probe, Original_CGameData_ReleaseBuildingExtraTiles,
+    CompareExtraTiles<BuildingFn>(probe, test::AnyFunction(Original_CGameData_ReleaseBuildingExtraTiles),
                                   &WrongReleaseBuildingExtraTiles, 200, true);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_UnblockCastleTiles_MatchesOriginal) {
-    CompareUnblockCastleTiles(ctx, &CGameData_UnblockCastleTiles, 800);
+    CompareUnblockCastleTiles(ctx, test::AnyFunction(&CGameData_UnblockCastleTiles), 800);
 }
 S3RE_TEST(CGameData_UnblockCastleTiles_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

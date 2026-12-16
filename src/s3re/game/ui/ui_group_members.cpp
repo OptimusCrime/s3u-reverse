@@ -134,7 +134,7 @@ std::uint32_t FindChild(const watcom::PtrVector& children, const CScreenElement*
 
 }  // namespace
 
-std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show,
                                                ui::CScreenElement* child);
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* edx);
@@ -142,8 +142,8 @@ std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void* edx);
 s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
-std::uint32_t __fastcall CColumn_Destroy(s3re::game::ListColumn* self, void* edx);
-std::uint32_t __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
+void __fastcall CColumn_Destroy(s3re::game::ListColumn* self, void* edx);
+void __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message);  // ui/ui_button_scroll.cpp
@@ -155,7 +155,7 @@ using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, c
 using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx);
 using SetParentFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t parent);
 
-S3RE_HOOK(0x00416da0, CScreenGroup_Destroy, Thiscall0Fn, Original_CScreenGroup_Destroy, CScreenGroup_Destroy);
+S3RE_HOOK(0x00416da0, CScreenGroup_Destroy, decltype(&CScreenGroup_Destroy), Original_CScreenGroup_Destroy, CScreenGroup_Destroy);
 S3RE_HOOK(0x00417090, CScreenGroup_ShowChild, decltype(&CScreenGroup_ShowChild), Original_CScreenGroup_ShowChild, CScreenGroup_ShowChild);
 S3RE_HOOK(0x0041f550, CListBox_UpdateLayout, decltype(&CListBox_UpdateLayout), Original_CListBox_UpdateLayout, CListBox_UpdateLayout);
 S3RE_HOOK(0x0041f1e0, CListBox_Clear, decltype(&CListBox_Clear), Original_CListBox_Clear, CListBox_Clear);
@@ -163,8 +163,8 @@ S3RE_HOOK(0x004204d0, CListBox_OnResized, OnResizedFn, Original_CListBox_OnResiz
 S3RE_HOOK(0x004274a0, CColumn_ConstructDefault, decltype(&CColumn_ConstructDefault), Original_CColumn_ConstructDefault,
           CColumn_ConstructDefault);
 S3RE_HOOK(0x004276b0, CLine_ConstructDefault, decltype(&CLine_ConstructDefault), Original_CLine_ConstructDefault, CLine_ConstructDefault);
-S3RE_HOOK(0x004275e0, CColumn_Destroy, decltype(&CColumn_Destroy), Original_CColumn_Destroy, CColumn_Destroy);
-S3RE_HOOK(0x004277d0, CLine_Destroy, decltype(&CLine_Destroy), Original_CLine_Destroy, CLine_Destroy);
+S3RE_HOOK(0x004275e0, CColumn_Destroy,decltype(&CColumn_Destroy), Original_CColumn_Destroy, CColumn_Destroy);
+S3RE_HOOK(0x004277d0, CLine_Destroy,decltype(&CLine_Destroy), Original_CLine_Destroy, CLine_Destroy);
 S3RE_HOOK(0x0041acf0, CImageButton_OnMouseEnter, MessageFn, Original_CImageButton_OnMouseEnter,
           CImageButton_OnMouseEnter);
 S3RE_HOOK(0x0041ad30, CImageButton_OnMouseLeave, MessageFn, Original_CImageButton_OnMouseLeave,
@@ -189,7 +189,7 @@ void DestroyWatcomList(watcom::IsvSList& member, std::uint32_t derivedVtable, st
 
 // Purpose: Destructor of a container of UI elements (dialogs, screens,
 // grouped controls): takes every child out, then frees its lists.
-std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/) {
+void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/) {
     auto* const group = ObjectFromElement<CScreenGroup>(self);
     group->vtable = vtables::kCScreenGroup;
     group->Element()->vtable = vtables::kCScreenGroup_element;
@@ -211,13 +211,11 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
 
     // The children vector (0x416ec3..0x416ef6).
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
-    std::uint32_t eax = 0;
     if (children.data != nullptr) {
         watcom::ErrorHook(&children);
-        eax = msvc6::GameOperatorDelete(children.data);
+        msvc6::GameOperatorDelete(children.data);
     }
     children.vtable = vtables::kWCExcept;
-    return eax;
 }
 
 // Purpose: Shows or hides an element in a container: adds it as a child
@@ -308,24 +306,20 @@ s3re::game::ListLine* __fastcall CLine_ConstructDefault(ListLine* line, void* /*
 
 // Purpose: Destructor of a list view column record: deletes its header
 // label.
-std::uint32_t __fastcall CColumn_Destroy(ListColumn* column, void* /*edx*/) {
-    std::uint32_t eax = 0;
+void __fastcall CColumn_Destroy(ListColumn* column, void* /*edx*/) {
     if (column->header != nullptr) {
-        eax = column->header->Virtual().DeletingDestructor(kDeletingDestructorFlag);
+        column->header->Virtual().DeletingDestructor(kDeletingDestructorFlag);
     }
     column->header = nullptr;
-    return eax;
 }
 
 // Purpose: Destructor of a list view line record: deletes the group that
 // holds its cells.
-std::uint32_t __fastcall CLine_Destroy(ListLine* line, void* /*edx*/) {
-    std::uint32_t eax = 0;
+void __fastcall CLine_Destroy(ListLine* line, void* /*edx*/) {
     if (line->cells != nullptr) {
-        eax = line->cells->Element()->Virtual().DeletingDestructor(kDeletingDestructorFlag);
+        line->cells->Element()->Virtual().DeletingDestructor(kDeletingDestructorFlag);
     }
     line->cells = nullptr;
-    return eax;
 }
 
 namespace {
@@ -534,7 +528,7 @@ std::uint32_t Fixed(CGameData*, std::uint32_t self, const std::uint32_t* args) {
 
 // The members (a wrong one replaces ours for the harness check).
 struct Members {
-    Thiscall0Fn groupDestroy = &CScreenGroup_Destroy;
+    Thiscall0Fn groupDestroy = test::AnyFunction(&CScreenGroup_Destroy);
     ShowChildFn showChild = &CScreenGroup_ShowChild;
     Thiscall0Fn updateLayout = reinterpret_cast<Thiscall0Fn>(&CListBox_UpdateLayout);
     Thiscall0Fn listClear = reinterpret_cast<Thiscall0Fn>(&CListBox_Clear);
@@ -580,7 +574,8 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](bool original, std::uintptr_t self, std::uint64_t) {
             test::ScopedJump deleteJump(msvc6::kOperatorDelete, reinterpret_cast<const void*>(&DeleteRecorder));
-            return original ? Original_CScreenGroup_Destroy(self, nullptr) : ours.groupDestroy(self, nullptr);
+            original ? Original_CScreenGroup_Destroy(self, nullptr) : static_cast<void>(ours.groupDestroy(self, nullptr));
+            return 0u;
         },
         [](test::CalleeStubs& stubs) {
             // RemoveChild: takes the last child out (length - 1).
@@ -706,17 +701,15 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     ok &= CompareCases(
         ctx, "CColumn::~CColumn", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            const bool none = Field<std::uint32_t>(self, 0x1c) == 0;
-            const std::uint32_t eax = original ? Original_CColumn_Destroy(reinterpret_cast<s3re::game::ListColumn*>(self), nullptr) : ours.columnDestroy(self, nullptr);
-            return none ? 0 : eax;
+            original ? Original_CColumn_Destroy(reinterpret_cast<s3re::game::ListColumn*>(self), nullptr) : static_cast<void>(ours.columnDestroy(self, nullptr));
+            return 0u;
         },
         NoStubs);
     ok &= CompareCases(
         ctx, "CLine::~CLine", cases, recordSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            const bool none = Field<std::uint32_t>(self, 0x10) == 0;
-            const std::uint32_t eax = original ? Original_CLine_Destroy(reinterpret_cast<s3re::game::ListLine*>(self), nullptr) : ours.lineDestroy(self, nullptr);
-            return none ? 0 : eax;
+            original ? Original_CLine_Destroy(reinterpret_cast<s3re::game::ListLine*>(self), nullptr) : static_cast<void>(ours.lineDestroy(self, nullptr));
+            return 0u;
         },
         NoStubs);
 

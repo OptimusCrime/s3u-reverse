@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(s3re::game::CGameSetupDialog* self, void* edx);
+void __fastcall CGameSetupDialog_ApplyTeamSetup(s3re::game::CGameSetupDialog* self, void* edx);
 s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(s3re::game::CGameSetupDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t singlePlayer, std::uint32_t mostDerived);
-std::uint32_t __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CGameSetupDialog_OnCancel(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t arg2);
+void __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CGameSetupDialog_OnCancel(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(s3re::game::CGameSetupDialog* self, void* edx, std::uintptr_t sender);
 std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t sender);
-std::uint32_t __fastcall CGameSetupDialog_OnOk(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t arg2);
+void __fastcall CGameSetupDialog_OnOk(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(std::uintptr_t self, void* edx, std::uint32_t shown);
 std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t sender);
 std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t arg2);
@@ -25,23 +25,23 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(s3re::game::CGameS
 std::uint32_t __fastcall CGameSetupDialog_ReadControls(s3re::game::CGameSetupDialog* self, void* edx);
 std::uint32_t __fastcall CGameSetupDialog_TeamRow(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t team);
 std::uint32_t __fastcall CGameSetupDialog_UpdateControls(s3re::game::CGameSetupDialog* self, void* edx);
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(s3re::game::CGameSetupDialog* self, void* edx);
+void __fastcall CGameSetupDialog_UpdateGameTypeOptions(s3re::game::CGameSetupDialog* self, void* edx);
 std::uint32_t __fastcall CGameSetupDialog_Validate(s3re::game::CGameSetupDialog* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline std::uint32_t CGameSetupDialog::ApplyTeamSetup() {
+__forceinline void CGameSetupDialog::ApplyTeamSetup() {
     return S3RE_CALL(0x0048a150, CGameSetupDialog_ApplyTeamSetup)(this, nullptr);
 }
 __forceinline s3re::game::CGameSetupDialog* CGameSetupDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t singlePlayer, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00484410, CGameSetupDialog_Construct)(this, nullptr, graphicsData, drawThread, sharedData, singlePlayer, mostDerived);
 }
-__forceinline std::uint32_t CGameSetupDialog::Destroy() {
+__forceinline void CGameSetupDialog::Destroy() {
     return S3RE_CALL(0x00486950, CGameSetupDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CGameSetupDialog::OnCancel(std::uint32_t arg2) {
+__forceinline void CGameSetupDialog::OnCancel(std::uint32_t arg2) {
     return S3RE_CALL(0x004882e0, CGameSetupDialog_OnCancel)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CGameSetupDialog::OnChooseMap(std::uintptr_t sender) {
@@ -50,7 +50,7 @@ __forceinline std::uint32_t CGameSetupDialog::OnChooseMap(std::uintptr_t sender)
 __forceinline std::uint32_t CGameSetupDialog::OnGameTypeButton(std::uint32_t sender) {
     return S3RE_CALL(0x004871f0, CGameSetupDialog_OnGameTypeButton)(this, nullptr, sender);
 }
-__forceinline std::uint32_t CGameSetupDialog::OnOk(std::uint32_t arg2) {
+__forceinline void CGameSetupDialog::OnOk(std::uint32_t arg2) {
     return S3RE_CALL(0x00488300, CGameSetupDialog_OnOk)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CGameSetupDialog::OnParentChanged(std::uint32_t shown) {
@@ -77,7 +77,7 @@ __forceinline std::uint32_t CGameSetupDialog::TeamRow(std::uint32_t team) {
 __forceinline std::uint32_t CGameSetupDialog::UpdateControls() {
     return S3RE_CALL(0x00488dc0, CGameSetupDialog_UpdateControls)(this, nullptr);
 }
-__forceinline std::uint32_t CGameSetupDialog::UpdateGameTypeOptions() {
+__forceinline void CGameSetupDialog::UpdateGameTypeOptions() {
     return S3RE_CALL(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions)(this, nullptr);
 }
 __forceinline std::uint32_t CGameSetupDialog::Validate() {

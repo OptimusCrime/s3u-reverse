@@ -78,9 +78,6 @@ using layout::Tile;
 
 using Job = SettlerJob;
 
-// area * 0x170: the original's word index of an area record.
-constexpr std::uint32_t kAreaWords = sizeof(Area) / 2;
-
 constexpr std::uint8_t kPileFull = 8;            // units a dropped pile holds
 constexpr std::uint32_t kOffsetEntries = 10000;  // DropGoodNear's search radius, in offset-table entries
 constexpr std::uint32_t kNewPileLag = 37;        // entries of radius 0..3
@@ -120,7 +117,7 @@ using DropGoodNearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, s
 
 // Purpose: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from
 // its area's list of empty piles to the list of piles of that goods type, where carriers look.
-std::uint32_t __fastcall CGameData_SetPileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
+void __fastcall CGameData_SetPileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
     Pile& p = world->piles[pile];
     const std::uint32_t area = PileTile(world, p).area;
     Area& record = world->areas[area];
@@ -144,7 +141,6 @@ std::uint32_t __fastcall CGameData_SetPileGood(CGameData* world, void*, std::uin
     }
     p.prev = 0;
     record.piles_by_goods[p.good] = static_cast<std::uint16_t>(pile);
-    return area * kAreaWords + p.good;
 }
 
 namespace {
@@ -207,7 +203,7 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
 // Purpose: Puts goods on the ground near a place (e.g. what a settler carried when it lost its job, or
 // what is left of a destroyed building): first onto nearby dropped piles of the same goods, then as new
 // piles on free tiles further out.
-std::uint32_t __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
+void __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
                                                 std::uint32_t x, std::uint32_t y) {
     std::uint32_t remaining = amount;
     for (std::uint32_t i = 0; remaining != 0 && i < kOffsetEntries; ++i) {
@@ -233,44 +229,43 @@ std::uint32_t __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::ui
         CGameData_AddPlayerCounter(world, nullptr, PileTile(world, world->piles[created]).owner, good, remaining);
         remaining = 0;
     }
-    return 0;  // callers don't use EAX
 }
 
 std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
 
 using PileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: A settler takes one unit from a pile it had reserved: the pile shrinks; an empty storehouse
 // pile is kept (and gets its storehouse's goods type back), an empty pile on the ground goes away.
-std::uint32_t __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
     p.amount = static_cast<std::uint8_t>(p.amount - 1);
-    const std::uint32_t record = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) +
-                                 pile * static_cast<std::uint32_t>(sizeof(Pile));
     if (KindOf(p) == PileKind::Storehouse) {
         if (p.amount != 0 || p.coming != 0) {
-            return record;
+            return;
         }
         const std::uint32_t goods = CGameData_PileNeighbourBuildingByteE(world, nullptr, pile);
         // The original keeps the goods byte in the low byte of its argument slot.
         const std::uint32_t argument = (pile & 0xffffff00u) | (goods & 0xff);
         if ((goods & 0xff) == Value(Good::Empty)) {
-            return CGameData_MakePileEmpty(world, nullptr, pile);
+            CGameData_MakePileEmpty(world, nullptr, pile);
+            return;
         }
         CGameData_MakePileEmpty(world, nullptr, pile);
-        return CGameData_SetPileGood(world, nullptr, pile, argument);
+        CGameData_SetPileGood(world, nullptr, pile, argument);
+        return;
     }
     if (p.amount != 0 || KindOf(p) != PileKind::Dropped) {
-        return record;
+        return;
     }
-    return CGameData_RemovePileFromTile(world, nullptr, pile);
+    CGameData_RemovePileFromTile(world, nullptr, pile);
 }
 
-std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void* edx, std::uint32_t settler);
+void __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
 
 namespace {
 
@@ -362,10 +357,10 @@ std::uint32_t __fastcall CGameData_StealGoodFromPile(CGameData* world, void*, st
 
 S3RE_HOOK(0x00505c20, CGameData_StealGoodFromPile, PileFn, Original_CGameData_StealGoodFromPile,
           CGameData_StealGoodFromPile);
-S3RE_HOOK(0x00505820, CGameData_TakeGoodFromPile, PileFn, Original_CGameData_TakeGoodFromPile,
+S3RE_HOOK(0x00505820, CGameData_TakeGoodFromPile, decltype(&CGameData_TakeGoodFromPile), Original_CGameData_TakeGoodFromPile,
           CGameData_TakeGoodFromPile);
-S3RE_HOOK(0x005061b0, CGameData_SetPileGood, SetPileGoodFn, Original_CGameData_SetPileGood, CGameData_SetPileGood);
-S3RE_HOOK(0x005046b0, CGameData_DropGoodNear, DropGoodNearFn, Original_CGameData_DropGoodNear, CGameData_DropGoodNear);
+S3RE_HOOK(0x005061b0, CGameData_SetPileGood, decltype(&CGameData_SetPileGood), Original_CGameData_SetPileGood, CGameData_SetPileGood);
+S3RE_HOOK(0x005046b0, CGameData_DropGoodNear, decltype(&CGameData_DropGoodNear), Original_CGameData_DropGoodNear, CGameData_DropGoodNear);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -388,7 +383,7 @@ std::uint32_t __fastcall WrongSetPileGood(CGameData* world, void* edx, std::uint
     Area& record = world->areas[PileTile(world, p).area];
     const std::uint16_t empty = record.pile_list;
     const bool fromGoods = p.prev == 0 && p.good < layout::kGoodsTypes;
-    const std::uint32_t result = CGameData_SetPileGood(world, edx, pile, good);
+    const std::uint32_t result = (CGameData_SetPileGood(world, edx, pile, good), 0u);
     if (fromGoods && record.pile_list != empty) {
         record.pile_list = empty;
     }
@@ -417,7 +412,7 @@ void CompareSetPileGood(test::Context& ctx, SetPileGoodFn candidate, int cases) 
             w->areas[area].piles_by_goods[good & 0xff] = head;
             w->areas[area].pile_list = empty;
         });
-        const std::uint32_t expected = Original_CGameData_SetPileGood(worlds.original(), nullptr, pile, good);
+        const std::uint32_t expected = (Original_CGameData_SetPileGood(worlds.original(), nullptr, pile, good), 0u);
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, pile, good);
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 256 == 255 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 255 before it): pile %u good %u", i, pile, good);
@@ -429,7 +424,7 @@ void CompareSetPileGood(test::Context& ctx, SetPileGoodFn candidate, int cases) 
 }  // namespace
 
 S3RE_TEST(CGameData_SetPileGood_MatchesOriginal) {
-    CompareSetPileGood(ctx, &CGameData_SetPileGood, 20000);
+    CompareSetPileGood(ctx, test::AnyFunction(&CGameData_SetPileGood), 20000);
 }
 S3RE_TEST(CGameData_SetPileGood_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -451,7 +446,8 @@ std::uint32_t __fastcall WrongDropGoodNear(CGameData* world, void* edx, std::uin
             world->piles[p].art = 0;
         }
     }
-    const std::uint32_t result = CGameData_DropGoodNear(world, edx, good, amount, x, y);
+    CGameData_DropGoodNear(world, edx, good, amount, x, y);
+    const std::uint32_t result = 0;
     for (std::uint32_t p = 0; p <= kTestPiles; ++p) {
         if (world->piles[p].art == 0 && saved[p] == Value(PileKind::Dropped)) {  // noqa-style: a freed record
             world->piles[p].art = Value(PileKind::Dropped);
@@ -590,7 +586,8 @@ std::uint32_t __fastcall WrongTakeGoodFromPile(CGameData* world, void* edx, std:
         p.amount = 0;
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) + pile * 14;
     }
-    return CGameData_TakeGoodFromPile(world, edx, pile);
+    CGameData_TakeGoodFromPile(world, edx, pile);
+    return 0;
 }
 
 void CompareTakeGood(test::Context& ctx, PileFn candidate, int cases) {
@@ -628,7 +625,7 @@ void CompareTakeGood(test::Context& ctx, PileFn candidate, int cases) {
             return offset < sizeof(CGameData) ? offset : value;
         };
         const std::uint32_t expected =
-            relative(Original_CGameData_TakeGoodFromPile(worlds.original(), nullptr, pile), worlds.original());
+            relative((Original_CGameData_TakeGoodFromPile(worlds.original(), nullptr, pile), 0u), worlds.original());
         const std::uint32_t actual = relative(candidate(worlds.ours(), nullptr, pile), worlds.ours());
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 256 == 255 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 255 before it): pile %u", i, pile);
@@ -640,7 +637,7 @@ void CompareTakeGood(test::Context& ctx, PileFn candidate, int cases) {
 }  // namespace
 
 S3RE_TEST(CGameData_TakeGoodFromPile_MatchesOriginal) {
-    CompareTakeGood(ctx, &CGameData_TakeGoodFromPile, 5000);
+    CompareTakeGood(ctx, test::AnyFunction(&CGameData_TakeGoodFromPile), 5000);
 }
 S3RE_TEST(CGameData_TakeGoodFromPile_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -751,7 +748,7 @@ S3RE_TEST(CGameData_StealGoodFromPile_ComparisonDetectsWrongImplementation) {
 }
 
 S3RE_TEST(CGameData_DropGoodNear_MatchesOriginal) {
-    CompareDropGoodNear(ctx, &CGameData_DropGoodNear, 3000);
+    CompareDropGoodNear(ctx, test::AnyFunction(&CGameData_DropGoodNear), 3000);
 }
 S3RE_TEST(CGameData_DropGoodNear_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

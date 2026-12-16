@@ -38,8 +38,8 @@ using AddFontFn = decltype(&CTextSurface_AddFont);
 using CreateFn = decltype(&CTextSurface_Create);
 using DrawWideTextFn = decltype(&CTextSurface_DrawWideText);
 extern DrawWideTextFn Original_CTextSurface_DrawWideText;
-extern AddFontFn Original_CTextSurface_AddFont;
-extern CreateFn Original_CTextSurface_Create;
+extern decltype(&CTextSurface_AddFont) Original_CTextSurface_AddFont;
+extern decltype(&CTextSurface_Create) Original_CTextSurface_Create;
 extern LockFn Original_CTextSurface_Lock;
 extern UnlockFn Original_CTextSurface_Unlock;
 extern DrawTextFn Original_CTextSurface_DrawText;
@@ -68,12 +68,12 @@ struct Functions {
 
 Functions OriginalFunctions() {
     return {Original_CTextSurface_Lock, Original_CTextSurface_Unlock, Original_CTextSurface_DrawText,
-            Original_CTextSurface_DrawTextF, Original_CTextSurface_AddFont, Original_CTextSurface_Create,
+            Original_CTextSurface_DrawTextF, test::AnyFunction(Original_CTextSurface_AddFont), test::AnyFunction(Original_CTextSurface_Create),
             Original_CTextSurface_DrawWideText};
 }
 
 const Functions kOurs{&CTextSurface_Lock, &CTextSurface_Unlock, &CTextSurface_DrawText, &CTextSurface_DrawTextF,
-                      &CTextSurface_AddFont, &CTextSurface_Create, &CTextSurface_DrawWideText};
+                      test::AnyFunction(&CTextSurface_AddFont), test::AnyFunction(&CTextSurface_Create), &CTextSurface_DrawWideText};
 
 enum class Op { Lock, Unlock, DrawText, DrawTextF, AddFont, Create, DrawWideText, Count };
 
@@ -102,10 +102,11 @@ std::uint32_t Dispatch(const Functions* f, const Call* c) {
     case Op::DrawTextF:
         return reinterpret_cast<std::uint32_t>(
             f->drawTextF(c->surface, c->result, c->font, c->rect, c->flags, c->format, c->a, c->s, c->b));
-    case Op::AddFont: return f->addFont(test::AnyPointer(c->surface), nullptr, c->font, c->text, static_cast<std::int32_t>(c->a), c->b,
-                                        c->flags);
+    case Op::AddFont: return (f->addFont(test::AnyPointer(c->surface), nullptr, c->font, c->text, static_cast<std::int32_t>(c->a), c->b,
+                                        c->flags), 0u);
     case Op::Create:
-        return f->create(test::AnyPointer(c->surface), nullptr, static_cast<std::int32_t>(c->a), static_cast<std::int32_t>(c->b));
+        f->create(test::AnyPointer(c->surface), nullptr, static_cast<std::int32_t>(c->a), static_cast<std::int32_t>(c->b));
+        return 0;
     case Op::DrawWideText:
         return reinterpret_cast<std::uint32_t>(
             f->drawWideText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags, c->wide));
@@ -199,9 +200,6 @@ void RunSide(const Functions& f, Side& side, Call call, std::uint64_t seed, std:
         !side.outcome.caught.threw) {
         // EAX is the result buffer: compare it relative to the side.
         side.outcome.eax -= reinterpret_cast<std::uint32_t>(&side.result);
-    }
-    if (call.op == Op::AddFont && !side.outcome.caught.threw) {
-        side.outcome.eax -= reinterpret_cast<std::uint32_t>(side.fonts);  // an entry of the fake table
     }
     side.log.insert(side.log.end(), gdi.log().begin(), gdi.log().end());
     side.log.insert(side.log.end(), win32.log().begin(), win32.log().end());
@@ -320,7 +318,7 @@ namespace s3re::game {
 std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 extern decltype(&CTextSurface_Destroy) Original_CTextSurface_Destroy;
-std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
+void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 extern decltype(&CTextSurface_Construct) Original_CTextSurface_Construct;
 extern decltype(&CTextSurface_DestroyBitmapAndFonts) Original_CTextSurface_DestroyBitmapAndFonts;
@@ -422,7 +420,8 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
 // Wrong: deletes the wrong bitmap handle.
 std::uint32_t __fastcall WrongDestroyFonts(void* self, void* edx) {
     static_cast<CTextSurface*>(self)->bitmap ^= 1;
-    return CTextSurface_DestroyBitmapAndFonts(reinterpret_cast<CTextSurface*>(self), edx);
+    CTextSurface_DestroyBitmapAndFonts(reinterpret_cast<CTextSurface*>(self), edx);
+    return 0;
 }
 
 }  // namespace

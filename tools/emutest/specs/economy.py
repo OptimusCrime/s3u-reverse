@@ -101,15 +101,15 @@ SPECS += [
     Spec("CGameData_BuildingPileHasGoods", 0x004df9b0, "thiscall",
          [between(0, 2000), below(5, 0.15)], eax_mask=0xff, presets=building_pile_slots),
     Spec("CGameData_RecountPlayerGoods", 0x004ffa50, "thiscall", [], presets=goods_piles,
-         max_cases=600),
+         max_cases=600, eax_mask=0),
     Spec("CGameData_PileNeighbourBuildingByteE", 0x00505fd0, "thiscall", [between(1, 3000)],
          presets=pile_neighbourhood),
     Spec("CGameData_AddTilePileToArea", 0x005051b0, "thiscall", [below(384), below(384)],
          presets=tile_pile),
-    Spec("CGameData_AddGoodsToPile", 0x00505650, "thiscall", [between(1, 0xfff)], presets=pile_add),
+    Spec("CGameData_AddGoodsToPile", 0x00505650, "thiscall", [between(1, 0xfff)], presets=pile_add, eax_mask=0),
     # batch 17
     Spec("CGameData_PileIncAmountLeaving", 0x005058c0, "thiscall", [between(1, 0xfff)], presets=pile_leaving,
-         max_cases=1000),
+         max_cases=1000, eax_mask=0),
 ]
 
 
@@ -119,8 +119,8 @@ def pile_on_map(rng, pool, args):
             (record + 0x3, rng.choice([0, 0xff, rng.randrange(256)]), 1)]
 
 SPECS += [
-    Spec("CGameData_PileIncAmountComing", 0x00505bc0, "thiscall", [below(0x10000)], presets=pile_on_map),
-    Spec("CGameData_PileDecAmountComing", 0x00505bf0, "thiscall", [below(0x10000)], presets=pile_on_map),
+    Spec("CGameData_PileIncAmountComing", 0x00505bc0, "thiscall", [below(0x10000)], presets=pile_on_map, eax_mask=0),
+    Spec("CGameData_PileDecAmountComing", 0x00505bf0, "thiscall", [below(0x10000)], presets=pile_on_map, eax_mask=0),
     Spec("CGameData_RemovePileFromTile", 0x00504650, "thiscall", [below(0x10000)], presets=pile_on_map),
 ]
 
@@ -147,7 +147,7 @@ def linked_pile(rng, pool, args):
             (AREAS + area * AREA_BYTES + 0x8, link(), 2)]
 
 SPECS += [
-    Spec("CGameData_PileDecAmountLeaving", 0x00505ac0, "thiscall", [between(1, 0xfff)], presets=linked_pile),
+    Spec("CGameData_PileDecAmountLeaving", 0x00505ac0, "thiscall", [between(1, 0xfff)], presets=linked_pile, eax_mask=0),
     Spec("CGameData_MakePileEmpty", 0x00506080, "thiscall", [between(1, 0xfff)], presets=linked_pile),
 ]
 
@@ -340,7 +340,7 @@ SPECS += [
     Spec("CGameData_RecountPlayerPopulation", 0x005104c0, "thiscall", [], eax_mask=0, presets=population_world,
          max_cases=400),
     Spec("CGameData_SetTowerSoldierAnimation", 0x0050e200, "thiscall", [between(1, 0x7cfe)], presets=tower_soldier_world,
-         globals=lambda rng, pool, args: [(0x007a8010, WORLD_BASE + GFX_OBJECT, 4)], max_cases=1000),
+         globals=lambda rng, pool, args: [(0x007a8010, WORLD_BASE + GFX_OBJECT, 4)], max_cases=1000, eax_mask=0),
 ]
 
 
@@ -455,7 +455,7 @@ def take_good_state(rng, pool, args):
 
 SPECS += [
     Spec("CGameData_TakeGoodFromPile", 0x00505820, "thiscall", [between(1, 0xfff)], presets=take_good_state,
-         max_cases=1500),
+         max_cases=1500, eax_mask=0),
 ]
 
 

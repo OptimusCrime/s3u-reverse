@@ -84,16 +84,16 @@ void StartChat(CLobbyDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void* edx, Dword unused);
+void __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void* edx, Dword unused);
 using OnPrivateChatFn = decltype(&CLobbyDialog_OnPrivateChatButton);
 
-S3RE_HOOK(0x00444f50, CLobbyDialog_OnPrivateChatButton, OnPrivateChatFn, Original_CLobbyDialog_OnPrivateChatButton,
+S3RE_HOOK(0x00444f50, CLobbyDialog_OnPrivateChatButton, decltype(&CLobbyDialog_OnPrivateChatButton), Original_CLobbyDialog_OnPrivateChatButton,
           CLobbyDialog_OnPrivateChatButton);
 
 // Purpose: Starts a private chat with the player selected in the lobby's
 // player list (in a free chat slot), or tells the player to pick someone
 // else first.
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void*, Dword) {
+void __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void*, Dword) {
     Player own;
     own.Construct();
     WithSharedLock(self->shared, [&] {
@@ -118,7 +118,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, vo
             StartChat(self);
         }
     }
-    return own.Destroy();
+    own.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -229,7 +229,7 @@ int Compare(test::Context& ctx, OnPrivateChatFn ours, int cases) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] { return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, 3); });
         };
-        const scene::Result a = run(Original_CLobbyDialog_OnPrivateChatButton);
+        const scene::Result a = run(test::AnyFunction(Original_CLobbyDialog_OnPrivateChatButton));
         const scene::Result b = run(ours);
         if (!scene::Same(ctx, a, b, 0xffffffffu, "OnPrivateChatButton", i)) {
             ++failures;
@@ -247,13 +247,14 @@ std::uint32_t __fastcall WrongOnPrivateChatButton(std::uintptr_t self, void* edx
     if (saved == pc::kNone) {
         last = 12345;
     }
-    const std::uint32_t result = CLobbyDialog_OnPrivateChatButton(reinterpret_cast<CLobbyDialog*>(self), edx, unused);
+    CLobbyDialog_OnPrivateChatButton(reinterpret_cast<CLobbyDialog*>(self), edx, unused);
+    const std::uint32_t result = 0;
     last = saved;
     return result;
 }
 
 S3RE_TEST(LobbyOnPrivateChatButton_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnPrivateChatButton, 2000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnPrivateChatButton), 2000), 0);
 }
 
 S3RE_TEST(LobbyOnPrivateChatButton_ComparisonDetectsWrongImplementation) {

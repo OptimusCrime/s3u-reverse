@@ -83,7 +83,7 @@ std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData*
                                                                  std::uint32_t playerName);
 // net/menu_shared_data.cpp
 // net/menu_shared_requests.cpp
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const msvc6::String* gameName,
+void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const msvc6::String* gameName,
                                                               const msvc6::String* password);
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
@@ -339,18 +339,18 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, std::uint32_t sender);
 using OnOkFn = decltype(&CGameSetupDialog_OnOk);
 
-S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, OnOkFn, Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
+S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, decltype(&CGameSetupDialog_OnOk), Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
 
 // Purpose: the OK button of the game setup dialog: checks the settings and
 // the CD, then starts the new (or saved) multiplayer game and asks the net
 // thread to host it, and closes the dialog.
-std::uint32_t __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, std::uint32_t) {
+void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, std::uint32_t) {
     const std::uint32_t valid = self->Validate();
     if (static_cast<std::uint8_t>(valid) == 0) {
-        return valid;
+        return;
     }
     self->ReadControls();
     auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
@@ -367,7 +367,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, st
             UnwindOk(frame, state);
         }
     }
-    return frame.lock.Unlock();
+    frame.lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS
@@ -516,7 +516,8 @@ std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void* edx, std::uint32_t
     auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
     const std::uint8_t saved = dialog->single_player;
     dialog->single_player = 0;
-    const std::uint32_t result = CGameSetupDialog_OnOk(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
+    CGameSetupDialog_OnOk(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
+    const std::uint32_t result = 0;
     dialog->single_player = saved;
     return result;
 }
@@ -524,7 +525,7 @@ std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void* edx, std::uint32_t
 }  // namespace
 
 S3RE_TEST(GameSetupOk_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_OnOk, 2000);
+    Compare(ctx, test::AnyFunction(&CGameSetupDialog_OnOk), 2000);
 }
 
 S3RE_TEST(GameSetupOk_ComparisonDetectsWrongImplementation) {

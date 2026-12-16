@@ -72,7 +72,7 @@ void __cdecl JmpThunk_5befd0();                                             // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
+void __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
@@ -81,7 +81,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void*, std::uint32_t a,
                                                  std::uint32_t b);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self,
+void __fastcall Win32_CMessagedThread_Destructor(void* self,
                                                           void*);  // game/framework/win32_app_destructors.cpp
 }  // namespace s3re::game
 
@@ -97,8 +97,8 @@ using Thread4Fn = s3re::game::lobby::HelperThread*(__fastcall*)(s3re::game::lobb
 s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(s3re::game::lobby::HelperThread* self, void* edx, std::uint32_t protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
                                                             std::uint32_t mostDerived);
-std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* edx);
+void __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* edx);
+void __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* edx);
 
 namespace {
 
@@ -290,23 +290,23 @@ s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(
     return thread;
 }
 
-S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, Thread0Fn, Original_LobbyClient_CHelperThread_Destroy,
+S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, decltype(&LobbyClient_CHelperThread_Destroy), Original_LobbyClient_CHelperThread_Destroy,
           LobbyClient_CHelperThread_Destroy);
 
 // Purpose: destructor of the lobby client's worker thread.
-std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* /*edx*/) {
+void __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - kDestroyEntry;
     SetBaseVtables(object);
-    return S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(object + kMessagedDestroyAt), nullptr);
+    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(object + kMessagedDestroyAt), nullptr);
 }
 
-S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, Thread0Fn, Original_LobbyClient_CHelperThread_OnIdle,
+S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, decltype(&LobbyClient_CHelperThread_OnIdle), Original_LobbyClient_CHelperThread_OnIdle,
           LobbyClient_CHelperThread_OnIdle);
 
 // Purpose: the worker thread's idle work: waits up to half a second on the
 // lobby socket and hands every received frame to the protocol handler; a
 // socket error is reported to the session and ends the thread.
-std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*edx*/) {
+void __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*edx*/) {
     HelperThread* const thread = reinterpret_cast<HelperThread*>(Bytes(self) - kIdleEntry);
     std::uint8_t buffer[kFrameBytes];
     void* error = nullptr;
@@ -318,7 +318,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*ed
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->lock);
     ReceiveFramesLocked(thread, &lock, buffer);
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS

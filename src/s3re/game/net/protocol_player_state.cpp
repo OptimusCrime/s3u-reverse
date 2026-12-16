@@ -118,7 +118,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
 void* __fastcall Lobby_CReparseError_Construct(s3re::game::framework::CException* self, void*, const ::s3re::msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
+void __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
                                                                 void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
@@ -226,43 +226,43 @@ std::uint8_t Al(std::uint32_t eax) { return static_cast<std::uint8_t>(eax & 0xFF
 
 }  // namespace
 
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* edx);
+void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block,
                                                             std::uint32_t flag);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* out);
 std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* self, void* edx, s3re::watcom::VectorBase* messages);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t accept, std::uint32_t value);
+void __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* edx);
+void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* edx);
+void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
+void __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t accept, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value,
+void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* edx);
+void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value,
                                                                      std::uint32_t flag);
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-S3RE_HOOK(0x006042e0, Lobby_CPlayerProtocol_Reset, decltype(&Lobby_CPlayerProtocol_Reset), Original_Lobby_CPlayerProtocol_Reset,
+S3RE_HOOK(0x006042e0, Lobby_CPlayerProtocol_Reset,decltype(&Lobby_CPlayerProtocol_Reset), Original_Lobby_CPlayerProtocol_Reset,
           Lobby_CPlayerProtocol_Reset);
 S3RE_HOOK(0x00605970, Lobby_CPlayerProtocol_ReceiveBlock, decltype(&Lobby_CPlayerProtocol_ReceiveBlock), Original_Lobby_CPlayerProtocol_ReceiveBlock,
           Lobby_CPlayerProtocol_ReceiveBlock);
 S3RE_HOOK(0x00605840, Lobby_CPlayerProtocol_TakeNextBlock, decltype(&Lobby_CPlayerProtocol_TakeNextBlock), Original_Lobby_CPlayerProtocol_TakeNextBlock,
           Lobby_CPlayerProtocol_TakeNextBlock);
-S3RE_HOOK(0x00604420, Lobby_CPlayerProtocol_Open, decltype(&Lobby_CPlayerProtocol_Open), Original_Lobby_CPlayerProtocol_Open,
+S3RE_HOOK(0x00604420, Lobby_CPlayerProtocol_Open,decltype(&Lobby_CPlayerProtocol_Open), Original_Lobby_CPlayerProtocol_Open,
           Lobby_CPlayerProtocol_Open);
-S3RE_HOOK(0x006045c0, Lobby_CPlayerProtocol_Answer, decltype(&Lobby_CPlayerProtocol_Answer), Original_Lobby_CPlayerProtocol_Answer,
+S3RE_HOOK(0x006045c0, Lobby_CPlayerProtocol_Answer,decltype(&Lobby_CPlayerProtocol_Answer), Original_Lobby_CPlayerProtocol_Answer,
           Lobby_CPlayerProtocol_Answer);
-S3RE_HOOK(0x00604e70, Lobby_CPlayerProtocol_SendAcknowledgements, decltype(&Lobby_CPlayerProtocol_SendAcknowledgements),
+S3RE_HOOK(0x00604e70, Lobby_CPlayerProtocol_SendAcknowledgements,decltype(&Lobby_CPlayerProtocol_SendAcknowledgements),
           Original_Lobby_CPlayerProtocol_SendAcknowledgements, Lobby_CPlayerProtocol_SendAcknowledgements);
-S3RE_HOOK(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages, decltype(&Lobby_CPlayerProtocol_SendQueuedMessages),
+S3RE_HOOK(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages,decltype(&Lobby_CPlayerProtocol_SendQueuedMessages),
           Original_Lobby_CPlayerProtocol_SendQueuedMessages, Lobby_CPlayerProtocol_SendQueuedMessages);
 S3RE_HOOK(0x00604790, Lobby_CPlayerProtocol_Close, decltype(&Lobby_CPlayerProtocol_Close), Original_Lobby_CPlayerProtocol_Close,
           Lobby_CPlayerProtocol_Close);
-S3RE_HOOK(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection, decltype(&Lobby_CPlayerProtocol_ReceivedOpenConnection),
+S3RE_HOOK(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection,decltype(&Lobby_CPlayerProtocol_ReceivedOpenConnection),
           Original_Lobby_CPlayerProtocol_ReceivedOpenConnection, Lobby_CPlayerProtocol_ReceivedOpenConnection);
-S3RE_HOOK(0x00606050, Lobby_CPlayerProtocol_ReceivedCloseConnection, decltype(&Lobby_CPlayerProtocol_ReceivedCloseConnection),
+S3RE_HOOK(0x00606050, Lobby_CPlayerProtocol_ReceivedCloseConnection,decltype(&Lobby_CPlayerProtocol_ReceivedCloseConnection),
           Original_Lobby_CPlayerProtocol_ReceivedCloseConnection, Lobby_CPlayerProtocol_ReceivedCloseConnection);
 S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, decltype(&Lobby_MessagesHaveOnlyIds0And1), Original_Lobby_MessagesHaveOnlyIds0And1,
           Lobby_MessagesHaveOnlyIds0And1);
@@ -270,7 +270,7 @@ S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, decltype(&Lobby_MessagesHa
 // Purpose: Resets a player's protocol state for a new connection: empties
 // its message lists, restarts its timers, picks a new random id and the
 // default timeout.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
     S3RE_CALL(kMessageVectorResize, watcom::LobbyMessageVector_BareResize)(
         &p->sendQueue, nullptr, 0);
@@ -309,7 +309,6 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProto
     const auto random = static_cast<std::int32_t>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)());
     p->timeout = kDefaultTimeout;
     p->randomId = static_cast<std::uint32_t>(random % kRandomIdRange + 1);
-    return static_cast<std::uint32_t>(random / kRandomIdRange);
 }
 
 namespace {
@@ -357,7 +356,7 @@ void InsertMessage(watcom::VectorBase* queue, std::int32_t index, std::uint32_t 
 
 // Purpose: Opens the connection to a player: resets the state and queues
 // the "open connection" message with the player's random id.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
     self->Reset();
     p->unk29c = 1;
@@ -365,9 +364,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtoc
     const std::uint32_t built = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
         reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId)));
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
-    const std::uint32_t result = reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     p->state = kStateOpening;
-    return result;
 }
 
 // CPlayerProtocol::Close (0x00604790, session-r17): () only in state 3 or
@@ -421,20 +419,20 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProto
 // Purpose: The player's side of the connection reported an "open
 // connection" (probably): accepts it while opening, otherwise restarts the
 // connection and throws a reparse error so the caller starts over.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value,
+void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value,
                                                                      std::uint32_t flag) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
     const auto flagByte = static_cast<std::uint8_t>(flag);
     if (p->state == kStateOpening) {
         if (flagByte == 0) {
-            return 0;
+            return;
         }
         p->state = kStateOpen;
         p->unk2a4 = value;
-        return value;
+        return;
     }
     if (value == p->unk2a4) {
-        return value;
+        return;
     }
     using NotifyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                                 std::uint32_t c);
@@ -468,7 +466,6 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_prot
     }
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
     msvc6::ThrowObject(&error, static_cast<std::uintptr_t>(throw_info::kCReparseErrorPointer));
-    return 0;  // not reached
 }
 
 // CPlayerProtocol::ReceivedCloseConnection (0x00606050, session-r17, our
@@ -480,7 +477,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_prot
 // Purpose: The player closed the connection (probably): an open
 // connection waits for the idle check and tells the connection; one this
 // side asked to close is finished.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
     if (p->state != kStateOpen && p->state != kStateCloseMe) {
         protocol::CheckFailed(texts::kStateOpenOrCloseMe, kStateOpenCheckLine);
@@ -492,44 +489,43 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_pro
                                                     std::uint32_t c);
         const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(
             *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(p->connection))));
-        return vtable[kConnectionNotifySlot](p->connection, nullptr, p->key, 0, 0);
+        vtable[kConnectionNotifySlot](p->connection, nullptr, p->key, 0, 0);
+        return;
     }
     const std::int32_t state = p->state;
     if (state == kStateCloseMe) {
         p->closeRequested = 0;
         p->state = kStateClosed;
     }
-    return static_cast<std::uint32_t>(state);
 }
 
 // Purpose: Answers a player's request to open a connection (probably):
 // accepting queues the "open connection" message, refusing only records it.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t accept,
+void __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t accept,
                                                       std::uint32_t value) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
     if (p->state != kStateIdle) {
-        return static_cast<std::uint32_t>(p->state);
+        return;
     }
-    const std::uint32_t reset = self->Reset();
+    self->Reset();
     const auto accepted = static_cast<std::uint8_t>(accept);
     p->unk29c = accepted;
     if (accepted == 0) {
         p->state = kStateOpen;
-        return reset & ~0xFFu;
+        return;
     }
     p->unk2a4 = value;
     std::uint32_t message[5];  // Lobby::CLMOpenConnection (a CLMGeneric)
     const std::uint32_t built = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
         reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId)));
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
-    const std::uint32_t result = reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     p->state = kStateAnswered;
-    return result;
 }
 
 // Purpose: Sends the player a block acknowledging the ids received
 // (probably) and naming the next id expected.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
     std::uint8_t block[0x24];        // Lobby::CLMMessageBlock
     std::uint32_t acknowledge[5];    // Lobby::CLMAcknowledgeMessages
@@ -556,12 +552,12 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protoc
     reinterpret_cast<Fn1>(static_cast<std::uintptr_t>(connectionVtable[0]))(p->connection, nullptr, Address(block));
     reinterpret_cast<framework::CLMGeneric*>(minMissing)->Destroy();
     reinterpret_cast<framework::CLMGeneric*>(acknowledge)->Destroy();
-    return reinterpret_cast<framework::CLMMessageBlock*>(block)->Destroy();
+    reinterpret_cast<framework::CLMMessageBlock*>(block)->Destroy();
 }
 
 // Purpose: Packs the queued messages into one numbered block, keeps the
 // block until it is acknowledged (probably) and empties the queue.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
+void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
     framework::CLMMessageBlock block;
     block.Construct(p->key, 0);
@@ -595,7 +591,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol
     const std::uint32_t pending[2] = {p->unk274, 0};
     watcom::SkipListOf(&p->sends)->BaseInsert(pending);
     p->sentBytes += S3RE_CALL(kBlockSize601550, Lobby_CLMMessageBlock_GetSize)(&block, nullptr);
-    return block.Destroy();
+    block.Destroy();
 }
 
 // Purpose: Takes a message block received from a player: answers whether
@@ -718,16 +714,16 @@ struct Op {
 
 template <typename Fn>
 std::uintptr_t Raw(Fn fn) {
-    return reinterpret_cast<std::uintptr_t>(fn);
+    return test::AnyFunction(fn).address();
 }
 
 // Wrong versions: Reset forgets the timeout; TakeNextBlock compares the key
 // with > instead of >=.
 std::uint32_t __fastcall WrongReset(void* self, void* edx) {
     const std::uint32_t timeout = static_cast<PlayerProtocol*>(self)->timeout;
-    const std::uint32_t result = Lobby_CPlayerProtocol_Reset(reinterpret_cast<lobby_protocol::PlayerProtocol*>(self), edx);
+    Lobby_CPlayerProtocol_Reset(reinterpret_cast<lobby_protocol::PlayerProtocol*>(self), edx);
     static_cast<PlayerProtocol*>(self)->timeout = timeout;
-    return result;
+    return 0;
 }
 
 std::uint32_t __fastcall WrongTake(void* self, void* edx, s3re::game::framework::CLMMessageBlock* out) {

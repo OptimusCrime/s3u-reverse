@@ -35,7 +35,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 using msvc6::String;
 
 s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
-std::uint32_t __fastcall CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* self, void* edx);
+void __fastcall CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* self, void* edx);
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void* edx, RECT rect, String text,
                                                  std::uint32_t mostDerived);
 s3re::game::ui::CTextView* __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags,
@@ -53,7 +53,7 @@ using ListBoxConstructFn = decltype(&CListBox_Construct);
 using DropdownConstructFn = decltype(&CDropdown_Construct);
 
 extern StaticSurfaceConstructFn Original_CStaticSurface_Construct;
-extern StaticSurfaceDestroyFn Original_CStaticSurface_Destroy;
+extern decltype(&CStaticSurface_Destroy) Original_CStaticSurface_Destroy;
 extern EditConstructFn Original_CEditControl_Construct;
 extern TextViewConstructFn Original_CTextView_Construct;
 extern ListBoxConstructFn Original_CListBox_Construct;
@@ -328,7 +328,8 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
     auto surfaceDestroy = [](StaticSurfaceDestroyFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             std::uint32_t eax = 0;
-            const std::uint32_t thrown = Planned(r, 5, [&] { eax = fn(reinterpret_cast<s3re::game::ui::CStaticSurface*>(base + kThis), nullptr); });
+            Planned(r, 5, [&] { fn(reinterpret_cast<s3re::game::ui::CStaticSurface*>(base + kThis), nullptr); });
+            const std::uint32_t thrown = 0;
             return eax ^ thrown;
         };
     };
@@ -410,7 +411,8 @@ s3re::game::ui::CStaticSurface* __fastcall WrongSurface(ui::CStaticSurface* self
 }
 std::uint32_t __fastcall WrongSurfaceDestroy(ui::CStaticSurface* self, void* edx) {
     kit::Put(reinterpret_cast<std::uint8_t*>(self), 0x20, 0);  // forgets the surface
-    return CStaticSurface_Destroy(self, edx);
+    CStaticSurface_Destroy(self, edx);
+    return 0;
 }
 std::uintptr_t __fastcall WrongEdit(ui::CEditControl* self, void* edx, RECT rect, String text, std::uint32_t most) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CEditControl_Construct(self, edx, rect, text, most));
@@ -445,7 +447,7 @@ S3RE_TEST(UiTextControlConstructors_ComparisonDetectsWrongImplementation) {
         Members wrong;
         switch (k) {
         case 0: wrong.surface = &WrongSurface; break;
-        case 1: wrong.surfaceDestroy = &WrongSurfaceDestroy; break;
+        case 1: wrong.surfaceDestroy = test::AnyFunction(&WrongSurfaceDestroy); break;
         case 2: wrong.edit = test::AnyFunction(&WrongEdit); break;
         case 3: wrong.textView = &WrongTextView; break;
         case 4: wrong.listBox = &WrongListBox; break;

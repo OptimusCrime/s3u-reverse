@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(s3re::game::ui::CGroupControl* self, void* edx, RECT rect, std::uint32_t mostDerived);
-std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CGroupControl_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CGroupControl_OnLButtonDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CGroupControl_OnMouseEnter(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CGroupControl_OnMouseLeave(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
@@ -27,7 +27,7 @@ namespace s3re::game::ui {
 __forceinline s3re::game::ui::CGroupControl* CGroupControl::Construct(RECT rect, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041a5a0, s3re::game::CGroupControl_Construct)(this, nullptr, rect, mostDerived);
 }
-__forceinline std::uint32_t CGroupControl::Destroy() {
+__forceinline void CGroupControl::Destroy() {
     return S3RE_CALL(0x0041e210, s3re::game::CGroupControl_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CGroupControl::OnLButtonDown(s3re::game::ui::Message message) {

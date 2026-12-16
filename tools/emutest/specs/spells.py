@@ -228,7 +228,7 @@ SPECS += [
     Spec("CGameData_IsSpellTarget", 0x0054af60, "thiscall", [below(S2_SETTLERS + 1)], presets=s2_unit_presets,
          max_cases=400),
     Spec("CGameData_ReleaseSpellTarget", 0x0054b000, "thiscall", [below(S2_SETTLERS + 1)], presets=s2_unit_presets,
-         max_cases=600),
+         max_cases=600, eax_mask=0),
     # Exempt: 0x54a00a (a spell outside 10, 12, 16, 17, 24, 25): dead, the
     # only caller ExecuteSpell passes just these six.
     s2_spec("CGameData_SpellMarkSoldiers", 0x00549f40,

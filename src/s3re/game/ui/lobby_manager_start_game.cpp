@@ -88,15 +88,15 @@ void AssignOptionGroup(Group* option, std::uint32_t bit) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_StartGame(CLobbyManager* self, void* edx, Dword mask);
+void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void* edx, Dword mask);
 using StartGameFn = decltype(&CLobbyManager_StartGame);
 
-S3RE_HOOK(0x00455340, CLobbyManager_StartGame, StartGameFn, Original_CLobbyManager_StartGame, CLobbyManager_StartGame);
+S3RE_HOOK(0x00455340, CLobbyManager_StartGame, decltype(&CLobbyManager_StartGame), Original_CLobbyManager_StartGame, CLobbyManager_StartGame);
 
 // Purpose: Starts the lobby game: creates the group of the game's first
 // chosen option in the game group, updates the game group (no longer
 // flag 0x1000, probably "open") and remembers the game as started.
-std::uint32_t __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) {
+void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) {
     Group option{};  // CGroup() leaves bytes unset: frame leftovers in the original
     option.Construct();
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {
@@ -123,7 +123,6 @@ std::uint32_t __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dwo
     CallThis(sg::kListInsert, Addr(&self->game_groups), Addr(&option));
     self->game_flag821 = 1;
     option.Destroy();
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -240,10 +239,11 @@ std::uint32_t __fastcall WrongStartGame(std::uintptr_t self, void* edx, Dword ma
             top = 1u << bit;
         }
     }
-    return CLobbyManager_StartGame(reinterpret_cast<CLobbyManager*>(self), edx, top);
+    CLobbyManager_StartGame(reinterpret_cast<CLobbyManager*>(self), edx, top);
+    return 0;
 }
 
-S3RE_TEST(LobbyStartGame_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyManager_StartGame, 3000), 0); }
+S3RE_TEST(LobbyStartGame_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyManager_StartGame), 3000), 0); }
 
 S3RE_TEST(LobbyStartGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

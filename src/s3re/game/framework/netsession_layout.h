@@ -56,14 +56,14 @@ struct CGameNetSession {
     s3re::game::framework::CGameNetSession* Construct(std::uint32_t value);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* name);
     void DPClose();
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint8_t FindSession(std::uint32_t* desc, std::uint32_t flags);
     s3re::watcom::VectorBase* GetConnections();
     std::uint32_t GetPlayer(std::uint32_t id);
     void* GetSessionDesc(void* out);
     std::uint8_t IsLobbyConnected();
     std::uint32_t OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message);
-    std::uint32_t OnDestroyPlayer(const std::uint32_t* message);
+    void OnDestroyPlayer(const std::uint32_t* message);
     void OnHost(std::uint32_t arg2);
     void OnSessionLost(std::uint32_t arg2);
     void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg3);

@@ -59,7 +59,7 @@ using lobby::StatusMessage;
 
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, std::uint32_t error);
+void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, std::uint32_t error);
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
 std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, s3re::game::lobby::StatusMessage* message);
 
@@ -91,12 +91,12 @@ std::uint32_t& ListWord(LobbySession* session, std::uint32_t offset) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError, decltype(&LobbyClient_CLobbySession_ReportConnectionError),
+S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError,decltype(&LobbyClient_CLobbySession_ReportConnectionError),
           Original_LobbyClient_CLobbySession_ReportConnectionError, LobbyClient_CLobbySession_ReportConnectionError);
 
 // Purpose: marks the session's connection as lost and queues a status
 // message with the error's code for the lobby screens.
-std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* /*edx*/,
+void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* /*edx*/,
                                                                         std::uint32_t error) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     session->connectionLost = 1;
@@ -109,11 +109,10 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::
         S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, Word(&message));
     if (link == 0) {
         watcom::ErrorHook(list);
-        return 0;  // the null link (the hook is a bare `ret`)
+        return;  // the null link (the hook is a bare `ret`)
     }
-    const std::uint32_t result = reinterpret_cast<watcom::IsvSList*>(list)->Insert(link);
+    reinterpret_cast<watcom::IsvSList*>(list)->Insert(link);
     ListWord(session, kStatusListLast) = link;
-    return result;
 }
 
 S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyClient_CLobbySession_GetOwnPlayer),
@@ -260,7 +259,7 @@ Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::u
 }
 
 void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
-    const Session1Fn originals[3] = {reinterpret_cast<Session1Fn>(Original_LobbyClient_CLobbySession_ReportConnectionError),
+    const Session1Fn originals[3] = {static_cast<Session1Fn>(test::AnyFunction(Original_LobbyClient_CLobbySession_ReportConnectionError)),
                                      reinterpret_cast<Session1Fn>(Original_LobbyClient_CLobbySession_GetOwnPlayer),
                                      test::AnyFunction(Original_LobbyClient_CLobbySession_TakeStatusMessage)};
     std::vector<std::uint8_t> start(kWorldBytes);
@@ -314,7 +313,7 @@ std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, std::
 }  // namespace
 
 S3RE_TEST(LobbySession_MatchOriginal) {
-    const Session1Fn ours[3] = {reinterpret_cast<Session1Fn>(&LobbyClient_CLobbySession_ReportConnectionError),
+    const Session1Fn ours[3] = {static_cast<Session1Fn>(test::AnyFunction(&LobbyClient_CLobbySession_ReportConnectionError)),
                                 reinterpret_cast<Session1Fn>(&LobbyClient_CLobbySession_GetOwnPlayer),
                                 test::AnyFunction(&LobbyClient_CLobbySession_TakeStatusMessage)};
     Compare(ctx, ours, 3000);

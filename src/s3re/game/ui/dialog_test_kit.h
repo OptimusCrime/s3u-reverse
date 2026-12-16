@@ -237,7 +237,7 @@ inline void ReportLogDifference(test::Context& ctx, const scene::Result& a, cons
 
 // One run of `call` with the stubs counting from 0 and throwing at `throwAt`.
 inline scene::Result RunCase(const std::uint8_t* initial, const scene::RunOptions& options, int throwAt,
-                             const std::function<std::uint32_t()>& call) {
+                             const test::Action& call) {
     return scene::Run(initial, options, [&] {
         Ctl().calls = 0;
         Ctl().throwAt = throwAt;

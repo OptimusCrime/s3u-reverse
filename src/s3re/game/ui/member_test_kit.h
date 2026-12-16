@@ -289,11 +289,14 @@ Run RunOn(std::uint8_t* buffer, Effect effect, CallFn call) {
     Current().base = reinterpret_cast<std::uintptr_t>(buffer);
     Current().log = &run.calls;
     Current().effect = effect;
-    const auto result = call(reinterpret_cast<std::uintptr_t>(buffer));
-    if constexpr (std::is_pointer_v<decltype(result)>) {
-        run.eax = Normalize(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result)));
+    using ResultType = decltype(call(reinterpret_cast<std::uintptr_t>(buffer)));
+    if constexpr (std::is_void_v<ResultType>) {
+        call(reinterpret_cast<std::uintptr_t>(buffer));
+    } else if constexpr (std::is_pointer_v<ResultType>) {
+        run.eax = Normalize(static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(call(reinterpret_cast<std::uintptr_t>(buffer)))));
     } else {
-        run.eax = Normalize(result);
+        run.eax = Normalize(call(reinterpret_cast<std::uintptr_t>(buffer)));
     }
     Current().log = nullptr;
     Current().effect = nullptr;

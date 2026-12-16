@@ -443,19 +443,18 @@ void Fill(CGameLaunchDialog* self, Locals& l) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
+void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
 using UpdatePlayerListFn = decltype(&CGameLaunchDialog_UpdatePlayerList);
 
-S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, UpdatePlayerListFn,
+S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, decltype(&CGameLaunchDialog_UpdatePlayerList),
           Original_CGameLaunchDialog_UpdatePlayerList, CGameLaunchDialog_UpdatePlayerList);
 
 // Purpose: Refreshes the game launch screen's player list: one row per
 // player slot (grouped by team) with name or slot state, race, colour,
 // connection quality, chat line and the host's buttons.
-std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
+void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
     Locals l;
     std::memset(static_cast<void*>(&l), 0, sizeof(l));
-    std::uint32_t result = 0;
     int constructed = 0;
     __try {
         S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&l.vector, nullptr, 10u);
@@ -484,7 +483,7 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
         l.player.Destruct();
         constructed = 0;
         l.vector.vtable = vtables::kWCVectorBase_int;
-        result = watcom::IntVectorOf(&l.vector)->Destroy();
+        watcom::IntVectorOf(&l.vector)->Destroy();
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
@@ -502,7 +501,6 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* s
             }
         }
     }
-    return result;
 }
 
 #if S3RE_WITH_TESTS
@@ -795,7 +793,8 @@ void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
 
 // Wrong: the colour toggle is not flipped back.
 std::uint32_t __fastcall WrongUpdatePlayerList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameLaunchDialog_UpdatePlayerList(reinterpret_cast<CGameLaunchDialog*>(self), edx);
+    CGameLaunchDialog_UpdatePlayerList(reinterpret_cast<CGameLaunchDialog*>(self), edx);
+    const std::uint32_t result = 0;
     reinterpret_cast<CGameLaunchDialog*>(self)->show_colour = 1;
     return result;
 }
@@ -803,7 +802,7 @@ std::uint32_t __fastcall WrongUpdatePlayerList(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(GameLaunchPlayerList_MatchOriginal) {
-    Compare(ctx, &CGameLaunchDialog_UpdatePlayerList, 1000);
+    Compare(ctx, test::AnyFunction(&CGameLaunchDialog_UpdatePlayerList), 1000);
 }
 
 S3RE_TEST(GameLaunchPlayerList_ComparisonDetectsWrongImplementation) {

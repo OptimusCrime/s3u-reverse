@@ -332,17 +332,17 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
 using OpenSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, RunningSession session,
                                                  std::uint32_t playerName, const String* password,
                                                  std::uint32_t lobby);
-std::uint32_t __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, RunningSession session,
+void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, RunningSession session,
                                                     std::uint32_t playerName, const String* password,
                                                     std::uint32_t lobby);
 
-S3RE_HOOK(0x004605f0, MenuCNetThread_OpenSession, decltype(&MenuCNetThread_OpenSession), Original_MenuCNetThread_OpenSession,
+S3RE_HOOK(0x004605f0, MenuCNetThread_OpenSession,decltype(&MenuCNetThread_OpenSession), Original_MenuCNetThread_OpenSession,
           MenuCNetThread_OpenSession);
 
 // Purpose: In the network game menu, joins the chosen multiplayer session
 // (checking it first when it comes from the lobby), adds the local player
 // and tells the dialogs and the lobby the outcome.
-std::uint32_t __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, RunningSession session,
+void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, RunningSession session,
                                                     std::uint32_t playerName, const String* password,
                                                     std::uint32_t lobby) {
     const auto allocator = static_cast<std::uint8_t>(lobby >> 24);
@@ -399,7 +399,6 @@ std::uint32_t __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, voi
     list.vtable = vtables::kWCVectorBase_CRunningSession;
     Call0(kSessionListDestroy, Word(&list));
     DestroyString(&session.name);
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -630,7 +629,7 @@ int CompareAll(test::Context& ctx, OpenSessionFn ours, int cases) {
     };
     kit::Compare(
         ctx, "OpenSession", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) { return run(Original_MenuCNetThread_OpenSession, base); },
+        [&](std::uintptr_t base, test::Rng&) { return run(test::AnyFunction(Original_MenuCNetThread_OpenSession), base); },
         [&](std::uintptr_t base, test::Rng&) { return run(ours, base); }, /*eaxMask=*/0, &Effect);
     return ctx.failures() - before;
 }
@@ -640,7 +639,8 @@ std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx, Running
                                      const String* password, std::uint32_t lobby) {
     const menus::CNetThread* const thread = self;
     const std::uint32_t status = thread->shared->status_text;
-    const std::uint32_t result = MenuCNetThread_OpenSession(self, edx, session, playerName, password, lobby);
+    MenuCNetThread_OpenSession(self, edx, session, playerName, password, lobby);
+    const std::uint32_t result = 0;
     thread->shared->status_text = status;
     return result;
 }
@@ -648,7 +648,7 @@ std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx, Running
 }  // namespace
 
 S3RE_TEST(MenuNetThreadOpen_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &MenuCNetThread_OpenSession, 2000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_OpenSession), 2000), 0);
 }
 
 S3RE_TEST(MenuNetThreadOpen_ComparisonDetectsWrongImplementation) {

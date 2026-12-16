@@ -96,7 +96,7 @@ s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(s3re::game::CB
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
 // ui/menu_thread_screens.cpp
-std::uint32_t __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
+void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         ui::CDialog* screen);
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
@@ -377,7 +377,7 @@ std::uint32_t __fastcall MenuDrawThread_OnResultMessage(std::uintptr_t element, 
 
 // Purpose: Switches the menus to another screen: closes the current one and
 // shows the given one (or the default screen of the new menu state).
-std::uint32_t __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
+void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         ui::CDialog* screen) {
     self->menuState = state;
     self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
@@ -392,7 +392,7 @@ std::uint32_t __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kActualScreenPtr.c_str(),
                                                              texts::kNetdialogsFile.c_str(), kNoScreenLine);
     }
-    return self->screen.GroupVirtual().AddChild(ui::ElementOrNull(self->current_screen));
+    self->screen.GroupVirtual().AddChild(ui::ElementOrNull(self->current_screen));
 }
 
 // Purpose: The game launch dialog closed: back to where it came from, to the
@@ -651,7 +651,7 @@ S3RE_HOOK(0x00494990, MenuDrawThread_OnMainMenuResult, decltype(&MenuDrawThread_
 
 S3RE_HOOK(0x00494260, MenuDrawThread_OnResultMessage, MessageFn, Original_MenuDrawThread_OnResultMessage,
           MenuDrawThread_OnResultMessage);
-S3RE_HOOK(0x00494550, MenuDrawThread_SetActualScreen, decltype(&MenuDrawThread_SetActualScreen), Original_MenuDrawThread_SetActualScreen,
+S3RE_HOOK(0x00494550, MenuDrawThread_SetActualScreen,decltype(&MenuDrawThread_SetActualScreen), Original_MenuDrawThread_SetActualScreen,
           MenuDrawThread_SetActualScreen);
 S3RE_HOOK(0x004955b0, MenuDrawThread_OnGameLaunchResult, decltype(&MenuDrawThread_OnGameLaunchResult), Original_MenuDrawThread_OnGameLaunchResult,
           MenuDrawThread_OnGameLaunchResult);
@@ -860,13 +860,13 @@ std::uint32_t ScreenEffect(const kit::Call& call, const std::uint32_t* raw) {
 
 struct Functions {
     MessageFn onResult = &MenuDrawThread_OnResultMessage;
-    Member2 setScreen = reinterpret_cast<Member2>(&MenuDrawThread_SetActualScreen);
+    Member2 setScreen = static_cast<Member2>(test::AnyFunction(&MenuDrawThread_SetActualScreen));
     MessageFn gameLaunch = test::AnyFunction(&MenuDrawThread_OnGameLaunchResult);
     MessageFn mainMenu = test::AnyFunction(&MenuDrawThread_OnMainMenuResult);
 };
 
 template <typename Fn, typename CallFn>
-void Pair(test::Context& ctx, const char* name, int cases, Fn original, Fn ours, CallFn call,
+void Pair(test::Context& ctx, const char* name, int cases, test::SameType<Fn> original, Fn ours, CallFn call,
           std::uint32_t mask = 0xffffffffu) {
     kit::Compare(
         ctx, name, cases, Setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
@@ -948,7 +948,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kCampaignEndConstruct, 4>()
         .This<kCampaignMissionCD, 1>()
         .ThisOut<kPromptForCD, 3>();
-    Pair(ctx, "SetActualScreen", cases, reinterpret_cast<Member2>(Original_MenuDrawThread_SetActualScreen), f.setScreen,
+    Pair(ctx, "SetActualScreen", cases, static_cast<Member2>(test::AnyFunction(Original_MenuDrawThread_SetActualScreen)), f.setScreen,
          [](Member2 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t states[] = {0, 16, 16, 18, 19, 22};
              const std::uint32_t state = states[r.Below(6)];
@@ -981,8 +981,8 @@ std::uint32_t __fastcall WrongOnResult(std::uintptr_t element, void* edx, std::u
     return MenuDrawThread_OnResultMessage(element, edx, m0, m1, m2, m3, m4);
 }
 std::uint32_t __fastcall WrongSetScreen(std::uintptr_t self, void* edx, std::uint32_t state, std::uint32_t screen) {
-    return MenuDrawThread_SetActualScreen(reinterpret_cast<menus::CDrawThread*>(self), edx, state == kStateCredits ? kStateLoadGame : state,
-                                          reinterpret_cast<ui::CDialog*>(static_cast<std::uintptr_t>(screen)));
+    return (MenuDrawThread_SetActualScreen(reinterpret_cast<menus::CDrawThread*>(self), edx, state == kStateCredits ? kStateLoadGame : state,
+                                          reinterpret_cast<ui::CDialog*>(static_cast<std::uintptr_t>(screen))), 0u);
 }
 std::uint32_t __fastcall WrongGameLaunch(std::uintptr_t self, void* edx, std::uint32_t m0, std::uint32_t m1,
                                          std::uint32_t m2, std::uint32_t code, std::uint32_t m4) {

@@ -119,7 +119,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+void __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* /*edx*/,
                                                         std::uint32_t active);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
@@ -238,20 +238,20 @@ using ThreadPartFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppMemberFn = std::uint32_t(__fastcall*)(s3re::game::framework::GameAppView* self, void* edx);
 using AppArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall DirectX_CGameApp_OnStart(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameApp_OnExit(void* self, void* edx);
+void __fastcall DirectX_CGameApp_OnStart(void* self, void* edx);
+void __fastcall DirectX_CGameApp_OnExit(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::GameAppView* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::GameAppView* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t thread);
-std::uint32_t __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* edx);
+void __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::GameAppView* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::GameAppView* self, void* edx);
 
-S3RE_HOOK(0x005b5510, DirectX_CGameApp_OnStart, ThreadPartFn, Original_DirectX_CGameApp_OnStart,
+S3RE_HOOK(0x005b5510, DirectX_CGameApp_OnStart, decltype(&DirectX_CGameApp_OnStart), Original_DirectX_CGameApp_OnStart,
           DirectX_CGameApp_OnStart);
-S3RE_HOOK(0x005b5530, DirectX_CGameApp_OnExit, ThreadPartFn, Original_DirectX_CGameApp_OnExit,
+S3RE_HOOK(0x005b5530, DirectX_CGameApp_OnExit, decltype(&DirectX_CGameApp_OnExit), Original_DirectX_CGameApp_OnExit,
           DirectX_CGameApp_OnExit);
 S3RE_HOOK(0x005b5550, DirectX_CGameApp_Initialize, decltype(&DirectX_CGameApp_Initialize), Original_DirectX_CGameApp_Initialize,
           DirectX_CGameApp_Initialize);
@@ -261,7 +261,7 @@ S3RE_HOOK(0x005b5620, DirectX_CGameApp_SetActive, decltype(&DirectX_CGameApp_Set
           DirectX_CGameApp_SetActive);
 S3RE_HOOK(0x005b56e0, DirectX_CGameApp_AddThread, decltype(&DirectX_CGameApp_AddThread), Original_DirectX_CGameApp_AddThread,
           DirectX_CGameApp_AddThread);
-S3RE_HOOK(0x005b5a30, DirectX_CGameAppDraw_OnStart, ThreadPartFn, Original_DirectX_CGameAppDraw_OnStart,
+S3RE_HOOK(0x005b5a30, DirectX_CGameAppDraw_OnStart, decltype(&DirectX_CGameAppDraw_OnStart), Original_DirectX_CGameAppDraw_OnStart,
           DirectX_CGameAppDraw_OnStart);
 S3RE_HOOK(0x005b5cb0, DirectX_CGameAppDraw_Shutdown, decltype(&DirectX_CGameAppDraw_Shutdown), Original_DirectX_CGameAppDraw_Shutdown,
           DirectX_CGameAppDraw_Shutdown);
@@ -272,18 +272,18 @@ S3RE_HOOK(0x005b5a40, DirectX_CGameAppDraw_Initialize, decltype(&DirectX_CGameAp
 
 // Purpose: start-up of the game application's own thread (the UI thread):
 // the message queue and COM, then the application's Initialize.
-std::uint32_t __fastcall DirectX_CGameApp_OnStart(void* self, void* /*edx*/) {
+void __fastcall DirectX_CGameApp_OnStart(void* self, void* /*edx*/) {
     S3RE_CALL(kApplicationOnStart, DirectX_CApplication_OnStart)(Bytes(self) - kApplicationOffset, nullptr);
     void* const app = Bytes(self) - kThreadPartOffset;
-    return Slot<ThisFn>(app, kSlotInitialize)(app, nullptr);
+    Slot<ThisFn>(app, kSlotInitialize)(app, nullptr);
 }
 
 // Purpose: end of the game application's thread: the application's
 // Shutdown, then COM is released.
-std::uint32_t __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/) {
+void __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/) {
     void* const app = Bytes(self) - kThreadPartOffset;
     Slot<ThisFn>(app, kSlotShutdown)(app, nullptr);
-    return S3RE_CALL_AS(kApplicationOnExit, msvc6::ImportThunk_5b8fb0, ThisFn)(Bytes(self) - kApplicationOffset,
+    S3RE_CALL_AS(kApplicationOnExit, msvc6::ImportThunk_5b8fb0, ThisFn)(Bytes(self) - kApplicationOffset,
                                                                                nullptr);
 }
 
@@ -331,10 +331,10 @@ std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameA
 
 // Purpose: start-up of the drawing application's thread: no main window of
 // its own yet (Initialize decides); then CGameApp's start-up.
-std::uint32_t __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/) {
+void __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/) {
     std::uint8_t* const gameAppThread = Bytes(self) - kDrawExtraOffset;
     *gameAppThread = 0;  // the object's +0x40 (ownsWindow; Initialize sets it)
-    return S3RE_CALL(kGameAppOnStart, DirectX_CGameApp_OnStart)(gameAppThread, nullptr);
+    S3RE_CALL(kGameAppOnStart, DirectX_CGameApp_OnStart)(gameAppThread, nullptr);
 }
 
 // Purpose: shuts the drawing application down: stops the threads, then
@@ -522,14 +522,14 @@ using Functions = struct {
 };
 
 Functions Originals() {
-    return {Original_DirectX_CGameApp_OnStart,    Original_DirectX_CGameApp_OnExit,
-            Original_DirectX_CGameAppDraw_OnStart, test::AnyFunction(Original_DirectX_CGameApp_Initialize),
+    return {test::AnyFunction(Original_DirectX_CGameApp_OnStart),    test::AnyFunction(Original_DirectX_CGameApp_OnExit),
+            test::AnyFunction(Original_DirectX_CGameAppDraw_OnStart), test::AnyFunction(Original_DirectX_CGameApp_Initialize),
             Original_DirectX_CGameApp_Shutdown,   test::AnyFunction(Original_DirectX_CGameAppDraw_Shutdown),
             test::AnyFunction(Original_DirectX_CGameApp_SetActive),  test::AnyFunction(Original_DirectX_CGameApp_AddThread)};
 }
 
 Functions Ours() {
-    return {&DirectX_CGameApp_OnStart,   &DirectX_CGameApp_OnExit,   &DirectX_CGameAppDraw_OnStart,
+    return {test::AnyFunction(&DirectX_CGameApp_OnStart),   test::AnyFunction(&DirectX_CGameApp_OnExit),   test::AnyFunction(&DirectX_CGameAppDraw_OnStart),
             test::AnyFunction(&DirectX_CGameApp_Initialize), &DirectX_CGameApp_Shutdown, test::AnyFunction(&DirectX_CGameAppDraw_Shutdown),
             test::AnyFunction(&DirectX_CGameApp_SetActive), test::AnyFunction(&DirectX_CGameApp_AddThread)};
 }

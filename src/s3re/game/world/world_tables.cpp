@@ -169,7 +169,7 @@ std::uint32_t __fastcall CGameData_AllocBuildingExtra(CGameData* world, void*,
 
 // Purpose: Finds a free record in a table of small 20-byte records (purpose unknown) and stores ten values
 // in it.
-std::uint32_t __fastcall CGameData_AddTimer(CGameData* world, void*, std::uint32_t a0,
+void __fastcall CGameData_AddTimer(CGameData* world, void*, std::uint32_t a0,
                                                          std::uint32_t a1, std::uint32_t a2,
                                                          std::uint32_t a3, std::uint32_t a4,
                                                          std::uint32_t a5, std::uint32_t a6,
@@ -180,7 +180,7 @@ std::uint32_t __fastcall CGameData_AddTimer(CGameData* world, void*, std::uint32
         ++record;
     }
     if (record == kTimerLimit) {
-        return Address(&world->timers[kTimerLimit]);
+        return;
     }
     if (record > world->timer_high_water) {
         world->timer_high_water = record;
@@ -193,13 +193,12 @@ std::uint32_t __fastcall CGameData_AddTimer(CGameData* world, void*, std::uint32
         effect.params[i] = static_cast<std::uint16_t>(params[i]);
     }
     // world + 20 * record (not the record's address: the original's index arithmetic).
-    return Address(world) + record * static_cast<std::uint32_t>(sizeof(Timer));
 }
 
 // Purpose: Adds an event to the world's event queue (e.g. 'settler changed', 'building finished'), from
 // which other parts of the game (probably the UI, sound and messages) learn what happened. Some
 // duplicate events are skipped.
-std::uint32_t __fastcall CGameData_QueueEvent(CGameData* world, void*, std::uint32_t type,
+void __fastcall CGameData_QueueEvent(CGameData* world, void*, std::uint32_t type,
                                               std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     if (type == kDedupedType) {
         std::uint32_t read = world->pending_event_index.read;
@@ -215,7 +214,7 @@ std::uint32_t __fastcall CGameData_QueueEvent(CGameData* world, void*, std::uint
                 }
             } while (!found && read != write);
             if (found) {
-                return read;  // the index after the duplicate
+                return;  // the index after the duplicate
             }
         }
     }
@@ -226,7 +225,6 @@ std::uint32_t __fastcall CGameData_QueueEvent(CGameData* world, void*, std::uint
     world->events[world->event_index.write].c = static_cast<std::int32_t>(c);
     const std::uint32_t next = world->event_index.write + 1;
     world->event_index.write = next == kRingEntries ? 0 : next;
-    return next;
 }
 
 namespace {
@@ -244,41 +242,38 @@ void PushMarkedTile(CGameData* world, Tile& tile, std::uint32_t x, std::uint32_t
 
 // Purpose: One step of a flood fill over a player's marked tiles: queues a neighbour if it is marked and
 // belongs to that player, and unmarks it so it is visited only once.
-std::uint32_t __fastcall CGameData_QueueMarkedTile(CGameData* world, void*, std::uint32_t x,
+void __fastcall CGameData_QueueMarkedTile(CGameData* world, void*, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t player) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & 0x10) == 0 || (flags & 0x01) != 0 || tile.owner != player) {
-        return 0;
+        return;
     }
     PushMarkedTile(world, tile, x, y);
-    return 0;  // callers ignore EAX
 }
 
 // Purpose: Like QueueMarkedTile, for marked tiles of three particular terrain types (probably water or
 // other non-land terrain).
-std::uint32_t __fastcall CGameData_QueueMarkedTileTerrain5To7(CGameData* world, void*,
+void __fastcall CGameData_QueueMarkedTileTerrain5To7(CGameData* world, void*,
                                                               std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
     const std::uint8_t terrain = tile.terrain;
     if ((flags & 0x10) == 0 || terrain < 5 || terrain > 7 || (flags & 0x80) != 0) {
-        return 0;
+        return;
     }
     PushMarkedTile(world, tile, x, y);
-    return 0;  // callers ignore EAX
 }
 
 // Purpose: Like QueueMarkedTile, without the owner check.
-std::uint32_t __fastcall CGameData_QueueMarkedTileNoOwner(CGameData* world, void*, std::uint32_t x,
+void __fastcall CGameData_QueueMarkedTileNoOwner(CGameData* world, void*, std::uint32_t x,
                                                           std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & 0x10) == 0 || (flags & 0x01) != 0) {
-        return 0;
+        return;
     }
     PushMarkedTile(world, tile, x, y);
-    return 0;  // callers ignore EAX
 }
 
 // Purpose: Counts down the world's timers by one; timers that run out are removed. Called once per
@@ -311,12 +306,12 @@ std::uint32_t __fastcall CGameData_CountDownTimers(CGameData* world, void*) {
 
 // Purpose: Notes that a settler has claimed a goods pile (it expires after 128 steps), so other settlers
 // (UpdateSettlers job 0x152, CountOtherPileClaims) know how many units of the pile are already spoken for.
-std::uint32_t __fastcall CGameData_AddPileClaim(CGameData* world, void*, std::uint32_t settler, std::uint32_t pile) {
+void __fastcall CGameData_AddPileClaim(CGameData* world, void*, std::uint32_t settler, std::uint32_t pile) {
     const auto settler16 = static_cast<std::uint16_t>(settler);
     const auto pile16 = static_cast<std::uint16_t>(pile);
     for (std::uint32_t slot = 0; slot < kPileClaimCount; ++slot) {
         if (world->pile_claims[slot].pile == pile16 && world->pile_claims[slot].settler == settler16) {
-            return 0;
+            return;
         }
     }
     const std::uint16_t cursor = PileClaimsCursor();
@@ -326,7 +321,6 @@ std::uint32_t __fastcall CGameData_AddPileClaim(CGameData* world, void*, std::ui
     }
     world->pile_claims[slot].pile = pile16;
     world->pile_claims[slot].settler = settler16;
-    return 0;  // the only caller ignores EAX
 }
 
 namespace {
@@ -343,7 +337,7 @@ void PushTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: One step of a flood fill: if a tile still has the old region number, give it the new one and
 // remember it so its neighbours get checked next.
-std::uint32_t __fastcall CGameData_ReplaceTileWord16AndQueue(CGameData* world, void*, std::uint32_t x,
+void __fastcall CGameData_ReplaceTileWord16AndQueue(CGameData* world, void*, std::uint32_t x,
                                                              std::uint32_t y, std::uint32_t expected,
                                                              std::uint32_t value) {
     std::uint16_t& field = TileAt(world, x, y).wide_region;
@@ -351,11 +345,10 @@ std::uint32_t __fastcall CGameData_ReplaceTileWord16AndQueue(CGameData* world, v
         field = static_cast<std::uint16_t>(value);
         PushTile(world, x, y);
     }
-    return 0;  // callers ignore EAX
 }
 
 // Purpose: Like ReplaceTileWord16AndQueue, for the other kind of region number stored in each tile.
-std::uint32_t __fastcall CGameData_ReplaceTileByte10AndQueue(CGameData* world, void*, std::uint32_t x,
+void __fastcall CGameData_ReplaceTileByte10AndQueue(CGameData* world, void*, std::uint32_t x,
                                                              std::uint32_t y, std::uint32_t expected,
                                                              std::uint32_t value) {
     std::uint8_t& field = TileAt(world, x, y).walk_region;
@@ -363,13 +356,12 @@ std::uint32_t __fastcall CGameData_ReplaceTileByte10AndQueue(CGameData* world, v
         field = static_cast<std::uint8_t>(value);
         PushTile(world, x, y);
     }
-    return 0;  // callers ignore EAX
 }
 
 // Purpose: Adds an entry to the world's second, smaller event queue (the one QueueEvent checks for
 // duplicates; probably events still to be handled, e.g. for areas); an entry of type 4 for the same
 // thing that is already queued is not added again.
-std::uint32_t __fastcall CGameData_QueuePendingEvent(CGameData* world, void*, std::uint32_t type,
+void __fastcall CGameData_QueuePendingEvent(CGameData* world, void*, std::uint32_t type,
                                                      std::uint32_t a, std::uint32_t b) {
     if (type == kDedupedPendingType) {
         std::uint32_t read = world->pending_event_index.read;
@@ -385,7 +377,7 @@ std::uint32_t __fastcall CGameData_QueuePendingEvent(CGameData* world, void*, st
                 }
             } while (!found && read != write);
             if (found) {
-                return read;  // the index after the duplicate
+                return;  // the index after the duplicate
             }
         }
     }
@@ -398,30 +390,29 @@ std::uint32_t __fastcall CGameData_QueuePendingEvent(CGameData* world, void*, st
     if (next == kRingEntries) {
         world->pending_event_index.write = 0;
     }
-    return next;
 }
 
 S3RE_HOOK(0x004df0a0, CGameData_AllocBuildingExtra, ValueFn, Original_CGameData_AllocBuildingExtra,
           CGameData_AllocBuildingExtra);
-S3RE_HOOK(0x004fefd0, CGameData_AddTimer, Alloc36700Fn,
+S3RE_HOOK(0x004fefd0, CGameData_AddTimer, decltype(&CGameData_AddTimer),
           Original_CGameData_AddTimer, CGameData_AddTimer);
-S3RE_HOOK(0x004e8ad0, CGameData_QueueEvent, QueueEventFn, Original_CGameData_QueueEvent,
+S3RE_HOOK(0x004e8ad0, CGameData_QueueEvent, decltype(&CGameData_QueueEvent), Original_CGameData_QueueEvent,
           CGameData_QueueEvent);
-S3RE_HOOK(0x004e8ba0, CGameData_QueuePendingEvent, QueuePendingEventFn, Original_CGameData_QueuePendingEvent,
+S3RE_HOOK(0x004e8ba0, CGameData_QueuePendingEvent, decltype(&CGameData_QueuePendingEvent), Original_CGameData_QueuePendingEvent,
           CGameData_QueuePendingEvent);
-S3RE_HOOK(0x004e6c40, CGameData_QueueMarkedTile, QueueTileFn, Original_CGameData_QueueMarkedTile,
+S3RE_HOOK(0x004e6c40, CGameData_QueueMarkedTile, decltype(&CGameData_QueueMarkedTile), Original_CGameData_QueueMarkedTile,
           CGameData_QueueMarkedTile);
-S3RE_HOOK(0x0051ce50, CGameData_QueueMarkedTileTerrain5To7, PositionFn,
+S3RE_HOOK(0x0051ce50, CGameData_QueueMarkedTileTerrain5To7, decltype(&CGameData_QueueMarkedTileTerrain5To7),
           Original_CGameData_QueueMarkedTileTerrain5To7, CGameData_QueueMarkedTileTerrain5To7);
-S3RE_HOOK(0x0051d3d0, CGameData_QueueMarkedTileNoOwner, PositionFn,
+S3RE_HOOK(0x0051d3d0, CGameData_QueueMarkedTileNoOwner, decltype(&CGameData_QueueMarkedTileNoOwner),
           Original_CGameData_QueueMarkedTileNoOwner, CGameData_QueueMarkedTileNoOwner);
-S3RE_HOOK(0x0051c560, CGameData_ReplaceTileWord16AndQueue, ReplaceTileFn,
+S3RE_HOOK(0x0051c560, CGameData_ReplaceTileWord16AndQueue, decltype(&CGameData_ReplaceTileWord16AndQueue),
           Original_CGameData_ReplaceTileWord16AndQueue, CGameData_ReplaceTileWord16AndQueue);
-S3RE_HOOK(0x0051c820, CGameData_ReplaceTileByte10AndQueue, ReplaceTileFn,
+S3RE_HOOK(0x0051c820, CGameData_ReplaceTileByte10AndQueue, decltype(&CGameData_ReplaceTileByte10AndQueue),
           Original_CGameData_ReplaceTileByte10AndQueue, CGameData_ReplaceTileByte10AndQueue);
 S3RE_HOOK(0x004fee00, CGameData_CountDownTimers, NoArgFn, Original_CGameData_CountDownTimers,
           CGameData_CountDownTimers);
-S3RE_HOOK(0x00510770, CGameData_AddPileClaim, PositionFn,
+S3RE_HOOK(0x00510770, CGameData_AddPileClaim, decltype(&CGameData_AddPileClaim),
           Original_CGameData_AddPileClaim, CGameData_AddPileClaim);
 
 #if S3RE_WITH_TESTS
@@ -435,6 +426,9 @@ namespace {
 constexpr std::size_t kTestWorld = offsetof(CGameData, pile_claims) + sizeof(CGameData::pile_claims);
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     return value - Address(world);
 }
 
@@ -501,11 +495,13 @@ std::uint32_t __fastcall WrongQueueEvent(CGameData* world, void*, std::uint32_t 
                                          std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     if (type == kDedupedType) {
         type = 7;
-        const std::uint32_t result = CGameData_QueueEvent(world, nullptr, type, a, b, c);
+        CGameData_QueueEvent(world, nullptr, type, a, b, c);
+        const std::uint32_t result = 0;
         world->events[(world->event_index.write + kRingEntries - 1) % kRingEntries].type = kDedupedType;
         return result;
     }
-    return CGameData_QueueEvent(world, nullptr, type, a, b, c);
+    CGameData_QueueEvent(world, nullptr, type, a, b, c);
+    return 0;
 }
 
 void CompareQueueEvent(test::Context& ctx, QueueEventFn original, QueueEventFn candidate, int cases) {
@@ -548,21 +544,21 @@ S3RE_TEST(CGameData_AddTimer_MatchesOriginal) {
         for (auto& value : v) {
             value = ctx.rng().Next32();
         }
-        expected = Relative(Original_CGameData_AddTimer(worlds.original(), nullptr, v[0], v[1], v[2],
-                                                                     v[3], v[4], v[5], v[6], v[7], v[8], v[9]),
+        expected = Relative((Original_CGameData_AddTimer(worlds.original(), nullptr, v[0], v[1], v[2],
+                                                                     v[3], v[4], v[5], v[6], v[7], v[8], v[9]), 0u),
                             worlds.original());
-        actual = Relative(CGameData_AddTimer(worlds.ours(), nullptr, v[0], v[1], v[2], v[3], v[4],
-                                                          v[5], v[6], v[7], v[8], v[9]),
+        actual = Relative((CGameData_AddTimer(worlds.ours(), nullptr, v[0], v[1], v[2], v[3], v[4],
+                                                          v[5], v[6], v[7], v[8], v[9]), 0u),
                           worlds.ours());
     });
 }
 
 S3RE_TEST(CGameData_QueueEvent_MatchesOriginal) {
-    CompareQueueEvent(ctx, Original_CGameData_QueueEvent, &CGameData_QueueEvent, 2000);
+    CompareQueueEvent(ctx, test::AnyFunction(Original_CGameData_QueueEvent), test::AnyFunction(&CGameData_QueueEvent), 2000);
 }
 S3RE_TEST(CGameData_QueueEvent_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareQueueEvent(probe, Original_CGameData_QueueEvent, &WrongQueueEvent, 500);
+    CompareQueueEvent(probe, test::AnyFunction(Original_CGameData_QueueEvent), &WrongQueueEvent, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
@@ -573,13 +569,15 @@ std::uint32_t __fastcall WrongQueuePendingEvent(CGameData* world, void* edx, std
                                                 std::uint32_t b) {
     if (type == kDedupedPendingType || type == kDedupedType) {
         const std::uint32_t write = world->pending_event_index.write;
-        const std::uint32_t result = CGameData_QueuePendingEvent(world, edx, type ^ 4 ^ 6, a, b);
+        CGameData_QueuePendingEvent(world, edx, type ^ 4 ^ 6, a, b);
+        const std::uint32_t result = 0;
         if (world->pending_event_index.write != write) {
             world->pending_events[write].type = static_cast<std::int32_t>(type);
         }
         return result;
     }
-    return CGameData_QueuePendingEvent(world, edx, type, a, b);
+    CGameData_QueuePendingEvent(world, edx, type, a, b);
+    return 0;
 }
 
 void CompareQueuePendingEvent(test::Context& ctx, QueuePendingEventFn candidate, int cases) {
@@ -601,7 +599,7 @@ void CompareQueuePendingEvent(test::Context& ctx, QueuePendingEventFn candidate,
                                                             : ctx.rng().Below(10);
         const std::uint32_t a = ctx.rng().Below(4);
         const std::uint32_t b = ctx.rng().Next32();
-        expected = Original_CGameData_QueuePendingEvent(worlds.original(), nullptr, type, a, b);
+        expected = (Original_CGameData_QueuePendingEvent(worlds.original(), nullptr, type, a, b), 0u);
         actual = candidate(worlds.ours(), nullptr, type, a, b);
     });
 }
@@ -614,7 +612,7 @@ void SetTileRingWrite(test::Context& ctx, test::WorldPair& worlds) {
 }  // namespace
 
 S3RE_TEST(CGameData_QueuePendingEvent_MatchesOriginal) {
-    CompareQueuePendingEvent(ctx, &CGameData_QueuePendingEvent, 2000);
+    CompareQueuePendingEvent(ctx, test::AnyFunction(&CGameData_QueuePendingEvent), 2000);
 }
 S3RE_TEST(CGameData_QueuePendingEvent_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -630,12 +628,14 @@ S3RE_TEST(CGameData_QueueMarkedTile_MatchesOriginal) {
         const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(4));
         worlds.Both([&](CGameData* w) { w->tiles[x][y].owner = owner; });
         SetTileRingWrite(ctx, worlds);
-        expected = Original_CGameData_QueueMarkedTile(worlds.original(), nullptr, x, y, player);
-        actual = CGameData_QueueMarkedTile(worlds.ours(), nullptr, x, y, player);
+        expected = (Original_CGameData_QueueMarkedTile(worlds.original(), nullptr, x, y, player), 0u);
+        actual = (CGameData_QueueMarkedTile(worlds.ours(), nullptr, x, y, player), 0u);
     });
 }
 
 namespace {
+
+using QueueTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Wrong: accepts terrain 4 too.
 std::uint32_t __fastcall WrongQueueMarkedTileTerrain5To7(CGameData* world, void* edx,
@@ -647,11 +647,10 @@ std::uint32_t __fastcall WrongQueueMarkedTileTerrain5To7(CGameData* world, void*
         terrain = 4;
         return 0;
     }
-    return CGameData_QueueMarkedTileTerrain5To7(world, edx, x, y);
+    return (CGameData_QueueMarkedTileTerrain5To7(world, edx, x, y), 0u);
 }
 
-template <typename Fn>
-void CompareQueueTile(test::Context& ctx, Fn original, Fn candidate, int cases) {
+void CompareQueueTile(test::Context& ctx, QueueTileFn original, QueueTileFn candidate, int cases) {
     Compare(ctx, cases, false, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
         const std::uint32_t x = ctx.rng().Below(384);
         const std::uint32_t y = ctx.rng().Below(384);
@@ -667,18 +666,18 @@ void CompareQueueTile(test::Context& ctx, Fn original, Fn candidate, int cases) 
 }  // namespace
 
 S3RE_TEST(CGameData_QueueMarkedTileTerrain5To7_MatchesOriginal) {
-    CompareQueueTile(ctx, Original_CGameData_QueueMarkedTileTerrain5To7,
-                     &CGameData_QueueMarkedTileTerrain5To7, 2000);
+    CompareQueueTile(ctx, test::AnyFunction(Original_CGameData_QueueMarkedTileTerrain5To7),
+                     test::AnyFunction(&CGameData_QueueMarkedTileTerrain5To7), 2000);
 }
 S3RE_TEST(CGameData_QueueMarkedTileTerrain5To7_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareQueueTile(probe, Original_CGameData_QueueMarkedTileTerrain5To7,
+    CompareQueueTile(probe, test::AnyFunction(Original_CGameData_QueueMarkedTileTerrain5To7),
                      &WrongQueueMarkedTileTerrain5To7, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_QueueMarkedTileNoOwner_MatchesOriginal) {
-    CompareQueueTile(ctx, Original_CGameData_QueueMarkedTileNoOwner,
-                     &CGameData_QueueMarkedTileNoOwner, 2000);
+    CompareQueueTile(ctx, test::AnyFunction(Original_CGameData_QueueMarkedTileNoOwner),
+                     test::AnyFunction(&CGameData_QueueMarkedTileNoOwner), 2000);
 }
 
 namespace {
@@ -688,8 +687,8 @@ std::uint32_t __fastcall WrongReplaceTileWord16AndQueue(CGameData* world, void* 
                                                         std::uint32_t y, std::uint32_t expected,
                                                         std::uint32_t value) {
     const std::uint16_t field = TileAt(world, x, y).wide_region;
-    return CGameData_ReplaceTileWord16AndQueue(world, edx, x, y, field <= 0xff ? expected & 0xff : expected,
-                                               value);
+    return (CGameData_ReplaceTileWord16AndQueue(world, edx, x, y, field <= 0xff ? expected & 0xff : expected,
+                                               value), 0u);
 }
 
 // `wideRegion`: the word wide_region (+0x16), else the byte walk_region (+0x10).
@@ -721,18 +720,18 @@ void CompareReplaceTile(test::Context& ctx, ReplaceTileFn original, ReplaceTileF
 }  // namespace
 
 S3RE_TEST(CGameData_ReplaceTileWord16AndQueue_MatchesOriginal) {
-    CompareReplaceTile(ctx, Original_CGameData_ReplaceTileWord16AndQueue,
-                       &CGameData_ReplaceTileWord16AndQueue, true, 2000);
+    CompareReplaceTile(ctx, test::AnyFunction(Original_CGameData_ReplaceTileWord16AndQueue),
+                       test::AnyFunction(&CGameData_ReplaceTileWord16AndQueue), true, 2000);
 }
 S3RE_TEST(CGameData_ReplaceTileWord16AndQueue_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareReplaceTile(probe, Original_CGameData_ReplaceTileWord16AndQueue, &WrongReplaceTileWord16AndQueue,
+    CompareReplaceTile(probe, test::AnyFunction(Original_CGameData_ReplaceTileWord16AndQueue), &WrongReplaceTileWord16AndQueue,
                        true, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_ReplaceTileByte10AndQueue_MatchesOriginal) {
-    CompareReplaceTile(ctx, Original_CGameData_ReplaceTileByte10AndQueue,
-                       &CGameData_ReplaceTileByte10AndQueue, false, 2000);
+    CompareReplaceTile(ctx, test::AnyFunction(Original_CGameData_ReplaceTileByte10AndQueue),
+                       test::AnyFunction(&CGameData_ReplaceTileByte10AndQueue), false, 2000);
 }
 
 S3RE_TEST(CGameData_CountDownTimers_MatchesOriginal) {
@@ -775,8 +774,8 @@ S3RE_TEST(CGameData_AddPileClaim_MatchesOriginal) {
         });
         const std::uint32_t settler = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(8);
         const std::uint32_t pile = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(8);
-        expected = Original_CGameData_AddPileClaim(worlds.original(), nullptr, settler, pile);
-        actual = CGameData_AddPileClaim(worlds.ours(), nullptr, settler, pile);
+        expected = (Original_CGameData_AddPileClaim(worlds.original(), nullptr, settler, pile), 0u);
+        actual = (CGameData_AddPileClaim(worlds.ours(), nullptr, settler, pile), 0u);
     });
     cursor = saved;
 }

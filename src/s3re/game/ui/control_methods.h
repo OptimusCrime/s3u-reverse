@@ -21,8 +21,8 @@ std::uint32_t __fastcall CControl_OnMouseMove(std::uintptr_t self, void* edx, s3
 std::uint32_t __fastcall CControl_OnShow(std::uintptr_t self, void* edx, std::uint32_t shown);
 std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void* edx, std::uint32_t enabled);
-std::uint32_t __fastcall CControl_SetTooltipTextId(s3re::game::ui::CControl* self, void* edx, std::uint32_t textId);
-std::uint32_t __fastcall CControl_ShowTooltip(s3re::game::ui::CControl* self, void* edx);
+void __fastcall CControl_SetTooltipTextId(s3re::game::ui::CControl* self, void* edx, std::uint32_t textId);
+void __fastcall CControl_ShowTooltip(s3re::game::ui::CControl* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -61,10 +61,10 @@ __forceinline std::uint32_t CControl::OnTimer() {
 __forceinline std::uint32_t CControl::SetEnabled(std::uint32_t enabled) {
     return S3RE_CALL(0x00418810, s3re::game::CControl_SetEnabled)(this, nullptr, enabled);
 }
-__forceinline std::uint32_t CControl::SetTooltipTextId(std::uint32_t textId) {
+__forceinline void CControl::SetTooltipTextId(std::uint32_t textId) {
     return S3RE_CALL(0x00418330, s3re::game::CControl_SetTooltipTextId)(this, nullptr, textId);
 }
-__forceinline std::uint32_t CControl::ShowTooltip() {
+__forceinline void CControl::ShowTooltip() {
     return S3RE_CALL(0x00418550, s3re::game::CControl_ShowTooltip)(this, nullptr);
 }
 

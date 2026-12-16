@@ -176,15 +176,15 @@ void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, ui::CListView* list);
+void __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, ui::CListView* list);
 using FillGameListFn = decltype(&CLobbyDialog_FillGameList);
 
-S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, FillGameListFn, Original_CLobbyDialog_FillGameList,
+S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, decltype(&CLobbyDialog_FillGameList), Original_CLobbyDialog_FillGameList,
           CLobbyDialog_FillGameList);
 
 // Purpose: Refills the lobby's list of games on offer (name, description,
 // a number, players and league per game) and keeps the scroll position.
-std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, ui::CListView* list) {
+void __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, ui::CListView* list) {
     auto top = static_cast<std::int32_t>(CallThis(gl::kTopLine, Addr(list)));
     list->RemoveAllLines();
     if (self->games.length == 0) {
@@ -203,7 +203,7 @@ std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, ui
     if (top < 0) {
         top = 0;
     }
-    return list->ScrollTo(static_cast<Dword>(top));
+    list->ScrollTo(static_cast<Dword>(top));
 }
 
 #if S3RE_WITH_TESTS
@@ -456,14 +456,15 @@ int Compare(test::Context& ctx, FillGameListFn ours, int cases) {
 // Wrong: another player count.
 std::uint32_t __fastcall WrongFillGameList(CLobbyDialog* self, void* edx, ui::CListView* list) {
     test::ScopedJump swap(gl::kGroupCount, reinterpret_cast<const void*>(&FakeDescriptionDword));
-    return CLobbyDialog_FillGameList(self, edx, list);
+    CLobbyDialog_FillGameList(self, edx, list);
+    return 0;
 }
 
-S3RE_TEST(LobbyFillGameList_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_FillGameList, 2000), 0); }
+S3RE_TEST(LobbyFillGameList_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_FillGameList), 2000), 0); }
 
 S3RE_TEST(LobbyFillGameList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongFillGameList, 300) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongFillGameList), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

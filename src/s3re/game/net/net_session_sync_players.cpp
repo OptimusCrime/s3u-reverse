@@ -198,16 +198,16 @@ void ClearSyncList(net::NetSession* session) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void* edx, std::uint32_t records);
+void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void* edx, std::uint32_t records);
 using SyncPlayerListFn = decltype(&CNetSession_SyncPlayerList);
 
-S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, SyncPlayerListFn, Original_CNetSession_SyncPlayerList,
+S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, decltype(&CNetSession_SyncPlayerList), Original_CNetSession_SyncPlayerList,
           CNetSession_SyncPlayerList);
 
 // Purpose: Brings the session's sync list in line with the game settings'
 // player list: players that joined get an "add" entry, players that left
 // a "delete" entry, and each settings record learns its session player.
-std::uint32_t __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::uint32_t records) {
+void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::uint32_t records) {
     VectorBase gone, seen;
     S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(reinterpret_cast<watcom::VectorBase*>(&gone),
                                                                   nullptr, kCapacity, kGrow);
@@ -267,7 +267,7 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*
     S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&seen),
                                                                nullptr);
     gone.vtable = kSortedDestroyVtable;
-    return S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&gone),
+    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&gone),
                                                                       nullptr);
 }
 
@@ -442,7 +442,8 @@ void CompareAll(test::Context& ctx, SyncPlayerListFn ours, int cases) {
 
 // Wrong: the search key changed.
 std::uint32_t __fastcall WrongSync(std::uintptr_t self, void* edx, std::uint32_t records) {
-    const std::uint32_t result = CNetSession_SyncPlayerList(reinterpret_cast<net::NetSession*>(self), edx, records);
+    CNetSession_SyncPlayerList(reinterpret_cast<net::NetSession*>(self), edx, records);
+    const std::uint32_t result = 0;
     reinterpret_cast<net::NetSession*>(self)->sync_list.key ^= 0x80;
     return result;
 }
@@ -450,7 +451,7 @@ std::uint32_t __fastcall WrongSync(std::uintptr_t self, void* edx, std::uint32_t
 }  // namespace
 
 S3RE_TEST(NetSessionSyncPlayers_MatchOriginal) {
-    CompareAll(ctx, &CNetSession_SyncPlayerList, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetSession_SyncPlayerList), 400);
 }
 
 S3RE_TEST(NetSessionSyncPlayers_ComparisonDetectsWrongImplementation) {

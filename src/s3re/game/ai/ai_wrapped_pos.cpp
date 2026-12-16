@@ -117,12 +117,12 @@ std::uint32_t FoldedDelta(std::int16_t delta, std::uint16_t size, std::uint32_t 
 WrappedPos* __fastcall AI_WrappedPos_Construct(WrappedPos* self, void* edx);
 WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y,
                                                    std::uint32_t width, std::uint32_t height);
-std::uint32_t __fastcall AI_WrappedPos_SetPosition(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_WrappedPos_SetSize(WrappedPos* self, void* edx, std::uint32_t width,
+void __fastcall AI_WrappedPos_SetPosition(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall AI_WrappedPos_SetSize(WrappedPos* self, void* edx, std::uint32_t width,
                                                std::uint32_t height);
 void __fastcall AI_WrappedPos_Step(WrappedPos* self, void* edx, std::uint32_t direction);
 std::uint32_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_WrappedPos_Wrap(WrappedPos* self, void* edx);
+void __fastcall AI_WrappedPos_Wrap(WrappedPos* self, void* edx);
 std::uint32_t __fastcall AI_WrappedPos_WrapCoords(WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
 std::uint32_t __fastcall AI_WrappedPos_Advance(WrappedPos* self, void* edx, std::uint32_t direction,
                                                std::uint32_t count);
@@ -136,12 +136,12 @@ S3RE_HOOK(0x00597070, AI_WrappedPos_Construct, ConstructFn, Original_AI_WrappedP
           AI_WrappedPos_Construct);
 S3RE_HOOK(0x00597090, AI_WrappedPos_ConstructXywh, ConstructXywhFn, Original_AI_WrappedPos_ConstructXywh,
           AI_WrappedPos_ConstructXywh);
-S3RE_HOOK(0x005970c0, AI_WrappedPos_SetPosition, PairFn, Original_AI_WrappedPos_SetPosition,
+S3RE_HOOK(0x005970c0, AI_WrappedPos_SetPosition, decltype(&AI_WrappedPos_SetPosition), Original_AI_WrappedPos_SetPosition,
           AI_WrappedPos_SetPosition);
-S3RE_HOOK(0x005970f0, AI_WrappedPos_SetSize, PairFn, Original_AI_WrappedPos_SetSize, AI_WrappedPos_SetSize);
+S3RE_HOOK(0x005970f0, AI_WrappedPos_SetSize, decltype(&AI_WrappedPos_SetSize), Original_AI_WrappedPos_SetSize, AI_WrappedPos_SetSize);
 S3RE_HOOK(0x00597110, AI_WrappedPos_Step, StepFn, Original_AI_WrappedPos_Step, AI_WrappedPos_Step);
 S3RE_HOOK(0x005971f0, AI_WrappedPos_Distance, PairFn, Original_AI_WrappedPos_Distance, AI_WrappedPos_Distance);
-S3RE_HOOK(0x00597250, AI_WrappedPos_Wrap, WrapFn, Original_AI_WrappedPos_Wrap, AI_WrappedPos_Wrap);
+S3RE_HOOK(0x00597250, AI_WrappedPos_Wrap, decltype(&AI_WrappedPos_Wrap), Original_AI_WrappedPos_Wrap, AI_WrappedPos_Wrap);
 S3RE_HOOK(0x00597260, AI_WrappedPos_WrapCoords, WrapCoordsFn, Original_AI_WrappedPos_WrapCoords,
           AI_WrappedPos_WrapCoords);
 S3RE_HOOK(0x00597300, AI_WrappedPos_Advance, PairFn, Original_AI_WrappedPos_Advance, AI_WrappedPos_Advance);
@@ -164,21 +164,21 @@ WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(WrappedPos* self, void* /*edx
 }
 
 // Purpose: Moves a wrapping position to a new place (wrapped onto the grid).
-std::uint32_t __fastcall AI_WrappedPos_SetPosition(WrappedPos* self, void* /*edx*/, std::uint32_t x,
+void __fastcall AI_WrappedPos_SetPosition(WrappedPos* self, void* /*edx*/, std::uint32_t x,
                                                    std::uint32_t y) {
     self->x = static_cast<std::int16_t>(x);
     self->y = static_cast<std::int16_t>(y);
     self->unk08 = 0;
     self->unk0c = 0;
-    return self->Wrap();
+    self->Wrap();
 }
 
 // Purpose: Sets the grid size a wrapping position lives on.
-std::uint32_t __fastcall AI_WrappedPos_SetSize(WrappedPos* self, void* /*edx*/, std::uint32_t width,
+void __fastcall AI_WrappedPos_SetSize(WrappedPos* self, void* /*edx*/, std::uint32_t width,
                                                std::uint32_t height) {
     self->width = static_cast<std::uint16_t>(width);
     self->height = static_cast<std::uint16_t>(height);
-    return self->Wrap();
+    self->Wrap();
 }
 
 // Purpose: Moves a wrapping position one step in one of six directions
@@ -214,8 +214,8 @@ std::uint32_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* /*edx*/,
 }
 
 // Purpose: Wraps the position onto its grid.
-std::uint32_t __fastcall AI_WrappedPos_Wrap(WrappedPos* self, void* /*edx*/) {
-    return self->WrapCoords(&self->x, &self->y);
+void __fastcall AI_WrappedPos_Wrap(WrappedPos* self, void* /*edx*/) {
+    self->WrapCoords(&self->x, &self->y);
 }
 
 // Purpose: Wraps a pair of coordinates onto the position's grid.
@@ -278,16 +278,16 @@ struct WrappedPosFns {
 
 WrappedPosFns OriginalWrappedPos() {
     return {Original_AI_WrappedPos_Construct, Original_AI_WrappedPos_ConstructXywh,
-            Original_AI_WrappedPos_SetPosition, Original_AI_WrappedPos_SetSize,
+            test::AnyFunction(Original_AI_WrappedPos_SetPosition), test::AnyFunction(Original_AI_WrappedPos_SetSize),
             Original_AI_WrappedPos_Step, Original_AI_WrappedPos_Distance,
-            Original_AI_WrappedPos_Wrap, Original_AI_WrappedPos_WrapCoords,
+            test::AnyFunction(Original_AI_WrappedPos_Wrap), Original_AI_WrappedPos_WrapCoords,
             Original_AI_WrappedPos_Advance};
 }
 
 WrappedPosFns OurWrappedPos() {
-    return {&AI_WrappedPos_Construct, &AI_WrappedPos_ConstructXywh, &AI_WrappedPos_SetPosition,
-            &AI_WrappedPos_SetSize,   &AI_WrappedPos_Step,          &AI_WrappedPos_Distance,
-            &AI_WrappedPos_Wrap,      &AI_WrappedPos_WrapCoords,    &AI_WrappedPos_Advance};
+    return {&AI_WrappedPos_Construct, &AI_WrappedPos_ConstructXywh, test::AnyFunction(&AI_WrappedPos_SetPosition),
+            test::AnyFunction(&AI_WrappedPos_SetSize),   &AI_WrappedPos_Step,          &AI_WrappedPos_Distance,
+            test::AnyFunction(&AI_WrappedPos_Wrap),      &AI_WrappedPos_WrapCoords,    &AI_WrappedPos_Advance};
 }
 
 std::uint32_t Coordinate(test::Rng& rng) {

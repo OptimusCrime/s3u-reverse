@@ -117,7 +117,7 @@ ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
 // Purpose: Lays out the lobby dialog's side-by-side columns (probably the
 // game setup's lists): shows as many columns as lists are set, splits the
 // width among them and places each column's parts.
-std::uint32_t __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
+void __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
     std::int32_t count = 0;
     for (const std::uint32_t id : self->slot_ids) {
         if (id != cols::kNoList) {
@@ -144,19 +144,19 @@ std::uint32_t __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
             PlacePart(parts.send_button, barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    return self->ShowChild(static_cast<std::uint32_t>(count),
+    self->ShowChild(static_cast<std::uint32_t>(count),
                     self->spare_page.Element());
 }
 
 using LayoutColumnsFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);
 
-S3RE_HOOK(0x0044c020, CLobbyDialog_LayoutColumns, decltype(&CLobbyDialog_LayoutColumns), Original_CLobbyDialog_LayoutColumns,
+S3RE_HOOK(0x0044c020, CLobbyDialog_LayoutColumns,decltype(&CLobbyDialog_LayoutColumns), Original_CLobbyDialog_LayoutColumns,
           CLobbyDialog_LayoutColumns);
 
 // Purpose: Lays out the lobby dialog's chat zone: the optional list on top
 // (up to five lines high), the chat view, the input line and the buttons
 // beside it, then the side-by-side columns.
-std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
+void __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
     auto* group = &self->chat_page;
     auto show = [&](std::uint32_t visible, ui::CScreenElement* element) { group->ShowChild(visible, element); };
     show(1, self->chat_view.Element());
@@ -209,14 +209,14 @@ std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) 
     self->LayoutColumns();
     const std::uint32_t button = self->default_send_button;
     if (button == 0) {
-        return 0;
+        return;
     }
-    return self->SetDefaultButton(button);
+    self->SetDefaultButton(button);
 }
 
 using LayoutChatZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);
 
-S3RE_HOOK(0x0044bb50, CLobbyDialog_LayoutChatZone, decltype(&CLobbyDialog_LayoutChatZone), Original_CLobbyDialog_LayoutChatZone,
+S3RE_HOOK(0x0044bb50, CLobbyDialog_LayoutChatZone,decltype(&CLobbyDialog_LayoutChatZone), Original_CLobbyDialog_LayoutChatZone,
           CLobbyDialog_LayoutChatZone);
 
 #if S3RE_WITH_TESTS
@@ -337,7 +337,7 @@ int CompareLayout(test::Context& ctx, LayoutColumnsFn ours, int cases) {
         };
     };
     const bool ok =
-        kit::Compare(ctx, "LayoutColumns", cases, NoSetup, make(Original_CLobbyDialog_LayoutColumns), make(ours));
+        kit::Compare(ctx, "LayoutColumns", cases, NoSetup, make(test::AnyFunction(Original_CLobbyDialog_LayoutColumns)), make(ours));
     for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
         test::UnpatchJump(it->address);
     }
@@ -346,7 +346,8 @@ int CompareLayout(test::Context& ctx, LayoutColumnsFn ours, int cases) {
 
 // Wrong: the second column's bar starts one unit later.
 std::uint32_t __fastcall WrongLayout(CLobbyDialog* self, void* edx) {
-    const std::uint32_t result = CLobbyDialog_LayoutColumns(self, edx);
+    CLobbyDialog_LayoutColumns(self, edx);
+    const std::uint32_t result = 0;
     if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), cols::kListIds[0]) != cols::kNoList) {
         PlacePart(PartsOf(self, 1).send_button, 1, 2, 3, 4);
     }
@@ -421,7 +422,7 @@ int CompareChatZone(test::Context& ctx, LayoutChatZoneFn ours, int cases) {
         };
     };
     const bool ok =
-        kit::Compare(ctx, "LayoutChatZone", cases, NoSetup, make(Original_CLobbyDialog_LayoutChatZone), make(ours));
+        kit::Compare(ctx, "LayoutChatZone", cases, NoSetup, make(test::AnyFunction(Original_CLobbyDialog_LayoutChatZone)), make(ours));
     for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
         test::UnpatchJump(it->address);
     }
@@ -430,7 +431,8 @@ int CompareChatZone(test::Context& ctx, LayoutChatZoneFn ours, int cases) {
 
 // Wrong: one more rectangle for +0x331c.
 std::uint32_t __fastcall WrongChatZone(CLobbyDialog* self, void* edx) {
-    const std::uint32_t result = CLobbyDialog_LayoutChatZone(self, edx);
+    CLobbyDialog_LayoutChatZone(self, edx);
+    const std::uint32_t result = 0;
     PlacePart(&self->splitter_v, 1, 2, 3, 4);
     return result;
 }
@@ -438,7 +440,7 @@ std::uint32_t __fastcall WrongChatZone(CLobbyDialog* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(LobbyLayoutChatZone_MatchOriginal) {
-    CompareChatZone(ctx, &CLobbyDialog_LayoutChatZone, 3000);
+    CompareChatZone(ctx, test::AnyFunction(&CLobbyDialog_LayoutChatZone), 3000);
 }
 
 S3RE_TEST(LobbyLayoutChatZone_ComparisonDetectsWrongImplementation) {
@@ -447,7 +449,7 @@ S3RE_TEST(LobbyLayoutChatZone_ComparisonDetectsWrongImplementation) {
 }
 
 S3RE_TEST(LobbyLayoutColumns_MatchOriginal) {
-    CompareLayout(ctx, &CLobbyDialog_LayoutColumns, 3000);
+    CompareLayout(ctx, test::AnyFunction(&CLobbyDialog_LayoutColumns), 3000);
 }
 
 S3RE_TEST(LobbyLayoutColumns_ComparisonDetectsWrongImplementation) {

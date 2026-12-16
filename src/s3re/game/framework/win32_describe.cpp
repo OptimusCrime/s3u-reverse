@@ -143,7 +143,7 @@ String* __fastcall Lobby_CReparseError_Describe(s3re::game::framework::CExceptio
 String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Win32_CFileNotFound_Describe(void* self, void* edx, String* result);
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* edx, const char* name, std::uint32_t mostDerived);
-std::uint32_t __fastcall Win32_CFileNotFound_Destroy(void* self, void* edx);
+void __fastcall Win32_CFileNotFound_Destroy(void* self, void* edx);
 
 S3RE_HOOK(0x00611b90, Win32_CException_Describe, decltype(&Win32_CException_Describe), Original_Win32_CException_Describe,
           Win32_CException_Describe);
@@ -167,7 +167,7 @@ S3RE_HOOK(0x006121f0, Win32_CFileNotFound_Describe, ExceptionDescribeFn, Origina
           Win32_CFileNotFound_Describe);
 S3RE_HOOK(0x00611db0, Win32_CFileNotFound_Construct, FileNotFoundCtorFn, Original_Win32_CFileNotFound_Construct,
           Win32_CFileNotFound_Construct);
-S3RE_HOOK(0x00612060, Win32_CFileNotFound_Destroy, FileNotFoundDtorFn, Original_Win32_CFileNotFound_Destroy,
+S3RE_HOOK(0x00612060, Win32_CFileNotFound_Destroy, decltype(&Win32_CFileNotFound_Destroy), Original_Win32_CFileNotFound_Destroy,
           Win32_CFileNotFound_Destroy);
 
 // Purpose: the error report's text for an exception of the framework's base
@@ -277,11 +277,10 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
 
 // Purpose: destructor of the missing-file exception (frees the file name and
 // the message).
-std::uint32_t __fastcall Win32_CFileNotFound_Destroy(void* self, void* /*edx*/) {
+void __fastcall Win32_CFileNotFound_Destroy(void* self, void* /*edx*/) {
     framework::EraseAndFree(&AsFileNotFound(self)->name);
     framework::EraseAndFree(&AsException(self)->message);
     static_cast<framework::CObject*>(self)->Destroy();
-    return 0;  // callers ignore EAX
 }
 
 #if S3RE_WITH_TESTS
@@ -375,7 +374,7 @@ Functions Originals() {
              test::AnyFunction(Original_Win32_COutOfMemory_Describe),
              Original_Win32_CFileNotFound_Describe},
             Original_Win32_CFileNotFound_Construct,
-            Original_Win32_CFileNotFound_Destroy};
+            test::AnyFunction(Original_Win32_CFileNotFound_Destroy)};
 }
 
 Functions Ours() {
@@ -384,7 +383,7 @@ Functions Ours() {
              test::AnyFunction(&Lobby_CSyncError_Describe), test::AnyFunction(&Lobby_CReparseError_Describe), test::AnyFunction(&Win32_COutOfMemory_Describe),
              &Win32_CFileNotFound_Describe},
             &Win32_CFileNotFound_Construct,
-            &Win32_CFileNotFound_Destroy};
+            test::AnyFunction(&Win32_CFileNotFound_Destroy)};
 }
 
 constexpr std::size_t kGuard = 8;

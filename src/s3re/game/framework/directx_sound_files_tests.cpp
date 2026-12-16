@@ -29,7 +29,7 @@ namespace s3re::game {
 using msvc6::String;
 
 s3re::game::framework::CSoundFile* __fastcall DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
-std::uint32_t __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* self, void* edx);
+void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* self, void* edx);
 void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
@@ -39,9 +39,9 @@ void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
-std::uint32_t __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void* edx);
-std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
-std::uint32_t __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
+void __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void* edx);
+void __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
+void __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
 s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
 std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
@@ -60,7 +60,7 @@ using AppNotActiveConstructFn = decltype(&DirectX_CAppNotActiveException_Constru
 using SndGetterFn = decltype(&CSoundData_GetSetNumber);
 
 extern SoundFileConstructFn Original_DirectX_CSoundFile_Construct;
-extern SoundFileDestroyFn Original_DirectX_CSoundFile_Destroy;
+extern decltype(&DirectX_CSoundFile_Destroy) Original_DirectX_CSoundFile_Destroy;
 extern MemorySoundFileConstructFn Original_DirectX_CMemorySoundFile_Construct;
 extern decltype(&DirectX_CMemorySoundFile_Rewind) Original_DirectX_CMemorySoundFile_Rewind;
 extern decltype(&DirectX_CMemorySoundFile_GetFormat) Original_DirectX_CMemorySoundFile_GetFormat;
@@ -68,8 +68,8 @@ extern decltype(&DirectX_CMemorySoundFile_Read) Original_DirectX_CMemorySoundFil
 extern DSExceptionConstructFn Original_DirectX_CDirectSoundException_Construct;
 extern DSExceptionDescribeFn Original_DirectX_CDirectSoundException_Describe;
 extern decltype(&DirectX_CDirectSoundException_Destroy) Original_DirectX_CDirectSoundException_Destroy;
-extern ExceptionDestroyFn Original_DirectX_CAppNotActiveException_Destroy;
-extern ExceptionDestroyFn Original_Win32_CMCIException_Destroy;
+extern decltype(&DirectX_CAppNotActiveException_Destroy) Original_DirectX_CAppNotActiveException_Destroy;
+extern decltype(&Win32_CMCIException_Destroy) Original_Win32_CMCIException_Destroy;
 extern AppNotActiveConstructFn Original_DirectX_CAppNotActiveException_Construct;
 extern decltype(&CSoundData_IsEnabled) Original_CSoundData_IsEnabled;
 extern decltype(&CSoundData_GetSetNumber) Original_CSoundData_GetSetNumber;
@@ -93,21 +93,21 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_DirectX_CSoundFile_Construct,         Original_DirectX_CSoundFile_Destroy,
+    return {Original_DirectX_CSoundFile_Construct,         test::AnyFunction(Original_DirectX_CSoundFile_Destroy),
             Original_DirectX_CMemorySoundFile_Construct,   Original_DirectX_CMemorySoundFile_Rewind,
             Original_DirectX_CMemorySoundFile_GetFormat,   Original_DirectX_CMemorySoundFile_Read,
             Original_DirectX_CDirectSoundException_Construct, Original_DirectX_CDirectSoundException_Describe,
-            test::AnyFunction(Original_DirectX_CDirectSoundException_Destroy), Original_DirectX_CAppNotActiveException_Destroy,
+            test::AnyFunction(Original_DirectX_CDirectSoundException_Destroy), test::AnyFunction(Original_DirectX_CAppNotActiveException_Destroy),
             Original_DirectX_CAppNotActiveException_Construct, test::AnyFunction(Original_CSoundData_IsEnabled),
             Original_CSoundData_GetSetNumber};
 }
 
 Functions Ours() {
-    return {test::AnyFunction(&DirectX_CSoundFile_Construct),         &DirectX_CSoundFile_Destroy,
+    return {test::AnyFunction(&DirectX_CSoundFile_Construct),         test::AnyFunction(&DirectX_CSoundFile_Destroy),
             test::AnyFunction(&DirectX_CMemorySoundFile_Construct),   &DirectX_CMemorySoundFile_Rewind,
             &DirectX_CMemorySoundFile_GetFormat,   &DirectX_CMemorySoundFile_Read,
             test::AnyFunction(&DirectX_CDirectSoundException_Construct), test::AnyFunction(&DirectX_CDirectSoundException_Describe),
-            test::AnyFunction(&DirectX_CDirectSoundException_Destroy), &DirectX_CAppNotActiveException_Destroy,
+            test::AnyFunction(&DirectX_CDirectSoundException_Destroy), test::AnyFunction(&DirectX_CAppNotActiveException_Destroy),
             test::AnyFunction(&DirectX_CAppNotActiveException_Construct), test::AnyFunction(&CSoundData_IsEnabled),
             &CSoundData_GetSetNumber};
 }
@@ -276,12 +276,12 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             const bool mci = op == kNotActiveDestroy && rng.Chance(1, 2);
             const ExceptionDestroyFn fa = op == kFileDestroy       ? static_cast<ExceptionDestroyFn>(test::AnyFunction(originals.fileDestroy))
                                           : op == kExceptionDestroy ? static_cast<ExceptionDestroyFn>(test::AnyFunction(originals.exceptionDestroy))
-                                          : mci                     ? Original_Win32_CMCIException_Destroy
-                                                                    : originals.notActiveDestroy;
+                                          : mci                     ? static_cast<ExceptionDestroyFn>(test::AnyFunction(Original_Win32_CMCIException_Destroy))
+                                                                    : static_cast<ExceptionDestroyFn>(test::AnyFunction(originals.notActiveDestroy));
             const ExceptionDestroyFn fb = op == kFileDestroy       ? static_cast<ExceptionDestroyFn>(test::AnyFunction(ours.fileDestroy))
                                           : op == kExceptionDestroy ? static_cast<ExceptionDestroyFn>(test::AnyFunction(ours.exceptionDestroy))
-                                          : mci                     ? &Win32_CMCIException_Destroy
-                                                                    : ours.notActiveDestroy;
+                                          : mci                     ? static_cast<ExceptionDestroyFn>(test::AnyFunction(&Win32_CMCIException_Destroy))
+                                                                    : static_cast<ExceptionDestroyFn>(test::AnyFunction(ours.notActiveDestroy));
             fa(objectA, nullptr);
             fb(objectB, nullptr);
             compareBytes(0, 0);

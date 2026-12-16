@@ -159,11 +159,11 @@ SPECS += [
     Spec("DirectX_CSurface_Release", 0x005bf2c0, "thiscall", [], presets=surface_release_always,
          virtuals=RELEASE_VIRTUALS),
     Spec("DirectX_CSurface_Destroy", 0x005bf240, "thiscall", [], presets=surface_release_world,
-         virtuals=RELEASE_VIRTUALS),
+         virtuals=RELEASE_VIRTUALS, eax_mask=0),
     Spec("DirectX_CSurface_DeletingDestroy", 0x005bf220, "thiscall", [anything], presets=surface_release_world,
          virtuals=RELEASE_VIRTUALS),
     Spec("CLandscapeSurface_Destroy", 0x0054be70, "thiscall", [], presets=surface_release_world,
-         virtuals=RELEASE_VIRTUALS),
+         virtuals=RELEASE_VIRTUALS, eax_mask=0),
     Spec("CLandscapeSurface_DeletingDestroy", 0x0054be40, "thiscall", [anything], presets=surface_release_world,
          virtuals=RELEASE_VIRTUALS),
 ]
@@ -253,28 +253,28 @@ def ambient_sources(rng, pool, args):
 
 SPECS += [
     Spec("CDrawer_QueueShadow", 0x004d7c90, "thiscall", [draw_row, anything, anything, anything],
-         presets=draw_queue("shadows")),
+         presets=draw_queue("shadows"), eax_mask=0),
     Spec("CDrawer_QueueShadowPart", 0x004d7d50, "thiscall", [draw_row] + [anything] * 4,
-         presets=draw_queue("shadows")),
+         presets=draw_queue("shadows"), eax_mask=0),
     Spec("CDrawer_QueueSprite", 0x004d7e10, "thiscall", [draw_row] + [anything] * 4,
-         presets=draw_queue("sprites")),
+         presets=draw_queue("sprites"), eax_mask=0),
     Spec("CDrawer_QueueSpritePart", 0x004d7f30, "thiscall", [draw_row] + [anything] * 5,
-         presets=draw_queue("sprites")),
+         presets=draw_queue("sprites"), eax_mask=0),
     Spec("CDrawer_QueueSpriteWithColour", 0x004d8050, "thiscall", [draw_row] + [anything] * 5,
-         presets=draw_queue("sprites")),
+         presets=draw_queue("sprites"), eax_mask=0),
     Spec("CDrawer_QueueColourLayer", 0x004d8170, "thiscall", [draw_row] + [anything] * 4,
          presets=draw_queue("colour_layers")),
     # EAX: a byte offset on one path, the caller's on the other (unused).
     Spec("CDrawer_AddHitArea", 0x004d8240, "stdcall", [anything] * 5, eax_mask=0, globals=hit_area_globals),
     Spec("CDrawer_DrawStatisticsBar", 0x004d7bd0, "thiscall", [below(12), below(12), below(12)],
-         presets=drawer_surface, globals=statistics_globals),
+         presets=drawer_surface, globals=statistics_globals, eax_mask=0),
     # EAX: the last pixel's index (callers don't use it).
     Spec("CDrawer_DrawGlyphRow", 0x004d6950, "thiscall", [below(30), below(200), glyph_bits], eax_mask=0,
          presets=drawer_surface, globals=glyph_globals),
     Spec("Render_SetScreenLayout", 0x004c6d70, "stdcall", [below(4, 0.2)]),
     # The configured mode (g_config +0x70) 0..3 or any.
     Spec("CDrawer_ApplyScreenLayout", 0x004c6d40, "thiscall", [],
-         globals=lambda rng, pool, args: [(0x007a7af0 + 0x70, rng.choice([0, 1, 2, 3, rng.getrandbits(32)]), 4)]),
+         globals=lambda rng, pool, args: [(0x007a7af0 + 0x70, rng.choice([0, 1, 2, 3, rng.getrandbits(32)]), 4)], eax_mask=0),
     Spec("Render_IsNearView", 0x004c7b50, "stdcall", [view_x, view_y], globals=view_globals),
     Spec("CDrawer_AmbientSoundPan", 0x004c79f0, "thiscall", [below(17)], presets=ambient_sources),
     Spec("CDrawer_AmbientSoundVolume", 0x004c7a50, "thiscall",
@@ -477,7 +477,7 @@ SPECS += [
     Spec("GfxDword_SpriteRleData", 0x005fcda0, "thiscall", [], presets=image_ref()),
     Spec("CGraphicsData_GetPixelFormat", 0x005fa730, "thiscall", [OUT_SLOT]),
     Spec("CGraphicsData_LanguageCount", 0x005faa50, "thiscall", []),
-    Spec("CGraphicsData_SetLanguage", 0x005faa60, "thiscall", [anything]),
+    Spec("CGraphicsData_SetLanguage", 0x005faa60, "thiscall", [anything], eax_mask=0),
     Spec("CGraphicsData_ColorIndexedAnimationPointer", 0x005fab50, "thiscall", [OUT_SLOT, gfx_id4],
          presets=gfx_world(0)),
     Spec("CGraphicsData_ShadowAnimationPointer", 0x005fabb0, "thiscall", [OUT_SLOT, gfx_id4], presets=gfx_world(0)),
@@ -1083,7 +1083,7 @@ SPECS += [
          exempt_blocks=CLEANUP_FIND_DIRECTORY),
     Spec("CGraphicsData_DetachFromMedium", 0x005fa7c0, "thiscall", [anything], presets=gfx_detach_world,
          callees={**GFX_THROWERS, 0x0061ab60: (0, "thiscall", detach_result, None, detach_probe_record)},
-         exempt_blocks=CLEANUP_GFX_DETACH),
+         exempt_blocks=CLEANUP_GFX_DETACH, eax_mask=0),
     Spec("CGraphicsData_Open", 0x005f6fd0, "thiscall",
          [one_of(WORLD_BASE + GFX_FORMAT), one_of(WORLD_BASE + GFX_BASE), one_of(0, 1, 2, 2, 3, 3, 7),
           one_of(0, 1, 2, 3, 4, 4, 9)],
@@ -1908,7 +1908,7 @@ SPECS += [
          presets=ts_face, callees=TS_ADD_FONT_CALLEES,
          # the never-reached clean-up after the thrower; 0x4a8061: a failed
          # insert (the original writes to address 0), which the probe never gives
-         exempt_blocks=(0x4a7f2e, 0x4a7f50, 0x4a7f52, 0x4a7f56, 0x4a7f80, 0x4a7f8a, 0x4a8061)),
+         exempt_blocks=(0x4a7f2e, 0x4a7f50, 0x4a7f52, 0x4a7f56, 0x4a7f80, 0x4a7f8a, 0x4a8061), eax_mask=0),
 ]
 
 
@@ -1963,7 +1963,7 @@ def ts_width(rng, pool):
 
 SPECS += [
     Spec("CTextSurface_Create", 0x004a78f0, "thiscall", [ts_width, anything], callees=TS_CREATE_CALLEES,
-         exempt_blocks=CLEANUP_CTEXTSURFACE_CREATE),
+         exempt_blocks=CLEANUP_CTEXTSURFACE_CREATE, eax_mask=0),
 ]
 
 
@@ -2143,7 +2143,7 @@ def lb_record_rects(machine, ecx, args, h):
 
 SPECS += [
     Spec("CLandscapeSurface_BlitVisibleArea", 0x0054c9d0, "thiscall", [], presets=lb_world, globals=lb_globals,
-         virtuals={0x84: (3, {1: 0, 2: 0})}, virtual_effects={0x84: lb_record_rects}),
+         virtuals={0x84: (3, {1: 0, 2: 0})}, virtual_effects={0x84: lb_record_rects}, eax_mask=0),
 ]
 
 
@@ -2153,7 +2153,7 @@ SPECS += [
 SPECS += [
     Spec("CDrawThread_SignalFrameDone", 0x0042c810, "thiscall", [],
          callees={0x0042cf80: (0, "thiscall", "probe")},
-         exempt_blocks=(0x42c818,)),  # the alignment padding after the tail jump
+         exempt_blocks=(0x42c818,), eax_mask=0),  # the alignment padding after the tail jump
 ]
 
 
@@ -2161,7 +2161,7 @@ SPECS += [
 # The surface at world 0; Enter/Leave of its section +0x4c run (ours are
 # verified; Enter/LeaveCriticalSection are API probes).
 SPECS += [
-    Spec("CMouseSurface_SetHotspot", 0x00469130, "thiscall", [anything, anything]),
+    Spec("CMouseSurface_SetHotspot", 0x00469130, "thiscall", [anything, anything], eax_mask=0),
 ]
 
 
@@ -2200,7 +2200,7 @@ SPECS += [
                    0x80: (2, {}, {"com": True, "returns": ms_com_result})},
          callees={0x005bf2e0: (2, "thiscall", "probe", lambda m, ecx, args, h: args[0]),       # CheckResult
                   0x005bf050: (3, "thiscall", "probe", ms_lock_effect,                         # CSurface::Lock
-                               lambda m, ecx, a: (a[0], a[2], bytes(m.guest_read(a[1], 0x6c))))}),
+                               lambda m, ecx, a: (a[0], a[2], bytes(m.guest_read(a[1], 0x6c))))}, eax_mask=0),
 ]
 
 
@@ -2363,7 +2363,7 @@ SPECS += [
                   0x004b26c0: (2, "thiscall", "probe")}),
     Spec("CDrawThread_FetchDrawData", 0x0042c780, "thiscall", [], presets=dts_thread, virtuals={0x0: 2},
          callees={0x0040d0e0: (0, "thiscall", "probe")},
-         exempt_blocks=(0x42c7e0, 0x42c801, 0x42c807)),  # catch (CTimeout*) (see above)
+         exempt_blocks=(0x42c7e0, 0x42c801, 0x42c807), eax_mask=0),  # catch (CTimeout*) (see above)
 ]
 
 
@@ -3045,7 +3045,9 @@ MSL_CALLEES = {
 
 
 def msl_spec(name, address, args, callees=None):
-    return Spec(name, address, "thiscall", args, presets=msl_world, callees={**MSL_CALLEES, **(callees or {})})
+    # (IsOverlaySupported returns a byte)
+    eax = {"eax_mask": 0xff} if name == "CMouseSurface_IsOverlaySupported" else {}
+    return Spec(name, address, "thiscall", args, presets=msl_world, callees={**MSL_CALLEES, **(callees or {})}, **eax)
 
 
 def tsl_world(rng, pool, args):
@@ -3078,7 +3080,7 @@ SPECS += [
     # exception of that type reaches it, and nothing in the game throws one.
     Spec("CMouseSurface_SetPosition", 0x004691e0, "thiscall",
          [lambda rng, pool: msl_small(rng), lambda rng, pool: msl_small(rng)], presets=msl_world,
-         callees=MSL_CALLEES, exempt_blocks=(0x004692ce,)),
+         callees=MSL_CALLEES, exempt_blocks=(0x004692ce,), eax_mask=0),
     msl_spec("CMouseSurface_IsOverlaySupported", 0x00469470, []),
     Spec("CTextSurface_Construct", 0x004a77c0, "thiscall", [], presets=tsl_world, callees=TSL_CALLEES),
     Spec("CTextSurface_Destroy", 0x004a7860, "thiscall", [], presets=tsl_world,
@@ -3087,7 +3089,7 @@ SPECS += [
     # end" exit at the top of the loop (the dictionary is +4, and the walk
     # leaves through the end-of-chain exit).
     Spec("CTextSurface_DestroyBitmapAndFonts", 0x004a7d30, "thiscall", [], presets=tsl_world, callees=TSL_CALLEES,
-         exempt_blocks=(0x004a7dbd,)),
+         exempt_blocks=(0x004a7dbd,), eax_mask=0),
 ]
 
 
@@ -3130,7 +3132,7 @@ SPECS += [
          # which never returns; 0x42de21 is the _Eos after the text's inlined
          # erase(0, npos); 0x42de43 decrements the count of the text's buffer,
          # which that erase has split.
-         exempt_blocks=(0x0042dd14, 0x0042de21, 0x0042de43)),
+         exempt_blocks=(0x0042dd14, 0x0042de21, 0x0042de43), eax_mask=0),
 ]
 
 

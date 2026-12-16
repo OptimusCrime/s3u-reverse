@@ -44,9 +44,8 @@ GameSettings* Settings(std::uintptr_t self) {
 }  // namespace
 
 // Purpose: Clears the "slot infos requested" flag after they were sent.
-std::uint32_t __fastcall GameSettings_ClearSlotInfosRequested(GameSettings* self, void*) {
+void __fastcall GameSettings_ClearSlotInfosRequested(GameSettings* self, void*) {
     self->slot_infos_requested = 0;
-    return 0;  // EAX: the caller's in the original (no caller reads it)
 }
 
 // Purpose: The local player's network id.
@@ -56,14 +55,13 @@ std::uint32_t __fastcall GameSettings_LocalNetId(GameSettings* self, void*) {
 
 // Purpose: A loaded savegame's tick and random word, for the network
 // session's start.
-std::uint32_t __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::uint32_t tick,
+void __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::uint32_t tick,
                                                        std::uint32_t seed) {
     const GameSettings* const settings = self;
     const std::uint32_t savedTick = settings->saved_tick;
     *reinterpret_cast<std::uint32_t*>(tick) = savedTick;
     const std::uint16_t savedSeed = settings->saved_seed;
     *reinterpret_cast<std::uint16_t*>(seed) = savedSeed;
-    return (savedTick & 0xffff0000u) | savedSeed;
 }
 
 // Purpose: Resizes the team vector, shortening its length when it shrinks.
@@ -76,10 +74,10 @@ std::uint32_t __fastcall TeamVector_ResizeClampLength(watcom::VectorBase* vector
     return resized;
 }
 
-S3RE_HOOK(0x004373b0, GameSettings_ClearSlotInfosRequested, decltype(&GameSettings_ClearSlotInfosRequested), Original_GameSettings_ClearSlotInfosRequested,
+S3RE_HOOK(0x004373b0, GameSettings_ClearSlotInfosRequested,decltype(&GameSettings_ClearSlotInfosRequested), Original_GameSettings_ClearSlotInfosRequested,
           GameSettings_ClearSlotInfosRequested);
 S3RE_HOOK(0x004373f0, GameSettings_LocalNetId, decltype(&GameSettings_LocalNetId), Original_GameSettings_LocalNetId, GameSettings_LocalNetId);
-S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed, decltype(&GameSettings_SavedTickAndSeed), Original_GameSettings_SavedTickAndSeed,
+S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed,decltype(&GameSettings_SavedTickAndSeed), Original_GameSettings_SavedTickAndSeed,
           GameSettings_SavedTickAndSeed);
 S3RE_HOOK(0x004382a0, TeamVector_ResizeClampLength, Member1, Original_TeamVector_ResizeClampLength,
           TeamVector_ResizeClampLength);
@@ -99,7 +97,7 @@ constexpr std::size_t kOther = 0x2800;
 void NoSetup(test::Rng&, std::uint8_t*) {}
 
 template <typename Fn, typename Call>
-void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), Fn original,
+void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), test::SameType<Fn> original,
           Fn ours, Call call, std::uint32_t mask = 0xffffffffu, kit::Effect effect = nullptr) {
     kit::Compare(
         ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
@@ -107,16 +105,16 @@ void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::R
 }
 
 struct Functions {
-    Member2 savedTick = &GameSettings_SavedTickAndSeed;
+    Member2 savedTick = test::AnyFunction(&GameSettings_SavedTickAndSeed);
     Member1 resize = &TeamVector_ResizeClampLength;
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(test::AnyPointer(base + kThis), nullptr); };
-    Pair(ctx, "ClearSlotInfosRequested", cases, NoSetup, Original_GameSettings_ClearSlotInfosRequested,
-         Member0{&GameSettings_ClearSlotInfosRequested}, m0, 0);
+    Pair(ctx, "ClearSlotInfosRequested", cases, NoSetup, test::AnyFunction(Original_GameSettings_ClearSlotInfosRequested),
+         Member0{test::AnyFunction(&GameSettings_ClearSlotInfosRequested)}, m0, 0);
     Pair(ctx, "LocalNetId", cases, NoSetup, Original_GameSettings_LocalNetId, Member0{&GameSettings_LocalNetId}, m0);
-    Pair(ctx, "SavedTickAndSeed", cases, NoSetup, Original_GameSettings_SavedTickAndSeed, f.savedTick,
+    Pair(ctx, "SavedTickAndSeed", cases, NoSetup, test::AnyFunction(Original_GameSettings_SavedTickAndSeed), f.savedTick,
          [](Member2 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t at = static_cast<std::uint32_t>(base + kOther + r.Below(8));
              return fn(test::AnyPointer(base + kThis), nullptr, at, at + 5 + r.Below(3));

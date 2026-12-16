@@ -161,7 +161,7 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // 
 void* __fastcall Lobby_CLMAddPlayerToGroup_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const ::s3re::msvc6::String* text1, const void* address,
     const ::s3re::msvc6::String* text2);  // game/net/lobby_messages.cpp
-std::uint32_t __fastcall Lobby_AppendSizedBlock(s3re::game::framework::CLMGeneric* self, void*, const void* bytes,
+void __fastcall Lobby_AppendSizedBlock(s3re::game::framework::CLMGeneric* self, void*, const void* bytes,
                                                 std::uint32_t size);  // game/net/lobby_socket_address.cpp
 void __fastcall DestroyStringMember14_411980(void* self, void*);      // game/framework/string_members.cpp
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);      // game/framework/string_members.cpp
@@ -218,7 +218,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(lobby::LobbySession* s
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(lobby::LobbySession* self, void* edx, std::uint32_t addresses,
                                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                         std::uint32_t a5);
-std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
+void __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbySession* self, void* edx, std::uint32_t parent,
                                                                   std::uint32_t a2, std::uint32_t a3,
                                                                   std::uint32_t flags, std::uint32_t a5,
@@ -604,11 +604,10 @@ std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd
 }
 
 // The packet-loss branch: the drop logged.
-std::uint32_t LogDropped(std::uint32_t message) {
+void LogDropped(std::uint32_t message) {
     msvc6::String text;  // filled by 0x5ecee0 (a hidden result)
     enum class Stage { None, Built, Destroying };
     volatile Stage stage = Stage::None;
-    std::uint32_t eax = 0;
     __try {
         const auto* const string = static_cast<const msvc6::String*>(
             AsPointer(Address(reinterpret_cast<lobby::SocketAddress*>(
@@ -620,13 +619,12 @@ std::uint32_t LogDropped(std::uint32_t message) {
         GameDebugLog(texts::kDroppedBytes,
                      S3RE_CALL(kMessageSize, Lobby_CLMMessageBlock_GetSize)(reinterpret_cast<framework::CLMMessageBlock*>(AsPointer(message)), nullptr), chars);
         stage = Stage::Destroying;
-        eax = DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
+        DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
     } __finally {
         if (AbnormalTermination() && stage != Stage::None) {
             Call(stage == Stage::Destroying ? kStringTidyFree : kStringDestroy, Address(&text));
         }
     }
-    return eax;
 }
 
 // Where an exception leaves JoinGroup's local string (the EH map's states).
@@ -813,23 +811,23 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbyS
     return (reinterpret_cast<framework::CCriticalSection*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)))))->Leave();
 }
 
-S3RE_HOOK(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48, SendDatagramFn, Original_LobbyClient_CLobbySession_vf00_sub48,
+S3RE_HOOK(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48, decltype(&LobbyClient_CLobbySession_vf00_sub48), Original_LobbyClient_CLobbySession_vf00_sub48,
           LobbyClient_CLobbySession_vf00_sub48);
 
 // Purpose: sends one lobby protocol datagram over the session's UDP socket
 // (a disabled packet-loss simulation would log and drop it instead).
-std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
+void __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
     if (static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()) >= kSendBelow) {
-        return LogDropped(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)));
+        LogDropped(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)));
+        return;
     }
     const std::uint32_t size = S3RE_CALL(kMessageSize, Lobby_CLMMessageBlock_GetSize)(reinterpret_cast<framework::CLMMessageBlock*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)))), nullptr);
     const std::uint32_t target =
         S3RE_CALL_AS(kMessageTargetId, Lobby_GetMemberOfPartAt4, Fn0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)), nullptr);
     const std::uint32_t address = S3RE_CALL(kMessageAddress, GetMemberDword14)(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))), nullptr);
     const std::uint32_t session = Address(self) - offsetof(LobbySession, vtable48);
-    return static_cast<std::uint32_t>(
-        static_cast<lobby::CUDPSession*>(AsPointer(session))
-            ->SendTo(static_cast<s3re::game::lobby::SocketAddress*>(AsPointer(address)), AsPointer(target), size));
+    static_cast<lobby::CUDPSession*>(AsPointer(session))
+        ->SendTo(static_cast<s3re::game::lobby::SocketAddress*>(AsPointer(address)), AsPointer(target), size);
 }
 
 namespace {
@@ -1277,10 +1275,11 @@ std::uint32_t __fastcall WrongCreateGame(lobby::LobbySession* self, void* edx, s
                                                      a8, a13, a14);
 }
 
-// Wrong: drops at 40000 too.
+// Wrong: sends the datagram twice.
 std::uint32_t __fastcall WrongSendDatagram(void* self, void* edx, s3re::game::framework::CLMMessageBlock* message) {
-    const std::uint32_t eax = LobbyClient_CLobbySession_vf00_sub48(self, edx, message);
-    return eax ^ 1;
+    LobbyClient_CLobbySession_vf00_sub48(self, edx, message);
+    LobbyClient_CLobbySession_vf00_sub48(self, edx, message);
+    return 0;
 }
 
 // Wrong: the logon flag kept when the state is not 3.

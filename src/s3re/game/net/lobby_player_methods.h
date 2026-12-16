@@ -14,7 +14,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(s3re::game::lob
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(s3re::game::lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
+void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(s3re::game::lobby::Player* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(s3re::game::lobby::Player* self, void* edx);
@@ -35,7 +35,7 @@ __forceinline std::uint32_t Player::ConstructWithId(std::uint32_t id) {
 __forceinline s3re::game::lobby::Player* Player::Copy(const s3re::game::lobby::Player* other) {
     return S3RE_CALL(0x005da0a0, s3re::game::LobbyClient_CPlayer_Copy)(this, nullptr, other);
 }
-__forceinline std::uint32_t Player::Destroy() {
+__forceinline void Player::Destroy() {
     return S3RE_CALL(0x005da200, s3re::game::LobbyClient_CPlayer_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t Player::GetAddress() {

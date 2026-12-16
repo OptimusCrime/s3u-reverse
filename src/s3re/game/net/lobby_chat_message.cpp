@@ -38,23 +38,23 @@ using ChatDestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::ChatMessage*
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c);
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* edx);
+void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* edx);
 
 namespace {
 
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-std::uint32_t DestroyText(String* text) {
+void DestroyText(String* text) {
     msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    return msvc6::detail::TidyFreeReturningEax(text);
+    msvc6::detail::TidyFreeReturningEax(text);
 }
 
 }  // namespace
 
 S3RE_HOOK(0x005dc210, LobbyClient_CChatMessage_ConstructFull, ChatConstructFn,
           Original_LobbyClient_CChatMessage_ConstructFull, LobbyClient_CChatMessage_ConstructFull);
-S3RE_HOOK(0x005dc350, LobbyClient_CChatMessage_Destroy, ChatDestroyFn, Original_LobbyClient_CChatMessage_Destroy,
+S3RE_HOOK(0x005dc350, LobbyClient_CChatMessage_Destroy, decltype(&LobbyClient_CChatMessage_Destroy), Original_LobbyClient_CChatMessage_Destroy,
           LobbyClient_CChatMessage_Destroy);
 
 // Purpose: builds a lobby chat message record (a line of chat text and
@@ -76,18 +76,16 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobb
 }
 
 // Purpose: destroys a lobby chat message record.
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* /*edx*/) {
+void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* /*edx*/) {
     auto* const message = self;
     message->vtable = vtables::kCChatMessage;
-    std::uint32_t eax = 0;
     __try {
-        eax = DestroyText(&message->text);
+        DestroyText(&message->text);
     } __finally {
         if (AbnormalTermination()) {
             (reinterpret_cast<msvc6::String*>(&message->text))->TidyFree();
         }
     }
-    return eax;
 }
 
 #if S3RE_WITH_TESTS
@@ -207,7 +205,7 @@ void Compare(test::Context& ctx, ChatConstructFn construct, ChatDestroyFn destro
         }
         c.construct = rng.Chance(1, 2);
         c.selfSource = rng.Chance(1, 6);
-        const Run a = RunOne(Original_LobbyClient_CChatMessage_ConstructFull, Original_LobbyClient_CChatMessage_Destroy, c,
+        const Run a = RunOne(Original_LobbyClient_CChatMessage_ConstructFull, test::AnyFunction(Original_LobbyClient_CChatMessage_Destroy), c,
                              start);
         const Run b = RunOne(construct, destroy, c, start);
         bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
@@ -232,12 +230,12 @@ std::uint32_t __fastcall WrongConstruct(s3re::game::lobby::ChatMessage* self, vo
 }  // namespace
 
 S3RE_TEST(LobbyChatMessage_MatchOriginal) {
-    Compare(ctx, &LobbyClient_CChatMessage_ConstructFull, &LobbyClient_CChatMessage_Destroy, 4000);
+    Compare(ctx, &LobbyClient_CChatMessage_ConstructFull, test::AnyFunction(&LobbyClient_CChatMessage_Destroy), 4000);
 }
 
 S3RE_TEST(LobbyChatMessage_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, &LobbyClient_CChatMessage_Destroy, 300);
+    Compare(probe, &WrongConstruct, test::AnyFunction(&LobbyClient_CChatMessage_Destroy), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

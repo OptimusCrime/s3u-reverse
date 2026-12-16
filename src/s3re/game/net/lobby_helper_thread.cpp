@@ -30,7 +30,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CMessagedThread_OnStart(void* self, void*);  // game/framework/win32_app_start.cpp
+void __fastcall Win32_CMessagedThread_OnStart(void* self, void*);  // game/framework/win32_app_start.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(
     framework::CThread* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
@@ -39,7 +39,7 @@ namespace s3re::game {
 
 using HelperThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-std::uint32_t __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* edx);
+void __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_Main(void* self, void* edx);
 
 namespace {
@@ -66,15 +66,15 @@ void* VirtualBase(void* self, std::uint32_t entry) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, HelperThreadFn, Original_LobbyClient_CHelperThread_OnStart,
+S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, decltype(&LobbyClient_CHelperThread_OnStart), Original_LobbyClient_CHelperThread_OnStart,
           LobbyClient_CHelperThread_OnStart);
 
 // Purpose: start-up of the lobby client's worker thread: the messaged
 // thread's start-up, then a high thread priority.
-std::uint32_t __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* /*edx*/) {
+void __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* /*edx*/) {
     S3RE_CALL(0x0060f430, Win32_CMessagedThread_OnStart)(
         At(self, -static_cast<std::int32_t>(kMessagedThreadPart)), nullptr);
-    return reinterpret_cast<framework::CThread*>(VirtualBase(self, kThreadBase))
+    reinterpret_cast<framework::CThread*>(VirtualBase(self, kThreadBase))
         ->SetPriority(kHelperPriority);
 }
 
@@ -162,13 +162,13 @@ std::uint32_t __fastcall WrongOnStart(void* self, void* /*edx*/) {
 }  // namespace
 
 S3RE_TEST(LobbyHelperThread_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CHelperThread_OnStart, &LobbyClient_CHelperThread_OnStart, 500);
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CHelperThread_OnStart), test::AnyFunction(&LobbyClient_CHelperThread_OnStart), 500);
     Compare(ctx, Original_LobbyClient_CHelperThread_Main, &LobbyClient_CHelperThread_Main, 500);
 }
 
 S3RE_TEST(LobbyHelperThread_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CHelperThread_OnStart, &WrongOnStart, 200);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CHelperThread_OnStart), &WrongOnStart, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -72,7 +72,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
-std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
+void __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp

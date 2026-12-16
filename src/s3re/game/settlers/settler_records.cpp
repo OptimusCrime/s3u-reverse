@@ -147,30 +147,28 @@ std::uint32_t __fastcall CGameData_CreateSettler(CGameData* world, void*, std::u
 
 // Purpose: Clears what a settler is doing (its job, its counter and the building it belongs to), probably
 // when it becomes idle.
-std::uint32_t __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler) {
+void __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler) {
     Settler& record = world->settlers[settler];
     record.job = SettlerJob::New;
     record.counter = 0;
     record.building = 0;
-    return WorldAddress(world) + settler * kSettlerBytes;
 }
 
 // Purpose: Gives a settler back the animation and counter it saved earlier (probably after an
 // interruption).
-std::uint32_t __fastcall CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t settler) {
+void __fastcall CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t settler) {
     Settler& record = world->settlers[settler];
     record.animation = record.saved_animation;
     record.counter = record.saved_counter;
-    return WorldAddress(world) + settler * kSettlerBytes;
 }
 
 S3RE_HOOK(0x00510470, CGameData_SettlerStartHealth, SettlerFn, Original_CGameData_SettlerStartHealth,
           CGameData_SettlerStartHealth);
 S3RE_HOOK(0x0050c9e0, CGameData_CreateSettler, CreateSettlerFn, Original_CGameData_CreateSettler,
           CGameData_CreateSettler);
-S3RE_HOOK(0x00510440, CGameData_ClearSettlerJob, SettlerFn, Original_CGameData_ClearSettlerJob,
+S3RE_HOOK(0x00510440, CGameData_ClearSettlerJob, decltype(&CGameData_ClearSettlerJob), Original_CGameData_ClearSettlerJob,
           CGameData_ClearSettlerJob);
-S3RE_HOOK(0x0050e380, CGameData_RestoreSettlerAnimation, SettlerFn, Original_CGameData_RestoreSettlerAnimation,
+S3RE_HOOK(0x0050e380, CGameData_RestoreSettlerAnimation, decltype(&CGameData_RestoreSettlerAnimation), Original_CGameData_RestoreSettlerAnimation,
           CGameData_RestoreSettlerAnimation);
 
 // ---------------------------------------------------------------------------
@@ -182,6 +180,9 @@ namespace {
 constexpr std::size_t kTestWorld = offsetof(CGameData, settlers) + (kLastSettler + 1) * kSettlerBytes;
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     const std::uint32_t offset = value - WorldAddress(world);
     return offset < kTestWorld ? offset : value;
 }
@@ -292,11 +293,11 @@ S3RE_TEST(CGameData_CreateSettler_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_ClearSettlerJob_MatchesOriginal) {
-    CompareSettlerFn(ctx, Original_CGameData_ClearSettlerJob, &CGameData_ClearSettlerJob, 20000,
+    CompareSettlerFn(ctx, test::AnyFunction(Original_CGameData_ClearSettlerJob), test::AnyFunction(&CGameData_ClearSettlerJob), 20000,
                      [](test::WorldPair&, std::uint32_t) {});
 }
 S3RE_TEST(CGameData_RestoreSettlerAnimation_MatchesOriginal) {
-    CompareSettlerFn(ctx, Original_CGameData_RestoreSettlerAnimation, &CGameData_RestoreSettlerAnimation, 20000,
+    CompareSettlerFn(ctx, test::AnyFunction(Original_CGameData_RestoreSettlerAnimation), test::AnyFunction(&CGameData_RestoreSettlerAnimation), 20000,
                      [](test::WorldPair&, std::uint32_t) {});
 }
 

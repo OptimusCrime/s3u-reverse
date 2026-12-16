@@ -117,10 +117,10 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, const char* subKey, std::uint32_t sam);  // framework/win32_registry.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                         // framework/win32_errors.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/);    // framework/win32_registry.cpp
+void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/);    // framework/win32_registry.cpp
 s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/, msvc6::String name,
                                               std::uint32_t value);                    // framework/string_members.cpp
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
+void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
 
 namespace {
 
@@ -250,7 +250,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryK
 std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* edx, const s3re::msvc6::String* name);
 std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* edx, const s3re::msvc6::String* name, std::uint32_t value);
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* edx);
+void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* edx);
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey* self, void* edx, const framework::CRegistryKey* other);
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* edx, const framework::CRegistryKey* other);
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* edx, s3re::msvc6::String* result,
@@ -260,7 +260,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* s
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* edx, framework::CRegistryKey* result, std::uint32_t index);
 s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* edx, s3re::game::framework::CRegistryValueInfo* result,
                                                          std::uint32_t index);
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* edx);
+void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* edx);
 
 S3RE_HOOK(0x006164a0, Win32_CRegistryKey_Create, decltype(&Win32_CRegistryKey_Create), Original_Win32_CRegistryKey_Create,
           Win32_CRegistryKey_Create);
@@ -449,13 +449,13 @@ std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* se
     return self->SetValue(CStrOf(text), kRegDword, &value, kDwordSize);
 }
 
-S3RE_HOOK(0x00616490, Win32_CRegistryKey_Destroy, MemberFn, Original_Win32_CRegistryKey_Destroy,
+S3RE_HOOK(0x00616490, Win32_CRegistryKey_Destroy, decltype(&Win32_CRegistryKey_Destroy), Original_Win32_CRegistryKey_Destroy,
           Win32_CRegistryKey_Destroy);
 
 // Purpose: destroys a key object (closes the key).
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/) {
+void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/) {
     KeyOf(self)->vtable = vtables::kCRegistryKey;
-    return self->Close();
+    self->Close();
 }
 
 S3RE_HOOK(0x00616460, Win32_CRegistryKey_Copy, decltype(&Win32_CRegistryKey_Copy), Original_Win32_CRegistryKey_Copy,
@@ -580,14 +580,13 @@ s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValu
     return result;
 }
 
-S3RE_HOOK(0x00616320, Win32_CRegistryValueInfo_Destroy, decltype(&Win32_CRegistryValueInfo_Destroy), Original_Win32_CRegistryValueInfo_Destroy,
+S3RE_HOOK(0x00616320, Win32_CRegistryValueInfo_Destroy,decltype(&Win32_CRegistryValueInfo_Destroy), Original_Win32_CRegistryValueInfo_Destroy,
           Win32_CRegistryValueInfo_Destroy);
 
 // Purpose: destroys a value description (frees its name).
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(framework::CRegistryValueInfo* info, void* /*edx*/) {
+void __fastcall Win32_CRegistryValueInfo_Destroy(framework::CRegistryValueInfo* info, void* /*edx*/) {
     info->vtable = vtables::kCRegistryValueInfo;
     framework::EraseAndFree(&info->name);
-    return 0;
 }
 
 }  // namespace s3re::game

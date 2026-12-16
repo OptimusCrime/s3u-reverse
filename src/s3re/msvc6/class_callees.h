@@ -24,7 +24,7 @@ void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* sel
 void* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void*, const s3re::game::framework::CException* other, std::uint32_t mostDerived);  // 0x610690 game/framework/win32_exception_copies.cpp
 void* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CException* self, void*, const s3re::game::framework::CException* other, std::uint32_t mostDerived);  // 0x610510 game/framework/win32_exception_copies.cpp
 void* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void*, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived);  // 0x6103c0 game/framework/win32_structured_exception.cpp
-std::uint32_t __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // 0x60e490 game/framework/win32_throwers.cpp
+void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // 0x60e490 game/framework/win32_throwers.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {

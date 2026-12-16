@@ -187,7 +187,7 @@ using FindNearbyFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std
 
 // Purpose: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts
 // fresh. Used by nearly every job (45 places in the code).
-std::uint32_t __fastcall CGameData_SetSettlerTarget(CGameData* world, void*, std::uint32_t settler,
+void __fastcall CGameData_SetSettlerTarget(CGameData* world, void*, std::uint32_t settler,
                                                     std::uint32_t x, std::uint32_t y) {
     Settler& record = world->settlers[settler];
     if (CGameData_IsOnMap(world, nullptr, x, y)) {
@@ -204,7 +204,6 @@ std::uint32_t __fastcall CGameData_SetSettlerTarget(CGameData* world, void*, std
     if (record.step_time == 0) {
         record.step_time = 1;
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) + (settler << 6);
 }
 
 // Purpose: Counts how many settlers of a list stand within some distance of a tile. Used when preparing
@@ -243,7 +242,7 @@ std::uint32_t __fastcall CGameData_FindNearbyOwnCatapult(CGameData* world, void*
     return last;
 }
 
-S3RE_HOOK(0x00503610, CGameData_SetSettlerTarget, SetTargetFn, Original_CGameData_SetSettlerTarget,
+S3RE_HOOK(0x00503610, CGameData_SetSettlerTarget, decltype(&CGameData_SetSettlerTarget), Original_CGameData_SetSettlerTarget,
           CGameData_SetSettlerTarget);
 S3RE_HOOK(0x0050e8f0, CGameData_CountListSettlersNear, CountNearFn, Original_CGameData_CountListSettlersNear,
           CGameData_CountListSettlersNear);
@@ -322,11 +321,11 @@ using SendToBuildingFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx,
 
 // Purpose: Assigns work: finds the nearest idle donkey of a player and sends it to a goods pile to pick
 // up one or two units for a building.
-std::uint32_t __fastcall CGameData_SendNearestSettlerToPile(CGameData* world, void*, std::uint32_t pile,
+void __fastcall CGameData_SendNearestSettlerToPile(CGameData* world, void*, std::uint32_t pile,
                                                             std::uint32_t player, std::uint32_t building) {
     std::uint16_t& head = world->players[player].settler_lists[kIdleDonkeys];
     if (head == 0) {
-        return Address(&head);
+        return;
     }
     Pile& record = world->piles[pile];
     const std::uint32_t px = record.x;
@@ -335,7 +334,7 @@ std::uint32_t __fastcall CGameData_SendNearestSettlerToPile(CGameData* world, vo
     std::uint32_t last = 0;
     const std::uint32_t best = NearestInList(world, head, px, py, distance, last);
     if (best == 0) {
-        return last;
+        return;
     }
     std::uint8_t& leaving = record.leaving;
     leaving = static_cast<std::uint8_t>(leaving + 1);
@@ -352,13 +351,11 @@ std::uint32_t __fastcall CGameData_SendNearestSettlerToPile(CGameData* world, vo
         donkey.second_unit = 1;
     }
     donkey.building = static_cast<std::uint16_t>(building);
-    // EAX: the original's register (the pile index scaled into the world, low byte the leaving count).
-    return ((pile + 0x14d2e2u) & 0xffffff00u) | leaving;
 }
 
 // Purpose: Sends the nearest idle trade ship of a player to a harbour (to the water two tiles in front of
 // its landing), if one is close enough.
-std::uint32_t __fastcall CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, std::uint32_t building) {
+void __fastcall CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, std::uint32_t building) {
     const Building& record = world->buildings[building];
     // The opposite of the landing direction.
     const std::uint32_t direction = (record.dock_direction + kDirectionCount / 2) % kDirectionCount;
@@ -369,27 +366,26 @@ std::uint32_t __fastcall CGameData_SendNearestSettlerToBuilding(CGameData* world
     const std::uint32_t player = record.owner;
     std::uint16_t& head = world->players[player].settler_lists[kIdleTradeShips];
     if (head == 0) {
-        return Address(&head);
+        return;
     }
     std::uint32_t distance = 0;
     std::uint32_t last = 0;
     const std::uint32_t best = NearestInList(world, head, x2, y2, distance, last);
     if (best == 0 || distance >= kMaxShipDistance) {
-        return last;
+        return;
     }
     Unlink(world, head, best);
-    const std::uint32_t result = CGameData_SetSettlerTarget(world, nullptr, best, x2, y2);
+    CGameData_SetSettlerTarget(world, nullptr, best, x2, y2);
     Settler& ship = world->settlers[best];
     ship.job = Job::ShipWalkToHarbour;
     ship.ship_walk = 0;
     ship.counter = 0;
     ship.building = static_cast<std::uint16_t>(building);
-    return (result & 0xffff0000u) | (building & 0xffffu);
 }
 
-S3RE_HOOK(0x004ddbd0, CGameData_SendNearestSettlerToPile, SendToPileFn, Original_CGameData_SendNearestSettlerToPile,
+S3RE_HOOK(0x004ddbd0, CGameData_SendNearestSettlerToPile, decltype(&CGameData_SendNearestSettlerToPile), Original_CGameData_SendNearestSettlerToPile,
           CGameData_SendNearestSettlerToPile);
-S3RE_HOOK(0x004ddd70, CGameData_SendNearestSettlerToBuilding, SendToBuildingFn,
+S3RE_HOOK(0x004ddd70, CGameData_SendNearestSettlerToBuilding, decltype(&CGameData_SendNearestSettlerToBuilding),
           Original_CGameData_SendNearestSettlerToBuilding, CGameData_SendNearestSettlerToBuilding);
 
 namespace {
@@ -428,7 +424,7 @@ using RemoveSettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, 
 
 // Purpose: Takes a settler out of all the job/assignment lists it may be on, and announces the change as an
 // event. Probably used when a settler dies or changes job.
-std::uint32_t __fastcall CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::uint32_t settler) {
+void __fastcall CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
     CGameData_QueueEvent(world, nullptr, kEventSettlerRemoved, settler, record.art, record.owner);
     const std::uint32_t player = record.owner;
@@ -439,10 +435,9 @@ std::uint32_t __fastcall CGameData_RemoveSettlerFromLists(CGameData* world, void
     for (std::uint32_t list = 0; list < kListCount; ++list) {
         RemoveFromList(world->active_settlers[player][list], PlayerListLength(world, player, list), settler);
     }
-    return 0;
 }
 
-S3RE_HOOK(0x0050dff0, CGameData_RemoveSettlerFromLists, RemoveSettlerFn, Original_CGameData_RemoveSettlerFromLists,
+S3RE_HOOK(0x0050dff0, CGameData_RemoveSettlerFromLists, decltype(&CGameData_RemoveSettlerFromLists), Original_CGameData_RemoveSettlerFromLists,
           CGameData_RemoveSettlerFromLists);
 
 namespace {
@@ -629,6 +624,9 @@ void Compare(test::Context& ctx, int cases, Call call) {
 }
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
 }
 
@@ -713,9 +711,9 @@ S3RE_TEST(CGameData_SetSettlerTarget_MatchesOriginal) {
             x = ctx.rng().Next32();
         }
         SetField(worlds, o->settlers[settler].step_time, ctx.rng().Below(3));
-        expected = Relative(Original_CGameData_SetSettlerTarget(worlds.original(), nullptr, settler, x, y),
-                            worlds.original());
-        actual = Relative(CGameData_SetSettlerTarget(worlds.ours(), nullptr, settler, x, y), worlds.ours());
+        Original_CGameData_SetSettlerTarget(worlds.original(), nullptr, settler, x, y);
+        CGameData_SetSettlerTarget(worlds.ours(), nullptr, settler, x, y);
+        expected = actual = 0;  // it returns nothing: Compare checks the worlds
     });
 }
 
@@ -839,6 +837,9 @@ void SetUpWaitingList(test::Context& ctx, test::WorldPair& worlds, std::uint16_t
 }
 
 std::uint32_t RelativeIfPointer(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
     return value - base < kTestWorld ? value - base : value;
 }
@@ -861,8 +862,8 @@ S3RE_TEST(CGameData_SendNearestSettlerToPile_MatchesOriginal) {
         SetUpWaitingList(ctx, worlds, o->players[player].settler_lists[kIdleDonkeys], x, y);
         const std::uint32_t building = ctx.rng().Next32();
         expected = RelativeIfPointer(
-            Original_CGameData_SendNearestSettlerToPile(worlds.original(), nullptr, pile, player, building), worlds.original());
-        actual = RelativeIfPointer(CGameData_SendNearestSettlerToPile(worlds.ours(), nullptr, pile, player, building),
+            (Original_CGameData_SendNearestSettlerToPile(worlds.original(), nullptr, pile, player, building), 0u), worlds.original());
+        actual = RelativeIfPointer((CGameData_SendNearestSettlerToPile(worlds.ours(), nullptr, pile, player, building), 0u),
                                    worlds.ours());
     });
 }
@@ -881,9 +882,9 @@ S3RE_TEST(CGameData_SendNearestSettlerToBuilding_MatchesOriginal) {
         SetField(worlds, record.work_y, y);
         SetField(worlds, record.dock_direction, ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(6));
         SetUpWaitingList(ctx, worlds, o->players[player].settler_lists[kIdleTradeShips], x, y);
-        expected = RelativeIfPointer(Original_CGameData_SendNearestSettlerToBuilding(worlds.original(), nullptr, building),
+        expected = RelativeIfPointer((Original_CGameData_SendNearestSettlerToBuilding(worlds.original(), nullptr, building), 0u),
                                      worlds.original());
-        actual = RelativeIfPointer(CGameData_SendNearestSettlerToBuilding(worlds.ours(), nullptr, building), worlds.ours());
+        actual = RelativeIfPointer((CGameData_SendNearestSettlerToBuilding(worlds.ours(), nullptr, building), 0u), worlds.ours());
     });
 }
 
@@ -947,7 +948,8 @@ void CompareRemoveSettler(test::Context& ctx, RemoveSettlerFn candidate, int cas
             }
         }
         std::memcpy(globalsBefore, GlobalLists::Base(), kGlobalListBytes);
-        const std::uint32_t expected = Original_CGameData_RemoveSettlerFromLists(worlds.original(), nullptr, settler);
+        Original_CGameData_RemoveSettlerFromLists(worlds.original(), nullptr, settler);
+        const std::uint32_t expected = 0;
         std::memcpy(globalsOriginal, GlobalLists::Base(), kGlobalListBytes);
         std::memcpy(GlobalLists::Base(), globalsBefore, kGlobalListBytes);
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, settler);
@@ -964,7 +966,7 @@ void CompareRemoveSettler(test::Context& ctx, RemoveSettlerFn candidate, int cas
 }  // namespace
 
 S3RE_TEST(CGameData_RemoveSettlerFromLists_MatchesOriginal) {
-    CompareRemoveSettler(ctx, &CGameData_RemoveSettlerFromLists, 500);
+    CompareRemoveSettler(ctx, test::AnyFunction(&CGameData_RemoveSettlerFromLists), 500);
 }
 S3RE_TEST(CGameData_RemoveSettlerFromLists_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

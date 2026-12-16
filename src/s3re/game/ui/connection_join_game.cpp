@@ -119,11 +119,11 @@ constexpr std::uint32_t kCdAmazons = 9;
 constexpr std::int32_t kRequestJoin = 4;            // the requested net state: join a game
 constexpr std::uint32_t kCommandJoin = 9;           // PostCommand's command (probably "continue to the game launch")
 
-std::uint32_t ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race) {
+void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race) {
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
-    return ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
 }
 
 // `body` while `text` is live (~string on unwinding), then the text erased
@@ -262,7 +262,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
 // name, takes the selected game's session and, if the game can be joined
 // (same build, the Amazons if the game uses them, a player name, the CD),
 // asks the menu's net thread to join it.
-std::uint32_t __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*edx*/, std::uint32_t /*sender*/) {
+void __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*edx*/, std::uint32_t /*sender*/) {
     CRunningSession session{};  // frame leftovers in the original (see the header)
     session.ConstructEmpty();
     String* const name = &session.name;
@@ -280,11 +280,11 @@ std::uint32_t __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, v
             ui::message::TidyFree(name);
         }
     }
-    return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), name, 1u);  // _Tidy(true) 0x402170: EAX
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), name, 1u);
 }
 
 using JoinGameFn = std::uint32_t(__fastcall*)(CConnectionDialog* self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x0047f480, CConnectionDialog_OnJoinGame, decltype(&CConnectionDialog_OnJoinGame), Original_CConnectionDialog_OnJoinGame,
+S3RE_HOOK(0x0047f480, CConnectionDialog_OnJoinGame,decltype(&CConnectionDialog_OnJoinGame), Original_CConnectionDialog_OnJoinGame,
           CConnectionDialog_OnJoinGame);
 
 #if S3RE_WITH_TESTS
@@ -429,7 +429,8 @@ void Compare(test::Context& ctx, JoinGameFn ours, int cases) {
 // Wrong: joins without checking the player name and the CD.
 std::uint32_t __fastcall WrongOnJoinGame(CConnectionDialog* self, void* edx, std::uint32_t sender) {
     if (self->shared->busy != 0) {
-        return CConnectionDialog_OnJoinGame(self, edx, sender);
+        CConnectionDialog_OnJoinGame(self, edx, sender);
+        return 0;
     }
     CRunningSession session{};
     session.ConstructEmpty();
@@ -441,7 +442,7 @@ std::uint32_t __fastcall WrongOnJoinGame(CConnectionDialog* self, void* edx, std
 }  // namespace
 
 S3RE_TEST(ConnectionJoinGame_MatchOriginal) {
-    Compare(ctx, &CConnectionDialog_OnJoinGame, 3000);
+    Compare(ctx, test::AnyFunction(&CConnectionDialog_OnJoinGame), 3000);
 }
 
 S3RE_TEST(ConnectionJoinGame_ComparisonDetectsWrongImplementation) {

@@ -88,7 +88,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
+void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
 std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
                                                   const msvc6::String* serial);    // framework/game_config_serial.cpp
 }  // namespace s3re::game
@@ -435,7 +435,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 // installed add-ons, the language, the campaign progress and the lobby's
 // index servers), correcting values out of range; an invalid serial is
 // cleared and marked to be stored again.
-std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
+void __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
     framework::CRegistryKey key;
     key.Construct();
     __try {
@@ -445,7 +445,7 @@ std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
             key.Destroy();
         }
     }
-    return key.Destroy();
+    key.Destroy();
 }
 
 // The hook (S3RE_HOOK_ALWAYS, for --lobby-server) is registered in

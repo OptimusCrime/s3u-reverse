@@ -18,7 +18,7 @@ namespace s3re::game::ui {
 
 std::uint32_t __fastcall CDownloadDialog_Cancel(s3re::game::CDownloadDialog* self, void* edx, std::uint32_t arg2);
 s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(s3re::game::CDownloadDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
-std::uint32_t __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void* edx);
 
 }  // namespace s3re::game::ui
 
@@ -30,7 +30,7 @@ __forceinline std::uint32_t CDownloadDialog::Cancel(std::uint32_t arg2) {
 __forceinline s3re::game::CDownloadDialog* CDownloadDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0043cad0, s3re::game::ui::CDownloadDialog_Construct)(this, nullptr, graphics, drawThread, sharedData, mostDerived);
 }
-__forceinline std::uint32_t CDownloadDialog::Destroy() {
+__forceinline void CDownloadDialog::Destroy() {
     return S3RE_CALL(0x0043d090, s3re::game::ui::CDownloadDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CDownloadDialog::OnPoll(std::uint32_t arg2) {

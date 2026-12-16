@@ -90,7 +90,7 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void*, std::uint32_t maximum,
+void __fastcall CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void*, std::uint32_t maximum,
                                                   std::uint32_t value);
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t n);

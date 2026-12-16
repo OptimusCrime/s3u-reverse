@@ -125,7 +125,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // ui/menu_dialog_members.cpp
 // ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -504,17 +504,17 @@ void ShowObjectiveLabel(CGameLaunchDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uint32_t unused);
+void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uint32_t unused);
 using OnIdleFn = decltype(&CGameLaunchDialog_OnIdle);
 
-S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, OnIdleFn, Original_CGameLaunchDialog_OnIdle,
+S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, decltype(&CGameLaunchDialog_OnIdle), Original_CGameLaunchDialog_OnIdle,
           CGameLaunchDialog_OnIdle);
 
 // Purpose: The game launch screen's idle step: shows the net status and
 // reports net errors (closing the screen when the connection is gone),
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
-std::uint32_t __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uint32_t) {
     String message{};
     message.allocator = 0;
     message.Tidy(0u);
@@ -540,7 +540,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*
     }
 
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
 #if S3RE_WITH_TESTS
@@ -800,7 +800,8 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
 
 // Wrong: the error is never acknowledged (the shared error flag set again).
 std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    const std::uint32_t result = CGameLaunchDialog_OnIdle(reinterpret_cast<CGameLaunchDialog*>(self), edx, unused);
+    CGameLaunchDialog_OnIdle(reinterpret_cast<CGameLaunchDialog*>(self), edx, unused);
+    const std::uint32_t result = 0;
     reinterpret_cast<CGameLaunchDialog*>(self)->shared->error_flag = 1;
     return result;
 }
@@ -808,7 +809,7 @@ std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32
 }  // namespace
 
 S3RE_TEST(GameLaunchOnIdle_MatchOriginal) {
-    Compare(ctx, &CGameLaunchDialog_OnIdle, 2000);
+    Compare(ctx, test::AnyFunction(&CGameLaunchDialog_OnIdle), 2000);
 }
 
 S3RE_TEST(GameLaunchOnIdle_ComparisonDetectsWrongImplementation) {

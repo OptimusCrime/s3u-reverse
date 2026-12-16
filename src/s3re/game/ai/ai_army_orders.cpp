@@ -451,7 +451,7 @@ std::uint32_t __fastcall AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* se
                                                                         std::uint32_t player, std::uint32_t x,
                                                                         std::uint32_t y);
 std::uint32_t __fastcall AI_FirstUnassignedMilitaryBuilding(void* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Mission56FinalAssault(void* ecx, void* edx);
+void __fastcall AI_Mission56FinalAssault(void* ecx, void* edx);
 void __fastcall AI_Army_CheckGroupTargets(std::uint32_t player, void* edx, float ratio);
 std::uint32_t __fastcall AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
 std::uint32_t __fastcall AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
@@ -468,7 +468,7 @@ S3RE_HOOK(0x0058ae90, AI_FirstUnassignedMilitaryBuilding, FirstUnassignedFn,
           Original_AI_FirstUnassignedMilitaryBuilding, AI_FirstUnassignedMilitaryBuilding);
 S3RE_HOOK(0x0058a7e0, AI_WeakestFrontierMilitaryBuilding, WeakestFrontierFn,
           Original_AI_WeakestFrontierMilitaryBuilding, AI_WeakestFrontierMilitaryBuilding);
-S3RE_HOOK(0x00594d40, AI_Mission56FinalAssault, NoArgFn, Original_AI_Mission56FinalAssault, AI_Mission56FinalAssault);
+S3RE_HOOK(0x00594d40, AI_Mission56FinalAssault, decltype(&AI_Mission56FinalAssault), Original_AI_Mission56FinalAssault, AI_Mission56FinalAssault);
 S3RE_HOOK(0x00594a10, AI_Army_CheckGroupTargets, CheckTargetsFn, Original_AI_Army_CheckGroupTargets,
           AI_Army_CheckGroupTargets);
 S3RE_HOOK(0x00594f70, AI_RandomPointNearSettler, PointFn, Original_AI_RandomPointNearSettler,
@@ -585,17 +585,16 @@ std::uint32_t __fastcall AI_WeakestFrontierMilitaryBuilding(void* /*self*/, void
 
 // Purpose: The scripted final assault of campaign mission 56: all of
 // player 1's unit groups attack player 0's weakest frontier building.
-std::uint32_t __fastcall AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
+void __fastcall AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
     using RegionFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
     const std::uint32_t region =
         S3RE_CALL(kStartPositionWalkRegion, AI_StartPositionWalkRegion)(kAttacker);
     const std::uint32_t target = S3RE_CALL(kWeakestFrontier, AI_WeakestFrontierMilitaryBuilding)(
         &g_aiEnemySearch.get(), nullptr, kAttacker, kDefender, static_cast<std::int32_t>(region));
     if (target == 0) {
-        return 0;
+        return;
     }
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    std::uint32_t sent = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         AiGroupTarget& words = orders.group_targets[kAttacker][group];
         words.patrol0 = 0;
@@ -610,9 +609,8 @@ std::uint32_t __fastcall AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) 
         std::uint32_t& delay = g_aiArmyState.get().attack_delays[kAttacker][group];
         delay += kAssaultDelay - draw % kAssaultDelaySpread;
         const layout::Building& building = BuildingAt(g_aiMapWorld, target);
-        sent = Send(CallAddress(S3RE_CALL(kSendMoveGroup, AI_SendMoveGroup)), kAttacker, group, building.x, building.y);
+        Send(CallAddress(S3RE_CALL(kSendMoveGroup, AI_SendMoveGroup)), kAttacker, group, building.x, building.y);
     }
-    return sent;
 }
 
 // Purpose: Ends a computer player's defences and attacks that are over or
@@ -858,7 +856,7 @@ struct OrderFunctions {
 
 OrderFunctions OriginalOrderFunctions() {
     return {Original_AI_NearestFreeInteriorMilitaryBuilding, Original_AI_WeakestFrontierMilitaryBuilding,
-            Original_AI_Mission56FinalAssault,              Original_AI_Army_CheckGroupTargets,
+            test::AnyFunction(Original_AI_Mission56FinalAssault),              Original_AI_Army_CheckGroupTargets,
             Original_AI_RandomPointNearSettler,             Original_AI_RandomPointNearSettlerFar,
             Original_AI_SendThieves,                        Original_AI_SendGeologists,
             Original_AI_NearestInteriorMilitaryBuilding,    Original_AI_FreeInteriorMilitaryBuildingNear_AlwaysNone,
@@ -867,7 +865,7 @@ OrderFunctions OriginalOrderFunctions() {
 
 OrderFunctions OurOrderFunctions() {
     return {&AI_NearestFreeInteriorMilitaryBuilding, &AI_WeakestFrontierMilitaryBuilding,
-            &AI_Mission56FinalAssault,              &AI_Army_CheckGroupTargets,
+            test::AnyFunction(&AI_Mission56FinalAssault),              &AI_Army_CheckGroupTargets,
             &AI_RandomPointNearSettler,             &AI_RandomPointNearSettlerFar,
             &AI_SendThieves,                        &AI_SendGeologists,
             &AI_NearestInteriorMilitaryBuilding,    &AI_FreeInteriorMilitaryBuildingNear_AlwaysNone,

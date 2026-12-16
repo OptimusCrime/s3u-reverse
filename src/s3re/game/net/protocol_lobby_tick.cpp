@@ -103,7 +103,7 @@ using UpdatePlayersFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
+void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
     VectorBase* const players = &self->players;
     const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
     const std::uint32_t now = timeGetTimeImport();
@@ -145,10 +145,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::Lobb
                 static_cast<std::uint32_t>(clamped));
         }
     }
-    return 0;
 }
 
-S3RE_HOOK(0x00607390, Lobby_CLobbyProtocol_UpdatePlayers, UpdatePlayersFn,
+S3RE_HOOK(0x00607390, Lobby_CLobbyProtocol_UpdatePlayers, decltype(&Lobby_CLobbyProtocol_UpdatePlayers),
           Original_Lobby_CLobbyProtocol_UpdatePlayers, Lobby_CLobbyProtocol_UpdatePlayers);
 
 #if S3RE_WITH_TESTS
@@ -219,7 +218,7 @@ void Compare(test::Context& ctx, UpdatePlayersFn ours, int cases) {
             test::UnpatchBytes(g_importTimeGetTime.address());
             return result;
         };
-        const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_UpdatePlayers);
+        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CLobbyProtocol_UpdatePlayers));
         const test::scene::Result b = run(ours);
         if (!test::scene::Same(ctx, a, b, 0, "UpdatePlayers", n)) {
             return;
@@ -241,7 +240,7 @@ std::uint32_t __fastcall WrongUpdate(lobby_protocol::LobbyProtocol* self, void* 
 }  // namespace
 
 S3RE_TEST(LobbyUpdatePlayers_MatchOriginal) {
-    Compare(ctx, &Lobby_CLobbyProtocol_UpdatePlayers, 3000);
+    Compare(ctx, test::AnyFunction(&Lobby_CLobbyProtocol_UpdatePlayers), 3000);
 }
 
 S3RE_TEST(LobbyUpdatePlayers_ComparisonDetectsWrongImplementation) {

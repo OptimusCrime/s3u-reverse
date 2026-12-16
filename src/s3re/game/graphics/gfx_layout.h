@@ -112,7 +112,7 @@ struct CGraphicsData {
     s3re::game::gfx::CGraphicsData* Construct();
     void* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t DetachFromMedium(std::uint32_t otherwise);
+    void DetachFromMedium(std::uint32_t otherwise);
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
     std::uint32_t GetPixelFormat(std::uint32_t out);
     s3re::game::gfx::SequenceFrame* GetSequenceFrame(s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
@@ -123,7 +123,7 @@ struct CGraphicsData {
     void Open(const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
     std::uint32_t PalettePointer(std::uint32_t id, std::uint32_t brightness);
     std::uint32_t SequenceFrameCount(std::uint32_t id);
-    std::uint32_t SetLanguage(std::uint32_t language);
+    void SetLanguage(std::uint32_t language);
     void SetShadowMethod(std::uint32_t method);
     s3re::game::gfx::GfxDword* ShadowAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);

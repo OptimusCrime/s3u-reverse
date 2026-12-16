@@ -565,7 +565,7 @@ std::uint8_t CreateNetSession(ConsoleThreadFields* self) {
 // queue, main window, DirectDraw in full screen, the DirectInput mouse,
 // the lobby client and manager, the network session), ending the game when
 // DirectX 3 is missing.
-std::uint32_t __fastcall CConsoleThread_EnterState(ConsoleThreadFields* self, void*) {
+void __fastcall CConsoleThread_EnterState(ConsoleThreadFields* self, void*) {
     std::uint8_t lobbyConnected = 0;
     CheckDevices(self);
     CreateConsoleQueue(self);
@@ -582,18 +582,21 @@ std::uint32_t __fastcall CConsoleThread_EnterState(ConsoleThreadFields* self, vo
     }
     switch (self->game_state) {
     case kStateMenus:  // upper bytes of lobbyConnected: see the file comment
-        return CallThis(S3RE_CALL(kEnterMenus, CConsoleThread_EnterMenus), Word(self), lobbyConnected);
-    case kStateGame: return CallThis(S3RE_CALL(kEnterGame, CConsoleThread_EnterGame), Word(self));
+        CallThis(S3RE_CALL(kEnterMenus, CConsoleThread_EnterMenus), Word(self), lobbyConnected);
+        return;
+    case kStateGame: CallThis(S3RE_CALL(kEnterGame, CConsoleThread_EnterGame), Word(self));
+    return;
     default: {
         using Fn = std::uint32_t(__fastcall*)(const char*, const char*, std::uint32_t);
-        return S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, Fn)(
+        S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, Fn)(
             texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);
+        return;
     }
     }
 }
 
 using EnterStateFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void* edx);
-S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, EnterStateFn, Original_CConsoleThread_EnterState,
+S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, decltype(&CConsoleThread_EnterState), Original_CConsoleThread_EnterState,
           CConsoleThread_EnterState);
 
 #if S3RE_WITH_TESTS
@@ -864,7 +867,8 @@ void StateCompare(test::Context& ctx, EnterStateFn ours, int cases) {
 
 // Wrong: one more DebugLog line after a normal return.
 std::uint32_t __fastcall WrongEnterState(ConsoleThreadFields* self, void* edx) {
-    const std::uint32_t result = CConsoleThread_EnterState(self, edx);
+    CConsoleThread_EnterState(self, edx);
+    const std::uint32_t result = 0;
     GameDebugLog(texts::kNoDirectPlay6);
     return result;
 }
@@ -872,7 +876,7 @@ std::uint32_t __fastcall WrongEnterState(ConsoleThreadFields* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(ConsoleEnterState_MatchOriginal) {
-    StateCompare(ctx, &CConsoleThread_EnterState, 2000);
+    StateCompare(ctx, test::AnyFunction(&CConsoleThread_EnterState), 2000);
 }
 
 S3RE_TEST(ConsoleEnterState_ComparisonDetectsWrongImplementation) {

@@ -44,12 +44,12 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_PileDecAmountComing(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_PileDecAmountComing(CGameData* world, void* edx, std::uint32_t pile);
 std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_SetPileGood(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
-std::uint32_t __fastcall CGameData_DropGoodNear(CGameData* world, void* edx, std::uint32_t good, std::uint32_t amount,
+void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_SetPileGood(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
+void __fastcall CGameData_DropGoodNear(CGameData* world, void* edx, std::uint32_t good, std::uint32_t amount,
                                                 std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
                                                          std::uint32_t index, std::uint32_t amount);
@@ -203,9 +203,12 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
         return;
     }
     switch (ClassOf(type)) {
-    case SettlerClass::Swordsman: --building.military.class1_coming; return;
-    case SettlerClass::Bowman: --building.military.class2_coming; return;
-    case SettlerClass::Pikeman: --building.military.class3_coming; return;
+    case SettlerClass::Swordsman: --building.military.class1_coming;
+    return;
+    case SettlerClass::Bowman: --building.military.class2_coming;
+    return;
+    case SettlerClass::Pikeman: --building.military.class3_coming;
+    return;
     case SettlerClass::Civilian: break;
     default: return;  // other units hold no place
     }
@@ -280,7 +283,7 @@ using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::u
 // Purpose: Takes a settler off its current job (e.g. when its building is destroyed or the player
 // changes something): reservations of piles and building slots are given back, carried goods are
 // dropped, and the settler becomes idle.
-std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber) {
+void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber) {
     Settler& settler = world->settlers[settlerNumber];
     // The original keeps one dword of its frame for the goods byte of
     // step 11; its upper bytes are ECX's (the world pointer) at entry.
@@ -401,10 +404,9 @@ std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, s
     if (settler.direction >= kDirectionCount) {
         settler.direction = CGameData_RandomBelow6(world, nullptr);
     }
-    return settler.direction;
 }
 
-S3RE_HOOK(0x0050cf50, CGameData_ResetSettlerToIdle, SettlerFn, Original_CGameData_ResetSettlerToIdle,
+S3RE_HOOK(0x0050cf50, CGameData_ResetSettlerToIdle, decltype(&CGameData_ResetSettlerToIdle), Original_CGameData_ResetSettlerToIdle,
           CGameData_ResetSettlerToIdle);
 
 #if S3RE_WITH_TESTS
@@ -607,7 +609,8 @@ void Compare(test::Context& ctx, SettlerFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t settler = 1 + ctx.rng().Below(kTestSettlers);
         SetUpCase(ctx, worlds, settler);
-        const std::uint32_t expected = Original_CGameData_ResetSettlerToIdle(worlds.original(), nullptr, settler);
+        Original_CGameData_ResetSettlerToIdle(worlds.original(), nullptr, settler);
+        const std::uint32_t expected = 0;
         const std::vector<DebugLogCall> expectedLogs = logs.Take();
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, settler);
         const std::vector<DebugLogCall> actualLogs = logs.Take();
@@ -630,13 +633,14 @@ std::uint32_t __fastcall WrongResetSettlerToIdle(CGameData* world, void* edx, st
         ++building.military.class3_coming;
         --building.military.class2_coming;
     }
-    return CGameData_ResetSettlerToIdle(world, edx, settlerNumber);
+    CGameData_ResetSettlerToIdle(world, edx, settlerNumber);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(CGameData_ResetSettlerToIdle_MatchesOriginal) {
-    Compare(ctx, &CGameData_ResetSettlerToIdle, 6000);
+    Compare(ctx, test::AnyFunction(&CGameData_ResetSettlerToIdle), 6000);
 }
 S3RE_TEST(CGameData_ResetSettlerToIdle_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

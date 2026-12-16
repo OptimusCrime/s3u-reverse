@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CCreateGroupDialog_OnConfirm(s3re::game::CCreateGroupDialog* self, void* edx, std::uint32_t arg2);
+void __fastcall CCreateGroupDialog_OnConfirm(s3re::game::CCreateGroupDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGroupDialog* self, void* edx, std::uint32_t arg2);
 
 }  // namespace s3re::game
@@ -18,7 +18,7 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGro
 namespace s3re::game::ui {
 
 s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(s3re::game::CCreateGroupDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
-std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CCreateGroupDialog_GetTexts(s3re::game::CCreateGroupDialog* self, void* edx, s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
 
 }  // namespace s3re::game::ui
@@ -28,13 +28,13 @@ namespace s3re::game {
 __forceinline s3re::game::CCreateGroupDialog* CCreateGroupDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0043d9a0, s3re::game::ui::CCreateGroupDialog_Construct)(this, nullptr, graphics, owner, mostDerived);
 }
-__forceinline std::uint32_t CCreateGroupDialog::Destroy() {
+__forceinline void CCreateGroupDialog::Destroy() {
     return S3RE_CALL(0x0044efc0, s3re::game::ui::CCreateGroupDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CCreateGroupDialog::GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password) {
     return S3RE_CALL(0x0043e2c0, s3re::game::ui::CCreateGroupDialog_GetTexts)(this, nullptr, name, description, password);
 }
-__forceinline std::uint32_t CCreateGroupDialog::OnConfirm(std::uint32_t arg2) {
+__forceinline void CCreateGroupDialog::OnConfirm(std::uint32_t arg2) {
     return S3RE_CALL(0x0043e510, CCreateGroupDialog_OnConfirm)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CCreateGroupDialog::OnThirdButton(std::uint32_t arg2) {

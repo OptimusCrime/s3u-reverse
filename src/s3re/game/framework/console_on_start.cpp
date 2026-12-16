@@ -78,21 +78,21 @@ const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text,
 // injected build still calls the address and so the tooling; the direct
 // build calls the replacement itself.
 namespace s3re::game::config_registry {
-std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
+void __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
 }  // namespace s3re::game::config_registry
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
                                                    std::uint32_t priority);      // framework/win32_synchronize.cpp
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // net/net_help_types.cpp
-std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/,
+void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
-std::uint32_t __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
+void __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* /*edx*/);  // framework/win32_app_start.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
@@ -348,7 +348,7 @@ void LogVersion() {
 // finds the game folder, logs the version, raises the thread priority,
 // runs the console's own setup steps, detaches from the CD if configured,
 // then starts the DirectX application.
-std::uint32_t __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
+void __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
     auto* thread = reinterpret_cast<ConsoleThreadStart*>(base - offsetof(ConsoleThreadStart, thread));
     CreateSynchronization(thread);
     CallThis(S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings)), &g_config.get());
@@ -368,11 +368,11 @@ std::uint32_t __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
         S3RE_CALL(kDetachFromMedium, Win32_CApplication_DetachFromMedium)(thread, nullptr, all);
     }
-    return S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart)(thread->appDraw, nullptr);
+    S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart)(thread->appDraw, nullptr);
 }
 
 using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);
-S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, OnStartFn, Original_CConsoleThread_OnStart, CConsoleThread_OnStart);
+S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, decltype(&CConsoleThread_OnStart), Original_CConsoleThread_OnStart, CConsoleThread_OnStart);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -626,7 +626,7 @@ void Compare(test::Context& ctx, OnStartFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
             Prepare(detachFlag);
-            const std::uint32_t eax = Original_CConsoleThread_OnStart(base, nullptr);
+            const std::uint32_t eax = (Original_CConsoleThread_OnStart(base, nullptr), 0u);
             g_after = ReadAfter();
             return eax;
         });
@@ -648,7 +648,7 @@ void Compare(test::Context& ctx, OnStartFn ours, int cases) {
 
 // Wrong: the folder keeps one character less.
 std::uint32_t __fastcall WrongOnStart(std::uint8_t* base, void* edx) {
-    const std::uint32_t eax = CConsoleThread_OnStart(base, edx);
+    const std::uint32_t eax = (CConsoleThread_OnStart(base, edx), 0u);
     String& folder = g_gameFolder.get();
     if (folder.len > 0) {
         folder.ptr[--folder.len] = 0;
@@ -659,7 +659,7 @@ std::uint32_t __fastcall WrongOnStart(std::uint8_t* base, void* edx) {
 }  // namespace
 
 S3RE_TEST(ConsoleOnStart_MatchOriginal) {
-    Compare(ctx, &CConsoleThread_OnStart, 1000);
+    Compare(ctx, test::AnyFunction(&CConsoleThread_OnStart), 1000);
 }
 
 S3RE_TEST(ConsoleOnStart_ComparisonDetectsWrongImplementation) {

@@ -282,7 +282,7 @@ void SetEditText(std::uintptr_t edit, const std::string& text) {
 
 // --- --lobby-server --------------------------------------------------------
 
-std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx);
+void __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx);
 
 }  // namespace
 
@@ -298,10 +298,12 @@ void ReplaceIndexServers(watcom::VectorBase* servers, const char* server) {
 
 namespace {
 
-std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx) {
-    const std::uint32_t result = hooks::OriginalMode()
-                                     ? game::config_registry::Original_GameConfig_ReadSettings(self, edx)
-                                     : game::config_registry::GameConfig_ReadSettings(self, edx);
+void __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx) {
+    if (hooks::OriginalMode()) {
+        game::config_registry::Original_GameConfig_ReadSettings(self, edx);
+    } else {
+        game::config_registry::GameConfig_ReadSettings(self, edx);
+    }
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
         auto* servers = reinterpret_cast<watcom::VectorBase*>(self->object3c);
@@ -310,7 +312,6 @@ std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* se
                  servers->length, server.c_str());
         ReplaceIndexServers(servers, server.c_str());
     }
-    return result;
 }
 
 // --- --lobby-logon -----------------------------------------------------------
@@ -783,7 +784,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
 // The configuration's registry reader, ours (console_config_read_settings.cpp)
 // or the original in original mode, then --lobby-server.
 namespace s3re::game::config_registry {
-S3RE_HOOK_ALWAYS(0x0040d700, GameConfig_ReadSettings, ConfigFn, Original_GameConfig_ReadSettings,
+S3RE_HOOK_ALWAYS(0x0040d700, GameConfig_ReadSettings, decltype(&GameConfig_ReadSettings), Original_GameConfig_ReadSettings,
                  ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
 }  // namespace s3re::game::config_registry
 

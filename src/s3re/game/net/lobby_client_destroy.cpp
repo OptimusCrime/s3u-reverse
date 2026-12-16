@@ -72,13 +72,13 @@ std::uint32_t DestroyVector(void* vector, std::uint32_t baseVtable, std::uintptr
 }  // namespace
 
 using LobbyClientDestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::LobbyClient* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* edx);
-S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, LobbyClientDestroyFn, Original_LobbyClient_CLobbyClient_Destroy,
+void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* edx);
+S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, decltype(&LobbyClient_CLobbyClient_Destroy), Original_LobbyClient_CLobbyClient_Destroy,
           LobbyClient_CLobbyClient_Destroy);
 
 // Purpose: tears the lobby client down: logs out and deletes the session,
 // then frees its texts and lists.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
+void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
     auto* const c = reinterpret_cast<LobbyClientParts*>(self);
     c->vtable = vtables::kCLobbyClient;
     if (c->session != 0) {
@@ -101,9 +101,8 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::Lob
     }
     DestroyVector(c->vector40, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
     DestroyVector(c->servers, vtables::kWCVectorBase_CLobbyServer, kServerVectorDestroy);
-    const std::uint32_t eax = DestroyVector(c->addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();  // (leaves EAX unchanged)
-    return eax;
+    DestroyVector(c->addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
+    reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -156,7 +155,7 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
             return test::scene::Run(initial.data(), options, [&] { return f(test::AnyPointer(test::scene::ScenePtr(0)), nullptr); },
                                     &stubs);
         };
-        const test::scene::Result a = run(Original_LobbyClient_CLobbyClient_Destroy);
+        const test::scene::Result a = run(test::AnyFunction(Original_LobbyClient_CLobbyClient_Destroy));
         const test::scene::Result b = run(fn);
         // EAX not compared here: in-process the original's ~CObject call runs
         // our Win32_CObject_Destroy, which returns `this` instead of leaving
@@ -173,13 +172,14 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
 // Wrong: the session's destructor not called.
 std::uint32_t __fastcall WrongDestroy(s3re::game::lobby::LobbyClient* self, void* edx) {
     reinterpret_cast<LobbyClientParts*>(self)->session = 0;
-    return LobbyClient_CLobbyClient_Destroy(self, edx);
+    LobbyClient_CLobbyClient_Destroy(self, edx);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyClientDestroy_MatchOriginal) {
-    CompareDestroy(ctx, &LobbyClient_CLobbyClient_Destroy, 600);
+    CompareDestroy(ctx, test::AnyFunction(&LobbyClient_CLobbyClient_Destroy), 600);
 }
 
 S3RE_TEST(LobbyClientDestroy_ComparisonDetectsWrongImplementation) {

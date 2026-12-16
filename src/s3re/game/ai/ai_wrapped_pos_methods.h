@@ -14,10 +14,10 @@ std::uint32_t __fastcall AI_WrappedPos_Advance(s3re::game::ai::WrappedPos* self,
 s3re::game::ai::WrappedPos* __fastcall AI_WrappedPos_Construct(s3re::game::ai::WrappedPos* self, void* edx);
 s3re::game::ai::WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
 std::uint32_t __fastcall AI_WrappedPos_Distance(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_WrappedPos_SetPosition(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_WrappedPos_SetSize(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t width, std::uint32_t height);
+void __fastcall AI_WrappedPos_SetPosition(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall AI_WrappedPos_SetSize(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t width, std::uint32_t height);
 void __fastcall AI_WrappedPos_Step(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t direction);
-std::uint32_t __fastcall AI_WrappedPos_Wrap(s3re::game::ai::WrappedPos* self, void* edx);
+void __fastcall AI_WrappedPos_Wrap(s3re::game::ai::WrappedPos* self, void* edx);
 std::uint32_t __fastcall AI_WrappedPos_WrapCoords(s3re::game::ai::WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
 
 }  // namespace s3re::game
@@ -36,16 +36,16 @@ __forceinline s3re::game::ai::WrappedPos* WrappedPos::ConstructXywh(std::uint32_
 __forceinline std::uint32_t WrappedPos::Distance(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005971f0, s3re::game::AI_WrappedPos_Distance)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t WrappedPos::SetPosition(std::uint32_t x, std::uint32_t y) {
+__forceinline void WrappedPos::SetPosition(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005970c0, s3re::game::AI_WrappedPos_SetPosition)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t WrappedPos::SetSize(std::uint32_t width, std::uint32_t height) {
+__forceinline void WrappedPos::SetSize(std::uint32_t width, std::uint32_t height) {
     return S3RE_CALL(0x005970f0, s3re::game::AI_WrappedPos_SetSize)(this, nullptr, width, height);
 }
 __forceinline void WrappedPos::Step(std::uint32_t direction) {
     return S3RE_CALL(0x00597110, s3re::game::AI_WrappedPos_Step)(this, nullptr, direction);
 }
-__forceinline std::uint32_t WrappedPos::Wrap() {
+__forceinline void WrappedPos::Wrap() {
     return S3RE_CALL(0x00597250, s3re::game::AI_WrappedPos_Wrap)(this, nullptr);
 }
 __forceinline std::uint32_t WrappedPos::WrapCoords(std::int16_t* x, std::int16_t* y) {

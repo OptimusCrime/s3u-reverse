@@ -546,7 +546,7 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
@@ -599,11 +599,11 @@ s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound
     return self;
 }
 
-S3RE_HOOK(0x005fdc90, CSoundData_Destroy, SndDestroyFn, Original_CSoundData_Destroy, CSoundData_Destroy);
+S3RE_HOOK(0x005fdc90, CSoundData_Destroy, decltype(&CSoundData_Destroy), Original_CSoundData_Destroy, CSoundData_Destroy);
 
 // Purpose: destructor of the sound data: closes everything and deletes the
 // mapping objects.
-std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*edx*/) {
+void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
     sound->base.vtable = vtables::kCSoundData;
     if (sound->views[0] != 0) {
@@ -618,7 +618,7 @@ std::uint32_t __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self,
     DestroyDict(&sound->lastUse, vtables::kSoundUseSkipListBase);
     DestroyDict(&sound->effects, vtables::kSoundEffectSkipListBase);
     msvc6::String_Destroy(&sound->folder, nullptr);
-    return reinterpret_cast<framework::CDirectSound*>(self)->Destroy();
+    reinterpret_cast<framework::CDirectSound*>(self)->Destroy();
 }
 
 S3RE_HOOK(0x005fdc70, CSoundData_DeletingDestroy, SndDeletingFn, Original_CSoundData_DeletingDestroy,

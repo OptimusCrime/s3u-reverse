@@ -135,7 +135,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // net/lobby_client.cpp
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void*, s3re::game::lobby::Player* result);
 // net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);
+void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);
 // net/menu_shared_data.cpp
 // ui/controls.cpp
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void*, const RECT* rect, std::uint32_t toggle,
@@ -160,7 +160,7 @@ s3re::game::CUpDown* __fastcall CUpDown_Construct(s3re::game::CUpDown* self, voi
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
+void __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_static_text.cpp

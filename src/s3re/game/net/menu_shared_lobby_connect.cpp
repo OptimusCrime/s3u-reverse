@@ -142,14 +142,14 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
 
 using ConnectToLobbyFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
 
-std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void* edx);
+void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void* edx);
 
-S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby, decltype(&CMenuSharedData_ConnectToLobby), Original_CMenuSharedData_ConnectToLobby,
+S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby,decltype(&CMenuSharedData_ConnectToLobby), Original_CMenuSharedData_ConnectToLobby,
           CMenuSharedData_ConnectToLobby);
 
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.
-std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
+void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
     watcom::VectorBase servers{};
     ConstructLocal(servers);
     framework::CLock lock{};  // Win32::CLock (one dword)
@@ -171,7 +171,7 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, vo
         }
     }
     lock.Unlock();
-    return DestroyLocal(servers);
+    DestroyLocal(servers);
 }
 
 #if S3RE_WITH_TESTS
@@ -289,7 +289,7 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(MenuSharedConnectToLobby_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CMenuSharedData_ConnectToLobby, 1000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CMenuSharedData_ConnectToLobby), 1000), 0);
 }
 
 S3RE_TEST(MenuSharedConnectToLobby_ComparisonDetectsWrongImplementation) {

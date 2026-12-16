@@ -150,17 +150,18 @@ std::uint32_t RecallCarriers(CGameData* world, std::uint32_t building) {
 
 // Purpose: Sends the carriers working for a construction site back to idle and withdraws its goods requests
 // (the player stopped the site, or another site got priority).
-std::uint32_t __fastcall CGameData_RecallSiteCarriers(CGameData* world, void*, std::uint32_t building) {
+void __fastcall CGameData_RecallSiteCarriers(CGameData* world, void*, std::uint32_t building) {
     if (world->buildings[building].buildup == 0) {
-        return world->RemoveBuildingFromAreaRequests(building);
+        world->RemoveBuildingFromAreaRequests(building);
+        return;
     }
-    return RecallCarriers(world, building);
+    RecallCarriers(world, building);
 }
 
 // Purpose: Sends the carriers working for a building back to idle and withdraws its goods requests (the
 // player stopped the building's work).
-std::uint32_t __fastcall CGameData_RecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
-    return RecallCarriers(world, building);
+void __fastcall CGameData_RecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
+    RecallCarriers(world, building);
 }
 
 // Purpose: When the player gives one construction site priority, the other waiting sites of the same economy
@@ -195,7 +196,7 @@ void __fastcall CGameData_ChangePileGood(CGameData* world, void*, std::uint32_t 
 }
 
 // Purpose: Sets the mana price of the player's next soldier promotion, which rises with the promotions bought.
-std::int32_t __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_t player) {
+void __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_t player) {
     static constexpr std::int32_t kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
     constexpr std::int32_t kNoMorePromotions = -1;
     Player& record = world->players[player];
@@ -205,7 +206,6 @@ std::int32_t __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std:
                                                       static_cast<std::uint32_t>(record.soldier_levels[1]));
     const bool listed = promotions >= 0 && promotions < static_cast<std::int32_t>(std::size(kCostByPromotions));
     record.promotion_cost = listed ? kCostByPromotions[promotions] : kNoMorePromotions;
-    return promotions;
 }
 
 // Purpose: Lays one tile of a shipyard's or harbour's dock line: the tile becomes the player's, walkable, and
@@ -357,7 +357,7 @@ constexpr std::uint8_t kConditionGroups[][8] = {
 
 // Purpose: When the player changes one of an economy area's settings (menu 3), the counters that belong to
 // that group of settings start again from 0 (probably the production counts the settings refer to).
-std::uint32_t __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, std::uint32_t area,
+void __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, std::uint32_t area,
                                                               std::uint32_t kind) {
     for (const auto& group : kConditionGroups) {
         bool member = false;
@@ -373,9 +373,8 @@ std::uint32_t __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, 
                 record.counters_278[k] = 0;
             }
         }
-        return 0;
+        return;
     }
-    return kind;
 }
 
 using OneArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a);
@@ -386,21 +385,21 @@ using ThreeArgFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t 
                                      std::uint32_t c);
 using TwoArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
 
-S3RE_HOOK(0x004dee20, CGameData_RecallSiteCarriers, OneArgFn, Original_CGameData_RecallSiteCarriers,
+S3RE_HOOK(0x004dee20, CGameData_RecallSiteCarriers, decltype(&CGameData_RecallSiteCarriers), Original_CGameData_RecallSiteCarriers,
           CGameData_RecallSiteCarriers);
-S3RE_HOOK(0x004deec0, CGameData_RecallBuildingCarriers, OneArgFn, Original_CGameData_RecallBuildingCarriers,
+S3RE_HOOK(0x004deec0, CGameData_RecallBuildingCarriers, decltype(&CGameData_RecallBuildingCarriers), Original_CGameData_RecallBuildingCarriers,
           CGameData_RecallBuildingCarriers);
 S3RE_HOOK(0x004df8e0, CGameData_RecallCarriersOfOtherSites, VoidOneArgFn,
           Original_CGameData_RecallCarriersOfOtherSites, CGameData_RecallCarriersOfOtherSites);
 S3RE_HOOK(0x004dfb40, CGameData_ChangePileGood, PileGoodFn, Original_CGameData_ChangePileGood,
           CGameData_ChangePileGood);
-S3RE_HOOK(0x00508450, CGameData_SetPromotionCost, PromotionFn, Original_CGameData_SetPromotionCost,
+S3RE_HOOK(0x00508450, CGameData_SetPromotionCost, decltype(&CGameData_SetPromotionCost), Original_CGameData_SetPromotionCost,
           CGameData_SetPromotionCost);
 S3RE_HOOK(0x004dbab0, CGameData_OpenDockLineTile, ThreeArgFn, Original_CGameData_OpenDockLineTile,
           CGameData_OpenDockLineTile);
 S3RE_HOOK(0x004db710, CGameData_PlaceDockLine, ThreeArgFn, Original_CGameData_PlaceDockLine,
           CGameData_PlaceDockLine);
-S3RE_HOOK(0x0051bc20, CGameData_ResetAreaConditionCounters, TwoArgFn,
+S3RE_HOOK(0x0051bc20, CGameData_ResetAreaConditionCounters, decltype(&CGameData_ResetAreaConditionCounters),
           Original_CGameData_ResetAreaConditionCounters, CGameData_ResetAreaConditionCounters);
 
 #if S3RE_WITH_TESTS
@@ -503,15 +502,15 @@ std::uint32_t __fastcall WrongRecallBuildingCarriers(CGameData* world, void*, st
 }  // namespace
 
 S3RE_TEST(CGameData_RecallSiteCarriers_MatchesOriginal) {
-    CompareRecall<OneArgFn>(ctx, Original_CGameData_RecallSiteCarriers, &CGameData_RecallSiteCarriers, 3000);
+    CompareRecall<OneArgFn>(ctx, test::AnyFunction(Original_CGameData_RecallSiteCarriers), test::AnyFunction(&CGameData_RecallSiteCarriers), 3000);
 }
 S3RE_TEST(CGameData_RecallBuildingCarriers_MatchesOriginal) {
-    CompareRecall<OneArgFn>(ctx, Original_CGameData_RecallBuildingCarriers, &CGameData_RecallBuildingCarriers,
+    CompareRecall<OneArgFn>(ctx, test::AnyFunction(Original_CGameData_RecallBuildingCarriers), test::AnyFunction(&CGameData_RecallBuildingCarriers),
                             3000);
 }
 S3RE_TEST(CGameData_RecallBuildingCarriers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRecall<OneArgFn>(probe, Original_CGameData_RecallBuildingCarriers, &WrongRecallBuildingCarriers, 500);
+    CompareRecall<OneArgFn>(probe, test::AnyFunction(Original_CGameData_RecallBuildingCarriers), &WrongRecallBuildingCarriers, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
@@ -664,9 +663,10 @@ S3RE_TEST(CGameData_SetPromotionCost_MatchesOriginal) {
                                                                                   : ctx.rng().Below(5) - 1);
             worlds.Both([&](CGameData* w) { w->players[player].soldier_levels[k - 1] = level; });
         }
-        const auto expected = static_cast<std::int32_t>(
-            Original_CGameData_SetPromotionCost(worlds.original(), nullptr, player));
-        const std::int32_t actual = CGameData_SetPromotionCost(worlds.ours(), nullptr, player);
+        static_cast<std::int32_t>(
+            (Original_CGameData_SetPromotionCost(worlds.original(), nullptr, player), 0u));
+        const std::uint32_t expected = 0;
+        const std::int32_t actual = (CGameData_SetPromotionCost(worlds.ours(), nullptr, player), 0u);
         if (expected != actual || !worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->players[player]; })) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: player %u, EAX %d / %d", i, player, expected, actual);
             return;
@@ -705,18 +705,19 @@ std::uint32_t __fastcall WrongResetAreaConditionCounters(CGameData* world, void*
     if (kind == 47) {
         return kind;
     }
-    return CGameData_ResetAreaConditionCounters(world, edx, area, kind);
+    CGameData_ResetAreaConditionCounters(world, edx, area, kind);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(CGameData_ResetAreaConditionCounters_MatchesOriginal) {
-    CompareConditionCounters(ctx, Original_CGameData_ResetAreaConditionCounters,
-                             &CGameData_ResetAreaConditionCounters, 20000);
+    CompareConditionCounters(ctx, test::AnyFunction(Original_CGameData_ResetAreaConditionCounters),
+                             test::AnyFunction(&CGameData_ResetAreaConditionCounters), 20000);
 }
 S3RE_TEST(CGameData_ResetAreaConditionCounters_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareConditionCounters(probe, Original_CGameData_ResetAreaConditionCounters, &WrongResetAreaConditionCounters,
+    CompareConditionCounters(probe, test::AnyFunction(Original_CGameData_ResetAreaConditionCounters), &WrongResetAreaConditionCounters,
                              5000);
     S3RE_EXPECT(probe.failures() > 0);
 }

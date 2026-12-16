@@ -76,15 +76,15 @@ std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.addr
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void* edx, std::uint32_t unused);
+void __fastcall CNetSession_BecomeHost(net::NetSession* self, void* edx, std::uint32_t unused);
 using BecomeHostFn = decltype(&CNetSession_BecomeHost);
 
-S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, BecomeHostFn, Original_CNetSession_BecomeHost, CNetSession_BecomeHost);
+S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, decltype(&CNetSession_BecomeHost), Original_CNetSession_BecomeHost, CNetSession_BecomeHost);
 
 // Purpose: Probably called when the local player becomes the session's
 // host while the game runs: marks the game settings as host and every
 // other player as gone (once per session).
-std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32_t) {
+void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32_t) {
     watcom::IntVector ids;
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -115,7 +115,7 @@ std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, st
     }
     self->became_host = 1;
     ids.vtable = vtables::kWCVectorBase_int;
-    return ids.Destroy();
+    ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -208,7 +208,8 @@ void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
 std::uint32_t __fastcall WrongBecomeHost(std::uintptr_t self, void* edx, std::uint32_t unused) {
     const std::uint32_t local = g_choices.local;
     g_choices.local = local & 0xff;
-    const std::uint32_t result = CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(self), edx, unused);
+    CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(self), edx, unused);
+    const std::uint32_t result = 0;
     g_choices.local = local;
     return result;
 }
@@ -216,7 +217,7 @@ std::uint32_t __fastcall WrongBecomeHost(std::uintptr_t self, void* edx, std::ui
 }  // namespace
 
 S3RE_TEST(NetSessionBecomeHost_MatchOriginal) {
-    CompareAll(ctx, &CNetSession_BecomeHost, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetSession_BecomeHost), 400);
 }
 
 S3RE_TEST(NetSessionBecomeHost_ComparisonDetectsWrongImplementation) {

@@ -12,25 +12,25 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CGameData_AddBuildingGoodsRequest(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t goods, std::uint32_t amount, std::uint32_t condition);
 std::uint32_t __fastcall CGameData_AddBuildingSite(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);
-std::uint32_t __fastcall CGameData_AddGoodsToPile(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_AddPileClaim(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_AddPlayerCounter(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t index, std::uint32_t amount);
-std::uint32_t __fastcall CGameData_AddPlayerTowns(s3re::game::CGameData* self, void* edx);
+void __fastcall CGameData_AddGoodsToPile(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_AddPileClaim(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t pile);
+void __fastcall CGameData_AddPlayerCounter(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t index, std::uint32_t amount);
+void __fastcall CGameData_AddPlayerTowns(s3re::game::CGameData* self, void* edx);
 void __fastcall CGameData_AddStatistic(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t category, std::uint32_t amount);
-std::uint32_t __fastcall CGameData_AddTilePileToArea(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_AddTileTraffic(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_AddTimer(s3re::game::CGameData* self, void* edx, std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+void __fastcall CGameData_AddTilePileToArea(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_AddTileTraffic(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_AddTimer(s3re::game::CGameData* self, void* edx, std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
 std::uint32_t __fastcall CGameData_AllocArea(s3re::game::CGameData* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall CGameData_AllocBuildingExtra(s3re::game::CGameData* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall CGameData_AreOffsetTilesClear(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t count);
 std::uint32_t __fastcall CGameData_AssignTileToArea(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t area);
 std::uint32_t __fastcall CGameData_AssignWord16RegionsAround(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_BlockBuildingLine(s3re::game::CGameData* self, void* edx, std::uint32_t number);
-std::uint32_t __fastcall CGameData_BlockTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_BlockTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_BlockTileAndMoveSettler(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_BuildMinimap(s3re::game::CGameData* self, void* edx);
 void __fastcall CGameData_BuildOffsetTable(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_BuildRegionsAndAreas(s3re::game::CGameData* self, void* edx);
+void __fastcall CGameData_BuildRegionsAndAreas(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_BuildStatisticsChart(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t category);
 void __fastcall CGameData_BuildingDone(s3re::game::CGameData* self, void* edx, std::uint32_t buildingId);
 std::uint32_t __fastcall CGameData_BuildingInputWord24(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t goods);
@@ -44,16 +44,16 @@ void __fastcall CGameData_ChangePileGood(s3re::game::CGameData* self, void* edx,
 std::uint32_t __fastcall CGameData_CheckBuildingSite(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t mode);
 void __fastcall CGameData_ChooseNewGameObjectives(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_ClampCamera(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_ClearAreaGoodsSettings1D2(s3re::game::CGameData* self, void* edx, std::uint32_t area);
+void __fastcall CGameData_ClearAreaGoodsSettings1D2(s3re::game::CGameData* self, void* edx, std::uint32_t area);
 void __fastcall CGameData_ClearBuildingFlag02(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 void __fastcall CGameData_ClearBuildingFlag04(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 void __fastcall CGameData_ClearBuildingFlag08(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 void __fastcall CGameData_ClearBuildingFlag10(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 void __fastcall CGameData_ClearBuildingFootprint(s3re::game::CGameData* self, void* edx, std::uint32_t number);
 void __fastcall CGameData_ClearDiagonalTileByteB(s3re::game::CGameData* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CGameData_ClearPlayerListLengths(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_ClearSettlerJob(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_ClearSightSlice(s3re::game::CGameData* self, void* edx, std::uint32_t first);
+void __fastcall CGameData_ClearPlayerListLengths(s3re::game::CGameData* self, void* edx);
+void __fastcall CGameData_ClearSettlerJob(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_ClearSightSlice(s3re::game::CGameData* self, void* edx, std::uint32_t first);
 void __fastcall CGameData_ClearTileOwner(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 s3re::game::CGameData* __fastcall CGameData_Construct(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(s3re::game::CGameData* self, void* edx, std::uint32_t area);
@@ -68,22 +68,22 @@ std::uint32_t __fastcall CGameData_CountSettlers(s3re::game::CGameData* self, vo
 std::uint32_t __fastcall CGameData_CountSettlersWithJob(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t job);
 std::uint32_t __fastcall CGameData_CreatePile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
 std::uint32_t __fastcall CGameData_CreateSettler(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player);
-std::uint32_t __fastcall CGameData_CreateSevenTileUnit(s3re::game::CGameData* self, void* edx, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_CreateSevenTileUnit(s3re::game::CGameData* self, void* edx, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_CrushBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t number);
 void __fastcall CGameData_DecayTraffic(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_DecideNgoOutcome(s3re::game::CGameData* self, void* edx);
 s3re::game::CGameData* __fastcall CGameData_DeletingDestroy(s3re::game::CGameData* self, void* edx, std::uint32_t flags);
 void __fastcall CGameData_Destroy(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_DestroyBuildingAt(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_DestroyBuildingAt(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_DispatchPileCarrier(s3re::game::CGameData* self, void* edx, std::uint32_t number);
-std::uint32_t __fastcall CGameData_DropGoodNear(s3re::game::CGameData* self, void* edx, std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_DropGoodNear(s3re::game::CGameData* self, void* edx, std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_DropInputPile(s3re::game::CGameData* self, void* edx, std::uint32_t number);
 void __fastcall CGameData_DropOutputPile(s3re::game::CGameData* self, void* edx, std::uint32_t number);
 void __fastcall CGameData_DropStoragePile(s3re::game::CGameData* self, void* edx, std::uint32_t number);
 void __fastcall CGameData_DumpTableToFile(s3re::game::CGameData* self, void* edx, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);
-std::uint32_t __fastcall CGameData_EnterBuildingSlot(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_ExecuteSpell(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t a4, std::uint32_t spell);
-std::uint32_t __fastcall CGameData_ExpandTerrain(s3re::game::CGameData* self, void* edx, std::uint32_t terrain, std::uint32_t into);
+void __fastcall CGameData_EnterBuildingSlot(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_ExecuteSpell(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t a4, std::uint32_t spell);
+void __fastcall CGameData_ExpandTerrain(s3re::game::CGameData* self, void* edx, std::uint32_t terrain, std::uint32_t into);
 void __fastcall CGameData_FetchGoodsToTradeBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t area, std::uint32_t building, std::uint32_t goods);
 std::uint32_t __fastcall CGameData_FindFreeId256(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_FindFreeId4096(s3re::game::CGameData* self, void* edx);
@@ -91,14 +91,14 @@ std::uint32_t __fastcall CGameData_FindFreeId8192(s3re::game::CGameData* self, v
 std::uint32_t __fastcall CGameData_FindNearbyOwnCatapult(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_FindPlayerByField0C(s3re::game::CGameData* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall CGameData_FinishInitialising(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_FloodAssignMarkedTiles(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player);
-std::uint32_t __fastcall CGameData_FloodFillTileByte10(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
-std::uint32_t __fastcall CGameData_FloodFillTileWord16(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
-std::uint32_t __fastcall CGameData_FloodMarkAreaTerrain5To7(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
-std::uint32_t __fastcall CGameData_FloodMoveArea(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t newArea);
-std::uint32_t __fastcall CGameData_FloodSetByte10MarkedTiles(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
-std::uint32_t __fastcall CGameData_FloodSetWord16RoomyTiles(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
-std::uint32_t __fastcall CGameData_GenerateRandomMap(s3re::game::CGameData* self, void* edx, std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);
+void __fastcall CGameData_FloodAssignMarkedTiles(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player);
+void __fastcall CGameData_FloodFillTileByte10(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+void __fastcall CGameData_FloodFillTileWord16(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+void __fastcall CGameData_FloodMarkAreaTerrain5To7(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+void __fastcall CGameData_FloodMoveArea(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t newArea);
+void __fastcall CGameData_FloodSetByte10MarkedTiles(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+void __fastcall CGameData_FloodSetWord16RoomyTiles(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+void __fastcall CGameData_GenerateRandomMap(s3re::game::CGameData* self, void* edx, std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);
 std::uint32_t __fastcall CGameData_GoToNotification(s3re::game::CGameData* self, void* edx, std::uint32_t list);
 std::uint32_t __fastcall CGameData_GoodsRequestPriority(s3re::game::CGameData* self, void* edx, std::uint32_t amount, std::uint32_t coming);
 std::uint32_t __fastcall CGameData_GrowTerrain(s3re::game::CGameData* self, void* edx, std::uint32_t from, std::uint32_t into, std::uint32_t percent);
@@ -133,142 +133,142 @@ std::uint32_t __fastcall CGameData_IsUiSelectionParam2(s3re::game::CGameData* se
 std::uint32_t __fastcall CGameData_IsWalkingJob(s3re::game::CGameData* self, void* edx, std::uint32_t job);
 std::uint32_t __fastcall CGameData_JobAfter01Or37(s3re::game::CGameData* self, void* edx, std::uint32_t job);
 void __fastcall CGameData_JoinAreasAtTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_LeaveBuildingSlot(s3re::game::CGameData* self, void* edx, std::uint32_t settlerId);
+void __fastcall CGameData_LeaveBuildingSlot(s3re::game::CGameData* self, void* edx, std::uint32_t settlerId);
 void __fastcall CGameData_LoadMap(s3re::game::CGameData* self, void* edx, s3re::game::fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);
-std::uint32_t __fastcall CGameData_LogPlayerLandResources(s3re::game::CGameData* self, void* edx, std::uint32_t player);
+void __fastcall CGameData_LogPlayerLandResources(s3re::game::CGameData* self, void* edx, std::uint32_t player);
 void __fastcall CGameData_LosePileOnTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_MakeFieldTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_MakePileEmpty(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_MakeFieldTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_MakePileEmpty(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
 void __fastcall CGameData_MarkBuildingSight(s3re::game::CGameData* self, void* edx, std::uint32_t first);
 void __fastcall CGameData_MarkRevealPointsSight(s3re::game::CGameData* self, void* edx);
 void __fastcall CGameData_MarkSettlerSight(s3re::game::CGameData* self, void* edx, std::uint32_t first);
-std::uint32_t __fastcall CGameData_MarkTerrainEdge(s3re::game::CGameData* self, void* edx, std::uint32_t terrain);
+void __fastcall CGameData_MarkTerrainEdge(s3re::game::CGameData* self, void* edx, std::uint32_t terrain);
 void __fastcall CGameData_MergeAreaContents(s3re::game::CGameData* self, void* edx, std::uint32_t into, std::uint32_t from);
-std::uint32_t __fastcall CGameData_MergeTileByte10Regions(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_MergeTileWord16Regions(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_MinerJobDig(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_MinerJobEnter(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_MinerJobFood(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_MergeTileByte10Regions(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_MergeTileWord16Regions(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_MinerJobDig(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_MinerJobEnter(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_MinerJobFood(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
 std::uint32_t __fastcall CGameData_MinimapPixel(s3re::game::CGameData* self, void* edx, std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1);
 void __fastcall CGameData_MoveAreaContents(s3re::game::CGameData* self, void* edx, std::uint32_t oldArea, std::uint32_t newArea);
-std::uint32_t __fastcall CGameData_MoveSettlerToBuildingTileA(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_MoveSettlerToBuildingTileB(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_MoveTileToAreaAndQueue(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea);
+void __fastcall CGameData_MoveSettlerToBuildingTileA(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_MoveSettlerToBuildingTileB(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_MoveTileToAreaAndQueue(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea);
 void __fastcall CGameData_NextSearchGeneration(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_NextTransformTerrain(s3re::game::CGameData* self, void* edx, const s3re::game::TerrainGrid* grid, std::uint32_t from, std::uint32_t arg4);
 std::uint32_t __fastcall CGameData_NotifyLocalPlayer(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_OpenDockLineTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t player);
 void __fastcall CGameData_PayForSpell(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t spell);
 std::uint32_t __fastcall CGameData_PickHitArea(s3re::game::CGameData* self, void* edx, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CGameData_PileDecAmountComing(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_PileDecAmountLeaving(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_PileIncAmountComing(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_PileIncAmountLeaving(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_PileDecAmountComing(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_PileDecAmountLeaving(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_PileIncAmountComing(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_PileIncAmountLeaving(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
 std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
 void __fastcall CGameData_PlaceDockLine(s3re::game::CGameData* self, void* edx, std::uint32_t number, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_PlaceSettlerNear(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_PlaceTown(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_PlaceTown(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_PlanSiteLevelling(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t height);
 std::int32_t __fastcall CGameData_PlayerOfColour(s3re::game::CGameData* self, void* edx, std::uint32_t colour);
-std::uint32_t __fastcall CGameData_PrepareLoadedTerrain(s3re::game::CGameData* self, void* edx);
+void __fastcall CGameData_PrepareLoadedTerrain(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_PushUiFeedback(s3re::game::CGameData* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall CGameData_QueueEvent(s3re::game::CGameData* self, void* edx, std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-std::uint32_t __fastcall CGameData_QueueMarkedTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t player);
-std::uint32_t __fastcall CGameData_QueueMarkedTileNoOwner(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_QueueMarkedTileTerrain5To7(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_QueueMarkedTileWithRoom(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_QueuePendingEvent(s3re::game::CGameData* self, void* edx, std::uint32_t type, std::uint32_t a, std::uint32_t b);
+void __fastcall CGameData_QueueEvent(s3re::game::CGameData* self, void* edx, std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+void __fastcall CGameData_QueueMarkedTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t player);
+void __fastcall CGameData_QueueMarkedTileNoOwner(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_QueueMarkedTileTerrain5To7(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_QueueMarkedTileWithRoom(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_QueuePendingEvent(s3re::game::CGameData* self, void* edx, std::uint32_t type, std::uint32_t a, std::uint32_t b);
 std::uint16_t __fastcall CGameData_Random(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_RandomBelow6(s3re::game::CGameData* self, void* edx);
 void __fastcall CGameData_RebuildFogOfWar(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_RecalculateTerritory(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_RecallBuildingCarriers(s3re::game::CGameData* self, void* edx, std::uint32_t building);
+void __fastcall CGameData_RecalculateTerritory(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_RecallBuildingCarriers(s3re::game::CGameData* self, void* edx, std::uint32_t building);
 void __fastcall CGameData_RecallCarriersOfOtherSites(s3re::game::CGameData* self, void* edx, std::uint32_t building);
-std::uint32_t __fastcall CGameData_RecallSiteCarriers(s3re::game::CGameData* self, void* edx, std::uint32_t building);
-std::uint32_t __fastcall CGameData_RecountPlayerGoods(s3re::game::CGameData* self, void* edx);
+void __fastcall CGameData_RecallSiteCarriers(s3re::game::CGameData* self, void* edx, std::uint32_t building);
+void __fastcall CGameData_RecountPlayerGoods(s3re::game::CGameData* self, void* edx);
 void __fastcall CGameData_RecountPlayerPopulation(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_ReleaseBuildingExtraTiles(s3re::game::CGameData* self, void* edx, std::uint32_t building);
+void __fastcall CGameData_ReleaseBuildingExtraTiles(s3re::game::CGameData* self, void* edx, std::uint32_t building);
 void __fastcall CGameData_ReleaseSiteWorkers(s3re::game::CGameData* self, void* edx, std::uint32_t number);
-std::uint32_t __fastcall CGameData_ReleaseSpellTarget(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_ReleaseSpellTarget(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
 std::uint32_t __fastcall CGameData_RemoveBuildingFromAreaRequests(s3re::game::CGameData* self, void* edx, std::uint32_t building);
-std::uint32_t __fastcall CGameData_RemoveBuildingFromTiles(s3re::game::CGameData* self, void* edx, std::uint32_t buildingId);
+void __fastcall CGameData_RemoveBuildingFromTiles(s3re::game::CGameData* self, void* edx, std::uint32_t buildingId);
 void __fastcall CGameData_RemoveBuildingGoods(s3re::game::CGameData* self, void* edx, std::uint32_t number);
-std::uint32_t __fastcall CGameData_RemovePileFromTile(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_RemoveSettlerFromLists(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_RemoveTileFromArea(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_RemovePileFromTile(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_RemoveSettlerFromLists(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_RemoveTileFromArea(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_ReplaceTerrainF3(s3re::game::CGameData* self, void* edx, std::uint32_t newType);
 void __fastcall CGameData_ReplaceTerrainNextTo(s3re::game::CGameData* self, void* edx, std::uint32_t terrain, std::uint32_t neighbour, std::uint32_t replacement);
 std::uint32_t __fastcall CGameData_ReplaceTerrainType(s3re::game::CGameData* self, void* edx, std::uint32_t oldType, std::uint32_t newType);
-std::uint32_t __fastcall CGameData_ReplaceTileByte10AndQueue(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
-std::uint32_t __fastcall CGameData_ReplaceTileWord16AndQueue(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
+void __fastcall CGameData_ReplaceTileByte10AndQueue(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
+void __fastcall CGameData_ReplaceTileWord16AndQueue(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
 std::uint32_t __fastcall CGameData_RequestSettlerForBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t number, std::uint32_t type);
-std::uint32_t __fastcall CGameData_ResetAreaConditionCounters(s3re::game::CGameData* self, void* edx, std::uint32_t area, std::uint32_t kind);
+void __fastcall CGameData_ResetAreaConditionCounters(s3re::game::CGameData* self, void* edx, std::uint32_t area, std::uint32_t kind);
 void __fastcall CGameData_ResetCivilianOnTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_ResetSettlerToIdle(s3re::game::CGameData* self, void* edx, std::uint32_t settlerNumber);
-std::uint32_t __fastcall CGameData_RestoreSettlerAnimation(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_ScatterObjectGroups(s3re::game::CGameData* self, void* edx, std::uint32_t required, std::uint32_t low, std::uint32_t high, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra);
+void __fastcall CGameData_ResetSettlerToIdle(s3re::game::CGameData* self, void* edx, std::uint32_t settlerNumber);
+void __fastcall CGameData_RestoreSettlerAnimation(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_ScatterObjectGroups(s3re::game::CGameData* self, void* edx, std::uint32_t required, std::uint32_t low, std::uint32_t high, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra);
 std::uint32_t __fastcall CGameData_ScatterObjects(s3re::game::CGameData* self, void* edx, std::uint32_t required, std::uint32_t object, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra);
-std::uint32_t __fastcall CGameData_ScatterTerrainNear(s3re::game::CGameData* self, void* edx, std::uint32_t required, std::uint32_t terrain, std::uint32_t density);
-std::uint32_t __fastcall CGameData_ScatterTileByte11(s3re::game::CGameData* self, void* edx, std::uint32_t base, std::uint32_t density);
+void __fastcall CGameData_ScatterTerrainNear(s3re::game::CGameData* self, void* edx, std::uint32_t required, std::uint32_t terrain, std::uint32_t density);
+void __fastcall CGameData_ScatterTileByte11(s3re::game::CGameData* self, void* edx, std::uint32_t base, std::uint32_t density);
 std::uint32_t __fastcall CGameData_ScreenCenterTileX(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_ScreenCenterTileY(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_SeenObjectAt(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SendNearestSettlerToBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t building);
-std::uint32_t __fastcall CGameData_SendNearestSettlerToPile(s3re::game::CGameData* self, void* edx, std::uint32_t pile, std::uint32_t player, std::uint32_t building);
+void __fastcall CGameData_SendNearestSettlerToBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t building);
+void __fastcall CGameData_SendNearestSettlerToPile(s3re::game::CGameData* self, void* edx, std::uint32_t pile, std::uint32_t player, std::uint32_t building);
 std::uint32_t __fastcall CGameData_SendNearestWorkerToBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t list, std::uint32_t maxDistance);
-std::uint32_t __fastcall CGameData_SetAreaBuildingSlotA(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t slot);
-std::uint32_t __fastcall CGameData_SetAreaBuildingSlotB(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t slot);
+void __fastcall CGameData_SetAreaBuildingSlotA(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t slot);
+void __fastcall CGameData_SetAreaBuildingSlotB(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t slot);
 void __fastcall CGameData_SetBuildingFlag02(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 void __fastcall CGameData_SetBuildingFlag04(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 void __fastcall CGameData_SetBuildingFlag08(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 void __fastcall CGameData_SetBuildingFlag10(s3re::game::CGameData* self, void* edx, std::uint32_t b);
 std::uint32_t __fastcall CGameData_SetBuildingInputWord24(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t goods, std::uint32_t value);
-std::uint32_t __fastcall CGameData_SetBuildingInputWord2A(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t goods, std::uint32_t value);
+void __fastcall CGameData_SetBuildingInputWord2A(s3re::game::CGameData* self, void* edx, std::uint32_t building, std::uint32_t goods, std::uint32_t value);
 void __fastcall CGameData_SetDiagonalTileByteB(s3re::game::CGameData* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CGameData_SetOwnerOfFreeTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t owner);
-std::uint32_t __fastcall CGameData_SetPileGood(s3re::game::CGameData* self, void* edx, std::uint32_t pile, std::uint32_t good);
-std::int32_t __fastcall CGameData_SetPromotionCost(s3re::game::CGameData* self, void* edx, std::uint32_t player);
+void __fastcall CGameData_SetOwnerOfFreeTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t owner);
+void __fastcall CGameData_SetPileGood(s3re::game::CGameData* self, void* edx, std::uint32_t pile, std::uint32_t good);
+void __fastcall CGameData_SetPromotionCost(s3re::game::CGameData* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall CGameData_SetSettlerAnimation(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t kind);
-std::uint32_t __fastcall CGameData_SetSettlerSavedAnimation(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t kind);
-std::uint32_t __fastcall CGameData_SetSettlerTarget(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SetSoldierAnimationInBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_SetTileAreaMarked(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
-std::uint32_t __fastcall CGameData_SetTowerSoldierAnimation(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_SetSettlerSavedAnimation(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t kind);
+void __fastcall CGameData_SetSettlerTarget(s3re::game::CGameData* self, void* edx, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_SetSoldierAnimationInBuilding(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
+void __fastcall CGameData_SetTileAreaMarked(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+void __fastcall CGameData_SetTowerSoldierAnimation(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
 std::uint32_t __fastcall CGameData_SettlerGroup(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
 std::uint32_t __fastcall CGameData_SettlerStartHealth(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
 void __fastcall CGameData_ShiftStatistics(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_SpawnSettlersAround(s3re::game::CGameData* self, void* edx, std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SpawnSettlersOnWater(s3re::game::CGameData* self, void* edx, std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_SpawnSettlersAround(s3re::game::CGameData* self, void* edx, std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_SpawnSettlersOnWater(s3re::game::CGameData* self, void* edx, std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_SpawnSpellEffects(s3re::game::CGameData* self, void* edx, std::uint32_t arg2, std::int32_t x, std::int32_t y, std::uint32_t arg5, std::uint32_t spell);
-std::uint32_t __fastcall CGameData_SpellAddFish(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CGameData_SpellBurnTrees(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CGameData_SpellConvertGoods(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SpellConvertSettlers(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SpellCreateStones(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CGameData_SpellDisarmBowmen(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SpellGatherUnits(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler);
-std::uint32_t __fastcall CGameData_SpellGodlyGoods(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SpellGoodsBan(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_SpellGoodsSummon(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_SpellGrowCrops(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CGameData_SpellHalveResources(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CGameData_SpellMarkSoldiers(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell);
-std::uint32_t __fastcall CGameData_SpellRevealMap(s3re::game::CGameData* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall CGameData_SpellRevealSpot(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CGameData_SpellTeleportEnemies(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler);
-std::uint32_t __fastcall CGameData_SpellTransformLand(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell);
-std::uint32_t __fastcall CGameData_SpellTreeCurse(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
+void __fastcall CGameData_SpellAddFish(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
+void __fastcall CGameData_SpellBurnTrees(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
+void __fastcall CGameData_SpellConvertGoods(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_SpellConvertSettlers(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_SpellCreateStones(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
+void __fastcall CGameData_SpellDisarmBowmen(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_SpellGatherUnits(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler);
+void __fastcall CGameData_SpellGodlyGoods(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_SpellGoodsBan(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler);
+void __fastcall CGameData_SpellGoodsSummon(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler);
+void __fastcall CGameData_SpellGrowCrops(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
+void __fastcall CGameData_SpellHalveResources(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
+void __fastcall CGameData_SpellMarkSoldiers(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell);
+void __fastcall CGameData_SpellRevealMap(s3re::game::CGameData* self, void* edx, std::uint32_t player);
+void __fastcall CGameData_SpellRevealSpot(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
+void __fastcall CGameData_SpellTeleportEnemies(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler);
+void __fastcall CGameData_SpellTransformLand(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell);
+void __fastcall CGameData_SpellTreeCurse(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::int32_t x, std::int32_t y);
 void __fastcall CGameData_SplitAreaAtTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_SplitTileByte10Region(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_SplitTileWord16Region(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_SplitWord16RegionsAround(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_SpreadTerrainRandomly(s3re::game::CGameData* self, void* edx, std::uint32_t from, std::uint32_t neighbour, std::uint32_t to, std::uint32_t percent);
-std::uint32_t __fastcall CGameData_SpreadTerrainTransform(s3re::game::CGameData* self, void* edx, s3re::game::TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
+void __fastcall CGameData_SpreadTerrainTransform(s3re::game::CGameData* self, void* edx, s3re::game::TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
 void __fastcall CGameData_StartTutorialWait(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_StealGoodFromPile(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
 std::uint32_t __fastcall CGameData_SubtractPlayerCounter(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t index, std::uint32_t amount);
-std::uint32_t __fastcall CGameData_TakeBuildingExtraTiles(s3re::game::CGameData* self, void* edx, std::uint32_t building);
-std::uint32_t __fastcall CGameData_TakeGoodFromPile(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
+void __fastcall CGameData_TakeBuildingExtraTiles(s3re::game::CGameData* self, void* edx, std::uint32_t building);
+void __fastcall CGameData_TakeGoodFromPile(s3re::game::CGameData* self, void* edx, std::uint32_t pile);
 void __fastcall CGameData_TileAtScreenPoint(s3re::game::CGameData* self, void* edx, std::int32_t screenX, std::int32_t screenY);
 std::uint32_t __fastcall CGameData_TileScreenX(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_TileScreenY(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
@@ -276,19 +276,19 @@ std::uint32_t __fastcall CGameData_TileShade(s3re::game::CGameData* self, void* 
 std::uint32_t __fastcall CGameData_TileSlope(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_TransformTerrainAround(s3re::game::CGameData* self, void* edx, std::uint32_t kind, std::int32_t x, std::int32_t y);
 std::uint32_t __fastcall CGameData_TutorialWaitDone(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_UnblockCastleTiles(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_UnblockTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_UnblockCastleTiles(s3re::game::CGameData* self, void* edx);
+void __fastcall CGameData_UnblockTile(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_UpdateBorderFlagsAround(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_UpdateBorderFlagsAround(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_UpdateEconomy(s3re::game::CGameData* self, void* edx);
 void __fastcall CGameData_UpdateEnvironment(s3re::game::CGameData* self, void* edx);
 void __fastcall CGameData_UpdateFogSlice(s3re::game::CGameData* self, void* edx, std::uint32_t slice);
 void __fastcall CGameData_UpdateMinimapSlice(s3re::game::CGameData* self, void* edx, std::uint32_t slice);
 std::uint32_t __fastcall CGameData_UpdateSettlers(s3re::game::CGameData* self, void* edx);
-std::uint32_t __fastcall CGameData_UpdateShadeAround(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_UpdateShadeAround(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_UpdateSoldier(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
 std::uint32_t __fastcall CGameData_WalkSettler(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_WearPath(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+void __fastcall CGameData_WearPath(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 
 }  // namespace s3re::game
 
@@ -300,28 +300,28 @@ __forceinline std::uint32_t CGameData::AddBuildingGoodsRequest(std::uint32_t bui
 __forceinline std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type) {
     return S3RE_CALL(0x004dd280, CGameData_AddBuildingSite)(this, nullptr, x, y, player, type);
 }
-__forceinline std::uint32_t CGameData::AddGoodsToPile(std::uint32_t pile) {
+__forceinline void CGameData::AddGoodsToPile(std::uint32_t pile) {
     return S3RE_CALL(0x00505650, CGameData_AddGoodsToPile)(this, nullptr, pile);
 }
-__forceinline std::uint32_t CGameData::AddPileClaim(std::uint32_t settler, std::uint32_t pile) {
+__forceinline void CGameData::AddPileClaim(std::uint32_t settler, std::uint32_t pile) {
     return S3RE_CALL(0x00510770, CGameData_AddPileClaim)(this, nullptr, settler, pile);
 }
-__forceinline std::uint32_t CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
+__forceinline void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
     return S3RE_CALL(0x004ffb00, CGameData_AddPlayerCounter)(this, nullptr, player, index, amount);
 }
-__forceinline std::uint32_t CGameData::AddPlayerTowns() {
+__forceinline void CGameData::AddPlayerTowns() {
     return S3RE_CALL(0x005074b0, CGameData_AddPlayerTowns)(this, nullptr);
 }
 __forceinline void CGameData::AddStatistic(std::uint32_t player, std::uint32_t category, std::uint32_t amount) {
     return S3RE_CALL(0x004ff510, CGameData_AddStatistic)(this, nullptr, player, category, amount);
 }
-__forceinline std::uint32_t CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005051b0, CGameData_AddTilePileToArea)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00503940, CGameData_AddTileTraffic)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
+__forceinline void CGameData::AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
     return S3RE_CALL(0x004fefd0, CGameData_AddTimer)(this, nullptr, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9);
 }
 __forceinline std::uint32_t CGameData::AllocArea(std::uint32_t player) {
@@ -342,7 +342,7 @@ __forceinline std::uint32_t CGameData::AssignWord16RegionsAround(std::uint32_t x
 __forceinline void CGameData::BlockBuildingLine(std::uint32_t number) {
     return S3RE_CALL(0x004dbb90, CGameData_BlockBuildingLine)(this, nullptr, number);
 }
-__forceinline std::uint32_t CGameData::BlockTile(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::BlockTile(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051b6f0, CGameData_BlockTile)(this, nullptr, x, y);
 }
 __forceinline void CGameData::BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y) {
@@ -354,7 +354,7 @@ __forceinline std::uint32_t CGameData::BuildMinimap() {
 __forceinline void CGameData::BuildOffsetTable() {
     return S3RE_CALL(0x00516530, CGameData_BuildOffsetTable)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::BuildRegionsAndAreas() {
+__forceinline void CGameData::BuildRegionsAndAreas() {
     return S3RE_CALL(0x0051a580, CGameData_BuildRegionsAndAreas)(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t category) {
@@ -396,7 +396,7 @@ __forceinline void CGameData::ChooseNewGameObjectives() {
 __forceinline std::uint32_t CGameData::ClampCamera() {
     return S3RE_CALL(0x0051b4d0, CGameData_ClampCamera)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::ClearAreaGoodsSettings1D2(std::uint32_t area) {
+__forceinline void CGameData::ClearAreaGoodsSettings1D2(std::uint32_t area) {
     return S3RE_CALL(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2)(this, nullptr, area);
 }
 __forceinline void CGameData::ClearBuildingFlag02(std::uint32_t b) {
@@ -417,13 +417,13 @@ __forceinline void CGameData::ClearBuildingFootprint(std::uint32_t number) {
 __forceinline void CGameData::ClearDiagonalTileByteB(std::uint32_t flags) {
     return S3RE_CALL(0x00518dc0, CGameData_ClearDiagonalTileByteB)(this, nullptr, flags);
 }
-__forceinline std::uint32_t CGameData::ClearPlayerListLengths() {
+__forceinline void CGameData::ClearPlayerListLengths() {
     return S3RE_CALL(0x0050c9c0, CGameData_ClearPlayerListLengths)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::ClearSettlerJob(std::uint32_t settler) {
+__forceinline void CGameData::ClearSettlerJob(std::uint32_t settler) {
     return S3RE_CALL(0x00510440, CGameData_ClearSettlerJob)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::ClearSightSlice(std::uint32_t first) {
+__forceinline void CGameData::ClearSightSlice(std::uint32_t first) {
     return S3RE_CALL(0x00518ec0, CGameData_ClearSightSlice)(this, nullptr, first);
 }
 __forceinline void CGameData::ClearTileOwner(std::uint32_t x, std::uint32_t y) {
@@ -468,7 +468,7 @@ __forceinline std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t
 __forceinline std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player) {
     return S3RE_CALL(0x0050c9e0, CGameData_CreateSettler)(this, nullptr, x, y, type, player);
 }
-__forceinline std::uint32_t CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0050dd20, CGameData_CreateSevenTileUnit)(this, nullptr, type, player, x, y);
 }
 __forceinline std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
@@ -486,13 +486,13 @@ __forceinline s3re::game::CGameData* CGameData::DeletingDestroy(std::uint32_t fl
 __forceinline void CGameData::Destroy() {
     return S3RE_CALL(0x004fce80, CGameData_Destroy)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x004d97b0, CGameData_DestroyBuildingAt)(this, nullptr, x, y);
 }
 __forceinline void CGameData::DispatchPileCarrier(std::uint32_t number) {
     return S3RE_CALL(0x005052c0, CGameData_DispatchPileCarrier)(this, nullptr, number);
 }
-__forceinline std::uint32_t CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005046b0, CGameData_DropGoodNear)(this, nullptr, good, amount, x, y);
 }
 __forceinline void CGameData::DropInputPile(std::uint32_t number) {
@@ -507,13 +507,13 @@ __forceinline void CGameData::DropStoragePile(std::uint32_t number) {
 __forceinline void CGameData::DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind) {
     return S3RE_CALL(0x004ff6d0, CGameData_DumpTableToFile)(this, nullptr, start, end, kind);
 }
-__forceinline std::uint32_t CGameData::EnterBuildingSlot(std::uint32_t settler) {
+__forceinline void CGameData::EnterBuildingSlot(std::uint32_t settler) {
     return S3RE_CALL(0x0050ccb0, CGameData_EnterBuildingSlot)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t a4, std::uint32_t spell) {
+__forceinline void CGameData::ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t a4, std::uint32_t spell) {
     return S3RE_CALL(0x005480b0, CGameData_ExecuteSpell)(this, nullptr, player, x, y, a4, spell);
 }
-__forceinline std::uint32_t CGameData::ExpandTerrain(std::uint32_t terrain, std::uint32_t into) {
+__forceinline void CGameData::ExpandTerrain(std::uint32_t terrain, std::uint32_t into) {
     return S3RE_CALL(0x00519440, CGameData_ExpandTerrain)(this, nullptr, terrain, into);
 }
 __forceinline void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods) {
@@ -537,28 +537,28 @@ __forceinline std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) 
 __forceinline std::uint32_t CGameData::FinishInitialising() {
     return S3RE_CALL(0x004fce90, CGameData_FinishInitialising)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player) {
+__forceinline void CGameData::FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player) {
     return S3RE_CALL(0x004e6cd0, CGameData_FloodAssignMarkedTiles)(this, nullptr, x, y, area, player);
 }
-__forceinline std::uint32_t CGameData::FloodFillTileByte10(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
+__forceinline void CGameData::FloodFillTileByte10(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return S3RE_CALL(0x0051c8a0, CGameData_FloodFillTileByte10)(this, nullptr, x, y, value);
 }
-__forceinline std::uint32_t CGameData::FloodFillTileWord16(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
+__forceinline void CGameData::FloodFillTileWord16(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return S3RE_CALL(0x0051c6c0, CGameData_FloodFillTileWord16)(this, nullptr, x, y, value);
 }
-__forceinline std::uint32_t CGameData::FloodMarkAreaTerrain5To7(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
+__forceinline void CGameData::FloodMarkAreaTerrain5To7(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return S3RE_CALL(0x0051cee0, CGameData_FloodMarkAreaTerrain5To7)(this, nullptr, x, y, value);
 }
-__forceinline std::uint32_t CGameData::FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t newArea) {
+__forceinline void CGameData::FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t newArea) {
     return S3RE_CALL(0x004e62c0, CGameData_FloodMoveArea)(this, nullptr, x, y, newArea);
 }
-__forceinline std::uint32_t CGameData::FloodSetByte10MarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
+__forceinline void CGameData::FloodSetByte10MarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return S3RE_CALL(0x0051d450, CGameData_FloodSetByte10MarkedTiles)(this, nullptr, x, y, value);
 }
-__forceinline std::uint32_t CGameData::FloodSetWord16RoomyTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
+__forceinline void CGameData::FloodSetWord16RoomyTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return S3RE_CALL(0x0051d2b0, CGameData_FloodSetWord16RoomyTiles)(this, nullptr, x, y, value);
 }
-__forceinline std::uint32_t CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry) {
+__forceinline void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry) {
     return S3RE_CALL(0x005166d0, CGameData_GenerateRandomMap)(this, nullptr, seed, mapSize, symmetry);
 }
 __forceinline std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
@@ -663,22 +663,22 @@ __forceinline std::uint32_t CGameData::JobAfter01Or37(std::uint32_t job) {
 __forceinline void CGameData::JoinAreasAtTile(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x004e6150, CGameData_JoinAreasAtTile)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::LeaveBuildingSlot(std::uint32_t settlerId) {
+__forceinline void CGameData::LeaveBuildingSlot(std::uint32_t settlerId) {
     return S3RE_CALL(0x0050cc10, CGameData_LeaveBuildingSlot)(this, nullptr, settlerId);
 }
 __forceinline void CGameData::LoadMap(s3re::game::fileformats::CMapFile* file, const std::uint32_t* slotToPlayer) {
     return S3RE_CALL(0x004fd540, CGameData_LoadMap)(this, nullptr, file, slotToPlayer);
 }
-__forceinline std::uint32_t CGameData::LogPlayerLandResources(std::uint32_t player) {
+__forceinline void CGameData::LogPlayerLandResources(std::uint32_t player) {
     return S3RE_CALL(0x00507f60, CGameData_LogPlayerLandResources)(this, nullptr, player);
 }
 __forceinline void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00504f70, CGameData_LosePileOnTile)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051ba00, CGameData_MakeFieldTile)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::MakePileEmpty(std::uint32_t pile) {
+__forceinline void CGameData::MakePileEmpty(std::uint32_t pile) {
     return S3RE_CALL(0x00506080, CGameData_MakePileEmpty)(this, nullptr, pile);
 }
 __forceinline void CGameData::MarkBuildingSight(std::uint32_t first) {
@@ -690,25 +690,25 @@ __forceinline void CGameData::MarkRevealPointsSight() {
 __forceinline void CGameData::MarkSettlerSight(std::uint32_t first) {
     return S3RE_CALL(0x0051a150, CGameData_MarkSettlerSight)(this, nullptr, first);
 }
-__forceinline std::uint32_t CGameData::MarkTerrainEdge(std::uint32_t terrain) {
+__forceinline void CGameData::MarkTerrainEdge(std::uint32_t terrain) {
     return S3RE_CALL(0x0051a2e0, CGameData_MarkTerrainEdge)(this, nullptr, terrain);
 }
 __forceinline void CGameData::MergeAreaContents(std::uint32_t into, std::uint32_t from) {
     return S3RE_CALL(0x004e5a20, CGameData_MergeAreaContents)(this, nullptr, into, from);
 }
-__forceinline std::uint32_t CGameData::MergeTileByte10Regions(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::MergeTileByte10Regions(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051ca00, CGameData_MergeTileByte10Regions)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::MergeTileWord16Regions(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::MergeTileWord16Regions(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051c5e0, CGameData_MergeTileWord16Regions)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::MinerJobDig(std::uint32_t settler) {
+__forceinline void CGameData::MinerJobDig(std::uint32_t settler) {
     return S3RE_CALL(0x004fa220, CGameData_MinerJobDig)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::MinerJobEnter(std::uint32_t settler) {
+__forceinline void CGameData::MinerJobEnter(std::uint32_t settler) {
     return S3RE_CALL(0x004f9a00, CGameData_MinerJobEnter)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::MinerJobFood(std::uint32_t settler) {
+__forceinline void CGameData::MinerJobFood(std::uint32_t settler) {
     return S3RE_CALL(0x004f9b80, CGameData_MinerJobFood)(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1) {
@@ -717,13 +717,13 @@ __forceinline std::uint32_t CGameData::MinimapPixel(std::int32_t x0, std::int32_
 __forceinline void CGameData::MoveAreaContents(std::uint32_t oldArea, std::uint32_t newArea) {
     return S3RE_CALL(0x004e54f0, CGameData_MoveAreaContents)(this, nullptr, oldArea, newArea);
 }
-__forceinline std::uint32_t CGameData::MoveSettlerToBuildingTileA(std::uint32_t settler) {
+__forceinline void CGameData::MoveSettlerToBuildingTileA(std::uint32_t settler) {
     return S3RE_CALL(0x0050de90, CGameData_MoveSettlerToBuildingTileA)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::MoveSettlerToBuildingTileB(std::uint32_t settler) {
+__forceinline void CGameData::MoveSettlerToBuildingTileB(std::uint32_t settler) {
     return S3RE_CALL(0x0050df40, CGameData_MoveSettlerToBuildingTileB)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea) {
+__forceinline void CGameData::MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea) {
     return S3RE_CALL(0x004e6430, CGameData_MoveTileToAreaAndQueue)(this, nullptr, x, y, oldArea, newArea);
 }
 __forceinline void CGameData::NextSearchGeneration() {
@@ -744,16 +744,16 @@ __forceinline void CGameData::PayForSpell(std::uint32_t player, std::uint32_t sp
 __forceinline std::uint32_t CGameData::PickHitArea(std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x004ff0a0, CGameData_PickHitArea)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::PileDecAmountComing(std::uint32_t pile) {
+__forceinline void CGameData::PileDecAmountComing(std::uint32_t pile) {
     return S3RE_CALL(0x00505bf0, CGameData_PileDecAmountComing)(this, nullptr, pile);
 }
-__forceinline std::uint32_t CGameData::PileDecAmountLeaving(std::uint32_t pile) {
+__forceinline void CGameData::PileDecAmountLeaving(std::uint32_t pile) {
     return S3RE_CALL(0x00505ac0, CGameData_PileDecAmountLeaving)(this, nullptr, pile);
 }
-__forceinline std::uint32_t CGameData::PileIncAmountComing(std::uint32_t pile) {
+__forceinline void CGameData::PileIncAmountComing(std::uint32_t pile) {
     return S3RE_CALL(0x00505bc0, CGameData_PileIncAmountComing)(this, nullptr, pile);
 }
-__forceinline std::uint32_t CGameData::PileIncAmountLeaving(std::uint32_t pile) {
+__forceinline void CGameData::PileIncAmountLeaving(std::uint32_t pile) {
     return S3RE_CALL(0x005058c0, CGameData_PileIncAmountLeaving)(this, nullptr, pile);
 }
 __forceinline std::uint32_t CGameData::PileNeighbourBuildingByteE(std::uint32_t pile) {
@@ -765,7 +765,7 @@ __forceinline void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t 
 __forceinline std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0050ce80, CGameData_PlaceSettlerNear)(this, nullptr, settler, x, y);
 }
-__forceinline std::uint32_t CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00506cf0, CGameData_PlaceTown)(this, nullptr, player, x, y);
 }
 __forceinline std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t height) {
@@ -774,28 +774,28 @@ __forceinline std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::u
 __forceinline std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
     return S3RE_CALL(0x004ffe00, CGameData_PlayerOfColour)(this, nullptr, colour);
 }
-__forceinline std::uint32_t CGameData::PrepareLoadedTerrain() {
+__forceinline void CGameData::PrepareLoadedTerrain() {
     return S3RE_CALL(0x00519540, CGameData_PrepareLoadedTerrain)(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::PushUiFeedback(std::uint32_t value) {
     return S3RE_CALL(0x004febe0, CGameData_PushUiFeedback)(this, nullptr, value);
 }
-__forceinline std::uint32_t CGameData::QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+__forceinline void CGameData::QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return S3RE_CALL(0x004e8ad0, CGameData_QueueEvent)(this, nullptr, type, a, b, c);
 }
-__forceinline std::uint32_t CGameData::QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
+__forceinline void CGameData::QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
     return S3RE_CALL(0x004e6c40, CGameData_QueueMarkedTile)(this, nullptr, x, y, player);
 }
-__forceinline std::uint32_t CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051d3d0, CGameData_QueueMarkedTileNoOwner)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::QueueMarkedTileTerrain5To7(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::QueueMarkedTileTerrain5To7(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051ce50, CGameData_QueueMarkedTileTerrain5To7)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051d000, CGameData_QueueMarkedTileWithRoom)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b) {
+__forceinline void CGameData::QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b) {
     return S3RE_CALL(0x004e8ba0, CGameData_QueuePendingEvent)(this, nullptr, type, a, b);
 }
 __forceinline std::uint16_t CGameData::Random() {
@@ -807,49 +807,49 @@ __forceinline std::uint32_t CGameData::RandomBelow6() {
 __forceinline void CGameData::RebuildFogOfWar() {
     return S3RE_CALL(0x00518e70, CGameData_RebuildFogOfWar)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00519a90, CGameData_RecalculateTerritory)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::RecallBuildingCarriers(std::uint32_t building) {
+__forceinline void CGameData::RecallBuildingCarriers(std::uint32_t building) {
     return S3RE_CALL(0x004deec0, CGameData_RecallBuildingCarriers)(this, nullptr, building);
 }
 __forceinline void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
     return S3RE_CALL(0x004df8e0, CGameData_RecallCarriersOfOtherSites)(this, nullptr, building);
 }
-__forceinline std::uint32_t CGameData::RecallSiteCarriers(std::uint32_t building) {
+__forceinline void CGameData::RecallSiteCarriers(std::uint32_t building) {
     return S3RE_CALL(0x004dee20, CGameData_RecallSiteCarriers)(this, nullptr, building);
 }
-__forceinline std::uint32_t CGameData::RecountPlayerGoods() {
+__forceinline void CGameData::RecountPlayerGoods() {
     return S3RE_CALL(0x004ffa50, CGameData_RecountPlayerGoods)(this, nullptr);
 }
 __forceinline void CGameData::RecountPlayerPopulation() {
     return S3RE_CALL(0x005104c0, CGameData_RecountPlayerPopulation)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::ReleaseBuildingExtraTiles(std::uint32_t building) {
+__forceinline void CGameData::ReleaseBuildingExtraTiles(std::uint32_t building) {
     return S3RE_CALL(0x004dda10, CGameData_ReleaseBuildingExtraTiles)(this, nullptr, building);
 }
 __forceinline void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
     return S3RE_CALL(0x0050e3b0, CGameData_ReleaseSiteWorkers)(this, nullptr, number);
 }
-__forceinline std::uint32_t CGameData::ReleaseSpellTarget(std::uint32_t settler) {
+__forceinline void CGameData::ReleaseSpellTarget(std::uint32_t settler) {
     return S3RE_CALL(0x0054b000, CGameData_ReleaseSpellTarget)(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
     return S3RE_CALL(0x004def80, CGameData_RemoveBuildingFromAreaRequests)(this, nullptr, building);
 }
-__forceinline std::uint32_t CGameData::RemoveBuildingFromTiles(std::uint32_t buildingId) {
+__forceinline void CGameData::RemoveBuildingFromTiles(std::uint32_t buildingId) {
     return S3RE_CALL(0x004d9940, CGameData_RemoveBuildingFromTiles)(this, nullptr, buildingId);
 }
 __forceinline void CGameData::RemoveBuildingGoods(std::uint32_t number) {
     return S3RE_CALL(0x004de430, CGameData_RemoveBuildingGoods)(this, nullptr, number);
 }
-__forceinline std::uint32_t CGameData::RemovePileFromTile(std::uint32_t pile) {
+__forceinline void CGameData::RemovePileFromTile(std::uint32_t pile) {
     return S3RE_CALL(0x00504650, CGameData_RemovePileFromTile)(this, nullptr, pile);
 }
-__forceinline std::uint32_t CGameData::RemoveSettlerFromLists(std::uint32_t settler) {
+__forceinline void CGameData::RemoveSettlerFromLists(std::uint32_t settler) {
     return S3RE_CALL(0x0050dff0, CGameData_RemoveSettlerFromLists)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::RemoveTileFromArea(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::RemoveTileFromArea(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x004e54a0, CGameData_RemoveTileFromArea)(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::ReplaceTerrainF3(std::uint32_t newType) {
@@ -861,37 +861,37 @@ __forceinline void CGameData::ReplaceTerrainNextTo(std::uint32_t terrain, std::u
 __forceinline std::uint32_t CGameData::ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType) {
     return S3RE_CALL(0x00519210, CGameData_ReplaceTerrainType)(this, nullptr, oldType, newType);
 }
-__forceinline std::uint32_t CGameData::ReplaceTileByte10AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value) {
+__forceinline void CGameData::ReplaceTileByte10AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value) {
     return S3RE_CALL(0x0051c820, CGameData_ReplaceTileByte10AndQueue)(this, nullptr, x, y, expected, value);
 }
-__forceinline std::uint32_t CGameData::ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value) {
+__forceinline void CGameData::ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value) {
     return S3RE_CALL(0x0051c560, CGameData_ReplaceTileWord16AndQueue)(this, nullptr, x, y, expected, value);
 }
 __forceinline std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type) {
     return S3RE_CALL(0x004dacd0, CGameData_RequestSettlerForBuilding)(this, nullptr, number, type);
 }
-__forceinline std::uint32_t CGameData::ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind) {
+__forceinline void CGameData::ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind) {
     return S3RE_CALL(0x0051bc20, CGameData_ResetAreaConditionCounters)(this, nullptr, area, kind);
 }
 __forceinline void CGameData::ResetCivilianOnTile(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0050e980, CGameData_ResetCivilianOnTile)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
+__forceinline void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
     return S3RE_CALL(0x0050cf50, CGameData_ResetSettlerToIdle)(this, nullptr, settlerNumber);
 }
-__forceinline std::uint32_t CGameData::RestoreSettlerAnimation(std::uint32_t settler) {
+__forceinline void CGameData::RestoreSettlerAnimation(std::uint32_t settler) {
     return S3RE_CALL(0x0050e380, CGameData_RestoreSettlerAnimation)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::ScatterObjectGroups(std::uint32_t required, std::uint32_t low, std::uint32_t high, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra) {
+__forceinline void CGameData::ScatterObjectGroups(std::uint32_t required, std::uint32_t low, std::uint32_t high, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra) {
     return S3RE_CALL(0x0051b1a0, CGameData_ScatterObjectGroups)(this, nullptr, required, low, high, density, blockMode, extra);
 }
 __forceinline std::uint32_t CGameData::ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra) {
     return S3RE_CALL(0x0051b010, CGameData_ScatterObjects)(this, nullptr, required, object, density, blockMode, extra);
 }
-__forceinline std::uint32_t CGameData::ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain, std::uint32_t density) {
+__forceinline void CGameData::ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain, std::uint32_t density) {
     return S3RE_CALL(0x0051aed0, CGameData_ScatterTerrainNear)(this, nullptr, required, terrain, density);
 }
-__forceinline std::uint32_t CGameData::ScatterTileByte11(std::uint32_t base, std::uint32_t density) {
+__forceinline void CGameData::ScatterTileByte11(std::uint32_t base, std::uint32_t density) {
     return S3RE_CALL(0x0051ad40, CGameData_ScatterTileByte11)(this, nullptr, base, density);
 }
 __forceinline std::uint32_t CGameData::ScreenCenterTileX() {
@@ -903,19 +903,19 @@ __forceinline std::uint32_t CGameData::ScreenCenterTileY() {
 __forceinline std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051d5f0, CGameData_SeenObjectAt)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CGameData::SendNearestSettlerToBuilding(std::uint32_t building) {
+__forceinline void CGameData::SendNearestSettlerToBuilding(std::uint32_t building) {
     return S3RE_CALL(0x004ddd70, CGameData_SendNearestSettlerToBuilding)(this, nullptr, building);
 }
-__forceinline std::uint32_t CGameData::SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t player, std::uint32_t building) {
+__forceinline void CGameData::SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t player, std::uint32_t building) {
     return S3RE_CALL(0x004ddbd0, CGameData_SendNearestSettlerToPile)(this, nullptr, pile, player, building);
 }
 __forceinline std::uint32_t CGameData::SendNearestWorkerToBuilding(std::uint32_t building, std::uint32_t list, std::uint32_t maxDistance) {
     return S3RE_CALL(0x004db500, CGameData_SendNearestWorkerToBuilding)(this, nullptr, building, list, maxDistance);
 }
-__forceinline std::uint32_t CGameData::SetAreaBuildingSlotA(std::uint32_t building, std::uint32_t slot) {
+__forceinline void CGameData::SetAreaBuildingSlotA(std::uint32_t building, std::uint32_t slot) {
     return S3RE_CALL(0x004ddfe0, CGameData_SetAreaBuildingSlotA)(this, nullptr, building, slot);
 }
-__forceinline std::uint32_t CGameData::SetAreaBuildingSlotB(std::uint32_t building, std::uint32_t slot) {
+__forceinline void CGameData::SetAreaBuildingSlotB(std::uint32_t building, std::uint32_t slot) {
     return S3RE_CALL(0x004de040, CGameData_SetAreaBuildingSlotB)(this, nullptr, building, slot);
 }
 __forceinline void CGameData::SetBuildingFlag02(std::uint32_t b) {
@@ -933,37 +933,37 @@ __forceinline void CGameData::SetBuildingFlag10(std::uint32_t b) {
 __forceinline std::uint32_t CGameData::SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
     return S3RE_CALL(0x004df3c0, CGameData_SetBuildingInputWord24)(this, nullptr, building, goods, value);
 }
-__forceinline std::uint32_t CGameData::SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
+__forceinline void CGameData::SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
     return S3RE_CALL(0x004df2f0, CGameData_SetBuildingInputWord2A)(this, nullptr, building, goods, value);
 }
 __forceinline void CGameData::SetDiagonalTileByteB(std::uint32_t flags) {
     return S3RE_CALL(0x00518d10, CGameData_SetDiagonalTileByteB)(this, nullptr, flags);
 }
-__forceinline std::uint32_t CGameData::SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32_t owner) {
+__forceinline void CGameData::SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32_t owner) {
     return S3RE_CALL(0x0051b5d0, CGameData_SetOwnerOfFreeTile)(this, nullptr, x, y, owner);
 }
-__forceinline std::uint32_t CGameData::SetPileGood(std::uint32_t pile, std::uint32_t good) {
+__forceinline void CGameData::SetPileGood(std::uint32_t pile, std::uint32_t good) {
     return S3RE_CALL(0x005061b0, CGameData_SetPileGood)(this, nullptr, pile, good);
 }
-__forceinline std::int32_t CGameData::SetPromotionCost(std::uint32_t player) {
+__forceinline void CGameData::SetPromotionCost(std::uint32_t player) {
     return S3RE_CALL(0x00508450, CGameData_SetPromotionCost)(this, nullptr, player);
 }
 __forceinline std::uint32_t CGameData::SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind) {
     return S3RE_CALL(0x0050e2c0, CGameData_SetSettlerAnimation)(this, nullptr, settler, kind);
 }
-__forceinline std::uint32_t CGameData::SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind) {
+__forceinline void CGameData::SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind) {
     return S3RE_CALL(0x0050e320, CGameData_SetSettlerSavedAnimation)(this, nullptr, settler, kind);
 }
-__forceinline std::uint32_t CGameData::SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00503610, CGameData_SetSettlerTarget)(this, nullptr, settler, x, y);
 }
-__forceinline std::uint32_t CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
+__forceinline void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
     return S3RE_CALL(0x0050e140, CGameData_SetSoldierAnimationInBuilding)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::SetTileAreaMarked(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
+__forceinline void CGameData::SetTileAreaMarked(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return S3RE_CALL(0x005194b0, CGameData_SetTileAreaMarked)(this, nullptr, x, y, value);
 }
-__forceinline std::uint32_t CGameData::SetTowerSoldierAnimation(std::uint32_t settler) {
+__forceinline void CGameData::SetTowerSoldierAnimation(std::uint32_t settler) {
     return S3RE_CALL(0x0050e200, CGameData_SetTowerSoldierAnimation)(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::SettlerGroup(std::uint32_t settler) {
@@ -975,67 +975,67 @@ __forceinline std::uint32_t CGameData::SettlerStartHealth(std::uint32_t settler)
 __forceinline void CGameData::ShiftStatistics() {
     return S3RE_CALL(0x004ff470, CGameData_ShiftStatistics)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0050cb20, CGameData_SpawnSettlersAround)(this, nullptr, count, type, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0050dc10, CGameData_SpawnSettlersOnWater)(this, nullptr, count, type, player, x, y);
 }
 __forceinline void CGameData::SpawnSpellEffects(std::uint32_t arg2, std::int32_t x, std::int32_t y, std::uint32_t arg5, std::uint32_t spell) {
     return S3RE_CALL(0x005474e0, CGameData_SpawnSpellEffects)(this, nullptr, arg2, x, y, arg5, spell);
 }
-__forceinline std::uint32_t CGameData::SpellAddFish(std::uint32_t player, std::int32_t x, std::int32_t y) {
+__forceinline void CGameData::SpellAddFish(std::uint32_t player, std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x00549700, CGameData_SpellAddFish)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellBurnTrees(std::uint32_t player, std::int32_t x, std::int32_t y) {
+__forceinline void CGameData::SpellBurnTrees(std::uint32_t player, std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x00549650, CGameData_SpellBurnTrees)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00549bd0, CGameData_SpellConvertGoods)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellConvertSettlers(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::SpellConvertSettlers(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0054a370, CGameData_SpellConvertSettlers)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellCreateStones(std::uint32_t player, std::int32_t x, std::int32_t y) {
+__forceinline void CGameData::SpellCreateStones(std::uint32_t player, std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x00548fb0, CGameData_SpellCreateStones)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellDisarmBowmen(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::SpellDisarmBowmen(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0054a1e0, CGameData_SpellDisarmBowmen)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellGatherUnits(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler) {
+__forceinline void CGameData::SpellGatherUnits(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler) {
     return S3RE_CALL(0x0054a540, CGameData_SpellGatherUnits)(this, nullptr, player, x, y, centreSettler);
 }
-__forceinline std::uint32_t CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005499b0, CGameData_SpellGodlyGoods)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellGoodsBan(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
+__forceinline void CGameData::SpellGoodsBan(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
     return S3RE_CALL(0x0054aa40, CGameData_SpellGoodsBan)(this, nullptr, player, x, y, settler);
 }
-__forceinline std::uint32_t CGameData::SpellGoodsSummon(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
+__forceinline void CGameData::SpellGoodsSummon(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
     return S3RE_CALL(0x0054acd0, CGameData_SpellGoodsSummon)(this, nullptr, player, x, y, settler);
 }
-__forceinline std::uint32_t CGameData::SpellGrowCrops(std::uint32_t player, std::int32_t x, std::int32_t y) {
+__forceinline void CGameData::SpellGrowCrops(std::uint32_t player, std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x005498a0, CGameData_SpellGrowCrops)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellHalveResources(std::uint32_t player, std::int32_t x, std::int32_t y) {
+__forceinline void CGameData::SpellHalveResources(std::uint32_t player, std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x005497f0, CGameData_SpellHalveResources)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
+__forceinline void CGameData::SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
     return S3RE_CALL(0x00549f40, CGameData_SpellMarkSoldiers)(this, nullptr, player, x, y, spell);
 }
-__forceinline std::uint32_t CGameData::SpellRevealMap(std::uint32_t player) {
+__forceinline void CGameData::SpellRevealMap(std::uint32_t player) {
     return S3RE_CALL(0x005495d0, CGameData_SpellRevealMap)(this, nullptr, player);
 }
-__forceinline std::uint32_t CGameData::SpellRevealSpot(std::uint32_t player, std::int32_t x, std::int32_t y) {
+__forceinline void CGameData::SpellRevealSpot(std::uint32_t player, std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x00549530, CGameData_SpellRevealSpot)(this, nullptr, player, x, y);
 }
-__forceinline std::uint32_t CGameData::SpellTeleportEnemies(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler) {
+__forceinline void CGameData::SpellTeleportEnemies(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler) {
     return S3RE_CALL(0x0054a7c0, CGameData_SpellTeleportEnemies)(this, nullptr, player, x, y, centreSettler);
 }
-__forceinline std::uint32_t CGameData::SpellTransformLand(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
+__forceinline void CGameData::SpellTransformLand(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
     return S3RE_CALL(0x00548340, CGameData_SpellTransformLand)(this, nullptr, player, x, y, spell);
 }
-__forceinline std::uint32_t CGameData::SpellTreeCurse(std::uint32_t player, std::int32_t x, std::int32_t y) {
+__forceinline void CGameData::SpellTreeCurse(std::uint32_t player, std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x005492a0, CGameData_SpellTreeCurse)(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
@@ -1053,7 +1053,7 @@ __forceinline std::uint32_t CGameData::SplitWord16RegionsAround(std::uint32_t x,
 __forceinline std::uint32_t CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to, std::uint32_t percent) {
     return S3RE_CALL(0x00519330, CGameData_SpreadTerrainRandomly)(this, nullptr, from, neighbour, to, percent);
 }
-__forceinline std::uint32_t CGameData::SpreadTerrainTransform(s3re::game::TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy) {
+__forceinline void CGameData::SpreadTerrainTransform(s3re::game::TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy) {
     return S3RE_CALL(0x00548760, CGameData_SpreadTerrainTransform)(this, nullptr, grid, gx, gy);
 }
 __forceinline void CGameData::StartTutorialWait() {
@@ -1065,10 +1065,10 @@ __forceinline std::uint32_t CGameData::StealGoodFromPile(std::uint32_t pile) {
 __forceinline std::uint32_t CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
     return S3RE_CALL(0x004ffb40, CGameData_SubtractPlayerCounter)(this, nullptr, player, index, amount);
 }
-__forceinline std::uint32_t CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
+__forceinline void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     return S3RE_CALL(0x004dd6f0, CGameData_TakeBuildingExtraTiles)(this, nullptr, building);
 }
-__forceinline std::uint32_t CGameData::TakeGoodFromPile(std::uint32_t pile) {
+__forceinline void CGameData::TakeGoodFromPile(std::uint32_t pile) {
     return S3RE_CALL(0x00505820, CGameData_TakeGoodFromPile)(this, nullptr, pile);
 }
 __forceinline void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
@@ -1092,16 +1092,16 @@ __forceinline std::uint32_t CGameData::TransformTerrainAround(std::uint32_t kind
 __forceinline std::uint32_t CGameData::TutorialWaitDone() {
     return S3RE_CALL(0x00515b00, CGameData_TutorialWaitDone)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::UnblockCastleTiles() {
+__forceinline void CGameData::UnblockCastleTiles() {
     return S3RE_CALL(0x004dfa60, CGameData_UnblockCastleTiles)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::UnblockTile(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::UnblockTile(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051b770, CGameData_UnblockTile)(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::UpdateAllBorderFlags() {
     return S3RE_CALL(0x0051a420, CGameData_UpdateAllBorderFlags)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051a460, CGameData_UpdateBorderFlagsAround)(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::UpdateEconomy() {
@@ -1119,7 +1119,7 @@ __forceinline void CGameData::UpdateMinimapSlice(std::uint32_t slice) {
 __forceinline std::uint32_t CGameData::UpdateSettlers() {
     return S3RE_CALL(0x004e9670, CGameData_UpdateSettlers)(this, nullptr);
 }
-__forceinline std::uint32_t CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x00519670, CGameData_UpdateShadeAround)(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
@@ -1128,7 +1128,7 @@ __forceinline std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
 __forceinline std::uint32_t CGameData::WalkSettler(std::uint32_t settler) {
     return S3RE_CALL(0x00500860, CGameData_WalkSettler)(this, nullptr, settler);
 }
-__forceinline std::uint32_t CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
+__forceinline void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051b7f0, CGameData_WearPath)(this, nullptr, x, y);
 }
 

@@ -148,7 +148,7 @@ using BuildRegionsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 // Purpose: After a map was loaded or generated, numbers its connected walkable regions, splits the
 // players' land into economy areas, numbers the lakes and seas, and numbers the wide open regions used by
 // path finding.
-std::uint32_t __fastcall CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
+void __fastcall CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
     MarkAllTiles(world);
     ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) {
         std::uint8_t& flags = Flags(world, x, y);
@@ -193,10 +193,10 @@ std::uint32_t __fastcall CGameData_BuildRegionsAndAreas(CGameData* world, void*)
         flags &= static_cast<std::uint8_t>(~kFlagMark);
         CGameData_FloodSetWord16RoomyTiles(world, nullptr, x, y, id);
     });
-    return MapSize(world);
+    MapSize(world);
 }
 
-S3RE_HOOK(0x0051a580, CGameData_BuildRegionsAndAreas, BuildRegionsFn, Original_CGameData_BuildRegionsAndAreas,
+S3RE_HOOK(0x0051a580, CGameData_BuildRegionsAndAreas, decltype(&CGameData_BuildRegionsAndAreas), Original_CGameData_BuildRegionsAndAreas,
           CGameData_BuildRegionsAndAreas);
 
 #if S3RE_WITH_TESTS
@@ -284,7 +284,7 @@ void CompareBuildRegions(test::Context& ctx, BuildRegionsFn candidate, int cases
     BuildOffsetTable(worlds.ours());
     for (int i = 0; i < cases; ++i) {
         SetUpRegionMap(ctx, worlds);
-        const std::uint32_t expected = Original_CGameData_BuildRegionsAndAreas(worlds.original(), nullptr);
+        const std::uint32_t expected = (Original_CGameData_BuildRegionsAndAreas(worlds.original(), nullptr), 0u);
         const std::uint32_t actual = candidate(worlds.ours(), nullptr);
         if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: map %u", i, MapSize(worlds.original()));
@@ -301,13 +301,13 @@ std::uint32_t __fastcall WrongBuildRegions(CGameData* world, void*) {
             tile.object = 0;
         }
     });
-    return CGameData_BuildRegionsAndAreas(world, nullptr);
+    return (CGameData_BuildRegionsAndAreas(world, nullptr), 0u);
 }
 
 }  // namespace
 
 S3RE_TEST(CGameData_BuildRegionsAndAreas_MatchesOriginal) {
-    CompareBuildRegions(ctx, &CGameData_BuildRegionsAndAreas, 12);
+    CompareBuildRegions(ctx, test::AnyFunction(&CGameData_BuildRegionsAndAreas), 12);
 }
 S3RE_TEST(CGameData_BuildRegionsAndAreas_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

@@ -52,7 +52,7 @@ using ThrowPlaceFn = void(__fastcall*)(const char* text, const char* file, std::
 s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived);
 String* __fastcall Win32_CHResult_Describe(s3re::game::framework::CHResult* self, void* edx, String* result);
-std::uint32_t __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void* edx);
+void __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void* edx);
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -68,20 +68,20 @@ void* __fastcall Win32_CMCIException_Construct(void* self, void* edx, const Stri
                                                std::uint32_t mostDerived);
 String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CCodeException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-std::uint32_t __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void* edx);
-std::uint32_t __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void* edx);
-std::uint32_t __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::CException* self, void* edx);
-std::uint32_t __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CException* self, void* edx);
-std::uint32_t __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* edx);
-std::uint32_t __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CException* self, void* edx);
-std::uint32_t __fastcall Win32_CMMException_Destroy(void* self, void* edx);
-std::uint32_t __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectDrawException_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlayException_Destroy(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CDataError_Destroy(s3re::game::framework::CException* self, void* edx);
-std::uint32_t __fastcall Lobby_CSyncError_Destroy(s3re::game::framework::CException* self, void* edx);
-std::uint32_t __fastcall Lobby_CReparseError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* edx);
+void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CMMException_Destroy(void* self, void* edx);
+void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* edx);
+void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* edx);
+void __fastcall DirectX_CDirectDrawException_Destroy(void* self, void* edx);
+void __fastcall DirectX_CDirectPlayException_Destroy(void* self, void* edx);
+void __fastcall Lobby_CDataError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Lobby_CSyncError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Lobby_CReparseError_Destroy(s3re::game::framework::CException* self, void* edx);
 
 extern decltype(&Win32_CHResult_Construct) Original_Win32_CHResult_Construct;
 extern decltype(&Win32_CHResult_Describe) Original_Win32_CHResult_Describe;
@@ -106,11 +106,11 @@ extern decltype(&Win32_COutOfMemory_Destroy) Original_Win32_COutOfMemory_Destroy
 extern decltype(&Win32_CProgrammingError_Destroy) Original_Win32_CProgrammingError_Destroy;
 extern decltype(&Win32_CAssertmentFailed_Destroy) Original_Win32_CAssertmentFailed_Destroy;
 extern decltype(&Win32_CTimeout_Destroy) Original_Win32_CTimeout_Destroy;
-extern ExceptionDestroyFn Original_Win32_CMMException_Destroy;
+extern decltype(&Win32_CMMException_Destroy) Original_Win32_CMMException_Destroy;
 extern decltype(&Win32_CStructuredException_Destroy) Original_Win32_CStructuredException_Destroy;
 extern decltype(&DirectX_CDirectInputException_Destroy) Original_DirectX_CDirectInputException_Destroy;
-extern ExceptionDestroyFn Original_DirectX_CDirectDrawException_Destroy;
-extern ExceptionDestroyFn Original_DirectX_CDirectPlayException_Destroy;
+extern decltype(&DirectX_CDirectDrawException_Destroy) Original_DirectX_CDirectDrawException_Destroy;
+extern decltype(&DirectX_CDirectPlayException_Destroy) Original_DirectX_CDirectPlayException_Destroy;
 extern decltype(&Lobby_CDataError_Destroy) Original_Lobby_CDataError_Destroy;
 extern decltype(&Lobby_CSyncError_Destroy) Original_Lobby_CSyncError_Destroy;
 extern decltype(&Lobby_CReparseError_Destroy) Original_Lobby_CReparseError_Destroy;
@@ -155,9 +155,9 @@ Functions Originals() {
             {test::AnyFunction(Original_Win32_CException_Destroy), test::AnyFunction(Original_Win32_CRunTimeError_Destroy),
              test::AnyFunction(Original_Win32_COutOfMemory_Destroy), test::AnyFunction(Original_Win32_CProgrammingError_Destroy),
              test::AnyFunction(Original_Win32_CAssertmentFailed_Destroy), test::AnyFunction(Original_Win32_CTimeout_Destroy),
-             Original_Win32_CMMException_Destroy, test::AnyFunction(Original_Win32_CStructuredException_Destroy),
-             test::AnyFunction(Original_DirectX_CDirectInputException_Destroy), Original_DirectX_CDirectDrawException_Destroy,
-             Original_DirectX_CDirectPlayException_Destroy, test::AnyFunction(Original_Lobby_CDataError_Destroy),
+             test::AnyFunction(Original_Win32_CMMException_Destroy), test::AnyFunction(Original_Win32_CStructuredException_Destroy),
+             test::AnyFunction(Original_DirectX_CDirectInputException_Destroy), test::AnyFunction(Original_DirectX_CDirectDrawException_Destroy),
+             test::AnyFunction(Original_DirectX_CDirectPlayException_Destroy), test::AnyFunction(Original_Lobby_CDataError_Destroy),
              test::AnyFunction(Original_Lobby_CSyncError_Destroy), test::AnyFunction(Original_Lobby_CReparseError_Destroy)}};
 }
 
@@ -177,8 +177,8 @@ Functions Ours() {
             &Win32_ThrowMCIError,
             {test::AnyFunction(&Win32_CException_Destroy), test::AnyFunction(&Win32_CRunTimeError_Destroy), test::AnyFunction(&Win32_COutOfMemory_Destroy),
              test::AnyFunction(&Win32_CProgrammingError_Destroy), test::AnyFunction(&Win32_CAssertmentFailed_Destroy), test::AnyFunction(&Win32_CTimeout_Destroy),
-             &Win32_CMMException_Destroy, test::AnyFunction(&Win32_CStructuredException_Destroy), test::AnyFunction(&DirectX_CDirectInputException_Destroy),
-             &DirectX_CDirectDrawException_Destroy, &DirectX_CDirectPlayException_Destroy,
+             test::AnyFunction(&Win32_CMMException_Destroy), test::AnyFunction(&Win32_CStructuredException_Destroy), test::AnyFunction(&DirectX_CDirectInputException_Destroy),
+             test::AnyFunction(&DirectX_CDirectDrawException_Destroy), test::AnyFunction(&DirectX_CDirectPlayException_Destroy),
              test::AnyFunction(&Lobby_CDataError_Destroy), test::AnyFunction(&Lobby_CSyncError_Destroy), test::AnyFunction(&Lobby_CReparseError_Destroy)}};
 }
 

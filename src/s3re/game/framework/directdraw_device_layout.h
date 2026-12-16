@@ -22,7 +22,7 @@ struct DirectDrawDevice {
     void* Assign(const s3re::game::framework::DirectDrawDevice* x);
     void* CopyConstruct(const s3re::game::framework::DirectDrawDevice* x);
     std::uint32_t DefaultConstruct();
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t IsEqual(const void* other) const;
     // </generated methods>
 };

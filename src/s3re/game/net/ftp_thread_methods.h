@@ -12,7 +12,7 @@ namespace s3re::game {
 
 s3re::game::menus::CFTPThread* __fastcall CFTPThread_ConstructFile(s3re::game::menus::CFTPThread* self, void* edx, const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
 s3re::game::menus::CFTPThread* __fastcall CFTPThread_ConstructFiles(s3re::game::menus::CFTPThread* self, void* edx, const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
-std::uint32_t __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void* edx);
+void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void* edx);
 std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void* edx);
 s3re::msvc6::String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, s3re::msvc6::String* result);
 std::uint32_t __fastcall GetMemberDword90(const void* self, void* edx);
@@ -28,7 +28,7 @@ __forceinline s3re::game::menus::CFTPThread* CFTPThread::ConstructFile(const s3r
 __forceinline s3re::game::menus::CFTPThread* CFTPThread::ConstructFiles(const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00464a10, s3re::game::CFTPThread_ConstructFiles)(this, nullptr, url, files, sizes, owner, mostDerived);
 }
-__forceinline std::uint32_t CFTPThread::CloseConnection() {
+__forceinline void CFTPThread::CloseConnection() {
     return S3RE_CALL(0x004653d0, s3re::game::Menu_FtpCloseHandle)(this, nullptr);
 }
 __forceinline std::uint32_t CFTPThread::Position() {

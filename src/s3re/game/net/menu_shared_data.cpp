@@ -131,28 +131,28 @@ std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const MenuSharedDat
 
 // Purpose: The net thread marks itself busy before a blocking network call
 // (and takes over the current request).
-std::uint32_t __fastcall CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
+void __fastcall CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
     self->busy = 1;
     if (static_cast<std::uint8_t>(keep) == 0) {
         self->processing_request = self->requested_state;
     }
-    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
 }
 
 // Purpose: The net thread marks itself idle after a blocking network call.
-std::uint32_t __fastcall CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
+void __fastcall CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
     self->busy = 0;
     if (static_cast<std::uint8_t>(keep) == 0) {
         self->processing_request = kNoRequest;
     }
-    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
 }
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
-std::uint32_t __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code) {
+void __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code) {
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
     const bool superseded =
         static_cast<std::uint8_t>((reinterpret_cast<const MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))
@@ -166,7 +166,7 @@ std::uint32_t __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*
         self->last_error = code;
     }
     self->processing_request = self->requested_state;
-    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
 }
 
 // Purpose: The menus ask the net thread to leave the current session: go
@@ -194,11 +194,11 @@ void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*)
 
 // Purpose: Tells the lobby that this game has left its lobby entry (so the
 // shared data's destructor doesn't log off).
-std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
+void __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
     self->unlinked = 1;
     const std::uint32_t kind =
         g_gameSettings->TeamLayoutKind();
-    return reinterpret_cast<CLobbyManager*>(self->lobby_manager)
+    reinterpret_cast<CLobbyManager*>(self->lobby_manager)
         ->UnlinkGameGroups(kind);
 }
 
@@ -236,17 +236,17 @@ S3RE_HOOK(0x00467290, CMenuSharedData_Lock, LockFn, Original_CMenuSharedData_Loc
 S3RE_HOOK(0x004672b0, CMenuSharedData_Unlock, LockFn, Original_CMenuSharedData_Unlock, CMenuSharedData_Unlock);
 S3RE_HOOK(0x004682d0, CMenuSharedData_IsRequestSuperseded, SupersededFn, Original_CMenuSharedData_IsRequestSuperseded,
           CMenuSharedData_IsRequestSuperseded);
-S3RE_HOOK(0x00468270, CMenuSharedData_BeginNetOperation, KeepFn, Original_CMenuSharedData_BeginNetOperation,
+S3RE_HOOK(0x00468270, CMenuSharedData_BeginNetOperation, decltype(&CMenuSharedData_BeginNetOperation), Original_CMenuSharedData_BeginNetOperation,
           CMenuSharedData_BeginNetOperation);
-S3RE_HOOK(0x004682a0, CMenuSharedData_EndNetOperation, KeepFn, Original_CMenuSharedData_EndNetOperation,
+S3RE_HOOK(0x004682a0, CMenuSharedData_EndNetOperation, decltype(&CMenuSharedData_EndNetOperation), Original_CMenuSharedData_EndNetOperation,
           CMenuSharedData_EndNetOperation);
-S3RE_HOOK(0x00468200, CMenuSharedData_SetNetError, SetErrorFn, Original_CMenuSharedData_SetNetError,
+S3RE_HOOK(0x00468200, CMenuSharedData_SetNetError, decltype(&CMenuSharedData_SetNetError), Original_CMenuSharedData_SetNetError,
           CMenuSharedData_SetNetError);
 S3RE_HOOK(0x004672e0, CMenuSharedData_RequestLeaveSession, VoidFn, Original_CMenuSharedData_RequestLeaveSession,
           CMenuSharedData_RequestLeaveSession);
 S3RE_HOOK(0x00467890, CMenuSharedData_DisconnectFromLobby, VoidFn, Original_CMenuSharedData_DisconnectFromLobby,
           CMenuSharedData_DisconnectFromLobby);
-S3RE_HOOK(0x004681d0, CMenuSharedData_UnlinkFromLobbyGame, UnlinkFn, Original_CMenuSharedData_UnlinkFromLobbyGame,
+S3RE_HOOK(0x004681d0, CMenuSharedData_UnlinkFromLobbyGame, decltype(&CMenuSharedData_UnlinkFromLobbyGame), Original_CMenuSharedData_UnlinkFromLobbyGame,
           CMenuSharedData_UnlinkFromLobbyGame);
 S3RE_HOOK(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck, IndexCheckFn,
           Original_WCValOrderedVector_CConnectionShortcut_IndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck);
@@ -318,12 +318,12 @@ struct Members {
     LockFn lock = &CMenuSharedData_Lock;
     LockFn unlock = &CMenuSharedData_Unlock;
     SupersededFn superseded = &CMenuSharedData_IsRequestSuperseded;
-    KeepFn begin = &CMenuSharedData_BeginNetOperation;
-    KeepFn end = &CMenuSharedData_EndNetOperation;
-    SetErrorFn setError = &CMenuSharedData_SetNetError;
+    KeepFn begin = test::AnyFunction(&CMenuSharedData_BeginNetOperation);
+    KeepFn end = test::AnyFunction(&CMenuSharedData_EndNetOperation);
+    SetErrorFn setError = test::AnyFunction(&CMenuSharedData_SetNetError);
     VoidFn leave = &CMenuSharedData_RequestLeaveSession;
     VoidFn disconnect = &CMenuSharedData_DisconnectFromLobby;
-    UnlinkFn unlink = &CMenuSharedData_UnlinkFromLobbyGame;
+    UnlinkFn unlink = test::AnyFunction(&CMenuSharedData_UnlinkFromLobbyGame);
     IndexCheckFn indexCheck = &WCValOrderedVector_CConnectionShortcut_IndexCheck;
     ResizeFn resize = &WCValOrderedVector_CConnectionShortcut_resize;
 };
@@ -341,12 +341,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                            Original_CMenuSharedData_Lock,
                            Original_CMenuSharedData_Unlock,
                            Original_CMenuSharedData_IsRequestSuperseded,
-                           Original_CMenuSharedData_BeginNetOperation,
-                           Original_CMenuSharedData_EndNetOperation,
-                           Original_CMenuSharedData_SetNetError,
+                           test::AnyFunction(Original_CMenuSharedData_BeginNetOperation),
+                           test::AnyFunction(Original_CMenuSharedData_EndNetOperation),
+                           test::AnyFunction(Original_CMenuSharedData_SetNetError),
                            Original_CMenuSharedData_RequestLeaveSession,
                            Original_CMenuSharedData_DisconnectFromLobby,
-                           Original_CMenuSharedData_UnlinkFromLobbyGame,
+                           test::AnyFunction(Original_CMenuSharedData_UnlinkFromLobbyGame),
                            Original_WCValOrderedVector_CConnectionShortcut_IndexCheck,
                            Original_WCValOrderedVector_CConnectionShortcut_resize};
     // The leaves: the lock members with the critical section and ReturnThis stubbed.
@@ -458,7 +458,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong: keeps the newer request but forgets the error code.
 std::uint32_t __fastcall WrongSetNetError(MenuSharedData* self, void* edx, std::int32_t code) {
-    return CMenuSharedData_SetNetError(self, edx, code == 0 ? 0 : code + 1);
+    return (CMenuSharedData_SetNetError(self, edx, code == 0 ? 0 : code + 1), 0u);
 }
 // Wrong: a superseded check that ignores "no request".
 std::uint32_t __fastcall WrongIsRequestSuperseded(const MenuSharedData* self, void*) {

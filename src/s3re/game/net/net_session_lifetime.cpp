@@ -122,13 +122,13 @@ void ResetPlayerFields(net::NetSession* session) {
 }  // namespace
 
 s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void* edx);
-std::uint32_t __fastcall CNetSession_CloseSession(net::NetSession* self, void* edx);
+void __fastcall CNetSession_CloseSession(net::NetSession* self, void* edx);
 using SessionFn = decltype(&CNetSession_CloseSession);
 
 S3RE_HOOK(0x0046f9c0, CNetSession_Construct, decltype(&CNetSession_Construct), Original_CNetSession_Construct, CNetSession_Construct);
-std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void* edx);
-S3RE_HOOK(0x0046fad0, CNetSession_Destroy, SessionFn, Original_CNetSession_Destroy, CNetSession_Destroy);
-S3RE_HOOK(0x00470170, CNetSession_CloseSession, decltype(&CNetSession_CloseSession), Original_CNetSession_CloseSession,
+void __fastcall CNetSession_Destroy(net::NetSession* self, void* edx);
+S3RE_HOOK(0x0046fad0, CNetSession_Destroy, decltype(&CNetSession_Destroy), Original_CNetSession_Destroy, CNetSession_Destroy);
+S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSession), Original_CNetSession_CloseSession,
           CNetSession_CloseSession);
 
 // Purpose: builds the game's network session object (the DirectPlay
@@ -158,7 +158,7 @@ void EraseAll(msvc6::String* s) {
 
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
-std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
+void __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     self->game.play.vtable = vtables::kCNetSession;
     net::SyncInfoDictionary* const sync = &self->sync_list;
     const std::uintptr_t syncAddress = reinterpret_cast<std::uintptr_t>(sync);
@@ -172,7 +172,7 @@ std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     msvc6::String_Tidy(&self->short_name, nullptr, 1);
     EraseAll(&self->long_name);
     msvc6::detail::TidyFreeReturningEax(&self->long_name);
-    return reinterpret_cast<framework::CGameNetSession*>(self)->Destroy();
+    reinterpret_cast<framework::CGameNetSession*>(self)->Destroy();
 }
 
 // Purpose: closes the network session when a multiplayer game is left:
@@ -216,7 +216,7 @@ void CloseUnderLock(net::NetSession* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
+void __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
     framework::CLock lock{};  // Win32::CLock (its critical section)
     const std::uint32_t settings = Call0(kReturnThis, g_gameSettings.address());
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(settings)));
@@ -230,7 +230,7 @@ std::uint32_t __fastcall CNetSession_CloseSession(net::NetSession* self, void*) 
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS
@@ -252,7 +252,8 @@ int CompareConstruct(test::Context& ctx, SessionFn ours, int cases) {
     stubs.This<kGameNetSessionConstruct, 1>().This<kSkipNonTempConstruct, 3>();
     // The two allocator bytes are masked (the original's are frame bytes).
     const auto call = [](SessionFn fn, std::uintptr_t base) {
-        const std::uint32_t eax = fn(test::AnyPointer(base + kThis), nullptr);
+        fn(test::AnyPointer(base + kThis), nullptr);
+        const std::uint32_t eax = 0;
         reinterpret_cast<std::uint8_t*>(base)[kLongNameAllocator] = 0;
         reinterpret_cast<std::uint8_t*>(base)[kShortNameAllocator] = 0;
         return eax;
@@ -290,7 +291,8 @@ std::uint32_t ThrowInDPClose(const kit::Call& call, const std::uint32_t*) {
 // for any other exception.
 std::uint32_t CatchingDPCloseFailure(SessionFn fn, net::NetSession* self) {
     try {
-        return fn(self, nullptr);
+        fn(self, nullptr);
+        return 0;
     } catch (const DPCloseFailed&) {
         return 0xdeadbeefu;
     } catch (...) {  // e.g. a game CDirectPlayException* that was not caught inside
@@ -379,7 +381,8 @@ int CompareDestroy(test::Context& ctx, SessionFn ours, int cases) {
 // Wrong: the second string's buffer is never released.
 std::uint32_t __fastcall WrongDestroy(net::NetSession* self, void* edx) {
     self->long_name.ptr = 0;
-    return CNetSession_Destroy(self, edx);
+    CNetSession_Destroy(self, edx);
+    return 0;
 }
 
 // Wrong: leaves the dictionary's +0x80 alone.
@@ -407,7 +410,8 @@ std::uint32_t __fastcall CloseSessionNotCatching(net::NetSession* self, void*) {
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
+    return 0;
 }
 
 // Leaves the lock only on the normal path.
@@ -415,12 +419,14 @@ std::uint32_t __fastcall CloseSessionKeepingLockOnThrow(net::NetSession* self, v
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kReturnThis, g_gameSettings.address()))));
     CloseUnderLock(self);
-    return lock.Unlock();
+    lock.Unlock();
+    return 0;
 }
 
 std::uint32_t __fastcall WrongCloseSession(net::NetSession* self, void* edx) {
     const std::uint8_t keep = self->save_refused;
-    const std::uint32_t eax = CNetSession_CloseSession(reinterpret_cast<net::NetSession*>(self), edx);
+    CNetSession_CloseSession(reinterpret_cast<net::NetSession*>(self), edx);
+    const std::uint32_t eax = 0;
     self->save_refused = keep;
     return eax;
 }
@@ -429,10 +435,10 @@ std::uint32_t __fastcall WrongCloseSession(net::NetSession* self, void* edx) {
 
 S3RE_TEST(NetSessionLifetime_MatchOriginal) {
     S3RE_EXPECT_EQ(CompareConstruct(ctx, test::AnyFunction(&CNetSession_Construct), 500), 0);
-    S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 500), 0);
-    S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 100, DPCloseThrows::DirectPlayException), 0);
-    S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 100, DPCloseThrows::Other), 0);
-    S3RE_EXPECT_EQ(CompareDestroy(ctx, &CNetSession_Destroy, 3000), 0);
+    S3RE_EXPECT_EQ(CompareCloseSession(ctx, test::AnyFunction(&CNetSession_CloseSession), 500), 0);
+    S3RE_EXPECT_EQ(CompareCloseSession(ctx, test::AnyFunction(&CNetSession_CloseSession), 100, DPCloseThrows::DirectPlayException), 0);
+    S3RE_EXPECT_EQ(CompareCloseSession(ctx, test::AnyFunction(&CNetSession_CloseSession), 100, DPCloseThrows::Other), 0);
+    S3RE_EXPECT_EQ(CompareDestroy(ctx, test::AnyFunction(&CNetSession_Destroy), 3000), 0);
 }
 
 S3RE_TEST(NetSessionLifetime_ComparisonDetectsWrongImplementation) {
@@ -441,9 +447,9 @@ S3RE_TEST(NetSessionLifetime_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareCloseSession(probe2, test::AnyFunction(&WrongCloseSession), 200) > 0);
     test::Context probe4(ctx.name(), 4, /*quiet=*/true);
-    S3RE_EXPECT(CompareCloseSession(probe4, &CloseSessionKeepingLockOnThrow, 50, DPCloseThrows::Other) > 0);
+    S3RE_EXPECT(CompareCloseSession(probe4, test::AnyFunction(&CloseSessionKeepingLockOnThrow), 50, DPCloseThrows::Other) > 0);
     test::Context probe5(ctx.name(), 5, /*quiet=*/true);
-    S3RE_EXPECT(CompareCloseSession(probe5, &CloseSessionNotCatching, 50, DPCloseThrows::DirectPlayException) > 0);
+    S3RE_EXPECT(CompareCloseSession(probe5, test::AnyFunction(&CloseSessionNotCatching), 50, DPCloseThrows::DirectPlayException) > 0);
     test::Context probe3(ctx.name(), 3, /*quiet=*/true);
     S3RE_EXPECT(CompareDestroy(probe3, test::AnyFunction(&WrongDestroy), 500) > 0);
 }

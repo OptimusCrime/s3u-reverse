@@ -224,16 +224,16 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void* edx);
+void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void* edx);
 using ApplyTeamsFn = decltype(&CGameSetupDialog_ApplyTeamSetup);
 
-S3RE_HOOK(0x0048a150, CGameSetupDialog_ApplyTeamSetup, ApplyTeamsFn, Original_CGameSetupDialog_ApplyTeamSetup,
+S3RE_HOOK(0x0048a150, CGameSetupDialog_ApplyTeamSetup, decltype(&CGameSetupDialog_ApplyTeamSetup), Original_CGameSetupDialog_ApplyTeamSetup,
           CGameSetupDialog_ApplyTeamSetup);
 
 // Purpose: Turns the chosen team setup of the game setup dialog (from the
 // map, free, or one of the fixed setups) into the per-team lists the
 // dialog shows and the game starts with.
-std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
+void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
     bool fromMap = false;
     const bool clearC4 = SetUpTeams(self, fromMap);
     if (!fromMap) {
@@ -245,7 +245,7 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self,
     }
     // 0x48a840
     if (self->single_player == 0) {
-        return 0;
+        return;
     }
     PtrVector* a = &self->humans_per_team;
     PtrVector* b = &self->computers_per_team;
@@ -260,7 +260,6 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self,
         const std::uint32_t ib = watcom::PtrVector_Index(b, nullptr, static_cast<std::int32_t>(i));
         b->data[ib] = a->data[ia];
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -343,7 +342,8 @@ void Compare(test::Context& ctx, ApplyTeamsFn ours, int cases) {
 
 // Wrong: B[0] is A[0] itself.
 std::uint32_t __fastcall WrongApplyTeams(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_ApplyTeamSetup(reinterpret_cast<CGameSetupDialog*>(self), edx);
+    CGameSetupDialog_ApplyTeamSetup(reinterpret_cast<CGameSetupDialog*>(self), edx);
+    const std::uint32_t result = 0;
     PtrVector* a = Vector(self, kVectorA);
     PtrVector* b = Vector(self, kVectorB);
     if (Byte(self, kTeamFlag) != 0 && a->length != 0 && b->length != 0 && a->data != nullptr && b->data != nullptr) {
@@ -355,7 +355,7 @@ std::uint32_t __fastcall WrongApplyTeams(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(GameSetupApplyTeams_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_ApplyTeamSetup, 4000);
+    Compare(ctx, test::AnyFunction(&CGameSetupDialog_ApplyTeamSetup), 4000);
 }
 
 S3RE_TEST(GameSetupApplyTeams_ComparisonDetectsWrongImplementation) {

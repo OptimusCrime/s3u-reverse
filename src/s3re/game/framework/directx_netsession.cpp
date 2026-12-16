@@ -93,7 +93,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                        // framework/win32_errors.cpp
-std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
+void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
 
 namespace {
 
@@ -242,13 +242,12 @@ void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework
 
 // Purpose: destructor of a connection record (frees the address data and
 // the names).
-std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*) {
+void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*) {
     CConnectionShortcut* const shortcut = self;
     shortcut->vtable = vtables::kCConnectionShortcut;
     DeleteBlock(shortcut->connection);
     msvc6::String_Destroy(&shortcut->longName, nullptr);
     msvc6::String_Destroy(&shortcut->shortName, nullptr);
-    return 0;
 }
 
 // Purpose: whether two connection records hold the same address data.
@@ -320,7 +319,7 @@ S3RE_HOOK(0x005ba380, DirectX_CConnectionShortcut_Construct, decltype(&DirectX_C
           Original_DirectX_CConnectionShortcut_Construct, DirectX_CConnectionShortcut_Construct);
 S3RE_HOOK(0x005ba5f0, DirectX_CConnectionShortcut_CopyConstruct, decltype(&DirectX_CConnectionShortcut_CopyConstruct),
           Original_DirectX_CConnectionShortcut_CopyConstruct, DirectX_CConnectionShortcut_CopyConstruct);
-S3RE_HOOK(0x005ba7b0, DirectX_CConnectionShortcut_Destroy, decltype(&DirectX_CConnectionShortcut_Destroy), Original_DirectX_CConnectionShortcut_Destroy,
+S3RE_HOOK(0x005ba7b0, DirectX_CConnectionShortcut_Destroy,decltype(&DirectX_CConnectionShortcut_Destroy), Original_DirectX_CConnectionShortcut_Destroy,
           DirectX_CConnectionShortcut_Destroy);
 S3RE_HOOK(0x005ba970, DirectX_CConnectionShortcut_SameConnection, decltype(&DirectX_CConnectionShortcut_SameConnection),
           Original_DirectX_CConnectionShortcut_SameConnection, DirectX_CConnectionShortcut_SameConnection);
@@ -450,7 +449,7 @@ struct Op {
 
 template <typename Fn>
 std::uintptr_t Addr(Fn fn) {
-    return reinterpret_cast<std::uintptr_t>(fn);
+    return test::AnyFunction(fn).address();
 }
 
 using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, std::uint32_t edx);

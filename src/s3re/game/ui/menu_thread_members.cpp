@@ -166,10 +166,10 @@ std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void*);
 // ui/game_settings_lifetime.cpp
 // ui/game_settings_load.cpp
 // ui/menu_draw_thread_lifetime.cpp
-std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*);
+void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*);
 // ui/menu_drawer_cursor.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
+void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
 std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
 // ui/menu_thread_screens.cpp
@@ -374,7 +374,7 @@ std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t 
 
 // Purpose: The menu thread's cleanup when it ends: closes the current screen
 // and the menu resources, and remembers the chosen campaign mission.
-std::uint32_t __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
+void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
     self->waits.waitables.ClearAndDestroy();
     Call0(S3RE_CALL(kTimerStop, Win32_CTimer_Stop), self->timer);
     self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
@@ -394,7 +394,6 @@ std::uint32_t __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) 
     const std::int32_t mission = self->unk144 + 1;
     self->graphics = nullptr;
     g_campaignMission = mission;
-    return static_cast<std::uint32_t>(mission);
 }
 
 // Purpose: Creates the menus' drawer.
@@ -669,14 +668,12 @@ std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*
 
 // Purpose: Tells the application (once) that the menus are done, with the
 // way they ended.
-std::uint32_t __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code) {
+void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code) {
     if (self->exiting != 0) {
-        return self->exiting;
+        return;
     }
-    const std::uint32_t result =
-        framework::AppMessagedThread()->Post(kMessageExitMenus, code, 0);
+    framework::AppMessagedThread()->Post(kMessageExitMenus, code, 0);
     self->exiting = 1;
-    return result;
 }
 
 // Purpose: Shows a dialog modally: runs the thread's message loop until it
@@ -842,7 +839,7 @@ using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 
 S3RE_HOOK(0x00493110, MenuDrawThread_ScalarDeletingDestructor, Member1,
           Original_MenuDrawThread_ScalarDeletingDestructor, MenuDrawThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x00493750, MenuDrawThread_OnExit, decltype(&MenuDrawThread_OnExit), Original_MenuDrawThread_OnExit, MenuDrawThread_OnExit);
+S3RE_HOOK(0x00493750, MenuDrawThread_OnExit,decltype(&MenuDrawThread_OnExit), Original_MenuDrawThread_OnExit, MenuDrawThread_OnExit);
 S3RE_HOOK(0x00493800, MenuDrawThread_CreateDrawer, decltype(&MenuDrawThread_CreateDrawer), Original_MenuDrawThread_CreateDrawer,
           MenuDrawThread_CreateDrawer);
 S3RE_HOOK(0x004941c0, MenuDrawThread_OnMessage10, MessageFn, Original_MenuDrawThread_OnMessage10,
@@ -874,7 +871,7 @@ S3RE_HOOK(0x00495d30, MenuDrawThread_OnLogonResult, decltype(&MenuDrawThread_OnL
 S3RE_HOOK(0x00495fb0, MenuDrawThread_OnGameSetupResult, decltype(&MenuDrawThread_OnGameSetupResult), Original_MenuDrawThread_OnGameSetupResult,
           MenuDrawThread_OnGameSetupResult);
 S3RE_HOOK(0x00496c50, MenuDrawThread_PopEvent, decltype(&MenuDrawThread_PopEvent), Original_MenuDrawThread_PopEvent, MenuDrawThread_PopEvent);
-S3RE_HOOK(0x00496c90, MenuDrawThread_ExitMenus, decltype(&MenuDrawThread_ExitMenus), Original_MenuDrawThread_ExitMenus,
+S3RE_HOOK(0x00496c90, MenuDrawThread_ExitMenus,decltype(&MenuDrawThread_ExitMenus), Original_MenuDrawThread_ExitMenus,
           MenuDrawThread_ExitMenus);
 S3RE_HOOK(0x00496cd0, MenuDrawThread_RunModalDialog, decltype(&MenuDrawThread_RunModalDialog), Original_MenuDrawThread_RunModalDialog,
           MenuDrawThread_RunModalDialog);
@@ -1053,7 +1050,7 @@ std::uint32_t MenuEffect(const kit::Call& call, const std::uint32_t*) {
 }
 
 struct Functions {
-    Member0 onExit = reinterpret_cast<Member0>(&MenuDrawThread_OnExit);
+    Member0 onExit = static_cast<Member0>(test::AnyFunction(&MenuDrawThread_OnExit));
     MessageFn onKeyDown = &MenuDrawThread_OnKeyDown;
     MessageFn modalResult = reinterpret_cast<MessageFn>(&MenuDrawThread_OnModalDialogResult);
     MessageFn campaignSelect = reinterpret_cast<MessageFn>(&MenuDrawThread_OnCampaignSelectResult);
@@ -1066,7 +1063,7 @@ struct Functions {
 };
 
 template <typename Fn, typename CallFn>
-void Pair(test::Context& ctx, const char* name, int cases, Fn original, Fn ours, CallFn call,
+void Pair(test::Context& ctx, const char* name, int cases, test::SameType<Fn> original, Fn ours, CallFn call,
           std::uint32_t mask = 0xffffffffu) {
     kit::Compare(
         ctx, name, cases, Setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
@@ -1160,7 +1157,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
          });
     // OnExit: also the campaign mission it stores (a global; restored).
     const std::int32_t savedMission = g_campaignMission;
-    Pair(ctx, "OnExit", cases, reinterpret_cast<Member0>(Original_MenuDrawThread_OnExit), f.onExit,
+    Pair(ctx, "OnExit", cases, static_cast<Member0>(test::AnyFunction(Original_MenuDrawThread_OnExit)), f.onExit,
          [](Member0 fn, std::uintptr_t base, test::Rng&) {
              const std::uint32_t eax = fn(base + kThis, nullptr);
              return eax ^ (static_cast<std::uint32_t>(g_campaignMission) * 131);
@@ -1195,7 +1192,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     Pair(ctx, "OnGameSetupResult", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnGameSetupResult), f.gameSetup, handler, 0xff);
     Pair(ctx, "PopEvent", cases, reinterpret_cast<Member1>(Original_MenuDrawThread_PopEvent), reinterpret_cast<Member1>(&MenuDrawThread_PopEvent),
          [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(test::AnyPointer(base + kThis), nullptr, Ptr(base, kOut)); });
-    Pair(ctx, "ExitMenus", cases, reinterpret_cast<Member1>(Original_MenuDrawThread_ExitMenus), reinterpret_cast<Member1>(&MenuDrawThread_ExitMenus), m1, 0xff);
+    Pair(ctx, "ExitMenus", cases, static_cast<Member1>(test::AnyFunction(Original_MenuDrawThread_ExitMenus)), static_cast<Member1>(test::AnyFunction(&MenuDrawThread_ExitMenus)), m1, 0xff);
     const auto dialogArg = [](Member1 fn, std::uintptr_t base, test::Rng& r) {
         return fn(base + kThis, nullptr, r.Chance(1, 4) ? 0 : Ptr(base, kDialog));
     };
@@ -1234,7 +1231,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 // Deliberately wrong versions for the self-check.
 std::uint32_t __fastcall WrongOnExit(std::uintptr_t self, void* edx) {
     const std::int32_t mission = Thread(self)->unk144;
-    const std::uint32_t result = MenuDrawThread_OnExit(reinterpret_cast<menus::CDrawThread*>(self), edx);
+    const std::uint32_t result = (MenuDrawThread_OnExit(reinterpret_cast<menus::CDrawThread*>(self), edx), 0u);
     g_campaignMission = mission;  // without the + 1
     return result;
 }

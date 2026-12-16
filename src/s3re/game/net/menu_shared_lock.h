@@ -17,7 +17,7 @@ namespace s3re::game {
 // when `body` throws, as the original's unwinding does. The result is
 // ~CLock's EAX, which some handlers return.
 template <typename Body>
-std::uint32_t WithSharedLock(MenuSharedData* shared, Body&& body) {
+void WithSharedLock(MenuSharedData* shared, Body&& body) {
     framework::CLock lock;
     lock.Lock(shared->GetLock());
     __try {
@@ -31,7 +31,7 @@ std::uint32_t WithSharedLock(MenuSharedData* shared, Body&& body) {
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 }  // namespace s3re::game

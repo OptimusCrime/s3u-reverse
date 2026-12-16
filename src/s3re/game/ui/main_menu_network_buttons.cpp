@@ -118,8 +118,8 @@ using FlagFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using GrowFn = std::uint8_t(__fastcall*)(String* self, void* edx, std::uint32_t n, std::uint32_t trim);
 
-std::uint32_t Tidy(String* s, std::uint32_t built) {
-    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
+void Tidy(String* s, std::uint32_t built) {
+    S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
 }
 
 // An empty string (its allocator byte an uninitialized frame byte in the original).
@@ -264,22 +264,23 @@ std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, s
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
-std::uint32_t __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
+void __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
     const auto* menu = reinterpret_cast<const MainMenuNetwork*>(self);
     String message;
     if (!ConfigFlag(S3RE_CALL(kInternetAllowed, GameConfig_Byte39))) {
         ShowText(menu, &message, kTextNoInternet, CopyKind::kConstructor, EraseKind::kCalls);
     } else if (ConfigFlag(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay))) {
-        return StartNetwork(self, kCommandInternet);
+        StartNetwork(self, kCommandInternet);
+        return;
     } else {
         ShowText(menu, &message, kTextNoDirectPlay, CopyKind::kAssign, EraseKind::kCalls);
     }
-    return Tidy(&message, 1);
+    Tidy(&message, 1);
 }
 
 using OnButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x00475e70, CMainMenu_OnLanButton, decltype(&CMainMenu_OnLanButton), Original_CMainMenu_OnLanButton, CMainMenu_OnLanButton);
-S3RE_HOOK(0x004760b0, CMainMenu_OnInternetButton, decltype(&CMainMenu_OnInternetButton), Original_CMainMenu_OnInternetButton,
+S3RE_HOOK(0x004760b0, CMainMenu_OnInternetButton,decltype(&CMainMenu_OnInternetButton), Original_CMainMenu_OnInternetButton,
           CMainMenu_OnInternetButton);
 
 #if S3RE_WITH_TESTS
@@ -367,7 +368,8 @@ std::uint32_t __fastcall WrongOnInternetButton(CMainMenu* self, void*, std::uint
     if (ConfigFlag(kInternetAllowed) && ConfigFlag(kHasDirectPlay)) {
         return StartNetwork(self, kCommandLan);
     }
-    return CMainMenu_OnInternetButton(self, nullptr, sender);
+    CMainMenu_OnInternetButton(self, nullptr, sender);
+    return 0;
 }
 
 // Wrong: the LAN button shows the Internet text.
@@ -385,7 +387,7 @@ std::uint32_t __fastcall WrongOnLanButton(CMainMenu* self, void*, std::uint32_t)
 
 S3RE_TEST(MainMenuNetwork_MatchOriginal) {
     Compare(ctx, "CMainMenu_OnLanButton", Original_CMainMenu_OnLanButton, &CMainMenu_OnLanButton, 1500);
-    Compare(ctx, "CMainMenu_OnInternetButton", Original_CMainMenu_OnInternetButton, &CMainMenu_OnInternetButton, 1500);
+    Compare(ctx, "CMainMenu_OnInternetButton", test::AnyFunction(Original_CMainMenu_OnInternetButton), test::AnyFunction(&CMainMenu_OnInternetButton), 1500);
 }
 
 S3RE_TEST(MainMenuNetwork_ComparisonDetectsWrongImplementation) {
@@ -393,7 +395,7 @@ S3RE_TEST(MainMenuNetwork_ComparisonDetectsWrongImplementation) {
     Compare(lan, "CMainMenu_OnLanButton", Original_CMainMenu_OnLanButton, &WrongOnLanButton, 300);
     S3RE_EXPECT(lan.failures() > 0);
     test::Context internet(ctx.name(), 1, /*quiet=*/true);
-    Compare(internet, "CMainMenu_OnInternetButton", Original_CMainMenu_OnInternetButton, &WrongOnInternetButton, 300);
+    Compare(internet, "CMainMenu_OnInternetButton", test::AnyFunction(Original_CMainMenu_OnInternetButton), &WrongOnInternetButton, 300);
     S3RE_EXPECT(internet.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

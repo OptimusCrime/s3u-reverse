@@ -103,36 +103,36 @@ struct NetThread : framework::CGameThread {
     std::uint32_t crc_table[256];   // +0xe78
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t BroadcastCorrectExecuteTo();
-    std::uint32_t BundleNetDataClient(std::uint32_t arg2, std::uint32_t arg3);
-    std::uint32_t BundleNetDataServer(std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus, const std::uint8_t* status);
+    void BroadcastCorrectExecuteTo();
+    void BundleNetDataClient(std::uint32_t arg2, std::uint32_t arg3);
+    void BundleNetDataServer(std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus, const std::uint8_t* status);
     std::uint32_t CheckPlayersOverdue();
     s3re::game::net::NetThread* Construct();
     std::uint32_t Crc32(std::uint32_t data, std::int32_t dwords);
-    std::uint32_t FillPingInfo(std::uint32_t messageAddress);
-    std::uint32_t InitCrcTable();
-    std::uint32_t MarkPlayerAndUpdate(std::uint32_t packet);
+    void FillPingInfo(std::uint32_t messageAddress);
+    void InitCrcTable();
+    void MarkPlayerAndUpdate(std::uint32_t packet);
     std::uint32_t MinActivePlayerStep();
-    std::uint32_t OnExit();
-    std::uint32_t OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
-    std::uint32_t OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
-    std::uint32_t OnNetCurrentStep(std::uint32_t message, std::uint32_t player);
-    std::uint32_t OnNetExecuteTo(const std::uint8_t* message);
-    std::uint32_t OnNetNewHost(std::uint32_t arg2, std::uint32_t player);
-    std::uint32_t OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
+    void OnExit();
+    void OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
+    void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
+    void OnNetCurrentStep(std::uint32_t message, std::uint32_t player);
+    void OnNetExecuteTo(const std::uint8_t* message);
+    void OnNetNewHost(std::uint32_t arg2, std::uint32_t player);
+    void OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
     void OnStart();
-    std::uint32_t PassToLogic(std::uint32_t packet, std::uint32_t arg3);
+    void PassToLogic(std::uint32_t packet, std::uint32_t arg3);
     void PlayEventsFromFile();
-    std::uint32_t PostStatus(std::uint32_t message);
-    std::uint32_t ProcessLogicMessages();
-    std::uint32_t ReceivePackets();
-    std::uint32_t ReportBadPacket(std::uint32_t index);
-    std::uint32_t ReportSilentPlayers();
+    void PostStatus(std::uint32_t message);
+    void ProcessLogicMessages();
+    void ReceivePackets();
+    void ReportBadPacket(std::uint32_t index);
+    void ReportSilentPlayers();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SendStepMessages();
-    std::uint32_t SetTimesFromPing();
+    void SendStepMessages();
+    void SetTimesFromPing();
     std::uint32_t Step();
-    std::uint32_t UpdatePlayerPresence();
+    void UpdatePlayerPresence();
     // </generated methods>
 };
 #pragma pack(pop)

@@ -56,7 +56,7 @@ using MemorySoundFileConstructFn = void*(__fastcall*)(void* self, void* edx, con
                                                       std::uint32_t bytes, std::uint32_t mode);
 
 void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
+void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* edx);
 void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* edx, void* file, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* edx);

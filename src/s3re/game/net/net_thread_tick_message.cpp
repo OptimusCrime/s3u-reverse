@@ -89,14 +89,14 @@ std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
 
 using OnLogicCurrentStepFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const TickMessage* message);
 
-std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void* edx, const TickMessage* message);
+void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void* edx, const TickMessage* message);
 
-S3RE_HOOK(0x0046c170, CNetThread_OnLogicCurrentStep, decltype(&CNetThread_OnLogicCurrentStep), Original_CNetThread_OnLogicCurrentStep,
+S3RE_HOOK(0x0046c170, CNetThread_OnLogicCurrentStep,decltype(&CNetThread_OnLogicCurrentStep), Original_CNetThread_OnLogicCurrentStep,
           CNetThread_OnLogicCurrentStep);
 
 // Purpose: Probably the net thread's handling of a "tick" message: passes
 // the commands stored for the next tick on to the logic and acknowledges.
-std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const TickMessage* message) {
+void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const TickMessage* message) {
     TickMessage ack{4, 0, 4, 1, 0};
     TickMessage done{2, 0, 8, 1, 0};
     const std::uint32_t tick = message->value;
@@ -147,7 +147,7 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, voi
         Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), Word(&ack), 1, 0);
     }
     done.value = self->last_step;
-    return Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), Word(&done), done.size >> 2, 1);
+    Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), Word(&done), done.size >> 2, 1);
 }
 
 #if S3RE_WITH_TESTS
@@ -253,7 +253,8 @@ int CompareAll(test::Context& ctx, OnLogicCurrentStepFn ours, int cases) {
 std::uint32_t __fastcall WrongLate(net::NetThread* self, void* edx, const TickMessage* message) {
     auto* const thread = self;
     const bool late = message->value >= thread->last_step;
-    const std::uint32_t result = CNetThread_OnLogicCurrentStep(self, edx, message);
+    CNetThread_OnLogicCurrentStep(self, edx, message);
+    const std::uint32_t result = 0;
     if (!late) {
         ++thread->late_ticks;
     }
@@ -263,7 +264,7 @@ std::uint32_t __fastcall WrongLate(net::NetThread* self, void* edx, const TickMe
 }  // namespace
 
 S3RE_TEST(NetOnLogicCurrentStep_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_OnLogicCurrentStep, 2000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_OnLogicCurrentStep), 2000), 0);
 }
 
 S3RE_TEST(NetOnLogicCurrentStep_ComparisonDetectsWrongImplementation) {

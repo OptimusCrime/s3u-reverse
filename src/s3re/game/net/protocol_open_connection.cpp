@@ -48,11 +48,11 @@
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
+void __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);          // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
@@ -169,7 +169,7 @@ using OnOpenConnectionFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProto
 // Purpose: Handles a lobby player's request to open a connection: a new
 // player (when accepted) is added to the index and answered; a known one's
 // protocol takes the request.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
                                                                void* message, std::uint32_t accept) {
     auto* const p = reinterpret_cast<LobbyProtocol*>(self);
     VectorBase* const players = &p->players;
@@ -191,19 +191,20 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::L
         });
         const PlayerIndex* const entry = EntryAt(players, index);
         const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
-        return S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(const_cast<PlayerIndex*>(entry), nullptr,
+        S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(const_cast<PlayerIndex*>(entry), nullptr,
                                                                         p->listener, p->unk40,
                                                                         p->unk44, kAnswerAccept, value);
+        return;
     }
     const std::int32_t found = FindPlayer(players, key);
     const std::uint32_t index = CheckedIndexInlineResize(players, found);
     const PlayerIndex* const entry = EntryAt(players, index);
     const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
-    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(Ptr(entry->protocol))
+    reinterpret_cast<lobby_protocol::PlayerProtocol*>(Ptr(entry->protocol))
         ->ReceivedOpenConnection(value, accept);
 }
 
-S3RE_HOOK(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection, decltype(&Lobby_CLobbyProtocol_OnOpenConnection),
+S3RE_HOOK(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection,decltype(&Lobby_CLobbyProtocol_OnOpenConnection),
           Original_Lobby_CLobbyProtocol_OnOpenConnection, Lobby_CLobbyProtocol_OnOpenConnection);
 
 #if S3RE_WITH_TESTS
@@ -285,7 +286,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
                 },
                 &stubs);
         };
-        const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_OnOpenConnection);
+        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CLobbyProtocol_OnOpenConnection));
         const test::scene::Result b = run(ours);
         if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "OnOpenConnection", n)) {
             return;
@@ -296,7 +297,8 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
 // Wrong: the index vector's grow field changed.
 std::uint32_t __fastcall WrongOnOpenConnection(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message,
                                                std::uint32_t accept) {
-    const std::uint32_t r = Lobby_CLobbyProtocol_OnOpenConnection(self, edx, key, message, accept);
+    Lobby_CLobbyProtocol_OnOpenConnection(self, edx, key, message, accept);
+    const std::uint32_t r = 0;
     static_cast<LobbyProtocol*>(self)->players.grow += 1;
     return r;
 }
@@ -304,7 +306,7 @@ std::uint32_t __fastcall WrongOnOpenConnection(lobby_protocol::LobbyProtocol* se
 }  // namespace
 
 S3RE_TEST(LobbyOpenConnection_MatchOriginal) {
-    Compare(ctx, &Lobby_CLobbyProtocol_OnOpenConnection, 2000);
+    Compare(ctx, test::AnyFunction(&Lobby_CLobbyProtocol_OnOpenConnection), 2000);
 }
 
 S3RE_TEST(LobbyOpenConnection_ComparisonDetectsWrongImplementation) {

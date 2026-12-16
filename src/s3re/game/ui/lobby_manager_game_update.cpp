@@ -71,7 +71,7 @@ std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(
 // Purpose: Sends the lobby server an update of the hosted game's group with
 // a new game description (after a player was removed or a slot closed in
 // the game launch dialog).
-std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::uint32_t name,
+void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::uint32_t name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     alignas(4) std::uint8_t description[gu::kDescriptionBytes];
@@ -97,14 +97,14 @@ std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void
         msvc6::String_Erase(&texts[k], nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&texts[k], nullptr, 1);
     }
-    return reinterpret_cast<framework::CLMGeneric*>(description)->Destroy();
+    reinterpret_cast<framework::CLMGeneric*>(description)->Destroy();
 }
 
 using UpdateGameGroupFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t name,
                                                      std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                      std::uint32_t c);
 
-S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup, decltype(&CLobbyManager_UpdateGameGroup), Original_CLobbyManager_UpdateGameGroup,
+S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup,decltype(&CLobbyManager_UpdateGameGroup), Original_CLobbyManager_UpdateGameGroup,
           CLobbyManager_UpdateGameGroup);
 
 #if S3RE_WITH_TESTS
@@ -164,7 +164,7 @@ int CompareUpdateGameGroup(test::Context& ctx, UpdateGameGroupFn ours, int cases
         };
     };
     const bool ok =
-        kit::Compare(ctx, "UpdateGameGroup", cases, NoSetup, run(Original_CLobbyManager_UpdateGameGroup), run(ours));
+        kit::Compare(ctx, "UpdateGameGroup", cases, NoSetup, run(test::AnyFunction(Original_CLobbyManager_UpdateGameGroup)), run(ours));
     test::UnpatchJump(gu::kUpdateGroup);
     return ok ? 0 : 1;
 }
@@ -172,13 +172,14 @@ int CompareUpdateGameGroup(test::Context& ctx, UpdateGameGroupFn ours, int cases
 // Wrong: passes the texts in source order.
 std::uint32_t __fastcall WrongUpdateGameGroup(CLobbyManager* self, void* edx, std::uint32_t name, std::uint32_t value,
                                               std::uint32_t b, std::uint32_t a, std::uint32_t c) {
-    return CLobbyManager_UpdateGameGroup(self, edx, name, value, a, b, c);
+    CLobbyManager_UpdateGameGroup(self, edx, name, value, a, b, c);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyManagerUpdateGameGroup_MatchOriginal) {
-    CompareUpdateGameGroup(ctx, &CLobbyManager_UpdateGameGroup, 500);
+    CompareUpdateGameGroup(ctx, test::AnyFunction(&CLobbyManager_UpdateGameGroup), 500);
 }
 
 S3RE_TEST(LobbyManagerUpdateGameGroup_ComparisonDetectsWrongImplementation) {

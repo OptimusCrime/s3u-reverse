@@ -103,7 +103,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Pl
                                                           const String* text, SocketAddress address,
                                                           std::uint32_t unk50);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
+void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, std::uint32_t result);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t text,
@@ -146,8 +146,8 @@ void CallAssignSubstr(String* s, const String* x) {
     s->AssignSubstr(x, 0, msvc6::detail::Npos());
 }
 
-std::uint32_t CallTidy(String* s, std::uint32_t built) {
-    return reinterpret_cast<Record1Fn>(kTidy)(reinterpret_cast<s3re::game::lobby::CLobbyClientError*>(s), nullptr, built);
+void CallTidy(String* s, std::uint32_t built) {
+    reinterpret_cast<Record1Fn>(kTidy)(reinterpret_cast<s3re::game::lobby::CLobbyClientError*>(s), nullptr, built);
 }
 
 void Call0(std::uintptr_t fn, void* self) { reinterpret_cast<Record0Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr); }
@@ -194,8 +194,8 @@ String* StringAt(void* object, std::uint32_t offset) {
     return reinterpret_cast<String*>(static_cast<std::uint8_t*>(object) + offset);
 }
 
-// ~CPlayer's body; EAX of the last _Tidy.
-std::uint32_t DestroyPlayerStrings(std::uint8_t* object, volatile std::int32_t* state) {
+// ~CPlayer's body;
+void DestroyPlayerStrings(std::uint8_t* object, volatile std::int32_t* state) {
     *state = 2;
     msvc6::String_Split(StringAt(object, kPlayerHost), nullptr);
     EraseAll(StringAt(object, kPlayerHost));
@@ -209,7 +209,7 @@ std::uint32_t DestroyPlayerStrings(std::uint8_t* object, volatile std::int32_t* 
     *state = 4;
     EraseAll(StringAt(object, kPlayerName));
     *state = -1;
-    return CallTidy(StringAt(object, kPlayerName), 1);
+    CallTidy(StringAt(object, kPlayerName), 1);
 }
 
 // The full constructor's steps after id and unk08, with its unwind states
@@ -387,23 +387,21 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* se
     return self;
 }
 
-S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy, decltype(&LobbyClient_CPlayer_Destroy), Original_LobbyClient_CPlayer_Destroy,
+S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy,decltype(&LobbyClient_CPlayer_Destroy), Original_LobbyClient_CPlayer_Destroy,
           LobbyClient_CPlayer_Destroy);
 
 // Purpose: destructor of a lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
+void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
     std::uint8_t* const object = reinterpret_cast<std::uint8_t*>(self);
     self->vtable = vtables::kLobbyClientCPlayer;
     volatile std::int32_t state = 0;
-    std::uint32_t eax = 0;
     __try {
-        eax = DestroyPlayerStrings(object, &state);
+        DestroyPlayerStrings(object, &state);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(object, kPlayerDestroyUnwind, state);
         }
     }
-    return eax;
 }
 
 S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer_GetName), Original_LobbyClient_CPlayer_GetName,

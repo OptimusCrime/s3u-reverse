@@ -146,10 +146,10 @@ void ConstructList(std::uint8_t* list) {
     std::memcpy(list, &vtable, 4);
 }
 
-std::uint32_t DestroyList(std::uint8_t* list) {
+void DestroyList(std::uint8_t* list) {
     const std::uint32_t vtable = vtables::kWCVectorBase_int;
     std::memcpy(list, &vtable, 4);
-    return watcom::IntVectorOf(list)->Destroy();
+    watcom::IntVectorOf(list)->Destroy();
 }
 
 void EraseAndFree(String* s) {
@@ -259,12 +259,11 @@ void StartTutorial(CMainMenu* self, std::uint8_t* listA, std::uint8_t* listB) {
 
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
-std::uint32_t __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     alignas(4) std::uint8_t listA[kListBytes];
     alignas(4) std::uint8_t listB[kListBytes];
     ConstructList(listA);
     bool aDone = false;
-    std::uint32_t result = 0;
     __try {
         ConstructList(listB);
         bool bDone = false;
@@ -279,18 +278,17 @@ std::uint32_t __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx
             }
         }
         aDone = true;
-        result = DestroyList(listA);
+        DestroyList(listA);
     } __finally {
         if (!aDone) {
             S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(reinterpret_cast<watcom::VectorBase*>(listA),
                                                                   nullptr);
         }
     }
-    return result;
 }
 
 using OnTutorialButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x004753c0, CMainMenu_OnTutorialButton, decltype(&CMainMenu_OnTutorialButton), Original_CMainMenu_OnTutorialButton,
+S3RE_HOOK(0x004753c0, CMainMenu_OnTutorialButton,decltype(&CMainMenu_OnTutorialButton), Original_CMainMenu_OnTutorialButton,
           CMainMenu_OnTutorialButton);
 
 #if S3RE_WITH_TESTS
@@ -375,7 +373,7 @@ void Compare(test::Context& ctx, OnTutorialButtonFn ours, int cases) {
             return scene::Run(
                 initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
         };
-        const scene::Result a = run(Original_CMainMenu_OnTutorialButton);
+        const scene::Result a = run(test::AnyFunction(Original_CMainMenu_OnTutorialButton));
         const scene::Result b = run(ours);
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnTutorialButton", i)) {
             break;
@@ -385,15 +383,15 @@ void Compare(test::Context& ctx, OnTutorialButtonFn ours, int cases) {
 
 // Wrong: an extra PostCommand(0x17, 0) on the menu itself.
 std::uint32_t __fastcall WrongOnTutorialButton(CMainMenu* self, void*, std::uintptr_t sender) {
-    const std::uint32_t result = CMainMenu_OnTutorialButton(self, nullptr, sender);
+    CMainMenu_OnTutorialButton(self, nullptr, sender);
     (reinterpret_cast<ui::CScreenElement*>(self))->PostCommand(kCommandStartGame, 0);
-    return result;
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(MainMenuTutorial_MatchOriginal) {
-    Compare(ctx, &CMainMenu_OnTutorialButton, 1500);
+    Compare(ctx, test::AnyFunction(&CMainMenu_OnTutorialButton), 1500);
 }
 
 S3RE_TEST(MainMenuTutorial_ComparisonDetectsWrongImplementation) {

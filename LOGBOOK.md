@@ -25,7 +25,8 @@ game, through `s3re_data.dat`.
 dialogs, the lobby protocol and the threads are typed objects. **Next:**
 the remaining raw offsets in the UI controls' constructors and lists, the
 Watcom containers, the computer player's helpers (`docs/standalone_plan.md`,
-Stage 4), then 64-bit. Whole-game coverage is 92.45%
+Stage 4), then 64-bit; but first the whole-game checks and the push (end of
+session 79). Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
@@ -178,7 +179,9 @@ the private `WideString` structs became `msvc6::WString`. A player setup's
 byte +0xc is now `is_local` (was `attach_flag`): probably "this computer's
 player", since only it sends its setup and records typed keys.
 
-Bugs the conversion introduced, all found by the tests before a push:
+Bugs the conversion introduced. Already pushed: drawing an animated button's
+image had `GetSequenceFrame` write 20 bytes into a 4-byte local. Found by the
+tests before a push:
 - the menu cursor: the original negates a copy, ours negated the object;
 - `SendGameStatusToLobby`: a wrapper that looked up the player's setup was
   unpacked as if it passed its argument on;
@@ -194,6 +197,27 @@ calls through helpers (`Call`, `CallOn<k>`, `CallThread<k>`...) became typed
 calls or methods, and destructors of 25 classes return nothing. A test that
 records the object of a function that ignores it (TileDistance,
 Dialog_GraphicsData) compares noise: use a stub that doesn't record it.
+
+Then about 750 functions that returned only what happened to be in EAX, and
+whose result no caller reads, became `void`. In-process tests hand such a
+function over with `test::AnyFunction` (it returns 0 for a void function);
+the emulator doesn't compare EAX for them. The conversion script removed two
+real effects, both put back before any commit: `return ++view->unmatched;`,
+and the call through a table in `CPlayerProtocol::ReceivedCloseConnection`
+(the connection would not have heard that the other side closed).
+`tools/lost_side_effects.py <old commit>` now compares the calls and
+assignments of every function made void with the old body.
+Whole virtual slots went too: the lobby session's message handlers and every
+thread class's `OnStart`/`OnExit` (`CThread::Execute` ignores both).
+Our naked forwarders are declared `void X();` whatever they return, so they
+are excluded from the emulator rule.
+
+**Next time:** (1) the whole-game checks have not run on the last three
+commits: refreeze `build/x86-directm` from the direct build, run
+`build/allchkm.sh` alone (about 1 h 45 min, takes the screen), then push.
+The push also brings the fix for the animated button. (2) The other virtual
+slots: the drawer's surface slots, the AI agents' `Run`
+(`docs/todo/readability.md`). (3) The emulator's slow specs with `--full`.
 
 ### 2026-12-15 (78): methods and objects, and an endless recursion
 

@@ -112,16 +112,16 @@ std::uint32_t PlayerLink(const menus::CNetThread* thread) {
 using LeaveSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t state,
                                                   std::uint32_t setRequest);
 
-std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void* edx, std::uint32_t state,
+void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void* edx, std::uint32_t state,
                                                      std::uint32_t setRequest);
 
-S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession, decltype(&MenuCNetThread_LeaveSession), Original_MenuCNetThread_LeaveSession,
+S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession,decltype(&MenuCNetThread_LeaveSession), Original_MenuCNetThread_LeaveSession,
           MenuCNetThread_LeaveSession);
 
 // Purpose: Probably leaves the multiplayer session from the menus: takes
 // the local player out of the list, resets the shared state to `state`,
 // tells the lobby when a lobby game was running and closes the session.
-std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
+void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     self->shared->BeginNetOperation(setRequest);
     const std::uint32_t list = Word(&self->waits.waitables);
@@ -209,7 +209,7 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, vo
     }
     lock.Unlock();
     self->session->CloseSession();
-    return (self->shared)
+    (self->shared)
         ->EndNetOperation(setRequest);
 }
 
@@ -326,20 +326,21 @@ int CompareAll(test::Context& ctx, LeaveSessionFn ours, int cases) {
     };
     kit::Compare(
         ctx, "LeaveSession", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(Original_MenuCNetThread_LeaveSession, base, r); },
+        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_MenuCNetThread_LeaveSession), base, r); },
         [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); });
     return ctx.failures() - before;
 }
 
 // Wrong: the request is always set.
 std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t) {
-    return MenuCNetThread_LeaveSession(self, edx, state, 1);
+    MenuCNetThread_LeaveSession(self, edx, state, 1);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(MenuNetThreadLeave_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &MenuCNetThread_LeaveSession, 3000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_LeaveSession), 3000), 0);
 }
 
 S3RE_TEST(MenuNetThreadLeave_ComparisonDetectsWrongImplementation) {

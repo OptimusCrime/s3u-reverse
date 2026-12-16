@@ -269,7 +269,6 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
                                                                  texts::kNetCppFile.c_str(), kEventFileLine);
         }
     }
-    const std::uint32_t settings = g_gameSettings.address();
     if (thread->recording != 0) {
         reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
             ->Open(reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()), kOpenWrite);

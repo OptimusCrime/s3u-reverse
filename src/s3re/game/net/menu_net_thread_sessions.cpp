@@ -338,15 +338,15 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
 }  // namespace
 
 using RefreshSessionListsFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
 
-S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists, decltype(&MenuCNetThread_RefreshSessionLists),
+S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists,decltype(&MenuCNetThread_RefreshSessionLists),
           Original_MenuCNetThread_RefreshSessionLists, MenuCNetThread_RefreshSessionLists);
 
 // Purpose: In the network game menu, refreshes the list of open sessions
 // (games) and the players of the selected one for the dialogs, and falls
 // back to "no session" when the selected game disappeared.
-std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
+void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
     const menus::CNetThread* const thread = self;
     // The frame area the original's first fresh description shares with
     // the enumeration's description (at +0x10); the second one apart.
@@ -438,7 +438,6 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* s
         }
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(list.data)));
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -631,7 +630,7 @@ int CompareAll(test::Context& ctx, RefreshSessionListsFn ours, int cases) {
         ctx, "RefreshSessionLists", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
             const std::uint32_t eax =
-                Original_MenuCNetThread_RefreshSessionLists(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr);
+                (Original_MenuCNetThread_RefreshSessionLists(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr), 0u);
             MaskLeftovers(base);
             return eax;
         },
@@ -647,7 +646,8 @@ int CompareAll(test::Context& ctx, RefreshSessionListsFn ours, int cases) {
 // Wrong: the status text after the enumeration is not set.
 std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx) {
     const menus::CNetThread* const thread = self;
-    const std::uint32_t result = MenuCNetThread_RefreshSessionLists(self, edx);
+    MenuCNetThread_RefreshSessionLists(self, edx);
+    const std::uint32_t result = 0;
     if (thread->shared->status_text == kStatusSessionsListed) {
         thread->shared->status_text = 0x90000;
     }
@@ -657,7 +657,7 @@ std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(MenuNetThreadSessions_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &MenuCNetThread_RefreshSessionLists, 2000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_RefreshSessionLists), 2000), 0);
 }
 
 S3RE_TEST(MenuNetThreadSessions_ComparisonDetectsWrongImplementation) {

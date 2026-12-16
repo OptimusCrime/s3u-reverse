@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall GameSettings_AddNetPlayer(s3re::game::GameSettings* self, void* edx, std::uintptr_t player, std::uint32_t netId);
-std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(s3re::game::GameSettings* self, void* edx, std::uintptr_t player);
+std::uint8_t __fastcall GameSettings_AddNetPlayer(s3re::game::GameSettings* self, void* edx, std::uintptr_t player, std::uint32_t netId);
+void __fastcall GameSettings_AttachNetPlayerToSlot(s3re::game::GameSettings* self, void* edx, std::uintptr_t player);
 std::uint8_t __fastcall GameSettings_ByClan(const s3re::game::GameSettings* self, void* edx);
-std::uint32_t __fastcall GameSettings_ClearSlotInfosRequested(s3re::game::GameSettings* self, void* edx);
+void __fastcall GameSettings_ClearSlotInfosRequested(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_ComputerPlayerCount(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_DeleteMapFile(s3re::game::GameSettings* self, void* edx);
-std::uint32_t __fastcall GameSettings_DestroyPlayer(s3re::game::GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
+void __fastcall GameSettings_DestroyPlayer(s3re::game::GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
 void __fastcall GameSettings_Destruct(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_FindTeamForClan(s3re::game::GameSettings* self, void* edx, std::uint32_t clan);
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(s3re::game::GameSettings* self, void* edx);
@@ -43,21 +43,21 @@ void __fastcall GameSettings_RandomMapParams(const s3re::game::GameSettings* sel
 std::uint32_t __fastcall GameSettings_RandomMapSize(const s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const s3re::game::GameSettings* self, void* edx);
 std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const s3re::game::GameSettings* self, void* edx);
-std::uint32_t __fastcall GameSettings_RemoteSetup(s3re::game::GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+std::uint8_t __fastcall GameSettings_RemoteSetup(s3re::game::GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 void __fastcall GameSettings_RequestSlotInfos(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_Reset(s3re::game::GameSettings* self, void* edx);
-std::uint32_t __fastcall GameSettings_ResolveTeamRequests(s3re::game::GameSettings* self, void* edx);
+void __fastcall GameSettings_ResolveTeamRequests(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_SaveSetup(s3re::game::GameSettings* self, void* edx, s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
-std::uint32_t __fastcall GameSettings_SavedTickAndSeed(s3re::game::GameSettings* self, void* edx, std::uint32_t tick, std::uint32_t seed);
+void __fastcall GameSettings_SavedTickAndSeed(s3re::game::GameSettings* self, void* edx, std::uint32_t tick, std::uint32_t seed);
 void __fastcall GameSettings_SetPlayerType(s3re::game::GameSettings* self, void* edx, std::int32_t index, std::uint32_t type);
 void __fastcall GameSettings_SetValue80(s3re::game::GameSettings* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall GameSettings_SetupLocalPlayer(s3re::game::GameSettings* self, void* edx, std::uint32_t netPlayer, std::uint32_t clan);
+void __fastcall GameSettings_SetupLocalPlayer(s3re::game::GameSettings* self, void* edx, std::uint32_t netPlayer, std::uint32_t clan);
 s3re::watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(s3re::game::GameSettings* self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t __fastcall GameSettings_StartGoods(const s3re::game::GameSettings* self, void* edx);
 s3re::msvc6::String* __fastcall GameSettings_String18(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_TeamCount(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(s3re::game::GameSettings* self, void* edx);
-std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(s3re::game::GameSettings* self, void* edx, std::uint32_t id);
+void __fastcall GameSettings_UpdatePlayerFromNet(s3re::game::GameSettings* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall GameSettings_ValueC8(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GetMemberDword84(const void* self, void* edx);
 std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void* edx);
@@ -66,16 +66,16 @@ std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void* edx);
 
 namespace s3re::game {
 
-__forceinline std::uint32_t GameSettings::AddNetPlayer(std::uintptr_t player, std::uint32_t netId) {
+__forceinline std::uint8_t GameSettings::AddNetPlayer(std::uintptr_t player, std::uint32_t netId) {
     return S3RE_CALL(0x004342a0, GameSettings_AddNetPlayer)(this, nullptr, player, netId);
 }
-__forceinline std::uint32_t GameSettings::AttachNetPlayerToSlot(std::uintptr_t player) {
+__forceinline void GameSettings::AttachNetPlayerToSlot(std::uintptr_t player) {
     return S3RE_CALL(0x00434690, GameSettings_AttachNetPlayerToSlot)(this, nullptr, player);
 }
 __forceinline std::uint8_t GameSettings::ByClan() const {
     return S3RE_CALL(0x00435ab0, GameSettings_ByClan)(this, nullptr);
 }
-__forceinline std::uint32_t GameSettings::ClearSlotInfosRequested() {
+__forceinline void GameSettings::ClearSlotInfosRequested() {
     return S3RE_CALL(0x004373b0, GameSettings_ClearSlotInfosRequested)(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::ComputerPlayerCount() {
@@ -84,7 +84,7 @@ __forceinline std::uint32_t GameSettings::ComputerPlayerCount() {
 __forceinline void GameSettings::DeleteMapFile() {
     return S3RE_CALL(0x004373d0, GameSettings_DeleteMapFile)(this, nullptr);
 }
-__forceinline std::uint32_t GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
+__forceinline void GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
     return S3RE_CALL(0x00434a00, GameSettings_DestroyPlayer)(this, nullptr, id, flag);
 }
 __forceinline void GameSettings::Destruct() {
@@ -165,7 +165,7 @@ __forceinline std::uint32_t GameSettings::RandomMapSymmetry() const {
 __forceinline std::uint8_t GameSettings::RandomRaceAmazons() const {
     return S3RE_CALL(0x00437450, GameSettings_RandomRaceAmazons)(this, nullptr);
 }
-__forceinline std::uint32_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+__forceinline std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     return S3RE_CALL(0x004322e0, GameSettings_RemoteSetup)(this, nullptr, playerCount, option2a, byClan, mapName, checksum, startGoods, seed, mapSize, field0c, symmetry, mapSeed, savegame, guid, counter, savedSeed, valueC8, amazons, goodsObjective, ngoTimeout);
 }
 __forceinline void GameSettings::RequestSlotInfos() {
@@ -174,13 +174,13 @@ __forceinline void GameSettings::RequestSlotInfos() {
 __forceinline void GameSettings::Reset() {
     return S3RE_CALL(0x00433810, GameSettings_Reset)(this, nullptr);
 }
-__forceinline std::uint32_t GameSettings::ResolveTeamRequests() {
+__forceinline void GameSettings::ResolveTeamRequests() {
     return S3RE_CALL(0x004360e0, GameSettings_ResolveTeamRequests)(this, nullptr);
 }
 __forceinline void GameSettings::SaveSetup(s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed) {
     return S3RE_CALL(0x00433490, GameSettings_SaveSetup)(this, nullptr, file, tick, seed);
 }
-__forceinline std::uint32_t GameSettings::SavedTickAndSeed(std::uint32_t tick, std::uint32_t seed) {
+__forceinline void GameSettings::SavedTickAndSeed(std::uint32_t tick, std::uint32_t seed) {
     return S3RE_CALL(0x00437430, GameSettings_SavedTickAndSeed)(this, nullptr, tick, seed);
 }
 __forceinline void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
@@ -189,7 +189,7 @@ __forceinline void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t
 __forceinline void GameSettings::SetValue80(std::uint32_t value) {
     return S3RE_CALL(0x00435a70, GameSettings_SetValue80)(this, nullptr, value);
 }
-__forceinline std::uint32_t GameSettings::SetupLocalPlayer(std::uint32_t netPlayer, std::uint32_t clan) {
+__forceinline void GameSettings::SetupLocalPlayer(std::uint32_t netPlayer, std::uint32_t clan) {
     return S3RE_CALL(0x00433e50, GameSettings_SetupLocalPlayer)(this, nullptr, netPlayer, clan);
 }
 __forceinline s3re::watcom::VectorBase* GameSettings::SortedPlayerIdsOfType1(s3re::watcom::VectorBase* result) {
@@ -207,7 +207,7 @@ __forceinline std::uint32_t GameSettings::TeamCount() {
 __forceinline std::uint32_t GameSettings::TeamLayoutKind() {
     return S3RE_CALL(0x00436b90, GameSettings_TeamLayoutKind)(this, nullptr);
 }
-__forceinline std::uint32_t GameSettings::UpdatePlayerFromNet(std::uint32_t id) {
+__forceinline void GameSettings::UpdatePlayerFromNet(std::uint32_t id) {
     return S3RE_CALL(0x00435820, GameSettings_UpdatePlayerFromNet)(this, nullptr, id);
 }
 __forceinline std::uint32_t GameSettings::ValueC8() {

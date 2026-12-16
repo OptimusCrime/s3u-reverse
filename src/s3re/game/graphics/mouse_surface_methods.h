@@ -10,45 +10,45 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CMouseSurface_Clear(s3re::game::gfx::CMouseSurface* self, void* edx);
+void __fastcall CMouseSurface_Clear(s3re::game::gfx::CMouseSurface* self, void* edx);
 s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(s3re::game::gfx::CMouseSurface* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_Create(s3re::game::gfx::CMouseSurface* self, void* edx, void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
-std::uint32_t __fastcall CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void* edx);
+void __fastcall CMouseSurface_Create(s3re::game::gfx::CMouseSurface* self, void* edx, void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
+void __fastcall CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void* edx);
 std::uint32_t __fastcall CMouseSurface_Hide(s3re::game::gfx::CMouseSurface* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(s3re::game::gfx::CMouseSurface* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_SetHotspot(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CMouseSurface_SetPosition(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CMouseSurface_Show(s3re::game::gfx::CMouseSurface* self, void* edx);
+std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(s3re::game::gfx::CMouseSurface* self, void* edx);
+void __fastcall CMouseSurface_SetHotspot(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
+void __fastcall CMouseSurface_SetPosition(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
+void __fastcall CMouseSurface_Show(s3re::game::gfx::CMouseSurface* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game::gfx {
 
-__forceinline std::uint32_t CMouseSurface::Clear() {
+__forceinline void CMouseSurface::Clear() {
     return S3RE_CALL(0x00469310, s3re::game::CMouseSurface_Clear)(this, nullptr);
 }
 __forceinline s3re::game::gfx::CMouseSurface* CMouseSurface::Construct() {
     return S3RE_CALL(0x00468fe0, s3re::game::CMouseSurface_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CMouseSurface::Create(void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
+__forceinline void CMouseSurface::Create(void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
     return S3RE_CALL(0x004690c0, s3re::game::CMouseSurface_Create)(this, nullptr, target, width, height, hotX, hotY);
 }
-__forceinline std::uint32_t CMouseSurface::Destroy() {
+__forceinline void CMouseSurface::Destroy() {
     return S3RE_CALL(0x00469070, s3re::game::CMouseSurface_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CMouseSurface::Hide() {
     return S3RE_CALL(0x00469190, s3re::game::CMouseSurface_Hide)(this, nullptr);
 }
-__forceinline std::uint32_t CMouseSurface::IsOverlaySupported() {
+__forceinline std::uint8_t CMouseSurface::IsOverlaySupported() {
     return S3RE_CALL(0x00469470, s3re::game::CMouseSurface_IsOverlaySupported)(this, nullptr);
 }
-__forceinline std::uint32_t CMouseSurface::SetHotspot(std::int32_t x, std::int32_t y) {
+__forceinline void CMouseSurface::SetHotspot(std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x00469130, s3re::game::CMouseSurface_SetHotspot)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CMouseSurface::SetPosition(std::int32_t x, std::int32_t y) {
+__forceinline void CMouseSurface::SetPosition(std::int32_t x, std::int32_t y) {
     return S3RE_CALL(0x004691e0, s3re::game::CMouseSurface_SetPosition)(this, nullptr, x, y);
 }
-__forceinline std::uint32_t CMouseSurface::Show() {
+__forceinline void CMouseSurface::Show() {
     return S3RE_CALL(0x00469160, s3re::game::CMouseSurface_Show)(this, nullptr);
 }
 

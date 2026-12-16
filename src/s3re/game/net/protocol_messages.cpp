@@ -346,14 +346,14 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Constru
                                                          std::uint32_t messageId);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
                                                                   const void* p, std::uint32_t n);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
+void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* edx, std::uint32_t now);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* edx, const void* message);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* edx, std::uint32_t id);
+void __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
+void __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* edx, std::uint32_t now);
+void __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* edx, const void* message);
+void __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* edx);
@@ -752,14 +752,14 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::fr
     return Address(self);
 }
 
-S3RE_HOOK(0x006014b0, Lobby_CLMMessageBlock_Destroy, decltype(&Lobby_CLMMessageBlock_Destroy), Original_Lobby_CLMMessageBlock_Destroy,
+S3RE_HOOK(0x006014b0, Lobby_CLMMessageBlock_Destroy,decltype(&Lobby_CLMMessageBlock_Destroy), Original_Lobby_CLMMessageBlock_Destroy,
           Lobby_CLMMessageBlock_Destroy);
 
 // Purpose: Destructor of a block of protocol messages.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(framework::CLMMessageBlock* self, void* /*edx*/) {
+void __fastcall Lobby_CLMMessageBlock_Destroy(framework::CLMMessageBlock* self, void* /*edx*/) {
     MessageBlock(self)->vtable = vtables::kCLMMessageBlock;
     self->Clear();
-    return reinterpret_cast<framework::CMemoryBlock*>(&MessageBlock(self)->block)->Destroy();
+    reinterpret_cast<framework::CMemoryBlock*>(&MessageBlock(self)->block)->Destroy();
 }
 
 S3RE_HOOK(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor, decltype(&Lobby_CLMMessageBlock_ScalarDeletingDestructor),
@@ -803,22 +803,21 @@ std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessag
     return out;
 }
 
-S3RE_HOOK(0x006017b0, Lobby_CLMMessageBlock_SetSent, decltype(&Lobby_CLMMessageBlock_SetSent), Original_Lobby_CLMMessageBlock_SetSent,
+S3RE_HOOK(0x006017b0, Lobby_CLMMessageBlock_SetSent,decltype(&Lobby_CLMMessageBlock_SetSent), Original_Lobby_CLMMessageBlock_SetSent,
           Lobby_CLMMessageBlock_SetSent);
 
 // Purpose: Stamps a block of protocol messages with the time it was sent.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t time) {
+void __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t time) {
     self->firstSent = time;
     self->resendAt = time;
-    return time;
 }
 
-S3RE_HOOK(0x006017c0, Lobby_CLMMessageBlock_ScheduleResend, decltype(&Lobby_CLMMessageBlock_ScheduleResend), Original_Lobby_CLMMessageBlock_ScheduleResend,
+S3RE_HOOK(0x006017c0, Lobby_CLMMessageBlock_ScheduleResend,decltype(&Lobby_CLMMessageBlock_ScheduleResend), Original_Lobby_CLMMessageBlock_ScheduleResend,
           Lobby_CLMMessageBlock_ScheduleResend);
 
 // Purpose: Schedules the next resend of an unacknowledged block of protocol
 // messages, waiting longer after each resend (750 ms up to 5 s).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t now) {
+void __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t now) {
     CLMMessageBlock* const block = self;
     std::int32_t resends = block->resends;
     // The table is read with any count; the counts that occur are 0..4.
@@ -827,28 +826,27 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMess
         ++resends;
         block->resends = resends;
     }
-    return static_cast<std::uint32_t>(resends);
 }
 
-S3RE_HOOK(0x006017f0, Lobby_CLMMessageBlock_AppendMessage, decltype(&Lobby_CLMMessageBlock_AppendMessage), Original_Lobby_CLMMessageBlock_AppendMessage,
+S3RE_HOOK(0x006017f0, Lobby_CLMMessageBlock_AppendMessage,decltype(&Lobby_CLMMessageBlock_AppendMessage), Original_Lobby_CLMMessageBlock_AppendMessage,
           Lobby_CLMMessageBlock_AppendMessage);
 
 // Purpose: Appends a protocol message to a block of messages to send.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* /*edx*/, const void* message) {
+void __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* /*edx*/, const void* message) {
     CMemoryBlock* const bytes = Data(const_cast<void*>(message));
-    return self->block.Append(bytes);
+    self->block.Append(bytes);
 }
 
-S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId, decltype(&Lobby_CLMMessageBlock_AppendMessageId),
+S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId,decltype(&Lobby_CLMMessageBlock_AppendMessageId),
           Original_Lobby_CLMMessageBlock_AppendMessageId, Lobby_CLMMessageBlock_AppendMessageId);
 
 // Purpose: Appends a message number message (CLMMessageId) to a block of
 // messages to send.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t id) {
     CLMGeneric message;
     S3RE_CALL(kMessageIdConstruct, Lobby_CLMMessageId_Construct)(&message, nullptr, id);
     self->AppendMessage(&message);
-    return message.Destroy();
+    message.Destroy();
 }
 
 S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, decltype(&Lobby_CLMMessageBlock_FirstMessageId), Original_Lobby_CLMMessageBlock_FirstMessageId,
@@ -982,10 +980,10 @@ Ops OriginalOps() {
             test::AnyFunction(Original_Lobby_CLMMessageBlock_ScalarDeletingDestructor),
             test::AnyFunction(Original_Lobby_CLMMessageBlock_Assign),
             Original_Lobby_CLMMessageBlock_GetResendAt,
-            reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_SetSent),
-            reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_ScheduleResend),
-            Original_Lobby_CLMMessageBlock_AppendMessage,
-            reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_AppendMessageId),
+            static_cast<This1Fn>(test::AnyFunction(Original_Lobby_CLMMessageBlock_SetSent)),
+            static_cast<This1Fn>(test::AnyFunction(Original_Lobby_CLMMessageBlock_ScheduleResend)),
+            test::AnyFunction(Original_Lobby_CLMMessageBlock_AppendMessage),
+            static_cast<This1Fn>(test::AnyFunction(Original_Lobby_CLMMessageBlock_AppendMessageId)),
             reinterpret_cast<ThisFn>(Original_Lobby_CLMMessageBlock_FirstMessageId),
             reinterpret_cast<ThisFn>(Original_Lobby_CLMMessageBlock_Clear),
             Original_Lobby_ResetRecord_603ef0};
@@ -1020,10 +1018,10 @@ Ops OurOps() {
             test::AnyFunction(&Lobby_CLMMessageBlock_ScalarDeletingDestructor),
             test::AnyFunction(&Lobby_CLMMessageBlock_Assign),
             &Lobby_CLMMessageBlock_GetResendAt,
-            reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_SetSent),
-            reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_ScheduleResend),
-            &Lobby_CLMMessageBlock_AppendMessage,
-            reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_AppendMessageId),
+            static_cast<This1Fn>(test::AnyFunction(&Lobby_CLMMessageBlock_SetSent)),
+            static_cast<This1Fn>(test::AnyFunction(&Lobby_CLMMessageBlock_ScheduleResend)),
+            test::AnyFunction(&Lobby_CLMMessageBlock_AppendMessage),
+            static_cast<This1Fn>(test::AnyFunction(&Lobby_CLMMessageBlock_AppendMessageId)),
             reinterpret_cast<ThisFn>(&Lobby_CLMMessageBlock_FirstMessageId),
             reinterpret_cast<ThisFn>(&Lobby_CLMMessageBlock_Clear),
             &Lobby_ResetRecord_603ef0};
@@ -1425,7 +1423,8 @@ void CompareProtocol(test::Context& ctx, const Ops& candidate, int sequences) {
 
 std::uint32_t __fastcall WrongScheduleResend(framework::CLMGeneric* self, void* edx, std::uint32_t now) {
     const std::int32_t resends = MessageBlock(self)->resends;
-    const std::uint32_t result = Lobby_CLMMessageBlock_ScheduleResend(reinterpret_cast<framework::CLMMessageBlock*>(self), edx, now);
+    Lobby_CLMMessageBlock_ScheduleResend(reinterpret_cast<framework::CLMMessageBlock*>(self), edx, now);
+    const std::uint32_t result = 0;
     if (resends == 1) {
         MessageBlock(self)->resendAt += 1500;  // wrong: the third delay after the first resend
     }

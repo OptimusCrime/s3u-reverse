@@ -53,7 +53,7 @@ std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std:
 std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
+void __fastcall CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 

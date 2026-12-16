@@ -52,7 +52,7 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);                  // framework/win32_app_members.cpp
 std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -145,7 +145,7 @@ std::uint32_t CallVirtual(void* object, std::uint32_t slot, std::uint32_t a, std
 
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* edx, std::uint32_t all);
+void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* edx, std::uint32_t all);
 using GameThreadCtorFn = decltype(&DirectX_CGameThread_Construct);
 using MessagedStartFn = decltype(&Win32_CMessagedThread_Start);
 using DetachFromMediumFn = decltype(&Win32_CApplication_DetachFromMedium);
@@ -154,7 +154,7 @@ S3RE_HOOK(0x005b5f60, DirectX_CGameThread_Construct, GameThreadCtorFn, Original_
           DirectX_CGameThread_Construct);
 S3RE_HOOK(0x0060f390, Win32_CMessagedThread_Start, MessagedStartFn, Original_Win32_CMessagedThread_Start,
           Win32_CMessagedThread_Start);
-S3RE_HOOK(0x0060edb0, Win32_CApplication_DetachFromMedium, DetachFromMediumFn,
+S3RE_HOOK(0x0060edb0, Win32_CApplication_DetachFromMedium, decltype(&Win32_CApplication_DetachFromMedium),
           Original_Win32_CApplication_DetachFromMedium, Win32_CApplication_DetachFromMedium);
 
 namespace {
@@ -236,7 +236,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
 
 // Purpose: copies the game's executable into memory (all of it, or only
 // some sections) so that the CD can be taken out while the game runs.
-std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/, std::uint32_t all) {
+void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/, std::uint32_t all) {
     const std::uint32_t instance = static_cast<const std::uint32_t*>(self)[2];  // +8 hInstance
     using DetachModuleFn = std::int32_t(__stdcall*)(std::uint32_t module, std::uint32_t flags);
     const std::int32_t result = S3RE_CALL_AS(kDetachModule, Win32_DetachModule, DetachModuleFn)(
@@ -252,7 +252,6 @@ std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
         msvc6::String_Tidy(&message, nullptr, 1);  // (not reached: ThrowHResult never returns)
     }
-    return static_cast<std::uint32_t>(result);
 }
 
 }  // namespace s3re::game

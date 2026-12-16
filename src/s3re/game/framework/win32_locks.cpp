@@ -34,7 +34,7 @@ constexpr std::uintptr_t kLeave = 0x0060d680;
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
 s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
-std::uint32_t __fastcall Win32_CLock_Destroy(framework::CLock* self, void* edx);
+void __fastcall Win32_CLock_Destroy(framework::CLock* self, void* edx);
 using SectionFn = decltype(&Win32_CCriticalSection_Enter);
 using LockConstructFn = decltype(&Win32_CLock_Construct);
 
@@ -43,7 +43,7 @@ S3RE_HOOK(0x0060d670, Win32_CCriticalSection_Enter, SectionFn, Original_Win32_CC
 S3RE_HOOK(0x0060d680, Win32_CCriticalSection_Leave, decltype(&Win32_CCriticalSection_Leave), Original_Win32_CCriticalSection_Leave,
           Win32_CCriticalSection_Leave);
 S3RE_HOOK(0x0060da00, Win32_CLock_Construct, decltype(&Win32_CLock_Construct), Original_Win32_CLock_Construct, Win32_CLock_Construct);
-S3RE_HOOK(0x0060da20, Win32_CLock_Destroy, decltype(&Win32_CLock_Destroy), Original_Win32_CLock_Destroy, Win32_CLock_Destroy);
+S3RE_HOOK(0x0060da20, Win32_CLock_Destroy,decltype(&Win32_CLock_Destroy), Original_Win32_CLock_Destroy, Win32_CLock_Destroy);
 
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).
@@ -64,8 +64,8 @@ s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(framework::CLock*
 }
 
 // Purpose: the scoped lock's end: leaves its section.
-std::uint32_t __fastcall Win32_CLock_Destroy(framework::CLock* self, void* /*edx*/) {
-    return self->section->Leave();
+void __fastcall Win32_CLock_Destroy(framework::CLock* self, void* /*edx*/) {
+    self->section->Leave();
 }
 
 #if S3RE_WITH_TESTS
@@ -112,7 +112,7 @@ std::vector<std::uint32_t> RunLocks(const LockFunctions& f, std::uint32_t op, st
     case 0: eax = f.enter(test::AnyPointer(section), nullptr); break;
     case 1: eax = f.leave(test::AnyPointer(section), nullptr); break;
     case 2: eax = reinterpret_cast<std::uint32_t>(f.construct(test::AnyPointer(lock), nullptr, test::AnyPointer(section))) - g_sectionBase; break;
-    default: eax = f.destroy(test::AnyPointer(lock), nullptr); break;
+    default: f.destroy(test::AnyPointer(lock), nullptr); break;
     }
     test::UnpatchBytes(g_importLeaveCriticalSection.address());
     test::UnpatchBytes(g_importEnterCriticalSection.address());
@@ -126,7 +126,7 @@ std::vector<std::uint32_t> RunLocks(const LockFunctions& f, std::uint32_t op, st
 
 void CompareLocks(test::Context& ctx, const LockFunctions& candidate, int cases) {
     const LockFunctions original{Original_Win32_CCriticalSection_Enter, Original_Win32_CCriticalSection_Leave,
-                                 Original_Win32_CLock_Construct, Original_Win32_CLock_Destroy};
+                                 Original_Win32_CLock_Construct, test::AnyFunction(Original_Win32_CLock_Destroy)};
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
         std::uint8_t a[32];
@@ -167,7 +167,7 @@ void* __fastcall WrongLockConstruct(framework::CLock* self, void* /*edx*/, frame
 S3RE_TEST(Win32Locks_MatchOriginal) {
     CompareLocks(ctx,
                  {&Win32_CCriticalSection_Enter, &Win32_CCriticalSection_Leave, &Win32_CLock_Construct,
-                  &Win32_CLock_Destroy},
+                  test::AnyFunction(&Win32_CLock_Destroy)},
                  400);
 }
 
@@ -175,7 +175,7 @@ S3RE_TEST(Win32Locks_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareLocks(probe,
                  {&Win32_CCriticalSection_Enter, &Win32_CCriticalSection_Leave, test::AnyFunction(&WrongLockConstruct),
-                  &Win32_CLock_Destroy},
+                  test::AnyFunction(&Win32_CLock_Destroy)},
                  200);
     S3RE_EXPECT(probe.failures() > 0);
 }

@@ -193,17 +193,17 @@ void EmptyString(String* target, const std::uint8_t* allocator) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void* edx);
+void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void* edx);
 using CheckLobbyConnectionFn = decltype(&CGameLaunchDialog_CheckLobbyConnection);
 
-S3RE_HOOK(0x00490f30, CGameLaunchDialog_CheckLobbyConnection, CheckLobbyConnectionFn,
+S3RE_HOOK(0x00490f30, CGameLaunchDialog_CheckLobbyConnection, decltype(&CGameLaunchDialog_CheckLobbyConnection),
           Original_CGameLaunchDialog_CheckLobbyConnection, CGameLaunchDialog_CheckLobbyConnection);
 
 // Purpose: While the game launch screen waits for a lobby game, notices
 // that the lobby server connection was lost: tells the player, leaves the
 // lobby and the session, forgets the stored lobby login and ends the
 // screen.
-std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
+void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
@@ -265,7 +265,6 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialo
             frame.lock1.Unlock();
         }
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -469,7 +468,8 @@ void Compare(test::Context& ctx, CheckLobbyConnectionFn ours, int cases) {
 // Wrong: the second CLock left out (its ~CLock still runs).
 std::uint32_t __fastcall WrongCheck(std::uintptr_t self, void* edx) {
     g_skipLock2 = true;
-    const std::uint32_t result = CGameLaunchDialog_CheckLobbyConnection(reinterpret_cast<CGameLaunchDialog*>(self), edx);
+    CGameLaunchDialog_CheckLobbyConnection(reinterpret_cast<CGameLaunchDialog*>(self), edx);
+    const std::uint32_t result = 0;
     g_skipLock2 = false;
     return result;
 }
@@ -477,12 +477,12 @@ std::uint32_t __fastcall WrongCheck(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(CheckLobbyConnection_MatchOriginal) {
-    Compare(ctx, &CGameLaunchDialog_CheckLobbyConnection, 1500);
+    Compare(ctx, test::AnyFunction(&CGameLaunchDialog_CheckLobbyConnection), 1500);
 }
 
 S3RE_TEST(CheckLobbyConnection_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<CheckLobbyConnectionFn>(&WrongCheck), 300);
+    Compare(probe, static_cast<CheckLobbyConnectionFn>(test::AnyFunction(&WrongCheck)), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

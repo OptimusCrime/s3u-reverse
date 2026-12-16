@@ -11,14 +11,14 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall CComputerPlayer_ActivateNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_AddActiveNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_AddActiveNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void __fastcall CComputerPlayer_AddAgent(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardAgent* agentAddress);
 std::uint32_t __fastcall CComputerPlayer_AddNote(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* noteAddress, std::uint32_t parent, const s3re::game::ai::BlackBoardAgent* requesterAddress);
 std::uint32_t __fastcall CComputerPlayer_AddNoteUnder(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note, const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester);
 std::uint32_t __fastcall CComputerPlayer_AddPendingNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_AddRootNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_AddRootNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 s3re::game::ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);
-std::uint32_t __fastcall CComputerPlayer_DeactivateNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_DeactivateNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void __fastcall CComputerPlayer_DeleteAgent(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardAgent* agentAddress);
 void __fastcall CComputerPlayer_DeleteDoomedNotes(s3re::game::ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall CComputerPlayer_DeleteNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
@@ -27,14 +27,14 @@ void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, vo
 void __fastcall CComputerPlayer_DispatchNote(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* noteAddress);
 void __fastcall CComputerPlayer_DispatchPendingNotes(s3re::game::ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall CComputerPlayer_DoomNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_DoomNoteId(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_DoomNoteId(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void __fastcall CComputerPlayer_Init(s3re::game::ai::ComputerPlayer* self, void* edx);
-std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(s3re::game::ai::ComputerPlayer* self, void* edx);
+void __fastcall CComputerPlayer_InitAiGlobals(s3re::game::ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_RaiseBuildPriorities(s3re::game::ai::ComputerPlayer* self, void* edx);
-std::uint32_t __fastcall CComputerPlayer_RemoveActiveNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_RemoveDoomedNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_RemovePendingNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_RemoveRootNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemoveActiveNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemoveDoomedNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemovePendingNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemoveRootNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void __fastcall CComputerPlayer_RunAgents(s3re::game::ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_Shutdown(s3re::game::ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_StartBestBuilding(s3re::game::ai::ComputerPlayer* self, void* edx);
@@ -50,7 +50,7 @@ namespace s3re::game::ai {
 __forceinline std::uint32_t ComputerPlayer::ActivateNote(std::uint32_t id) {
     return S3RE_CALL(0x005515e0, s3re::game::CComputerPlayer_ActivateNote)(this, nullptr, id);
 }
-__forceinline std::uint32_t ComputerPlayer::AddActiveNote(std::uint32_t id) {
+__forceinline void ComputerPlayer::AddActiveNote(std::uint32_t id) {
     return S3RE_CALL(0x005518b0, s3re::game::CComputerPlayer_AddActiveNote)(this, nullptr, id);
 }
 __forceinline void ComputerPlayer::AddAgent(s3re::game::ai::BlackBoardAgent* agentAddress) {
@@ -65,13 +65,13 @@ __forceinline std::uint32_t ComputerPlayer::AddNoteUnder(s3re::game::ai::BlackBo
 __forceinline std::uint32_t ComputerPlayer::AddPendingNote(std::uint32_t id) {
     return S3RE_CALL(0x00551850, s3re::game::CComputerPlayer_AddPendingNote)(this, nullptr, id);
 }
-__forceinline std::uint32_t ComputerPlayer::AddRootNote(std::uint32_t id) {
+__forceinline void ComputerPlayer::AddRootNote(std::uint32_t id) {
     return S3RE_CALL(0x005517f0, s3re::game::CComputerPlayer_AddRootNote)(this, nullptr, id);
 }
 __forceinline s3re::game::ai::ComputerPlayer* ComputerPlayer::Construct(s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first) {
     return S3RE_CALL(0x00550900, s3re::game::CComputerPlayer_Construct)(this, nullptr, world, queue, player, first);
 }
-__forceinline std::uint32_t ComputerPlayer::DeactivateNote(std::uint32_t id) {
+__forceinline void ComputerPlayer::DeactivateNote(std::uint32_t id) {
     return S3RE_CALL(0x00551630, s3re::game::CComputerPlayer_DeactivateNote)(this, nullptr, id);
 }
 __forceinline void ComputerPlayer::DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddress) {
@@ -98,28 +98,28 @@ __forceinline void ComputerPlayer::DispatchPendingNotes() {
 __forceinline std::uint32_t ComputerPlayer::DoomNote(std::uint32_t id) {
     return S3RE_CALL(0x00551910, s3re::game::CComputerPlayer_DoomNote)(this, nullptr, id);
 }
-__forceinline std::uint32_t ComputerPlayer::DoomNoteId(std::uint32_t id) {
+__forceinline void ComputerPlayer::DoomNoteId(std::uint32_t id) {
     return S3RE_CALL(0x00551780, s3re::game::CComputerPlayer_DoomNoteId)(this, nullptr, id);
 }
 __forceinline void ComputerPlayer::Init() {
     return S3RE_CALL(0x00550a30, s3re::game::CComputerPlayer_Init)(this, nullptr);
 }
-__forceinline std::uint32_t ComputerPlayer::InitAiGlobals() {
+__forceinline void ComputerPlayer::InitAiGlobals() {
     return S3RE_CALL(0x00551b80, s3re::game::CComputerPlayer_InitAiGlobals)(this, nullptr);
 }
 __forceinline void ComputerPlayer::RaiseBuildPriorities() {
     return S3RE_CALL(0x00551b10, s3re::game::CComputerPlayer_RaiseBuildPriorities)(this, nullptr);
 }
-__forceinline std::uint32_t ComputerPlayer::RemoveActiveNote(std::uint32_t id) {
+__forceinline void ComputerPlayer::RemoveActiveNote(std::uint32_t id) {
     return S3RE_CALL(0x005518e0, s3re::game::CComputerPlayer_RemoveActiveNote)(this, nullptr, id);
 }
-__forceinline std::uint32_t ComputerPlayer::RemoveDoomedNote(std::uint32_t id) {
+__forceinline void ComputerPlayer::RemoveDoomedNote(std::uint32_t id) {
     return S3RE_CALL(0x00551940, s3re::game::CComputerPlayer_RemoveDoomedNote)(this, nullptr, id);
 }
-__forceinline std::uint32_t ComputerPlayer::RemovePendingNote(std::uint32_t id) {
+__forceinline void ComputerPlayer::RemovePendingNote(std::uint32_t id) {
     return S3RE_CALL(0x00551880, s3re::game::CComputerPlayer_RemovePendingNote)(this, nullptr, id);
 }
-__forceinline std::uint32_t ComputerPlayer::RemoveRootNote(std::uint32_t id) {
+__forceinline void ComputerPlayer::RemoveRootNote(std::uint32_t id) {
     return S3RE_CALL(0x00551820, s3re::game::CComputerPlayer_RemoveRootNote)(this, nullptr, id);
 }
 __forceinline void ComputerPlayer::RunAgents() {

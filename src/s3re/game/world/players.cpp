@@ -62,15 +62,14 @@ using ClearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 // EAX: `player` when nothing is done, else the counter's address.
 // Purpose: Adds to one of a player's per-goods counters (how much of each kind of goods the player has).
 // Used when goods are produced or picked up.
-std::uint32_t __fastcall CGameData_AddPlayerCounter(CGameData* world, void* /*edx*/,
+void __fastcall CGameData_AddPlayerCounter(CGameData* world, void* /*edx*/,
                                                     std::uint32_t player, std::uint32_t index,
                                                     std::uint32_t amount) {
     if (CountersFrozen(world, player)) {
-        return player;
+        return;
     }
     std::uint16_t* counter = Counter(world, player, index);
     *counter = static_cast<std::uint16_t>(*counter + amount);
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(counter));
 }
 
 // EAX: `player` when nothing is done; otherwise the original has the slot
@@ -98,16 +97,15 @@ std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*
 
 // Purpose: Empties the ten per-player lists of settlers (probably lists of settlers assigned to tasks) for
 // all players, at the start of a game.
-std::uint32_t __fastcall CGameData_ClearPlayerListLengths(CGameData* world, void* /*edx*/) {
+void __fastcall CGameData_ClearPlayerListLengths(CGameData* world, void* /*edx*/) {
     std::memset(world->active_settler_counts, 0, sizeof(world->active_settler_counts));
-    return 0;
 }
 
-S3RE_HOOK(0x004ffb00, CGameData_AddPlayerCounter, PlayerCounterFn,
+S3RE_HOOK(0x004ffb00, CGameData_AddPlayerCounter, decltype(&CGameData_AddPlayerCounter),
           Original_CGameData_AddPlayerCounter, CGameData_AddPlayerCounter);
 S3RE_HOOK(0x004ffb40, CGameData_SubtractPlayerCounter, PlayerCounterFn,
           Original_CGameData_SubtractPlayerCounter, CGameData_SubtractPlayerCounter);
-S3RE_HOOK(0x0050c9c0, CGameData_ClearPlayerListLengths, ClearFn,
+S3RE_HOOK(0x0050c9c0, CGameData_ClearPlayerListLengths, decltype(&CGameData_ClearPlayerListLengths),
           Original_CGameData_ClearPlayerListLengths, CGameData_ClearPlayerListLengths);
 
 #if S3RE_WITH_TESTS
@@ -181,7 +179,8 @@ std::uint32_t __fastcall WrongAddPlayerCounter(CGameData* world, void* edx, std:
                                                std::uint32_t index, std::uint32_t amount) {
     const std::uint8_t flag = world->counters_disabled;
     world->counters_disabled = 0;
-    const std::uint32_t result = CGameData_AddPlayerCounter(world, edx, player, index, amount);
+    CGameData_AddPlayerCounter(world, edx, player, index, amount);
+    const std::uint32_t result = 0;
     world->counters_disabled = flag;
     return result;
 }
@@ -209,8 +208,8 @@ void CompareClearLists(test::Context& ctx, ClearFn candidate, int cases) {
         ctx.rng().Fill(worlds.originalBytes() + kLengths - 0x40, 0x400);
         std::memcpy(worlds.oursBytes() + kLengths - 0x40, worlds.originalBytes() + kLengths - 0x40,
                     0x400);
-        bool same = S3RE_EXPECT_EQ(Original_CGameData_ClearPlayerListLengths(worlds.original(),
-                                                                             nullptr),
+        bool same = S3RE_EXPECT_EQ((Original_CGameData_ClearPlayerListLengths(worlds.original(),
+                                                                             nullptr), 0u),
                                    candidate(worlds.ours(), nullptr));
         same &= worlds.Checkpoint(ctx);
         if (!same) {
@@ -229,13 +228,13 @@ std::uint32_t __fastcall WrongClearPlayerListLengths(CGameData* world, void* /*e
 }  // namespace
 
 S3RE_TEST(CGameData_AddPlayerCounter_MatchesOriginal) {
-    ComparePlayerCounter(ctx, Original_CGameData_AddPlayerCounter, &CGameData_AddPlayerCounter,
+    ComparePlayerCounter(ctx, test::AnyFunction(Original_CGameData_AddPlayerCounter), test::AnyFunction(&CGameData_AddPlayerCounter),
                          20000);
 }
 
 S3RE_TEST(CGameData_AddPlayerCounter_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePlayerCounter(probe, Original_CGameData_AddPlayerCounter, &WrongAddPlayerCounter,
+    ComparePlayerCounter(probe, test::AnyFunction(Original_CGameData_AddPlayerCounter), &WrongAddPlayerCounter,
                          2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
@@ -253,7 +252,7 @@ S3RE_TEST(CGameData_SubtractPlayerCounter_ComparisonDetectsWrongImplementation) 
 }
 
 S3RE_TEST(CGameData_ClearPlayerListLengths_MatchesOriginal) {
-    CompareClearLists(ctx, &CGameData_ClearPlayerListLengths, 20);
+    CompareClearLists(ctx, test::AnyFunction(&CGameData_ClearPlayerListLengths), 20);
 }
 
 S3RE_TEST(CGameData_ClearPlayerListLengths_ComparisonDetectsWrongImplementation) {

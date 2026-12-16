@@ -140,10 +140,10 @@ SPECS += [
     Spec("CGameData_Random", 0x004feb70, "thiscall", [], eax_mask=0xFFFF),
     # players (players.cpp)
     Spec("CGameData_AddPlayerCounter", 0x004ffb00, "thiscall",
-         [one_of(*range(20), 0xFF), below(64), anything]),
+         [one_of(*range(20), 0xFF), below(64), anything], eax_mask=0),
     Spec("CGameData_SubtractPlayerCounter", 0x004ffb40, "thiscall",
          [one_of(*range(20), 0xFF), below(64), anything]),
-    Spec("CGameData_ClearPlayerListLengths", 0x0050c9c0, "thiscall", []),
+    Spec("CGameData_ClearPlayerListLengths", 0x0050c9c0, "thiscall", [], eax_mask=0),
     # counting (counting.cpp)
     Spec("CGameData_CountBuildings", 0x00515850, "thiscall", [below(5), below(5)],
          presets=record_counts),
@@ -166,9 +166,9 @@ SPECS += [
     Spec("CGameData_AllocBuildingExtra", 0x004df0a0, "thiscall", [anything],
          presets=alloc_table(0x10f45e8, 0x5a, 998, 0x110a578, 1, 0xff), max_cases=600),
     Spec("CGameData_AddTimer", 0x004fefd0, "thiscall", [anything] * 10,
-         presets=alloc_table(0x36700, 20, 9998, 0x67440, 2, 0), max_cases=150),
+         presets=alloc_table(0x36700, 20, 9998, 0x67440, 2, 0), max_cases=150, eax_mask=0),
     Spec("CGameData_QueueEvent", 0x004e8ad0, "thiscall",
-         [event_type, below(4, 0.1), anything, anything], presets=event_rings),
+         [event_type, below(4, 0.1), anything, anything], presets=event_rings, eax_mask=0),
     Spec("CGameData_QueueMarkedTile", 0x004e6c40, "thiscall",
          [below(384), below(384), below(4, 0.1)], eax_mask=0, presets=marked_tile),
     Spec("CGameData_QueueMarkedTileTerrain5To7", 0x0051ce50, "thiscall",
@@ -194,7 +194,7 @@ SPECS += [
     Spec("CGameData_IsOtherPlayerNear", 0x00510650, "thiscall",
          [below(400), below(400), below(40), below(20)], presets=presence, max_cases=400),
     Spec("CGameData_LogPlayerLandResources", 0x00507f60, "thiscall", [below(20)], presets=player_on_map,
-         max_cases=6),
+         max_cases=6, eax_mask=0),
 ]
 
 
@@ -218,7 +218,7 @@ def pending_rings(rng, pool, args):
 
 SPECS += [
     Spec("CGameData_QueuePendingEvent", 0x004e8ba0, "thiscall", [pending_type, below(4, 0.1), anything],
-         presets=pending_rings),
+         presets=pending_rings, eax_mask=0),
 ]
 
 

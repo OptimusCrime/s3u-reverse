@@ -162,7 +162,7 @@ std::int32_t __fastcall AI_Army_FindSpareGroup(ai::AiGroupOrders* self, void*, s
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 std::uint32_t __fastcall AI_WeakestFrontierMilitaryBuilding(void*, void*, std::uint32_t, std::uint32_t player, std::int32_t region);  // ai/ai_army_orders.cpp
 std::uint32_t __fastcall AI_NearestInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
-std::uint32_t __fastcall AI_Mission56FinalAssault(void*, void*);  // ai/ai_army_orders.cpp
+void __fastcall AI_Mission56FinalAssault(void*, void*);  // ai/ai_army_orders.cpp
 
 namespace {
 

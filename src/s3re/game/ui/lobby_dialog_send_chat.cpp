@@ -45,14 +45,14 @@ S3RE_CODE_CONSTANT std::uint32_t kComparePosChars = S3RE_CODE(0x0040a140, String
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, Dword unused);
+void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, Dword unused);
 using OnSendChatFn = decltype(&CLobbyDialog_OnSendChat);
 
-S3RE_HOOK(0x00443de0, CLobbyDialog_OnSendChat, OnSendChatFn, Original_CLobbyDialog_OnSendChat, CLobbyDialog_OnSendChat);
+S3RE_HOOK(0x00443de0, CLobbyDialog_OnSendChat, decltype(&CLobbyDialog_OnSendChat), Original_CLobbyDialog_OnSendChat, CLobbyDialog_OnSendChat);
 
 // Purpose: Sends the text typed into the lobby's chat line to the current
 // group (when the lobby is in a group) and empties the chat line.
-std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dword) {
+void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dword) {
     String text;
     StartEmpty(&text);
     WithSharedLock(self->shared, [&] {
@@ -74,7 +74,6 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
         EraseAndTidy(&empty);
     });
     EraseAndTidy(&text);
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -224,7 +223,7 @@ std::uint32_t __fastcall WrongOnSendChat(std::uintptr_t self, void*, Dword) {
     return 0;
 }
 
-S3RE_TEST(LobbyOnSendChat_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnSendChat, 2000), 0); }
+S3RE_TEST(LobbyOnSendChat_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnSendChat), 2000), 0); }
 
 S3RE_TEST(LobbyOnSendChat_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

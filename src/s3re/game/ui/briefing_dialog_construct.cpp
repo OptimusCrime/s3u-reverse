@@ -70,7 +70,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
-std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
+void __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_text_control_constructors.cpp

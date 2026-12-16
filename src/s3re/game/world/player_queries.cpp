@@ -109,7 +109,7 @@ using LogLandFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::u
 
 // Purpose: Debug output only: how much land and how many resources (trees, stone, coal, ...) lie around a
 // player's start position. Probably a leftover from tuning the maps or the computer players.
-std::uint32_t __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player) {
+void __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player) {
     const Player& record = world->players[player];  // player is not checked
     const auto px = static_cast<std::uint32_t>(record.start_x);
     const auto py = static_cast<std::uint32_t>(record.start_y);
@@ -156,10 +156,9 @@ std::uint32_t __fastcall CGameData_LogPlayerLandResources(CGameData* world, void
     // Each sum is logged halved.
     GameDebugLog(texts::kPlayerLand, player, land >> 1, trees >> 1, stone >> 1, coal >> 1, iron >> 1, gold >> 1,
                  sulfur >> 1, gems >> 1, fish >> 1, swamp >> 1, stream >> 1);
-    return land >> 1;
 }
 
-S3RE_HOOK(0x00507f60, CGameData_LogPlayerLandResources, LogLandFn, Original_CGameData_LogPlayerLandResources,
+S3RE_HOOK(0x00507f60, CGameData_LogPlayerLandResources, decltype(&CGameData_LogPlayerLandResources), Original_CGameData_LogPlayerLandResources,
           CGameData_LogPlayerLandResources);
 S3RE_HOOK(0x00507f10, CGameData_FindPlayerByField0C, FindPlayerFn,
           Original_CGameData_FindPlayerByField0C, CGameData_FindPlayerByField0C);
@@ -262,7 +261,8 @@ std::uint32_t __fastcall WrongLogPlayerLandResources(CGameData* world, void* edx
             }
         }
     }
-    const std::uint32_t result = CGameData_LogPlayerLandResources(world, edx, player);
+    CGameData_LogPlayerLandResources(world, edx, player);
+    const std::uint32_t result = 0;
     for (std::uint8_t* r : changed) {
         *r = static_cast<std::uint8_t>(*r - 0x10);
     }
@@ -312,7 +312,8 @@ void CompareLandSurvey(test::Context& ctx, LogLandFn candidate, int cases) {
             w->players[player].start_x = startX;
             w->players[player].start_y = startY;
         });
-        const std::uint32_t expected = Original_CGameData_LogPlayerLandResources(worlds.original(), nullptr, player);
+        Original_CGameData_LogPlayerLandResources(worlds.original(), nullptr, player);
+        const std::uint32_t expected = 0;
         const std::vector<DebugLogCall> expectedLogs = logs.Take();
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, player);
         const std::vector<DebugLogCall> actualLogs = logs.Take();
@@ -327,7 +328,7 @@ void CompareLandSurvey(test::Context& ctx, LogLandFn candidate, int cases) {
 }  // namespace
 
 S3RE_TEST(CGameData_LogPlayerLandResources_MatchesOriginal) {
-    CompareLandSurvey(ctx, &CGameData_LogPlayerLandResources, 40);
+    CompareLandSurvey(ctx, test::AnyFunction(&CGameData_LogPlayerLandResources), 40);
 }
 S3RE_TEST(CGameData_LogPlayerLandResources_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

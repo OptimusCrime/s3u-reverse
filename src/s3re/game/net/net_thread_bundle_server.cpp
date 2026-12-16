@@ -87,17 +87,17 @@ using BundleNetDataServerFn = std::uint32_t(__fastcall*)(net::NetThread* self, v
                                                          const std::uint8_t* message, std::uint32_t withStatus,
                                                          const std::uint8_t* status);
 
-std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
+void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
                                                         const std::uint8_t* message, std::uint32_t withStatus,
                                                         const std::uint8_t* status);
 
-S3RE_HOOK(0x0046b5d0, CNetThread_BundleNetDataServer, decltype(&CNetThread_BundleNetDataServer), Original_CNetThread_BundleNetDataServer,
+S3RE_HOOK(0x0046b5d0, CNetThread_BundleNetDataServer,decltype(&CNetThread_BundleNetDataServer), Original_CNetThread_BundleNetDataServer,
           CNetThread_BundleNetDataServer);
 
 // Purpose: The host's packet to one player: the step message, ping
 // information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
-std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std::uint32_t id,
+void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std::uint32_t id,
                                                         const std::uint8_t* message, std::uint32_t withStatus,
                                                         const std::uint8_t* status) {
     std::uint32_t packet[kPacketDwords];
@@ -151,7 +151,6 @@ std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, vo
                                                         self->player_steps[self->local_index], size,
                                                         static_cast<std::uint32_t>(self->ttp_refused));
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -244,7 +243,7 @@ int CompareAll(test::Context& ctx, BundleNetDataServerFn ours, int cases) {
     };
     kit::Compare(
         ctx, "BundleNetDataServer", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(Original_CNetThread_BundleNetDataServer, base, r); },
+        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_CNetThread_BundleNetDataServer), base, r); },
         [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); },
         /*eaxMask=*/0);
     return ctx.failures() - before;
@@ -256,17 +255,19 @@ std::uint32_t __fastcall WrongLimit(net::NetThread* self, void* edx, std::uint32
     auto* const thread = self;
     if (thread->pending.length > 4) {
         thread->pending.length -= 1;
-        const std::uint32_t result = CNetThread_BundleNetDataServer(self, edx, id, message, withStatus, status);
+        CNetThread_BundleNetDataServer(self, edx, id, message, withStatus, status);
+        const std::uint32_t result = 0;
         thread->pending.length += 1;
         return result;
     }
-    return CNetThread_BundleNetDataServer(self, edx, id, message, withStatus, status);
+    CNetThread_BundleNetDataServer(self, edx, id, message, withStatus, status);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(NetBundleNetDataServer_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_BundleNetDataServer, 3000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_BundleNetDataServer), 3000), 0);
 }
 
 S3RE_TEST(NetBundleNetDataServer_ComparisonDetectsWrongImplementation) {

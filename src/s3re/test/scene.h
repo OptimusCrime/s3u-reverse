@@ -197,7 +197,7 @@ struct RunOptions {
 // Runs `call` on a scene copied from `initial` with the fakes installed.
 // `stubs` (optional) are already installed by the caller; their ECX is
 // recorded relative to the scene.
-Result Run(const std::uint8_t* initial, const RunOptions& options, const std::function<std::uint32_t()>& call,
+Result Run(const std::uint8_t* initial, const RunOptions& options, const test::Action& call,
            CalleeStubs* stubs = nullptr);
 
 // Compares two results (EAX under `eaxMask`); reports with `name` and `index`.

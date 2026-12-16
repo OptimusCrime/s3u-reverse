@@ -18,14 +18,14 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CGameData_PlaceTown(CGameData* world, void* edx, std::uint32_t player, std::uint32_t x,
+void __fastcall CGameData_PlaceTown(CGameData* world, void* edx, std::uint32_t player, std::uint32_t x,
                                              std::uint32_t y);
 using PlaceTownFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player, std::uint32_t x,
                                                std::uint32_t y);
-extern PlaceTownFn Original_CGameData_PlaceTown;
-std::uint32_t __fastcall CGameData_AddPlayerTowns(CGameData* world, void* edx);
+extern decltype(&CGameData_PlaceTown) Original_CGameData_PlaceTown;
+void __fastcall CGameData_AddPlayerTowns(CGameData* world, void* edx);
 using AddPlayerTownsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-extern AddPlayerTownsFn Original_CGameData_AddPlayerTowns;
+extern decltype(&CGameData_AddPlayerTowns) Original_CGameData_AddPlayerTowns;
 
 namespace {
 
@@ -231,7 +231,8 @@ std::uint32_t __fastcall WrongAddPlayerTowns(CGameData* world, void* edx) {
     if (saved == 2) {
         world->random_map_symmetry = 1;
     }
-    const std::uint32_t result = CGameData_AddPlayerTowns(world, edx);
+    CGameData_AddPlayerTowns(world, edx);
+    const std::uint32_t result = 0;
     world->random_map_symmetry = saved;
     return result;
 }
@@ -239,7 +240,7 @@ std::uint32_t __fastcall WrongAddPlayerTowns(CGameData* world, void* edx) {
 }  // namespace
 
 S3RE_TEST(CGameData_AddPlayerTowns_MatchesOriginal) {
-    CompareAddPlayerTowns(ctx, &CGameData_AddPlayerTowns, kTownsCases, static_cast<int>(std::size(kTownsCases)));
+    CompareAddPlayerTowns(ctx, test::AnyFunction(&CGameData_AddPlayerTowns), kTownsCases, static_cast<int>(std::size(kTownsCases)));
 }
 S3RE_TEST(CGameData_AddPlayerTowns_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -247,7 +248,7 @@ S3RE_TEST(CGameData_AddPlayerTowns_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_PlaceTown_MatchesOriginal) {
-    ComparePlaceTown(ctx, &CGameData_PlaceTown, 12, 3);
+    ComparePlaceTown(ctx, test::AnyFunction(&CGameData_PlaceTown), 12, 3);
 }
 S3RE_TEST(CGameData_PlaceTown_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

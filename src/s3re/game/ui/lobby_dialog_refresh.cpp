@@ -49,7 +49,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -220,15 +220,15 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages);
+void __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages);
 using RefreshFn = decltype(&CLobbyDialog_Refresh);
 
-S3RE_HOOK(0x00449b40, CLobbyDialog_Refresh, RefreshFn, Original_CLobbyDialog_Refresh, CLobbyDialog_Refresh);
+S3RE_HOOK(0x00449b40, CLobbyDialog_Refresh, decltype(&CLobbyDialog_Refresh), Original_CLobbyDialog_Refresh, CLobbyDialog_Refresh);
 
 // Purpose: Redraws the lobby dialog after news from the lobby server: the
 // title, the players list (keeping selection and scroll position), the
 // games list, the private chat slots, and appends the new chat messages.
-std::uint32_t __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void*, ChatMessageVector* messages) {
+void __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void*, ChatMessageVector* messages) {
     const Dword selected = self->selected;
     const Dword firstShown = self->first_shown;
     const Dword shownOffset = self->shown_offset;
@@ -244,7 +244,6 @@ std::uint32_t __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void*, ChatMes
     for (; k < messages->length; ++k) {
         AppendMessage(self, messages, k);
     }
-    return messages->length;
 }
 
 #if S3RE_WITH_TESTS
@@ -458,14 +457,15 @@ int Compare(test::Context& ctx, RefreshFn ours, int cases) {
 // Wrong: the scroll offset ignored.
 std::uint32_t __fastcall WrongRefresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages) {
     self->shown_offset = 0;
-    return CLobbyDialog_Refresh(self, edx, messages);
+    CLobbyDialog_Refresh(self, edx, messages);
+    return 0;
 }
 
-S3RE_TEST(LobbyRefresh_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_Refresh, 2000), 0); }
+S3RE_TEST(LobbyRefresh_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_Refresh), 2000), 0); }
 
 S3RE_TEST(LobbyRefresh_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongRefresh, 500) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongRefresh), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

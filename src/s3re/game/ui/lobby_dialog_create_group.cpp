@@ -92,7 +92,7 @@ std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinter
 // password in the create-group dialog and hands them to the lobby manager;
 // without a valid current group (probably: not in a lobby room) shows a
 // message instead.
-std::uint32_t __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
+void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
     msvc6::String name;
     msvc6::String description;
     msvc6::String password;
@@ -167,12 +167,11 @@ std::uint32_t __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std
     description.res = 0;
     msvc6::String_Erase(&name, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(&name, nullptr, 1);
-    return 0;
 }
 
 using CreateGroupFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
 
-S3RE_HOOK(0x00442fb0, CLobbyDialog_CreateGroup, CreateGroupFn, Original_LobbyDialog_CreateGroup,
+S3RE_HOOK(0x00442fb0, CLobbyDialog_CreateGroup, decltype(&CLobbyDialog_CreateGroup), Original_LobbyDialog_CreateGroup,
           CLobbyDialog_CreateGroup);
 
 #if S3RE_WITH_TESTS
@@ -333,7 +332,7 @@ int CompareCreateGroup(test::Context& ctx, CreateGroupFn ours, int cases) {
             return 0u;  // EAX: a _Tidy's leftover (no direct callers)
         };
     };
-    const bool ok = kit::Compare(ctx, "CreateGroup", cases, CreateSetup, run(Original_LobbyDialog_CreateGroup),
+    const bool ok = kit::Compare(ctx, "CreateGroup", cases, CreateSetup, run(test::AnyFunction(Original_LobbyDialog_CreateGroup)),
                                  run(ours), 0xffffffffu, &Effect);
     for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
         test::UnpatchJump(it->address);
@@ -343,7 +342,7 @@ int CompareCreateGroup(test::Context& ctx, CreateGroupFn ours, int cases) {
 
 // Wrong: also changes a byte of the dialog.
 std::uint32_t __fastcall WrongCreateGroup(CLobbyDialog* self, void* edx, std::uint32_t unused) {
-    const std::uint32_t eax = CLobbyDialog_CreateGroup(self, edx, unused);
+    const std::uint32_t eax = (CLobbyDialog_CreateGroup(self, edx, unused), 0u);
     Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), cg::kDialogVbPtr + 0x10) ^= 1;
     return eax;
 }
@@ -351,7 +350,7 @@ std::uint32_t __fastcall WrongCreateGroup(CLobbyDialog* self, void* edx, std::ui
 }  // namespace
 
 S3RE_TEST(LobbyCreateGroup_MatchOriginal) {
-    CompareCreateGroup(ctx, &CLobbyDialog_CreateGroup, 3000);
+    CompareCreateGroup(ctx, test::AnyFunction(&CLobbyDialog_CreateGroup), 3000);
 }
 
 S3RE_TEST(LobbyCreateGroup_ComparisonDetectsWrongImplementation) {

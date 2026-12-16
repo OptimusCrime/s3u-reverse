@@ -35,7 +35,7 @@ struct CButton : ui::CControl {
     std::uint8_t pad4b;
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Click();
+    void Click();
     s3re::game::CButton* Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
     void Destroy();
     std::uint8_t IsChecked();
@@ -44,7 +44,7 @@ struct CButton : ui::CControl {
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::uint32_t OnLButtonUp(s3re::game::ui::Message arg2);
     std::uint32_t OnMouseLeave(s3re::game::ui::Message message);
-    std::uint32_t SetChecked(std::uint32_t checked);
+    void SetChecked(std::uint32_t checked);
     // </generated methods>
 };
 static_assert(offsetof(CButton, press_functor) == 0x3c);
@@ -66,10 +66,10 @@ struct ListColumn {  // CListView::CColumn
     s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
     s3re::game::ListColumn* ConstructDefault();
     s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Equal(const s3re::game::ListColumn* other) const;
-    std::uint32_t SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
-    std::uint32_t SetTooltipTextId(std::uint32_t textId);
+    void SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
+    void SetTooltipTextId(std::uint32_t textId);
     // </generated methods>
 };
 static_assert(sizeof(ListColumn) == 0x20);
@@ -86,7 +86,7 @@ struct ListLine {  // CListView::CLine
     s3re::game::ListLine* Assign(s3re::game::ListLine* other);
     s3re::game::ListLine* ConstructDefault();
     s3re::game::ListLine* CopyConstruct(s3re::game::ListLine* other);
-    std::uint32_t Destroy();
+    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(ListLine) == 0x14);
@@ -95,13 +95,13 @@ static_assert(sizeof(ListLine) == 0x14);
 
 // ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*);
-std::uint32_t __fastcall CButton_Click(CButton* self, void*);
-std::uint32_t __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked);
+void __fastcall CButton_Click(CButton* self, void*);
+void __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked);
 // ui/ui_control_members.cpp
 ListColumn* __fastcall CColumn_CopyConstruct(ListColumn* self, void*, ListColumn* other);
 ListColumn* __fastcall CColumn_Assign(ListColumn* self, void*, ListColumn* other);
 std::uint32_t __fastcall CColumn_Equal(const ListColumn* self, void*, const ListColumn* other);
-std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
+void __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height);
 std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void*);
 }  // namespace s3re::game

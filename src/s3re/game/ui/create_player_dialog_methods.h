@@ -10,16 +10,16 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(s3re::game::CCreatePlayerDialog* self, void* edx, std::uint32_t arg2);
+void __fastcall CCreatePlayerDialog_OnConfirm(s3re::game::CCreatePlayerDialog* self, void* edx, std::uint32_t arg2);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
 s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(s3re::game::CCreatePlayerDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
-std::uint32_t __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(s3re::game::CCreatePlayerDialog* self, void* edx, s3re::msvc6::String* name, s3re::msvc6::String* password);
-std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(s3re::game::CCreatePlayerDialog* self, void* edx, const s3re::msvc6::String* text);
+void __fastcall CCreatePlayerDialog_SetNameText(s3re::game::CCreatePlayerDialog* self, void* edx, const s3re::msvc6::String* text);
 
 }  // namespace s3re::game::ui
 
@@ -28,16 +28,16 @@ namespace s3re::game {
 __forceinline s3re::game::CCreatePlayerDialog* CCreatePlayerDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0043bf90, s3re::game::ui::CCreatePlayerDialog_Construct)(this, nullptr, graphics, owner, mostDerived);
 }
-__forceinline std::uint32_t CCreatePlayerDialog::Destroy() {
+__forceinline void CCreatePlayerDialog::Destroy() {
     return S3RE_CALL(0x0044ec50, s3re::game::ui::CCreatePlayerDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CCreatePlayerDialog::GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password) {
     return S3RE_CALL(0x0043c460, s3re::game::ui::CCreatePlayerDialog_GetTexts)(this, nullptr, name, password);
 }
-__forceinline std::uint32_t CCreatePlayerDialog::OnConfirm(std::uint32_t arg2) {
+__forceinline void CCreatePlayerDialog::OnConfirm(std::uint32_t arg2) {
     return S3RE_CALL(0x0043c670, CCreatePlayerDialog_OnConfirm)(this, nullptr, arg2);
 }
-__forceinline std::uint32_t CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {
+__forceinline void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {
     return S3RE_CALL(0x0043c440, s3re::game::ui::CCreatePlayerDialog_SetNameText)(this, nullptr, text);
 }
 

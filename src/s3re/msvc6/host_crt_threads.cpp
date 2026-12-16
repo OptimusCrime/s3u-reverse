@@ -447,7 +447,7 @@ void WrongMapOsError(std::uint32_t osError) {
 S3RE_TEST(HostCrtThreads_MatchOriginal) {
     CompareGetPtd(ctx, &HostCrt_GetPtd);
     CompareBeginThreadEx(ctx, &HostCrt_BeginThreadEx);
-    CompareLockit(ctx, &HostCrt_LockitEnter, reinterpret_cast<LockitFn>(&HostCrt_LockitLeave));
+    CompareLockit(ctx, &HostCrt_LockitEnter, static_cast<LockitFn>(test::AnyFunction(&HostCrt_LockitLeave)));
     CompareDosMapErr(ctx, &host_crt::MapOsError);
 }
 
@@ -456,7 +456,7 @@ S3RE_TEST(HostCrtThreads_ComparisonDetectsWrongImplementation) {
     CompareGetPtd(probe, &WrongGetPtd);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 0x7D3A0002, true);
-    CompareLockit(probe2, &WrongLockitEnter, reinterpret_cast<LockitFn>(&WrongLockitLeave));
+    CompareLockit(probe2, &WrongLockitEnter, static_cast<LockitFn>(test::AnyFunction(&WrongLockitLeave)));
     S3RE_EXPECT(probe2.failures() > 0);
     test::Context probe3(ctx.name(), 0x7D3A0003, true);
     CompareDosMapErr(probe3, &WrongMapOsError);

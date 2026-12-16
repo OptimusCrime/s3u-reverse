@@ -46,14 +46,14 @@ void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 using ThisFn = std::uint32_t(__fastcall*)(s3re::game::ai::AiLandEvaluation* self, void* edx);
 using GlobalFn = std::uint32_t(__cdecl*)();
 
-std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
+void __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __cdecl AI_CEvaLand_Release();
 
-S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, ThisFn, Original_AI_CEvaLand_Destroy, AI_CEvaLand_Destroy);
+S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, decltype(&AI_CEvaLand_Destroy), Original_AI_CEvaLand_Destroy, AI_CEvaLand_Destroy);
 
 // Purpose: Destructor of the computer players' shared land evaluation
 // object (frees its grid and its 20 lists).
-std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
+void __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
     AI_CEvaLand_FreeGrid(self, nullptr);
     g_aiLandEvaluation = nullptr;
     using EhVectorDestructorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count,
@@ -62,10 +62,9 @@ std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* s
     S3RE_CALL_AS(kEhVectorDestructor, msvc6::EhVector_Destroy, EhVectorDestructorFn)(evaluation->lists, sizeof(AiList),
                                                                  sizeof(evaluation->lists) / sizeof(AiList),
                                                                  kListDestructor);
-    return 0;
 }
 
-S3RE_HOOK(0x00553dc0, AI_CEvaLand_Release, GlobalFn, Original_AI_CEvaLand_Release, AI_CEvaLand_Release);
+S3RE_HOOK(0x00553dc0, AI_CEvaLand_Release,decltype(&AI_CEvaLand_Release), Original_AI_CEvaLand_Release, AI_CEvaLand_Release);
 
 // Purpose: Drops one reference to the shared land evaluation object and
 // deletes it with the last one (when the last computer player goes away).
@@ -182,12 +181,12 @@ std::uint32_t __cdecl WrongRelease() {
 }  // namespace
 
 S3RE_TEST(AiEvaLand_MatchOriginal) {
-    CompareEvaLand(ctx, &AI_CEvaLand_Destroy, &AI_CEvaLand_Release, 2000);
+    CompareEvaLand(ctx, test::AnyFunction(&AI_CEvaLand_Destroy), test::AnyFunction(&AI_CEvaLand_Release), 2000);
 }
 
 S3RE_TEST(AiEvaLand_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareEvaLand(probe, &AI_CEvaLand_Destroy, &WrongRelease, 200);
+    CompareEvaLand(probe, test::AnyFunction(&AI_CEvaLand_Destroy), &WrongRelease, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

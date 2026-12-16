@@ -65,8 +65,8 @@ constexpr std::uint32_t kTextUnreadable = 0x9009c;  // raw-ok: a text id
 constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
 
-// The name = "" through a temporary; EAX = its _Tidy(true).
-std::uint32_t ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
+// The name = "" through a temporary;
+void ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
     String empty;
     ui::message::StartEmpty(&empty, allocator);
     msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(),
@@ -78,27 +78,27 @@ std::uint32_t ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
             ui::message::TidyFree(&empty);
         }
     }
-    return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &empty, 1u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &empty, 1u);
 }
 
-std::uint32_t Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
+void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
     ui::message::ShowTextMessage(self->graphics, self->owner, textId, kAnyRace, allocator, form);
-    return ClearName(self, allocator);
+    ClearName(self, allocator);
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void* edx, std::uint32_t a,
+void __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void* edx, std::uint32_t a,
                                                         std::uint32_t index);
 using OnMapSelectedFn = decltype(&CMapSelectDialog_OnMapSelected);
 
-S3RE_HOOK(0x004833a0, CMapSelectDialog_OnMapSelected, OnMapSelectedFn, Original_CMapSelectDialog_OnMapSelected,
+S3RE_HOOK(0x004833a0, CMapSelectDialog_OnMapSelected, decltype(&CMapSelectDialog_OnMapSelected), Original_CMapSelectDialog_OnMapSelected,
           CMapSelectDialog_OnMapSelected);
 
 // Purpose: A map chosen in the map select dialog's list: remembers its name
 // and opens it; when it can't be used a message says why and the choice is
 // cleared.
-std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, std::uint32_t, std::uint32_t index) {
+void __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, std::uint32_t, std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     if (index == kNoMap) {
         ClearName(self, allocator);
@@ -109,15 +109,13 @@ std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, 
     if (result == kOpenUnreadable) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        return Refuse(self, kTextUnreadable, form, allocator);
-    }
-    if (result == kOpenRefused) {
+        Refuse(self, kTextUnreadable, form, allocator);
+    } else if (result == kOpenRefused) {
         MessageForm form;
         form.held = HeldBy::kConstruct;
         form.copy = CopyBy::kConstruct;
-        return Refuse(self, kTextRefused, form, allocator);
+        Refuse(self, kTextRefused, form, allocator);
     }
-    return result;
 }
 
 #if S3RE_WITH_TESTS
@@ -210,9 +208,10 @@ void Compare(test::Context& ctx, OnMapSelectedFn ours, int cases) {
         options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(4)) : -1;
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(5)) : -1;
         const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CMapSelectDialog_OnMapSelected(self, nullptr, a, index);
+            Original_CMapSelectDialog_OnMapSelected(self, nullptr, a, index);
+            return 0u;
         });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, a, index); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { ours(self, nullptr, a, index); return 0u; });
         if (!scene::Same(ctx, r1, r2, 0xffffffffu, "OnMapSelected", i)) {
             dt::ReportLogDifference(ctx, r1, r2);
             break;
@@ -226,17 +225,17 @@ void Compare(test::Context& ctx, OnMapSelectedFn ours, int cases) {
 std::uint32_t __fastcall WrongOnMapSelected(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t index) {
     String saved;
     std::memcpy(&saved, MapName(self), sizeof(saved));
-    const std::uint32_t result = CMapSelectDialog_OnMapSelected(reinterpret_cast<CMapSelectDialog*>(self), edx, a, index);
+    CMapSelectDialog_OnMapSelected(reinterpret_cast<CMapSelectDialog*>(self), edx, a, index);
     if (MapName(self)->len == 0 && saved.len != 0) {
         MapName(self)->len = 1;
     }
-    return result;
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(MapSelectMapSelected_MatchOriginal) {
-    Compare(ctx, &CMapSelectDialog_OnMapSelected, 4000);
+    Compare(ctx, test::AnyFunction(&CMapSelectDialog_OnMapSelected), 4000);
 }
 
 S3RE_TEST(MapSelectMapSelected_ComparisonDetectsWrongImplementation) {

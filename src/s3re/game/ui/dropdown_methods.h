@@ -11,16 +11,16 @@
 namespace s3re::game {
 
 s3re::game::CDropdown* __fastcall CDropdown_Construct(s3re::game::CDropdown* self, void* edx, const RECT* rect, std::uint32_t mostDerived);
-std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CDropdown_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
-std::uint32_t __fastcall CDropdown_OnArrowClicked(s3re::game::CDropdown* self, void* edx, std::uint32_t arg2);
+void __fastcall CDropdown_OnArrowClicked(s3re::game::CDropdown* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CDropdown_OnFocusChanged(std::uintptr_t self, void* edx, std::uint32_t focused);
 std::uint32_t __fastcall CDropdown_OnListSelect(s3re::game::CDropdown* self, void* edx, std::uint32_t list, std::uint32_t index);
 std::uint32_t __fastcall CDropdown_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t arg3);
 std::uint32_t __fastcall CDropdown_SetEnabled(s3re::game::CDropdown* self, void* edx, std::uint32_t enabled);
 std::uint32_t __fastcall CDropdown_SetFlag1F(std::uintptr_t self, void* edx, std::uint32_t flag);
-std::uint32_t __fastcall CDropdown_SetItems(s3re::game::CDropdown* self, void* edx, std::uintptr_t items);
-std::uint32_t __fastcall CDropdown_SetSelection(s3re::game::CDropdown* self, void* edx, std::uint32_t index);
+void __fastcall CDropdown_SetItems(s3re::game::CDropdown* self, void* edx, std::uintptr_t items);
+void __fastcall CDropdown_SetSelection(s3re::game::CDropdown* self, void* edx, std::uint32_t index);
 
 }  // namespace s3re::game
 
@@ -29,13 +29,13 @@ namespace s3re::game {
 __forceinline s3re::game::CDropdown* CDropdown::Construct(const RECT* rect, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00421c90, CDropdown_Construct)(this, nullptr, rect, mostDerived);
 }
-__forceinline std::uint32_t CDropdown::Destroy() {
+__forceinline void CDropdown::Destroy() {
     return S3RE_CALL(0x0042b380, CDropdown_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CDropdown::Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b) {
     return S3RE_CALL(0x004227d0, CDropdown_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
 }
-__forceinline std::uint32_t CDropdown::OnArrowClicked(std::uint32_t arg2) {
+__forceinline void CDropdown::OnArrowClicked(std::uint32_t arg2) {
     return S3RE_CALL(0x00422590, CDropdown_OnArrowClicked)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CDropdown::OnFocusChanged(std::uint32_t focused) {
@@ -53,10 +53,10 @@ __forceinline std::uint32_t CDropdown::SetEnabled(std::uint32_t enabled) {
 __forceinline std::uint32_t CDropdown::SetFlag1F(std::uint32_t flag) {
     return S3RE_CALL(0x00422490, CDropdown_SetFlag1F)(s3re::game::ui::ElementPlace(this), nullptr, flag);
 }
-__forceinline std::uint32_t CDropdown::SetItems(std::uintptr_t items) {
+__forceinline void CDropdown::SetItems(std::uintptr_t items) {
     return S3RE_CALL(0x004221d0, CDropdown_SetItems)(this, nullptr, items);
 }
-__forceinline std::uint32_t CDropdown::SetSelection(std::uint32_t index) {
+__forceinline void CDropdown::SetSelection(std::uint32_t index) {
     return S3RE_CALL(0x00422120, CDropdown_SetSelection)(this, nullptr, index);
 }
 

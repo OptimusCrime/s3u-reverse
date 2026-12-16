@@ -26,13 +26,13 @@ SPECS += [
     Spec("Lobby_MemoryBlock_Copy", 0x00600e40, "thiscall", [one_of(WORLD_BASE + BLOCK_OTHER)],
          presets=block_world(0), new_fails=0.1),
     # cover_until: nop padding follows the tail jump.
-    Spec("Lobby_MemoryBlock_Destroy", 0x00600e70, "thiscall", [], presets=block_world(0), cover_until=0x00600e7b),
+    Spec("Lobby_MemoryBlock_Destroy", 0x00600e70, "thiscall", [], presets=block_world(0), cover_until=0x00600e7b, eax_mask=0),
     Spec("Lobby_CLMGeneric_SetHeader", 0x00603270, "thiscall", [anything], eax_mask=0, presets=block_world(4),
          new_fails=0.1),
     Spec("Lobby_CLMGeneric_Construct", 0x00601e80, "thiscall", [anything], presets=block_world(4), new_fails=0.1),
     Spec("Lobby_CLMGeneric_Equal", 0x006027d0, "thiscall", [one_of(WORLD_BASE + BLOCK_OTHER, WORLD_BASE)],
          presets=block_world(4)),
-    Spec("Lobby_CLMGeneric_Destroy", 0x00602190, "thiscall", [], presets=block_world(4), cover_until=0x0060219e),
+    Spec("Lobby_CLMGeneric_Destroy", 0x00602190, "thiscall", [], presets=block_world(4), cover_until=0x0060219e, eax_mask=0),
 ]
 
 # -- final round s3: Lobby::CLMMessageHandler slots 1 and 2, mov al, 1; ret
@@ -123,15 +123,15 @@ SPECS += [
     Spec("CMenuSharedData_Lock", 0x00467290, "thiscall", []),
     Spec("CMenuSharedData_Unlock", 0x004672b0, "thiscall", []),
     Spec("CMenuSharedData_IsRequestSuperseded", 0x004682d0, "thiscall", [], presets=msd_state),
-    Spec("CMenuSharedData_BeginNetOperation", 0x00468270, "thiscall", [msd_keep], presets=msd_state),
+    Spec("CMenuSharedData_BeginNetOperation", 0x00468270, "thiscall", [msd_keep], presets=msd_state, eax_mask=0),
     Spec("CMenuSharedData_EndNetOperation", 0x004682a0, "thiscall", [msd_keep], presets=msd_state),
-    Spec("CMenuSharedData_SetNetError", 0x00468200, "thiscall", [anything], presets=msd_state),
+    Spec("CMenuSharedData_SetNetError", 0x00468200, "thiscall", [anything], presets=msd_state, eax_mask=0),
     # EAX: ~CLock's (LeaveCriticalSection's) in the original; no caller reads it.
     Spec("CMenuSharedData_RequestLeaveSession", 0x004672e0, "thiscall", [], presets=msd_state, eax_mask=0),
     Spec("CMenuSharedData_DisconnectFromLobby", 0x00467890, "thiscall", [], presets=msd_state, eax_mask=0,
          callees={0x005dd380: (0, "thiscall", "probe"), 0x005dadf0: (0, "thiscall", "probe")}),
     Spec("CMenuSharedData_UnlinkFromLobbyGame", 0x004681d0, "thiscall", [], presets=msd_state,
-         callees={0x00436b90: (0, "thiscall", "probe"), 0x00454c20: (1, "thiscall", "probe")}),
+         callees={0x00436b90: (0, "thiscall", "probe"), 0x00454c20: (1, "thiscall", "probe")}, eax_mask=0),
     # 0x468505: the length clamp after growing an empty vector (its length is 0 there).
     Spec("WCValOrderedVector_CConnectionShortcut_IndexCheck", 0x004684c0, "thiscall",
          [lambda rng, pool: rng.choice([rng.randrange(-2, 10) & 0xFFFFFFFF, rng.getrandbits(32)])],
@@ -156,7 +156,7 @@ NTB_CALLEES = {
 
 SPECS += [
     Spec("CNetThreadBase_Construct", 0x0046a000, "thiscall", [], callees=NTB_CALLEES),
-    Spec("CNetThreadBase_Destroy", 0x0046a050, "fastcall", [one_of(WORLD_BASE + 4), anything], callees=NTB_CALLEES),
+    Spec("CNetThreadBase_Destroy", 0x0046a050, "fastcall", [one_of(WORLD_BASE + 4), anything], callees=NTB_CALLEES, eax_mask=0),
     Spec("CNetThreadBase_ScalarDeletingDestructor", 0x0046a020, "fastcall",
          [one_of(WORLD_BASE + 4), anything, string_bool], callees=NTB_CALLEES),
     Spec("CNetThreadBase_SetConnections", 0x0046a070, "thiscall", [anything, anything, anything, anything],
@@ -343,7 +343,7 @@ SPECS += [
          presets=member_strings((), (0x14,)), globals=lobby_address_copy_globals, callees=LOBBY_FIELD_CALLEES,
          exempt_blocks=(0x005ecdab, 0x005ecdbc, 0x005ecdd7, 0x005ecdff)),
     Spec("Lobby_CSocketAddress_SetPort", 0x005ecec0, "thiscall", [anything], globals=lobby_address_globals,
-         callees=LOBBY_FIELD_CALLEES),
+         callees=LOBBY_FIELD_CALLEES, eax_mask=0),
     Spec("Lobby_CSocketAddress_GetSockAddr", 0x005ed200, "thiscall", [], callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CSocketAddress_vf00", 0x005ed210, "thiscall", [anything], callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CGroupInfo_Construct", 0x005e2d20, "thiscall", [], globals=lobby_address_globals,
@@ -357,7 +357,7 @@ SPECS += [
     Spec("Lobby_ReadMessageDword8", 0x005eb180, "thiscall", [], callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_ReadMessageDword12", 0x005eb1a0, "thiscall", [], callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_AppendSizedBlock", 0x005e3c90, "thiscall", [one_of(WORLD_BASE + 0x100), anything],
-         callees=LOBBY_FIELD_CALLEES),
+         callees=LOBBY_FIELD_CALLEES, eax_mask=0),
     Spec("Lobby_ReadGamePlayerStatus", 0x005ebf10, "thiscall", [one_of(WORLD_BASE + 0x100)],
          callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CImageDescription_Equal", 0x005ebfd0, "thiscall", [one_of(WORLD_BASE + 0x40, WORLD_BASE)],
@@ -507,18 +507,18 @@ SPECS += [
     Spec("Lobby_CLMMessageBlock_Construct", 0x00601370, "thiscall", [anything, protocol_value], new_fails=0.05),
     Spec("Lobby_CLMMessageBlock_ConstructFromBytes", 0x00601400, "thiscall",
          [anything, one_of(WORLD_BASE + BLOCK_SOURCE), protocol_count], new_fails=0.05),
-    Spec("Lobby_CLMMessageBlock_Destroy", 0x006014b0, "thiscall", [], presets=protocol_world),
+    Spec("Lobby_CLMMessageBlock_Destroy", 0x006014b0, "thiscall", [], presets=protocol_world, eax_mask=0),
     Spec("Lobby_CLMMessageBlock_ScalarDeletingDestructor", 0x006013e0, "thiscall", [string_bool],
          presets=protocol_world),
     Spec("Lobby_CLMMessageBlock_Assign", 0x00601510, "thiscall", [one_of(WORLD_BASE, WORLD_BASE + BLOCK_OTHER)],
          presets=protocol_world, new_fails=0.05),
     Spec("Lobby_CLMMessageBlock_GetResendAt", 0x006017a0, "thiscall", [PROTOCOL_OUT], presets=protocol_world),
-    Spec("Lobby_CLMMessageBlock_SetSent", 0x006017b0, "thiscall", [anything]),
-    Spec("Lobby_CLMMessageBlock_ScheduleResend", 0x006017c0, "thiscall", [anything], presets=protocol_world),
+    Spec("Lobby_CLMMessageBlock_SetSent", 0x006017b0, "thiscall", [anything], eax_mask=0),
+    Spec("Lobby_CLMMessageBlock_ScheduleResend", 0x006017c0, "thiscall", [anything], presets=protocol_world, eax_mask=0),
     Spec("Lobby_CLMMessageBlock_AppendMessage", 0x006017f0, "thiscall", [PROTOCOL_OTHER], presets=protocol_world,
-         new_fails=0.05),
+         new_fails=0.05, eax_mask=0),
     Spec("Lobby_CLMMessageBlock_AppendMessageId", 0x00601d10, "thiscall", [anything], presets=protocol_world,
-         new_fails=0.05),
+         new_fails=0.05, eax_mask=0),
     Spec("Lobby_CLMMessageBlock_FirstMessageId", 0x00601d70, "thiscall", [], presets=protocol_world, new_fails=0.05),
     Spec("Lobby_CLMMessageBlock_Clear", 0x00601e20, "thiscall", [], presets=protocol_world),
     Spec("Lobby_ResetRecord_603ef0", 0x00603ef0, "thiscall", []),
@@ -576,22 +576,22 @@ SPECS += [
     Spec("Lobby_CPlayerProtocol_CloseKind", 0x006049a0, "thiscall", [], presets=player_protocol_world),
     Spec("Lobby_CPlayerProtocol_Send", 0x006051a0, "thiscall", [PROTOCOL_OTHER], presets=player_protocol_world,
          callees=PLAYER_CALLEES),
-    Spec("Lobby_CPlayerProtocol_SetTimer_6062f0", 0x006062f0, "thiscall", [anything]),
+    Spec("Lobby_CPlayerProtocol_SetTimer_6062f0", 0x006062f0, "thiscall", [anything], eax_mask=0),
     Spec("Lobby_CPlayerProtocol_IsIdle_606550", 0x00606550, "thiscall", [], presets=player_protocol_world),
     Spec("Lobby_CPlayerProtocol_GetState", 0x00606570, "thiscall", [], presets=player_protocol_world),
     Spec("Lobby_CPlayerProtocol_AdjustConnectionTimeout", 0x00606580, "thiscall", [anything],
-         presets=player_protocol_world, callees=ADJUST_TIMEOUT_CALLEES, new_fails=0.05),
+         presets=player_protocol_world, callees=ADJUST_TIMEOUT_CALLEES, new_fails=0.05, eax_mask=0),
     # EAX of the destructor: the virtual's, or the caller's leftover (no
     # caller reads it).
     Spec("Lobby_CPlayerIndex_Destroy", 0x00606950, "thiscall", [], presets=player_index_world, virtuals={0x00: 1},
          eax_mask=0),
     Spec("Lobby_CPlayerIndex_ScalarDeletingDestructor", 0x00606610, "thiscall", [string_bool],
          presets=player_index_world, virtuals={0x00: 1}),
-    Spec("Lobby_CLobbyProtocol_Update_608ea0", 0x00608ea0, "thiscall", [anything], callees=PLAYER_CALLEES),
-    Spec("Lobby_CLobbyProtocol_Update_608ec0", 0x00608ec0, "thiscall", [anything], callees=PLAYER_CALLEES),
-    Spec("Lobby_CLobbyProtocol_OnCloseConnection", 0x006095e0, "thiscall", [anything, anything], callees=PLAYER_CALLEES),
+    Spec("Lobby_CLobbyProtocol_Update_608ea0", 0x00608ea0, "thiscall", [anything], callees=PLAYER_CALLEES, eax_mask=0),
+    Spec("Lobby_CLobbyProtocol_Update_608ec0", 0x00608ec0, "thiscall", [anything], callees=PLAYER_CALLEES, eax_mask=0),
+    Spec("Lobby_CLobbyProtocol_OnCloseConnection", 0x006095e0, "thiscall", [anything, anything], callees=PLAYER_CALLEES, eax_mask=0),
     Spec("Lobby_CLobbyProtocol_OnMinMissingAcknowledge", 0x006095b0, "thiscall", [anything, PROTOCOL_OTHER],
-         presets=protocol_world, callees=PLAYER_CALLEES),
+         presets=protocol_world, callees=PLAYER_CALLEES, eax_mask=0),
     Spec("Lobby_CLobbyProtocol_GetPlayerCount", 0x00608f70, "thiscall", []),
     Spec("Lobby_RemoveKey_609c10", 0x00609c10, "thiscall", [one_of(WORLD_BASE + BLOCK_SOURCE)],
          callees=PLAYER_CALLEES),
@@ -719,22 +719,22 @@ SPECS += [
     Spec("CNetBounceThread_OnExit", 0x0046f6b0, "thiscall", [], eax_mask=0, presets=net_byte_flags(0x59, 0x5a),
          callees={0x005b6470: net_probe(), 0x0049ded0: net_probe(1), 0x0049dda0: net_probe()}),
     Spec("CNetThread_MarkPlayerAndUpdate", 0x0046c6c0, "thiscall", [one_of(WORLD_BASE + 0x2000)],
-         callees={0x0046e290: net_probe()}),
+         callees={0x0046e290: net_probe()}, eax_mask=0),
     Spec("CNetThread_PassToLogic", 0x0046c8b0, "thiscall", [one_of(WORLD_BASE + 0x2000), anything],
-         callees={0x004309c0: net_probe(3)}),
-    Spec("CNetThread_InitCrcTable", 0x0046dc20, "thiscall", []),
+         callees={0x004309c0: net_probe(3)}, eax_mask=0),
+    Spec("CNetThread_InitCrcTable", 0x0046dc20, "thiscall", [], eax_mask=0),
     Spec("CNetThread_Crc32", 0x0046dbd0, "thiscall", [one_of(WORLD_BASE + 0x2000), between(-3, 0x80)]),
     Spec("CNetSession_RemotePlayer", 0x00470df0, "thiscall", []),
     # AL: the first path leaves the rest of EAX as the caller's.
     Spec("CNetSession_vf11", 0x00470b10, "thiscall", [anything], eax_mask=0xFF, presets=net_byte_flags(0x100)),
     Spec("CNetSession_RememberRemotePlayer", 0x004714d0, "thiscall", [anything],
-         presets=net_zero_sometimes(0xfc, 0.5), callees={0x0061f9f0: net_probe(5, "cdecl")}),
+         presets=net_zero_sometimes(0xfc, 0.5), callees={0x0061f9f0: net_probe(5, "cdecl")}, eax_mask=0),
     # The message's bytes 3 and 5..7 are uninitialized stack in the original.
     Spec("CNetSession_SendKillPlayer", 0x00471800, "thiscall", [anything, anything, anything],
          presets=lambda rng, pool, args: [(0xf8, WORLD_BASE + 0x200, 4), (0x200, FAKE_VTABLE, 4)],
          virtuals={0x10: (4, {2: ((0, 3), (4, 1))})}),
     Spec("CNetSession_KillPlayer", 0x004717e0, "thiscall", [anything, anything],
-         callees={0x00471590: net_probe(1, "stdcall"), 0x00471800: net_probe(3)}),
+         callees={0x00471590: net_probe(1, "stdcall"), 0x00471800: net_probe(3)}, eax_mask=0),
     Spec("NetPlayerOfId", 0x00471590, "stdcall", [anything],
          callees={0x00435390: net_probe(1, "thiscall", lambda h: WORLD_BASE + (h & 0xff0))}),
     # AL: the one caller stores AL.
@@ -765,7 +765,7 @@ SPECS += [
          callees={0x0060b560: net_probe(), 0x0060d3e0: net_probe(), 0x005b6470: net_probe()}),
     Spec("Menu_LeaveSessionState", 0x004619d0, "thiscall", [],
          presets=lambda rng, pool, args: [(0x44, WORLD_BASE + 0x400, 4)],
-         callees={0x00468270: net_probe(1), 0x004682a0: net_probe(1), 0x00471510: net_probe()}),
+         callees={0x00468270: net_probe(1), 0x004682a0: net_probe(1), 0x00471510: net_probe()}, eax_mask=0),
     Spec("Menu_RemoveWaitable", 0x00462ff0, "thiscall", [anything],
          presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4)], virtuals={0x04: 1},
          callees={0x0060b500: net_probe(1, "thiscall", lambda h: 0 if h % 3 == 0 else WORLD_BASE + 0x300)}),
@@ -774,7 +774,7 @@ SPECS += [
     # AL: all four callers test AL.
     Spec("Menu_FtpByte8C", 0x004653c0, "thiscall", [], eax_mask=0xFF),
     Spec("Menu_FtpCloseHandle", 0x004653d0, "thiscall", [], presets=net_zero_sometimes(0x0c),
-         callees={0x00618580: net_probe()}),
+         callees={0x00618580: net_probe()}, eax_mask=0),
 ]
 
 
@@ -832,7 +832,7 @@ SPECS += [
          presets=protocol_world, new_fails=0.05, exempt_blocks=(0x49cd08, 0x49cd25, 0x49cd29)),
     Spec("CRequestType_Construct", 0x0049d760, "thiscall", [ND_OTHER_ARG, anything]),
     Spec("CRequestType_ConstructKey", 0x0049d7b0, "thiscall", [anything, anything]),
-    Spec("CRequestType_Destroy", 0x0049d7d0, "thiscall", []),
+    Spec("CRequestType_Destroy", 0x0049d7d0, "thiscall", [], eax_mask=0),
     Spec("CRequestType_ScalarDeletingDestructor", 0x0049d790, "thiscall", [string_bool],
          callees={0x0049d7d0: net_probe()}),
     Spec("CRequestType_Equal", 0x0049d7f0, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
@@ -843,12 +843,12 @@ SPECS += [
     Spec("CAcknowledgeType_Equal", 0x0049d9f0, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
     Spec("NetPendingPacket_Construct", 0x0049d820, "thiscall", [anything, anything, ND_OTHER_ARG],
          presets=nd_pending_world),
-    Spec("NetPendingPacket_FreeData", 0x0049d870, "thiscall", []),
+    Spec("NetPendingPacket_FreeData", 0x0049d870, "thiscall", [], eax_mask=0),
     # AL: the upper bytes of EAX are the caller's.
     Spec("NetPendingPacket_Acknowledge", 0x0049d890, "thiscall", [nd_player], eax_mask=0xFF,
          presets=nd_pending_world),
     Spec("NetPendingPacket_IsAcknowledged", 0x0049d8c0, "thiscall", [nd_player], presets=nd_pending_world),
-    Spec("NetPendingPacket_CountResend", 0x0049d8d0, "thiscall", [nd_player]),
+    Spec("NetPendingPacket_CountResend", 0x0049d8d0, "thiscall", [nd_player], eax_mask=0),
     Spec("NetPendingPacket_Resends", 0x0049d8e0, "thiscall", [nd_player]),
     Spec("GetMemberDword2C", 0x0049d8f0, "thiscall", []),
     Spec("CEventFile_Construct", 0x0049da20, "thiscall", [],
@@ -915,19 +915,19 @@ SPECS += [
     Spec("DirkPlayer_Value58", 0x0049f4e0, "thiscall", []),
     Spec("DirkPlayer_RequestedRace", 0x0049f540, "thiscall", []),
     Spec("DirkPlayer_Flag54", 0x0049f600, "thiscall", [], presets=net_setup_fields),
-    Spec("DirkPlayer_SetFlag54", 0x0049f610, "thiscall", [anything], callees=NET_SETUP_CALLEES),
+    Spec("DirkPlayer_SetFlag54", 0x0049f610, "thiscall", [anything], callees=NET_SETUP_CALLEES, eax_mask=0),
     Spec("DirkPlayer_SetValue58", 0x0049f4f0, "thiscall", [net_small_value], presets=net_setup_fields,
-         callees=NET_SETUP_CALLEES),
+         callees=NET_SETUP_CALLEES, eax_mask=0),
     Spec("DirkPlayer_SetRace", 0x0049f520, "thiscall", [net_small_value], presets=net_setup_fields,
-         callees=NET_SETUP_CALLEES),
-    Spec("DirkPlayer_RefreshSlots", 0x0049fea0, "thiscall", [], callees=NET_SETUP_CALLEES),
+         callees=NET_SETUP_CALLEES, eax_mask=0),
+    Spec("DirkPlayer_RefreshSlots", 0x0049fea0, "thiscall", [], callees=NET_SETUP_CALLEES, eax_mask=0),
     Spec("DirkPlayer_SetRequestedRace", 0x0049f550, "thiscall", [net_small_value], presets=net_setup_fields,
-         callees=NET_SETUP_CALLEES),
+         callees=NET_SETUP_CALLEES, eax_mask=0),
     # EAX: the caller's when the party is the current one (`this` at the one
     # call 0x48ddd2; compared in-process only for the other path).
     Spec("DirkPlayer_RequestParty", 0x0049f5a0, "thiscall", [net_small_value], eax_mask=0,
          presets=net_setup_fields, callees=NET_SETUP_CALLEES),
-    Spec("DirkPlayer_AddPing", 0x0049fae0, "thiscall", [anything], presets=net_pings),
+    Spec("DirkPlayer_AddPing", 0x0049fae0, "thiscall", [anything], presets=net_pings, eax_mask=0),
     Spec("DirkPlayer_PingBars", 0x0049fb20, "thiscall", [], presets=net_pings),
 ]
 
@@ -995,7 +995,7 @@ SPECS += [
     Spec("LobbyClient_CGroup_GetTextIds", 0x005db550, "thiscall", []),
     Spec("LobbyClient_CGroup_GetImages", 0x005db560, "thiscall", []),
     Spec("LobbyClient_CGroup_Less", 0x005db570, "thiscall", [one_of(LC_OTHER)], presets=lc_equal_status),
-    Spec("LobbyClient_CGroup_SetPlayerCounts", 0x005dbf60, "thiscall", [anything, anything, anything]),
+    Spec("LobbyClient_CGroup_SetPlayerCounts", 0x005dbf60, "thiscall", [anything, anything, anything], eax_mask=0),
     # void: EAX is the caller's.
     Spec("LobbyClient_CGroup_SetBlock84", 0x005dc1c0, "thiscall", [one_of(LC_OTHER)], eax_mask=0),
     Spec("LobbyClient_CChatMessage_Construct", 0x005dc1e0, "thiscall", []),
@@ -1090,7 +1090,7 @@ SPECS += [
          [one_of(LC_OTHER), one_of(LC_OTHER + 0x120), anything, anything], callees=LC_CHAT_CALLEES),
     Spec("LobbyClient_CPrivateChat_ConstructWithId", 0x005dc5f0, "thiscall", [anything], callees=LC_CHAT_CALLEES),
     Spec("LobbyClient_CPrivateChat_Copy", 0x005dc660, "thiscall", [one_of(LC_OTHER)], callees=LC_CHAT_CALLEES),
-    Spec("LobbyClient_CPrivateChat_Destroy", 0x005dc6f0, "thiscall", [], callees=LC_CHAT_CALLEES),
+    Spec("LobbyClient_CPrivateChat_Destroy", 0x005dc6f0, "thiscall", [], callees=LC_CHAT_CALLEES, eax_mask=0),
     Spec("LobbyClient_CPrivateChat_Assign", 0x005dc7a0, "thiscall", [one_of(LC_OTHER, WORLD_BASE)],
          callees=LC_CHAT_CALLEES),
 ]
@@ -1107,7 +1107,7 @@ def lc_session(rng, pool, args):
 
 SPECS += [
     Spec("LobbyClient_CLobbySession_ReportConnectionError", 0x005c4fe0, "thiscall", [one_of(LC_OTHER)],
-         presets=lc_session, new_fails=0.2, callees={0x0060b430: (1, "thiscall", "probe")}),
+         presets=lc_session, new_fails=0.2, callees={0x0060b430: (1, "thiscall", "probe")}, eax_mask=0),
     Spec("LobbyClient_CLobbySession_GetOwnPlayer", 0x005c6110, "thiscall", [one_of(WORLD_BASE + 0x600)],
          presets=lc_session,
          callees={0x005da0a0: (1, "thiscall", "probe"), 0x005d9e20: (0, "thiscall", "probe")}),
@@ -1160,7 +1160,7 @@ SPECS += [
     # IsConnectionLost 0x5cb7d0 runs (S3.EXE's code, byte +0x7c).
     Spec("LobbyClient_CLobbySession_SendLocked", 0x005cba60, "thiscall", [anything], presets=lc_send_locked,
          callees={0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
-                  0x006091c0: (2, "thiscall", "probe")}),
+                  0x006091c0: (2, "thiscall", "probe")}, eax_mask=0),
     # ignore_bytes: the two strings' allocator bytes come from an
     # uninitialized local of the original's frame (ours: 0).
     Spec("LobbyClient_CPlayer_Construct", 0x005d9e20, "thiscall", [],
@@ -1175,7 +1175,7 @@ SPECS += [
     Spec("LobbyClient_CLobbyClient_NewSession", 0x005dcbd0, "thiscall", [], presets=lc_new_session,
          virtuals={0x04: 1}, new_fails=0.2,
          callees={0x005c4930: (0, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw"),
-                  0x005c5040: (1, "thiscall", "probe")}),
+                  0x005c5040: (1, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -1232,7 +1232,7 @@ SPECS += [
     Spec("CNetThread_ReportBadPacket", 0x0046b010, "thiscall", [lambda rng, pool: rng.randrange(20)],
          presets=ns_bad_packet_presets,
          callees={0x004309c0: (3, "thiscall", "probe", None,
-                               lambda m, ecx, args: (bytes(m.uc.mem_read(args[0], 8)), args[1], args[2]))}),
+                               lambda m, ecx, args: (bytes(m.uc.mem_read(args[0], 8)), args[1], args[2]))}, eax_mask=0),
     # EAX: the callers ignore it.
     Spec("CNetThread_FillPingInfo", 0x0046bfe0, "thiscall", [one_of(WORLD_BASE + 0x2000)], eax_mask=0,
          presets=ns_ping_presets, new_fails=0.2),
@@ -1278,7 +1278,7 @@ def nss_player_data_presets(rng, pool, args):
 SPECS += [
     Spec("CNetThread_OnMaxExecuteTo", 0x0046d7c0, "thiscall",
          [one_of(WORLD_BASE + 0x2000), lambda rng, pool: rng.randrange(20)], presets=nss_max_execute_presets,
-         callees={0x0046f250: (0, "thiscall", "probe")}),
+         callees={0x0046f250: (0, "thiscall", "probe")}, eax_mask=0),
     # EAX: what the path leaves (CGameLocalPlayer::vf07 replaces AL).
     Spec("CNetSession_SetPlayerData", 0x00470aa0, "thiscall", [one_of(WORLD_BASE + 0x2040)], eax_mask=0,
          presets=nss_player_data_presets,
@@ -1661,11 +1661,11 @@ SPECS += [
          [anything, anything, anything, one_of(0, 1, 0x100)], presets=helper_thread_vbtable,
          callees=HELPER_THREAD_LIFETIME_CALLEES),
     Spec("LobbyClient_CHelperThread_Destroy", 0x005c44a0, "fastcall", [one_of(WORLD_BASE + 0x1c), anything],
-         presets=helper_thread_vbtable, callees=HELPER_THREAD_LIFETIME_CALLEES),
+         presets=helper_thread_vbtable, callees=HELPER_THREAD_LIFETIME_CALLEES, eax_mask=0),
     Spec("LobbyClient_CHelperThread_OnIdle", 0x005c4520, "fastcall", [one_of(WORLD_BASE + 0x44), anything],
          presets=helper_thread_idle_world, virtuals={0: 2}, callees=HELPER_THREAD_LIFETIME_CALLEES, max_cases=400,
          cover_until=0x005c46ad, exempt_blocks=(0x005c4595, 0x005c45b8, 0x005c45c0, 0x005c45e0,
-                                                0x005c467e, 0x005c4691, 0x005c4699)),
+                                                0x005c467e, 0x005c4691, 0x005c4699), eax_mask=0),
 ]
 
 
@@ -1705,9 +1705,9 @@ SESSION_DESTROY_CALLEES.update({
 SPECS += [
     Spec("LobbyClient_CLobbySession_StopHelperThread", 0x005c4f30, "thiscall", [], presets=stop_helper_world,
          virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES, cover_until=0x005c4fd1,
-         exempt_blocks=(0x005c4f86, 0x005c4f8d, 0x005c4f93, 0x005c4f99)),
+         exempt_blocks=(0x005c4f86, 0x005c4f8d, 0x005c4f93, 0x005c4f99), eax_mask=0),
     Spec("LobbyClient_CLobbySession_Destroy", 0x005c4d30, "thiscall", [], presets=stop_helper_world,
-         virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES),
+         virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES, eax_mask=0),
 ]
 
 
@@ -1735,11 +1735,11 @@ _send_object = one_of(WORLD_BASE + 0x100, WORLD_BASE + 0x140)
 
 SPECS += [
     Spec("LobbyClient_CLobbySession_UpdateGroup", 0x005caa90, "thiscall", [_send_object] + [anything] * 9,
-         callees=SESSION_SEND_CALLEES),
+         callees=SESSION_SEND_CALLEES, eax_mask=0),
     Spec("LobbyClient_CLobbySession_RemoveGroup", 0x005caf60, "thiscall", [_send_object, _send_object],
-         callees=SESSION_SEND_CALLEES),
+         callees=SESSION_SEND_CALLEES, eax_mask=0),
     Spec("LobbyClient_CLobbySession_SendGameStatus", 0x005cb000, "thiscall", [_send_object] + [anything] * 5,
-         callees=SESSION_SEND_CALLEES),
+         callees=SESSION_SEND_CALLEES, eax_mask=0),
 ]
 
 # lobbyclient-r15: LobbyClient::CPlayer's constructors, destructor, GetName
@@ -1799,7 +1799,7 @@ SPECS += [
          presets=PLAYER_STRINGS, globals=null_string_count, callees=PLAYER_RECORD_CALLEES,
          exempt_blocks=(0x005da114,)),
     Spec("LobbyClient_CPlayer_Destroy", 0x005da200, "thiscall", [], presets=PLAYER_STRINGS,
-         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005da27c, 0x005da2e1, 0x005da372)),
+         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005da27c, 0x005da2e1, 0x005da372), eax_mask=0),
     # The result may be the player's own name. Dead: the npos clamp
     # (0x5da3dc); on the self path the result was just emptied, so no
     # out-of-range throw (0x5da3ed) and nothing to erase (0x5da408..0x5da432).
@@ -1856,7 +1856,7 @@ SPECS += [
     Spec("LobbyClient_CLobbySession_ClosePrivateChat", 0x005ca100, "thiscall", [anything],
          presets=lambda rng, pool, args: [(0x138, FAKE_VTABLE, 4), (0x140, WORLD_BASE + SCRATCH, 4),
                                           (0x14c, rng.choice([0, 1, 3, rng.getrandbits(32)]), 4)],
-         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: _chat_find_index}, callees=CLOSE_CHAT_CALLEES),
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: _chat_find_index}, callees=CLOSE_CHAT_CALLEES, eax_mask=0),
 ]
 
 
@@ -1882,7 +1882,7 @@ SPECS += [
          presets=CHAT_STRINGS, globals=null_string_count,
          exempt_blocks=(0x005dc24c, 0x005dc25d, 0x005dc278, 0x005dc2a0)),
     Spec("LobbyClient_CChatMessage_Destroy", 0x005dc350, "thiscall", [], presets=CHAT_STRINGS,
-         exempt_blocks=(0x005dc412, 0x005dc433)),
+         exempt_blocks=(0x005dc412, 0x005dc433), eax_mask=0),
 ]
 
 # lobbyclient-r16: CGroup and CLobbyClient::GetGroups (lobby_group.cpp): the
@@ -1952,7 +1952,7 @@ SPECS += [
     Spec("LobbyClient_CGroup_Construct", 0x005da750, "thiscall", [], callees=GROUP_CALLEES,
          ignore_bytes=(0x08, 0x18)),
     Spec("LobbyClient_CGroup_Destroy", 0x005dac50, "thiscall", [], presets=GROUP_STRINGS, callees=GROUP_CALLEES,
-         exempt_blocks=(0x005dad6b, 0x005dadb6)),
+         exempt_blocks=(0x005dad6b, 0x005dadb6), eax_mask=0),
     Spec("LobbyClient_CGroup_RemovePlayer", 0x005db7e0, "thiscall", [anything], eax_mask=0,
          presets=group_players_world, virtuals={0x0c: (3, {2: 4}), 0x00: (1, {})},
          virtual_effects={0x0c: _group_find_index}, callees=GROUP_CALLEES),
@@ -2148,8 +2148,8 @@ SPECS += [
          callees=PROTOCOL_INDEX_CALLEES),
 ]
 SPECS += [  # session-r16: by-value temporaries assigned to themselves (protocol_index.cpp)
-    Spec("Lobby_AssignTemporaryMessageBlock", 0x0060abf0, "thiscall", [anything] * 9, callees=PROTOCOL_INDEX_CALLEES),
-    Spec("Lobby_AssignTemporaryGeneric", 0x0060ac70, "thiscall", [anything] * 5, callees=PROTOCOL_INDEX_CALLEES),
+    Spec("Lobby_AssignTemporaryMessageBlock", 0x0060abf0, "thiscall", [anything] * 9, callees=PROTOCOL_INDEX_CALLEES, eax_mask=0),
+    Spec("Lobby_AssignTemporaryGeneric", 0x0060ac70, "thiscall", [anything] * 5, callees=PROTOCOL_INDEX_CALLEES, eax_mask=0),
 ]
 
 
@@ -2239,12 +2239,12 @@ SPECS += [
     # shift loop (it needs an index below length - 1, but the index is the
     # length; a step of -1 makes the clamped length one below it).
     Spec("Lobby_CPlayerProtocol_Open", 0x00604420, "thiscall", [], presets=_open_state, callees=OPEN_CALLEES,
-         exempt_blocks=(0x0060447c, 0x0060451c, 0x00604527, 0x0060453e)),
+         exempt_blocks=(0x0060447c, 0x0060451c, 0x00604527, 0x0060453e), eax_mask=0),
 ]
 SPECS += [  # CPlayerProtocol::Answer (state 0 mostly)
     Spec("Lobby_CPlayerProtocol_Answer", 0x006045c0, "thiscall", [small_or_anything(0, 1), anything],
          presets=lambda rng, pool, args: _open_state(rng, pool, args) + [(0x278, rng.choice([0, 0, rng.randrange(9)]), 4)],
-         callees=OPEN_CALLEES, exempt_blocks=(0x0060463f, 0x006046df, 0x006046ea, 0x00604701)),  # as Open's
+         callees=OPEN_CALLEES, exempt_blocks=(0x0060463f, 0x006046df, 0x006046ea, 0x00604701), eax_mask=0),  # as Open's
 ]
 # CPlayerProtocol::SendAcknowledgements: the id vector at +0x178 (fake vtable,
 # ids in scratch 0, lengths 0..6), the connection at +0x284 the fake vtable's
@@ -2275,7 +2275,7 @@ SPECS += [
          # Dead (exempt): the inlined index check's out-of-range paths (the
          # index runs below the re-read length).
          exempt_blocks=(0x00604efc, 0x00604f00, 0x00604f1a, 0x00604f26, 0x00604f2b, 0x00604f2e, 0x00604f3a,
-                        0x00604f3e, 0x00604f42, 0x00604f46, 0x00604f48)),
+                        0x00604f3e, 0x00604f42, 0x00604f46, 0x00604f48), eax_mask=0),
 ]
 # CPlayerProtocol::SendQueuedMessages: the queue at +4 (fake vtable, block in
 # scratch 0, length 0..6); its IndexCheck 0x60a390 runs as code (ours), the
@@ -2296,7 +2296,7 @@ SPECS += [
              (0x18, rng.choice([0, rng.randrange(7)]), 4)] + [(SCRATCH + 0x14 * k, FAKE_VTABLE, 4) for k in range(8)],
          virtuals={0x00: 1, 0x04: 1}, callees=SEND_CALLEES,
          exempt_blocks=(0x00605080, 0x00605084, 0x00605099, 0x006050a6, 0x006050aa, 0x006050be, 0x006050c2,
-                        0x006050c6, 0x006050c8)),
+                        0x006050c6, 0x006050c8), eax_mask=0),
 ]
 SPECS += [  # CLobbyProtocol::OpenPlayer: HasPlayer runs (ours), the insertAt and CPlayerIndex's open probed
     Spec("Lobby_CLobbyProtocol_OpenPlayer", 0x00608a80, "thiscall", [anything], presets=_protocol_index_state,
@@ -2304,14 +2304,14 @@ SPECS += [  # CLobbyProtocol::OpenPlayer: HasPlayer runs (ours), the insertAt an
          callees={**PROTOCOL_INDEX_CALLEES, **{
              0x0060a9d0: (2, "thiscall", "probe", None, lobby_stack_record),
              0x00606970: (3, "thiscall", "probe")}},
-         exempt_blocks=(0x00608c2a,)),  # the inlined resize's length clamp: the length was 0
+         exempt_blocks=(0x00608c2a,), eax_mask=0),  # the inlined resize's length clamp: the length was 0
 ]
 SPECS += [  # CLobbyProtocol::AnswerPlayer: as OpenPlayer, CPlayerIndex's answer 0x606a10 probed
     Spec("Lobby_CLobbyProtocol_AnswerPlayer", 0x00608c90, "thiscall", [anything], presets=_protocol_index_state,
          virtuals=PROTOCOL_INDEX_VIRTUALS, virtual_effects={0x0c: _write_position}, new_fails=0.2,
          callees={**PROTOCOL_INDEX_CALLEES, 0x0060a9d0: (2, "thiscall", "probe", None, lobby_stack_record),
                   0x00606a10: (5, "thiscall", "probe")},
-         exempt_blocks=(0x00608e3a,)),  # the inlined resize's length clamp: the length was 0
+         exempt_blocks=(0x00608e3a,), eax_mask=0),  # the inlined resize's length clamp: the length was 0
 ]
 
 
@@ -2493,7 +2493,7 @@ SPECS += [
     Spec("DirkPlayer_SendSetup", 0x0049fdf0, "thiscall", [],
          presets=lambda rng, pool, args: [(0, rng.choice([0, WORLD_BASE + 0x3000, WORLD_BASE + 0x3000]), 4),
                                           (0xc, rng.choice([0, 1, 1, rng.randrange(256)]), 1)],
-         callees=NPS_SEND_CALLEES),
+         callees=NPS_SEND_CALLEES, eax_mask=0),
 ]
 
 
@@ -2692,9 +2692,9 @@ def mnr_world(rng, pool, args):
 
 SPECS += [
     Spec("MenuCNetThread_OpenConnection", 0x004602d0, "thiscall", [anything] * 16, presets=mnr_world,
-         virtuals={0x00: 1}, callees=MNR_CALLEES),
+         virtuals={0x00: 1}, callees=MNR_CALLEES, eax_mask=0),
     Spec("MenuCNetThread_SelectSession", 0x00460420, "thiscall", [anything] * 24, presets=mnr_world,
-         virtuals={0x00: 1}, callees=MNR_CALLEES),
+         virtuals={0x00: 1}, callees=MNR_CALLEES, eax_mask=0),
 ]
 
 # neta-r17: Menu_FtpResponseText (menu_net_thread_lists.cpp): the FTP
@@ -2757,11 +2757,11 @@ SPECS += [
     # empty error hook 0x59f200 runs as code (ours leaves it out).
     Spec("Lobby_CPlayerProtocol_Destroy", 0x00604120, "thiscall", [], callees=LIFETIME_CALLEES,
          presets=lambda rng, pool, args: [(off, rng.choice([0, rng.getrandbits(32)]), 4)
-                                          for off in (0x94, 0x134, 0x218)]),
+                                          for off in (0x94, 0x134, 0x218)], eax_mask=0),
     Spec("Lobby_CPlayerIndex_Open", 0x00606970, "thiscall", [anything] * 3, presets=_index_entry_state,
-         new_fails=0.2, callees=LIFETIME_CALLEES),
+         new_fails=0.2, callees=LIFETIME_CALLEES, eax_mask=0),
     Spec("Lobby_CPlayerIndex_Answer", 0x00606a10, "thiscall", [anything] * 5, presets=_index_entry_state,
-         new_fails=0.2, callees=LIFETIME_CALLEES),
+         new_fails=0.2, callees=LIFETIME_CALLEES, eax_mask=0),
     Spec("Lobby_CLobbyProtocol_Construct", 0x00606e00, "thiscall", [anything] * 3, new_fails=0.2,
          callees=LIFETIME_CALLEES),
     # Dead (exempt): the bare base's destructor with a block (the inlined
@@ -2796,7 +2796,7 @@ SPECS += [
          callees={0x00608ee0: (1, "thiscall", "probe", lambda m, ecx, a, h: (h & ~0xFF) if h & 3 == 0 else h | 1),
                   0x00609010: (1, "thiscall", "probe"),
                   0x00606580: (1, "thiscall", "probe")},
-         exempt_blocks=(0x60939a, 0x6093a2, 0x6093a6, 0x6093ac, 0x6093b5)),  # dead: the string cleanup after the noreturn ThrowDataError
+         exempt_blocks=(0x60939a, 0x6093a2, 0x6093a6, 0x6093ac, 0x6093b5), eax_mask=0),  # dead: the string cleanup after the noreturn ThrowDataError
 ]
 
 
@@ -2828,7 +2828,7 @@ SPECS += [
          # index's out-of-range paths (the index runs below the re-read
          # length).
          exempt_blocks=(0x609494, 0x6094d8, 0x6094dc, 0x6094fb, 0x609509, 0x60950f, 0x609513, 0x609523, 0x609527,
-                        0x60952b, 0x60952f, 0x609531)),
+                        0x60952b, 0x60952f, 0x609531), eax_mask=0),
 ]
 SPECS += [
     # CPlayerProtocol::CheckIdle (session-r17): IsIdle probed (AL 0 in one
@@ -2860,7 +2860,7 @@ SPECS += [
          # the catch (CDirectPlayException* e) block (delete e): the emulator throws no C++ exceptions; the
          # in-process test NetSessionLifetime_MatchOriginal throws in DPClose (a game CDirectPlayException*
          # and another exception). (Read as an unwind funclet until 2026-12-10, so ours had no catch.)
-         exempt_blocks=(0x00470234, 0x0047023b, 0x00470241)),
+         exempt_blocks=(0x00470234, 0x0047023b, 0x00470241), eax_mask=0),
 ]
 
 
@@ -2917,7 +2917,7 @@ SPECS += [
 SPECS += [
     Spec("CNetSession_Destroy", 0x0046fad0, "thiscall", [], presets=member_strings((0x108, 0x118)),
          callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb520: net_probe()},
-         exempt_blocks=(0x0046fba8, 0x0046fc3a, 0x0046fc5b)),
+         exempt_blocks=(0x0046fba8, 0x0046fc3a, 0x0046fc5b), eax_mask=0),
 ]
 
 
@@ -2975,7 +2975,7 @@ SPECS += [
                   0x00472bb0: net_probe(), 0x0060bd80: net_probe(), 0x0049d870: net_probe(),
                   0x0046db20: net_probe(1), 0x0060b560: net_probe(), 0x00472660: net_probe(),
                   0x00472e00: net_probe(), 0x004721c0: net_probe(), 0x00472120: net_probe(),
-                  0x00463020: net_probe(), 0x0046a050: net_probe()}),
+                  0x00463020: net_probe(), 0x0046a050: net_probe()}, eax_mask=0),
 ]
 
 # -- lobby-r17: CSocketAddress(const string& "host:port") (lobby_address_parse.cpp).
@@ -3043,7 +3043,7 @@ def lobby_client_destroy_world(rng, pool, args):
 SPECS += [
     Spec("LobbyClient_CLobbyClient_Destroy", 0x005dca40, "thiscall", [], presets=lobby_client_destroy_world,
          globals=null_string_count, virtuals={0x04: 1}, callees={0x005dd380: (0, "thiscall", "probe")},
-         exempt_blocks=(0x005dcb11, 0x005dcb15, 0x005dcb59, 0x005dcb5d)),
+         exempt_blocks=(0x005dcb11, 0x005dcb15, 0x005dcb59, 0x005dcb5d), eax_mask=0),
 ]
 
 
@@ -3647,7 +3647,7 @@ SPECS += [
     Spec("MenuCNetThread_RefreshSessionLists", 0x00461f60, "thiscall", [],
          presets=r20p3_sessions_world, callees=R20P3_SESSIONS_CALLEES,
          virtuals={0x0: 1, 0xc: (3, {}, {"masks": {2: 0}})}, virtual_effects={0xc: _r20p3_find},
-         exempt_blocks=R20P3_SESSIONS_CATCH, ignore_bytes=tuple(range(0x4d0, 0x51c))),
+         exempt_blocks=R20P3_SESSIONS_CATCH, ignore_bytes=tuple(range(0x4d0, 0x51c)), eax_mask=0),
 ]
 
 
@@ -3739,12 +3739,12 @@ SPECS += [
     Spec("CMenuSharedData_RequestCreateSession", 0x00467900, "thiscall", [MSR_STRING_ARG, MSR_STRING_ARG],
          presets=msr_world, globals=null_string_count, callees=MSR_CALLEES,
          # dead: the inlined operator='s npos clamp; after ThrowWin32Error
-         exempt_blocks=(0x467a9a, 0x467c2c)),
+         exempt_blocks=(0x467a9a, 0x467c2c), eax_mask=0),
     Spec("CMenuSharedData_RequestJoinLobbyGame", 0x00467e00, "thiscall",
          [one_of(WORLD_BASE + 0x6000), MSR_STRING_ARG],
          presets=msr_world, globals=null_string_count, callees=MSR_CALLEES,
          # dead: the null check of the static "" (0x7a7868); after ThrowWin32Error
-         exempt_blocks=(0x467fea, 0x46800d, 0x468175)),
+         exempt_blocks=(0x467fea, 0x46800d, 0x468175), eax_mask=0),
 ]
 
 
@@ -3847,7 +3847,7 @@ SPECS += [
     Spec("Lobby_CLobbyProtocol_FilterReceivedBlock", 0x006081b0, "thiscall",
          [anything, scratch(0), scratch(1)], presets=_rcv_world, callees=RECEIVE_CALLEES,
          virtuals=RECEIVE_VIRTUALS,
-         exempt_blocks=(0x608291,)),  # dead: the inlined string constructor's null check of the constant file name
+         exempt_blocks=(0x608291,), eax_mask=0),  # dead: the inlined string constructor's null check of the constant file name
     Spec("Lobby_CLobbyProtocol_HandleBlockMessages", 0x006079d0, "thiscall",
          [anything, scratch(0), scratch(1), anything, anything, scratch(3), anything], eax_mask=0,
          presets=_rcv_world, callees=RECEIVE_CALLEES, virtuals=RECEIVE_VIRTUALS,
@@ -4182,7 +4182,7 @@ SPECS += [
          callees={B2S_DEALLOCATOR: (0, "thiscall", "probe", None, b2s_dealloc_record)}),
     Spec("CNetBounceThread_Destroy", 0x0046f640, "fastcall", [one_of(WORLD_BASE + 4), anything],
          presets=lambda rng, pool, args: [(0x54, rng.choice([0, WORLD_BASE + 0x600]), 4), (0x600, FAKE_VTABLE, 4)],
-         virtuals={0x00: 1}, callees={0x0046a050: net_probe()}),
+         virtuals={0x00: 1}, callees={0x0046a050: net_probe()}, eax_mask=0),
 ]
 
 
@@ -4214,7 +4214,7 @@ SPECS += [
          callees={0x0046d7c0: (2, "thiscall", "probe", None, b2n_contents(12)),
                   0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x800),
                   0x00434ec0: net_probe(1),
-                  0x0046dbd0: (2, "thiscall", "probe", None, b2n_contents(12))}),
+                  0x0046dbd0: (2, "thiscall", "probe", None, b2n_contents(12))}, eax_mask=0),
     Spec("CNetThread_Step", 0x0046ab50, "thiscall", [], presets=b2n_thread_fields, eax_mask=0,
          callees={0x005c1440: (0, "thiscall", lambda h: (h & ~0xFF) | (1 if h % 3 else h & 0xFF)),
                   0x0040d0e0: net_probe(), 0x00463100: net_probe(2),
@@ -4267,7 +4267,7 @@ SPECS += [
          # dead: the inlined operator[]'s out-of-range paths (the loop index
          # runs below the re-read length; see the source)
          exempt_blocks=(0x00471f4a, 0x00471f4e, 0x00471f63, 0x00471f70, 0x00471f74, 0x00471f88, 0x00471f8c,
-                        0x00471f90, 0x00471f92)),
+                        0x00471f90, 0x00471f92), eax_mask=0),
 ]
 
 
@@ -4297,7 +4297,7 @@ SPECS += [
                   0x004373b0: net_probe(),
                   B2_STUB_SEND: (4, "thiscall", "probe", None,
                                  b2_packet_record(lambda n: [3, n - 1] + [4 + 24 * k + 0xb for k in range(n // 24)]))},
-         exempt_blocks=()),
+         exempt_blocks=(), eax_mask=0),
 ]
 
 
@@ -4510,7 +4510,7 @@ SPECS += [
                   0x0060f340: net_probe()},
          # dead: erase(0, npos) 0x407b10 splits a shared buffer first, so the
          # inlined _Tidy(true) after it never only decrements a count
-         exempt_blocks=(0x00466324,)),
+         exempt_blocks=(0x00466324,), eax_mask=0),
 ]
 
 
@@ -4550,7 +4550,7 @@ SPECS += [
                   0x00462f80: net_probe(), 0x00610330: net_probe(), 0x005b60a0: net_probe()},
          # dead: the inlined erase(0, npos) leaves length 0, so _Grow(0,
          # false) 0x401f80 returns false and _Eos is never called
-         exempt_blocks=(0x0045f207, 0x0045f26c, 0x0045f2d1)),
+         exempt_blocks=(0x0045f207, 0x0045f26c, 0x0045f2d1), eax_mask=0),
 ]
 
 
@@ -4593,7 +4593,7 @@ SPECS += [
          # inlined operator= resizes it to 0
          exempt_blocks=(0x0047163e, 0x00471682, 0x00471686, 0x004716a0, 0x004716af, 0x004716b3, 0x004716cc, 0x004716d0,
                         0x004716d4, 0x004716d6, 0x00471711, 0x00471715, 0x0047172f, 0x0047173e, 0x00471742,
-                        0x0047175b, 0x0047175f, 0x00471763, 0x00471765)),
+                        0x0047175b, 0x0047175f, 0x00471763, 0x00471765), eax_mask=0),
     Spec("CNetSession_BecomeHost", 0x00470b40, "thiscall", [anything],
          presets=lambda rng, pool, args: [(0x100, rng.choice([0, 1, 1, rng.randrange(256)]), 1),
                                           (0x101, rng.choice([0, 0, 1]), 1)],
@@ -4602,7 +4602,7 @@ SPECS += [
          # inlined operator= resizes it to 0
          exempt_blocks=(0x00470bdf, 0x00470c1d, 0x00470c21, 0x00470c39, 0x00470c47, 0x00470c4b, 0x00470c5f, 0x00470c63,
                         0x00470c67, 0x00470c69, 0x00470c96, 0x00470c9a, 0x00470cb2, 0x00470cc0, 0x00470cc4,
-                        0x00470cd8, 0x00470cdc, 0x00470ce0, 0x00470ce2)),
+                        0x00470cd8, 0x00470cdc, 0x00470ce0, 0x00470ce2), eax_mask=0),
 ]
 
 
@@ -4895,7 +4895,7 @@ B2C_CALLEES = {**SESSION_SEND_CALLEES, **CLOSE_CHAT_CALLEES,
 SPECS += [
     Spec("LobbyClient_CLobbySession_SendPrivateChatMessage", 0x005c9f60, "thiscall", [anything, anything],
          presets=b2c_world, callees=B2C_CALLEES, virtuals={0x0c: (3, {2: 4}, {"effect_eax": True})},
-         virtual_effects={0x0c: b2c_find}),
+         virtual_effects={0x0c: b2c_find}, eax_mask=0),
     Spec("LobbyClient_CLobbySession_AnswerPrivateChat", 0x005ca210, "thiscall", [anything, one_of(0, 1, 0x100, 0xff)],
          presets=b2c_world, callees=B2C_CALLEES,
          virtuals={0x0c: (3, {2: 4}, {"effect_eax": True}), 0x04: 1}, virtual_effects={0x0c: b2c_find},
@@ -4931,7 +4931,7 @@ SPECS += [
                   0x005e2d60: (8, "thiscall", "this", None, _chat_local_args)},
          # dead: the local string is only ever assigned the empty text 0x7a7868, so its inlined erase finds no
          # characters
-         exempt_blocks=(0x005caee2, 0x005caf0c)),
+         exempt_blocks=(0x005caee2, 0x005caf0c), eax_mask=0),
 ]
 
 
@@ -4967,7 +4967,7 @@ SPECS += [
                   0x005dcbd0: net_probe(), 0x004120a0: net_probe(), 0x00450e60: net_probe(3),
                   0x005dadf0: net_probe()},
          # dead: the local vector is new (length 0) when the inlined operator= resizes it to 0
-         exempt_blocks=(0x0046778e,)),
+         exempt_blocks=(0x0046778e,), eax_mask=0),
 ]
 
 
@@ -5010,7 +5010,7 @@ SPECS += [
          # the inlined operator[] range checks (the loop index stays below the length)
          exempt_blocks=(0x0046f2e0, 0x0046f358, 0x0046f35c, 0x0046f374, 0x0046f383, 0x0046f387, 0x0046f39f, 0x0046f3a3,
                         0x0046f3a7, 0x0046f3a9, 0x0046f3d7, 0x0046f3db, 0x0046f3f3, 0x0046f402, 0x0046f406, 0x0046f41e,
-                        0x0046f422, 0x0046f426, 0x0046f428)),
+                        0x0046f422, 0x0046f426, 0x0046f428), eax_mask=0),
 ]
 
 
@@ -5083,7 +5083,7 @@ SPECS += [
                   0x0060bbe0: (1, "thiscall", lambda h: 0 if h % 8 == 0 else WORLD_BASE + 0x201c, None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
                   0x004309c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4 * min(a[1], 8))), *a[1:])),
                   0x0049d980: net_probe(), 0x00429a00: net_probe(1), 0x0060be20: (1, "thiscall", "probe", None,
-                                                                                   lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),))}),
+                                                                                   lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),))}, eax_mask=0),
 ]
 
 
@@ -5553,7 +5553,7 @@ SPECS += [
          # the inlined operator[] range checks on the ids (the loop index stays below the length)
          exempt_blocks=(0x0046eeb7, 0x0046ef48, 0x0046ef4c, 0x0046ef66, 0x0046ef75, 0x0046ef79, 0x0046ef92, 0x0046ef96,
                         0x0046ef9a, 0x0046ef9c, 0x0046efbd, 0x0046efc1, 0x0046efdb, 0x0046efea, 0x0046efee, 0x0046f007,
-                        0x0046f00b, 0x0046f00f, 0x0046f011)),
+                        0x0046f00b, 0x0046f00f, 0x0046f011), eax_mask=0),
 ]
 
 
@@ -5699,7 +5699,7 @@ SPECS += [
          virtuals={0x0c: (3, {2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: b2hg_find},
          callees={0x004591f0: net_probe(2)},
          # dead: the strings' inline destruction after Lobby::ThrowSyncError 0x600170, which does not return
-         exempt_blocks=(0x005dbaba, 0x005dbabc, 0x005dbac0, 0x005dbaea, 0x005dbaf4)),
+         exempt_blocks=(0x005dbaba, 0x005dbabc, 0x005dbac0, 0x005dbaea, 0x005dbaf4), eax_mask=0),
 ]
 
 
@@ -5976,7 +5976,7 @@ SPECS += [
          # so its not-found end never runs
          # dead: the inlined destructor's erase(0, npos) of the empty text (length 0: nothing to move or
          # shrink)
-         exempt_blocks=(0x00461ec7, 0x00461ef0, 0x00461ccc,)),
+         exempt_blocks=(0x00461ec7, 0x00461ef0, 0x00461ccc,), eax_mask=0),
 ]
 
 
@@ -6016,7 +6016,7 @@ SPECS += [
                   0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", lambda h: h & 0xFFFFFFFF),
                   0x0046fca0: (1, "thiscall", "probe", b2rc_fetch, lambda m, ecx, a: (ecx, _stack_or(a[0]))),
                   0x00463c10: (1, "thiscall", lambda h: h & 1),
-                  0x005ba5f0: (1, "thiscall", "probe")}),
+                  0x005ba5f0: (1, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -6054,7 +6054,7 @@ SPECS += [
                   0x004672d0: (0, "thiscall", lambda h: WORLD_BASE + 0x900),
                   0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
                   0x004318a0: (0, "thiscall", lambda h: (0, 1, 0x100, 0x101)[h % 4]),
-                  0x00463510: (1, "thiscall", "probe")}),
+                  0x00463510: (1, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -6105,7 +6105,7 @@ SPECS += [
 SPECS += [
     Spec("LobbyClient_CLobbyServer_Destroy", 0x005c5a70, "thiscall", [], presets=LOBBY_SERVER_STRINGS,
          globals=null_string_count, new_fails=0.1,
-         exempt_blocks=(0x005c5b15, 0x005c5b35, 0x005c5bc0, 0x005c5bdd)),
+         exempt_blocks=(0x005c5b15, 0x005c5b35, 0x005c5bc0, 0x005c5bdd), eax_mask=0),
 ]
 
 
@@ -6271,7 +6271,7 @@ MSD_DESTROY_CALLEES = {
 
 SPECS += [
     Spec("CMenuSharedData_Destroy", 0x00467070, "thiscall", [], presets=msd_destroy_world, virtuals={0x00: 1},
-         callees=MSD_DESTROY_CALLEES),
+         callees=MSD_DESTROY_CALLEES, eax_mask=0),
 ]
 
 

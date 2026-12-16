@@ -91,7 +91,7 @@ struct CSoundEffect {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
-    std::uint32_t Destroy();
+    void Destroy();
     void Load(void* file, std::uint32_t unused);
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();

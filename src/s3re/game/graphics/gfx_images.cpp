@@ -391,7 +391,7 @@ std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self,
 
 std::uint32_t __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* edx, std::uint32_t out);
 std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void* edx);
-std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void* edx, std::uint32_t language);
+void __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void* edx, std::uint32_t language);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out,
                                                                     std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out,
@@ -447,13 +447,12 @@ std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, v
     return self->languageCount;
 }
 
-S3RE_HOOK(0x005faa60, CGraphicsData_SetLanguage, decltype(&CGraphicsData_SetLanguage), Original_CGraphicsData_SetLanguage,
+S3RE_HOOK(0x005faa60, CGraphicsData_SetLanguage,decltype(&CGraphicsData_SetLanguage), Original_CGraphicsData_SetLanguage,
           CGraphicsData_SetLanguage);
 
 // Purpose: chooses the language of the game texts.
-std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t language) {
+void __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t language) {
     self->language = language;
-    return language;
 }
 
 S3RE_HOOK(0x005fab50, CGraphicsData_ColorIndexedAnimationPointer, decltype(&CGraphicsData_ColorIndexedAnimationPointer),

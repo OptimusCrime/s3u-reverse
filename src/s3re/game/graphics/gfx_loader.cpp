@@ -388,7 +388,7 @@ void* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* s
 void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                             const String* file);
-std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
+void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
 void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 
@@ -513,16 +513,16 @@ String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, voi
     return result;
 }
 
-S3RE_HOOK(0x005fa7c0, CGraphicsData_DetachFromMedium, GfxDetachFn, Original_CGraphicsData_DetachFromMedium,
+S3RE_HOOK(0x005fa7c0, CGraphicsData_DetachFromMedium, decltype(&CGraphicsData_DetachFromMedium), Original_CGraphicsData_DetachFromMedium,
           CGraphicsData_DetachFromMedium);
 
 // Purpose: when the graphics come from a CD (or removable drive), copies
 // all mapped files into memory so the CD can be taken out.
-std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t otherwise) {
+void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t otherwise) {
     CGraphicsData* const gfx = reinterpret_cast<CGraphicsData*>(self);
     const std::uint32_t removable = CallAt<RemovableFn>(CallAddress(S3RE_CALL(kIsPathOnRemovableDrive, IsPathOnRemovableDrive)))(self, nullptr, &gfx->name, otherwise);
     if ((removable & 0xff) == 0) {
-        return removable;
+        return;
     }
     GameDebugLog(texts::kGfxDetaching);
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
@@ -537,7 +537,6 @@ std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self
                                               static_cast<std::uint32_t>(result), &message);
         }
     }
-    return reinterpret_cast<std::uint32_t>(&gfx->views[gfx::kGroups]);
 }
 
 S3RE_HOOK(0x005f6fd0, CGraphicsData_Open, GfxOpenFn, Original_CGraphicsData_Open, CGraphicsData_Open);

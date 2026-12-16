@@ -71,7 +71,7 @@ void* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGener
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -201,7 +201,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
 using SendChatMessageFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
                                                      const String* text);
 void LobbyClient_CLobbySession_SendChatMessage();
-std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
 
 S3RE_FRAME_THUNK(LobbyClient_CLobbySession_SendChatMessage, SendChatMessageBody, 0x19c, 8)
 
@@ -211,13 +211,12 @@ S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatM
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when
 // it starts with "/".
-std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
+void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const std::uint32_t group = args[0];
     String* const copy = FrameAt<String>(frame, kCopyAt);
     framework::CLock* const lock = reinterpret_cast<framework::CLock*>(frame + kLockAt);
     Cleanups c;
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         lock->Lock(session->lock);
         c.Push(kLockDestroy, lock);
@@ -228,7 +227,7 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
                 session->IsConnectionLost()) != 0) {
             EraseAndFree(c, copy);
             c.Pop();
-            eax = lock->Unlock();
+            lock->Unlock();
             return;
         }
         std::uint8_t* const local = frame + kGroupAt;
@@ -259,9 +258,8 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
         c.Pop();
         copy->Destroy();
         c.Pop();
-        eax = lock->Unlock();
+        lock->Unlock();
     });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS

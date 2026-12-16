@@ -65,15 +65,15 @@ std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom:
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void* edx);
+void __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void* edx);
 using UpdateGameTypeOptionsFn = decltype(&CGameSetupDialog_UpdateGameTypeOptions);
 
-S3RE_HOOK(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions, UpdateGameTypeOptionsFn,
+S3RE_HOOK(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions, decltype(&CGameSetupDialog_UpdateGameTypeOptions),
           Original_CGameSetupDialog_UpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions);
 
 // Purpose: Checks which game types the chosen map's team setup allows and
 // sets the game type flags again where they are still possible.
-std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void*) {
+void __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void*) {
     const bool hadTeams = self->by_clan != 0;
     const bool hadLadder = self->ladder != 0;
     const bool hadCoop = self->goods_objective != 0;
@@ -132,7 +132,6 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog
     if (hadCoop && optionC) {
         self->goods_objective = 1;
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -250,7 +249,8 @@ void Compare(test::Context& ctx, UpdateGameTypeOptionsFn ours, int cases) {
 
 // Wrong: option B also needs P[1] < 3.
 std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_UpdateGameTypeOptions(reinterpret_cast<CGameSetupDialog*>(self), edx);
+    CGameSetupDialog_UpdateGameTypeOptions(reinterpret_cast<CGameSetupDialog*>(self), edx);
+    const std::uint32_t result = 0;
     auto* players = Vector(self, kPlayersPerTeam);
     if (Byte(self, kFlagLadderTeams) != 0 && players->length > 1 &&
         *reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(players->data + 4)) >= 3) {
@@ -262,7 +262,7 @@ std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(UpdateGameTypeOptions_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_UpdateGameTypeOptions, 3000);
+    Compare(ctx, test::AnyFunction(&CGameSetupDialog_UpdateGameTypeOptions), 3000);
 }
 
 S3RE_TEST(UpdateGameTypeOptions_ComparisonDetectsWrongImplementation) {

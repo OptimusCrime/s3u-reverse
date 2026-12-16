@@ -292,7 +292,7 @@ void AddWaitables(CDrawThread* thread) {
 // Purpose: start-up of the menu thread: loads the graphics and sound data,
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
-std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
+void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     auto* thread = reinterpret_cast<framework::CGameDrawThread*>(self);
     S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(0)));
     self->graphics = reinterpret_cast<gfx::CGraphicsData*>(
@@ -328,13 +328,12 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
         reinterpret_cast<void*>(self->drawer), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
-    const std::uint32_t result = static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
+    static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
     GameDebugLog(texts::kMenuDrawInitDone);
-    return result;
 }
 
 using MenuDrawThreadOnStartFn = decltype(&MenuDrawThread_OnStart);
-S3RE_HOOK(0x004932e0, MenuDrawThread_OnStart, MenuDrawThreadOnStartFn, Original_MenuDrawThread_OnStart,
+S3RE_HOOK(0x004932e0, MenuDrawThread_OnStart, decltype(&MenuDrawThread_OnStart), Original_MenuDrawThread_OnStart,
           MenuDrawThread_OnStart);
 
 #if S3RE_WITH_TESTS
@@ -485,7 +484,7 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
 
 // Wrong: the state after the start-up check is off by one.
 std::uint32_t __fastcall WrongOnStart(CDrawThread* self, void* edx) {
-    const std::uint32_t result = MenuDrawThread_OnStart(self, edx);
+    const std::uint32_t result = (MenuDrawThread_OnStart(self, edx), 0u);
     self->menuState += 1;
     return result;
 }
@@ -493,12 +492,12 @@ std::uint32_t __fastcall WrongOnStart(CDrawThread* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(MenuDrawThreadOnStart_MatchOriginal) {
-    Compare(ctx, &MenuDrawThread_OnStart, 2000);
+    Compare(ctx, test::AnyFunction(&MenuDrawThread_OnStart), 2000);
 }
 
 S3RE_TEST(MenuDrawThreadOnStart_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnStart, 200);
+    Compare(probe, test::AnyFunction(&WrongOnStart), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

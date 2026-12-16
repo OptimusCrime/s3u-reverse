@@ -95,7 +95,7 @@ void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);     // game/net
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);       // game/framework/folded_getters.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
                                                      std::uint32_t result);  // game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);  // game/ui/lobby_manager_members.cpp
@@ -369,21 +369,20 @@ void StartName(Cleanups& c, String* name) {
 // ---------------------------------------------------------------------------
 
 using AddChatMessageFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message);
-std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void* edx,
+void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void* edx,
                                                                   s3re::game::lobby::ChatMessage* message);
 
-S3RE_HOOK(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage, AddChatMessageFn,
+S3RE_HOOK(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage, decltype(&LobbyClient_CLobbySession_AddChatMessage),
           Original_LobbyClient_CLobbySession_AddChatMessage, LobbyClient_CLobbySession_AddChatMessage);
 
 // Purpose: keeps a chat line (sent, received or a status text) in the lobby
 // session and writes it to the chat log file when the log is on (otherwise
 // into the backlog of the last 100 lines).
-std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void*, s3re::game::lobby::ChatMessage* message) {
+void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void*, s3re::game::lobby::ChatMessage* message) {
     LobbySession* const session = self;
     Cleanups c;
     String groupName{};
     String sender{};
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         StartName(c, &groupName);
         StartName(c, &sender);
@@ -417,9 +416,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* 
         c.Retarget(kStringTidyFree);
         groupName.Erase(0, Npos());
         c.Pop();
-        eax = Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), &groupName, 1);
+        Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), &groupName, 1);
     });
-    return eax;
 }
 
 // ---------------------------------------------------------------------------
@@ -477,7 +475,7 @@ void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String*
 
 using ToggleChatLogFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group);
 void LobbyClient_CLobbySession_ToggleChatLog();
-std::uint32_t __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+void __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
 
 S3RE_FRAME_THUNK(LobbyClient_CLobbySession_ToggleChatLog, ToggleChatLogBody, 0xbbc, 4)
 
@@ -487,14 +485,13 @@ S3RE_HOOK_NAKED(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog, ToggleChatL
 // Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
 // (writing the backlog of lines kept while it was off) or off, and says so
 // in the chat.
-std::uint32_t __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
+void __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
     static_assert(kToggleFrameBelow == 0xbbc);
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const std::uint32_t group = args[0];
     Cleanups c;
     String groupName{};
     String sender{};
-    std::uint32_t eax = 0;
     Guarded(c, [&] {
         StartName(c, &groupName);
         StartName(c, &sender);
@@ -535,9 +532,8 @@ std::uint32_t __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* fra
             }
         }
         c.Pop();
-        eax = Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), &groupName, 1);
+        Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), &groupName, 1);
     });
-    return eax;
 }
 
 #if S3RE_WITH_TESTS
@@ -805,7 +801,8 @@ std::uint32_t InvokeToggle(ToggleChatLogFn f) {
 std::uint32_t __fastcall WrongAddChatMessage(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message) {
     static_cast<lobby::ChatMessage*>(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))))
         ->unk1c &= ~1u;
-    return LobbyClient_CLobbySession_AddChatMessage(self, edx, message);
+    LobbyClient_CLobbySession_AddChatMessage(self, edx, message);
+    return 0;
 }
 
 // Wrong: the backlog's first line skipped.
@@ -821,13 +818,13 @@ std::uint32_t __fastcall WrongToggleChatLog(LobbySession* self, void* edx, std::
 }  // namespace
 
 S3RE_TEST(LobbyAddChatMessage_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_AddChatMessage, &LobbyClient_CLobbySession_AddChatMessage, 3000,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_AddChatMessage), test::AnyFunction(&LobbyClient_CLobbySession_AddChatMessage), 3000,
             false, "add chat message", &InvokeAdd);
 }
 
 S3RE_TEST(LobbyAddChatMessage_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_AddChatMessage, &WrongAddChatMessage, 300, false,
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_AddChatMessage), test::AnyFunction(&WrongAddChatMessage), 300, false,
             "add chat message", &InvokeAdd);
     S3RE_EXPECT(probe.failures() > 0);
 }

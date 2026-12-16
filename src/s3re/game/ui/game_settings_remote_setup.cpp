@@ -398,13 +398,13 @@ bool IsRandomMapName(GameSettings* self) {
 
 }  // namespace
 
-using RemoteSetupFn = std::uint32_t(__fastcall*)(
+using RemoteSetupFn = std::uint8_t(__fastcall*)(
     GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
-std::uint32_t __fastcall GameSettings_RemoteSetup(
+std::uint8_t __fastcall GameSettings_RemoteSetup(
     GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
@@ -417,7 +417,7 @@ S3RE_HOOK(0x004322e0, GameSettings_RemoteSetup, RemoteSetupFn, Original_GameSett
 // sent (map or savegame, options, the number of players) into the game
 // settings and opens the same map file (or the saved game, or builds the
 // same random map); false when the file is missing or differs.
-std::uint32_t __fastcall GameSettings_RemoteSetup(
+std::uint8_t __fastcall GameSettings_RemoteSetup(
     GameSettings* self, void*, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
@@ -510,8 +510,8 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
                 [&] { CallThis(S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy), &unused); });
         },
         [&] { lock.Unlock(); });
-    const std::uint32_t eax = lock.Unlock();
-    return (eax & 0xffffff00u) | (ok ? 1u : 0u);
+    lock.Unlock();
+    return ok ? 1 : 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -717,7 +717,7 @@ int Compare(test::Context& ctx, RemoteSetupFn ours, int cases) {
 }
 
 // Wrong: the seed word not compared with the savegame's.
-std::uint32_t __fastcall WrongRemoteSetup(
+std::uint8_t __fastcall WrongRemoteSetup(
     GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,

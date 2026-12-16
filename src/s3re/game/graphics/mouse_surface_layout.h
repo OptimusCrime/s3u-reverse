@@ -24,15 +24,15 @@ struct CMouseSurface : framework::CSurface {
     std::uint32_t overlay_fx[14];      // +0x8c a DDOVERLAYFX (dwSize first)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Clear();
+    void Clear();
     s3re::game::gfx::CMouseSurface* Construct();
-    std::uint32_t Create(void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
-    std::uint32_t Destroy();
+    void Create(void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
+    void Destroy();
     std::uint32_t Hide();
-    std::uint32_t IsOverlaySupported();
-    std::uint32_t SetHotspot(std::int32_t x, std::int32_t y);
-    std::uint32_t SetPosition(std::int32_t x, std::int32_t y);
-    std::uint32_t Show();
+    std::uint8_t IsOverlaySupported();
+    void SetHotspot(std::int32_t x, std::int32_t y);
+    void SetPosition(std::int32_t x, std::int32_t y);
+    void Show();
     // </generated methods>
 };
 #pragma pack(pop)

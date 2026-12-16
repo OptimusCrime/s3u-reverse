@@ -233,8 +233,8 @@ using DropPileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t 
 
 std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void* edx, std::uint32_t settler, std::uint32_t x,
                                                     std::uint32_t y);
-std::uint32_t __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
+void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: Takes a building (or construction site) off the map: clears its
 // footprint marks and stakes, unblocks the tiles it stood on and, for a site
@@ -692,7 +692,7 @@ bool IsSiteWorker(const layout::Settler& s) {
 
 std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void* edx, std::uint32_t settler);
+void __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void* edx, std::uint32_t settler);
 void __fastcall CGameData_ClearBuildingFlag02(CGameData* world, void* edx, std::uint32_t b);
 void __fastcall CGameData_ClearBuildingFlag04(CGameData* world, void* edx, std::uint32_t b);
 void __fastcall CGameData_ClearBuildingFlag08(CGameData* world, void* edx, std::uint32_t b);
@@ -881,7 +881,7 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
 // over the offset table for a building whose layout covers the tile and
 // crushes it. Logs every step past 9900 entries and keeps searching.
 // CGameData::DestroyBuildingAt (0x4d97b0).
-std::uint32_t __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     std::uint32_t found = 0;
     std::uint32_t number = y;  // the original's register starts with y (never used unless found)
     for (std::uint32_t k = 0; found == 0; ++k) {
@@ -916,13 +916,13 @@ std::uint32_t __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, st
             GameDebugLog(texts::kBuildingNotInRange, x, y);
         }
     }
-    return world->CrushBuilding(number);
+    world->CrushBuilding(number);
 }
 
 S3RE_HOOK(0x0050e3b0, CGameData_ReleaseSiteWorkers, BuildingFn, Original_CGameData_ReleaseSiteWorkers,
           CGameData_ReleaseSiteWorkers);
 S3RE_HOOK(0x004d9250, CGameData_CrushBuilding, CrushFn, Original_CGameData_CrushBuilding, CGameData_CrushBuilding);
-S3RE_HOOK(0x004d97b0, CGameData_DestroyBuildingAt, TileFn, Original_CGameData_DestroyBuildingAt,
+S3RE_HOOK(0x004d97b0, CGameData_DestroyBuildingAt, decltype(&CGameData_DestroyBuildingAt), Original_CGameData_DestroyBuildingAt,
           CGameData_DestroyBuildingAt);
 
 #if S3RE_WITH_TESTS
@@ -1549,7 +1549,7 @@ void SetUpBuilding(test::Context& ctx, test::WorldPair& worlds, std::uint32_t nu
 
 template <typename Fn, typename... Args>
 bool RunCycleCase(test::Context& ctx, test::WorldPair& worlds, test::CalleeStubs& stubs, DebugLogRecorder& logs,
-                  Fn original, Fn candidate, bool compareEax, bool checkpoint, Args... args) {
+                  test::SameType<Fn> original, Fn candidate, bool compareEax, bool checkpoint, Args... args) {
     stubs.SetWorld(worlds.original());
     const std::uint32_t expected = original(worlds.original(), nullptr, args...);
     const std::vector<test::StubCall> expectedCalls = stubs.Take();
@@ -1762,7 +1762,7 @@ void CompareDestroyBuildingAt(test::Context& ctx, TileFn candidate, int cases) {
         if ((TileAt(worlds.original(), tx, ty).flags & layout::kTileHasBuilding) == 0) {
             continue;  // (would search past the table)
         }
-        if (!RunCycleCase(ctx, worlds, stubs, logs, Original_CGameData_DestroyBuildingAt, candidate, true,
+        if (!RunCycleCase(ctx, worlds, stubs, logs, test::AnyFunction(Original_CGameData_DestroyBuildingAt), candidate, true,
                           i % 32 == 31 || i == cases - 1, tx, ty)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or before): (%u, %u)", i, tx, ty);
             return;
@@ -1809,7 +1809,8 @@ std::uint32_t __fastcall WrongCrushBuilding(CGameData* world, void* edx, std::ui
 
 // Wrong: ignores the border list.
 std::uint32_t __fastcall WrongDestroyBuildingAt(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t result = CGameData_DestroyBuildingAt(world, edx, x, y);
+    CGameData_DestroyBuildingAt(world, edx, x, y);
+    const std::uint32_t result = 0;
     return result ^ 2;
 }
 
@@ -1832,7 +1833,7 @@ S3RE_TEST(CGameData_CrushBuilding_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_DestroyBuildingAt_MatchesOriginal) {
-    CompareDestroyBuildingAt(ctx, &CGameData_DestroyBuildingAt, 2000);
+    CompareDestroyBuildingAt(ctx, test::AnyFunction(&CGameData_DestroyBuildingAt), 2000);
 }
 S3RE_TEST(CGameData_DestroyBuildingAt_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

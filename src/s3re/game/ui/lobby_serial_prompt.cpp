@@ -72,7 +72,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
 // framework/game_config_lobby.cpp
-std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
+void __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
 void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
                                          const msvc6::String* b, std::uint32_t c);
 // framework/game_config_serial.cpp
@@ -258,9 +258,9 @@ void CopyEmptyText(String* out) {
 
 // Purpose: Probably closes the lobby log-on dialog and forgets the stored
 // lobby login (name and password set to empty).
-std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close) {
+void __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close) {
     if (static_cast<std::uint8_t>(close) == 0) {
-        return 0;  // the original: the SEH chain pointer's upper bytes (unused)
+        return;  // the original: the SEH chain pointer's upper bytes (unused)
     }
     auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
     reinterpret_cast<ui::CScreenElement*>(Element(owner))->PostCommand(kCloseCommand, 0u);
@@ -273,13 +273,13 @@ std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint
     first.Erase(0u, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&first);
     second.Erase(0u, msvc6::detail::Npos());
-    return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &second, 1u);
+    CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &second, 1u);
 }
 
 using AskSerialFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
 using ForgetLoginFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t close);
 S3RE_HOOK(0x00439540, Lobby_AskSerial, AskSerialFn, Original_Lobby_AskSerial, Lobby_AskSerial);
-S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, ForgetLoginFn, Original_Lobby_ForgetLogin, Lobby_ForgetLogin);
+S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, decltype(&Lobby_ForgetLogin), Original_Lobby_ForgetLogin, Lobby_ForgetLogin);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -482,13 +482,12 @@ void CompareForget(test::Context& ctx, ForgetLoginFn ours, int cases) {
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
         const std::uint32_t close = fill.Chance(1, 3) ? (fill.Next32() & 0xffffff00u) : fill.Next32();
-        const std::uint32_t eaxMask = (close & 0xff) != 0 ? 0xffffffffu : 0;
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(
-            initial, options, [&] { return scene::Norm(Original_Lobby_ForgetLogin(self, nullptr, close)) & eaxMask; });
+            initial, options, [&] { Original_Lobby_ForgetLogin(self, nullptr, close); return 0u; });
         const scene::Result b =
-            scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, close)) & eaxMask; });
+            scene::Run(initial, options, [&] { ours(self, nullptr, close); return 0u; });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_ForgetLogin", i)) {
             return;
         }
@@ -516,7 +515,7 @@ std::uint32_t __fastcall WrongForgetLogin(std::uintptr_t self, void*, std::uint3
 
 S3RE_TEST(LobbySerialPrompt_MatchOriginal) {
     Compare(ctx, &Lobby_AskSerial, 3000);
-    CompareForget(ctx, &Lobby_ForgetLogin, 500);
+    CompareForget(ctx, test::AnyFunction(&Lobby_ForgetLogin), 500);
 }
 
 S3RE_TEST(LobbySerialPrompt_ComparisonDetectsWrongImplementation) {

@@ -542,7 +542,7 @@ std::uint32_t __fastcall Pathing_ChooseSextant(CGameData*, void*, PathState* sta
 
 // Purpose: Prepares the fixed-point steps for walking a straight line towards the target inside the
 // current sextant.
-std::uint32_t __fastcall Pathing_SetupLineStep(CGameData*, void*, PathState* state) {
+void __fastcall Pathing_SetupLineStep(CGameData*, void*, PathState* state) {
     PathState& s = *state;
     SetPathPhase(s, kPhaseSetupLineStep);
     const std::int32_t a = s.along_a;
@@ -569,7 +569,7 @@ std::uint32_t __fastcall Pathing_SetupLineStep(CGameData*, void*, PathState* sta
     s.step_a_y = sum(Mul(s.axis_a_y, majorA), Mul(s.axis_b_y, majorB));
     s.step_b_x = sum(Mul(s.axis_a_x, minorA), Mul(s.axis_b_x, minorB));
     s.step_b_y = sum(Mul(s.axis_a_y, minorA), Mul(s.axis_b_y, minorB));
-    return SetPathPhase(s, kPhasePlanLine);
+    SetPathPhase(s, kPhasePlanLine);
 }
 
 namespace {
@@ -1528,7 +1528,7 @@ S3RE_HOOK(0x004a4860, Pathing_DistanceAlong, StateTileFn, Original_Pathing_Dista
 S3RE_HOOK(0x004a49d0, Pathing_Angle, DeltaFn, Original_Pathing_Angle, Pathing_Angle);
 S3RE_HOOK(0x004a48f0, Pathing_TrackAngle, TrackAngleFn, Original_Pathing_TrackAngle, Pathing_TrackAngle);
 S3RE_HOOK(0x004a23e0, Pathing_ChooseSextant, StateFn, Original_Pathing_ChooseSextant, Pathing_ChooseSextant);
-S3RE_HOOK(0x004a3d30, Pathing_SetupLineStep, StateFn, Original_Pathing_SetupLineStep, Pathing_SetupLineStep);
+S3RE_HOOK(0x004a3d30, Pathing_SetupLineStep, decltype(&Pathing_SetupLineStep), Original_Pathing_SetupLineStep, Pathing_SetupLineStep);
 S3RE_HOOK(0x004a2ec0, Pathing_StepOut, StateFn, Original_Pathing_StepOut, Pathing_StepOut);
 S3RE_HOOK(0x004a2f70, Pathing_CompareEdges, SettlerStateFn, Original_Pathing_CompareEdges, Pathing_CompareEdges);
 S3RE_HOOK(0x004a2e20, Pathing_StartEdgeWalk, SettlerStateFn, Original_Pathing_StartEdgeWalk, Pathing_StartEdgeWalk);
@@ -1769,7 +1769,7 @@ void CompareStateFns(test::Context& ctx, StateTileFn distanceAlong, TrackAngleFn
                         return static_cast<std::int32_t>(
                             (original ? Original_Pathing_ChooseSextant : chooseSextant)(w, nullptr, state));
                     default:
-                        (original ? Original_Pathing_SetupLineStep : setupLineStep)(w, nullptr, state);
+                        (original ? decltype(setupLineStep){test::AnyFunction(Original_Pathing_SetupLineStep)} : setupLineStep)(w, nullptr, state);
                         return 0;
                 }
             },
@@ -2345,12 +2345,12 @@ S3RE_TEST(Pathing_Directions_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(Pathing_StateFunctions_MatchOriginal) {
-    CompareStateFns(ctx, &Pathing_DistanceAlong, &Pathing_TrackAngle, &Pathing_ChooseSextant, &Pathing_SetupLineStep,
+    CompareStateFns(ctx, &Pathing_DistanceAlong, &Pathing_TrackAngle, &Pathing_ChooseSextant, test::AnyFunction(&Pathing_SetupLineStep),
                     200000);
 }
 S3RE_TEST(Pathing_StateFunctions_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareStateFns(probe, &Pathing_DistanceAlong, &Pathing_TrackAngle, &WrongChooseSextant, &Pathing_SetupLineStep,
+    CompareStateFns(probe, &Pathing_DistanceAlong, &Pathing_TrackAngle, &WrongChooseSextant, test::AnyFunction(&Pathing_SetupLineStep),
                     20000);
     S3RE_EXPECT(probe.failures() > 0);
 }

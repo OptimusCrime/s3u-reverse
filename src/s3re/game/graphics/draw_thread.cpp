@@ -29,16 +29,16 @@ using gfx::CDrawThread;
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* edx);
+void __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* edx);
 using SignalFrameDoneFn = decltype(&CDrawThread_SignalFrameDone);
 
-S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, SignalFrameDoneFn, Original_CDrawThread_SignalFrameDone,
+S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, decltype(&CDrawThread_SignalFrameDone), Original_CDrawThread_SignalFrameDone,
           CDrawThread_SignalFrameDone);
 
 // Purpose: tells the logic thread that the draw thread has taken the
 // current draw data (so it may fill the next one).
-std::uint32_t __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* /*edx*/) {
-    return reinterpret_cast<CDrawThread*>(self)->frame_done->Set();
+void __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* /*edx*/) {
+    reinterpret_cast<CDrawThread*>(self)->frame_done->Set();
 }
 
 #if S3RE_WITH_TESTS
@@ -60,7 +60,7 @@ SetCall RunSignal(SignalFrameDoneFn fn, CDrawThread* thread) {
         return self ^ 0x5e7u;
     });
     SetCall out;
-    out.eax = fn(thread, nullptr);
+    out.eax = (fn(thread, nullptr), 0u);
     out.calls = stubs.Take();
     return out;
 }
@@ -87,7 +87,7 @@ std::uint32_t __fastcall WrongSignalFrameDone(void* self, void* /*edx*/) {
 }  // namespace
 
 S3RE_TEST(DrawThreadSignal_MatchesOriginal) {
-    CompareSignal(ctx, &CDrawThread_SignalFrameDone, 200);
+    CompareSignal(ctx, test::AnyFunction(&CDrawThread_SignalFrameDone), 200);
 }
 
 S3RE_TEST(DrawThreadSignal_ComparisonDetectsWrongImplementation) {

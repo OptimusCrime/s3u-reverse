@@ -44,7 +44,7 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(s3re::game
                                                           std::uint32_t unk2c, std::uint32_t entry,
                                                           std::uint32_t data,
                                                           std::uint32_t size);  // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);         // game/net/lobby_group.cpp
+void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);         // game/net/lobby_group.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::lobby_handlers {

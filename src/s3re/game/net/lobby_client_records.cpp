@@ -100,7 +100,7 @@ lobby::GroupVector* __fastcall LobbyClient_CGroup_GetGroups(lobby::Group* self, 
 watcom::VectorBase* __fastcall LobbyClient_CGroup_GetTextIds(lobby::Group* self, void* edx);
 watcom::VectorBase* __fastcall LobbyClient_CGroup_GetImages(lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b,
+void __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                          std::uint32_t c);
 void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* edx, std::uint32_t source);
 s3re::game::lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self, void* edx);
@@ -220,16 +220,15 @@ std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* /*edx
     return self->id < AsPointer<Group>(other)->id ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetPlayerCounts, decltype(&LobbyClient_CGroup_SetPlayerCounts), Original_LobbyClient_CGroup_SetPlayerCounts,
+S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetPlayerCounts,decltype(&LobbyClient_CGroup_SetPlayerCounts), Original_LobbyClient_CGroup_SetPlayerCounts,
           LobbyClient_CGroup_SetPlayerCounts);
 
 // Purpose: sets the group's player count, its limit and +0x80.
-std::uint32_t __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* /*edx*/, std::uint32_t a,
+void __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* /*edx*/, std::uint32_t a,
                                                          std::uint32_t b, std::uint32_t c) {
     self->player_count = a;
     self->max_players = b;
     self->settings80 = c;
-    return c;  // EAX: the last value the original loaded
 }
 
 S3RE_HOOK(0x005dc1c0, LobbyClient_CGroup_SetBlock84, decltype(&LobbyClient_CGroup_SetBlock84), Original_LobbyClient_CGroup_SetBlock84,
@@ -494,7 +493,7 @@ const Case kCases[] = {
     S3RE_RECORD_CASE(LobbyClient_CGroup_GetTextIds, 0, Arg::None, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CGroup_GetImages, 0, Arg::None, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CGroup_Less, 1, Arg::Other, ~0u, false),
-    S3RE_RECORD_CASE(LobbyClient_CGroup_SetPlayerCounts, 3, Arg::Value, ~0u, false),
+    S3RE_RECORD_CASE(LobbyClient_CGroup_SetPlayerCounts, 3, Arg::Value, 0u, false),
     S3RE_RECORD_CASE(LobbyClient_CGroup_SetBlock84, 1, Arg::Other, 0u, false),
     S3RE_RECORD_CASE(LobbyClient_CChatMessage_Construct, 0, Arg::None, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CChatMessage_GetUnk1c, 0, Arg::None, ~0u, false),

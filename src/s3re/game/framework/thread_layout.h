@@ -51,7 +51,7 @@ struct CCriticalSection {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Enter();
     std::uint32_t Leave();
     // </generated methods>
@@ -66,7 +66,7 @@ struct CLock {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CLock* Lock(s3re::game::framework::CCriticalSection* section);
-    std::uint32_t Unlock();
+    void Unlock();
     // </generated methods>
 };
 static_assert(sizeof(CLock) == 4);
@@ -101,10 +101,10 @@ struct CWaitableBag {
     PtrSList waitables;    // +0x04 of CWaitable*
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t CGameThread_Destructor();
+    void CGameThread_Destructor();
     std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);
     std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);
-    std::uint32_t Waitable_Destructor();
+    void Waitable_Destructor();
     // </generated methods>
 };
 static_assert(sizeof(CWaitableBag) == 0x1c);
@@ -115,8 +115,8 @@ struct CEvent {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CEvent* Construct();
-    std::uint32_t Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
-    std::uint32_t Pulse();
+    void Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
+    void Pulse();
     std::uint32_t Reset();
     std::uint32_t Set();
     // </generated methods>
@@ -137,7 +137,7 @@ struct CThread {
     s3re::game::framework::CThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Equal(const void* other);
     void HandleUnhandledException(std::uint32_t kind, void* exception);
-    std::uint32_t OnStart();
+    void OnStart();
     std::uint32_t SetPriority(std::uint32_t priority);
     std::uint32_t Start(std::uint32_t parameter);
     // </generated methods>
@@ -178,10 +178,10 @@ struct CGameThread : CThread {
     void* Construct();
     std::uint32_t Main();
     std::uint32_t OnActivate(std::uint32_t active);
-    std::uint32_t OnExit();
-    std::uint32_t OnStart();
-    std::uint32_t RequestQuit();
-    std::uint32_t RequestStop(std::uint32_t result);
+    void OnExit();
+    void OnStart();
+    void RequestQuit();
+    void RequestStop(std::uint32_t result);
     std::uint32_t SetActive(std::uint32_t active);
     std::uint32_t Start();
     // </generated methods>
@@ -205,8 +205,8 @@ struct CGameDrawThread : CGameThread {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CGameDrawThread* Construct();
     std::uint32_t OnActivate(std::uint32_t active);
-    std::uint32_t OnExit();
-    std::uint32_t OnStart();
+    void OnExit();
+    void OnStart();
     std::uint32_t RequestFullRedraw();
     std::uint32_t StartWithWindow(void* window);
     std::uint32_t Step();

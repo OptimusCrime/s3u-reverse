@@ -273,12 +273,12 @@ std::uint32_t __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType
 }
 
 // Purpose: Destructor: frees the packet.
-std::uint32_t __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void*) {
+void __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void*) {
     CRequestType* const key = self;
     key->vtable = vtables::kCRequestType;
     key->byte4 = 0xffffffffu;
     key->byte5 = 0xffffffffu;
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(key->packet)));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(key->packet)));
 }
 
 std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
@@ -364,12 +364,10 @@ std::uint32_t __fastcall NetPendingPacket_Construct(s3re::game::net::NetPendingP
 }
 
 // Purpose: Frees the tracked packet's data.
-std::uint32_t __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*) {
+void __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*) {
     NetPendingPacket* const packet = self;
-    const std::uint32_t result =
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet->data)));
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet->data)));
     packet->data = 0;
-    return result;
 }
 
 // Purpose: Notes a player's acknowledgement; true when every player has.
@@ -390,9 +388,8 @@ std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(s3re::game::net::NetPen
 }
 
 // Purpose: Counts one more resend of the packet to a player.
-std::uint32_t __fastcall NetPendingPacket_CountResend(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t player) {
+void __fastcall NetPendingPacket_CountResend(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t player) {
     ++self->resends[player];
-    return player;
 }
 
 // Purpose: How often the packet was resent to a player (AL).
@@ -444,7 +441,7 @@ S3RE_HOOK(0x0049cc20, CLMPlayerdata_Text, Member1, Original_CLMPlayerdata_Text, 
 S3RE_HOOK(0x0049d760, CRequestType_Construct, decltype(&CRequestType_Construct), Original_CRequestType_Construct, CRequestType_Construct);
 S3RE_HOOK(0x0049d7b0, CRequestType_ConstructKey, decltype(&CRequestType_ConstructKey), Original_CRequestType_ConstructKey,
           CRequestType_ConstructKey);
-S3RE_HOOK(0x0049d7d0, CRequestType_Destroy, decltype(&CRequestType_Destroy), Original_CRequestType_Destroy, CRequestType_Destroy);
+S3RE_HOOK(0x0049d7d0, CRequestType_Destroy,decltype(&CRequestType_Destroy), Original_CRequestType_Destroy, CRequestType_Destroy);
 S3RE_HOOK(0x0049d790, CRequestType_ScalarDeletingDestructor, decltype(&CRequestType_ScalarDeletingDestructor), Original_CRequestType_ScalarDeletingDestructor,
           CRequestType_ScalarDeletingDestructor);
 S3RE_HOOK(0x0049d7f0, CRequestType_Equal, decltype(&CRequestType_Equal), Original_CRequestType_Equal, CRequestType_Equal);
@@ -455,13 +452,13 @@ S3RE_HOOK(0x0049d9c0, CExecuteType_Less, decltype(&CExecuteType_Less), Original_
 S3RE_HOOK(0x0049d9f0, CAcknowledgeType_Equal, Member1, Original_CAcknowledgeType_Equal, CAcknowledgeType_Equal);
 S3RE_HOOK(0x0049d820, NetPendingPacket_Construct, decltype(&NetPendingPacket_Construct), Original_NetPendingPacket_Construct,
           NetPendingPacket_Construct);
-S3RE_HOOK(0x0049d870, NetPendingPacket_FreeData, decltype(&NetPendingPacket_FreeData), Original_NetPendingPacket_FreeData,
+S3RE_HOOK(0x0049d870, NetPendingPacket_FreeData,decltype(&NetPendingPacket_FreeData), Original_NetPendingPacket_FreeData,
           NetPendingPacket_FreeData);
 S3RE_HOOK(0x0049d890, NetPendingPacket_Acknowledge, decltype(&NetPendingPacket_Acknowledge), Original_NetPendingPacket_Acknowledge,
           NetPendingPacket_Acknowledge);
 S3RE_HOOK(0x0049d8c0, NetPendingPacket_IsAcknowledged, decltype(&NetPendingPacket_IsAcknowledged), Original_NetPendingPacket_IsAcknowledged,
           NetPendingPacket_IsAcknowledged);
-S3RE_HOOK(0x0049d8d0, NetPendingPacket_CountResend, decltype(&NetPendingPacket_CountResend), Original_NetPendingPacket_CountResend,
+S3RE_HOOK(0x0049d8d0, NetPendingPacket_CountResend,decltype(&NetPendingPacket_CountResend), Original_NetPendingPacket_CountResend,
           NetPendingPacket_CountResend);
 S3RE_HOOK(0x0049d8e0, NetPendingPacket_Resends, decltype(&NetPendingPacket_Resends), Original_NetPendingPacket_Resends,
           NetPendingPacket_Resends);
@@ -488,7 +485,7 @@ constexpr std::size_t kRecordB = 0x3100;
 void NoSetup(test::Rng&, std::uint8_t*) {}
 
 template <typename Fn, typename Call>
-void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), Fn original,
+void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), test::SameType<Fn> original,
           Fn ours, Call call, std::uint32_t mask = 0xffffffffu, kit::Effect effect = nullptr) {
     kit::Compare(
         ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },

@@ -74,22 +74,22 @@ struct MenuSharedData {
     std::uint32_t patch_offered;              // +0x2d8 CLobbyClient::GetPatchInfos' last result
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t BeginNetOperation(std::uint32_t keep);
-    std::uint32_t ConnectToLobby();
+    void BeginNetOperation(std::uint32_t keep);
+    void ConnectToLobby();
     s3re::game::MenuSharedData* Construct(std::uint32_t lobbyClient, s3re::game::CLobbyManager* lobbyManager);
-    std::uint32_t Destroy();
+    void Destroy();
     void DisconnectFromLobby();
-    std::uint32_t EndNetOperation(std::uint32_t keep);
+    void EndNetOperation(std::uint32_t keep);
     s3re::game::framework::CCriticalSection* GetLock();
     std::uint32_t IsRequestSuperseded() const;
     std::uint32_t Lock();
-    std::uint32_t RequestCreateSession(const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
+    void RequestCreateSession(const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
     std::uint32_t RequestCreateSessionTCP(std::uint32_t gameName, std::uint32_t playerName);
-    std::uint32_t RequestJoinLobbyGame(std::uintptr_t game, const s3re::msvc6::String* password);
+    void RequestJoinLobbyGame(std::uintptr_t game, const s3re::msvc6::String* password);
     void RequestLeaveSession();
     std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const s3re::msvc6::String* address);
-    std::uint32_t SetNetError(std::int32_t code);
-    std::uint32_t UnlinkFromLobbyGame();
+    void SetNetError(std::int32_t code);
+    void UnlinkFromLobbyGame();
     std::uint32_t Unlock();
     // </generated methods>
 };

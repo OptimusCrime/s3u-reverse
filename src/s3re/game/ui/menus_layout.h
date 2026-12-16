@@ -57,7 +57,7 @@ struct CDrawThread : framework::CGameDrawThread {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CreateDrawer();
-    std::uint32_t ExitMenus(std::uint32_t code);
+    void ExitMenus(std::uint32_t code);
     std::uint32_t IsCDPresent(std::uint32_t value);
     std::uint32_t OnBriefingResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnCampaignEndResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
@@ -65,7 +65,7 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t OnCampaignSelectResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnConnectionResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnCreditsResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
-    std::uint32_t OnExit();
+    void OnExit();
     std::uint32_t OnGameEnded(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
     std::uint32_t OnGameLaunchResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnGameSetupResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
@@ -78,13 +78,13 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t OnMessageBoxResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnModalDialogResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
-    std::uint32_t OnStart();
+    void OnStart();
     std::uint32_t OnVideoFinished();
     std::uint32_t PopEvent(std::uint32_t out);
     s3re::msvc6::String* PromptForCD(s3re::msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(std::uint32_t dialog);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SetActualScreen(std::uint32_t state, s3re::game::ui::CDialog* screen);
+    void SetActualScreen(std::uint32_t state, s3re::game::ui::CDialog* screen);
     std::uint32_t SetCursor(std::uint32_t cursor);
     std::uint32_t ShowMessageBox(const s3re::msvc6::String* a, std::uint32_t c);
     std::uint32_t ShowMessageBox3(const s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint32_t c);

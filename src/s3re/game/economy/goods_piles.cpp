@@ -112,8 +112,8 @@ std::uint32_t RecountPlayerGoods(CGameData* world, std::uint8_t lastCountedKind)
 
 // Purpose: Recounts from scratch how much of each kind of goods every player has, by adding up all goods
 // piles on their land. Done once at game start.
-std::uint32_t __fastcall CGameData_RecountPlayerGoods(CGameData* world, void*) {
-    return RecountPlayerGoods(world, kLastCountedPileKind);
+void __fastcall CGameData_RecountPlayerGoods(CGameData* world, void*) {
+    RecountPlayerGoods(world, kLastCountedPileKind);
 }
 
 // Purpose: Finds the building next to a goods pile and returns the low byte of its word +0xe: for a
@@ -143,7 +143,7 @@ std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, 
 
 S3RE_HOOK(0x004df9b0, CGameData_BuildingPileHasGoods, PileSlotFn,
           Original_CGameData_BuildingPileHasGoods, CGameData_BuildingPileHasGoods);
-S3RE_HOOK(0x004ffa50, CGameData_RecountPlayerGoods, RecountFn, Original_CGameData_RecountPlayerGoods,
+S3RE_HOOK(0x004ffa50, CGameData_RecountPlayerGoods, decltype(&CGameData_RecountPlayerGoods), Original_CGameData_RecountPlayerGoods,
           CGameData_RecountPlayerGoods);
 S3RE_HOOK(0x00505fd0, CGameData_PileNeighbourBuildingByteE, PileFn,
           Original_CGameData_PileNeighbourBuildingByteE, CGameData_PileNeighbourBuildingByteE);
@@ -267,11 +267,11 @@ S3RE_TEST(CGameData_BuildingPileHasGoods_MatchesOriginal) {
     CompareSlot(ctx, Original_CGameData_BuildingPileHasGoods, &CGameData_BuildingPileHasGoods, 20000);
 }
 S3RE_TEST(CGameData_RecountPlayerGoods_MatchesOriginal) {
-    CompareRecount(ctx, Original_CGameData_RecountPlayerGoods, &CGameData_RecountPlayerGoods, 60);
+    CompareRecount(ctx, test::AnyFunction(Original_CGameData_RecountPlayerGoods), test::AnyFunction(&CGameData_RecountPlayerGoods), 60);
 }
 S3RE_TEST(CGameData_RecountPlayerGoods_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRecount(probe, Original_CGameData_RecountPlayerGoods, &WrongRecountPlayerGoods, 20);
+    CompareRecount(probe, test::AnyFunction(Original_CGameData_RecountPlayerGoods), &WrongRecountPlayerGoods, 20);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_PileNeighbourBuildingByteE_MatchesOriginal) {

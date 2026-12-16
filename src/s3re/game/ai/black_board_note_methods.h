@@ -17,10 +17,10 @@ void __fastcall BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self, v
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* edx);
 s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
+void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
+void __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result, std::uint32_t value);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
+void __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 
 }  // namespace s3re::game
@@ -48,16 +48,16 @@ __forceinline s3re::game::ai::BlackBoardNote* BlackBoardNote::FindChildOfType(st
 __forceinline std::uint32_t BlackBoardNote::HasFlags(std::uint32_t bits) {
     return S3RE_CALL(0x00582460, s3re::game::BLACK_BOARD_NOTE_HasFlags)(this, nullptr, bits);
 }
-__forceinline std::uint32_t BlackBoardNote::Init(std::uint32_t type) {
+__forceinline void BlackBoardNote::Init(std::uint32_t type) {
     return S3RE_CALL(0x005823e0, s3re::game::BLACK_BOARD_NOTE_Init)(this, nullptr, type);
 }
-__forceinline std::uint32_t BlackBoardNote::MarkDispatched() {
+__forceinline void BlackBoardNote::MarkDispatched() {
     return S3RE_CALL(0x00582430, s3re::game::BLACK_BOARD_NOTE_MarkDispatched)(this, nullptr);
 }
 __forceinline std::uint32_t BlackBoardNote::ReportToRequester(std::uint32_t result, std::uint32_t value) {
     return S3RE_CALL(0x00582480, s3re::game::BLACK_BOARD_NOTE_ReportToRequester)(this, nullptr, result, value);
 }
-__forceinline std::uint32_t BlackBoardNote::ResetLinks() {
+__forceinline void BlackBoardNote::ResetLinks() {
     return S3RE_CALL(0x00582400, s3re::game::BLACK_BOARD_NOTE_ResetLinks)(this, nullptr);
 }
 __forceinline std::uint32_t BlackBoardNote::SetFlags(std::uint32_t bits) {

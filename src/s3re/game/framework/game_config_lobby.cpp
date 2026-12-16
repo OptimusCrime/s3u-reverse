@@ -46,10 +46,10 @@ void AssignWhole(msvc6::String* target, const msvc6::String* source) {
 
 // Purpose: Takes a newly entered serial number and stores the settings
 // (with the serial, encoded) in the registry.
-std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial) {
+void __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial) {
     AssignWhole(&self->serial, serial);
     self->serial_unencoded = 1;
-    return self->WriteSettings();
+    self->WriteSettings();
 }
 
 // Purpose: Remembers the online lobby's login (probably the account name and
@@ -79,7 +79,7 @@ using SetLoginFn = void(__fastcall*)(GameConfig* self, void* edx, std::uint32_t 
                                      const msvc6::String* b, std::uint32_t c);
 using GetLoginFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* a,
                                               msvc6::String* b, std::uint8_t* c);
-S3RE_HOOK(0x00411bc0, GameConfig_SetSerial, SetSerialFn, Original_GameConfig_SetSerial, GameConfig_SetSerial);
+S3RE_HOOK(0x00411bc0, GameConfig_SetSerial, decltype(&GameConfig_SetSerial), Original_GameConfig_SetSerial, GameConfig_SetSerial);
 S3RE_HOOK(0x00412380, GameConfig_SetLobbyLogin, SetLoginFn, Original_GameConfig_SetLobbyLogin,
           GameConfig_SetLobbyLogin);
 S3RE_HOOK(0x004125c0, GameConfig_GetLobbyLogin, GetLoginFn, Original_GameConfig_GetLobbyLogin,
@@ -247,7 +247,7 @@ LoginRun RunCase(const LoginMembers& m, int which, std::uint64_t seed, std::uint
 }
 
 int CompareLogin(test::Context& ctx, const LoginMembers& ours, int cases) {
-    const LoginMembers original{Original_GameConfig_SetSerial, Original_GameConfig_SetLobbyLogin,
+    const LoginMembers original{test::AnyFunction(Original_GameConfig_SetSerial), Original_GameConfig_SetLobbyLogin,
                                 Original_GameConfig_GetLobbyLogin};
     test::CalleeStubs stubs;
     stubs.Install<0, kWriteSettings>([](CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
@@ -280,12 +280,12 @@ void __fastcall WrongSetLobbyLogin(GameConfig* self, void* edx, std::uint32_t fl
 }  // namespace
 
 S3RE_TEST(GameConfigLobby_MatchOriginal) {
-    CompareLogin(ctx, {&GameConfig_SetSerial, &GameConfig_SetLobbyLogin, &GameConfig_GetLobbyLogin}, 3000);
+    CompareLogin(ctx, {test::AnyFunction(&GameConfig_SetSerial), &GameConfig_SetLobbyLogin, &GameConfig_GetLobbyLogin}, 3000);
 }
 
 S3RE_TEST(GameConfigLobby_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareLogin(probe, {&GameConfig_SetSerial, &WrongSetLobbyLogin, &GameConfig_GetLobbyLogin}, 1000) >
+    S3RE_EXPECT(CompareLogin(probe, {test::AnyFunction(&GameConfig_SetSerial), &WrongSetLobbyLogin, &GameConfig_GetLobbyLogin}, 1000) >
                 0);
 }
 #endif  // S3RE_WITH_TESTS

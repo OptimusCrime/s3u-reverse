@@ -113,7 +113,7 @@ void PrintHelp() {
 // Purpose: Reads the game's command line switches (-debug, -netmon,
 // -record, -play, -demo, -detach, -nodetach, -nopatch; -help prints them
 // and quits).
-std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, void*) {
+void __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, void*) {
     auto* thread = reinterpret_cast<ConsoleThreadFields*>(self);
     const char* commandLine = thread->command_line;
     String line;
@@ -156,11 +156,11 @@ std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, vo
         PrintHelp();
     }
     msvc6::detail::Erase(&line, 0, msvc6::detail::Npos());
-    return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &line, 1u);
+    CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &line, 1u);
 }
 
 using ParseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x00405e50, CConsoleThread_ParseCommandLine, ParseFn, Original_CConsoleThread_ParseCommandLine,
+S3RE_HOOK(0x00405e50, CConsoleThread_ParseCommandLine, decltype(&CConsoleThread_ParseCommandLine), Original_CConsoleThread_ParseCommandLine,
           CConsoleThread_ParseCommandLine);
 
 #if S3RE_WITH_TESTS
@@ -266,16 +266,16 @@ void Compare(test::Context& ctx, ParseFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
             ZeroFlags();
-            const std::uint32_t eax = scene::Norm(Original_CConsoleThread_ParseCommandLine(self, nullptr));
+            Original_CConsoleThread_ParseCommandLine(self, nullptr);
             g_after = ReadFlags();
-            return eax;
+            return 0u;
         });
         const Flags afterOriginal = g_after;
         const scene::Result b = scene::Run(initial, options, [&] {
             ZeroFlags();
-            const std::uint32_t eax = scene::Norm(ours(self, nullptr));
+            ours(self, nullptr);
             g_after = ReadFlags();
-            return eax;
+            return 0u;
         });
         if (!S3RE_EXPECT(afterOriginal == g_after) ||
             !scene::Same(ctx, a, b, 0xffffffffu, "CConsoleThread_ParseCommandLine", i)) {
@@ -287,7 +287,8 @@ void Compare(test::Context& ctx, ParseFn ours, int cases) {
 
 // Wrong: -nodetach sets 2 as well.
 std::uint32_t __fastcall WrongParse(std::uintptr_t self, void* edx) {
-    const std::uint32_t eax = CConsoleThread_ParseCommandLine(self, edx);
+    CConsoleThread_ParseCommandLine(self, edx);
+    const std::uint32_t eax = 0;
     const auto* thread = reinterpret_cast<const ConsoleThreadFields*>(self);
     if (thread->command_line != nullptr && std::strstr(thread->command_line, "-nodetach") != nullptr) {
         CallThis<std::uint32_t>(kSetDword2C, &g_config.get(), kDetachAlways);
@@ -298,7 +299,7 @@ std::uint32_t __fastcall WrongParse(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(ConsoleCommandLine_MatchOriginal) {
-    Compare(ctx, &CConsoleThread_ParseCommandLine, 3000);
+    Compare(ctx, test::AnyFunction(&CConsoleThread_ParseCommandLine), 3000);
 }
 
 S3RE_TEST(ConsoleCommandLine_ComparisonDetectsWrongImplementation) {

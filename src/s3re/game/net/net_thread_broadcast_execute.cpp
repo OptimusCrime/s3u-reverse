@@ -82,16 +82,16 @@ std::uint32_t Word(const void* p) {
 
 }  // namespace
 
-std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void* edx);
+void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void* edx);
 using BroadcastFn = decltype(&CNetThread_BroadcastCorrectExecuteTo);
 
-S3RE_HOOK(0x0046f250, CNetThread_BroadcastCorrectExecuteTo, BroadcastFn, Original_CNetThread_BroadcastCorrectExecuteTo,
+S3RE_HOOK(0x0046f250, CNetThread_BroadcastCorrectExecuteTo, decltype(&CNetThread_BroadcastCorrectExecuteTo), Original_CNetThread_BroadcastCorrectExecuteTo,
           CNetThread_BroadcastCorrectExecuteTo);
 
 // Purpose: Once every network player has reported how far it may execute,
 // fixes the step all may run to (the largest reported) and announces it
 // to everyone.
-std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
+void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
     bool allReported = true;
     std::uint32_t message[kMessageDwords] = {};
     auto* const header = reinterpret_cast<std::uint8_t*>(message);
@@ -131,7 +131,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
         self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }
     ids.vtable = vtables::kWCVectorBase_int;
-    return ids.Destroy();
+    ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -260,7 +260,8 @@ std::uint32_t __fastcall WrongBroadcast(NetThread* self, void* edx) {
     std::uint8_t saved[net::kNetPlayers];
     std::memcpy(saved, self->max_execute_received, sizeof(saved));
     std::memset(self->max_execute_received, 1, sizeof(saved));
-    const std::uint32_t result = CNetThread_BroadcastCorrectExecuteTo(self, edx);
+    CNetThread_BroadcastCorrectExecuteTo(self, edx);
+    const std::uint32_t result = 0;
     std::memcpy(self->max_execute_received, saved, sizeof(saved));
     return result;
 }
@@ -268,12 +269,12 @@ std::uint32_t __fastcall WrongBroadcast(NetThread* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(NetThreadBroadcastExecute_MatchOriginal) {
-    CompareAll(ctx, &CNetThread_BroadcastCorrectExecuteTo, 400);
+    CompareAll(ctx, test::AnyFunction(&CNetThread_BroadcastCorrectExecuteTo), 400);
 }
 
 S3RE_TEST(NetThreadBroadcastExecute_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongBroadcast, 200);
+    CompareAll(probe, test::AnyFunction(&WrongBroadcast), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

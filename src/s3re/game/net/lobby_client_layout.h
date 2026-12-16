@@ -84,7 +84,7 @@ struct Player {
     std::uint32_t Construct();
     std::uint32_t ConstructWithId(std::uint32_t id);
     s3re::game::lobby::Player* Copy(const s3re::game::lobby::Player* other);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t GetAddress();
     std::uint32_t GetName(std::uint32_t result);
     std::uint32_t GetUnk50();
@@ -194,14 +194,14 @@ struct Group {
     bool IsJoined() const;
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddVisibleGroup(std::uint32_t group);
+    void AddVisibleGroup(std::uint32_t group);
     s3re::game::lobby::Group* Assign(const s3re::game::lobby::Group* other);
     std::uint32_t AssignTextIds(std::uint32_t other);
     std::uint32_t Clear();
     s3re::game::lobby::Group* Construct();
     s3re::game::lobby::Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, std::uint32_t name, std::uint32_t text, std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data, std::uint32_t size);
     s3re::game::lobby::Group* Copy(const s3re::game::lobby::Group* other);
-    std::uint32_t Destroy();
+    void Destroy();
     s3re::msvc6::String* GetAddressText(s3re::msvc6::String* result);
     std::uint32_t GetFlag80();
     s3re::game::lobby::GroupVector* GetGroups();
@@ -215,9 +215,9 @@ struct Group {
     s3re::watcom::VectorBase* GetTextIds();
     std::uint32_t InsertVector9c(std::uint32_t value);
     std::uint32_t Less(std::uint32_t other);
-    std::uint32_t RemovePlayer(std::uint32_t player);
+    void RemovePlayer(std::uint32_t player);
     void SetBlock84(std::uint32_t source);
-    std::uint32_t SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
+    void SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
     void SetVector100(std::uint32_t other);
     // </generated methods>
 };
@@ -246,7 +246,7 @@ struct ChatMessage {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby::ChatMessage* Construct();
     std::uint32_t ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Equal(std::uint32_t other);
     std::uint32_t GetUnk1c();
     // </generated methods>
@@ -270,7 +270,7 @@ struct PrivateChat {
     std::uint32_t ConstructFrom(const s3re::game::lobby::Group* group, const s3re::game::lobby::Player* partner, std::uint32_t value178, std::uint32_t flag175);
     std::uint32_t ConstructWithId(std::uint32_t id);
     std::uint32_t Copy(const s3re::game::lobby::PrivateChat* other);
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Equal(std::uint32_t other);
     std::uint32_t GetPartner();
     std::uint32_t GetUnk178Address();
@@ -300,16 +300,16 @@ struct LobbyClient {
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
 
     // With typed arguments (game/net/lobby_group_access.h).
-    std::uint32_t OpenPrivateChat(const Group* group, const Player* partner, std::uint32_t waiting);
-    std::uint32_t SendPrivateChatMessage(const PrivateChat* chat, const msvc6::String* text);
+    void OpenPrivateChat(const Group* group, const Player* partner, std::uint32_t waiting);
+    void SendPrivateChatMessage(const PrivateChat* chat, const msvc6::String* text);
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AnswerPrivateChat(std::uint32_t a0, std::uint32_t a1);
-    std::uint32_t ClosePrivateChat(std::uint32_t a0);
+    void ClosePrivateChat(std::uint32_t a0);
     std::uint32_t CreateGameGroup(const s3re::game::lobby::Group* parent, const s3re::msvc6::String* name, const s3re::msvc6::String* description, std::uint32_t flags, const s3re::msvc6::String* password, std::uint32_t a5, std::uint32_t guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13);
-    std::uint32_t CreateGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
-    std::uint32_t Destroy();
-    std::uint32_t Forward_5cba60(std::uint32_t a0);
+    void CreateGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
+    void Destroy();
+    void Forward_5cba60(std::uint32_t a0);
     s3re::game::lobby::GroupVector* GetGroups(s3re::game::lobby::GroupVector* result);
     s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
@@ -319,16 +319,16 @@ struct LobbyClient {
     std::uint32_t JoinGroup(const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
     std::uint32_t LeaveGroup(const s3re::game::lobby::Group* group);
     std::uint32_t Logout();
-    std::uint32_t NewSession();
-    std::uint32_t OpenPrivateChat(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2);
-    std::uint32_t RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
+    void NewSession();
+    void OpenPrivateChat(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2);
+    void RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     std::uint32_t SendChatMessage(const s3re::game::lobby::Group* group, const s3re::msvc6::String* text);
-    std::uint32_t SendGameStatus(const s3re::game::lobby::Group* game, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-    std::uint32_t SendPrivateChatMessage(std::uint32_t a0, std::uint32_t a1);
+    void SendGameStatus(const s3re::game::lobby::Group* game, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+    void SendPrivateChatMessage(std::uint32_t a0, std::uint32_t a1);
     void SetTexts(const s3re::msvc6::String* a, const s3re::msvc6::String* b, const s3re::msvc6::String* c);
     s3re::game::lobby::ChatMessageVector* TakeChatMessages(s3re::game::lobby::ChatMessageVector* result);
     std::uint32_t TakeStatusMessage(s3re::game::lobby::StatusMessage* message);
-    std::uint32_t UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t changes, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, std::uint32_t flags, std::uint32_t a6, const s3re::game::lobby::GroupRecord* info, std::uint32_t data, std::uint32_t size);
+    void UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t changes, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, std::uint32_t flags, std::uint32_t a6, const s3re::game::lobby::GroupRecord* info, std::uint32_t data, std::uint32_t size);
     // </generated methods>
 };
 static_assert(offsetof(LobbyClient, servers) == 0x24);
@@ -384,12 +384,12 @@ struct LobbySession {
     ChatMessageVector chatBacklog; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddChatMessage(s3re::game::lobby::ChatMessage* message);
+    void AddChatMessage(s3re::game::lobby::ChatMessage* message);
     std::uint32_t AnswerPrivateChat(std::uint32_t key, std::uint32_t accept);
-    std::uint32_t ClosePrivateChat(std::uint32_t key);
+    void ClosePrivateChat(std::uint32_t key);
     std::uint32_t CreateGameGroup(std::uint32_t parent, std::uint32_t a2, std::uint32_t a3, std::uint32_t flags, std::uint32_t a5, std::uint32_t a6, std::uint32_t guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14);
-    std::uint32_t CreateGroup(std::uint32_t group, std::uint32_t parent);
-    std::uint32_t Destroy();
+    void CreateGroup(std::uint32_t group, std::uint32_t parent);
+    void Destroy();
     std::uint32_t GetMember11c();
     s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);
@@ -401,40 +401,40 @@ struct LobbySession {
     std::uint32_t LeaveGroup(std::uint32_t group);
     std::uint32_t Logon(std::uint32_t addresses, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     std::uint32_t Logout();
-    std::uint32_t OnAddGroupToGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnAddGroupToGroup2(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnAddPlayerToGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnChatMessage(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnChatMessage2(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnClanLogon(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnConnectionClosed(std::uint32_t address, std::uint32_t byLocal, std::uint32_t reason);
-    std::uint32_t OnMessage14(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnMessage37(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnMessage38(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnRemovePlayerFromGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t OnResult(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t RemoveGroup(std::uint32_t group, std::uint32_t parent);
-    std::uint32_t ReportConnectionError(std::uint32_t error);
-    std::uint32_t SendGameStatus(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
-    std::uint32_t SendLocked(s3re::game::framework::CLMMessageBlock* message);
-    std::uint32_t SendPrivateChatMessage(std::uint32_t key, std::uint32_t text);
+    void OnAddGroupToGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnAddGroupToGroup2(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnAddPlayerToGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnChatMessage(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnChatMessage2(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnClanLogon(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnConnectionClosed(std::uint32_t address, std::uint32_t byLocal, std::uint32_t reason);
+    void OnMessage14(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnMessage37(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnMessage38(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnRemovePlayerFromGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void OnResult(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void RemoveGroup(std::uint32_t group, std::uint32_t parent);
+    void ReportConnectionError(std::uint32_t error);
+    void SendGameStatus(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
+    void SendLocked(s3re::game::framework::CLMMessageBlock* message);
+    void SendPrivateChatMessage(std::uint32_t key, std::uint32_t text);
     void SetVector60(std::uint32_t other);
-    std::uint32_t StopHelperThread();
+    void StopHelperThread();
     std::uint32_t TakeChatMessages(std::uint32_t result);
     std::uint32_t TakeStatusMessage(s3re::game::lobby::StatusMessage* message);
-    std::uint32_t UpdateGroup(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-    std::uint32_t vf00_sub48(s3re::game::framework::CLMMessageBlock* message);
-    std::uint32_t vf18_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf21_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf22_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf27_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf29_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf31_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf34_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf35_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf36_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf37_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    std::uint32_t vf39_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void UpdateGroup(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
+    void vf00_sub48(s3re::game::framework::CLMMessageBlock* message);
+    void vf18_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf21_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf22_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf27_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf29_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf31_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf34_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf35_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf36_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf37_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+    void vf39_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
     // </generated methods>
 };
 static_assert(offsetof(LobbySession, lock) == 0x4c);

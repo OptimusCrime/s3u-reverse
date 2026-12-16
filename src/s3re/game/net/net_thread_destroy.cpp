@@ -71,9 +71,9 @@ std::uint32_t __fastcall SkipListDestructor_472120(std::uint32_t self, void*);  
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
     void* self, void*);  // game/framework/win32_app_destructors.cpp
-std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
+void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -174,13 +174,13 @@ void DeleteExecuteTypes(NetThread* thread) {
 }  // namespace
 
 using NetThreadDestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t handle, void* edx);
-std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void* edx);
+void __fastcall CNetThread_Destroy(std::uintptr_t handle, void* edx);
 
-S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, NetThreadDestroyFn, Original_CNetThread_Destroy, CNetThread_Destroy);
+S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Original_CNetThread_Destroy, CNetThread_Destroy);
 
 // Purpose: destroys the network thread object: frees the queued commands
 // and records, closes the event file and logs the network statistics.
-std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
+void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
     thread->waitable.vtable = vtables::kCNetThread;
     thread->waitable.handle.vtable = vtables::kCNetThread_sub4;
@@ -235,7 +235,7 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
         reinterpret_cast<std::uintptr_t>(&thread->execute_types), nullptr);
     thread->waits.Waitable_Destructor();
-    return S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(handle, nullptr);
+    S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(handle, nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -346,7 +346,8 @@ int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
         [&](std::uintptr_t base, test::Rng&) {
             logOriginal.clear();
             SetDebugLogCapture(&logOriginal);
-            const std::uint32_t eax = Original_CNetThread_Destroy(base + kThis, nullptr);
+            Original_CNetThread_Destroy(base + kThis, nullptr);
+            const std::uint32_t eax = 0;
             SetDebugLogCapture(nullptr);
             return eax;
         },
@@ -369,7 +370,8 @@ std::uint32_t __fastcall WrongDestroyLog(std::uintptr_t handle, void* edx) {
     auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
     const std::uint32_t second = thread->bytes_received;
     thread->bytes_received = thread->packets_received + 1;
-    const std::uint32_t eax = CNetThread_Destroy(handle, edx);
+    CNetThread_Destroy(handle, edx);
+    const std::uint32_t eax = 0;
     thread->bytes_received = second;
     return eax;
 }
@@ -378,7 +380,8 @@ std::uint32_t __fastcall WrongDestroyLog(std::uintptr_t handle, void* edx) {
 std::uint32_t __fastcall WrongDestroy(std::uintptr_t handle, void* edx) {
     auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
     const std::uint32_t length = thread->pending.length;
-    const std::uint32_t eax = CNetThread_Destroy(handle, edx);
+    CNetThread_Destroy(handle, edx);
+    const std::uint32_t eax = 0;
     thread->pending.length = length;
     return eax;
 }
@@ -386,7 +389,7 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handle, void* edx) {
 }  // namespace
 
 S3RE_TEST(NetThreadDestroy_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetThread_Destroy, 2000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetThread_Destroy), 2000), 0);
 }
 
 S3RE_TEST(NetThreadDestroy_ComparisonDetectsWrongImplementation) {

@@ -97,9 +97,8 @@ std::uint32_t __fastcall GameConfig_LobbyValue68(const GameConfig* self, void*) 
 }
 
 // Purpose: Stores a configuration value the lobby dialogs use.
-std::uint32_t __fastcall GameConfig_SetLobbyValue68(GameConfig* self, void*, std::uint32_t value) {
+void __fastcall GameConfig_SetLobbyValue68(GameConfig* self, void*, std::uint32_t value) {
     self->game_zone_selection = value;
-    return value;
 }
 
 // Purpose: Gives two configuration values the lobby dialog shows (probably
@@ -113,10 +112,9 @@ std::uint32_t __fastcall GameConfig_GetLobbyPair148(const GameConfig* self, void
 }
 
 // Purpose: Stores the two configuration values the lobby dialog keeps.
-std::uint32_t __fastcall GameConfig_SetLobbyPair148(GameConfig* self, void*, std::uint32_t a, std::uint32_t b) {
+void __fastcall GameConfig_SetLobbyPair148(GameConfig* self, void*, std::uint32_t a, std::uint32_t b) {
     self->banner_ids[0] = a;
     self->banner_ids[1] = b;
-    return a;
 }
 
 // Purpose: Reads a configuration flag the main menu and the load dialog
@@ -161,8 +159,8 @@ msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msv
 }
 
 // Purpose: Forgets the start map name once the menu has used it.
-std::uint32_t __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->start_map.AssignTextOrEmpty(texts::kEmpty)));
+void __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
+    static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->start_map.AssignTextOrEmpty(texts::kEmpty)));
 }
 
 // Purpose: Which of the configured data paths holds the files of a kind
@@ -259,11 +257,11 @@ std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig*, void*, const c
 
 S3RE_HOOK(0x00413b60, GameConfig_LobbyValue68, ConfigGetterFn, Original_GameConfig_LobbyValue68,
           GameConfig_LobbyValue68);
-S3RE_HOOK(0x00413b70, GameConfig_SetLobbyValue68, ConfigSetFn, Original_GameConfig_SetLobbyValue68,
+S3RE_HOOK(0x00413b70, GameConfig_SetLobbyValue68, decltype(&GameConfig_SetLobbyValue68), Original_GameConfig_SetLobbyValue68,
           GameConfig_SetLobbyValue68);
 S3RE_HOOK(0x00413b80, GameConfig_GetLobbyPair148, ConfigGetPairFn, Original_GameConfig_GetLobbyPair148,
           GameConfig_GetLobbyPair148);
-S3RE_HOOK(0x00413ba0, GameConfig_SetLobbyPair148, ConfigSetPairFn, Original_GameConfig_SetLobbyPair148,
+S3RE_HOOK(0x00413ba0, GameConfig_SetLobbyPair148, decltype(&GameConfig_SetLobbyPair148), Original_GameConfig_SetLobbyPair148,
           GameConfig_SetLobbyPair148);
 S3RE_HOOK(0x00413bc0, GameConfig_HasMissionCD, ConfigGetterFn, Original_GameConfig_HasMissionCD, GameConfig_HasMissionCD);
 S3RE_HOOK(0x00413bd0, GameConfig_HasAmazons, ConfigGetterFn, Original_GameConfig_HasAmazons,
@@ -272,7 +270,7 @@ S3RE_HOOK(0x00413be0, GameConfig_GfxGroup61, ConfigGetterFn, Original_GameConfig
 S3RE_HOOK(0x00413bf0, GameConfig_CampaignMissionCD, decltype(&GameConfig_CampaignMissionCD), Original_GameConfig_CampaignMissionCD,
           GameConfig_CampaignMissionCD);
 S3RE_HOOK(0x00413c20, GameConfig_StartMap, ConfigStartMapFn, Original_GameConfig_StartMap, GameConfig_StartMap);
-S3RE_HOOK(0x00413d50, GameConfig_ClearStartMap, ConfigClearFn, Original_GameConfig_ClearStartMap,
+S3RE_HOOK(0x00413d50, GameConfig_ClearStartMap, decltype(&GameConfig_ClearStartMap), Original_GameConfig_ClearStartMap,
           GameConfig_ClearStartMap);
 S3RE_HOOK(0x00414050, GameConfig_PathIndexForFileKind, decltype(&GameConfig_PathIndexForFileKind), Original_GameConfig_PathIndexForFileKind,
           GameConfig_PathIndexForFileKind);
@@ -307,21 +305,21 @@ struct ConfigFunctions {
 };
 
 ConfigFunctions OriginalConfigFunctions() {
-    return {Original_GameConfig_LobbyValue68,   Original_GameConfig_SetLobbyValue68,
-            Original_GameConfig_GetLobbyPair148, Original_GameConfig_SetLobbyPair148,
+    return {Original_GameConfig_LobbyValue68,   test::AnyFunction(Original_GameConfig_SetLobbyValue68),
+            Original_GameConfig_GetLobbyPair148, test::AnyFunction(Original_GameConfig_SetLobbyPair148),
             Original_GameConfig_HasMissionCD,         Original_GameConfig_HasAmazons,
             Original_GameConfig_GfxGroup61,      Original_GameConfig_CampaignMissionCD,
-            Original_GameConfig_StartMap,        Original_GameConfig_ClearStartMap,
+            Original_GameConfig_StartMap,        test::AnyFunction(Original_GameConfig_ClearStartMap),
             Original_GameConfig_PathIndexForFileKind,
             Original_GameConfig_SerialNumber,    Original_GameConfig_PathString,
             Original_GameConfig_SerialCheckDigit};
 }
 
 ConfigFunctions OurConfigFunctions() {
-    return {&GameConfig_LobbyValue68,   &GameConfig_SetLobbyValue68, &GameConfig_GetLobbyPair148,
-            &GameConfig_SetLobbyPair148, &GameConfig_HasMissionCD,        &GameConfig_HasAmazons,
+    return {&GameConfig_LobbyValue68,   test::AnyFunction(&GameConfig_SetLobbyValue68), &GameConfig_GetLobbyPair148,
+            test::AnyFunction(&GameConfig_SetLobbyPair148), &GameConfig_HasMissionCD,        &GameConfig_HasAmazons,
             &GameConfig_GfxGroup61,      &GameConfig_CampaignMissionCD, &GameConfig_StartMap,
-            &GameConfig_ClearStartMap,   &GameConfig_PathIndexForFileKind,
+            test::AnyFunction(&GameConfig_ClearStartMap),   &GameConfig_PathIndexForFileKind,
             &GameConfig_SerialNumber,    &GameConfig_PathString,      &GameConfig_SerialCheckDigit};
 }
 
@@ -433,9 +431,8 @@ bool CompareStringMembers(test::Context& ctx, const ConfigFunctions& ours, int c
         auto* outB = self ? &sb : reinterpret_cast<msvc6::String*>(outsB + at);
         bool ok = true;
         if (clear) {
-            const std::uint32_t ea = original.clearStartMap(ca, nullptr);
-            const std::uint32_t eb = ours.clearStartMap(cb, nullptr);
-            ok = S3RE_EXPECT_EQ(ea - reinterpret_cast<std::uint32_t>(ca), eb - reinterpret_cast<std::uint32_t>(cb));
+            original.clearStartMap(ca, nullptr);
+            ours.clearStartMap(cb, nullptr);
         } else {
             const msvc6::String* ra = op == CopyOp::StartMap       ? original.startMap(ca, nullptr, outA)
                                       : op == CopyOp::SerialNumber ? original.serialNumber(ca, nullptr, outA)

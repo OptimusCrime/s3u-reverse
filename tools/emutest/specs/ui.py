@@ -287,7 +287,7 @@ SPECS += [
          # from the static empty string when the source has no buffer but a
          # non-zero length (an inconsistent string).
          exempt_blocks=(0x0041c434, 0x0041c445, 0x0041c460, 0x0041c488, 0x0041c4f9)),
-    Spec("CStaticText_SetFontType", 0x0041ca60, "thiscall", [anything]),
+    Spec("CStaticText_SetFontType", 0x0041ca60, "thiscall", [anything], eax_mask=0),
 ]
 
 
@@ -574,7 +574,7 @@ SPECS += [
     Spec("CTeam_Construct", 0x004a0200, "thiscall", [], new_fails=0.2),
     Spec("CTeam_ConstructId", 0x004a02d0, "thiscall", [anything], new_fails=0.2),
     Spec("CTeam_Destroy", 0x004a04d0, "thiscall", [], presets=team_to_destroy,
-         callees={0x0049ec80: (0, "thiscall", "probe")}),
+         callees={0x0049ec80: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("CTeam_Less", 0x004a05a0, "thiscall", [scratch(0)], presets=equal_or_close_keys(0)),
     Spec("DirkPlayer_Equal", 0x0049f100, "thiscall", [scratch(0)], presets=equal_or_close_keys(0x10)),
 ]
@@ -715,7 +715,7 @@ def static_text_to_destroy(rng, pool, args):
 # npos) (_Grow(0) is false) and its release's decrement (_Split left the
 # buffer unshared or frozen).
 SPECS += [Spec("CStaticText_Destroy", 0x0041c580, "thiscall", [], presets=static_text_to_destroy,
-               callees={0x004156b0: (0, "thiscall", "probe")}, exempt_blocks=(0x0041c61d, 0x0041c63f))]
+               callees={0x004156b0: (0, "thiscall", "probe")}, exempt_blocks=(0x0041c61d, 0x0041c63f), eax_mask=0)]
 
 
 # -- Dirk::CPlayer::Set, copy constructor, operator= (session 57) ----------
@@ -1267,7 +1267,7 @@ SPECS += [
     Spec("CTeam_FirstClan", 0x004a0cd0, "thiscall", [], presets=gsl_team, callees=GSL_PLAYER_SETUP_CALLEE,
          virtuals={4: 1}, new_fails=0.1, exempt_blocks=(0x4a0d05, 0x4a0d0d, 0x4a0d22, 0x4a0d2a, 0x4a0d2f, 0x4a0d3f, 0x4a0d4a, 0x4a0d50, 0x4a0d52, 0x4a0d56, 0x4a0d5e, 0x4a0d66, 0x4a0d87, 0x4a0d9a, 0x4a0d9f, 0x4a0daf, 0x4a0db3, 0x4a0db7, 0x4a0db9)),
     Spec("CTeam_CheckClans", 0x004a0e10, "thiscall", [gsl_clan], presets=gsl_team, callees=GSL_PLAYER_SETUP_CALLEE,
-         virtuals={4: 1}, new_fails=0.1, exempt_blocks=(0x4a0e47, 0x4a0e4f, 0x4a0e64, 0x4a0e6c, 0x4a0e71, 0x4a0e81, 0x4a0e8c, 0x4a0e92, 0x4a0e94, 0x4a0e98, 0x4a0ea0, 0x4a0ea8, 0x4a0ec9, 0x4a0edc, 0x4a0ee1, 0x4a0ef1, 0x4a0ef5, 0x4a0ef9, 0x4a0efb)),
+         virtuals={4: 1}, new_fails=0.1, exempt_blocks=(0x4a0e47, 0x4a0e4f, 0x4a0e64, 0x4a0e6c, 0x4a0e71, 0x4a0e81, 0x4a0e8c, 0x4a0e92, 0x4a0e94, 0x4a0e98, 0x4a0ea0, 0x4a0ea8, 0x4a0ec9, 0x4a0edc, 0x4a0ee1, 0x4a0ef1, 0x4a0ef5, 0x4a0ef9, 0x4a0efb), eax_mask=0),
     Spec("GameSettings_FindTeamForClan", 0x00433a90, "thiscall", [gsl_clan], presets=gsl_settings,
          callees={**GSL_ELEMENT_CALLEES, 0x004a0cd0: (0, "thiscall", "probe")}, virtuals={4: 1}, new_fails=0.1,
          exempt_blocks=(0x433acd, 0x433ad1, 0x433ae6, 0x433af3, 0x433af7, 0x433b0b, 0x433b0f, 0x433b13, 0x433b15, 0x433b47, 0x433b4b, 0x433b60, 0x433b6d, 0x433b71, 0x433b85, 0x433b89, 0x433b8d, 0x433b8f, 0x433bf7, 0x433bfb, 0x433c15, 0x433c21, 0x433c26, 0x433c29, 0x433c39, 0x433c3d, 0x433c41, 0x433c45, 0x433c47)),
@@ -1291,7 +1291,7 @@ SPECS += [
          exempt_blocks=(0x434034, 0x434039, 0x43403c, 0x434050, 0x4340b7, 0x4340bc, 0x4340bf, 0x4340d7, 0x434129,
                         0x434131, 0x43414a, 0x434152, 0x43415a, 0x434166, 0x43417d, 0x434193, 0x43419d, 0x4341ba,
                         0x4341c5, 0x4341d3, 0x4341dc, 0x4341de, 0x4341fa, 0x4341fe, 0x43421f, 0x434222, 0x43422a,
-                        0x43423e, 0x434242, 0x434246, 0x434248)),
+                        0x43423e, 0x434242, 0x434246, 0x434248), eax_mask=0),
 ]
 
 
@@ -1348,7 +1348,7 @@ SPECS += [
     Spec("DirkPlayer_AttachNetPlayer", 0x0049f190, "thiscall",
          [anything, anything, gsl_attach_net_player, lambda rng, pool: rng.choice([0, 1, 0x100, 0x101])],
          presets=gsl_setup_state, globals=gsl_wide_text, callees=SETUP_STATE_CALLEES,
-         exempt_blocks=(0x49f258, 0x49f262)),
+         exempt_blocks=(0x49f258, 0x49f262), eax_mask=0),
 ]
 
 
@@ -1614,7 +1614,7 @@ SPECS += [
                   0x4168a0: (1, "stdcall", "probe"),                               # Dialog::Font
                   0x41c3e0: (3, "thiscall", "this", None, gdi_rect_record(0)),     # CStaticText::CStaticText
                   0x41ca60: (1, "thiscall", "probe"),                              # CStaticText::SetFontType
-                  0x610960: (1, "thiscall", "throw")}),                            # Win32::ThrowOutOfMemory
+                  0x610960: (1, "thiscall", "throw")}, eax_mask=0),                            # Win32::ThrowOutOfMemory
 ]
 
 
@@ -1710,7 +1710,7 @@ SPECS += [
     Spec("CButton_Click", 0x0041a9b0, "fastcall", [BTN_THIS, anything], presets=btn_button_state(False),
          virtuals=BTN_VIRTUALS_1, callees=BTN_CALLEES, exempt_blocks=(0x0041a9ee, 0x0041a9d4)),
     Spec("CButton_SetChecked", 0x0041aa20, "fastcall", [BTN_THIS, anything, below(3)],
-         presets=btn_button_state(False), virtuals=BTN_VIRTUALS_1, callees=BTN_CALLEES, eax_mask=0xFF),
+         presets=btn_button_state(False), virtuals=BTN_VIRTUALS_1, callees=BTN_CALLEES, eax_mask=0),
     Spec("CButton_KillFocus", 0x0041aa40, "fastcall", [BTN_ELEMENT, anything], presets=btn_button_state(False),
          virtuals=BTN_VIRTUALS_1, callees=BTN_CALLEES),
     Spec("CButton_OnLButtonDown", 0x0041aaa0, "fastcall", [BTN_ELEMENT, anything] + [anything] * 5,
@@ -1840,22 +1840,22 @@ SPECS += [
          [anything, settext_arg_ptr, settext_length, settext_capacity], presets=settext_label,
          globals=null_string_count, virtuals={0x1c: 0},
          exempt_blocks=(0x0041c848, 0x0041c853, 0x0041c858, 0x0041c85d, 0x0041c86d, 0x0041c86f, 0x0041c873,
-                        0x0041c89c, 0x0041c8a4, 0x0041c9bd)),
+                        0x0041c89c, 0x0041c8a4, 0x0041c9bd), eax_mask=0),
     Spec("CUpDown_GetValue", 0x00422b80, "fastcall", [UD_THIS, anything], presets=ud_state),
     # UpdateText probed (its own spec). Dead: 0x422bd0, the listener call
     # for a null up-down (this == 0).
     Spec("CUpDown_SetValue", 0x00422b90, "fastcall", [UD_THIS, anything, ud_number], presets=ud_state,
-         virtuals={0: 1}, callees={0x00422c20: (0, "thiscall", "probe")}, exempt_blocks=(0x00422bd0,)),
+         virtuals={0: 1}, callees={0x00422c20: (0, "thiscall", "probe")}, exempt_blocks=(0x00422bd0,), eax_mask=0),
     Spec("CUpDown_SetRange", 0x00422bf0, "fastcall", [UD_THIS, anything, ud_number, ud_number], presets=ud_state,
-         callees=UD_SETVALUE_PROBE),
+         callees=UD_SETVALUE_PROBE, eax_mask=0),
     # SetText probed, its argument recorded by contents. Dead: 0x422d19 and
     # 0x422d4a free the temporaries' buffer, which the argument still
     # shares (count 2, then 1: both releases only decrement).
     Spec("CUpDown_UpdateText", 0x00422c20, "fastcall", [UD_THIS, anything], presets=ud_state,
          callees={0x0041c810: (4, "thiscall", "probe", None, ud_settext_record)},
-         exempt_blocks=(0x00422d19, 0x00422d4a)),
+         exempt_blocks=(0x00422d19, 0x00422d4a), eax_mask=0),
     Spec("CUpDown_OnButtonClicked", 0x00422e50, "fastcall", [UD_THIS, anything, ud_sender], presets=ud_state,
-         callees={**UD_SETVALUE_PROBE, 0x006119b0: (1, "thiscall", "throw")}),
+         callees={**UD_SETVALUE_PROBE, 0x006119b0: (1, "thiscall", "throw")}, eax_mask=0),
 ]
 
 
@@ -1949,7 +1949,7 @@ SPECS += [
     Spec("CScreenGroup_Destroy", 0x00416da0, "fastcall", [one_of(GM_OBJ + 0x80), anything],
          presets=gm_group_to_destroy,
          callees={0x00416fe0: (1, "thiscall", "probe", gm_remove_last_child),
-                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe")}),
+                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("CScreenGroup_ShowChild", 0x00417090, "fastcall", [one_of(GM_OBJ), anything, one_of(0, 1, 0x100, 0x80000000),
                                                             anything],
          presets=gm_group, virtuals=GM_VIRTUALS),
@@ -2005,17 +2005,17 @@ def cd_screen_list(rng, pool, args):
 CD_OBJ = one_of(WORLD_BASE + CD_THIS)
 
 SPECS += [
-    Spec("CGroupControl_Destroy", 0x0041e210, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES),
-    Spec("CDialog_Destroy", 0x0042a0a0, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES),
-    Spec("CScreen_Destroy", 0x0042a750, "fastcall", [CD_OBJ, anything], presets=cd_screen_list, callees=CD_CALLEES),
+    Spec("CGroupControl_Destroy", 0x0041e210, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES, eax_mask=0),
+    Spec("CDialog_Destroy", 0x0042a0a0, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES, eax_mask=0),
+    Spec("CScreen_Destroy", 0x0042a750, "fastcall", [CD_OBJ, anything], presets=cd_screen_list, callees=CD_CALLEES, eax_mask=0),
     Spec("CVScrollBar_Destroy", 0x0041f010, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES,
-         exempt_blocks=(0x0041f0b4,)),
+         exempt_blocks=(0x0041f0b4,), eax_mask=0),
     Spec("CProgressBar_Destroy", 0x00429c70, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x58 + 0x28),
-         callees=CD_CALLEES, exempt_blocks=(0x00429ced, 0x00429d2a)),
+         callees=CD_CALLEES, exempt_blocks=(0x00429ced, 0x00429d2a), eax_mask=0),
     Spec("CUpDown_Destroy", 0x0042b100, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x16c + 0x28),
-         callees=CD_CALLEES, exempt_blocks=(0x0042b1ac, 0x0042b1e5)),
+         callees=CD_CALLEES, exempt_blocks=(0x0042b1ac, 0x0042b1e5), eax_mask=0),
     Spec("CTextView_Destroy", 0x0042a380, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x24),
-         callees=CD_CALLEES, exempt_blocks=(0x0042a3f6, 0x0042a491, 0x0042a4d4)),
+         callees=CD_CALLEES, exempt_blocks=(0x0042a3f6, 0x0042a491, 0x0042a4d4), eax_mask=0),
 ]
 
 
@@ -3790,7 +3790,7 @@ SPECS += [
     Spec("DirectX_CSurface_ReleaseDC", 0x00421210, "fastcall",
          [one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]), anything, anything], cover_until=0x00421252,
          presets=lambda rng, pool, args: dlgt_surface_fields(rng),
-         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES, eax_mask=0),
     Spec("CTextView_Reflow", 0x00420eb0, "fastcall", [one_of(WORLD_BASE + GDI_THIS), anything],
          presets=dlgt_text_view_state, globals=dlgt_globals,
          exempt_blocks=DLGT_AFTER_THROW["CTextView_Reflow"] + DLGT_REFLOW_DEAD,
@@ -4015,7 +4015,7 @@ SPECS += [
          # non-empty copy without a buffer). The step back (0x4199fc) needs
          # first == cursor and a negative fit count from the probe.
          exempt_blocks=(0x0041976e, 0x004199a0, 0x00419871),
-         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees={**DLGT_CALLEES, **W2N_CALLEES}),
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees={**DLGT_CALLEES, **W2N_CALLEES}, eax_mask=0),
 ]
 
 
@@ -4065,7 +4065,7 @@ SPECS += [
          exempt_blocks=(0x00419de2, 0x00419eec, 0x00419fe4, 0x0041a17c, 0x0041a27e, 0x0041a372, 0x0041a482,
                         0x0041a511),
          virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS,
-         callees={**DLGT_CALLEES, **W2N_CALLEES, 0x4187d0: (3, "thiscall", "probe", None, gdi_rect_record(1))}),
+         callees={**DLGT_CALLEES, **W2N_CALLEES, 0x4187d0: (3, "thiscall", "probe", None, gdi_rect_record(1))}, eax_mask=0),
 ]
 
 
@@ -4140,7 +4140,7 @@ SPECS += [
     Spec("CStaticSurface_Destroy", 0x0041dea0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything],
          presets=lambda rng, pool, args: [(DLG_THIS + 0x20, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4),
                                           (DLG_OTHER, FAKE_VTABLE, 4)],
-         callees={**TCC_CALLEES, 0x4156b0: (0, "thiscall", "probe")}, virtuals={0x00: 1}),
+         callees={**TCC_CALLEES, 0x4156b0: (0, "thiscall", "probe")}, virtuals={0x00: 1}, eax_mask=0),
     Spec("CEditControl_Construct", 0x00418820, "fastcall",
          [one_of(WORLD_BASE + DLG_THIS), anything] + [lvc_coordinate] * 4 +
          [anything, one_of(0, WORLD_BASE + TCC_TEXT + 1), tcc_text_length, tcc_text_length, lvc_most],
@@ -5166,7 +5166,7 @@ SPECS += [
          [one_of(WORLD_BASE + DLG_THIS), anything, anything,
           lambda rng, pool: rng.choice([0, 1, 99, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.getrandbits(32)])],
          callees={0x0041c810: (4, "thiscall", "probe", None, ud_settext_record)},
-         exempt_blocks=(0x0042326c, 0x0042329d)),
+         exempt_blocks=(0x0042326c, 0x0042329d), eax_mask=0),
 ]
 
 
@@ -5245,11 +5245,11 @@ SPECS += [
     # Dead in each: the base pointer's null check (an object at address
     # 0xb8): 0x4220de, 0x42b3f9, 0x4239d7.
     Spec("CListBox_Destroy", 0x00421fc0, "fastcall", [CD_OBJ, anything], presets=lds_presets,
-         callees=LDS_CALLEES, exempt_blocks=(0x004220de,)),
+         callees=LDS_CALLEES, exempt_blocks=(0x004220de,), eax_mask=0),
     Spec("CDropdown_Destroy", 0x0042b380, "fastcall", [CD_OBJ, anything], presets=lds_presets,
-         callees=LDS_CALLEES, exempt_blocks=(0x0042b3f9,)),
+         callees=LDS_CALLEES, exempt_blocks=(0x0042b3f9,), eax_mask=0),
     Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=lds_presets,
-         callees=LDS_CALLEES, exempt_blocks=(0x004239d7,)),
+         callees=LDS_CALLEES, exempt_blocks=(0x004239d7,), eax_mask=0),
 ]
 
 
@@ -5303,12 +5303,12 @@ SPECS += [
                         0x004a09db, 0x004a09dd, 0x004a09e1, 0x004a09e9, 0x004a09f1, 0x004a0a12, 0x004a0a15,
                         0x004a0a29, 0x004a0a2d, 0x004a0a31, 0x004a0a33)),
     Spec("CTeam_AddWaitingPlayer", 0x004a0ad0, "fastcall", [TEAMSLOT_OBJ, anything, anything], presets=teamslot_presets,
-         callees=TEAMSLOT_CALLEES),
+         callees=TEAMSLOT_CALLEES, eax_mask=0),
     Spec("CTeam_PlaceWaitingPlayers", 0x004a0af0, "fastcall", [TEAMSLOT_OBJ, anything], presets=teamslot_presets,
          virtuals={0x04: 1}, callees=TEAMSLOT_CALLEES,
          exempt_blocks=(0x004a0b34, 0x004a0b38, 0x004a0b4d, 0x004a0b5a, 0x004a0b5e, 0x004a0b72, 0x004a0b76,
                         0x004a0b7a, 0x004a0b7c, 0x004a0bc2, 0x004a0bc6, 0x004a0bdb, 0x004a0be8, 0x004a0bec,
-                        0x004a0c00, 0x004a0c04, 0x004a0c08, 0x004a0c0a, 0x004a0c4e, 0x004a0c65)),
+                        0x004a0c00, 0x004a0c04, 0x004a0c08, 0x004a0c0a, 0x004a0c4e, 0x004a0c65), eax_mask=0),
 ]
 
 
@@ -5327,7 +5327,7 @@ SPECS += [
     Spec("GameSettings_ClearSlotInfosRequested", 0x004373b0, "thiscall", [], eax_mask=0),
     Spec("GameSettings_LocalNetId", 0x004373f0, "thiscall", []),
     Spec("GameSettings_SavedTickAndSeed", 0x00437430, "thiscall",
-         [one_of(WORLD_BASE + 0x200, WORLD_BASE + 0x201), one_of(WORLD_BASE + 0x206, WORLD_BASE + 0x20b)]),
+         [one_of(WORLD_BASE + 0x200, WORLD_BASE + 0x201), one_of(WORLD_BASE + 0x206, WORLD_BASE + 0x20b)], eax_mask=0),
     Spec("TeamVector_ResizeClampLength", 0x004382a0, "thiscall", [gsn_size], presets=gsn_length,
          callees={0x00437d00: (1, "thiscall", lambda h: 0 if h % 3 == 0 else h | 1)}),
 ]
@@ -5779,7 +5779,7 @@ SPECS += [
     Spec("CLobbyManager_SetOptionMask", 0x00457030, "thiscall", [anything], presets=lm_presets,
          callees={0x004564a0: (2, "thiscall", "probe")}),
     Spec("CLobbyManager_SendGameStatus", 0x00454d80, "thiscall", [anything] * 5, presets=lm_presets,
-         callees={0x005dd700: (6, "thiscall", "probe")}),
+         callees={0x005dd700: (6, "thiscall", "probe")}, eax_mask=0),
     # The loop's inline index check (0x451f9e..0x451fea) only fixes an index
     # when the length changes under the loop or exceeds 0x80000000 (2^31
     # iterations): covered by the in-process LobbyManagerMembers_* (and the
@@ -5788,14 +5788,14 @@ SPECS += [
          callees={0x00451eb0: (1, "thiscall", "probe"), 0x005db590: (1, "thiscall", "probe"),
                   0x0044d4e0: (1, "thiscall", "probe"), 0x005dd730: (1, "thiscall", "probe")},
          exempt_blocks=(0x00451f9e, 0x00451fa2, 0x00451fbc, 0x00451fc8, 0x00451fcd, 0x00451fd0, 0x00451fdc,
-                        0x00451fe0, 0x00451fe4, 0x00451fe8, 0x00451fea)),
+                        0x00451fe0, 0x00451fe4, 0x00451fe8, 0x00451fea), eax_mask=0),
     Spec("CLobbyManager_GetSelectionPosition", 0x00457570, "thiscall", [], presets=lm_presets,
          virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lm_find_index}),
     Spec("CLobbyManager_CanStartGame", 0x004552c0, "thiscall", [], presets=lm_presets, eax_mask=0xFF,
          callees={0x005da3a0: (0, "thiscall", "probe"), 0x0049d8f0: (0, "thiscall", "probe")}),
     Spec("CLobbyManager_CanToggleGameFlag", 0x00455280, "thiscall", [], presets=lm_presets,
          callees={0x005da3a0: (0, "thiscall", "probe"), 0x0049d8f0: (0, "thiscall", "probe")}),
-    Spec("Lobby_SetFlagBits", 0x00444b00, "stdcall", [one_of(WORLD_BASE), anything, below(3)]),
+    Spec("Lobby_SetFlagBits", 0x00444b00, "stdcall", [one_of(WORLD_BASE), anything, below(3)], eax_mask=0),
     Spec("Lobby_SetButtonPressed", 0x00447ec0, "stdcall", [below(3), below(3), one_of(WORLD_BASE)],
          callees={0x0041acc0: (4, "thiscall", "probe")}),
 ]
@@ -5852,7 +5852,7 @@ SPECS += [
     Spec("CLobbyManager_UnlinkGameGroups", 0x00454c20, "thiscall", [anything], presets=lm_unlink_presets,
          virtuals={0x04: 1},
          callees={0x005dd630: (2, "thiscall", "probe"), 0x005dd730: (1, "thiscall", "probe"),
-                  0x0044d4e0: (1, "thiscall", "probe")}),
+                  0x0044d4e0: (1, "thiscall", "probe")}, eax_mask=0),
     Spec("LobbyKeyedText_Construct", 0x00458060, "thiscall",
          [one_of(WORLD_BASE + 0x100), one_of(WORLD_BASE + 0x200)], presets=keyed_text_presets),
 ]
@@ -6127,7 +6127,7 @@ CONN_CALLEES.update({0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da
                      0x0059f200: net_probe(), 0x00610de0: WIN32_THROWERS[0x00610de0]})
 SPECS += [Spec("CConnectionDialog_Destroy", 0x0047d7a0, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything],
                presets=conn_world, globals=empty_text, callees=CONN_CALLEES, virtuals={0: 1},
-               exempt_blocks=(0x47da62, 0x47db55))]
+               exempt_blocks=(0x47da62, 0x47db55), eax_mask=0)]
 
 
 # -- wip/netdialogs-r16: Menus::CDrawThread's constructor and destructor
@@ -6170,7 +6170,7 @@ SPECS += [
                   0x0060b560: (0, "thiscall", "probe"), 0x0059f200: (0, "thiscall", "probe"),
                   0x0060b5a0: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe"),
                   0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
-         virtuals={0: 1}, exempt_blocks=(0x0049322a,)),
+         virtuals={0: 1}, exempt_blocks=(0x0049322a,), eax_mask=0),
 ]
 
 
@@ -6226,7 +6226,7 @@ SPECS += [
     Spec("CLobbyManager_MoveSelection", 0x00457330, "thiscall", [one_of(1, 2, 4, 1, 2, 4, 0, 3)],
          presets=lm_move_presets, virtuals={0x04: 1, 0x0c: (3, {0: 4, 2: 4})}, virtual_effects={0x0c: lm_find_index},
          callees={0x00437fe0: (1, "thiscall", lambda h: h % 2), 0x00429a00: (1, "thiscall", lambda h: h % 2),
-                  0x0060bab0: (1, "thiscall", lambda h: h % 3), 0x006119b0: (1, "thiscall", "throw")}),
+                  0x0060bab0: (1, "thiscall", lambda h: h % 3), 0x006119b0: (1, "thiscall", "throw")}, eax_mask=0),
     Spec("CLobbyManager_GetSelectedStrings", 0x00457790, "thiscall", [one_of(WORLD_BASE + 0x400)],
          presets=lm_strings_presets, virtuals={0x04: 1},
          # 0x457860 (the inline operator='s length reset after resize(0)):
@@ -6467,9 +6467,9 @@ SPECS += [
     Spec("CCreateGroupDialog_OnConfirm", 0x0043e510, "thiscall", [anything], presets=confirm_presets,
          callees=CONFIRM_CALLEES,
          exempt_blocks=(0x43e574, 0x43e589, 0x43e58b, 0x43e59b, 0x43e5a0, 0x43e5a4, 0x43e5a8, 0x43e5ad, 0x43e5b4,
-                        0x43e608, 0x43e765, 0x43e77f, 0x43e78f, 0x43e7b6, 0x43e7ba, 0x43e7ca)),
+                        0x43e608, 0x43e765, 0x43e77f, 0x43e78f, 0x43e7b6, 0x43e7ba, 0x43e7ca), eax_mask=0),
     Spec("CCreatePlayerDialog_OnConfirm", 0x0043c670, "thiscall", [anything], presets=confirm_presets,
-         callees=CONFIRM_CALLEES, exempt_blocks=(0x43c6bb, 0x43c81d)),
+         callees=CONFIRM_CALLEES, exempt_blocks=(0x43c6bb, 0x43c81d), eax_mask=0),
 ]
 
 
@@ -6547,7 +6547,7 @@ SPECS += [
          callees={0x00412380: (4, "thiscall", "probe", None,
                                lambda machine, ecx, args: (ecx, args[0], serial_string(machine, args[1]),
                                                            serial_string(machine, args[2]), args[3])),
-                  0x00416140: (2, "thiscall", "probe")}),
+                  0x00416140: (2, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -6767,7 +6767,7 @@ SPECS += [
                   0x005dac50: (0, "thiscall", "probe"), 0x00416140: (2, "thiscall", "probe"),
                   0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
                   0x00496d50: (2, "thiscall", "probe", p2_mb_message_effect, p2_mb_message_record)},
-         exempt_blocks=(0x4434cc, 0x44357c, 0x44359f)),
+         exempt_blocks=(0x4434cc, 0x44357c, 0x44359f), eax_mask=0),
 ]
 
 
@@ -6908,7 +6908,7 @@ SPECS += [
                   0x0060da20: (0, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe"),
                   0x005dac50: (0, "thiscall", "probe"), 0x00457030: (1, "thiscall", "probe"),
                   0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)},
-         exempt_blocks=(0x442723, 0x442753, 0x44253e, 0x442636, 0x442640, 0x442644, 0x44264a, 0x4427ba)),
+         exempt_blocks=(0x442723, 0x442753, 0x44253e, 0x442636, 0x442640, 0x442644, 0x44264a, 0x4427ba), eax_mask=0),
 ]
 
 
@@ -6937,7 +6937,7 @@ SPECS += [
          presets=p2_chat_presets,
          callees={0x00420890: (1, "thiscall", "probe", None, p2_chat_set_text),
                   0x006119b0: (1, "thiscall", "throw")},
-         exempt_blocks=(0x44ac1f, 0x44ac6b, 0x44ac75, 0x44ac79, 0x44ac7f, 0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82)),
+         exempt_blocks=(0x44ac1f, 0x44ac6b, 0x44ac75, 0x44ac79, 0x44ac7f, 0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82), eax_mask=0),
 ]
 
 
@@ -7011,7 +7011,7 @@ SPECS += [
                   0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
                   0x0060da20: (0, "thiscall", "probe"), 0x00457030: (1, "thiscall", "probe"),
                   0x00413b70: (1, "thiscall", "probe")},
-         exempt_blocks=(0x444b8e, 0x444d03, 0x444d44, 0x444d89)),
+         exempt_blocks=(0x444b8e, 0x444d03, 0x444d44, 0x444d89), eax_mask=0),
 ]
 
 
@@ -7140,7 +7140,7 @@ SPECS += [
          callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe", p2_zone_lock),
                   0x0060da20: (0, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe"),
                   0x005dac50: (0, "thiscall", "probe"),
-                  0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)}),
+                  0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)}, eax_mask=0),
 ]
 
 # -- r20-part2: CLobbyDialog::UpdatePrivateChatSlots (lobby_dialog_private_chats.cpp).
@@ -7298,7 +7298,7 @@ JG_CALLEES = {
 SPECS += [
     Spec("CLobbyDialog_OnJoinGame", 0x004435f0, "thiscall", [anything, one_of(0, 1, 2, 3, 0xFFFFFFFF)],
          presets=jg_world, globals=jg_globals, callees=JG_CALLEES, cover_until=0x00443d0d,
-         exempt_blocks=(0x00443ae3,)),  # the null branch of the inlined compare with ""
+         exempt_blocks=(0x00443ae3,), eax_mask=0),  # the null branch of the inlined compare with ""
 ]
 
 # -- r20-part2: CLobbyDialog::OnSendChat (lobby_dialog_send_chat.cpp). The
@@ -7392,7 +7392,7 @@ OPC_CALLEES = {
 SPECS += [
     Spec("CLobbyDialog_OnPrivateChatButton", 0x00444f50, "thiscall", [anything], presets=_opc_world,
          globals=null_string_count, callees=OPC_CALLEES, cover_until=0x004453c7,
-         exempt_blocks=(0x00445124, 0x0044528e)),  # the _Eos after erase(0, npos) (never taken)
+         exempt_blocks=(0x00445124, 0x0044528e), eax_mask=0),  # the _Eos after erase(0, npos) (never taken)
 ]
 
 # -- r20-part2: CLobbyDialog::OnPrivateChatSend (lobby_dialog_chat_send.cpp).
@@ -7601,7 +7601,7 @@ FGL_CALLEES = {
 
 SPECS += [
     Spec("CLobbyDialog_FillGameList", 0x0044aeb0, "thiscall", [lambda rng, pool: WORLD_BASE + 0x7000],
-         presets=_fgl_world, globals=_fgl_globals, callees=FGL_CALLEES, cover_until=0x0044bb49),
+         presets=_fgl_world, globals=_fgl_globals, callees=FGL_CALLEES, cover_until=0x0044bb49, eax_mask=0),
 ]
 
 # -- r20-part2: CLobbyDialog::Refresh (lobby_dialog_refresh.cpp). The dialog
@@ -7688,7 +7688,7 @@ SPECS += [
          # count decrement after erase(0, npos) (the erase leaves the buffer
          # unshared); the inlined erase's _Eos (its _Grow(0) is false).
          exempt_blocks=(0x00449e35, 0x0044a32f, 0x0044a333, 0x0044a379, 0x0044a37d, 0x0044a3fa, 0x0044a3fe,
-                        0x0044a4be, 0x0044a535)),
+                        0x0044a4be, 0x0044a535), eax_mask=0),
 ]
 
 # -- r20-part2: CLobbyDialog::OnChatCommandButton (lobby_dialog_chat_command.cpp).
@@ -8078,7 +8078,7 @@ SPECS += [
     Spec("CMainMenu_OnLanButton", 0x00475e70, "thiscall", [anything], presets=mn_world,
          globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00475fa0, 0x0047604d, 0x00476071)),
     Spec("CMainMenu_OnInternetButton", 0x004760b0, "thiscall", [anything], presets=mn_world,
-         globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00476252, 0x00476389)),
+         globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00476252, 0x00476389), eax_mask=0),
 ]
 
 
@@ -8115,7 +8115,7 @@ TC_CALLEES = {
 
 SPECS += [
     Spec("CGameLaunchDialog_OnTeamCell", 0x0048d9e0, "thiscall", [anything] * 3, presets=tc_world,
-         globals=null_string_count, callees=TC_CALLEES),
+         globals=null_string_count, callees=TC_CALLEES, eax_mask=0),
 ]
 
 
@@ -8153,7 +8153,7 @@ CC_CALLEES.update({
 
 SPECS += [
     Spec("CLobbyDialog_OnClosePrivateChat", 0x00445bf0, "fastcall", [one_of(WORLD_BASE), anything, cc_sender],
-         presets=cc_world, callees=CC_CALLEES, exempt_blocks=(0x00445c8c, 0x00445c6c)),
+         presets=cc_world, callees=CC_CALLEES, exempt_blocks=(0x00445c8c, 0x00445c6c), eax_mask=0),
 ]
 
 
@@ -8280,7 +8280,7 @@ P1M_CALLEES = {
 SPECS += [
     Spec("CMapSelectDialog_OnMapSelected", 0x004833a0, "thiscall", [anything, p1m_index], presets=p1m_world,
          globals=null_string_count, callees=P1M_CALLEES,
-         exempt_blocks=(0x0048343a, 0x004835e6, 0x00483728, 0x0048372f)),
+         exempt_blocks=(0x0048343a, 0x004835e6, 0x00483728, 0x0048372f), eax_mask=0),
 ]
 
 
@@ -8329,9 +8329,9 @@ SPECS += [
     # Exempt also: the inlined releases' count decrements (erase(0, npos)
     # split a shared buffer before: the count is 0 or frozen there).
     Spec("CConnectionDialog_OnSearchGames", 0x0047df70, "thiscall", [anything], presets=p1c_world,
-         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047e0b1, 0x0047e235)),
+         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047e0b1, 0x0047e235), eax_mask=0),
     Spec("CConnectionDialog_OnNewGame", 0x0047efd0, "thiscall", [anything], presets=p1c_world,
-         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047f1f4,)),
+         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047f1f4,), eax_mask=0),
 ]
 
 
@@ -8366,7 +8366,7 @@ P1P_CALLEES = {
 
 SPECS += [
     Spec("CLogonDialog_OnPoll", 0x00439c20, "thiscall", [anything], presets=p1p_world, globals=null_string_count,
-         callees=P1P_CALLEES, eax_mask=0xFF, exempt_blocks=(0x00439daa, 0x00439eed, 0x00439d4e, 0x00439e7d,
+         callees=P1P_CALLEES, eax_mask=0, exempt_blocks=(0x00439daa, 0x00439eed, 0x00439d4e, 0x00439e7d,
                                                                0x00439d7e, 0x00439ea9)),
 ]
 
@@ -8416,7 +8416,7 @@ P1R_CALLEES = {
 SPECS += [
     Spec("CGameLaunchDialog_OnRaceButton", 0x0048ddf0, "thiscall", [p1r_sender], presets=p1r_world,
          globals=null_string_count, callees=P1R_CALLEES,
-         exempt_blocks=(0x0048de78, 0x0048dea8, 0x0048def3, 0x0048e05e, 0x0048e10e, 0x0048e139)),
+         exempt_blocks=(0x0048de78, 0x0048dea8, 0x0048def3, 0x0048e05e, 0x0048e10e, 0x0048e139), eax_mask=0),
 ]
 
 
@@ -8455,7 +8455,7 @@ P1S_CALLEES = {
 SPECS += [
     Spec("CLobbyDialog_OnMoveSelectionButton", 0x00445f90, "thiscall", [p1s_sender], presets=p1s_world,
          globals=null_string_count, callees=P1S_CALLEES,
-         exempt_blocks=(0x00446007, 0x00446160, 0x0044620d, 0x0044622e)),
+         exempt_blocks=(0x00446007, 0x00446160, 0x0044620d, 0x0044622e), eax_mask=0),
 ]
 
 
@@ -8514,7 +8514,7 @@ SPECS += [
          presets=p1sel_world, virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})},
          virtual_effects={0xc: p1sel_find},
          callees={0x005d9ec0: (1, "thiscall", "this"), 0x005da200: net_probe(), 0x0059f200: net_probe()},
-         exempt_blocks=(0x004449ed, 0x00444a07, 0x00444a13, 0x00444a18, 0x00444a1b, 0x00444a27)),
+         exempt_blocks=(0x004449ed, 0x00444a07, 0x00444a13, 0x00444a18, 0x00444a1b, 0x00444a27), eax_mask=0),
 ]
 
 
@@ -8991,7 +8991,7 @@ SPECS += [
     Spec("CGameLaunchDialog_OnStartGame", 0x0048c590, "thiscall", [anything], presets=p3s_world,
          globals=lambda rng, pool, args: null_string_count(rng, pool, args) + sf_empty_text(rng, pool, args),
          callees=P3S_CALLEES,
-         exempt_blocks=(0x0048c69c, 0x0048c6b1, 0x0048c6b3, 0x0048c6c1, 0x0048c75f, 0x0048c78a)),
+         exempt_blocks=(0x0048c69c, 0x0048c6b1, 0x0048c6b3, 0x0048c6c1, 0x0048c75f, 0x0048c78a), eax_mask=0),
 ]
 
 
@@ -9283,7 +9283,7 @@ SPECS += [
     # tested for null before the compare). The unwinding is checked by the
     # in-process test (GameSetupOk_MatchOriginal throws from the stubs).
     Spec("CGameSetupDialog_OnOk", 0x00488300, "thiscall", [anything], presets=ok_world, callees=OK_CALLEES,
-         exempt_blocks=(0x0048839c,)),
+         exempt_blocks=(0x0048839c,), eax_mask=0),
 ]
 
 # -- b3-part9: CGameSetupDialog::OnChooseMap 0x4878b0
@@ -10010,7 +10010,7 @@ SPECS += [
     Spec("CLoadGameDialog_FillSaveGameList", 0x0047b1d0, "thiscall", [], presets=c6_save_world,
          globals=null_string_count, callees=C6_SAVE_CALLEES,
          exempt_blocks=(0x0047b2f0, 0x0047bc33, 0x0047bc37, 0x0047bc4c, 0x0047bc59, 0x0047bc5d, 0x0047bc71,
-                        0x0047bc75, 0x0047bc79, 0x0047bc7b, 0x0047bde9, 0x0047be87, 0x0047beee)),
+                        0x0047bc75, 0x0047bc79, 0x0047bc7b, 0x0047bde9, 0x0047be87, 0x0047beee), eax_mask=0),
 ]
 
 # -- t1: CMapSelectDialog::FillMapList 0x4821a0 (map_select_fill_list.cpp).
@@ -10113,7 +10113,7 @@ def t1_map_world(rng, pool, args):
 SPECS += [
     Spec("CMapSelectDialog_FillMapList", 0x004821a0, "thiscall", [], presets=t1_map_world,
          globals=null_string_count, callees=T1_MAP_CALLEES,
-         exempt_blocks=(0x0048243d, 0x00482466, 0x00482525)),
+         exempt_blocks=(0x0048243d, 0x00482466, 0x00482525), eax_mask=0),
 ]
 
 
@@ -10172,7 +10172,7 @@ SPECS += [
     Spec("CConnectionDialog_OnProviderSelected", 0x0047db90, "thiscall",
          [anything, lambda rng, pool: rng.choice([rng.randrange(-2, 6) & 0xFFFFFFFF, rng.getrandbits(32)])],
          presets=t5ps_world, globals=null_string_count, callees=T5PS_CALLEES, virtuals={4: 1},
-         exempt_blocks=(0x0047df1d,)),
+         exempt_blocks=(0x0047df1d,), eax_mask=0),
 ]
 
 
@@ -10227,7 +10227,7 @@ T5JG_CALLEES = {
 
 SPECS += [
     Spec("CConnectionDialog_OnJoinGame", 0x0047f480, "thiscall", [anything], presets=t5jg_world,
-         globals=t5jg_globals, callees=T5JG_CALLEES, exempt_blocks=(0x0047f9af,)),
+         globals=t5jg_globals, callees=T5JG_CALLEES, exempt_blocks=(0x0047f9af,), eax_mask=0),
 ]
 
 
@@ -10324,7 +10324,7 @@ SPECS += [
     Spec("CGameLaunchDialog_OnIdle", 0x0048e180, "thiscall", [anything], presets=t5oi_world,
          globals=null_string_count, callees=T5OI_CALLEES,
          exempt_blocks=(0x0048e1d7, 0x0048e258, 0x0048ec84, 0x0048ed03, 0x0048ed65,
-                        0x0048f999, 0x0048f9fc, 0x0048fa5f, 0x0048fae2)),
+                        0x0048f999, 0x0048f9fc, 0x0048fa5f, 0x0048fae2), eax_mask=0),
 ]
 
 
@@ -10425,7 +10425,7 @@ T5PL_CALLEES = {
 SPECS += [
     Spec("CGameLaunchDialog_UpdatePlayerList", 0x0048fb30, "thiscall", [], presets=t5pl_world,
          globals=null_string_count, callees=T5PL_CALLEES, virtuals={0: 1, 0xc: 1, 0x18: 1},
-         exempt_blocks=(0x0048fe9c, 0x004902bf, 0x00490c58, 0x00490eaf, 0x00490eb9, 0x00490ebd, 0x00490ec3)),
+         exempt_blocks=(0x0048fe9c, 0x004902bf, 0x00490c58, 0x00490eaf, 0x00490eb9, 0x00490ebd, 0x00490ec3), eax_mask=0),
 ]
 
 

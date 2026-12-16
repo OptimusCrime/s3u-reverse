@@ -111,8 +111,8 @@ using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32
 
 using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* edx, std::uint32_t key,
+void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* edx, std::uint32_t key);
+void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* edx, std::uint32_t key,
                                                                          std::uint32_t text);
 std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, void* edx, std::uint32_t key,
                                                                     std::uint32_t accept);
@@ -227,12 +227,12 @@ void CloseUnderSection(LobbySession* session, std::uint32_t key, void* chat) {
 
 }  // namespace
 
-S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat, decltype(&LobbyClient_CLobbySession_ClosePrivateChat),
+S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat,decltype(&LobbyClient_CLobbySession_ClosePrivateChat),
           Original_LobbyClient_CLobbySession_ClosePrivateChat, LobbyClient_CLobbySession_ClosePrivateChat);
 
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
-std::uint32_t __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key) {
+void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key) {
     std::uint8_t chat[kChatBytes];
     reinterpret_cast<lobby::PrivateChat*>(chat)->Construct();
     __try {
@@ -242,7 +242,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::Lobby
             reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
         }
     }
-    return reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+    reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
 }
 
 namespace {
@@ -297,12 +297,12 @@ void SendUnderSection(LobbySession* session, std::uint32_t key, std::uint32_t te
 
 }  // namespace
 
-S3RE_HOOK(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage, decltype(&LobbyClient_CLobbySession_SendPrivateChatMessage),
+S3RE_HOOK(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage,decltype(&LobbyClient_CLobbySession_SendPrivateChatMessage),
           Original_LobbyClient_CLobbySession_SendPrivateChatMessage, LobbyClient_CLobbySession_SendPrivateChatMessage);
 
 // Purpose: sends a text to the partner of a private chat through the lobby
 // server and adds it to the session's own chat messages.
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key,
+void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key,
                                                                          std::uint32_t text) {
     auto* const session = reinterpret_cast<LobbySession*>(self);
     std::uint8_t chat[kChatBytes];
@@ -316,7 +316,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby:
             reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
         }
     }
-    return reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+    reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
 }
 
 namespace {

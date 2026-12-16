@@ -140,7 +140,7 @@ struct CDrawer {
     // <generated methods: python tools/class_methods.py gen>
     std::int32_t AmbientSoundPan(std::uint32_t kind);
     std::int32_t AmbientSoundVolume(std::uint32_t kind, std::int32_t low, std::int32_t high, std::int32_t offset);
-    std::uint32_t ApplyScreenLayout();
+    void ApplyScreenLayout();
     void BlitMessageTexts(const s3re::game::DrawDataView* data);
     void BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);
@@ -150,9 +150,9 @@ struct CDrawer {
     void Destroy();
     std::uint32_t DoFlip();
     std::uint32_t DrawFrame(s3re::game::DrawDataView* data, std::uint32_t fullRedraw);
-    std::uint32_t DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits);
+    void DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits);
     void DrawPanel(s3re::game::DrawDataView* data);
-    std::uint32_t DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t length);
+    void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t length);
     void InitPanelFonts();
     std::uint32_t InitSurfaces(std::uint32_t keepGraphics);
     void PanelCaption(std::int32_t row, const char* text);
@@ -173,11 +173,11 @@ struct CDrawer {
     std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
     void QueueLandscapeObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);
     void QueueSettler(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);
-    std::uint32_t QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);
-    std::uint32_t QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction);
-    std::uint32_t QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
-    std::uint32_t QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction);
-    std::uint32_t QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);
+    void QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);
+    void QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction);
+    void QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
+    void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction);
+    void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);
     std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics);
     void RenderMessageTexts(const s3re::game::DrawDataView* data);
     std::uint32_t RestoreSurfaces();

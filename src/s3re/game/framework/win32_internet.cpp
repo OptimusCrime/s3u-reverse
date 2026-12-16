@@ -126,7 +126,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(
     std::uint32_t error, std::uint32_t buffer, std::uint32_t length);           // framework/win32_internet.cpp
 void* __fastcall Win32_CWininetLoader_Construct(void* self, void*);             // framework/win32_wininet_loader.cpp
-std::uint32_t __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*);      // framework/win32_internet.cpp
+void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*);      // framework/win32_internet.cpp
 std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self, void*);        // framework/win32_internet.cpp
 void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle);  // framework/win32_internet.cpp
 
@@ -359,13 +359,13 @@ void* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::fram
 }
 
 // Purpose: closes the handle when the object goes away.
-std::uint32_t __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*) {
+void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*) {
     CInternetHandle* const object = self;
     object->vtable = vtables::kCInternetHandle;
     if (object->handle == nullptr) {
-        return 0;
+        return;
     }
-    return static_cast<framework::CInternetHandle*>(self)->Close();
+    static_cast<framework::CInternetHandle*>(self)->Close();
 }
 
 // Purpose: closes the WinINet handle if this object owns it, and forgets it.
@@ -422,7 +422,7 @@ S3RE_HOOK(0x00618510, Win32_CInternetHandle_Construct, decltype(&Win32_CInternet
           Win32_CInternetHandle_Construct);
 S3RE_HOOK(0x00618540, Win32_CInternetHandle_ScalarDeletingDestructor, decltype(&Win32_CInternetHandle_ScalarDeletingDestructor),
           Original_Win32_CInternetHandle_ScalarDeletingDestructor, Win32_CInternetHandle_ScalarDeletingDestructor);
-S3RE_HOOK(0x00618560, Win32_CInternetHandle_Destroy, decltype(&Win32_CInternetHandle_Destroy), Original_Win32_CInternetHandle_Destroy,
+S3RE_HOOK(0x00618560, Win32_CInternetHandle_Destroy,decltype(&Win32_CInternetHandle_Destroy), Original_Win32_CInternetHandle_Destroy,
           Win32_CInternetHandle_Destroy);
 S3RE_HOOK(0x00618580, Win32_CInternetHandle_Close, decltype(&Win32_CInternetHandle_Close), Original_Win32_CInternetHandle_Close,
           Win32_CInternetHandle_Close);
@@ -891,7 +891,7 @@ std::array<std::uintptr_t, kOps> Originals() {
             Address(Original_Win32_CWininetLoader_FtpGetFileA),
             Address(Original_Win32_CInternetHandle_Construct),
             Address(Original_Win32_CInternetHandle_ScalarDeletingDestructor),
-            Address(Original_Win32_CInternetHandle_Destroy),
+            test::AnyFunction(Original_Win32_CInternetHandle_Destroy).address(),
             Address(Original_Win32_CInternetHandle_Close),
             Address(Original_Win32_CInternetHandle_Assign),
             Address(Original_Win32_CInternetHandle_Attach),
@@ -975,7 +975,7 @@ const std::uintptr_t kOurs[kOps] = {Address(&Win32_CWininetLoader_InternetCloseH
                                     Address(&Win32_CWininetLoader_FtpGetFileA),
                                     Address(&Win32_CInternetHandle_Construct),
                                     Address(&Win32_CInternetHandle_ScalarDeletingDestructor),
-                                    Address(&Win32_CInternetHandle_Destroy),
+                                    test::AnyFunction(&Win32_CInternetHandle_Destroy).address(),
                                     Address(&Win32_CInternetHandle_Close),
                                     Address(&Win32_CInternetHandle_Assign),
                                     Address(&Win32_CInternetHandle_Attach),

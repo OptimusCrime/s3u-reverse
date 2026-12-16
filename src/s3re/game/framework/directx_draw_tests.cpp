@@ -92,7 +92,7 @@ const std::uint32_t kPrimaryFlipFlipVbtable = vtables::kCPrimaryFlipSurface_flip
 
 template <typename T>
 const void* Fn(T f) {
-    return reinterpret_cast<const void*>(f);
+    return reinterpret_cast<const void*>(test::AnyFunction(f).address());
 }
 
 #define S3RE_OP(name, arity, setup, ...) \

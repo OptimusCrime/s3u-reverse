@@ -107,31 +107,32 @@ void ShowRaceLocked(CGameLaunchDialog* self, std::uint8_t allocator) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void* edx, std::uint32_t sender);
 using OnRaceButtonFn = decltype(&CGameLaunchDialog_OnRaceButton);
 
-S3RE_HOOK(0x0048ddf0, CGameLaunchDialog_OnRaceButton, OnRaceButtonFn, Original_CGameLaunchDialog_OnRaceButton,
+S3RE_HOOK(0x0048ddf0, CGameLaunchDialog_OnRaceButton, decltype(&CGameLaunchDialog_OnRaceButton), Original_CGameLaunchDialog_OnRaceButton,
           CGameLaunchDialog_OnRaceButton);
 
 // Purpose: A race button of the game launch dialog: the local player asks
 // for that race (or a random one), unless the player's choice is locked;
 // then a message says so.
-std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void*, std::uint32_t sender) {
+void __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void*, std::uint32_t sender) {
     const std::uint32_t party = Settings()->FirstSetupHasParty();
     if ((party & 0xff) == 0) {
-        return party;
+        return;
     }
     const std::uint32_t race = RaceOf(self, sender);
     const std::uint32_t again = Settings()->FirstSetupHasParty();
     if ((again & 0xff) == 0) {
-        return again;
+        return;
     }
     const std::uint32_t local = Settings()->LocalPlayerId();
     if ((Settings()->PlayerSetupById(local)->RaceLocked() & 0xff) == 0) {
-        return Settings()->PlayerSetupById(local)->SetRequestedRace(race);
+        Settings()->PlayerSetupById(local)->SetRequestedRace(race);
+        return;
     }
     ShowRaceLocked(self, static_cast<std::uint8_t>(sender));
-    return Settings()->PlayerSetupById(local)->Race();
+    Settings()->PlayerSetupById(local)->Race();
 }
 
 #if S3RE_WITH_TESTS
@@ -262,13 +263,14 @@ std::uint32_t __fastcall WrongOnRaceButton(std::uintptr_t self, void* edx, std::
     if (sender == static_cast<std::uint32_t>(ElementOf(self, offsetof(CGameLaunchDialog, race_button0)))) {
         sender = static_cast<std::uint32_t>(ElementOf(self, offsetof(CGameLaunchDialog, race_button1)));
     }
-    return CGameLaunchDialog_OnRaceButton(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);
+    CGameLaunchDialog_OnRaceButton(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(GameLaunchRaceButton_MatchOriginal) {
-    Compare(ctx, &CGameLaunchDialog_OnRaceButton, 4000);
+    Compare(ctx, test::AnyFunction(&CGameLaunchDialog_OnRaceButton), 4000);
 }
 
 S3RE_TEST(GameLaunchRaceButton_ComparisonDetectsWrongImplementation) {

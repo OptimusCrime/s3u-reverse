@@ -96,46 +96,44 @@ std::uint32_t __fastcall CGameData_AssignTileToArea(CGameData* world, void*, std
 }
 
 // Purpose: Takes a tile out of its area (the opposite of AssignTileToArea).
-std::uint32_t __fastcall CGameData_RemoveTileFromArea(CGameData* world, void*, std::uint32_t x,
+void __fastcall CGameData_RemoveTileFromArea(CGameData* world, void*, std::uint32_t x,
                                                       std::uint32_t y) {
     std::uint16_t& tileArea = TileArea(world, x, y);
     std::uint32_t& count = AreaTileCount(world, tileArea);
     count = count - 1;
     tileArea = 0;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&count));
 }
 
 // Purpose: Writes a temporary marked area number into a tile, used while the game recomputes areas.
-std::uint32_t __fastcall CGameData_SetTileAreaMarked(CGameData* world, void*, std::uint32_t x,
+void __fastcall CGameData_SetTileAreaMarked(CGameData* world, void*, std::uint32_t x,
                                                      std::uint32_t y, std::uint32_t value) {
     TileArea(world, x, y) = static_cast<std::uint16_t>(value + layout::kTileAreaWater);
-    return TileAreaIndex(x, y) * 3u;
 }
 
 // Purpose: Registers a building in one of its area's building lists (list A). Areas keep track of their
 // buildings, probably so carriers and builders can find work nearby.
-std::uint32_t __fastcall CGameData_SetAreaBuildingSlotA(CGameData* world, void*,
+void __fastcall CGameData_SetAreaBuildingSlotA(CGameData* world, void*,
                                                         std::uint32_t building,
                                                         std::uint32_t slot) {
-    return SetAreaBuildingSlot(world, building, slot, &Area::buildings_a);
+    SetAreaBuildingSlot(world, building, slot, &Area::buildings_a);
 }
 
 // Purpose: Like SetAreaBuildingSlotA, for the area's second building list.
-std::uint32_t __fastcall CGameData_SetAreaBuildingSlotB(CGameData* world, void*,
+void __fastcall CGameData_SetAreaBuildingSlotB(CGameData* world, void*,
                                                         std::uint32_t building,
                                                         std::uint32_t slot) {
-    return SetAreaBuildingSlot(world, building, slot, &Area::buildings_b);
+    SetAreaBuildingSlot(world, building, slot, &Area::buildings_b);
 }
 
 S3RE_HOOK(0x004e5450, CGameData_AssignTileToArea, AssignTileFn,
           Original_CGameData_AssignTileToArea, CGameData_AssignTileToArea);
-S3RE_HOOK(0x004e54a0, CGameData_RemoveTileFromArea, RemoveTileFn,
+S3RE_HOOK(0x004e54a0, CGameData_RemoveTileFromArea, decltype(&CGameData_RemoveTileFromArea),
           Original_CGameData_RemoveTileFromArea, CGameData_RemoveTileFromArea);
-S3RE_HOOK(0x005194b0, CGameData_SetTileAreaMarked, AssignTileFn,
+S3RE_HOOK(0x005194b0, CGameData_SetTileAreaMarked, decltype(&CGameData_SetTileAreaMarked),
           Original_CGameData_SetTileAreaMarked, CGameData_SetTileAreaMarked);
-S3RE_HOOK(0x004ddfe0, CGameData_SetAreaBuildingSlotA, BuildingSlotFn,
+S3RE_HOOK(0x004ddfe0, CGameData_SetAreaBuildingSlotA, decltype(&CGameData_SetAreaBuildingSlotA),
           Original_CGameData_SetAreaBuildingSlotA, CGameData_SetAreaBuildingSlotA);
-S3RE_HOOK(0x004de040, CGameData_SetAreaBuildingSlotB, BuildingSlotFn,
+S3RE_HOOK(0x004de040, CGameData_SetAreaBuildingSlotB, decltype(&CGameData_SetAreaBuildingSlotB),
           Original_CGameData_SetAreaBuildingSlotB, CGameData_SetAreaBuildingSlotB);
 
 #if S3RE_WITH_TESTS
@@ -157,6 +155,9 @@ constexpr std::size_t kBuildingWorld =
 // Ours and the original return a world address in RemoveTileFromArea; make
 // it relative to the world so the two buffers compare equal.
 std::uint32_t Relative(std::uint32_t result, CGameData* world, bool isAddress) {
+    if (result == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     return isAddress ? result - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world))
                      : result;
 }
@@ -241,24 +242,24 @@ S3RE_TEST(CGameData_AssignTileToArea_MatchesOriginal) {
                   &CGameData_AssignTileToArea, nullptr, nullptr, 20000);
 }
 S3RE_TEST(CGameData_RemoveTileFromArea_MatchesOriginal) {
-    CompareTileOp(ctx, TileOp::Remove, nullptr, nullptr, Original_CGameData_RemoveTileFromArea,
-                  &CGameData_RemoveTileFromArea, 20000);
+    CompareTileOp(ctx, TileOp::Remove, nullptr, nullptr, test::AnyFunction(Original_CGameData_RemoveTileFromArea),
+                  test::AnyFunction(&CGameData_RemoveTileFromArea), 20000);
 }
 S3RE_TEST(CGameData_SetTileAreaMarked_MatchesOriginal) {
-    CompareTileOp(ctx, TileOp::Mark, Original_CGameData_SetTileAreaMarked,
-                  &CGameData_SetTileAreaMarked, nullptr, nullptr, 20000);
+    CompareTileOp(ctx, TileOp::Mark, test::AnyFunction(Original_CGameData_SetTileAreaMarked),
+                  test::AnyFunction(&CGameData_SetTileAreaMarked), nullptr, nullptr, 20000);
 }
 S3RE_TEST(CGameData_SetAreaBuildingSlotA_MatchesOriginal) {
-    CompareBuildingSlot(ctx, Original_CGameData_SetAreaBuildingSlotA,
-                        &CGameData_SetAreaBuildingSlotA, 20000);
+    CompareBuildingSlot(ctx, test::AnyFunction(Original_CGameData_SetAreaBuildingSlotA),
+                        test::AnyFunction(&CGameData_SetAreaBuildingSlotA), 20000);
 }
 S3RE_TEST(CGameData_SetAreaBuildingSlotB_MatchesOriginal) {
-    CompareBuildingSlot(ctx, Original_CGameData_SetAreaBuildingSlotB,
-                        &CGameData_SetAreaBuildingSlotB, 20000);
+    CompareBuildingSlot(ctx, test::AnyFunction(Original_CGameData_SetAreaBuildingSlotB),
+                        test::AnyFunction(&CGameData_SetAreaBuildingSlotB), 20000);
 }
 S3RE_TEST(CGameData_SetAreaBuildingSlotB_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBuildingSlot(probe, Original_CGameData_SetAreaBuildingSlotB, &WrongSetAreaBuildingSlotB,
+    CompareBuildingSlot(probe, test::AnyFunction(Original_CGameData_SetAreaBuildingSlotB), &WrongSetAreaBuildingSlotB,
                         2000);
     S3RE_EXPECT(probe.failures() > 0);
 }

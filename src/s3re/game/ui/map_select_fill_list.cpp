@@ -389,18 +389,17 @@ void Body(CMapSelectDialog* self, Locals& l) {
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void* edx);
+void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void* edx);
 using FillMapListFn = decltype(&CMapSelectDialog_FillMapList);
 
-S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, FillMapListFn, Original_CMapSelectDialog_FillMapList,
+S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, decltype(&CMapSelectDialog_FillMapList), Original_CMapSelectDialog_FillMapList,
           CMapSelectDialog_FillMapList);
 
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).
-std::uint32_t __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
+void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
     static_assert(offsetof(Locals, found) == sizeof(String));
     Locals l;
-    std::uint32_t result = 0;
     int constructed = 0;  // the EH state + 1
     __try {
         const std::uint8_t allocator = 0;
@@ -422,7 +421,7 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, vo
         constructed = 1;
         S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);
         constructed = 0;
-        result = CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &l.pattern);
+        CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &l.pattern);
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
@@ -439,7 +438,6 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, vo
             }
         }
     }
-    return result;
 }
 
 #if S3RE_WITH_TESTS
@@ -647,7 +645,8 @@ void Compare(test::Context& ctx, FillMapListFn ours, int cases) {
 
 // Wrong: an extra logged step after the original work.
 std::uint32_t __fastcall WrongFillMapList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CMapSelectDialog_FillMapList(reinterpret_cast<CMapSelectDialog*>(self), edx);
+    CMapSelectDialog_FillMapList(reinterpret_cast<CMapSelectDialog*>(self), edx);
+    const std::uint32_t result = 0;
     scene::Log({0xbadu});
     return result;
 }
@@ -655,7 +654,7 @@ std::uint32_t __fastcall WrongFillMapList(std::uintptr_t self, void* edx) {
 }  // namespace
 
 S3RE_TEST(MapSelectFillList_MatchOriginal) {
-    Compare(ctx, &CMapSelectDialog_FillMapList, 800);
+    Compare(ctx, test::AnyFunction(&CMapSelectDialog_FillMapList), 800);
 }
 
 S3RE_TEST(MapSelectFillList_ComparisonDetectsWrongImplementation) {

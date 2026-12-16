@@ -149,16 +149,16 @@ std::uint32_t __fastcall CTeam_FitsPlayerCounts(CTeam* self, void*, std::int32_t
 
 // Purpose: Puts a player on a team's waiting list (team changes in the
 // game setup).
-std::uint32_t __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, std::uint32_t player) {
+void __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, std::uint32_t player) {
     watcom::VectorBase& players = self->players;
-    return S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(&players,
+    S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(&players,
                                                                    nullptr, players.length,
                                                                    reinterpret_cast<const void*>(player));
 }
 
 // Purpose: Moves a team's waiting players into its free (human) slots,
 // then empties the waiting list.
-std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
+void __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
     watcom::VectorBase& ids = self->player_ids;
     watcom::VectorBase& players = self->players;
     for (std::uint32_t j = 0; j < players.length; ++j) {
@@ -176,15 +176,14 @@ std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
         const std::uint32_t playerAddress = players.data + player * kPlayerBytes;
         CallAt(kSetupTakePlayer)(SetupOf(IdAt(ids, id)), nullptr, playerAddress);
     }
-    const std::uint32_t eax = CallAt(kPlayerVectorResize)(reinterpret_cast<std::uintptr_t>(&players), nullptr, 0);
+    CallAt(kPlayerVectorResize)(reinterpret_cast<std::uintptr_t>(&players), nullptr, 0);
     players.length = 0;
-    return eax;
 }
 
 S3RE_HOOK(0x004a0890, CTeam_MissingFreeSlots, CountFn, Original_CTeam_MissingFreeSlots, CTeam_MissingFreeSlots);
 S3RE_HOOK(0x004a0950, CTeam_FitsPlayerCounts, FitsFn, Original_CTeam_FitsPlayerCounts, CTeam_FitsPlayerCounts);
-S3RE_HOOK(0x004a0ad0, CTeam_AddWaitingPlayer, AddFn, Original_CTeam_AddWaitingPlayer, CTeam_AddWaitingPlayer);
-S3RE_HOOK(0x004a0af0, CTeam_PlaceWaitingPlayers, PlaceFn, Original_CTeam_PlaceWaitingPlayers,
+S3RE_HOOK(0x004a0ad0, CTeam_AddWaitingPlayer, decltype(&CTeam_AddWaitingPlayer), Original_CTeam_AddWaitingPlayer, CTeam_AddWaitingPlayer);
+S3RE_HOOK(0x004a0af0, CTeam_PlaceWaitingPlayers, decltype(&CTeam_PlaceWaitingPlayers), Original_CTeam_PlaceWaitingPlayers,
           CTeam_PlaceWaitingPlayers);
 
 #if S3RE_WITH_TESTS
@@ -263,8 +262,8 @@ std::int32_t Bound(test::Rng& r) {
 struct Members {
     CountFn missing = &CTeam_MissingFreeSlots;
     FitsFn fits = &CTeam_FitsPlayerCounts;
-    AddFn add = &CTeam_AddWaitingPlayer;
-    PlaceFn place = &CTeam_PlaceWaitingPlayers;
+    AddFn add = test::AnyFunction(&CTeam_AddWaitingPlayer);
+    PlaceFn place = test::AnyFunction(&CTeam_PlaceWaitingPlayers);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -323,7 +322,8 @@ std::uint32_t __fastcall WrongAdd(std::uintptr_t self, void* edx, std::uint32_t 
     return CallAt<Thiscall2>(kPlayerVectorInsertAt)(players, nullptr, 0, player);  // at the front
 }
 std::uint32_t __fastcall WrongPlace(CTeam* self, void* edx) {
-    const std::uint32_t eax = CTeam_PlaceWaitingPlayers(self, edx);
+    CTeam_PlaceWaitingPlayers(self, edx);
+    const std::uint32_t eax = 0;
     Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + team::kPlayers, off::kVectorLength) = 1;
     return eax;
 }

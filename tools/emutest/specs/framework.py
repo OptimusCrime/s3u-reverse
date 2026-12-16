@@ -397,11 +397,11 @@ def config_group61(rng, pool, args):
 
 SPECS += [
     Spec("GameConfig_LobbyValue68", 0x00413b60, "thiscall", []),
-    Spec("GameConfig_SetLobbyValue68", 0x00413b70, "thiscall", [anything]),
+    Spec("GameConfig_SetLobbyValue68", 0x00413b70, "thiscall", [anything], eax_mask=0),
     # The two outputs: sometimes the same address.
     Spec("GameConfig_GetLobbyPair148", 0x00413b80, "thiscall",
          [one_of(WORLD_BASE + CONFIG_OUT), one_of(WORLD_BASE + CONFIG_OUT, WORLD_BASE + CONFIG_OUT + 4)]),
-    Spec("GameConfig_SetLobbyPair148", 0x00413ba0, "thiscall", [anything, anything]),
+    Spec("GameConfig_SetLobbyPair148", 0x00413ba0, "thiscall", [anything, anything], eax_mask=0),
     Spec("GameConfig_HasMissionCD", 0x00413bc0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_HasAmazons", 0x00413bd0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_GfxGroup61", 0x00413be0, "thiscall", [], eax_mask=0xFF),
@@ -476,8 +476,8 @@ SPECS += [
     Spec("GetMemberDword84", 0x00412340, "thiscall", []),
     Spec("GetMemberDword8C", 0x00412350, "thiscall", []),
     Spec("GetMemberDword90", 0x00412360, "thiscall", []),
-    Spec("GameConfig_SetDword28", 0x004120b0, "thiscall", [anything]),
-    Spec("GameConfig_SetDword2C", 0x004120c0, "thiscall", [anything]),
+    Spec("GameConfig_SetDword28", 0x004120b0, "thiscall", [anything], eax_mask=0),
+    Spec("GameConfig_SetDword2C", 0x004120c0, "thiscall", [anything], eax_mask=0),
     Spec("GameConfig_HasDirectDraw", 0x004120d0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_HasDirectInput", 0x004120f0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte39", 0x00412100, "thiscall", [], eax_mask=0xFF),
@@ -492,9 +492,9 @@ SPECS += [
     Spec("GameConfig_Byte5F", 0x00412820, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte6C", 0x00412800, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte15A", 0x00414020, "thiscall", [], eax_mask=0xFF),
-    Spec("GameConfig_SetByte24", 0x00412280, "thiscall", [anything], eax_mask=0xFF),
+    Spec("GameConfig_SetByte24", 0x00412280, "thiscall", [anything], eax_mask=0),
     Spec("GameConfig_SetByte5C", 0x004122f0, "thiscall", [anything], eax_mask=0xFF),
-    Spec("GameConfig_SetByte189", 0x00414040, "thiscall", [anything], eax_mask=0xFF),
+    Spec("GameConfig_SetByte189", 0x00414040, "thiscall", [anything], eax_mask=0),
     Spec("GameConfig_Object3C", 0x00412110, "thiscall", []),
     Spec("GameConfig_String14", 0x00412120, "thiscall", []),
     Spec("GameConfig_HasDirectPlay", 0x004120e0, "thiscall", []),
@@ -741,7 +741,7 @@ SPECS += [
          new_fails=0.1, new_fails_size=0x20),
     Spec("DirectX_CDirectSound_Construct", 0x005c1cc0, "thiscall", []),
     Spec("DirectX_CDirectSound_Destroy", 0x005c1d00, "thiscall", [], presets=ds_world(0.3),
-         virtuals=DS_RELEASE),
+         virtuals=DS_RELEASE, eax_mask=0),
     Spec("DirectX_CDirectSound_DeletingDestroy", 0x005c1ce0, "thiscall", [anything], presets=ds_world(0.3),
          virtuals=DS_RELEASE),
     Spec("DirectX_CDirectSound_Connect", 0x005c1d20, "thiscall", [one_of(0, WORLD_BASE + DS_FORMAT)],
@@ -749,13 +749,13 @@ SPECS += [
          virtuals={DS_PROC_SLOT: (3, {1: 4}, {"com": True, "returns": ds_hresult})},
          virtual_effects={DS_PROC_SLOT: ds_write_out(1, lambda h: WORLD_BASE + DS_IFACE)}),
     Spec("DirectX_CDirectSound_Disconnect", 0x005c1da0, "thiscall", [], presets=ds_world(0),
-         virtuals={**DS_GAME_VIRTUALS, **DS_RELEASE}),
+         virtuals={**DS_GAME_VIRTUALS, **DS_RELEASE}, eax_mask=0),
     Spec("DirectX_CDirectSound_DSDuplicateSoundBuffer", 0x005c1f40, "thiscall", [anything, anything],
          presets=ds_world(0), callees=DS_THROWERS, virtuals=ds_com(0x14, 3)),
     Spec("DirectX_CDirectSoundBuffer_Release", 0x005c2030, "thiscall", [], presets=ds_world(0),
          virtuals=DS_RELEASE),
     Spec("DirectX_CDirectSoundBuffer_Destroy", 0x005c1fe0, "thiscall", [], presets=ds_world(0.3),
-         virtuals=DS_RELEASE),
+         virtuals=DS_RELEASE, eax_mask=0),
     Spec("DirectX_CDirectSoundBuffer_DeletingDestroy", 0x005c1f90, "thiscall", [anything], presets=ds_world(0.3),
          virtuals=DS_RELEASE),
     Spec("DirectX_CPrimaryBuffer_DeletingDestroy", 0x005c21a0, "thiscall", [anything], presets=ds_world(0.3),
@@ -766,7 +766,7 @@ SPECS += [
          [one_of(WORLD_BASE + DS_OTHER, WORLD_BASE + DS_OTHER, WORLD_BASE)], presets=ds_world(), virtuals=DS_ADDREF),
     Spec("DirectX_CDirectSoundBuffer_CheckResult", 0x005c2000, "thiscall", [ds_hr_arg, anything],
          presets=ds_world(), callees=DS_THROWERS, virtuals=DS_GAME_VIRTUALS),
-    Spec("DirectX_CDirectSoundBuffer_SetCreateFlags", 0x005c2050, "thiscall", [anything]),
+    Spec("DirectX_CDirectSoundBuffer_SetCreateFlags", 0x005c2050, "thiscall", [anything], eax_mask=0),
     Spec("DirectX_CDirectSoundBuffer_DSCreateSoundBuffer", 0x005c2060, "thiscall", [one_of(WORLD_BASE + DS_DESC)],
          presets=ds_world(), globals=ds_globals, callees=DS_THROWERS, virtuals=ds_com(0x0c, 4, {2: 4}),
          virtual_effects={0x0c: ds_write_out(2, ds_new_buffer)}),
@@ -1730,8 +1730,8 @@ SPECS += [
     Spec("Win32_CCDAudio_Close", 0x00615e20, "thiscall", [], presets=cd_world),
     Spec("Win32_CCDAudio_DoPlay", 0x00615ee0, "thiscall",
          [lambda rng, pool: rng.choice([0xFFFFFFFF, 1, 5, 99, rng.getrandbits(32)]),
-          lambda rng, pool: rng.choice([0xFFFFFFFF, 0, 3, 50, 126, 127, rng.getrandbits(32)])], presets=cd_world),
-    Spec("Win32_CCDAudio_Destroy", 0x00615500, "thiscall", [], presets=cd_world),
+          lambda rng, pool: rng.choice([0xFFFFFFFF, 0, 3, 50, 126, 127, rng.getrandbits(32)])], presets=cd_world, eax_mask=0),
+    Spec("Win32_CCDAudio_Destroy", 0x00615500, "thiscall", [], presets=cd_world, eax_mask=0),
 ]
 
 
@@ -1839,7 +1839,7 @@ SPECS += [
     reg_spec("Win32_CRegistryKey_SetDword", 0x00618000, [one_of(REG_STRING_PTR), anything]),
     # 0x61649b: alignment padding after the jmp.
     Spec("Win32_CRegistryKey_Destroy", 0x00616490, "thiscall", [], presets=reg_world, globals=empty_text,
-         cover_until=0x0061649b),
+         cover_until=0x0061649b, eax_mask=0),
     reg_spec("Win32_CRegistryKey_Copy", 0x00616460, [one_of(REG_OTHER_PTR)]),
     # From 0x61828e on: the next function (a static initializer) and padding.
     Spec("Win32_CRegistryKey_Assign", 0x00618260, "thiscall",
@@ -1941,7 +1941,7 @@ SPECS += [
     Spec("Win32_GetTimeout", 0x0060df50, "fastcall", [below(4), anything], globals=am_debug),
     Spec("DirectX_GetTimeout", 0x005b8c10, "fastcall", [below(4), anything], globals=am_debug),
     Spec("Win32_CApplication_Destroy", 0x0060ed50, "fastcall", [one_of(WORLD_BASE + 0x100), anything],
-         presets=am_application),
+         presets=am_application, eax_mask=0),
     Spec("Win32_CMessageQueue_OnIdle", 0x0060d720, "thiscall", [], eax_mask=0, callees=AM_ASSERT),
     Spec("Win32_CApplication_Start", 0x0060ed90, "thiscall", [], eax_mask=0, callees=AM_ASSERT),
     Spec("Win32_CWindowedApp_Start", 0x0060f860, "thiscall", [], eax_mask=0, callees=AM_ASSERT),
@@ -1960,7 +1960,7 @@ SPECS += [
          callees={0x0062279a: (6, "cdecl", "probe")},
          exempt_blocks=(0x60e179, 0x60e1cd, 0x60e1e3, 0x60e1ea, 0x60e1ef, 0x60e217, 0x60e21f, 0x60e221, 0x60e225,
                         0x60e24b, 0x60e257, 0x60e25f, 0x60e26d, 0x60e277, 0x60e27b, 0x60e281, 0x60e28a)),
-    Spec("Win32_CWindowBase_Show", 0x0060fe40, "thiscall", [], presets=sync_world),
+    Spec("Win32_CWindowBase_Show", 0x0060fe40, "thiscall", [], presets=sync_world, eax_mask=0),
     Spec("Win32_HasPendingMessage", 0x0060d9e0, "stdcall", []),
     Spec("Win32_CCriticalSection_Construct", 0x0060d650, "thiscall", []),
     Spec("DirectX_CGameThread_OnExit", 0x005b6470, "thiscall", []),
@@ -2109,7 +2109,7 @@ SPECS += [
     Spec("Win32_CCriticalSection_Leave", 0x0060d680, "thiscall", []),
     Spec("Win32_CLock_Construct", 0x0060da00, "thiscall", [one_of(WORLD_BASE + 0x40, WORLD_BASE + 0x80)]),
     Spec("Win32_CLock_Destroy", 0x0060da20, "thiscall", [], presets=lock_world,
-         exempt_blocks=(0x60da27,)),  # the alignment padding after the tail jump
+         exempt_blocks=(0x60da27,), eax_mask=0),  # the alignment padding after the tail jump
 ]
 
 
@@ -2159,7 +2159,7 @@ SPECS += [
          callees={0x005b5f60: (0, "thiscall", "this")}),
     # ECX = the CWin32Handle part, 4 bytes into the object.
     Spec("DirectX_CGameDrawThread_Destroy", 0x005b65a0, "fastcall", [one_of(WORLD_BASE + 4), anything],
-         callees={0x005b60a0: (0, "thiscall", "probe")}),
+         callees={0x005b60a0: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("DirectX_CGameDrawThread_StartWithWindow", 0x005b65c0, "thiscall", [anything],
          callees={0x005b6130: (0, "thiscall", "probe")}),
     Spec("DirectX_CGameDrawThread_OnStart", 0x005b65d0, "thiscall", [], presets=gdt_thread,
@@ -2558,7 +2558,7 @@ SPECS += [
     Spec("CConsoleThread_OnExit", 0x00404b10, "fastcall", [lambda rng, pool: WORLD_BASE + 0xd8, anything],
          eax_mask=0, presets=cst_exit_thread, globals=cst_mouse_event, callees=CST_EXIT_CALLEES, virtuals={0: 1}),
     Spec("CConsoleThread_ForwardUnhandledException", 0x0040a7f0, "fastcall",
-         [lambda rng, pool: WORLD_BASE + 0xe8, anything, anything, anything], callees=CST_EXIT_CALLEES),
+         [lambda rng, pool: WORLD_BASE + 0xe8, anything, anything, anything], callees=CST_EXIT_CALLEES, eax_mask=0),
     Spec("CConsoleThread_DestroyMembers", 0x0040a860, "fastcall", [lambda rng, pool: WORLD_BASE + 0xdc, anything],
          eax_mask=0, callees=CST_EXIT_CALLEES),
     Spec("CConsoleThread_ScalarDeletingDestructor", 0x0040a820, "fastcall",
@@ -3027,7 +3027,7 @@ SPECS += [
     # (0x5b770d, 0x5b77c3: _Grow(0) is false) and the count decrement of the
     # free (0x5b772f, 0x5b77e2: erase has split a shared buffer).
     Spec("DirectX_CDirectDrawDevice_Destroy", 0x005b7670, "thiscall", [], presets=member_strings((0x10, 0x20)),
-         exempt_blocks=(0x005b770d, 0x005b77c3, 0x005b772f, 0x005b77e2)),
+         exempt_blocks=(0x005b770d, 0x005b77c3, 0x005b772f, 0x005b77e2), eax_mask=0),
     # Dead: 0x5b81f3 decrements the count of an old name's buffer, which the
     # out-of-line erase before it has split.
     Spec("WCValOrderedVector_CDirectDrawDevice_Resize", 0x005b8080, "thiscall", [dev_count],
@@ -3348,7 +3348,7 @@ SPECS += [
          [one_of(FAKE_VTABLE + 0x1000 + SC_ROUTINE_SLOT), sc_surface(0), sc_surface(1),
           one_of(WORLD_BASE + SC_OUT)],
          presets=sc_surface_world, virtuals={**SC_COM, SC_ROUTINE_SLOT: (3, {1: 16, 2: 16})},
-         virtual_effects=SC_EFFECTS, callees=EXCEPTION_CTORS),
+         virtual_effects=SC_EFFECTS, callees=EXCEPTION_CTORS, eax_mask=0),
     # DD_OK only: its hundreds of DirectDraw calls would almost always meet
     # an error that throws (the error paths are the callees' specs').
     Spec("SurfaceCopy_SelectFastest", 0x005c3740, "fastcall", [sc_surface(0), sc_surface(1)],
@@ -4120,12 +4120,12 @@ def ad_flags(rng, pool):
 
 
 SPECS += [
-    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44),
-    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20),
-    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20),
-    ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c),
-    ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0),
-    ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24),
+    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44, eax_mask=0),
+    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20, eax_mask=0),
+    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20, eax_mask=0),
+    ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c, eax_mask=0),
+    ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0, eax_mask=0),
+    ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24, eax_mask=0),
     ad_spec("DirectX_CGameApp_DeletingDestructor", 0x005b8760, 0x44, [ad_flags]),
     ad_spec("DirectX_CGameAppDraw_DeletingDestructor", 0x005b8830, 0x4c, [ad_flags]),
     ad_spec("DirectX_CApplication_DeletingDestructor", 0x005b9100, 0x28, [ad_flags]),
@@ -4341,9 +4341,9 @@ SPECS += [
          # (0x40ff2e: after erasing everything the new length is 0).
          cover_until=0x0040ff65,
          exempt_blocks=(0x40fdc6, 0x40fdcd, 0x40fdd3, 0x40fdd9, 0x40fde0, 0x40fde6, 0x40fe48, 0x40fe68, 0x40ff2e),
-         callees=SER_CALLEES),
+         callees=SER_CALLEES, eax_mask=0),
     Spec("GameConfig_WriteSerial", 0x0040ff70, "thiscall", [], presets=ser_config, globals=ser_globals,
-         callees=SER_CALLEES),
+         callees=SER_CALLEES, eax_mask=0),
 ]
 
 
@@ -4431,9 +4431,9 @@ SPECS += [
     Spec("GameConfig_ReadCampaigns", 0x00410370, "thiscall", [], presets=rc_config, globals=rc_globals,
          callees=RC_CALLEES, virtuals=RC_VIRTUALS, virtual_effects={0x0C: rc_find_effect},
          exempt_blocks=(0x4105c0, 0x4105c7, 0x4105cd, 0x4105d3, 0x410678, 0x41067f, 0x410685, 0x410640, 0x41065b,
-                        0x41065f, 0x410845)),
+                        0x41065f, 0x410845), eax_mask=0),
     Spec("GameConfig_WriteSettings", 0x0040f4a0, "thiscall", [], presets=rc_config, globals=rc_globals,
-         callees=RC_CALLEES, virtuals=RC_VIRTUALS, virtual_effects={0x0C: rc_find_effect}),
+         callees=RC_CALLEES, virtuals=RC_VIRTUALS, virtual_effects={0x0C: rc_find_effect}, eax_mask=0),
 ]
 
 
@@ -4459,7 +4459,7 @@ SPECS += [
     # buffer the name's own, count 0), as in ReadCampaigns.
     Spec("GameConfig_WriteCampaigns", 0x00410910, "thiscall", [], presets=rc_config, globals=rc_globals,
          callees=WC_CALLEES, virtuals=WC_VIRTUALS, virtual_effects={0x0C: wc_find_effect},
-         exempt_blocks=(0x410ab7, 0x410abe, 0x410ac4, 0x410a9e, 0x410aa2)),
+         exempt_blocks=(0x410ab7, 0x410abe, 0x410ac4, 0x410a9e, 0x410aa2), eax_mask=0),
 ]
 
 
@@ -4768,7 +4768,7 @@ SPECS += [
                   0x00611050: (3, "thiscall", "throw", None, tm_hresult_record)},
          exempt_blocks=(0x0060eebe, 0x0060ef0f, 0x0060ef26, 0x0060ef2d, 0x0060ef32, 0x0060ef5a, 0x0060ef62,
                         0x0060ef64, 0x0060ef68, 0x0060ef8e, 0x0060ef9a, 0x0060ef9e, 0x0060efa3, 0x0060efad,
-                        0x0060efb1, 0x0060efc9)),
+                        0x0060efb1, 0x0060efc9), eax_mask=0),
 ]
 
 
@@ -5078,7 +5078,7 @@ def login_out(rng, pool):
 SPECS += [
     Spec("GameConfig_SetSerial", 0x00411bc0, "thiscall", [login_string], presets=login_strings,
          globals=null_string_count, callees={0x0040f4a0: (0, "thiscall", "probe")},
-         exempt_blocks=(0x00411be1, 0x00411bf4, 0x00411c03)),
+         exempt_blocks=(0x00411be1, 0x00411bf4, 0x00411c03), eax_mask=0),
     Spec("GameConfig_SetLobbyLogin", 0x00412380, "thiscall", [string_bool, login_string, login_string, anything],
          presets=login_strings, globals=null_string_count, eax_mask=0,
          exempt_blocks=(0x004123ae, 0x004123bd, 0x004124b1, 0x004124c0)),
@@ -5376,7 +5376,7 @@ SMW_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
     (0x005b5cf0, 0), (0x005b5d30, 0), (0x0060b9f0, 3), (0x0060bd80, 0))}
 SPECS += [
     Spec("CSiedlerMainWindow_Construct", 0x0045aca0, "thiscall", [anything, anything], callees=SMW_CALLEES),
-    Spec("CSiedlerMainWindow_Destroy", 0x0045ad60, "thiscall", [], callees=SMW_CALLEES),
+    Spec("CSiedlerMainWindow_Destroy", 0x0045ad60, "thiscall", [], callees=SMW_CALLEES, eax_mask=0),
 ]
 
 
@@ -5403,7 +5403,7 @@ SPECS += [
                         0x40635b, 0x40635f, 0x4063bb),
          callees={0x004120c0: (1, "thiscall", "probe"), 0x0061c6b2: (1, "thiscall", "probe"),
                   0x0061c4f0: (1, "thiscall", "probe"), 0x004063f0: (1, "thiscall", "this"),
-                  0x0061f097: (1, "cdecl", "throw")}),
+                  0x0061f097: (1, "cdecl", "throw")}, eax_mask=0),
 ]
 
 
@@ -5464,7 +5464,7 @@ SPECS += [
          callees={0x0061ccc8: (1, "thiscall", "this"), 0x0061cdba: (3, "thiscall", "probe"),
                   0x0061c6b2: (1, "thiscall", ccl_stream), 0x0061cc17: (1, "thiscall", ccl_stream),
                   0x0061c4f0: (1, "thiscall", ccl_stream), 0x004063f0: (1, "thiscall", "this"),
-                  0x0061f097: (1, "cdecl", "throw")}),
+                  0x0061f097: (1, "cdecl", "throw")}, eax_mask=0),
 ]
 
 
@@ -5632,7 +5632,7 @@ SPECS += [
     # shared-count decrement (0x5ba889, 0x5ba938: _Split has made the buffer
     # the string's own, count 0), as in String_Destroy.
     Spec("DirectX_CConnectionShortcut_Destroy", 0x005ba7b0, "thiscall", [], presets=ns_shortcut_pair,
-         exempt_blocks=(0x005ba865, 0x005ba889, 0x005ba91b, 0x005ba938)),
+         exempt_blocks=(0x005ba865, 0x005ba889, 0x005ba91b, 0x005ba938), eax_mask=0),
     Spec("DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor", 0x005bac90, "thiscall", [anything],
          presets=ns_shortcut_pair),
     # AL compared: callers read AL only.
@@ -5804,13 +5804,13 @@ SPECS += [
     Spec("DirectX_CGameLocalPlayer_ScalarDeletingDestructor", 0x005bd2a0, "thiscall", [anything],
          callees={0x005bd2c0: (0, "thiscall", "probe")}),
     Spec("DirectX_CGameLocalPlayer_Destroy", 0x005bd2c0, "thiscall", [], presets=nsg_player_world,
-         callees={0x005bd330: (0, "thiscall", "probe"), 0x005c1220: (0, "thiscall", "probe")}),
+         callees={0x005bd330: (0, "thiscall", "probe"), 0x005c1220: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("DirectX_CGameRemotePlayer_ScalarDeletingDestructor", 0x005bd940, "thiscall", [anything],
          callees={0x005bd980: (0, "thiscall", "probe")}),
     Spec("DirectX_CGameRemotePlayer_Construct", 0x005bd960, "thiscall", [anything, anything],
          callees={0x005c14d0: (2, "thiscall", "this")}),
     Spec("DirectX_CGameRemotePlayer_Destroy", 0x005bd980, "thiscall", [], presets=nsg_player_world,
-         callees={0x005bd9f0: (0, "thiscall", "probe"), 0x005c0d20: (0, "thiscall", "probe")}),
+         callees={0x005bd9f0: (0, "thiscall", "probe"), 0x005c0d20: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("DirectX_CGameRemotePlayer_Clear", 0x005bd9f0, "thiscall", [], presets=nsg_player_world,
          callees={0x005c0ef0: (0, "thiscall", "probe")},
          exempt_blocks=(0x005bda31, 0x005bda67, 0x005bda6f,)),

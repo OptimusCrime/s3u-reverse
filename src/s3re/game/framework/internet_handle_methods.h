@@ -14,7 +14,7 @@ void* __fastcall Win32_CInternetHandle_Assign(s3re::game::framework::CInternetHa
 std::uint32_t __fastcall Win32_CInternetHandle_Attach(s3re::game::framework::CInternetHandle* self, void* edx, void* handle, std::uint32_t owns);
 std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self, void* edx);
 void* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInternetHandle* self, void* edx, void* handle, std::uint32_t owns);
-std::uint32_t __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void* edx);
+void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void* edx);
 std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t status, std::uint32_t arg3, std::uint32_t arg4);
 void* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
@@ -35,7 +35,7 @@ __forceinline std::uint32_t CInternetHandle::Close() {
 __forceinline void* CInternetHandle::Construct(void* handle, std::uint32_t owns) {
     return S3RE_CALL(0x00618510, s3re::game::Win32_CInternetHandle_Construct)(this, nullptr, handle, owns);
 }
-__forceinline std::uint32_t CInternetHandle::Destroy() {
+__forceinline void CInternetHandle::Destroy() {
     return S3RE_CALL(0x00618560, s3re::game::Win32_CInternetHandle_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CInternetHandle::OnStatusCallback(std::uint32_t status, std::uint32_t arg3, std::uint32_t arg4) {

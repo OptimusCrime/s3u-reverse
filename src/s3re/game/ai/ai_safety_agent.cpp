@@ -148,17 +148,17 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
 
 using SafetyFn = std::uint32_t(__fastcall*)(SafetyAgent* self, void* edx);
 
-std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* edx);
+void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* edx);
 std::uint32_t __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* edx);
 
-S3RE_HOOK(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell, SafetyFn, Original_T_SAFETY_AGENT_CheckNextGridCell,
+S3RE_HOOK(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell, decltype(&T_SAFETY_AGENT_CheckNextGridCell), Original_T_SAFETY_AGENT_CheckNextGridCell,
           T_SAFETY_AGENT_CheckNextGridCell);
 S3RE_HOOK(0x00586850, T_SAFETY_AGENT_Run, SafetyFn, Original_T_SAFETY_AGENT_Run, T_SAFETY_AGENT_Run);
 
 // Purpose: Checks the next cell of the land grid for valuable buildings of
 // the computer player that lack military protection, and asks for a large
 // tower or castle there.
-std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*/) {
+void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*/) {
     const AiLandEvaluation& land = *g_aiLandEvaluation.get();
     const std::uint32_t width = land.width;
     const std::uint32_t height = land.height;
@@ -172,7 +172,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
     const std::uint16_t owner = ai::CellCentreOwner(g_aiLandEvaluation, self->cell_x, self->cell_y);
     const std::uint8_t player = g_aiPlayerNumber;
     if (owner != player) {
-        return 0;
+        return;
     }
     std::uint32_t centreX = 0;  // (the original's dwords get only their low words written)
     std::uint32_t centreY = 0;
@@ -195,10 +195,10 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
         }
     }
     if (sum < kDangerous) {
-        return 0;
+        return;
     }
     if ((Random() & 0xffff) % kPercent < g_aiPlayerSetup.get()->safety_skip_percent) {
-        return 0;
+        return;
     }
     bool castle = false;
     if (sum > kVeryDangerous) {
@@ -209,12 +209,12 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
     const auto nearby = static_cast<std::uint16_t>(
         S3RE_CALL(kCountBuildingsNear, AI_CountBuildingsNear)(type, centreX, centreY, distance, g_aiPlayerNumber));
     if (nearby >= kEnoughProtection) {
-        return 0;
+        return;
     }
     if (S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(type, centreX, centreY, distance) != 0) {
-        return 0;
+        return;
     }
-    return S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(type, kSafetyPriority, centreX, centreY);
+    S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(type, kSafetyPriority, centreX, centreY);
 }
 
 // Purpose: The safety agent's turn: every few turns it checks a number of
@@ -352,7 +352,7 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
             std::memcpy(out.random, world->random_state, sizeof(out.random));
             return out;
         };
-        const SafetyOutcome a = go(useRun ? Original_T_SAFETY_AGENT_Run : Original_T_SAFETY_AGENT_CheckNextGridCell);
+        const SafetyOutcome a = go(useRun ? Original_T_SAFETY_AGENT_Run : SafetyFn{test::AnyFunction(Original_T_SAFETY_AGENT_CheckNextGridCell)});
         const SafetyOutcome c = go(useRun ? run : check);
         bool same = S3RE_EXPECT_MEM_EQ(&a.agent, &c.agent, sizeof(SafetyAgent));
         same &= S3RE_EXPECT(a.data == c.data);
@@ -382,7 +382,8 @@ std::uint32_t __fastcall WrongCheck(SafetyAgent* self, void* edx) {
             bits[0] &= ~(1u << Value(BuildingType::Castle));
         }
     }
-    const std::uint32_t result = T_SAFETY_AGENT_CheckNextGridCell(self, edx);
+    T_SAFETY_AGENT_CheckNextGridCell(self, edx);
+    const std::uint32_t result = 0;
     std::size_t n = 0;
     for (std::uint32_t k = 0; k < land.width * land.height; ++k) {
         for (auto& bits : land.cells[k].building_types) {
@@ -407,7 +408,7 @@ std::uint32_t __fastcall WrongRun(SafetyAgent* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(AiSafetyAgent_MatchOriginal) {
-    CompareSafety(ctx, &T_SAFETY_AGENT_Run, &T_SAFETY_AGENT_CheckNextGridCell, 4000);
+    CompareSafety(ctx, &T_SAFETY_AGENT_Run, test::AnyFunction(&T_SAFETY_AGENT_CheckNextGridCell), 4000);
 }
 
 S3RE_TEST(AiSafetyAgent_ComparisonDetectsWrongImplementation) {
@@ -418,7 +419,7 @@ S3RE_TEST(AiSafetyAgent_ComparisonDetectsWrongImplementation) {
     }
     {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareSafety(quiet, &WrongRun, &T_SAFETY_AGENT_CheckNextGridCell, 4000);
+        CompareSafety(quiet, &WrongRun, test::AnyFunction(&T_SAFETY_AGENT_CheckNextGridCell), 4000);
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }

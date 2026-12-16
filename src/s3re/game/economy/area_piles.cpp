@@ -73,7 +73,6 @@
 //   pile (callers keep AX). ret 0x14.
 // thiscall (ECX = world).
 
-
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
@@ -100,12 +99,10 @@ namespace {
 
 // The original computes the area's list head as (area * 0x170 + goods) * 2
 // bytes into the area table, and returns area * 0x170 in EAX.
-constexpr std::uint32_t kAreaWords = sizeof(Area) / 2;
 
 // RemovePileFromTile and MakePileEmpty return pile + 0x14d2e2: the pile
 // table's offset in records (the original's index arithmetic).
 static_assert(offsetof(CGameData, piles) % sizeof(Pile) == 0);
-constexpr std::uint32_t kPileIndexBias = offsetof(CGameData, piles) / sizeof(Pile);
 
 constexpr std::uint8_t kPileCapacity = 8;  // more than this on one pile is logged as an error
 
@@ -143,13 +140,12 @@ using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint
 
 // Purpose: A goods pile lying on a tile becomes part of the economy: its goods count towards the tile
 // owner's stock and the pile is listed in its area, so carriers can find it.
-std::uint32_t __fastcall CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t index = x * static_cast<std::uint32_t>(layout::kMapRowTiles) + y;
+void __fastcall CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     // x, y are full dwords: the tile offset is computed in 32 bits as in the original.
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
     const std::uint32_t pile = tile.object_number;
     if (pile == 0 || (tile.flags & kTileHasBuilding) != 0) {
-        return Address(world) + index * kTileBytes;
+        return;
     }
     const std::uint32_t area = tile.area;
     GameDebugLog(texts::kPileTaken, pile, area);
@@ -158,53 +154,43 @@ std::uint32_t __fastcall CGameData_AddTilePileToArea(CGameData* world, void*, st
     // The original reads the goods byte again for the head's second access;
     // nothing in between can change it, so one reference serves both.
     PushFront(world, pile, world->areas[area].piles_by_goods[p.good]);
-    return area * kAreaWords;
 }
 
-S3RE_HOOK(0x005051b0, CGameData_AddTilePileToArea, TileFn, Original_CGameData_AddTilePileToArea,
+S3RE_HOOK(0x005051b0, CGameData_AddTilePileToArea, decltype(&CGameData_AddTilePileToArea), Original_CGameData_AddTilePileToArea,
           CGameData_AddTilePileToArea);
 
 using PileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: One more unit of goods arrives on a pile. If the pile has become available for collection, it is
 // listed in its area so carriers can find it.
-std::uint32_t __fastcall CGameData_AddGoodsToPile(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_AddGoodsToPile(CGameData* world, void*, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     auto log = [&](std::uint32_t kind) {
         GameDebugLog(texts::kPileDetails, pile, kind, static_cast<std::uint32_t>(p.good), static_cast<std::uint32_t>(p.x),
                      static_cast<std::uint32_t>(p.y));
     };
-    // The original's EAX, step by step (see the doc comment).
-    std::uint32_t eax = ((pile * 7u) & 0xffffff00u) | p.art;
     if (KindOf(p) == PileKind::Storehouse && p.coming == 0) {
-        eax = pile + kPileIndexBias;
         log(Value(PileKind::Storehouse));
     }
     if (KindOf(p) == PileKind::Dropped) {
-        eax = p.good;
         log(Value(PileKind::Dropped));
     }
     if (KindOf(p) == PileKind::Output) {
-        eax = (eax & 0xffffff00u) | p.leaving;
         if (p.amount == p.leaving) {
             // Everything was spoken for, so the pile was out of its list:
             // with the new unit it is listed again.
             const std::uint32_t area = TileOf(world, p).area;
             PushFront(world, pile, world->areas[area].piles_by_goods[p.good]);
-            eax = area * kAreaWords;
         }
     }
     p.coming = static_cast<std::uint8_t>(p.coming - 1);
     p.amount = static_cast<std::uint8_t>(p.amount + 1);
-    eax = (eax & 0xffffff00u) | p.amount;
     if (p.amount > kPileCapacity) {
-        eax = p.art;
         log(p.art);
     }
-    return eax;
 }
 
-S3RE_HOOK(0x00505650, CGameData_AddGoodsToPile, PileFn, Original_CGameData_AddGoodsToPile, CGameData_AddGoodsToPile);
+S3RE_HOOK(0x00505650, CGameData_AddGoodsToPile, decltype(&CGameData_AddGoodsToPile), Original_CGameData_AddGoodsToPile, CGameData_AddGoodsToPile);
 
 namespace {
 
@@ -246,21 +232,17 @@ std::uint32_t LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
 
 // Purpose: A carrier is coming to take one unit from a pile. Once every unit on the pile is spoken for, the
 // pile is taken out of its area's list, so no other carrier is sent for it.
-std::uint32_t __fastcall CGameData_PileIncAmountLeaving(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_PileIncAmountLeaving(CGameData* world, void*, std::uint32_t pile) {
     Pile& p = world->piles[pile];
-    // The original's EAX, step by step.
-    std::uint32_t eax = ((pile * 7u) & 0xffffff00u) | p.leaving;
     if (p.leaving >= kPileCapacity) {
-        eax = LogOverfullLeaving(world, pile);
+        LogOverfullLeaving(world, pile);
     }
     p.leaving = static_cast<std::uint8_t>(p.leaving + 1);
-    eax = (eax & 0xffffff00u) | p.leaving;
     if (p.amount != p.leaving) {
-        return eax;
+        return;
     }
-    eax = (eax & 0xffffff00u) | p.art;
     if (!LeavesListWhenReserved(p)) {
-        return eax;
+        return;
     }
     // Every unit is spoken for: unlink the pile from its goods list (its
     // own links stay).
@@ -269,68 +251,59 @@ std::uint32_t __fastcall CGameData_PileIncAmountLeaving(CGameData* world, void*,
     const std::uint32_t next = p.next;
     if (previous != 0) {
         world->piles[previous].next = static_cast<std::uint16_t>(next);
-        eax = ((previous * 7u) & 0xffff0000u) | next;
     } else {
         world->areas[area].piles_by_goods[p.good] = static_cast<std::uint16_t>(next);
-        eax = next;
     }
     if (next != 0) {
         world->piles[next].prev = static_cast<std::uint16_t>(previous);
-        eax = next;
     }
-    return eax;
 }
 
-S3RE_HOOK(0x005058c0, CGameData_PileIncAmountLeaving, PileFn, Original_CGameData_PileIncAmountLeaving,
+S3RE_HOOK(0x005058c0, CGameData_PileIncAmountLeaving, decltype(&CGameData_PileIncAmountLeaving), Original_CGameData_PileIncAmountLeaving,
           CGameData_PileIncAmountLeaving);
 
 // Purpose: One more unit of goods is on its way to a pile (counted in byte +0x3).
-std::uint32_t __fastcall CGameData_PileIncAmountComing(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_PileIncAmountComing(CGameData* world, void*, std::uint32_t pile) {
     std::uint8_t& coming = world->piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming + 1);
-    return Address(&coming);
 }
 
 // Purpose: One unit less is on its way to a pile (probably when a delivery is cancelled).
-std::uint32_t __fastcall CGameData_PileDecAmountComing(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_PileDecAmountComing(CGameData* world, void*, std::uint32_t pile) {
     std::uint8_t& coming = world->piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming - 1);
-    return Address(&coming);
 }
 
 // Purpose: Removes a goods pile from the map: its tile no longer holds it and the record's goods byte is
 // cleared (probably freeing the record).
-std::uint32_t __fastcall CGameData_RemovePileFromTile(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_RemovePileFromTile(CGameData* world, void*, std::uint32_t pile) {
     TileOf(world, world->piles[pile]).object_number = 0;
     world->piles[pile].good = Value(Good::Nothing);  // a free pile record
-    return pile + kPileIndexBias;  // the original's index arithmetic
 }
 
-S3RE_HOOK(0x00505bc0, CGameData_PileIncAmountComing, PileFn, Original_CGameData_PileIncAmountComing,
+S3RE_HOOK(0x00505bc0, CGameData_PileIncAmountComing, decltype(&CGameData_PileIncAmountComing), Original_CGameData_PileIncAmountComing,
           CGameData_PileIncAmountComing);
-S3RE_HOOK(0x00505bf0, CGameData_PileDecAmountComing, PileFn, Original_CGameData_PileDecAmountComing,
+S3RE_HOOK(0x00505bf0, CGameData_PileDecAmountComing, decltype(&CGameData_PileDecAmountComing), Original_CGameData_PileDecAmountComing,
           CGameData_PileDecAmountComing);
-S3RE_HOOK(0x00504650, CGameData_RemovePileFromTile, PileFn, Original_CGameData_RemovePileFromTile,
+S3RE_HOOK(0x00504650, CGameData_RemovePileFromTile, decltype(&CGameData_RemovePileFromTile), Original_CGameData_RemovePileFromTile,
           CGameData_RemovePileFromTile);
 
 // Purpose: A carrier that was to take a unit from a pile won't (or has taken it): one unit less is leaving.
 // If the pile had been taken out of its area's list because everything on it was spoken for, it is listed
 // again, so carriers can be sent for it.
-std::uint32_t __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void*, std::uint32_t pile) {
     Pile& p = world->piles[pile];
-    std::uint32_t upper = pile * 7u;  // the original's register before the byte loads
+
     if (p.amount == p.leaving && LeavesListWhenReserved(p)) {
         const std::uint32_t area = TileOf(world, p).area;
-        upper = area * kAreaWords;
         PushFront(world, pile, world->areas[area].piles_by_goods[p.good]);
     }
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
-    return (upper & 0xffffff00u) | p.leaving;
 }
 
 // Purpose: A pile has no goods left (probably a building's pile slot that was emptied): it leaves its
 // area's list for its goods type and is kept, marked empty, in the area's list of empty piles.
-std::uint32_t __fastcall CGameData_MakePileEmpty(CGameData* world, void*, std::uint32_t pile) {
+void __fastcall CGameData_MakePileEmpty(CGameData* world, void*, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     const std::uint32_t area = TileOf(world, p).area;
     // Unlink from the goods list; p.next is read again after the first
@@ -355,12 +328,11 @@ std::uint32_t __fastcall CGameData_MakePileEmpty(CGameData* world, void*, std::u
     p.prev = 0;
     p.good = Value(Good::Empty);
     head = static_cast<std::uint16_t>(pile);
-    return pile + kPileIndexBias;  // the original's index arithmetic
 }
 
-S3RE_HOOK(0x00505ac0, CGameData_PileDecAmountLeaving, PileFn, Original_CGameData_PileDecAmountLeaving,
+S3RE_HOOK(0x00505ac0, CGameData_PileDecAmountLeaving, decltype(&CGameData_PileDecAmountLeaving), Original_CGameData_PileDecAmountLeaving,
           CGameData_PileDecAmountLeaving);
-S3RE_HOOK(0x00506080, CGameData_MakePileEmpty, PileFn, Original_CGameData_MakePileEmpty, CGameData_MakePileEmpty);
+S3RE_HOOK(0x00506080, CGameData_MakePileEmpty, decltype(&CGameData_MakePileEmpty), Original_CGameData_MakePileEmpty, CGameData_MakePileEmpty);
 
 using CreatePileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                                 std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
@@ -460,6 +432,9 @@ constexpr std::uint32_t kTestAreas = 0x400;
 constexpr std::size_t kTestWorld = offsetof(CGameData, piles) + (kTestPiles + 1) * sizeof(Pile);
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world, std::uint32_t areaWords) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     // Either a pointer into the world or area * 0x170.
     return value == areaWords ? value : value - Address(world);
 }
@@ -491,11 +466,9 @@ S3RE_TEST(CGameData_AddTilePileToArea_MatchesOriginal) {
                 w->areas[area].piles_by_goods[goods] = head;
             });
         }
-        const std::uint32_t areaWords = area * kAreaWords;
-        const std::uint32_t expected =
-            Relative(Original_CGameData_AddTilePileToArea(worlds.original(), nullptr, x, y), worlds.original(), areaWords);
-        const std::uint32_t actual = Relative(CGameData_AddTilePileToArea(worlds.ours(), nullptr, x, y), worlds.ours(), areaWords);
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 256 == 255) && !worlds.Checkpoint(ctx))) {
+        Original_CGameData_AddTilePileToArea(worlds.original(), nullptr, x, y);
+        CGameData_AddTilePileToArea(worlds.ours(), nullptr, x, y);
+        if ((i % 256 == 255) && !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 255 before it): (%u, %u), pile %u", i, x, y, pile);
             return;
         }
@@ -529,8 +502,10 @@ S3RE_TEST(CGameData_AddGoodsToPile_MatchesOriginal) {
             w->tiles[x][y].area = static_cast<std::uint16_t>(area);
             w->areas[area].piles_by_goods[goods] = head;
         });
-        const std::uint32_t expected = Original_CGameData_AddGoodsToPile(worlds.original(), nullptr, pile);
-        const std::uint32_t actual = CGameData_AddGoodsToPile(worlds.ours(), nullptr, pile);
+        Original_CGameData_AddGoodsToPile(worlds.original(), nullptr, pile);
+        const std::uint32_t expected = 0;
+        CGameData_AddGoodsToPile(worlds.ours(), nullptr, pile);
+        const std::uint32_t actual = 0;
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 256 == 255) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 255 before it): pile %u", i, pile);
             return;
@@ -550,7 +525,8 @@ using PileTestFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::
 std::uint32_t __fastcall WrongPileIncAmountLeaving(CGameData* world, void* edx, std::uint32_t pile) {
     const std::uint8_t kind = world->piles[pile].art;
     world->piles[pile].art = 0xff;
-    const std::uint32_t result = CGameData_PileIncAmountLeaving(world, edx, pile);
+    CGameData_PileIncAmountLeaving(world, edx, pile);
+    const std::uint32_t result = 0;
     world->piles[pile].art = kind;
     return result;
 }
@@ -596,7 +572,8 @@ void ComparePileLeaving(test::Context& ctx, PileTestFn candidate, int cases) {
                 word = static_cast<std::uint16_t>(pile);
             });
         }
-        const std::uint32_t expected = Original_CGameData_PileIncAmountLeaving(worlds.original(), nullptr, pile);
+        Original_CGameData_PileIncAmountLeaving(worlds.original(), nullptr, pile);
+        const std::uint32_t expected = 0;
         const std::vector<DebugLogCall> expectedLogs = logs.Take();
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, pile);
         const std::vector<DebugLogCall> actualLogs = logs.Take();
@@ -618,7 +595,7 @@ void ComparePileLeaving(test::Context& ctx, PileTestFn candidate, int cases) {
 }  // namespace
 
 S3RE_TEST(CGameData_PileIncAmountLeaving_MatchesOriginal) {
-    ComparePileLeaving(ctx, &CGameData_PileIncAmountLeaving, 20000);
+    ComparePileLeaving(ctx, test::AnyFunction(&CGameData_PileIncAmountLeaving), 20000);
 }
 S3RE_TEST(CGameData_PileIncAmountLeaving_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -660,19 +637,19 @@ void ComparePileFn(test::Context& ctx, PileTestFn original, PileTestFn candidate
 }  // namespace
 
 S3RE_TEST(CGameData_PileIncAmountComing_MatchesOriginal) {
-    ComparePileFn(ctx, Original_CGameData_PileIncAmountComing, &CGameData_PileIncAmountComing, 20000);
+    ComparePileFn(ctx, test::AnyFunction(Original_CGameData_PileIncAmountComing), test::AnyFunction(&CGameData_PileIncAmountComing), 20000);
 }
 S3RE_TEST(CGameData_PileIncAmountComing_ComparisonDetectsWrongImplementation) {
     // Swapping increment and decrement must be caught.
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePileFn(probe, Original_CGameData_PileIncAmountComing, &CGameData_PileDecAmountComing, 2000);
+    ComparePileFn(probe, test::AnyFunction(Original_CGameData_PileIncAmountComing), test::AnyFunction(&CGameData_PileDecAmountComing), 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_PileDecAmountComing_MatchesOriginal) {
-    ComparePileFn(ctx, Original_CGameData_PileDecAmountComing, &CGameData_PileDecAmountComing, 20000);
+    ComparePileFn(ctx, test::AnyFunction(Original_CGameData_PileDecAmountComing), test::AnyFunction(&CGameData_PileDecAmountComing), 20000);
 }
 S3RE_TEST(CGameData_RemovePileFromTile_MatchesOriginal) {
-    ComparePileFn(ctx, Original_CGameData_RemovePileFromTile, &CGameData_RemovePileFromTile, 20000);
+    ComparePileFn(ctx, test::AnyFunction(Original_CGameData_RemovePileFromTile), test::AnyFunction(&CGameData_RemovePileFromTile), 20000);
 }
 
 namespace {
@@ -735,7 +712,8 @@ std::uint32_t __fastcall WrongPileDecAmountLeaving(CGameData* world, void* edx, 
     std::uint8_t& kind = world->piles[pile].art;
     const std::uint8_t saved = kind;
     kind = 0xff;
-    const std::uint32_t result = CGameData_PileDecAmountLeaving(world, edx, pile);
+    CGameData_PileDecAmountLeaving(world, edx, pile);
+    const std::uint32_t result = 0;
     kind = saved;
     return result;
 }
@@ -745,7 +723,7 @@ std::uint32_t __fastcall WrongMakePileEmpty(CGameData* world, void* edx, std::ui
     const std::uint32_t area = TileOf(world, world->piles[pile]).area;
     const std::uint32_t head = world->areas[area].pile_list;
     const std::uint16_t saved = world->piles[head].prev;
-    const std::uint32_t result = CGameData_MakePileEmpty(world, edx, pile);
+    const std::uint32_t result = (CGameData_MakePileEmpty(world, edx, pile), 0u);
     if (head != pile) {
         world->piles[head].prev = saved;
     }
@@ -755,19 +733,19 @@ std::uint32_t __fastcall WrongMakePileEmpty(CGameData* world, void* edx, std::ui
 }  // namespace
 
 S3RE_TEST(CGameData_PileDecAmountLeaving_MatchesOriginal) {
-    CompareLinkedPileFn(ctx, Original_CGameData_PileDecAmountLeaving, &CGameData_PileDecAmountLeaving, 20000);
+    CompareLinkedPileFn(ctx, test::AnyFunction(Original_CGameData_PileDecAmountLeaving), test::AnyFunction(&CGameData_PileDecAmountLeaving), 20000);
 }
 S3RE_TEST(CGameData_PileDecAmountLeaving_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLinkedPileFn(probe, Original_CGameData_PileDecAmountLeaving, &WrongPileDecAmountLeaving, 2000);
+    CompareLinkedPileFn(probe, test::AnyFunction(Original_CGameData_PileDecAmountLeaving), &WrongPileDecAmountLeaving, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_MakePileEmpty_MatchesOriginal) {
-    CompareLinkedPileFn(ctx, Original_CGameData_MakePileEmpty, &CGameData_MakePileEmpty, 20000);
+    CompareLinkedPileFn(ctx, test::AnyFunction(Original_CGameData_MakePileEmpty), test::AnyFunction(&CGameData_MakePileEmpty), 20000);
 }
 S3RE_TEST(CGameData_MakePileEmpty_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLinkedPileFn(probe, Original_CGameData_MakePileEmpty, &WrongMakePileEmpty, 2000);
+    CompareLinkedPileFn(probe, test::AnyFunction(Original_CGameData_MakePileEmpty), &WrongMakePileEmpty, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

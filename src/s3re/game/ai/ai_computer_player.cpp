@@ -105,7 +105,7 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);
+void __fastcall AI_SetCurrentPlayer(void* player);
 std::uint32_t __stdcall AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 std::uint32_t __stdcall AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 
@@ -120,21 +120,21 @@ using AddNoteFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* self, void* edx
 using NoteReportFn = std::uint32_t(__fastcall*)(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result, std::uint32_t value);
 using DeletingDestroyFn = void*(__fastcall*)(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
 
-std::uint32_t __fastcall CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CComputerPlayer_ActivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
-std::uint32_t __fastcall CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
+void __fastcall CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
+void __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
 void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
+void __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
+void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
+void __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
@@ -168,7 +168,7 @@ void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
+void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -204,23 +204,23 @@ std::uint32_t NoteIdWithCallerEdx(const BlackBoardNote* note, void* edx) {
 
 // ---------------------------------------------------------------- id lists
 
-S3RE_HOOK(0x005517f0, CComputerPlayer_AddRootNote, decltype(&CComputerPlayer_AddRootNote), Original_CComputerPlayer_AddRootNote,
+S3RE_HOOK(0x005517f0, CComputerPlayer_AddRootNote,decltype(&CComputerPlayer_AddRootNote), Original_CComputerPlayer_AddRootNote,
           CComputerPlayer_AddRootNote);
 
 // Purpose: Records an note without a parent as one of the computer
 // player's root notes (its top-level goals, probably).
-std::uint32_t __fastcall CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     ComputerPlayer* player = self;
-    return AddToList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
+    AddToList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
 }
 
-S3RE_HOOK(0x00551820, CComputerPlayer_RemoveRootNote, decltype(&CComputerPlayer_RemoveRootNote), Original_CComputerPlayer_RemoveRootNote,
+S3RE_HOOK(0x00551820, CComputerPlayer_RemoveRootNote,decltype(&CComputerPlayer_RemoveRootNote), Original_CComputerPlayer_RemoveRootNote,
           CComputerPlayer_RemoveRootNote);
 
 // Purpose: Forgets a root note (when it is deleted, 0x551330).
-std::uint32_t __fastcall CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     ComputerPlayer* player = self;
-    return RemoveFromList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
+    RemoveFromList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
 }
 
 S3RE_HOOK(0x00551850, CComputerPlayer_AddPendingNote, decltype(&CComputerPlayer_AddPendingNote), Original_CComputerPlayer_AddPendingNote,
@@ -233,41 +233,41 @@ std::uint32_t __fastcall CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self
     return AddToList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
 }
 
-S3RE_HOOK(0x00551880, CComputerPlayer_RemovePendingNote, decltype(&CComputerPlayer_RemovePendingNote), Original_CComputerPlayer_RemovePendingNote,
+S3RE_HOOK(0x00551880, CComputerPlayer_RemovePendingNote,decltype(&CComputerPlayer_RemovePendingNote), Original_CComputerPlayer_RemovePendingNote,
           CComputerPlayer_RemovePendingNote);
 
 // Purpose: Takes a note off the queue of new notes (handled or deleted).
-std::uint32_t __fastcall CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     ComputerPlayer* player = self;
-    return RemoveFromList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
+    RemoveFromList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
 }
 
-S3RE_HOOK(0x005518b0, CComputerPlayer_AddActiveNote, decltype(&CComputerPlayer_AddActiveNote), Original_CComputerPlayer_AddActiveNote,
+S3RE_HOOK(0x005518b0, CComputerPlayer_AddActiveNote,decltype(&CComputerPlayer_AddActiveNote), Original_CComputerPlayer_AddActiveNote,
           CComputerPlayer_AddActiveNote);
 
 // Purpose: Adds an note to the computer player's active notes.
-std::uint32_t __fastcall CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     ComputerPlayer* player = self;
-    return AddToList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
+    AddToList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
 }
 
-S3RE_HOOK(0x005518e0, CComputerPlayer_RemoveActiveNote, decltype(&CComputerPlayer_RemoveActiveNote), Original_CComputerPlayer_RemoveActiveNote,
+S3RE_HOOK(0x005518e0, CComputerPlayer_RemoveActiveNote,decltype(&CComputerPlayer_RemoveActiveNote), Original_CComputerPlayer_RemoveActiveNote,
           CComputerPlayer_RemoveActiveNote);
 
 // Purpose: Removes an note from the active notes.
-std::uint32_t __fastcall CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     ComputerPlayer* player = self;
-    return RemoveFromList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
+    RemoveFromList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
 }
 
-S3RE_HOOK(0x00551940, CComputerPlayer_RemoveDoomedNote, decltype(&CComputerPlayer_RemoveDoomedNote), Original_CComputerPlayer_RemoveDoomedNote,
+S3RE_HOOK(0x00551940, CComputerPlayer_RemoveDoomedNote,decltype(&CComputerPlayer_RemoveDoomedNote), Original_CComputerPlayer_RemoveDoomedNote,
           CComputerPlayer_RemoveDoomedNote);
 
 // Purpose: Removes an id from the computer player's fourth id list (the one
 // CComputerPlayer_DoomNote fills; its meaning is not known yet).
-std::uint32_t __fastcall CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     ComputerPlayer* player = self;
-    return RemoveFromList(id, player->doomed_notes, kDoomedNoteSlots, player->doomed_note_count);
+    RemoveFromList(id, player->doomed_notes, kDoomedNoteSlots, player->doomed_note_count);
 }
 
 // ---------------------------------------------------------------- activation
@@ -292,26 +292,26 @@ std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self
     return CComputerPlayer_ActivateNote(self, nullptr, NoteIdWithCallerEdx(note, edx));
 }
 
-S3RE_HOOK(0x00551630, CComputerPlayer_DeactivateNote, decltype(&CComputerPlayer_DeactivateNote), Original_CComputerPlayer_DeactivateNote,
+S3RE_HOOK(0x00551630, CComputerPlayer_DeactivateNote,decltype(&CComputerPlayer_DeactivateNote), Original_CComputerPlayer_DeactivateNote,
           CComputerPlayer_DeactivateNote);
 
 // Purpose: Makes an active note inactive again (nothing happens to an
 // inactive one).
-std::uint32_t __fastcall CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void __fastcall CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     BlackBoardNote* note = self->notes[id & 0xffff];
     if (BLACK_BOARD_NOTE_HasFlags(note, nullptr, kNoteActive) == 0) {
-        return 0;
+        return;
     }
     CComputerPlayer_RemoveActiveNote(self, nullptr, id);
-    return BLACK_BOARD_NOTE_ClearFlags(note, nullptr, kNoteActive);
+    BLACK_BOARD_NOTE_ClearFlags(note, nullptr, kNoteActive);
 }
 
-S3RE_HOOK(0x00551610, CComputerPlayer_DeactivateNoteOf, decltype(&CComputerPlayer_DeactivateNoteOf), Original_CComputerPlayer_DeactivateNoteOf,
+S3RE_HOOK(0x00551610, CComputerPlayer_DeactivateNoteOf,decltype(&CComputerPlayer_DeactivateNoteOf), Original_CComputerPlayer_DeactivateNoteOf,
           CComputerPlayer_DeactivateNoteOf);
 
 // Purpose: DeactivateNote for an note given by pointer.
-std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
-    return CComputerPlayer_DeactivateNote(self, nullptr, NoteIdWithCallerEdx(note, edx));
+void __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
+    CComputerPlayer_DeactivateNote(self, nullptr, NoteIdWithCallerEdx(note, edx));
 }
 
 // ---------------------------------------------------------------- build priorities
@@ -340,12 +340,12 @@ void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, v
 
 // ---------------------------------------------------------------- BLACK_BOARD_NOTE
 
-S3RE_HOOK(0x00582400, BLACK_BOARD_NOTE_ResetLinks, decltype(&BLACK_BOARD_NOTE_ResetLinks), Original_BLACK_BOARD_NOTE_ResetLinks,
+S3RE_HOOK(0x00582400, BLACK_BOARD_NOTE_ResetLinks,decltype(&BLACK_BOARD_NOTE_ResetLinks), Original_BLACK_BOARD_NOTE_ResetLinks,
           BLACK_BOARD_NOTE_ResetLinks);
 
 // Purpose: Clears an note's flags and type and unlinks it (no id, parent,
 // sibling or children yet); part of setting up a new note.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
+void __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
     BlackBoardNote* note = self;
     note->flags = 0;
     note->type = 0;
@@ -357,25 +357,23 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardN
     note->id = kNoNote;
     note->handler = kNoAgent;
     note->requester = kNoAgent;
-    return kNoNote;
 }
 
-S3RE_HOOK(0x005823e0, BLACK_BOARD_NOTE_Init, decltype(&BLACK_BOARD_NOTE_Init), Original_BLACK_BOARD_NOTE_Init, BLACK_BOARD_NOTE_Init);
+S3RE_HOOK(0x005823e0, BLACK_BOARD_NOTE_Init,decltype(&BLACK_BOARD_NOTE_Init), Original_BLACK_BOARD_NOTE_Init, BLACK_BOARD_NOTE_Init);
 
 // Purpose: Sets up a new note of a given type (called by the derived
 // notes' constructors).
-std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
+void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
     BLACK_BOARD_NOTE_ResetLinks(self, nullptr);
     self->type = static_cast<std::uint16_t>(type);
-    return type & 0xffff;
 }
 
-S3RE_HOOK(0x00582430, BLACK_BOARD_NOTE_MarkDispatched, NoteFn, Original_BLACK_BOARD_NOTE_MarkDispatched,
+S3RE_HOOK(0x00582430, BLACK_BOARD_NOTE_MarkDispatched, decltype(&BLACK_BOARD_NOTE_MarkDispatched), Original_BLACK_BOARD_NOTE_MarkDispatched,
           BLACK_BOARD_NOTE_MarkDispatched);
 
 // Purpose: Marks a note as handed to its handler (0x551510).
-std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
-    return BLACK_BOARD_NOTE_SetFlags(self, nullptr, kNoteDispatched);
+void __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
+    BLACK_BOARD_NOTE_SetFlags(self, nullptr, kNoteDispatched);
 }
 
 S3RE_HOOK(0x00582440, BLACK_BOARD_NOTE_SetFlags, decltype(&BLACK_BOARD_NOTE_SetFlags), Original_BLACK_BOARD_NOTE_SetFlags,
@@ -895,18 +893,18 @@ struct ComputerPlayerFunctions {
 };
 
 ComputerPlayerFunctions OriginalComputerPlayer() {
-    return {{reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_AddRootNote), reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_RemoveRootNote),
-             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_AddPendingNote), reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_RemovePendingNote),
-             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_AddActiveNote), reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_RemoveActiveNote),
+    return {{static_cast<NoteIdFn>(test::AnyFunction(Original_CComputerPlayer_AddRootNote)), static_cast<NoteIdFn>(test::AnyFunction(Original_CComputerPlayer_RemoveRootNote)),
+             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_AddPendingNote), static_cast<NoteIdFn>(test::AnyFunction(Original_CComputerPlayer_RemovePendingNote)),
+             static_cast<NoteIdFn>(test::AnyFunction(Original_CComputerPlayer_AddActiveNote)), static_cast<NoteIdFn>(test::AnyFunction(Original_CComputerPlayer_RemoveActiveNote)),
              test::AnyFunction(Original_CComputerPlayer_RemoveDoomedNote)},
             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_ActivateNote),
             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_ActivateNoteOf),
-            reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_DeactivateNote),
-            reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_DeactivateNoteOf),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_RaiseBuildPriorities),
+            static_cast<NoteIdFn>(test::AnyFunction(Original_CComputerPlayer_DeactivateNote)),
+            static_cast<NoteIdFn>(test::AnyFunction(Original_CComputerPlayer_DeactivateNoteOf)),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_RaiseBuildPriorities)),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_ResetLinks),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_Init),
-            Original_BLACK_BOARD_NOTE_MarkDispatched,
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_MarkDispatched),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_SetFlags),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_ClearFlags),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_HasFlags),
@@ -914,17 +912,17 @@ ComputerPlayerFunctions OriginalComputerPlayer() {
 }
 
 ComputerPlayerFunctions OurComputerPlayer() {
-    return {{reinterpret_cast<NoteIdFn>(&CComputerPlayer_AddRootNote), reinterpret_cast<NoteIdFn>(&CComputerPlayer_RemoveRootNote), reinterpret_cast<NoteIdFn>(&CComputerPlayer_AddPendingNote),
-             reinterpret_cast<NoteIdFn>(&CComputerPlayer_RemovePendingNote), reinterpret_cast<NoteIdFn>(&CComputerPlayer_AddActiveNote),
-             reinterpret_cast<NoteIdFn>(&CComputerPlayer_RemoveActiveNote), test::AnyFunction(&CComputerPlayer_RemoveDoomedNote)},
+    return {{static_cast<NoteIdFn>(test::AnyFunction(&CComputerPlayer_AddRootNote)), static_cast<NoteIdFn>(test::AnyFunction(&CComputerPlayer_RemoveRootNote)), reinterpret_cast<NoteIdFn>(&CComputerPlayer_AddPendingNote),
+             static_cast<NoteIdFn>(test::AnyFunction(&CComputerPlayer_RemovePendingNote)), static_cast<NoteIdFn>(test::AnyFunction(&CComputerPlayer_AddActiveNote)),
+             static_cast<NoteIdFn>(test::AnyFunction(&CComputerPlayer_RemoveActiveNote)), test::AnyFunction(&CComputerPlayer_RemoveDoomedNote)},
             reinterpret_cast<NoteIdFn>(&CComputerPlayer_ActivateNote),
             reinterpret_cast<NoteIdFn>(&CComputerPlayer_ActivateNoteOf),
-            reinterpret_cast<NoteIdFn>(&CComputerPlayer_DeactivateNote),
-            reinterpret_cast<NoteIdFn>(&CComputerPlayer_DeactivateNoteOf),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_RaiseBuildPriorities),
+            static_cast<NoteIdFn>(test::AnyFunction(&CComputerPlayer_DeactivateNote)),
+            static_cast<NoteIdFn>(test::AnyFunction(&CComputerPlayer_DeactivateNoteOf)),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_RaiseBuildPriorities)),
             test::AnyFunction(&BLACK_BOARD_NOTE_ResetLinks),
             test::AnyFunction(&BLACK_BOARD_NOTE_Init),
-            &BLACK_BOARD_NOTE_MarkDispatched,
+            test::AnyFunction(&BLACK_BOARD_NOTE_MarkDispatched),
             test::AnyFunction(&BLACK_BOARD_NOTE_SetFlags),
             test::AnyFunction(&BLACK_BOARD_NOTE_ClearFlags),
             test::AnyFunction(&BLACK_BOARD_NOTE_HasFlags),
@@ -1138,7 +1136,7 @@ void CompareComputerPlayer(test::Context& ctx, const ComputerPlayerFunctions& ca
 std::uint32_t __fastcall WrongDeactivateNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     // Wrong: removes the note from the list even when it is not active.
     CComputerPlayer_RemoveActiveNote(self, nullptr, id);
-    return CComputerPlayer_DeactivateNote(self, nullptr, id);
+    return (CComputerPlayer_DeactivateNote(self, nullptr, id), 0u);
 }
 
 void __fastcall WrongRaiseBuildPriorities(ai::ComputerPlayer* self, void* /*edx*/) {
@@ -1516,16 +1514,16 @@ NoteTreeFunctions OriginalNoteTree() {
             test::AnyFunction(Original_CComputerPlayer_AddAgent),
             test::AnyFunction(Original_CComputerPlayer_DeleteAgent),
             test::AnyFunction(Original_CComputerPlayer_DispatchNote),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_DispatchPendingNotes),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_RunAgents),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_DispatchPendingNotes)),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_RunAgents)),
             test::AnyFunction(Original_CComputerPlayer_WorkOnNote),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_WorkOnNextActiveNote),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_DeleteDoomedNotes),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_UpdateBlackboard),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_Shutdown),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_WorkOnNextActiveNote)),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_DeleteDoomedNotes)),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_UpdateBlackboard)),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_Shutdown)),
             Original_CComputerPlayer_Destroy,
             test::AnyFunction(Original_CComputerPlayer_DeletingDestroy),
-            reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_StartBestBuilding),
+            static_cast<NoteVoidFn>(test::AnyFunction(Original_CComputerPlayer_StartBestBuilding)),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_ReportToRequester),
             test::AnyFunction(Original_BLACK_BOARD_NOTE_ExecuteAtHandler)};
 }
@@ -1537,16 +1535,16 @@ NoteTreeFunctions OurNoteTree() {
             test::AnyFunction(&CComputerPlayer_AddAgent),
             test::AnyFunction(&CComputerPlayer_DeleteAgent),
             test::AnyFunction(&CComputerPlayer_DispatchNote),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_DispatchPendingNotes),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_RunAgents),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_DispatchPendingNotes)),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_RunAgents)),
             test::AnyFunction(&CComputerPlayer_WorkOnNote),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_WorkOnNextActiveNote),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_DeleteDoomedNotes),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_UpdateBlackboard),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_Shutdown),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_WorkOnNextActiveNote)),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_DeleteDoomedNotes)),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_UpdateBlackboard)),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_Shutdown)),
             &CComputerPlayer_Destroy,
             test::AnyFunction(&CComputerPlayer_DeletingDestroy),
-            reinterpret_cast<NoteVoidFn>(&CComputerPlayer_StartBestBuilding),
+            static_cast<NoteVoidFn>(test::AnyFunction(&CComputerPlayer_StartBestBuilding)),
             test::AnyFunction(&BLACK_BOARD_NOTE_ReportToRequester),
             test::AnyFunction(&BLACK_BOARD_NOTE_ExecuteAtHandler)};
 }

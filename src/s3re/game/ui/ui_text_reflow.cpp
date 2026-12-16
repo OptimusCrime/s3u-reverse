@@ -44,7 +44,7 @@ namespace s3re::game {
 // ui/screen_element.cpp
 framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_text_reflow.cpp
-std::int32_t __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, HDC dc);
+void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, HDC dc);
 
 namespace {
 
@@ -102,8 +102,8 @@ framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_S
 
 // Purpose: Releases a surface's GDI device context (repeated once when the
 // surface was lost).
-std::int32_t __fastcall DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, HDC dc) {
-    return SurfaceReleaseDC(self, dc);
+void __fastcall DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, HDC dc) {
+    SurfaceReleaseDC(self, dc);
 }
 
 // Purpose: Counts the lines of a text view's text at its width; with a line
@@ -137,7 +137,7 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
 
 using SurfaceReleaseDCHookFn = std::int32_t(__fastcall*)(framework::CSurface* self, void* edx, HDC dc);
 
-S3RE_HOOK(0x00421210, DirectX_CSurface_ReleaseDC, SurfaceReleaseDCHookFn,
+S3RE_HOOK(0x00421210, DirectX_CSurface_ReleaseDC, decltype(&DirectX_CSurface_ReleaseDC),
           Original_DirectX_CSurface_ReleaseDC, DirectX_CSurface_ReleaseDC);
 S3RE_HOOK(0x00420eb0, CTextView_Reflow, decltype(&CTextView_Reflow), Original_CTextView_Reflow, CTextView_Reflow);
 

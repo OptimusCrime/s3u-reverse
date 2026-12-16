@@ -846,8 +846,10 @@ void __fastcall CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* d
         ++d.row;
     }
     switch (cell->type) {
-    case Value(T::TradeShip): case Value(T::Ferry): QueueShip(d); return;
-    case Value(T::Catapult): QueueCatapult(d); return;
+    case Value(T::TradeShip): case Value(T::Ferry): QueueShip(d);
+    return;
+    case Value(T::Catapult): QueueCatapult(d);
+    return;
     default: break;
     }
     if (cell->action > 5) {

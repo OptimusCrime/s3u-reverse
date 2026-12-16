@@ -99,7 +99,7 @@ using lobby::LobbySession;
 using ConnectionClosedFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t address,
                                                       std::uint32_t byLocal, std::uint32_t reason);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnConnectionClosed(void* self, void* edx, std::uint32_t address,
+void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(void* self, void* edx, std::uint32_t address,
                                                                       std::uint32_t byLocal, std::uint32_t reason);
 
 namespace {
@@ -320,9 +320,8 @@ void Unwind(Frame& f) {
     }
 }
 
-std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
-                   std::uint32_t reason) {
-    std::uint32_t eax = 0;
+void Body(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
+          std::uint32_t reason) {
     __try {
         reinterpret_cast<lobby::Player*>(f.player)->Construct();
         f.stage = kPlayer;
@@ -347,30 +346,29 @@ std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::
             ChatClosed(f, session, address, byLocal, reason);
         }
         f.stage = kNone;
-        eax = reinterpret_cast<lobby::Player*>(f.player)->Destroy();
+        reinterpret_cast<lobby::Player*>(f.player)->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             Unwind(f);
         }
     }
-    return eax;
 }
 
 }  // namespace
 
-S3RE_HOOK(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed, ConnectionClosedFn,
+S3RE_HOOK(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed, decltype(&LobbyClient_CLobbySession_OnConnectionClosed),
           Original_LobbyClient_CLobbySession_OnConnectionClosed, LobbyClient_CLobbySession_OnConnectionClosed);
 
 // Purpose: a lobby connection was closed: the server's (log out, report it
 // in the status messages, forget the server) or a private chat's (close the
 // chat or report its partner gone and drop it).
-std::uint32_t __fastcall LobbyClient_CLobbySession_OnConnectionClosed(void* self, void* /*edx*/,
+void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(void* self, void* /*edx*/,
                                                                       std::uint32_t address, std::uint32_t byLocal,
                                                                       std::uint32_t reason) {
     auto* const session =
         reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
     Frame f;
-    return Body(f, session, address, byLocal, reason);
+    Body(f, session, address, byLocal, reason);
 }
 
 
@@ -543,19 +541,20 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
 // Wrong: the server's status code for reason 1 is 5 (as for the others).
 std::uint32_t __fastcall WrongConnectionClosed(void* self, void* edx, std::uint32_t address, std::uint32_t byLocal,
                                                std::uint32_t reason) {
-    return LobbyClient_CLobbySession_OnConnectionClosed(self, edx, address, byLocal, reason == 1 ? 2 : reason);
+    LobbyClient_CLobbySession_OnConnectionClosed(self, edx, address, byLocal, reason == 1 ? 2 : reason);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyConnectionClosed_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_OnConnectionClosed, &LobbyClient_CLobbySession_OnConnectionClosed,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnConnectionClosed), test::AnyFunction(&LobbyClient_CLobbySession_OnConnectionClosed),
             3000);
 }
 
 S3RE_TEST(LobbyConnectionClosed_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_OnConnectionClosed, &WrongConnectionClosed, 300);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnConnectionClosed), &WrongConnectionClosed, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

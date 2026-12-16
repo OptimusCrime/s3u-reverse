@@ -101,14 +101,14 @@ using RouteFn = void(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t b
 
 // Purpose: Display only: marks the tiles along a straight line on the map (for an overlay the drawing code
 // shows, e.g. probably a connection between two places).
-std::uint32_t __fastcall CLogicThread_DrawOverlayLine(CLogicThread* self, void*, std::uint32_t x0, std::uint32_t y0,
+void __fastcall CLogicThread_DrawOverlayLine(CLogicThread* self, void*, std::uint32_t x0, std::uint32_t y0,
                                                       std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
     CGameData* world = WorldOf(self);
     MarkOverlayTile(world, OverlayTile(world, x0, y0), value);
     MarkOverlayTile(world, OverlayTile(world, x1, y1), value);
     const std::uint32_t steps = TileDistance(x0, y0, x1, y1);
     if (static_cast<std::int32_t>(steps) < 1) {
-        return steps;
+        return;
     }
     const std::uint32_t dx = x1 - x0;
     const std::uint32_t dy = y1 - y0;
@@ -126,19 +126,17 @@ std::uint32_t __fastcall CLogicThread_DrawOverlayLine(CLogicThread* self, void*,
         sumX += dx;
         sumY += dy;
     }
-    return 0;
 }
 
 // Purpose: Display only: when a building is selected, marks four rings around it showing how far its
 // workers go (e.g. woodcutter, fisher, hunter); only tiles in the building's own area are marked.
-std::uint32_t __fastcall CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std::uint32_t building) {
+void __fastcall CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std::uint32_t building) {
     CGameData* world = WorldOf(self);
     CGameData_NextSearchGeneration(world, nullptr);
-    const auto result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
     const layout::Building& record = world->buildings[building];
     const std::uint32_t entry = WorkAreaEntry(record.art);
     if (entry == 0) {
-        return result;
+        return;
     }
     // The offset table's distances and offsets, compared and added as
     // unsigned 32-bit values like the original.
@@ -180,7 +178,6 @@ std::uint32_t __fastcall CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, vo
             MarkOverlayTile(world, OverlayTile(world, x, y), ring);
         }
     }
-    return result;
 }
 
 // Purpose: Display only: when a trading building (probably market or port) is selected, draws its route
@@ -216,9 +213,9 @@ void __fastcall CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*,
     CLogicThread_DrawOverlayLine(self, nullptr, x, y, extra.route_x[3], extra.route_y[3], 4);
 }
 
-S3RE_HOOK(0x00523560, CLogicThread_DrawOverlayLine, LineFn, Original_CLogicThread_DrawOverlayLine,
+S3RE_HOOK(0x00523560, CLogicThread_DrawOverlayLine, decltype(&CLogicThread_DrawOverlayLine), Original_CLogicThread_DrawOverlayLine,
           CLogicThread_DrawOverlayLine);
-S3RE_HOOK(0x00523840, CLogicThread_DrawWorkAreaOverlay, WorkAreaFn, Original_CLogicThread_DrawWorkAreaOverlay,
+S3RE_HOOK(0x00523840, CLogicThread_DrawWorkAreaOverlay, decltype(&CLogicThread_DrawWorkAreaOverlay), Original_CLogicThread_DrawWorkAreaOverlay,
           CLogicThread_DrawWorkAreaOverlay);
 S3RE_HOOK(0x005236b0, CLogicThread_DrawBuildingRouteOverlay, RouteFn, Original_CLogicThread_DrawBuildingRouteOverlay,
           CLogicThread_DrawBuildingRouteOverlay);
@@ -255,7 +252,8 @@ private:
 // Wrong: marks with the value + 1.
 std::uint32_t __fastcall WrongDrawOverlayLine(CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0,
                                               std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
-    return CLogicThread_DrawOverlayLine(self, edx, x0, y0, x1, y1, value + 1);
+    CLogicThread_DrawOverlayLine(self, edx, x0, y0, x1, y1, value + 1);
+    return 0;
 }
 
 void CompareLine(test::Context& ctx, LineFn candidate, int cases) {
@@ -285,7 +283,7 @@ void CompareLine(test::Context& ctx, LineFn candidate, int cases) {
         }
         const std::uint32_t value = ctx.rng().Next32();
         const std::uint32_t expected =
-            Original_CLogicThread_DrawOverlayLine(threads.original(), nullptr, x0, y0, x1, y1, value);
+            (Original_CLogicThread_DrawOverlayLine(threads.original(), nullptr, x0, y0, x1, y1, value), 0u);
         const std::uint32_t actual = candidate(threads.ours(), nullptr, x0, y0, x1, y1, value);
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 64 == 63 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 63 before it): (%u, %u) -> (%u, %u)", i, x0, y0, x1, y1);
@@ -296,7 +294,8 @@ void CompareLine(test::Context& ctx, LineFn candidate, int cases) {
 
 // Wrong: the rings are numbered from 0.
 std::uint32_t __fastcall WrongDrawWorkAreaOverlay(CLogicThread* self, void* edx, std::uint32_t building) {
-    const std::uint32_t result = CLogicThread_DrawWorkAreaOverlay(self, edx, building);
+    CLogicThread_DrawWorkAreaOverlay(self, edx, building);
+    const std::uint32_t result = 0;
     CGameData* world = WorldOf(self);
     const std::uint32_t size = world->map_size;
     for (std::uint32_t x = 0; x < size; ++x) {
@@ -358,12 +357,9 @@ void CompareWorkArea(test::Context& ctx, WorkAreaFn candidate, int cases) {
             record.door_x = words[4];
             record.door_y = words[5];
         });
-        const std::uint32_t expected =
-            Original_CLogicThread_DrawWorkAreaOverlay(threads.original(), nullptr, building) -
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(worlds.original()));
-        const std::uint32_t actual = candidate(threads.ours(), nullptr, building) -
-                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(worlds.ours()));
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 16 == 15 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
+        Original_CLogicThread_DrawWorkAreaOverlay(threads.original(), nullptr, building);
+        candidate(threads.ours(), nullptr, building);
+        if ((i % 16 == 15 || i == cases - 1) && !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 15 before it): building %u", i, building);
             return;
         }
@@ -435,7 +431,7 @@ S3RE_TEST(CLogicThread_DrawBuildingRouteOverlay_ComparisonDetectsWrongImplementa
 }
 
 S3RE_TEST(CLogicThread_DrawOverlayLine_MatchesOriginal) {
-    CompareLine(ctx, &CLogicThread_DrawOverlayLine, 5000);
+    CompareLine(ctx, test::AnyFunction(&CLogicThread_DrawOverlayLine), 5000);
 }
 S3RE_TEST(CLogicThread_DrawOverlayLine_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -443,7 +439,7 @@ S3RE_TEST(CLogicThread_DrawOverlayLine_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CLogicThread_DrawWorkAreaOverlay_MatchesOriginal) {
-    CompareWorkArea(ctx, &CLogicThread_DrawWorkAreaOverlay, 500);
+    CompareWorkArea(ctx, test::AnyFunction(&CLogicThread_DrawWorkAreaOverlay), 500);
 }
 S3RE_TEST(CLogicThread_DrawWorkAreaOverlay_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

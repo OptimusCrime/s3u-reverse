@@ -71,7 +71,7 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
 std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
+void __fastcall CTeam_Destroy(CTeam* self, void*);
 // ui/game_team_slots.cpp
 
 namespace {

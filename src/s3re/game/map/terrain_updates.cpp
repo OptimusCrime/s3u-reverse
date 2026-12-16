@@ -50,7 +50,7 @@ using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint
 
 // Purpose: Recomputes how light the tile and its six neighbours are drawn after the tile's height
 // changed (e.g. while diggers level a building site).
-std::uint32_t __fastcall CGameData_UpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall CGameData_UpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     struct Step {
         std::int32_t dx, dy;
     };
@@ -62,7 +62,6 @@ std::uint32_t __fastcall CGameData_UpdateShadeAround(CGameData* world, void*, st
         shade = CGameData_TileShade(world, nullptr, tx, ty);
         TileAtOffset(world, TileOffset(tx, ty)).shade = static_cast<std::uint8_t>(shade);
     }
-    return shade;
 }
 
 namespace {
@@ -75,13 +74,11 @@ bool IsGrassVariant(std::uint8_t terrain) {
 
 // Purpose: A farmer, rice farmer or winegrower turns a grass tile whose surroundings are all grass into a
 // field (terrain 0x16), making the grass variants around it plain grass.
-std::uint32_t __fastcall CGameData_MakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall CGameData_MakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t tile = TileOffset(x, y);
-    const std::uint32_t result = tile - static_cast<std::uint32_t>(offsetof(CGameData, tiles)) +
-                                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
     Tile& centre = TileAtOffset(world, tile);
     if (centre.terrain != kTerrainGrass && !IsGrassVariant(centre.terrain)) {
-        return result;
+        return;
     }
     static constexpr std::uint32_t kNeighbours[] = {kStepX, 0u - kStepX, kStepY, 0u - kStepY,
                                                     kStepX + kStepY, 0u - kStepX - kStepY};
@@ -97,17 +94,16 @@ std::uint32_t __fastcall CGameData_MakeFieldTile(CGameData* world, void*, std::u
             neighbour.draw_flags |= layout::kTileDrawRedraw;
             accepted = k;
         } else if (accepted != k) {
-            return result;
+            return;
         }
     }
     centre.terrain = kTerrainField;
     centre.draw_flags |= layout::kTileDrawRedraw;
-    return result;
 }
 
-S3RE_HOOK(0x00519670, CGameData_UpdateShadeAround, TileFn, Original_CGameData_UpdateShadeAround,
+S3RE_HOOK(0x00519670, CGameData_UpdateShadeAround, decltype(&CGameData_UpdateShadeAround), Original_CGameData_UpdateShadeAround,
           CGameData_UpdateShadeAround);
-S3RE_HOOK(0x0051ba00, CGameData_MakeFieldTile, TileFn, Original_CGameData_MakeFieldTile,
+S3RE_HOOK(0x0051ba00, CGameData_MakeFieldTile, decltype(&CGameData_MakeFieldTile), Original_CGameData_MakeFieldTile,
           CGameData_MakeFieldTile);
 
 #if S3RE_WITH_TESTS
@@ -120,6 +116,9 @@ namespace {
 constexpr std::size_t kTestWorld = offsetof(CGameData, tiles) + 40 * sizeof(CGameData::tiles[0]);
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
 }
 
@@ -161,14 +160,16 @@ void CompareTileFn(test::Context& ctx, TileFn original, TileFn candidate, int ca
 // Wrong: leaves out the last neighbour (x+1, y+1).
 std::uint32_t __fastcall WrongUpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     const std::uint8_t saved = world->tiles[x + 1][y + 1].shade;
-    const std::uint32_t result = CGameData_UpdateShadeAround(world, nullptr, x, y);
+    CGameData_UpdateShadeAround(world, nullptr, x, y);
+    const std::uint32_t result = 0;
     world->tiles[x + 1][y + 1].shade = saved;
     return result;
 }
 
 // Wrong: the centre tile becomes grass (the CSV's first guess).
 std::uint32_t __fastcall WrongMakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t result = CGameData_MakeFieldTile(world, nullptr, x, y);
+    CGameData_MakeFieldTile(world, nullptr, x, y);
+    const std::uint32_t result = 0;
     if (world->tiles[x][y].terrain == kTerrainField) {
         world->tiles[x][y].terrain = kTerrainGrass;
     }
@@ -178,19 +179,19 @@ std::uint32_t __fastcall WrongMakeFieldTile(CGameData* world, void*, std::uint32
 }  // namespace
 
 S3RE_TEST(CGameData_UpdateShadeAround_MatchesOriginal) {
-    CompareTileFn(ctx, Original_CGameData_UpdateShadeAround, &CGameData_UpdateShadeAround, 20000, false);
+    CompareTileFn(ctx, test::AnyFunction(Original_CGameData_UpdateShadeAround), test::AnyFunction(&CGameData_UpdateShadeAround), 20000, false);
 }
 S3RE_TEST(CGameData_UpdateShadeAround_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTileFn(probe, Original_CGameData_UpdateShadeAround, &WrongUpdateShadeAround, 2000, false);
+    CompareTileFn(probe, test::AnyFunction(Original_CGameData_UpdateShadeAround), &WrongUpdateShadeAround, 2000, false);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_MakeFieldTile_MatchesOriginal) {
-    CompareTileFn(ctx, Original_CGameData_MakeFieldTile, &CGameData_MakeFieldTile, 20000, true);
+    CompareTileFn(ctx, test::AnyFunction(Original_CGameData_MakeFieldTile), test::AnyFunction(&CGameData_MakeFieldTile), 20000, true);
 }
 S3RE_TEST(CGameData_MakeFieldTile_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTileFn(probe, Original_CGameData_MakeFieldTile, &WrongMakeFieldTile, 20000, true);
+    CompareTileFn(probe, test::AnyFunction(Original_CGameData_MakeFieldTile), &WrongMakeFieldTile, 20000, true);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

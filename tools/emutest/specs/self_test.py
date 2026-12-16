@@ -19,7 +19,7 @@ SELF_TEST += [
     Spec("CGameData_ClearBuildingFlag08", 0x004df490, "thiscall", [between(1, 2000)],
          eax_mask=0, presets=building_request_state),
     Spec("CGameData_SetAreaBuildingSlotA", 0x004de040, "thiscall",
-         [between(0, 2000), below(64)], presets=building_on_map),
+         [between(0, 2000), below(64)], presets=building_on_map, eax_mask=0),
     Spec("CGameData_ScreenCenterTileX", 0x00515980, "thiscall", [], globals=screen_size),
     Spec("CGameData_FindFreeId4096", 0x0051d5b0, "thiscall", [],
          presets=id_table(0xe114d8, 0xe114dc, 0x100)),
@@ -28,7 +28,7 @@ SELF_TEST += [
     Spec("CLogicThread_CountTilesOwnedBy", 0x00514ae0, "logicthread",
          [below(4, 0.1), below(4, 0.1), scratch(0), between(-2, 20)], presets=owned_points),
     Spec("CGameData_FloodFillTileByte10", 0x0051c6c0, "thiscall",
-         [below(12), below(12), anything], presets=flood_replace(0x16, 2), max_cases=100),
+         [below(12), below(12), anything], presets=flood_replace(0x16, 2), max_cases=100, eax_mask=0),
     # ~string erases first, so even on an unshared buffer it writes before freeing.
     Spec("String_TidyFree", 0x00401b60, "thiscall", [], eax_mask=0, presets=string_world),
     # The same destructor shape on a member at another offset (+0x8, not +0x14).

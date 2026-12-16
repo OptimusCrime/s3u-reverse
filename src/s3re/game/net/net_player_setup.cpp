@@ -84,7 +84,7 @@ void __fastcall Host_Fstream_Close(void* self, void*);                          
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*);    // game/net/net_player_setup.cpp
+void __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*);    // game/net/net_player_setup.cpp
 void __fastcall GameSettings_RequestSlotInfos(::s3re::game::GameSettings* self,
                                               void*);  // game/ui/game_settings_access.cpp
 }  // namespace s3re::game
@@ -147,9 +147,8 @@ DirkPlayer* Setup(DirkPlayer* self) {
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets the value the event file's header ends with (the last step).
-std::uint32_t __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void*, std::uint32_t value) {
+void __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void*, std::uint32_t value) {
     self->header[1] = value;
-    return value;
 }
 
 // Purpose: Closes the event file: a recording gets its final header, a
@@ -242,79 +241,78 @@ std::uint32_t __fastcall DirkPlayer_Flag54(DirkPlayer* self, void*) {
 }
 
 // Purpose: Sets the flag +0x54 and sends the setup to the others.
-std::uint32_t __fastcall DirkPlayer_SetFlag54(DirkPlayer* self, void*, std::uint32_t flag) {
+void __fastcall DirkPlayer_SetFlag54(DirkPlayer* self, void*, std::uint32_t flag) {
     Setup(self)->flag54 = static_cast<std::uint8_t>(flag);
-    return self->SendSetup();
+    self->SendSetup();
 }
 
 // Purpose: Changes the value +0x58 and sends the setup to the others.
-std::uint32_t __fastcall DirkPlayer_SetValue58(DirkPlayer* self, void*, std::uint32_t value) {
+void __fastcall DirkPlayer_SetValue58(DirkPlayer* self, void*, std::uint32_t value) {
     DirkPlayer* const setup = Setup(self);
     if (setup->value58 == value) {
-        return value;
+        return;
     }
     setup->value58 = value;
-    return self->SendSetup();
+    self->SendSetup();
 }
 
 // Purpose: Changes the player's race (unless a race request blocks it) and
 // asks for fresh slot infos in a network game.
-std::uint32_t __fastcall DirkPlayer_SetRace(DirkPlayer* self, void*, std::uint32_t race) {
+void __fastcall DirkPlayer_SetRace(DirkPlayer* self, void*, std::uint32_t race) {
     DirkPlayer* const setup = Setup(self);
     if (setup->race == race || setup->race6c == kNoRequest) {
-        return race;
+        return;
     }
     setup->race = race;
-    return self->RefreshSlots();
+    self->RefreshSlots();
 }
 
 // Purpose: In a network game, asks for fresh slot infos.
-std::uint32_t __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
+void __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
     const std::uint32_t multiplayer =
         g_gameSettings->IsMultiplayer();
     if ((multiplayer & 0xff) == 0) {
-        return multiplayer;
+        return;
     }
-    return S3RE_CALL_AS(kRequestSlotInfos, GameSettings_RequestSlotInfos, Member0)(Settings(), nullptr);
+    S3RE_CALL_AS(kRequestSlotInfos, GameSettings_RequestSlotInfos, Member0)(Settings(), nullptr);
 }
 
 // Purpose: Records the race the player asks for; the host applies it at
 // once. Sends the setup to the others.
-std::uint32_t __fastcall DirkPlayer_SetRequestedRace(DirkPlayer* self, void*, std::uint32_t race) {
+void __fastcall DirkPlayer_SetRequestedRace(DirkPlayer* self, void*, std::uint32_t race) {
     DirkPlayer* const setup = Setup(self);
     setup->race6c = race;
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
         self->SetRace(setup->race6c);
     }
-    return self->SendSetup();
+    self->SendSetup();
 }
 
 // Purpose: Records the party (team) the player asks for, or drops the
 // request when it is the current one; the host resolves the requests.
-std::uint32_t __fastcall DirkPlayer_RequestParty(DirkPlayer* self, void*, std::uint32_t party) {
+void __fastcall DirkPlayer_RequestParty(DirkPlayer* self, void*, std::uint32_t party) {
     DirkPlayer* const setup = Setup(self);
     if (party == setup->party) {
         setup->party70 = kNoRequest;
         setup->request74 = 0;
-        return reinterpret_cast<std::uint32_t>(self);  // the caller's EAX, which is `this` at the one call
+        return;
     }
     setup->request74 = g_gameSettings->NextRequestStamp();
     setup->party70 = party;
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
         g_gameSettings->ResolveTeamRequests();
     }
-    return self->SendSetup();
+    self->SendSetup();
 }
 
 // Purpose: Records the round-trip time of a ping (sent at `sent`).
-std::uint32_t __fastcall DirkPlayer_AddPing(DirkPlayer* self, void*, std::uint32_t sent) {
+void __fastcall DirkPlayer_AddPing(DirkPlayer* self, void*, std::uint32_t sent) {
     DirkPlayer* const setup = Setup(self);
     const std::uint32_t now = g_importTimeGetTime.get()();
     setup->ping_times[setup->ping_next] = static_cast<std::int32_t>(now - sent);
     setup->ping_next = (setup->ping_next + 1) % kPingSlots;
     const std::int32_t count = static_cast<std::int32_t>(setup->ping_count) + 1;
     setup->ping_count = static_cast<std::uint32_t>(count < kPingSlots ? count : kPingSlots);
-    return setup->ping_count;
 }
 
 // Purpose: The connection quality shown for a player: 0..7 bars from the
@@ -339,7 +337,7 @@ std::uint32_t __fastcall DirkPlayer_PingBars(DirkPlayer* self, void*) {
 
 using ThisFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-S3RE_HOOK(0x0049ded0, CEventFile_SetHeaderValue, decltype(&CEventFile_SetHeaderValue), Original_CEventFile_SetHeaderValue,
+S3RE_HOOK(0x0049ded0, CEventFile_SetHeaderValue,decltype(&CEventFile_SetHeaderValue), Original_CEventFile_SetHeaderValue,
           CEventFile_SetHeaderValue);
 S3RE_HOOK(0x0049dda0, CEventFile_Close, decltype(&CEventFile_Close), Original_CEventFile_Close, CEventFile_Close);
 S3RE_HOOK(0x0049ddf0, CEventFile_WriteEvent, decltype(&CEventFile_WriteEvent), Original_CEventFile_WriteEvent, CEventFile_WriteEvent);
@@ -350,18 +348,18 @@ S3RE_HOOK(0x0049f4e0, DirkPlayer_Value58, decltype(&DirkPlayer_Value58), Origina
 S3RE_HOOK(0x0049f540, DirkPlayer_RequestedRace, decltype(&DirkPlayer_RequestedRace), Original_DirkPlayer_RequestedRace,
           DirkPlayer_RequestedRace);
 S3RE_HOOK(0x0049f600, DirkPlayer_Flag54, decltype(&DirkPlayer_Flag54), Original_DirkPlayer_Flag54, DirkPlayer_Flag54);
-S3RE_HOOK(0x0049f610, DirkPlayer_SetFlag54, decltype(&DirkPlayer_SetFlag54), Original_DirkPlayer_SetFlag54,
+S3RE_HOOK(0x0049f610, DirkPlayer_SetFlag54,decltype(&DirkPlayer_SetFlag54), Original_DirkPlayer_SetFlag54,
           DirkPlayer_SetFlag54);
-S3RE_HOOK(0x0049f4f0, DirkPlayer_SetValue58, decltype(&DirkPlayer_SetValue58), Original_DirkPlayer_SetValue58,
+S3RE_HOOK(0x0049f4f0, DirkPlayer_SetValue58,decltype(&DirkPlayer_SetValue58), Original_DirkPlayer_SetValue58,
           DirkPlayer_SetValue58);
-S3RE_HOOK(0x0049f520, DirkPlayer_SetRace, decltype(&DirkPlayer_SetRace), Original_DirkPlayer_SetRace, DirkPlayer_SetRace);
-S3RE_HOOK(0x0049fea0, DirkPlayer_RefreshSlots, decltype(&DirkPlayer_RefreshSlots), Original_DirkPlayer_RefreshSlots,
+S3RE_HOOK(0x0049f520, DirkPlayer_SetRace,decltype(&DirkPlayer_SetRace), Original_DirkPlayer_SetRace, DirkPlayer_SetRace);
+S3RE_HOOK(0x0049fea0, DirkPlayer_RefreshSlots,decltype(&DirkPlayer_RefreshSlots), Original_DirkPlayer_RefreshSlots,
           DirkPlayer_RefreshSlots);
-S3RE_HOOK(0x0049f550, DirkPlayer_SetRequestedRace, decltype(&DirkPlayer_SetRequestedRace), Original_DirkPlayer_SetRequestedRace,
+S3RE_HOOK(0x0049f550, DirkPlayer_SetRequestedRace,decltype(&DirkPlayer_SetRequestedRace), Original_DirkPlayer_SetRequestedRace,
           DirkPlayer_SetRequestedRace);
-S3RE_HOOK(0x0049f5a0, DirkPlayer_RequestParty, decltype(&DirkPlayer_RequestParty), Original_DirkPlayer_RequestParty,
+S3RE_HOOK(0x0049f5a0, DirkPlayer_RequestParty,decltype(&DirkPlayer_RequestParty), Original_DirkPlayer_RequestParty,
           DirkPlayer_RequestParty);
-S3RE_HOOK(0x0049fae0, DirkPlayer_AddPing, decltype(&DirkPlayer_AddPing), Original_DirkPlayer_AddPing, DirkPlayer_AddPing);
+S3RE_HOOK(0x0049fae0, DirkPlayer_AddPing,decltype(&DirkPlayer_AddPing), Original_DirkPlayer_AddPing, DirkPlayer_AddPing);
 S3RE_HOOK(0x0049fb20, DirkPlayer_PingBars, decltype(&DirkPlayer_PingBars), Original_DirkPlayer_PingBars, DirkPlayer_PingBars);
 
 #if S3RE_WITH_TESTS
@@ -396,14 +394,14 @@ std::uint32_t RandomPredicates(const kit::Call& call, const std::uint32_t*) {
 struct Functions {
     ThisFn readEvent = test::AnyFunction(&CEventFile_ReadEvent);
     ThisFn close = test::AnyFunction(&CEventFile_Close);
-    This1Fn addPing = reinterpret_cast<This1Fn>(&DirkPlayer_AddPing);
+    This1Fn addPing = static_cast<This1Fn>(test::AnyFunction(&DirkPlayer_AddPing));
     ThisFn pingBars = reinterpret_cast<ThisFn>(&DirkPlayer_PingBars);
-    This1Fn setRace = reinterpret_cast<This1Fn>(&DirkPlayer_SetRace);
-    This1Fn requestParty = reinterpret_cast<This1Fn>(&DirkPlayer_RequestParty);
+    This1Fn setRace = static_cast<This1Fn>(test::AnyFunction(&DirkPlayer_SetRace));
+    This1Fn requestParty = static_cast<This1Fn>(test::AnyFunction(&DirkPlayer_RequestParty));
 };
 
 template <typename Fn, typename Call>
-void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), Fn original,
+void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), test::SameType<Fn> original,
           Fn ours, Call call, std::uint32_t mask = 0xffffffffu, kit::Effect effect = nullptr) {
     kit::Compare(
         ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
@@ -507,15 +505,15 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             kit::Put(b, kThis + 0x14, r.Below(4));
         };
         Pair(ctx, "Flag54", cases, typeSetup, reinterpret_cast<ThisFn>(Original_DirkPlayer_Flag54), reinterpret_cast<ThisFn>(&DirkPlayer_Flag54), m0);
-        Pair(ctx, "SetFlag54", cases, typeSetup, reinterpret_cast<This1Fn>(Original_DirkPlayer_SetFlag54),
-             reinterpret_cast<This1Fn>(&DirkPlayer_SetFlag54), m1);
-        Pair(ctx, "SetValue58", cases, typeSetup, reinterpret_cast<This1Fn>(Original_DirkPlayer_SetValue58),
-             reinterpret_cast<This1Fn>(&DirkPlayer_SetValue58), m1);
-        Pair(ctx, "SetRace", cases, typeSetup, reinterpret_cast<This1Fn>(Original_DirkPlayer_SetRace), f.setRace, m1);
-        Pair(ctx, "SetRequestedRace", cases, typeSetup, reinterpret_cast<This1Fn>(Original_DirkPlayer_SetRequestedRace),
-             reinterpret_cast<This1Fn>(&DirkPlayer_SetRequestedRace), m1, 0xffffffffu, &RandomPredicates);
-        Pair(ctx, "RefreshSlots", cases, NoSetup, reinterpret_cast<ThisFn>(Original_DirkPlayer_RefreshSlots),
-             reinterpret_cast<ThisFn>(&DirkPlayer_RefreshSlots), m0, 0xffffffffu, &RandomPredicates);
+        Pair(ctx, "SetFlag54", cases, typeSetup, static_cast<This1Fn>(test::AnyFunction(Original_DirkPlayer_SetFlag54)),
+             static_cast<This1Fn>(test::AnyFunction(&DirkPlayer_SetFlag54)), m1);
+        Pair(ctx, "SetValue58", cases, typeSetup, static_cast<This1Fn>(test::AnyFunction(Original_DirkPlayer_SetValue58)),
+             static_cast<This1Fn>(test::AnyFunction(&DirkPlayer_SetValue58)), m1);
+        Pair(ctx, "SetRace", cases, typeSetup, static_cast<This1Fn>(test::AnyFunction(Original_DirkPlayer_SetRace)), f.setRace, m1);
+        Pair(ctx, "SetRequestedRace", cases, typeSetup, static_cast<This1Fn>(test::AnyFunction(Original_DirkPlayer_SetRequestedRace)),
+             static_cast<This1Fn>(test::AnyFunction(&DirkPlayer_SetRequestedRace)), m1, 0xffffffffu, &RandomPredicates);
+        Pair(ctx, "RefreshSlots", cases, NoSetup, static_cast<ThisFn>(test::AnyFunction(Original_DirkPlayer_RefreshSlots)),
+             static_cast<ThisFn>(test::AnyFunction(&DirkPlayer_RefreshSlots)), m0, 0xffffffffu, &RandomPredicates);
         // The party request: EAX compared only when the party differs (else the caller's).
         const auto newParty = [](This1Fn fn, std::uintptr_t base, test::Rng& r) {
             const std::uint32_t party = *reinterpret_cast<const std::uint32_t*>(base + kThis + 0x14) + 1 + r.Below(3);
@@ -524,9 +522,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const auto sameParty = [](This1Fn fn, std::uintptr_t base, test::Rng&) {
             return fn(base + kThis, nullptr, *reinterpret_cast<const std::uint32_t*>(base + kThis + 0x14));
         };
-        Pair(ctx, "RequestParty", cases, typeSetup, reinterpret_cast<This1Fn>(Original_DirkPlayer_RequestParty), f.requestParty, newParty,
+        Pair(ctx, "RequestParty", cases, typeSetup, static_cast<This1Fn>(test::AnyFunction(Original_DirkPlayer_RequestParty)), f.requestParty, newParty,
              0xffffffffu, &RandomPredicates);
-        Pair(ctx, "RequestParty (same)", cases, typeSetup, reinterpret_cast<This1Fn>(Original_DirkPlayer_RequestParty), f.requestParty,
+        Pair(ctx, "RequestParty (same)", cases, typeSetup, static_cast<This1Fn>(test::AnyFunction(Original_DirkPlayer_RequestParty)), f.requestParty,
              sameParty, 0);
     }
     {
@@ -536,7 +534,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             g_fakeNow = r.Next32();
             return fn(base + kThis, nullptr, g_fakeNow - r.Below(3000));
         };
-        Pair(ctx, "AddPing", cases, PingSetup, reinterpret_cast<This1Fn>(Original_DirkPlayer_AddPing), f.addPing, ping);
+        Pair(ctx, "AddPing", cases, PingSetup, static_cast<This1Fn>(test::AnyFunction(Original_DirkPlayer_AddPing)), f.addPing, ping);
         test::UnpatchBytes(g_importTimeGetTime.address());
     }
     Pair(ctx, "PingBars", cases, PingSetup, reinterpret_cast<ThisFn>(Original_DirkPlayer_PingBars), f.pingBars, m0);
@@ -553,7 +551,8 @@ std::uint32_t __fastcall WrongReadEvent(s3re::game::net::CEventFile* self, void*
 }
 // Wrong: the ring index wraps at 9.
 std::uint32_t __fastcall WrongAddPing(std::uintptr_t self, void* edx, std::uint32_t sent) {
-    const std::uint32_t result = DirkPlayer_AddPing(reinterpret_cast<DirkPlayer*>(self), edx, sent);
+    DirkPlayer_AddPing(reinterpret_cast<DirkPlayer*>(self), edx, sent);
+    const std::uint32_t result = 0;
     if (Setup(reinterpret_cast<DirkPlayer*>(self))->ping_next == 9) {
         Setup(reinterpret_cast<DirkPlayer*>(self))->ping_next = 0;
     }
@@ -575,7 +574,8 @@ std::uint32_t __fastcall WrongSetRace(std::uintptr_t self, void*, std::uint32_t 
 // Wrong: the stamp not cleared without a request.
 std::uint32_t __fastcall WrongRequestParty(std::uintptr_t self, void* edx, std::uint32_t party) {
     const std::uint32_t stamp = Setup(reinterpret_cast<DirkPlayer*>(self))->request74;
-    const std::uint32_t result = DirkPlayer_RequestParty(reinterpret_cast<DirkPlayer*>(self), edx, party);
+    DirkPlayer_RequestParty(reinterpret_cast<DirkPlayer*>(self), edx, party);
+    const std::uint32_t result = 0;
     if (Setup(reinterpret_cast<DirkPlayer*>(self))->party70 == kNoRequest) {
         Setup(reinterpret_cast<DirkPlayer*>(self))->request74 = stamp;
     }

@@ -98,9 +98,9 @@ using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t
 
 game::GameConfig* Config() { return &g_config.get(); }
 
-std::uint32_t Free(String* s) {
+void Free(String* s) {
     s->Erase(0, g_stringNpos.get());
-    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, 1);
+    S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, 1);
 }
 
 // target = text through string(text) and a copy (target already empty).
@@ -197,8 +197,8 @@ std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*ed
             serial.Destroy();
         }
     }
-    const std::uint32_t eax = Free(&serial);
-    return (eax & 0xFFFFFF00u) | (result ? 1u : 0u);
+    Free(&serial);
+    return result ? 1 : 0;
 }
 
 using CheckSerialNumberFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx);
@@ -292,11 +292,11 @@ void Compare(test::Context& ctx, CheckSerialNumberFn ours, int cases) {
             stubs.Install<2, kShowMessageBox>(log);
             stubs.Install<1, kStoreSerial>(log);
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr)); }, &stubs);
+                initial, options, [&] { return f(reinterpret_cast<CMainMenu*>(self), nullptr) & 0xff; }, &stubs);
         };
         const scene::Result a = run(Original_CMainMenu_CheckSerialNumber);
         const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_CheckSerialNumber", i)) {
+        if (!scene::Same(ctx, a, b, 0xffu, "CMainMenu_CheckSerialNumber", i)) {
             break;
         }
     }
@@ -313,8 +313,8 @@ std::uint32_t __fastcall WrongCheckSerialNumber(CMainMenu* self, void*) {
     serial.AssignSubstr(&configured, 0, g_stringNpos.get());
     Free(&configured);
     const bool result = AskForSerial(menu, &serial);
-    const std::uint32_t eax = Free(&serial);
-    return (eax & 0xFFFFFF00u) | (result ? 1u : 0u);
+    Free(&serial);
+    return result ? 1 : 0;
 }
 
 }  // namespace

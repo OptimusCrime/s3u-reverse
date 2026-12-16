@@ -122,7 +122,7 @@ using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
 // Purpose: Destructor of a list box: its items, its scroll bar, then the
 // control.
-std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
+void __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
     auto* const box = ObjectFromElement<CListBox>(self);
     watcom::PtrVector& items = box->items;
     items.vtable = vtables::kWCBareVectorBase_String;
@@ -140,12 +140,12 @@ std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
     }
     DestroyGroupControl<CVScrollBar>(&bar);
     bar.own_element.Destroy();
-    return DestroyGroupAndControl(box);
+    DestroyGroupAndControl(box);
 }
 
 // Purpose: Destructor of a dropdown: its list box, its arrow button, its
 // edit field, then the control.
-std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
+void __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     auto& list = dropdown->list;  // ~CListBox inlined
     list.items.vtable = vtables::kWCValOrderedVector_String;
@@ -168,13 +168,13 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     edit.text.res = 0;
     edit.CControl::Destroy();
     edit.own_element.Destroy();
-    return DestroyGroupAndControl(dropdown);
+    DestroyGroupAndControl(dropdown);
 }
 
 // Purpose: Destructor of a list view (the multi-column lists of the menus):
 // its cells, rows, scroll bar, cell dictionary and column/line vectors, then
 // the control.
-std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*) {
+void __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     auto* const view = ObjectFromElement<CListView>(self);
     StoreOwnVtables(view, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element);
     view->Clear();
@@ -197,12 +197,12 @@ std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     Call0(S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480), At(view->lines));
     view->columns.vtable = vtables::kWCVectorBase_CColumn;
     Call0(S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_4290f0), At(view->columns));
-    return DestroyGroupAndControl(view);
+    DestroyGroupAndControl(view);
 }
 
-S3RE_HOOK(0x00421fc0, CListBox_Destroy, DestroyFn, Original_CListBox_Destroy, CListBox_Destroy);
-S3RE_HOOK(0x0042b380, CDropdown_Destroy, DestroyFn, Original_CDropdown_Destroy, CDropdown_Destroy);
-S3RE_HOOK(0x00423870, CListView_Destroy, DestroyFn, Original_CListView_Destroy, CListView_Destroy);
+S3RE_HOOK(0x00421fc0, CListBox_Destroy, decltype(&CListBox_Destroy), Original_CListBox_Destroy, CListBox_Destroy);
+S3RE_HOOK(0x0042b380, CDropdown_Destroy, decltype(&CDropdown_Destroy), Original_CDropdown_Destroy, CDropdown_Destroy);
+S3RE_HOOK(0x00423870, CListView_Destroy, decltype(&CListView_Destroy), Original_CListView_Destroy, CListView_Destroy);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -246,9 +246,9 @@ void SetUp(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Members {
-    DestroyFn listBox = &CListBox_Destroy;
-    DestroyFn dropdown = &CDropdown_Destroy;
-    DestroyFn listView = &CListView_Destroy;
+    DestroyFn listBox = test::AnyFunction(&CListBox_Destroy);
+    DestroyFn dropdown = test::AnyFunction(&CDropdown_Destroy);
+    DestroyFn listView = test::AnyFunction(&CListView_Destroy);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -273,9 +273,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         DestroyFn original;
         DestroyFn ours;
     } all[] = {
-        {"~CListBox", Original_CListBox_Destroy, ours.listBox},
-        {"~CDropdown", Original_CDropdown_Destroy, ours.dropdown},
-        {"~CListView", Original_CListView_Destroy, ours.listView},
+        {"~CListBox", test::AnyFunction(Original_CListBox_Destroy), ours.listBox},
+        {"~CDropdown", test::AnyFunction(Original_CDropdown_Destroy), ours.dropdown},
+        {"~CListView", test::AnyFunction(Original_CListView_Destroy), ours.listView},
     };
     for (const auto& c : all) {
         kit::Compare(
@@ -289,18 +289,21 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 std::uint32_t __fastcall WrongListBox(std::uintptr_t self, void* edx) {
     watcom::PtrVector& items = ObjectFromElement<CListBox>(self)->items;
     items.filled += 1;
-    const std::uint32_t eax = CListBox_Destroy(self, edx);
+    CListBox_Destroy(self, edx);
+    const std::uint32_t eax = 0;
     items.filled -= 1;
     return eax;
 }
 std::uint32_t __fastcall WrongDropdown(std::uintptr_t self, void* edx) {
     ObjectFromElement<CDropdown>(self)->edit.text.ptr = nullptr;
-    return CDropdown_Destroy(self, edx);
+    CDropdown_Destroy(self, edx);
+    return 0;
 }
 std::uint32_t __fastcall WrongListView(std::uintptr_t self, void* edx) {
     auto* const vtordisp = reinterpret_cast<std::int32_t*>(ObjectFromElement<CListView>(self)->Element()) - 1;
     const std::int32_t before = *vtordisp;
-    const std::uint32_t eax = CListView_Destroy(self, edx);
+    CListView_Destroy(self, edx);
+    const std::uint32_t eax = 0;
     *vtordisp = before;
     return eax;
 }

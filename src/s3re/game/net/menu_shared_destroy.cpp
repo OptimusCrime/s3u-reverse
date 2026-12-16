@@ -87,16 +87,16 @@ std::uint32_t DestroyVector(watcom::VectorBase* v, std::uint32_t vtable, std::ui
 
 }  // namespace
 
-std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void* edx);
+void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void* edx);
 using MenuSharedDestroyFn = decltype(&CMenuSharedData_Destroy);
 
-S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, MenuSharedDestroyFn, Original_CMenuSharedData_Destroy,
+S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, decltype(&CMenuSharedData_Destroy), Original_CMenuSharedData_Destroy,
           CMenuSharedData_Destroy);
 
 // Purpose: tears down the data the menus share with the menu net thread
 // when the menus close: leaves the lobby if still logged in, deletes the
 // two thread events and destroys every member.
-std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
+void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     std::uint32_t lock = 0;
     CallThis(kLockConstruct, &lock, CallThis(kReturnThis, g_gameSettings.address()));
     __try {
@@ -124,7 +124,7 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     self->shortcut.Destroy();
     DestroyVector(&self->players, kPlayerVectorVtable, kPlayerVectorDestroy);
     DestroyVector(&self->sessions, kSessionVectorVtable, kSessionVectorDestroy);
-    return DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);
+    DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);
 }
 
 #if S3RE_WITH_TESTS
@@ -198,18 +198,19 @@ void Compare(test::Context& ctx, MenuSharedDestroyFn ours, int cases) {
 // Wrong: disconnects even after the lobby game was unlinked.
 std::uint32_t __fastcall WrongDestroy(MenuSharedData* self, void* edx) {
     self->unlinked = 0;
-    return CMenuSharedData_Destroy(self, edx);
+    CMenuSharedData_Destroy(self, edx);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(MenuSharedDestroy_MatchOriginal) {
-    Compare(ctx, &CMenuSharedData_Destroy, 2000);
+    Compare(ctx, test::AnyFunction(&CMenuSharedData_Destroy), 2000);
 }
 
 S3RE_TEST(MenuSharedDestroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongDestroy, 300);
+    Compare(probe, test::AnyFunction(&WrongDestroy), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

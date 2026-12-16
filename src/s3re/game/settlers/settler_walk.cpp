@@ -156,17 +156,16 @@ using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint
 using JobFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t job);
 
 // Purpose: Counts a settler's step onto a tile; tiles walked on often enough become paths.
-std::uint32_t __fastcall CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
-    const std::uint32_t address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&tile.traffic));
     if (tile.traffic == kTrafficSaturated) {
-        return address;
+        return;
     }
     ++tile.traffic;
     if (tile.traffic < kTrafficMakesPath) {
-        return address;
+        return;
     }
-    return CGameData_WearPath(world, nullptr, x, y);
+    CGameData_WearPath(world, nullptr, x, y);
 }
 
 // Purpose: Whether a job is one of the walking jobs (the settler is on its way somewhere).
@@ -181,7 +180,7 @@ std::uint32_t __fastcall CGameData_IsStationaryJob(CGameData*, void*, std::uint3
     return WithFlagInAl(job, !moving);
 }
 
-S3RE_HOOK(0x00503940, CGameData_AddTileTraffic, TileFn, Original_CGameData_AddTileTraffic,
+S3RE_HOOK(0x00503940, CGameData_AddTileTraffic, decltype(&CGameData_AddTileTraffic), Original_CGameData_AddTileTraffic,
           CGameData_AddTileTraffic);
 S3RE_HOOK(0x004fa6d0, CGameData_IsWalkingJob, JobFn, Original_CGameData_IsWalkingJob, CGameData_IsWalkingJob);
 S3RE_HOOK(0x004fa880, CGameData_IsStationaryJob, JobFn, Original_CGameData_IsStationaryJob,
@@ -1176,6 +1175,9 @@ constexpr std::uint32_t kTestMapSize = 64;
 constexpr std::size_t kMapWorld = offsetof(CGameData, tiles) + kTestMapSize * kTileRowBytes;
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world) {
+    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
+        return 0;
+    }
     return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
 }
 
@@ -1198,7 +1200,7 @@ void CompareAddTileTraffic(test::Context& ctx, TileFn candidate, int cases) {
             }
         }
         const std::uint32_t expected =
-            Relative(Original_CGameData_AddTileTraffic(worlds.original(), nullptr, x, y), worlds.original());
+            Relative((Original_CGameData_AddTileTraffic(worlds.original(), nullptr, x, y), 0u), worlds.original());
         const std::uint32_t actual = Relative(candidate(worlds.ours(), nullptr, x, y), worlds.ours());
         if (!S3RE_EXPECT_EQ(expected, actual) || (i % 512 == 511 && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 511 before it): (%u, %u)", i, x, y);
@@ -1228,7 +1230,8 @@ std::uint32_t __fastcall WrongAddTileTraffic(CGameData* world, void*, std::uint3
         ++tile.traffic;
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&tile.traffic));
     }
-    return CGameData_AddTileTraffic(world, nullptr, x, y);
+    CGameData_AddTileTraffic(world, nullptr, x, y);
+    return 0;
 }
 
 // Wrong: forgets the idle job UnitIdle.
@@ -1239,7 +1242,7 @@ std::uint32_t __fastcall WrongIsStationaryJob(CGameData* world, void*, std::uint
 }  // namespace
 
 S3RE_TEST(CGameData_AddTileTraffic_MatchesOriginal) {
-    CompareAddTileTraffic(ctx, &CGameData_AddTileTraffic, 20000);
+    CompareAddTileTraffic(ctx, test::AnyFunction(&CGameData_AddTileTraffic), 20000);
 }
 S3RE_TEST(CGameData_AddTileTraffic_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

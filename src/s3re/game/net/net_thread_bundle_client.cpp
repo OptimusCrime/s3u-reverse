@@ -88,17 +88,17 @@ std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
 using BundleNetDataClientFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t unused1,
                                                          std::uint32_t unused2);
 
-std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void* edx, std::uint32_t unused1,
+void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void* edx, std::uint32_t unused1,
                                                         std::uint32_t unused2);
 
-S3RE_HOOK(0x0046b940, CNetThread_BundleNetDataClient, decltype(&CNetThread_BundleNetDataClient), Original_CNetThread_BundleNetDataClient,
+S3RE_HOOK(0x0046b940, CNetThread_BundleNetDataClient,decltype(&CNetThread_BundleNetDataClient), Original_CNetThread_BundleNetDataClient,
           CNetThread_BundleNetDataClient);
 
 // Purpose: A client's packet to the host: its current step and the packets
 // it still has to deliver or repeat, checksummed and sent twice.
-std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void*, std::uint32_t, std::uint32_t) {
+void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void*, std::uint32_t, std::uint32_t) {
     if (self->ttp_refused != 0) {
-        return 0;
+        return;
     }
     std::uint32_t packet[kPacketDwords];
     auto* const bytes = reinterpret_cast<std::uint8_t*>(packet);
@@ -143,7 +143,6 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, vo
         GameDebugLog(texts::kNetBundleClientLog,
                                                         self->player_steps[self->local_index], size);
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -244,7 +243,8 @@ int CompareAll(test::Context& ctx, BundleNetDataClientFn ours, int cases) {
 std::uint32_t __fastcall WrongCounter(net::NetThread* self, void* edx, std::uint32_t a, std::uint32_t b) {
     auto* const thread = self;
     const std::uint32_t length = thread->acknowledge_vector.length;
-    const std::uint32_t result = CNetThread_BundleNetDataClient(self, edx, a, b);
+    CNetThread_BundleNetDataClient(self, edx, a, b);
+    const std::uint32_t result = 0;
     if (thread->ttp_refused == 0 && length > 0) {
         --RepeatedPacket(thread, 0)[3];
     }
@@ -254,7 +254,7 @@ std::uint32_t __fastcall WrongCounter(net::NetThread* self, void* edx, std::uint
 }  // namespace
 
 S3RE_TEST(NetBundleNetDataClient_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_BundleNetDataClient, 3000), 0);
+    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_BundleNetDataClient), 3000), 0);
 }
 
 S3RE_TEST(NetBundleNetDataClient_ComparisonDetectsWrongImplementation) {

@@ -441,7 +441,7 @@ using DictIndexFn = void*(__fastcall*)(s3re::game::framework::EffectBufferDict* 
 using IterValueFn = s3re::game::framework::CSoundEffectBuffer*(__fastcall*)(s3re::game::framework::SkipListIter* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 
 void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
+void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* edx);
 void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* edx, void* file, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* edx);
@@ -482,17 +482,17 @@ void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEff
     return self;
 }
 
-S3RE_HOOK(0x005c2b00, DirectX_CSoundEffect_Destroy, EffectValueFn, Original_DirectX_CSoundEffect_Destroy,
+S3RE_HOOK(0x005c2b00, DirectX_CSoundEffect_Destroy, decltype(&DirectX_CSoundEffect_Destroy), Original_DirectX_CSoundEffect_Destroy,
           DirectX_CSoundEffect_Destroy);
 
 // Purpose: destructor of a sound effect: releases its buffers and file.
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
+void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     effect->vtable = vtables::kCSoundEffect;
     S3RE_CALL_AS(kEffectUnload, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_Unload), ThisFn)(effect, nullptr);
     DestroyBuffer(&effect->master);
-    return S3RE_CALL_AS(kDictDestroy, watcom::SkipListDestructor_5c33e0, ThisFn)(&effect->duplicates,
-                                                                                 nullptr);  // inlined in the original
+    S3RE_CALL_AS(kDictDestroy, watcom::SkipListDestructor_5c33e0, ThisFn)(&effect->duplicates,
+                                                                          nullptr);  // inlined in the original
 }
 
 S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffect_Unload), Original_DirectX_CSoundEffect_Unload,

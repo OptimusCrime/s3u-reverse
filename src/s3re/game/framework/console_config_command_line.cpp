@@ -231,7 +231,7 @@ void WriteVersionFile(const String* fileName) {
 // Purpose: Reads the command-line switches that change the configuration:
 // -messe, -mouse, -blit, -noalpha, -map <start map>, and -version <file>
 // (writes the version and build numbers to the file and quits).
-std::uint32_t __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
+void __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
     String fileName;
     fileName.allocator = kAllocator;
     fileName.Tidy(0u);
@@ -262,11 +262,11 @@ std::uint32_t __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, co
         GameDebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
     }
     msvc6::detail::Erase(&fileName, 0, msvc6::detail::Npos());
-    return CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &fileName, 1u);
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &fileName, 1u);
 }
 
 using ParseFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const String* line);
-S3RE_HOOK(0x00410da0, GameConfig_ParseCommandLine, ParseFn, Original_GameConfig_ParseCommandLine,
+S3RE_HOOK(0x00410da0, GameConfig_ParseCommandLine, decltype(&GameConfig_ParseCommandLine), Original_GameConfig_ParseCommandLine,
           GameConfig_ParseCommandLine);
 
 #if S3RE_WITH_TESTS
@@ -351,9 +351,9 @@ void Compare(test::Context& ctx, ParseFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            return scene::Norm(Original_GameConfig_ParseCommandLine(self, nullptr, line));
+            Original_GameConfig_ParseCommandLine(self, nullptr, line); return 0u;
         });
-        const scene::Result b = scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, line)); });
+        const scene::Result b = scene::Run(initial, options, [&] { ours(self, nullptr, line); return 0u; });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "GameConfig_ParseCommandLine", i)) {
             break;
         }
@@ -363,7 +363,8 @@ void Compare(test::Context& ctx, ParseFn ours, int cases) {
 // Wrong: -noalpha leaves +0x5d alone.
 std::uint32_t __fastcall WrongParse(GameConfig* self, void* edx, const String* line) {
     const std::uint8_t before = self->bytes58[5];
-    const std::uint32_t eax = GameConfig_ParseCommandLine(self, edx, line);
+    GameConfig_ParseCommandLine(self, edx, line);
+    const std::uint32_t eax = 0;
     self->bytes58[5] = before;
     return eax;
 }
@@ -371,7 +372,7 @@ std::uint32_t __fastcall WrongParse(GameConfig* self, void* edx, const String* l
 }  // namespace
 
 S3RE_TEST(ConfigCommandLine_MatchOriginal) {
-    Compare(ctx, &GameConfig_ParseCommandLine, 3000);
+    Compare(ctx, test::AnyFunction(&GameConfig_ParseCommandLine), 3000);
 }
 
 S3RE_TEST(ConfigCommandLine_ComparisonDetectsWrongImplementation) {

@@ -311,11 +311,11 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Create(framework::CGameDrawer* self
     return ConnectAndListModes(self, guid);
 }
 
-S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Destroy, decltype(&DirectX_CGameDrawer_Destroy),
+S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Destroy,decltype(&DirectX_CGameDrawer_Destroy),
           Original_DirectX_CGameDrawer_Destroy, DirectX_CGameDrawer_Destroy);
 
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
+void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
     self->draw.Disconnect();
     framework::ValOrderedVector& modes = self->modes;
     const std::int32_t kept = modes.unk10 < 0 ? modes.unk10 : 0;
@@ -324,24 +324,23 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGam
     modes.data = nullptr;
     modes.capacity = 0;
     modes.entries = 0;
-    return 0;
 }
 
-S3RE_HOOK(0x005b7000, DirectX_CGameDrawer_AddSurface, decltype(&DirectX_CGameDrawer_AddSurface),
+S3RE_HOOK(0x005b7000, DirectX_CGameDrawer_AddSurface,decltype(&DirectX_CGameDrawer_AddSurface),
           Original_DirectX_CGameDrawer_AddSurface, DirectX_CGameDrawer_AddSurface);
 
 // Purpose: Registers a surface with the drawer, so it is restored and
 // released with the others.
-std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void* /*edx*/, void* surface) {
-    return Append(&self->surfaces, surface);
+void __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void* /*edx*/, void* surface) {
+    Append(&self->surfaces, surface);
 }
 
-S3RE_HOOK(0x005b7040, DirectX_CGameDrawer_SetPrimarySurface, decltype(&DirectX_CGameDrawer_SetPrimarySurface),
+S3RE_HOOK(0x005b7040, DirectX_CGameDrawer_SetPrimarySurface,decltype(&DirectX_CGameDrawer_SetPrimarySurface),
           Original_DirectX_CGameDrawer_SetPrimarySurface, DirectX_CGameDrawer_SetPrimarySurface);
 
 // Purpose: Registers the primary (screen) surface and keeps its size as the
 // screen rectangle.
-std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* /*edx*/, void* primary) {
+void __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* /*edx*/, void* primary) {
     CGameDrawer* const drawer = self;
     Append(&drawer->surfaces, primary != nullptr ? SurfacePart(primary) : nullptr);
     drawer->primary = primary;
@@ -351,7 +350,6 @@ std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameD
     screen[3] = rect[3];
     screen[1] = rect[1];
     screen[2] = rect[2];
-    return static_cast<std::uint32_t>(rect[0]);
 }
 
 S3RE_HOOK(0x005b70c0, DirectX_CGameDrawer_RemoveSurface, decltype(&DirectX_CGameDrawer_RemoveSurface),

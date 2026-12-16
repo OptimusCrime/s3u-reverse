@@ -104,7 +104,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);        // framework/directx_play_players.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
                                            std::uint32_t b);               // framework/win32_classes.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
+void __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
 
 namespace framework {
 
@@ -291,7 +291,7 @@ void* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(void* self, void*
 }
 
 // Purpose: removes the local player from the session and frees its event.
-std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, void*) {
+void __fastcall DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, void*) {
     CLocalPlayer* const local = AsLocal(self);
     SetLocalVtables(local);
     __try {
@@ -308,13 +308,13 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, 
             UnwindPlayer(self, false);
         }
     }
-    return self->Destroy();
+    self->Destroy();
 }
 
 // Purpose: creates the local player in the session with no flags.
-std::uint32_t __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(void* self, void*, const s3re::game::framework::DirectPlayName* name,
+void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(void* self, void*, const s3re::game::framework::DirectPlayName* name,
                                                                     const void* data, std::uint32_t size) {
-    return Virtual<Arg4Fn>(self, kSlotCreate)(self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)), size, 0);
+    Virtual<Arg4Fn>(self, kSlotCreate)(self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)), size, 0);
 }
 
 // Purpose: creates the local player in the DirectPlay session; DirectPlay
@@ -393,9 +393,9 @@ S3RE_HOOK(0x005c1140, DirectX_CLocalPlayer_Construct, decltype(&DirectX_CLocalPl
           DirectX_CLocalPlayer_Construct);
 S3RE_HOOK(0x005c1200, DirectX_CLocalPlayer_ScalarDeletingDestructor, ScalarDtorFn,
           Original_DirectX_CLocalPlayer_ScalarDeletingDestructor, DirectX_CLocalPlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x005c1220, DirectX_CLocalPlayer_Destroy, decltype(&DirectX_CLocalPlayer_Destroy), Original_DirectX_CLocalPlayer_Destroy,
+S3RE_HOOK(0x005c1220, DirectX_CLocalPlayer_Destroy,decltype(&DirectX_CLocalPlayer_Destroy), Original_DirectX_CLocalPlayer_Destroy,
           DirectX_CLocalPlayer_Destroy);
-S3RE_HOOK(0x005c12b0, DirectX_CLocalPlayer_CreateWithDefaultFlags, Arg3Fn,
+S3RE_HOOK(0x005c12b0, DirectX_CLocalPlayer_CreateWithDefaultFlags, decltype(&DirectX_CLocalPlayer_CreateWithDefaultFlags),
           Original_DirectX_CLocalPlayer_CreateWithDefaultFlags, DirectX_CLocalPlayer_CreateWithDefaultFlags);
 S3RE_HOOK(0x005c12d0, DirectX_CLocalPlayer_Create, decltype(&DirectX_CLocalPlayer_Create), Original_DirectX_CLocalPlayer_Create,
           DirectX_CLocalPlayer_Create);

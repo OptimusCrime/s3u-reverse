@@ -13,7 +13,7 @@ namespace s3re::game {
 void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
 void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
+void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void* edx, const void* other);
 
 }  // namespace s3re::game
@@ -29,7 +29,7 @@ __forceinline void* DirectDrawDevice::CopyConstruct(const s3re::game::framework:
 __forceinline std::uint32_t DirectDrawDevice::DefaultConstruct() {
     return S3RE_CALL(0x005b6740, s3re::game::DirectX_CDirectDrawDevice_DefaultConstruct)(this, nullptr);
 }
-__forceinline std::uint32_t DirectDrawDevice::Destroy() {
+__forceinline void DirectDrawDevice::Destroy() {
     return S3RE_CALL(0x005b7670, s3re::game::DirectX_CDirectDrawDevice_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t DirectDrawDevice::IsEqual(const void* other) const {

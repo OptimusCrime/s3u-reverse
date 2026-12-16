@@ -11,14 +11,14 @@
 namespace s3re::game {
 
 s3re::game::ui::CScreen* __fastcall CScreen_Construct(s3re::game::ui::CScreen* self, void* edx, std::uint32_t mostDerived);
-std::uint32_t __fastcall CScreen_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CScreen_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreen_HandleMessage(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CScreen_HasQueuedMessages(const s3re::game::ui::CScreen* self, void* edx);
 std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void* edx, s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
 std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CScreen_PostMessage(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void* edx);
+void __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void* edx);
 
 }  // namespace s3re::game
 
@@ -27,7 +27,7 @@ namespace s3re::game::ui {
 __forceinline s3re::game::ui::CScreen* CScreen::Construct(std::uint32_t mostDerived) {
     return S3RE_CALL(0x00417d10, s3re::game::CScreen_Construct)(this, nullptr, mostDerived);
 }
-__forceinline std::uint32_t CScreen::Destroy() {
+__forceinline void CScreen::Destroy() {
     return S3RE_CALL(0x0042a750, s3re::game::CScreen_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CScreen::GetScreen() {
@@ -48,7 +48,7 @@ __forceinline std::uint32_t CScreen::OnMessage(s3re::game::ui::Message message) 
 __forceinline std::uint32_t CScreen::PostMessage(s3re::game::ui::Message message) {
     return S3RE_CALL(0x00417fa0, s3re::game::CScreen_PostMessage)(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
-__forceinline std::uint32_t CScreen::ProcessQueuedMessage() {
+__forceinline void CScreen::ProcessQueuedMessage() {
     return S3RE_CALL(0x00417df0, s3re::game::CScreen_ProcessQueuedMessage)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
 }
 

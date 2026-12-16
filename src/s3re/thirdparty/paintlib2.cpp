@@ -95,7 +95,7 @@ using OpenFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CFileSource* self, v
 
 void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
 void* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);
-std::uint32_t __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
+void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
 void* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
 void* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
@@ -108,7 +108,7 @@ void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t 
 S3RE_HOOK(0x005a4230, CTextException_Construct, decltype(&CTextException_Construct), Original_CTextException_Construct,
           CTextException_Construct);
 S3RE_HOOK(0x005a45c0, CPNGDecoder_Construct, decltype(&CPNGDecoder_Construct), Original_CPNGDecoder_Construct, CPNGDecoder_Construct);
-S3RE_HOOK(0x005a4600, CPNGDecoder_Destroy, decltype(&CPNGDecoder_Destroy), Original_CPNGDecoder_Destroy, CPNGDecoder_Destroy);
+S3RE_HOOK(0x005a4600, CPNGDecoder_Destroy,decltype(&CPNGDecoder_Destroy), Original_CPNGDecoder_Destroy, CPNGDecoder_Destroy);
 S3RE_HOOK(0x005a45e0, CPNGDecoder_DeletingDestructor, decltype(&CPNGDecoder_DeletingDestructor), Original_CPNGDecoder_DeletingDestructor,
           CPNGDecoder_DeletingDestructor);
 S3RE_HOOK(0x005a9b90, CFileSource_Construct, decltype(&CFileSource_Construct), Original_CFileSource_Construct, CFileSource_Construct);
@@ -237,9 +237,9 @@ void* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void
 }
 
 // Purpose: The PNG decoder's destructor.
-std::uint32_t __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*) {
+void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*) {
     *reinterpret_cast<std::uint32_t*>(self) = game::vtables::kCPNGDecoder;
-    return S3RE_CALL_AS(kPicDecoderDestroy, CPicDecoder_Destroy, ResultFn)(self, nullptr);
+    S3RE_CALL_AS(kPicDecoderDestroy, CPicDecoder_Destroy, ResultFn)(self, nullptr);
 }
 
 // Purpose: Destroys the PNG decoder and frees it if asked to.

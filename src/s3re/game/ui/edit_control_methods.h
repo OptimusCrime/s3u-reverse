@@ -11,15 +11,15 @@
 namespace s3re::game {
 
 void __fastcall CEditControl_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
+void __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
 s3re::msvc6::String* __fastcall CEditControl_GetText(s3re::game::ui::CEditControl* self, void* edx, s3re::msvc6::String* result);
 s3re::msvc6::WString* __fastcall CEditControl_GetTextW(s3re::game::ui::CEditControl* self, void* edx, s3re::msvc6::WString* result);
-std::uint32_t __fastcall CEditControl_NotifyRejectedChar(s3re::game::ui::CEditControl* self, void* edx);
+void __fastcall CEditControl_NotifyRejectedChar(s3re::game::ui::CEditControl* self, void* edx);
 std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CEditControl_OnFocusChanged(std::uintptr_t self, void* edx, std::uint32_t focused);
 std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CEditControl_OnLButtonDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::int32_t __fastcall CEditControl_ScrollToCursor(s3re::game::ui::CEditControl* self, void* edx);
+void __fastcall CEditControl_ScrollToCursor(s3re::game::ui::CEditControl* self, void* edx);
 void __fastcall CEditControl_SetMaxLength(s3re::game::ui::CEditControl* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall CEditControl_SetText(s3re::game::ui::CEditControl* self, void* edx, const s3re::msvc6::String* text);
 std::uint32_t __fastcall CEditControl_SetTextW(s3re::game::ui::CEditControl* self, void* edx, const s3re::msvc6::WString* text);
@@ -31,7 +31,7 @@ namespace s3re::game::ui {
 __forceinline void CEditControl::Destroy() {
     return S3RE_CALL(0x00421f50, s3re::game::CEditControl_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CEditControl::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
+__forceinline void CEditControl::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
     return S3RE_CALL(0x00419b80, s3re::game::CEditControl_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b);
 }
 __forceinline s3re::msvc6::String* CEditControl::GetText(s3re::msvc6::String* result) {
@@ -40,7 +40,7 @@ __forceinline s3re::msvc6::String* CEditControl::GetText(s3re::msvc6::String* re
 __forceinline s3re::msvc6::WString* CEditControl::GetTextW(s3re::msvc6::WString* result) {
     return S3RE_CALL(0x00418bc0, s3re::game::CEditControl_GetTextW)(this, nullptr, result);
 }
-__forceinline std::uint32_t CEditControl::NotifyRejectedChar() {
+__forceinline void CEditControl::NotifyRejectedChar() {
     return S3RE_CALL(0x0041a570, s3re::game::CEditControl_NotifyRejectedChar)(this, nullptr);
 }
 __forceinline std::uint32_t CEditControl::OnChar(s3re::game::ui::Message message) {
@@ -55,7 +55,7 @@ __forceinline std::uint32_t CEditControl::OnKeyDown(s3re::game::ui::Message mess
 __forceinline std::uint32_t CEditControl::OnLButtonDown(s3re::game::ui::Message message) {
     return S3RE_CALL(0x00419b30, s3re::game::CEditControl_OnLButtonDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
-__forceinline std::int32_t CEditControl::ScrollToCursor() {
+__forceinline void CEditControl::ScrollToCursor() {
     return S3RE_CALL(0x00419630, s3re::game::CEditControl_ScrollToCursor)(this, nullptr);
 }
 __forceinline void CEditControl::SetMaxLength(std::uint32_t n) {

@@ -11,12 +11,12 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall CTeam_AddPlayerId(s3re::game::CTeam* self, void* edx, std::int32_t id);
-std::uint32_t __fastcall CTeam_AddWaitingPlayer(s3re::game::CTeam* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall CTeam_CheckClans(s3re::game::CTeam* self, void* edx, std::uint32_t arg2);
+void __fastcall CTeam_AddWaitingPlayer(s3re::game::CTeam* self, void* edx, std::uint32_t player);
+void __fastcall CTeam_CheckClans(s3re::game::CTeam* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CTeam_FirstClan(s3re::game::CTeam* self, void* edx);
 std::uint32_t __fastcall CTeam_FitsPlayerCounts(s3re::game::CTeam* self, void* edx, std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
 std::int32_t __fastcall CTeam_MissingFreeSlots(s3re::game::CTeam* self, void* edx);
-std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(s3re::game::CTeam* self, void* edx);
+void __fastcall CTeam_PlaceWaitingPlayers(s3re::game::CTeam* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -25,10 +25,10 @@ namespace s3re::game {
 __forceinline std::uint32_t CTeam::AddPlayerId(std::int32_t id) {
     return S3RE_CALL(0x004a06d0, CTeam_AddPlayerId)(this, nullptr, id);
 }
-__forceinline std::uint32_t CTeam::AddWaitingPlayer(std::uint32_t player) {
+__forceinline void CTeam::AddWaitingPlayer(std::uint32_t player) {
     return S3RE_CALL(0x004a0ad0, CTeam_AddWaitingPlayer)(this, nullptr, player);
 }
-__forceinline std::uint32_t CTeam::CheckClans(std::uint32_t arg2) {
+__forceinline void CTeam::CheckClans(std::uint32_t arg2) {
     return S3RE_CALL(0x004a0e10, CTeam_CheckClans)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CTeam::FirstClan() {
@@ -40,7 +40,7 @@ __forceinline std::uint32_t CTeam::FitsPlayerCounts(std::int32_t minHumans, std:
 __forceinline std::int32_t CTeam::MissingFreeSlots() {
     return S3RE_CALL(0x004a0890, CTeam_MissingFreeSlots)(this, nullptr);
 }
-__forceinline std::uint32_t CTeam::PlaceWaitingPlayers() {
+__forceinline void CTeam::PlaceWaitingPlayers() {
     return S3RE_CALL(0x004a0af0, CTeam_PlaceWaitingPlayers)(this, nullptr);
 }
 

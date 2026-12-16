@@ -96,13 +96,13 @@ Team* __fastcall CTeam_ConstructId(Team* self, void*, std::int32_t id) {
 
 // Purpose: Destructor of a team: destroys its player setups and frees both
 // lists.
-std::uint32_t __fastcall CTeam_Destroy(Team* self, void*) {
+void __fastcall CTeam_Destroy(Team* self, void*) {
     watcom::DestroyVector(&self->players, vtables::kWCBareVectorBase_CPlayer, vtables::kWCExcept, sizeof(DirkPlayer),
                           [](std::uint32_t player) {
                               reinterpret_cast<DirkPlayer*>(player)->Destruct();
                           });
-    return watcom::DestroyVector(&self->player_ids, vtables::kWCBareVectorBase_int, vtables::kWCExcept, 0,
-                                 [](std::uint32_t) {});
+    watcom::DestroyVector(&self->player_ids, vtables::kWCBareVectorBase_int, vtables::kWCExcept, 0,
+                          [](std::uint32_t) {});
 }
 
 // Purpose: Orders teams by id (the sorted vector of teams).
@@ -130,7 +130,7 @@ watcom::VectorBase* __fastcall CTeam_PlayerIds(const Team* self, void*, watcom::
 S3RE_HOOK(0x004a07b0, CTeam_PlayerIds, TeamPlayerIdsFn, Original_CTeam_PlayerIds, CTeam_PlayerIds);
 S3RE_HOOK(0x004a0200, CTeam_Construct, TeamFn, Original_CTeam_Construct, CTeam_Construct);
 S3RE_HOOK(0x004a02d0, CTeam_ConstructId, TeamIdFn, Original_CTeam_ConstructId, CTeam_ConstructId);
-S3RE_HOOK(0x004a04d0, CTeam_Destroy, TeamDestructorFn, Original_CTeam_Destroy, CTeam_Destroy);
+S3RE_HOOK(0x004a04d0, CTeam_Destroy, decltype(&CTeam_Destroy), Original_CTeam_Destroy, CTeam_Destroy);
 S3RE_HOOK(0x004a05a0, CTeam_Less, TeamLessFn, Original_CTeam_Less, CTeam_Less);
 S3RE_HOOK(0x0049f100, DirkPlayer_Equal, PlayerEqualFn, Original_DirkPlayer_Equal, DirkPlayer_Equal);
 
@@ -203,7 +203,7 @@ void CompareDestructor(test::Context& ctx, TeamDestructorFn candidate, int cases
             team->players.data =
                 playerBlock ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(6 * sizeof(DirkPlayer))) : 0;
         }
-        const DestroyRun ra = RunDestroy(Original_CTeam_Destroy, a);
+        const DestroyRun ra = RunDestroy(test::AnyFunction(Original_CTeam_Destroy), a);
         const DestroyRun rb = RunDestroy(candidate, b);
         a.player_ids.data = b.player_ids.data = a.players.data = b.players.data = 0;  // freed (or none)
         bool same = S3RE_EXPECT(ra.calls == rb.calls) && S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
@@ -283,7 +283,8 @@ Team* __fastcall WrongConstruct(Team* self, void* edx) {
 }
 std::uint32_t __fastcall WrongDestroy(Team* self, void* edx) {
     --self->players.filled;
-    const std::uint32_t result = CTeam_Destroy(self, edx);
+    CTeam_Destroy(self, edx);
+    const std::uint32_t result = 0;
     ++self->players.filled;
     return result;
 }
@@ -298,7 +299,7 @@ S3RE_TEST(CTeam_Constructors_MatchOriginal) {
     CompareConstructors(ctx, &CTeam_Construct, &CTeam_ConstructId, 1000);
 }
 S3RE_TEST(CTeam_Destroy_MatchesOriginal) {
-    CompareDestructor(ctx, &CTeam_Destroy, 1000);
+    CompareDestructor(ctx, test::AnyFunction(&CTeam_Destroy), 1000);
 }
 S3RE_TEST(TeamComparisons_MatchOriginal) {
     CompareComparisons(ctx, &CTeam_Less, &DirkPlayer_Equal, 3000);

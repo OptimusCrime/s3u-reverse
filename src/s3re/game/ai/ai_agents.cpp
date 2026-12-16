@@ -45,7 +45,7 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-std::uint16_t __fastcall AI_SetWord4(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
+void __fastcall AI_SetWord4(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
 
 using namespace ai;
 using layout::kPlayers;

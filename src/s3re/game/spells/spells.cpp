@@ -145,17 +145,17 @@ using RevealMapFn = U(__fastcall*)(CGameData* world, void* edx, U player);
 using ExecuteFn = U(__fastcall*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y, U a4, U spell);
 
 // Purpose: Spell 5: lets the casting (local) player see a spot of the map for a while.
-U __fastcall CGameData_SpellRevealSpot(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall CGameData_SpellRevealSpot(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::RevealSpot);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     if (player == static_cast<U>(world->local_player)) {
         std::int32_t i = 0;
         while (world->reveal_points[i].active != 0) {
             if (++i >= kRevealPoints) {
                 Pay(world, player, kSpell);  // all taken: paid all the same
-                return 0;
+                return;
             }
         }
         layout::RevealPoint& point = world->reveal_points[i];
@@ -168,14 +168,13 @@ U __fastcall CGameData_SpellRevealSpot(CGameData* world, void*, U player, std::i
         }
     }
     Pay(world, player, kSpell);
-    return 0;
 }
 
 // Purpose: Spell 31: shows the local player the whole map.
-U __fastcall CGameData_SpellRevealMap(CGameData* world, void*, U player) {
+void __fastcall CGameData_SpellRevealMap(CGameData* world, void*, U player) {
     constexpr U kSpell = Value(Spell::RevealMap);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     if (player == static_cast<U>(world->local_player)) {
         std::int32_t& reveal = g_revealMap;
@@ -186,19 +185,18 @@ U __fastcall CGameData_SpellRevealMap(CGameData* world, void*, U player) {
             p.map_revealed_tick = static_cast<std::int32_t>(g_gameTick.get());
             DebugLog(texts::kRevealMapDone);
             Pay(world, player, kSpell);
-            return 0;
+            return;
         }
         world->PushUiFeedback(kFeedbackMapAlreadyRevealed);
     }
     Pay(world, player, kSpell);
-    return 0;
 }
 
 // Purpose: Spell 6: sets the trees around a spot on fire.
-U __fastcall CGameData_SpellBurnTrees(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall CGameData_SpellBurnTrees(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::BurnTrees);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     ForArea(world, Spell::BurnTrees, x, y, [&](Tile& t) {
@@ -210,14 +208,13 @@ U __fastcall CGameData_SpellBurnTrees(CGameData* world, void*, U player, std::in
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 // Purpose: Spell 7: fills the waters around a spot with fish.
-U __fastcall CGameData_SpellAddFish(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall CGameData_SpellAddFish(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::AddFish);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     ForArea(world, Spell::AddFish, x, y, [&](Tile& t) {
@@ -236,14 +233,13 @@ U __fastcall CGameData_SpellAddFish(CGameData* world, void*, U player, std::int3
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 // Purpose: Spell 8: halves the resources (ore, fish) around a spot, probably to harm an enemy.
-U __fastcall CGameData_SpellHalveResources(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall CGameData_SpellHalveResources(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::HalveResources);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     ForArea(world, Spell::HalveResources, x, y, [&](Tile& t) {
@@ -255,16 +251,15 @@ U __fastcall CGameData_SpellHalveResources(CGameData* world, void*, U player, st
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 // Purpose: Spell 9: makes the crops (grain, vines, rice) around a spot grow
 // faster. (Was SpellGrowTrees, named before the objects were known; the
 // ranges are the three crops of game/enums/objects.h, not trees.)
-U __fastcall CGameData_SpellGrowCrops(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void __fastcall CGameData_SpellGrowCrops(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::GrowCrops);
     if (!HasMana(world, player, kSpell)) {
-        return 0;
+        return;
     }
     bool done = false;
     ForArea(world, Spell::GrowCrops, x, y, [&](Tile& t) {
@@ -285,11 +280,10 @@ U __fastcall CGameData_SpellGrowCrops(CGameData* world, void*, U player, std::in
     if (done) {
         Pay(world, player, kSpell);
     }
-    return 0;
 }
 
 // Purpose: Carries out a spell when its cast time has come: picks the spell's effect by its number.
-U __fastcall CGameData_ExecuteSpell(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U a4, U spell) {
+void __fastcall CGameData_ExecuteSpell(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U a4, U spell) {
     const auto size = static_cast<std::int32_t>(world->map_size);
     if (x < 0) {
         x = 0;
@@ -308,57 +302,75 @@ U __fastcall CGameData_ExecuteSpell(CGameData* world, void*, U player, std::int3
     // The spell is a dword (same width as Spell); values past 31 do nothing.
     switch (static_cast<Spell>(spell)) {
     case Spell::Spell0: case Spell::Spell1: case Spell::Spell2: case Spell::Spell3:
-        return world->SpellTransformLand(player, ux, uy, spell);
-    case Spell::Spell4: return world->SpellCreateStones(player, ux, uy);
-    case Spell::RevealSpot: return world->SpellRevealSpot(player, ux, uy);
-    case Spell::BurnTrees: return world->SpellBurnTrees(player, ux, uy);
-    case Spell::AddFish: return world->SpellAddFish(player, ux, uy);
+        world->SpellTransformLand(player, ux, uy, spell);
+        return;
+    case Spell::Spell4: world->SpellCreateStones(player, ux, uy);
+    return;
+    case Spell::RevealSpot: world->SpellRevealSpot(player, ux, uy);
+    return;
+    case Spell::BurnTrees: world->SpellBurnTrees(player, ux, uy);
+    return;
+    case Spell::AddFish: world->SpellAddFish(player, ux, uy);
+    return;
     case Spell::HalveResources:
-        return world->SpellHalveResources(player, ux, uy);
-    case Spell::GrowCrops: return world->SpellGrowCrops(player, ux, uy);
+        world->SpellHalveResources(player, ux, uy);
+        return;
+    case Spell::GrowCrops: world->SpellGrowCrops(player, ux, uy);
+    return;
     case Spell::Spell10: case Spell::Spell12: case Spell::Spell16: case Spell::Spell17: case Spell::Spell24:
     case Spell::Spell25:
-        return world->SpellMarkSoldiers(player, ux, uy, spell);
-    case Spell::Spell11: return world->SpellConvertSettlers(player, ux, uy);
-    case Spell::Spell13: return world->SpellTeleportEnemies(player, ux, uy, a4);
-    case Spell::Spell14: return world->SpellGatherUnits(player, ux, uy, a4);
-    case Spell::Spell15: return world->SpellDisarmBowmen(player, ux, uy);
+        world->SpellMarkSoldiers(player, ux, uy, spell);
+        return;
+    case Spell::Spell11: world->SpellConvertSettlers(player, ux, uy);
+    return;
+    case Spell::Spell13: world->SpellTeleportEnemies(player, ux, uy, a4);
+    return;
+    case Spell::Spell14: world->SpellGatherUnits(player, ux, uy, a4);
+    return;
+    case Spell::Spell15: world->SpellDisarmBowmen(player, ux, uy);
+    return;
     case Spell::ConvertGoodsRoman: case Spell::ConvertGoodsEgyptian: case Spell::ConvertGoodsAsian:
     case Spell::ConvertGoodsAmazon:
         DebugLog(texts::kExecuteConvertGoods);
-        return world->SpellConvertGoods(player, ux, uy);
+        world->SpellConvertGoods(player, ux, uy);
+        return;
     case Spell::GodlyGoodsRoman: case Spell::GodlyGoodsEgyptian: case Spell::GodlyGoodsAsian:
     case Spell::GodlyGoodsAmazon:
         DebugLog(texts::kExecuteGodlyGoods);
-        return world->SpellGodlyGoods(player, ux, uy);
+        world->SpellGodlyGoods(player, ux, uy);
+        return;
     case Spell::GoodsBan:
         DebugLog(texts::kExecuteGoodsBan);
-        return world->SpellGoodsBan(player, ux, uy, a4);
+        world->SpellGoodsBan(player, ux, uy, a4);
+        return;
     case Spell::GoodsSummon:
         DebugLog(texts::kExecuteGoodsSummon);
-        return world->SpellGoodsSummon(player, ux, uy, a4);
+        world->SpellGoodsSummon(player, ux, uy, a4);
+        return;
     case Spell::TreeCurse:
         DebugLog(texts::kExecuteTreeCurse);
-        return world->SpellTreeCurse(player, ux, uy);
+        world->SpellTreeCurse(player, ux, uy);
+        return;
     case Spell::RevealMap:
         DebugLog(texts::kExecuteRevealMap);
-        return world->SpellRevealMap(player);
+        world->SpellRevealMap(player);
+        return;
     default:
-        return 0;
+        return;
     }
 }
 
-S3RE_HOOK(0x005480b0, CGameData_ExecuteSpell, ExecuteFn, Original_CGameData_ExecuteSpell, CGameData_ExecuteSpell);
-S3RE_HOOK(0x00549530, CGameData_SpellRevealSpot, SpellFn, Original_CGameData_SpellRevealSpot,
+S3RE_HOOK(0x005480b0, CGameData_ExecuteSpell, decltype(&CGameData_ExecuteSpell), Original_CGameData_ExecuteSpell, CGameData_ExecuteSpell);
+S3RE_HOOK(0x00549530, CGameData_SpellRevealSpot, decltype(&CGameData_SpellRevealSpot), Original_CGameData_SpellRevealSpot,
           CGameData_SpellRevealSpot);
-S3RE_HOOK(0x005495d0, CGameData_SpellRevealMap, RevealMapFn, Original_CGameData_SpellRevealMap,
+S3RE_HOOK(0x005495d0, CGameData_SpellRevealMap, decltype(&CGameData_SpellRevealMap), Original_CGameData_SpellRevealMap,
           CGameData_SpellRevealMap);
-S3RE_HOOK(0x00549650, CGameData_SpellBurnTrees, SpellFn, Original_CGameData_SpellBurnTrees,
+S3RE_HOOK(0x00549650, CGameData_SpellBurnTrees, decltype(&CGameData_SpellBurnTrees), Original_CGameData_SpellBurnTrees,
           CGameData_SpellBurnTrees);
-S3RE_HOOK(0x00549700, CGameData_SpellAddFish, SpellFn, Original_CGameData_SpellAddFish, CGameData_SpellAddFish);
-S3RE_HOOK(0x005497f0, CGameData_SpellHalveResources, SpellFn, Original_CGameData_SpellHalveResources,
+S3RE_HOOK(0x00549700, CGameData_SpellAddFish, decltype(&CGameData_SpellAddFish), Original_CGameData_SpellAddFish, CGameData_SpellAddFish);
+S3RE_HOOK(0x005497f0, CGameData_SpellHalveResources, decltype(&CGameData_SpellHalveResources), Original_CGameData_SpellHalveResources,
           CGameData_SpellHalveResources);
-S3RE_HOOK(0x005498a0, CGameData_SpellGrowCrops, SpellFn, Original_CGameData_SpellGrowCrops,
+S3RE_HOOK(0x005498a0, CGameData_SpellGrowCrops, decltype(&CGameData_SpellGrowCrops), Original_CGameData_SpellGrowCrops,
           CGameData_SpellGrowCrops);
 
 #if S3RE_WITH_TESTS
@@ -540,36 +552,37 @@ U __fastcall WrongExecuteSpell(CGameData* world, void*, U player, std::int32_t x
     constexpr U k13 = Value(Spell::Spell13);
     constexpr U k14 = Value(Spell::Spell14);
     const U swapped = spell == k13 ? k14 : spell == k14 ? k13 : spell;
-    return CGameData_ExecuteSpell(world, nullptr, player, x, y, a4, swapped);
+    CGameData_ExecuteSpell(world, nullptr, player, x, y, a4, swapped);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(CGameData_SpellRevealSpot_MatchesOriginal) {
-    CompareSpell(ctx, Original_CGameData_SpellRevealSpot, &CGameData_SpellRevealSpot, 200);
+    CompareSpell(ctx, test::AnyFunction(Original_CGameData_SpellRevealSpot), test::AnyFunction(&CGameData_SpellRevealSpot), 200);
 }
 S3RE_TEST(CGameData_SpellBurnTrees_MatchesOriginal) {
-    CompareSpell(ctx, Original_CGameData_SpellBurnTrees, &CGameData_SpellBurnTrees, 200);
+    CompareSpell(ctx, test::AnyFunction(Original_CGameData_SpellBurnTrees), test::AnyFunction(&CGameData_SpellBurnTrees), 200);
 }
 S3RE_TEST(CGameData_SpellAddFish_MatchesOriginal) {
-    CompareSpell(ctx, Original_CGameData_SpellAddFish, &CGameData_SpellAddFish, 200);
+    CompareSpell(ctx, test::AnyFunction(Original_CGameData_SpellAddFish), test::AnyFunction(&CGameData_SpellAddFish), 200);
 }
 S3RE_TEST(CGameData_SpellHalveResources_MatchesOriginal) {
-    CompareSpell(ctx, Original_CGameData_SpellHalveResources, &CGameData_SpellHalveResources, 200);
+    CompareSpell(ctx, test::AnyFunction(Original_CGameData_SpellHalveResources), test::AnyFunction(&CGameData_SpellHalveResources), 200);
 }
 S3RE_TEST(CGameData_SpellGrowCrops_MatchesOriginal) {
-    CompareSpell(ctx, Original_CGameData_SpellGrowCrops, &CGameData_SpellGrowCrops, 200);
+    CompareSpell(ctx, test::AnyFunction(Original_CGameData_SpellGrowCrops), test::AnyFunction(&CGameData_SpellGrowCrops), 200);
 }
 S3RE_TEST(CGameData_SpellGrowCrops_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSpell(probe, Original_CGameData_SpellGrowCrops, &WrongSpellGrowCrops, 500);
+    CompareSpell(probe, test::AnyFunction(Original_CGameData_SpellGrowCrops), &WrongSpellGrowCrops, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SpellRevealMap_MatchesOriginal) {
-    CompareRevealMap(ctx, &CGameData_SpellRevealMap, 200);
+    CompareRevealMap(ctx, test::AnyFunction(&CGameData_SpellRevealMap), 200);
 }
 S3RE_TEST(CGameData_ExecuteSpell_MatchesOriginal) {
-    CompareExecute(ctx, &CGameData_ExecuteSpell, 20000);
+    CompareExecute(ctx, test::AnyFunction(&CGameData_ExecuteSpell), 20000);
 }
 S3RE_TEST(CGameData_ExecuteSpell_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

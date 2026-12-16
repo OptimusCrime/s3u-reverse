@@ -76,7 +76,7 @@ void Empty(String* s) {
 
 // Purpose: Probably a lobby dialog button that shows a fixed message box
 // (text 0x90159) through the menu thread.
-std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t) {
+void __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
     const char* text =
         (reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
@@ -98,11 +98,11 @@ std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std:
         ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
                          kShowFlag);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    return msvc6::detail::TidyFreeReturningEax(&message);
+    msvc6::detail::TidyFreeReturningEax(&message);
 }
 
 using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00439f40, Lobby_ShowMessage90159, FunctorFn, Original_Lobby_ShowMessage90159, Lobby_ShowMessage90159);
+S3RE_HOOK(0x00439f40, Lobby_ShowMessage90159, decltype(&Lobby_ShowMessage90159), Original_Lobby_ShowMessage90159, Lobby_ShowMessage90159);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -167,10 +167,10 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            return scene::Norm(Original_Lobby_ShowMessage90159(self, nullptr, sender));
+            Original_Lobby_ShowMessage90159(self, nullptr, sender); return 0u;
         });
         const scene::Result b =
-            scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, sender)); });
+            scene::Run(initial, options, [&] { ours(self, nullptr, sender); return 0u; });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_ShowMessage90159", i)) {
             return;
         }
@@ -197,7 +197,7 @@ std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t)
 }  // namespace
 
 S3RE_TEST(LobbyMessageFunctor_MatchOriginal) {
-    Compare(ctx, &Lobby_ShowMessage90159, 1000);
+    Compare(ctx, test::AnyFunction(&Lobby_ShowMessage90159), 1000);
 }
 
 S3RE_TEST(LobbyMessageFunctor_ComparisonDetectsWrongImplementation) {

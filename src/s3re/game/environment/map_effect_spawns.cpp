@@ -271,7 +271,7 @@ std::uint32_t __fastcall MapEffects_Unlink(MapEffectTable* self, void*, std::uin
 
 // Purpose: Removes the map effects that belong to something that goes away (matched by kind and id,
 // probably a building being crushed), looking only near its position when one is given.
-std::uint32_t __fastcall MapEffects_RemoveMatching(MapEffectTable* self, void*, std::uint32_t kind, std::uint32_t id,
+void __fastcall MapEffects_RemoveMatching(MapEffectTable* self, void*, std::uint32_t kind, std::uint32_t id,
                                                    std::uint32_t x, std::uint32_t y) {
     auto matches = [&](const MapEffect& r) {
         return r.source_kind == kind && static_cast<U>(static_cast<std::int32_t>(static_cast<std::int16_t>(r.source_id))) == id;
@@ -289,7 +289,7 @@ std::uint32_t __fastcall MapEffects_RemoveMatching(MapEffectTable* self, void*, 
             }
             slot = next;
         }
-        return 0;
+        return;
     }
     for (std::int32_t slot = 0; slot <= self->slots_used; ++slot) {
         MapEffect& record = self->records[slot];
@@ -298,16 +298,15 @@ std::uint32_t __fastcall MapEffects_RemoveMatching(MapEffectTable* self, void*, 
             MapEffect_Reset(&record, nullptr);
         }
     }
-    return static_cast<U>(self->slots_used);
 }
 
 // Purpose: Shows an arrow flying from a bowman to its target (three flight stages, the graphics
 // chosen by direction); returns how long the flight takes plus 10 ticks.
-std::uint32_t __fastcall MapEffects_SpawnArrow(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
+void __fastcall MapEffects_SpawnArrow(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
                                                U a8, U a9) {
     const U tick = a1 + 10;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor05);
-    return ThreeStages(self, tick, f, DirectionGraphics(f, kArrowGraphics), a2, a3, a4, a5, a6, a7, a8, a9);
+    ThreeStages(self, tick, f, DirectionGraphics(f, kArrowGraphics), a2, a3, a4, a5, a6, a7, a8, a9);
 }
 
 // Purpose: Shows a thrown object (kProjectile1Graphics + direction) flying in three stages, with
@@ -408,7 +407,7 @@ U AddOffset(U base, std::int32_t offset) {
 
 // Purpose: Shows a worker's tool animation with sparks or chips flying off (graphics by race), e.g. a
 // stonecutter or smith at work; the variant a3 picks one of two motions.
-std::uint32_t __fastcall MapEffects_Spawn_544630(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
+void __fastcall MapEffects_Spawn_544630(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
                                                  U a8) {
     const U i = a3 + 2 * a2;
     const U frames = kWorkFrames[i], start = kWorkStart[i], graphics = kWorkGraphics[i];
@@ -428,12 +427,12 @@ std::uint32_t __fastcall MapEffects_Spawn_544630(MapEffectTable* self, void*, U 
     MapEffects_Add(self, nullptr, &effect);
     MapEffect_Make_543bc0(&effect, nullptr, a4, second - kSparkFadeTicks, kSparkFadeTicks, x, y, a7, a8,
                           kSparkGraphics, 30, 6);
-    return MapEffects_Add(self, nullptr, &effect);
+    MapEffects_Add(self, nullptr, &effect);
 }
 
 // Purpose: Shows a worker's tool effect (kToolGraphics, or sparks kSparkGraphics for variants 2
 // and 3) at an offset that depends on the race and the variant.
-std::uint32_t __fastcall MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
+void __fastcall MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
                                                  U a8) {
     const U i = a3 + 4 * a2;
     const U x = AddOffset(a5, kToolOffsets[i][0]), y = AddOffset(a6, kToolOffsets[i][1]);
@@ -441,7 +440,8 @@ std::uint32_t __fastcall MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U 
     if (static_cast<std::int32_t>(a3) < 2) {
         MapEffect_Make_543d60(&effect, nullptr, a4, a1 + kToolStart[i], kToolDelay[i], 80, x, y, a7, a8, kToolGraphics,
                               40);
-        return MapEffects_Add(self, nullptr, &effect);
+        MapEffects_Add(self, nullptr, &effect);
+        return;
     }
     const U start = a1 + kToolStart[i];
     MapEffect_Make_543bc0(&effect, nullptr, a4, start, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
@@ -451,14 +451,14 @@ std::uint32_t __fastcall MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U 
     MapEffects_Add(self, nullptr, &effect);
     MapEffect_Make_543bc0(&effect, nullptr, a4, kToolStart[i] + kToolDelay[i] + a1 - kSparkFadeTicks, kSparkFadeTicks,
                           x, y, a7, a8, kSparkGraphics, 30, 6);
-    return MapEffects_Add(self, nullptr, &effect);
+    MapEffects_Add(self, nullptr, &effect);
 }
 
 S3RE_HOOK(0x00543fd0, MapEffect_Reset, ResetFn, Original_MapEffect_Reset, MapEffect_Reset);
 S3RE_HOOK(0x00545e40, MapEffects_Unlink, UnlinkFn, Original_MapEffects_Unlink, MapEffects_Unlink);
-S3RE_HOOK(0x00545c80, MapEffects_RemoveMatching, RemoveFn, Original_MapEffects_RemoveMatching,
+S3RE_HOOK(0x00545c80, MapEffects_RemoveMatching, decltype(&MapEffects_RemoveMatching), Original_MapEffects_RemoveMatching,
           MapEffects_RemoveMatching);
-S3RE_HOOK(0x00545150, MapEffects_SpawnArrow, Spawn9Fn, Original_MapEffects_SpawnArrow, MapEffects_SpawnArrow);
+S3RE_HOOK(0x00545150, MapEffects_SpawnArrow, decltype(&MapEffects_SpawnArrow), Original_MapEffects_SpawnArrow, MapEffects_SpawnArrow);
 S3RE_HOOK(0x005453f0, MapEffects_SpawnProjectile1, Spawn9Fn, Original_MapEffects_SpawnProjectile1,
           MapEffects_SpawnProjectile1);
 S3RE_HOOK(0x005458d0, MapEffects_SpawnProjectile0, Spawn9Fn, Original_MapEffects_SpawnProjectile0,
@@ -467,8 +467,8 @@ S3RE_HOOK(0x00545730, MapEffects_SpawnProjectile2, Spawn9Fn, Original_MapEffects
           MapEffects_SpawnProjectile2);
 S3RE_HOOK(0x00545b90, MapEffects_SpawnProjectile, Spawn10Fn, Original_MapEffects_SpawnProjectile,
           MapEffects_SpawnProjectile);
-S3RE_HOOK(0x00544630, MapEffects_Spawn_544630, Spawn8Fn, Original_MapEffects_Spawn_544630, MapEffects_Spawn_544630);
-S3RE_HOOK(0x005449f0, MapEffects_Spawn_5449f0, Spawn8Fn, Original_MapEffects_Spawn_5449f0, MapEffects_Spawn_5449f0);
+S3RE_HOOK(0x00544630, MapEffects_Spawn_544630, decltype(&MapEffects_Spawn_544630), Original_MapEffects_Spawn_544630, MapEffects_Spawn_544630);
+S3RE_HOOK(0x005449f0, MapEffects_Spawn_5449f0, decltype(&MapEffects_Spawn_5449f0), Original_MapEffects_Spawn_5449f0, MapEffects_Spawn_5449f0);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -497,17 +497,17 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_MapEffect_Reset,          Original_MapEffects_Unlink,        Original_MapEffects_RemoveMatching,
-            Original_MapEffects_SpawnArrow,    Original_MapEffects_SpawnProjectile1,
+    return {Original_MapEffect_Reset,          Original_MapEffects_Unlink,        test::AnyFunction(Original_MapEffects_RemoveMatching),
+            test::AnyFunction(Original_MapEffects_SpawnArrow),    Original_MapEffects_SpawnProjectile1,
             Original_MapEffects_SpawnProjectile0, Original_MapEffects_SpawnProjectile2,
-            Original_MapEffects_SpawnProjectile, Original_MapEffects_Spawn_544630, Original_MapEffects_Spawn_5449f0};
+            Original_MapEffects_SpawnProjectile, test::AnyFunction(Original_MapEffects_Spawn_544630), test::AnyFunction(Original_MapEffects_Spawn_5449f0)};
 }
 
 Functions Ours() {
-    return {&MapEffect_Reset,          &MapEffects_Unlink,        &MapEffects_RemoveMatching,
-            &MapEffects_SpawnArrow,    &MapEffects_SpawnProjectile1, &MapEffects_SpawnProjectile0,
-            &MapEffects_SpawnProjectile2, &MapEffects_SpawnProjectile, &MapEffects_Spawn_544630,
-            &MapEffects_Spawn_5449f0};
+    return {&MapEffect_Reset,          &MapEffects_Unlink,        test::AnyFunction(&MapEffects_RemoveMatching),
+            test::AnyFunction(&MapEffects_SpawnArrow),    &MapEffects_SpawnProjectile1, &MapEffects_SpawnProjectile0,
+            &MapEffects_SpawnProjectile2, &MapEffects_SpawnProjectile, test::AnyFunction(&MapEffects_Spawn_544630),
+            test::AnyFunction(&MapEffects_Spawn_5449f0)};
 }
 
 constexpr int kOps = 10;

@@ -301,7 +301,7 @@ FontDictionary* Fonts(CTextSurface* surface) { return reinterpret_cast<FontDicti
 
 std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
-std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
+void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = decltype(&CTextSurface_Construct);
 
 S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_Construct, CTextSurface_Construct);
@@ -340,12 +340,12 @@ void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx
     reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
-S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts, decltype(&CTextSurface_DestroyBitmapAndFonts), Original_CTextSurface_DestroyBitmapAndFonts,
+S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts,decltype(&CTextSurface_DestroyBitmapAndFonts), Original_CTextSurface_DestroyBitmapAndFonts,
           CTextSurface_DestroyBitmapAndFonts);
 
 // Purpose: deletes the surface's bitmap and every font it created, and
 // empties the font dictionary.
-std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*edx*/) {
+void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = self;
     const auto deleteObject = g_importDeleteObject.get();
     deleteObject(reinterpret_cast<void*>(static_cast<std::uintptr_t>(surface->bitmap)));
@@ -358,7 +358,7 @@ std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, 
         deleteObject(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             reinterpret_cast<const std::uint32_t*>(node)[-1])));
     }
-    return watcom::SkipListOf(fonts)->Clear();
+    watcom::SkipListOf(fonts)->Clear();
 }
 
 using DrawWideTextFn = decltype(&CTextSurface_DrawWideText);
@@ -389,11 +389,11 @@ TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* /*edx*/
 
 using CreateFn = decltype(&CTextSurface_Create);
 
-S3RE_HOOK(0x004a78f0, CTextSurface_Create, CreateFn, Original_CTextSurface_Create, CTextSurface_Create);
+S3RE_HOOK(0x004a78f0, CTextSurface_Create, decltype(&CTextSurface_Create), Original_CTextSurface_Create, CTextSurface_Create);
 
 // Purpose: creates the surface's bitmap for the screen size (called when
 // the drawer creates its surfaces).
-std::uint32_t __fastcall CTextSurface_Create(CTextSurface* self, void* /*edx*/, std::int32_t width, std::int32_t height) {
+void __fastcall CTextSurface_Create(CTextSurface* self, void* /*edx*/, std::int32_t width, std::int32_t height) {
     CTextSurface* const surface = self;
     OneBitInfo info{};
     info.size = 40;
@@ -420,16 +420,15 @@ std::uint32_t __fastcall CTextSurface_Create(CTextSurface* self, void* /*edx*/, 
         ++dwords;
     }
     surface->pitch = static_cast<std::uint32_t>(dwords) * 4;
-    return static_cast<std::uint32_t>(dwords);
 }
 
 using AddFontFn = decltype(&CTextSurface_AddFont);
 
-S3RE_HOOK(0x004a7df0, CTextSurface_AddFont, AddFontFn, Original_CTextSurface_AddFont, CTextSurface_AddFont);
+S3RE_HOOK(0x004a7df0, CTextSurface_AddFont, decltype(&CTextSurface_AddFont), Original_CTextSurface_AddFont, CTextSurface_AddFont);
 
 // Purpose: creates one of the surface's fonts (face, height, bold, italic)
 // and files it under its id; the drawer sets up its panel fonts with it.
-std::uint32_t __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int32_t font, const String* face,
+void __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int32_t font, const String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
     void* const defaultFont = g_importGetStockObject.get()(kDefaultGuiFont);
     if (defaultFont == nullptr) {
@@ -454,7 +453,6 @@ std::uint32_t __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/,
     // makes the original write to address 0.
     std::uint32_t* const slot = entry != nullptr ? entry - 1 : nullptr;
     *slot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(created));
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(entry));
 }
 
 using LockFn = decltype(&CTextSurface_Lock);

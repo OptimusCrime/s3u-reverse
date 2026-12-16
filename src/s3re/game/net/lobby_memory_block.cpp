@@ -68,7 +68,7 @@ namespace s3re::game {
 
 // framework_helpers.cpp
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
-std::uint32_t __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
+void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
@@ -117,16 +117,16 @@ using AtFn = std::uint8_t*(__fastcall*)(framework::CMemoryBlock* self, void* edx
 
 std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
+void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
 std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const void* other);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
+void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* edx);
+void __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 S3RE_HOOK(0x00601270, Lobby_MemoryBlock_Size, decltype(&Lobby_MemoryBlock_Size), Original_Lobby_MemoryBlock_Size, Lobby_MemoryBlock_Size);
 
@@ -186,18 +186,17 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self
     return 0;
 }
 
-S3RE_HOOK(0x00601170, Lobby_MemoryBlock_Append, decltype(&Lobby_MemoryBlock_Append), Original_Lobby_MemoryBlock_Append,
+S3RE_HOOK(0x00601170, Lobby_MemoryBlock_Append,decltype(&Lobby_MemoryBlock_Append), Original_Lobby_MemoryBlock_Append,
           Lobby_MemoryBlock_Append);
 
 // Purpose: Appends the bytes of another protocol buffer.
-std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
+void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
     const std::uint32_t n = Block(other)->used;
     if (n != 0) {
         Lobby_MemoryBlock_Reserve(self, nullptr, self->used + n);
         std::memcpy(self->data + self->used, Block(other)->data, n);
         self->used += n;
     }
-    return 0;
 }
 
 S3RE_HOOK(0x006011c0, Lobby_MemoryBlock_AppendBytes, decltype(&Lobby_MemoryBlock_AppendBytes), Original_Lobby_MemoryBlock_AppendBytes,
@@ -255,29 +254,29 @@ s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework
     return self;
 }
 
-S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy, decltype(&Lobby_MemoryBlock_Destroy), Original_Lobby_MemoryBlock_Destroy,
+S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy,decltype(&Lobby_MemoryBlock_Destroy), Original_Lobby_MemoryBlock_Destroy,
           Lobby_MemoryBlock_Destroy);
 
 // Purpose: Destructor of a protocol buffer (frees its data).
-std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* /*edx*/) {
+void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* /*edx*/) {
     Block(self)->vtable = vtables::kCMemoryBlock;
-    return Lobby_FreeBlock_601250(self, nullptr);
+    Lobby_FreeBlock_601250(self, nullptr);
 }
 
-S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader, decltype(&Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_SetHeader,
+S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader,decltype(&Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_SetHeader,
           Lobby_CLMGeneric_SetHeader);
 
 // Purpose: Writes a protocol message's header dword (message id and size)
 // at the start of its bytes.
-std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t header) {
+void __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t header) {
     void* block = &self->block;
     if (Lobby_MemoryBlock_Size(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr) == 0) {
-        return Lobby_MemoryBlock_AppendBytes(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr, &header, 4);
+        Lobby_MemoryBlock_AppendBytes(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr, &header, 4);
+        return;
     }
     for (std::uint32_t i = 0; i < 4; ++i) {
         *Lobby_MemoryBlock_At(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr, i) = static_cast<std::uint8_t>(header >> (8 * i));
     }
-    return 0;
 }
 
 S3RE_HOOK(0x00601e80, Lobby_CLMGeneric_Construct, OneArgFn, Original_Lobby_CLMGeneric_Construct,
@@ -300,12 +299,12 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, voi
     return Lobby_MemoryBlock_Equal(&self->block, nullptr, &Generic(other)->block);
 }
 
-S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, SizeFn, Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);
+S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, decltype(&Lobby_CLMGeneric_Destroy), Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);
 
 // Purpose: Destructor of a protocol message.
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     Generic(self)->vtable = vtables::kCLMGeneric;
-    return Lobby_MemoryBlock_Destroy(&Generic(self)->block, nullptr);
+    Lobby_MemoryBlock_Destroy(&Generic(self)->block, nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -338,18 +337,18 @@ struct Ops {
 
 Ops OriginalOps() {
     return {reinterpret_cast<SizeFn>(Original_Lobby_MemoryBlock_Size),     reinterpret_cast<OneArgFn>(Original_Lobby_MemoryBlock_Reserve),
-            reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Append),   Original_Lobby_MemoryBlock_AppendBytes,
+            static_cast<ObjArgFn>(test::AnyFunction(Original_Lobby_MemoryBlock_Append)),   Original_Lobby_MemoryBlock_AppendBytes,
             Original_Lobby_MemoryBlock_At,       reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Equal),
             reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Copy),     test::AnyFunction(Original_Lobby_MemoryBlock_Destroy),
-            reinterpret_cast<OneArgFn>(Original_Lobby_CLMGeneric_SetHeader), test::AnyFunction(Original_Lobby_CLMGeneric_Construct),
-            reinterpret_cast<ObjArgFn>(Original_Lobby_CLMGeneric_Equal),     Original_Lobby_CLMGeneric_Destroy};
+            static_cast<OneArgFn>(test::AnyFunction(Original_Lobby_CLMGeneric_SetHeader)), test::AnyFunction(Original_Lobby_CLMGeneric_Construct),
+            reinterpret_cast<ObjArgFn>(Original_Lobby_CLMGeneric_Equal),     test::AnyFunction(Original_Lobby_CLMGeneric_Destroy)};
 }
 
 Ops OurOps() {
-    return {reinterpret_cast<SizeFn>(&Lobby_MemoryBlock_Size),     reinterpret_cast<OneArgFn>(&Lobby_MemoryBlock_Reserve), reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Append),
+    return {reinterpret_cast<SizeFn>(&Lobby_MemoryBlock_Size),     reinterpret_cast<OneArgFn>(&Lobby_MemoryBlock_Reserve), static_cast<ObjArgFn>(test::AnyFunction(&Lobby_MemoryBlock_Append)),
             &Lobby_MemoryBlock_AppendBytes, &Lobby_MemoryBlock_At,   reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Equal),
-            reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Copy),     test::AnyFunction(&Lobby_MemoryBlock_Destroy), reinterpret_cast<OneArgFn>(&Lobby_CLMGeneric_SetHeader),
-            test::AnyFunction(&Lobby_CLMGeneric_Construct), reinterpret_cast<ObjArgFn>(&Lobby_CLMGeneric_Equal),    &Lobby_CLMGeneric_Destroy};
+            reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Copy),     test::AnyFunction(&Lobby_MemoryBlock_Destroy), static_cast<OneArgFn>(test::AnyFunction(&Lobby_CLMGeneric_SetHeader)),
+            test::AnyFunction(&Lobby_CLMGeneric_Construct), reinterpret_cast<ObjArgFn>(&Lobby_CLMGeneric_Equal),    test::AnyFunction(&Lobby_CLMGeneric_Destroy)};
 }
 
 constexpr int kMessages = 4;

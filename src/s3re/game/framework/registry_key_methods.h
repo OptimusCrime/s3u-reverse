@@ -16,7 +16,7 @@ s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3r
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(s3re::game::framework::CRegistryKey* self, void* edx, const s3re::game::framework::CRegistryKey* other);
 std::uint32_t __fastcall Win32_CRegistryKey_Create(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(s3re::game::framework::CRegistryKey* self, void* edx, const char* subKey);
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* edx);
+void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);
 std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data, std::uint32_t* dataSize);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(s3re::game::framework::CRegistryKey* self, void* edx, s3re::game::framework::CRegistryKey* result, std::uint32_t index);
@@ -55,7 +55,7 @@ __forceinline std::uint32_t CRegistryKey::Create(std::uint32_t parent, const cha
 __forceinline std::uint32_t CRegistryKey::DeleteSubKey(const char* subKey) {
     return S3RE_CALL(0x006166e0, s3re::game::Win32_CRegistryKey_DeleteSubKey)(this, nullptr, subKey);
 }
-__forceinline std::uint32_t CRegistryKey::Destroy() {
+__forceinline void CRegistryKey::Destroy() {
     return S3RE_CALL(0x00616490, s3re::game::Win32_CRegistryKey_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CRegistryKey::EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite) {

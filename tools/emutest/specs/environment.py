@@ -153,7 +153,7 @@ SPECS += [
           lambda rng, pool: 0xFFFFFFFF if rng.random() < 0.3 else rng.randrange(512)],
          eax_mask=0, presets=linked_effects, max_cases=300),
     Spec("MapEffects_SpawnArrow", 0x00545150, "thiscall", FLIGHT_ARGS, presets=flight_table,
-         ignore_bytes=EFFECT_TABLE_PADDING, max_cases=300),
+         ignore_bytes=EFFECT_TABLE_PADDING, max_cases=300, eax_mask=0),
     Spec("MapEffects_SpawnProjectile1", 0x005453f0, "thiscall", FLIGHT_ARGS, presets=flight_table,
          ignore_bytes=EFFECT_TABLE_PADDING, max_cases=300),
     Spec("MapEffects_SpawnProjectile2", 0x00545730, "thiscall", FLIGHT_ARGS, presets=flight_table,
@@ -165,10 +165,10 @@ SPECS += [
          presets=flight_table, ignore_bytes=EFFECT_TABLE_PADDING, max_cases=300),
     Spec("MapEffects_Spawn_544630", 0x00544630, "thiscall",
          [anything, below(4), below(2)] + [coordinate] * 5, presets=effect_table(0.0),
-         ignore_bytes=EFFECT_TABLE_PADDING, max_cases=200),
+         ignore_bytes=EFFECT_TABLE_PADDING, max_cases=200, eax_mask=0),
     Spec("MapEffects_Spawn_5449f0", 0x005449f0, "thiscall",
          [anything, below(4), below(4)] + [coordinate] * 5, presets=effect_table(0.0),
-         ignore_bytes=EFFECT_TABLE_PADDING, max_cases=300),
+         ignore_bytes=EFFECT_TABLE_PADDING, max_cases=300, eax_mask=0),
 ]
 
 

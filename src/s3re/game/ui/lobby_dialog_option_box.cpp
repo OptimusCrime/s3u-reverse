@@ -75,7 +75,7 @@ void CheckAll(CLobbyDialog* self, std::uint32_t check) {
 // Purpose: Reacts to the lobby dialog's game option check boxes (and the
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
-std::uint32_t __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, std::uint32_t element) {
+void __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, std::uint32_t element) {
     auto* const button = static_cast<CButton*>(S3RE_CALL(ob::kDynamicCast, msvc6::Rtti_DynamicCast)(
         reinterpret_cast<void*>(element), 0, reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(ob::kSourceType),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(ob::kButtonType), 0));
@@ -96,7 +96,7 @@ std::uint32_t __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, std
             CheckAll(self, 1);
         }
     }
-    return WithSharedLock(self->shared, [&] {
+    WithSharedLock(self->shared, [&] {
         self->shared->lobby_manager->SetOptionMask(self->option_mask);
         g_config.get().SetLobbyValue68(self->option_mask);
     });
@@ -104,7 +104,7 @@ std::uint32_t __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, std
 
 using OptionBoxFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t element);
 
-S3RE_HOOK(0x00444b40, CLobbyDialog_OnOptionBox, OptionBoxFn, Original_LobbyDialog_OnOptionBox,
+S3RE_HOOK(0x00444b40, CLobbyDialog_OnOptionBox, decltype(&CLobbyDialog_OnOptionBox), Original_LobbyDialog_OnOptionBox,
           CLobbyDialog_OnOptionBox);
 
 #if S3RE_WITH_TESTS
@@ -184,13 +184,14 @@ int CompareOptionBox(test::Context& ctx, OptionBoxFn ours, int cases) {
             return eax ^ (Field<std::uint32_t>(self, ob::kMask) * 0x9e3779b9u);
         };
     };
-    const bool ok = kit::Compare(ctx, "OptionBox", cases, NoSetup, make(Original_LobbyDialog_OnOptionBox), make(ours));
+    const bool ok = kit::Compare(ctx, "OptionBox", cases, NoSetup, make(test::AnyFunction(Original_LobbyDialog_OnOptionBox)), make(ours));
     return ok ? 0 : 1;
 }
 
 // Wrong: "all" sets only eight options.
 std::uint32_t __fastcall WrongOptionBox(CLobbyDialog* self, void* edx, std::uint32_t element) {
-    const std::uint32_t eax = CLobbyDialog_OnOptionBox(self, edx, element);
+    CLobbyDialog_OnOptionBox(self, edx, element);
+    const std::uint32_t eax = 0;
     if (self->option_mask == ob::kAllOptions) {
         self->option_mask = 0xff;
     }
@@ -200,7 +201,7 @@ std::uint32_t __fastcall WrongOptionBox(CLobbyDialog* self, void* edx, std::uint
 }  // namespace
 
 S3RE_TEST(LobbyOptionBox_MatchOriginal) {
-    CompareOptionBox(ctx, &CLobbyDialog_OnOptionBox, 3000);
+    CompareOptionBox(ctx, test::AnyFunction(&CLobbyDialog_OnOptionBox), 3000);
 }
 
 S3RE_TEST(LobbyOptionBox_ComparisonDetectsWrongImplementation) {

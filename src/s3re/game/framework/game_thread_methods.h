@@ -13,10 +13,10 @@ namespace s3re::game {
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_Main(s3re::game::framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, void* edx, std::uint32_t active);
-std::uint32_t __fastcall DirectX_CGameThread_OnExit(s3re::game::framework::CGameThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameThread_OnStart(s3re::game::framework::CGameThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(s3re::game::framework::CGameThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameThread_RequestStop(s3re::game::framework::CGameThread* self, void* edx, std::uint32_t result);
+void __fastcall DirectX_CGameThread_OnExit(s3re::game::framework::CGameThread* self, void* edx);
+void __fastcall DirectX_CGameThread_OnStart(s3re::game::framework::CGameThread* self, void* edx);
+void __fastcall DirectX_CGameThread_RequestQuit(s3re::game::framework::CGameThread* self, void* edx);
+void __fastcall DirectX_CGameThread_RequestStop(s3re::game::framework::CGameThread* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(s3re::game::framework::CGameThread* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CGameThread_Start(s3re::game::framework::CGameThread* self, void* edx);
 
@@ -33,16 +33,16 @@ __forceinline std::uint32_t CGameThread::Main() {
 __forceinline std::uint32_t CGameThread::OnActivate(std::uint32_t active) {
     return S3RE_CALL(0x005b6520, s3re::game::DirectX_CGameThread_OnActivate)(this, nullptr, active);
 }
-__forceinline std::uint32_t CGameThread::OnExit() {
+__forceinline void CGameThread::OnExit() {
     return S3RE_CALL(0x005b6470, s3re::game::DirectX_CGameThread_OnExit)(this, nullptr);
 }
-__forceinline std::uint32_t CGameThread::OnStart() {
+__forceinline void CGameThread::OnStart() {
     return S3RE_CALL(0x005b6160, s3re::game::DirectX_CGameThread_OnStart)(this, nullptr);
 }
-__forceinline std::uint32_t CGameThread::RequestQuit() {
+__forceinline void CGameThread::RequestQuit() {
     return S3RE_CALL(0x005b6490, s3re::game::DirectX_CGameThread_RequestQuit)(this, nullptr);
 }
-__forceinline std::uint32_t CGameThread::RequestStop(std::uint32_t result) {
+__forceinline void CGameThread::RequestStop(std::uint32_t result) {
     return S3RE_CALL(0x005b64f0, s3re::game::DirectX_CGameThread_RequestStop)(this, nullptr, result);
 }
 __forceinline std::uint32_t CGameThread::SetActive(std::uint32_t active) {

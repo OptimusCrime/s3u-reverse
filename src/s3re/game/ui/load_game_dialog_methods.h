@@ -11,10 +11,10 @@
 namespace s3re::game {
 
 s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
-std::uint32_t __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(s3re::game::CLoadGameDialog* self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillList(s3re::game::CLoadGameDialog* self, void* edx);
-std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(s3re::game::CLoadGameDialog* self, void* edx);
+void __fastcall CLoadGameDialog_FillSaveGameList(s3re::game::CLoadGameDialog* self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(s3re::game::CLoadGameDialog* self, void* edx, std::uint32_t arg2, std::int32_t index);
 std::uint32_t __fastcall CLoadGameDialog_OnTabButton(s3re::game::CLoadGameDialog* self, void* edx, std::uintptr_t sender);
 
@@ -25,7 +25,7 @@ namespace s3re::game {
 __forceinline s3re::game::CLoadGameDialog* CLoadGameDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0047a320, CLoadGameDialog_Construct)(this, nullptr, graphicsData, drawThread, mostDerived);
 }
-__forceinline std::uint32_t CLoadGameDialog::Destroy() {
+__forceinline void CLoadGameDialog::Destroy() {
     return S3RE_CALL(0x0049b650, CLoadGameDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CLoadGameDialog::FillCampaignList() {
@@ -34,7 +34,7 @@ __forceinline std::uint32_t CLoadGameDialog::FillCampaignList() {
 __forceinline std::uint32_t CLoadGameDialog::FillList() {
     return S3RE_CALL(0x0047a7b0, CLoadGameDialog_FillList)(this, nullptr);
 }
-__forceinline std::uint32_t CLoadGameDialog::FillSaveGameList() {
+__forceinline void CLoadGameDialog::FillSaveGameList() {
     return S3RE_CALL(0x0047b1d0, CLoadGameDialog_FillSaveGameList)(this, nullptr);
 }
 __forceinline std::uint32_t CLoadGameDialog::OnEntryChosen(std::uint32_t arg2, std::int32_t index) {

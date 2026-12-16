@@ -180,10 +180,9 @@ s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::So
 }
 
 // Purpose: Sets the port of a lobby socket address (host order in).
-std::uint32_t __fastcall Lobby_CSocketAddress_SetPort(lobby::SocketAddress* self, void*, std::uint32_t port) {
+void __fastcall Lobby_CSocketAddress_SetPort(lobby::SocketAddress* self, void*, std::uint32_t port) {
     const std::uint32_t network = Lobby_Winsock_htons(port);
     self->port = static_cast<std::uint16_t>(network);
-    return network;
 }
 
 // Purpose: The address as a WinSock sockaddr, after resolving a pending
@@ -274,9 +273,9 @@ std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGene
 
 // Purpose: Appends a block of bytes with its size in front to a lobby
 // message.
-std::uint32_t __fastcall Lobby_AppendSizedBlock(framework::CLMGeneric* self, void*, const void* bytes, std::uint32_t size) {
+void __fastcall Lobby_AppendSizedBlock(framework::CLMGeneric* self, void*, const void* bytes, std::uint32_t size) {
     self->WriteDword(size);
-    return self->Write(bytes, size);
+    self->Write(bytes, size);
 }
 
 // Purpose: Reads a game player's status record (0x18 bytes) from a lobby
@@ -336,7 +335,7 @@ S3RE_HOOK(0x005ecd00, Lobby_CSocketAddress_ConstructFromSockAddr, decltype(&Lobb
           Original_Lobby_CSocketAddress_ConstructFromSockAddr, Lobby_CSocketAddress_ConstructFromSockAddr);
 S3RE_HOOK(0x005ecd50, Lobby_CSocketAddress_Copy, decltype(&Lobby_CSocketAddress_Copy), Original_Lobby_CSocketAddress_Copy,
           Lobby_CSocketAddress_Copy);
-S3RE_HOOK(0x005ecec0, Lobby_CSocketAddress_SetPort, decltype(&Lobby_CSocketAddress_SetPort), Original_Lobby_CSocketAddress_SetPort,
+S3RE_HOOK(0x005ecec0, Lobby_CSocketAddress_SetPort,decltype(&Lobby_CSocketAddress_SetPort), Original_Lobby_CSocketAddress_SetPort,
           Lobby_CSocketAddress_SetPort);
 S3RE_HOOK(0x005ed200, Lobby_CSocketAddress_GetSockAddr, decltype(&Lobby_CSocketAddress_GetSockAddr), Original_Lobby_CSocketAddress_GetSockAddr,
           Lobby_CSocketAddress_GetSockAddr);
@@ -354,7 +353,7 @@ S3RE_HOOK(0x005eb160, Lobby_ReadMessageDword4, ReadFn, Original_Lobby_ReadMessag
 S3RE_HOOK(0x005eb180, Lobby_ReadMessageDword8, ReadFn, Original_Lobby_ReadMessageDword8, Lobby_ReadMessageDword8);
 S3RE_HOOK(0x005eb1a0, Lobby_ReadMessageDword12, decltype(&Lobby_ReadMessageDword12), Original_Lobby_ReadMessageDword12,
           Lobby_ReadMessageDword12);
-S3RE_HOOK(0x005e3c90, Lobby_AppendSizedBlock, BlockFn, Original_Lobby_AppendSizedBlock, Lobby_AppendSizedBlock);
+S3RE_HOOK(0x005e3c90, Lobby_AppendSizedBlock, decltype(&Lobby_AppendSizedBlock), Original_Lobby_AppendSizedBlock, Lobby_AppendSizedBlock);
 S3RE_HOOK(0x005ebf10, Lobby_ReadGamePlayerStatus, ResultFn, Original_Lobby_ReadGamePlayerStatus,
           Lobby_ReadGamePlayerStatus);
 S3RE_HOOK(0x005ebfd0, Lobby_CImageDescription_Equal, EqualFn, Original_Lobby_CImageDescription_Equal,
@@ -552,7 +551,8 @@ std::uint32_t CallCopy(bool o, void* obj, const void* other, std::uint32_t, std:
     return U(Pick<decltype(&Lobby_CSocketAddress_Copy)>(o, Original_Lobby_CSocketAddress_Copy, &Lobby_CSocketAddress_Copy)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, reinterpret_cast<const s3re::game::lobby::SocketAddress*>(other)));
 }
 std::uint32_t CallSetPort(bool o, void* obj, const void*, std::uint32_t a, std::uint32_t) {
-    return Pick<decltype(&Lobby_CSocketAddress_SetPort)>(o, Original_Lobby_CSocketAddress_SetPort, &Lobby_CSocketAddress_SetPort)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, a);
+    Pick<decltype(&Lobby_CSocketAddress_SetPort)>(o, Original_Lobby_CSocketAddress_SetPort, &Lobby_CSocketAddress_SetPort)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, a);
+    return 0;
 }
 std::uint32_t CallGetSockAddr(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
     return U(Pick<decltype(&Lobby_CSocketAddress_GetSockAddr)>(o, Original_Lobby_CSocketAddress_GetSockAddr, &Lobby_CSocketAddress_GetSockAddr)(reinterpret_cast<lobby::SocketAddress*>(obj),
@@ -583,7 +583,7 @@ std::uint32_t CallRead12(bool o, void* obj, const void*, std::uint32_t, std::uin
     return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword12, &Lobby_ReadMessageDword12)(static_cast<framework::CLMGeneric*>(obj), nullptr);
 }
 std::uint32_t CallAppendBlock(bool o, void* obj, const void* other, std::uint32_t a, std::uint32_t) {
-    return Pick<BlockFn>(o, Original_Lobby_AppendSizedBlock, &Lobby_AppendSizedBlock)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(obj), nullptr, other, a);
+    return Pick<BlockFn>(o, test::AnyFunction(Original_Lobby_AppendSizedBlock), test::AnyFunction(&Lobby_AppendSizedBlock))(reinterpret_cast<s3re::game::framework::CLMGeneric*>(obj), nullptr, other, a);
 }
 std::uint32_t CallReadStatus(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
     // The result into the object's second half (+0x24).

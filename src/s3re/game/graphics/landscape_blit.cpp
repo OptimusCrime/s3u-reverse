@@ -64,15 +64,15 @@ using BlitFn = std::uint32_t(__fastcall*)(void* self, std::uint32_t context, std
 
 }  // namespace
 
-std::uint32_t __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* edx);
+void __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* edx);
 using BlitVisibleAreaFn = decltype(&CLandscapeSurface_BlitVisibleArea);
 
-S3RE_HOOK(0x0054c9d0, CLandscapeSurface_BlitVisibleArea, BlitVisibleAreaFn,
+S3RE_HOOK(0x0054c9d0, CLandscapeSurface_BlitVisibleArea, decltype(&CLandscapeSurface_BlitVisibleArea),
           Original_CLandscapeSurface_BlitVisibleArea, CLandscapeSurface_BlitVisibleArea);
 
 // Purpose: copies the visible part of the landscape (the scrolled map
 // view) onto the screen, splitting it where the surface wraps around.
-std::uint32_t __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* /*edx*/) {
+void __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* /*edx*/) {
     auto* const view = static_cast<LandscapeBlitView*>(self);
     const std::uint32_t shownHeight = view->height - kBottomBand;
     std::uint32_t top = view->scroll_y + kTopMargin;
@@ -125,7 +125,7 @@ std::uint32_t __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* /*e
             ++count;
         }
     }
-    return reinterpret_cast<BlitFn>(view->blit)(self, view->blit_context, count, source, destination);
+    reinterpret_cast<BlitFn>(view->blit)(self, view->blit_context, count, source, destination);
 }
 
 }  // namespace s3re::game

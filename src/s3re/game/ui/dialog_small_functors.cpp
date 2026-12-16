@@ -102,7 +102,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
 // ui/lobby_serial_prompt.cpp
-std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);
+void __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp
@@ -166,13 +166,13 @@ bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
 
 // Purpose: The logon dialog's Cancel button: closes it without logging on
 // (and probably forgets the half-entered login).
-std::uint32_t __fastcall CLogonDialog_OnCancel(CLogonDialog* self, void*, std::uint32_t) {
-    return Call1(S3RE_CALL(kForgetLogin, Lobby_ForgetLogin), reinterpret_cast<std::uintptr_t>(self), 1);
+void __fastcall CLogonDialog_OnCancel(CLogonDialog* self, void*, std::uint32_t) {
+    Call1(S3RE_CALL(kForgetLogin, Lobby_ForgetLogin), reinterpret_cast<std::uintptr_t>(self), 1);
 }
 
 // Purpose: The Cancel button of the "logging on" status dialog.
-std::uint32_t __fastcall CLogonStatusDialog_OnCancel(CLogonStatusDialog* self, void*, std::uint32_t) {
-    return self->Close(1);
+void __fastcall CLogonStatusDialog_OnCancel(CLogonStatusDialog* self, void*, std::uint32_t) {
+    self->Close(1);
 }
 
 // Purpose: The create-group dialog's third button: shows the extra fields,
@@ -218,7 +218,7 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*,
 
 // Purpose: One of the lobby's private chat windows is closed (its button):
 // the lobby client ends the chat with that partner.
-std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::uint32_t sender) {
+void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::uint32_t sender) {
     std::uint32_t element = 0;
     std::uint32_t partner = kNoPartner;
     bool found = false;
@@ -233,13 +233,12 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, voi
     if (!found) {
         S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kLobbyDialogsFile,
                                                              kInvalidSenderLine);
-        return 0;  // not reached: the assert throws
+        return;  // not reached: the assert throws
     }
     if (partner == kNoPartner) {
-        return element;
+        return;
     }
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
-    const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
     lock.Lock(self->shared->GetLock());
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
@@ -255,32 +254,32 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, voi
             lock.Unlock();
         }
     }
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 // Purpose: The map choice's Cancel button: keeps the map chosen before.
-std::uint32_t __fastcall CMapSelectDialog_OnCancel(CMapSelectDialog* self, void*, std::uint32_t) {
+void __fastcall CMapSelectDialog_OnCancel(CMapSelectDialog* self, void*, std::uint32_t) {
     self->use_map2654 = 1;
-    return PostResult(self, kResultBack);
+    PostResult(self, kResultBack);
 }
 
 // Purpose: The map choice's OK button: accepts a chosen map (or the random
 // map tab).
-std::uint32_t __fastcall CMapSelectDialog_OnOk(CMapSelectDialog* self, void*, std::uint32_t) {
+void __fastcall CMapSelectDialog_OnOk(CMapSelectDialog* self, void*, std::uint32_t) {
     bool accept = false;
     if (self->map_list.GetSelection() != kNoSelection) {
         accept = DiffersFrom(self->map_name.ptr, self->map_name.len, texts::kEmpty.c_str());
     }
     if (!accept && self->map_type != 0) {
-        return static_cast<std::uint32_t>(self->map_type);
+        return;
     }
     self->use_map2654 = 0;
-    return PostResult(self, kResultOk);
+    PostResult(self, kResultOk);
 }
 
 // Purpose: The free-game setup's Cancel button.
-std::uint32_t __fastcall CGameSetupDialog_OnCancel(CGameSetupDialog* self, void*, std::uint32_t) {
-    return PostResult(self, kResultBack);
+void __fastcall CGameSetupDialog_OnCancel(CGameSetupDialog* self, void*, std::uint32_t) {
+    PostResult(self, kResultBack);
 }
 
 // Purpose: The launch screen notes that the mouse is over one of its
@@ -298,42 +297,41 @@ s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOff(CGameLaun
 
 // Purpose: A click into the launch screen's Ready column: the host toggles
 // its own ready flag while the session is open.
-std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, void*, std::uint32_t, std::uint32_t row,
+void __fastcall CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, void*, std::uint32_t, std::uint32_t row,
                                                        std::uint32_t) {
     auto* settings = &g_gameSettings;
     const std::uint32_t hosts = settings->FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
-        return hosts;
+        return;
     }
     MenuSharedData* const shared = self->shared;
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
-    const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
     lock.Lock(shared->GetLock());
     const std::int32_t state = shared->net_state;
-    const std::uint32_t unlocked = lock.Unlock();
+    lock.Unlock();
     if (state != kSharedStateHosting && state != kSharedStateInGame) {
-        return unlocked;
+        return;
     }
     const std::uint32_t player = static_cast<std::uint32_t>(self->PlayerIdForRow(row));
     if (player == kNoPlayer) {
-        return player;
+        return;
     }
     const std::uint32_t owner =
         settings->PlayerSetup(player)->PlayerId();
     const std::uint32_t local = settings->LocalPlayerId();
     if (owner != local) {
-        return local;
+        return;
     }
     const bool ready =
         static_cast<std::uint8_t>(
             reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(player))
                 ->Flag54()) != 0;
-    return reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(player))
+    reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(player))
         ->SetFlag54(ready ? 0u : 1u);
 }
 
-S3RE_HOOK(0x00439f30, CLogonDialog_OnCancel, decltype(&CLogonDialog_OnCancel), Original_CLogonDialog_OnCancel, CLogonDialog_OnCancel);
-S3RE_HOOK(0x0043ada0, CLogonStatusDialog_OnCancel, decltype(&CLogonStatusDialog_OnCancel), Original_CLogonStatusDialog_OnCancel,
+S3RE_HOOK(0x00439f30, CLogonDialog_OnCancel,decltype(&CLogonDialog_OnCancel), Original_CLogonDialog_OnCancel, CLogonDialog_OnCancel);
+S3RE_HOOK(0x0043ada0, CLogonStatusDialog_OnCancel,decltype(&CLogonStatusDialog_OnCancel), Original_CLogonStatusDialog_OnCancel,
           CLogonStatusDialog_OnCancel);
 S3RE_HOOK(0x0043e770, CCreateGroupDialog_OnThirdButton, decltype(&CCreateGroupDialog_OnThirdButton), Original_CCreateGroupDialog_OnThirdButton,
           CCreateGroupDialog_OnThirdButton);
@@ -341,18 +339,18 @@ S3RE_HOOK(0x004427c0, CLobbyDialog_OnExitButton, decltype(&CLobbyDialog_OnExitBu
           CLobbyDialog_OnExitButton);
 S3RE_HOOK(0x00443d10, CLobbyDialog_OnEditActivated, decltype(&CLobbyDialog_OnEditActivated), Original_CLobbyDialog_OnEditActivated,
           CLobbyDialog_OnEditActivated);
-S3RE_HOOK(0x00445bf0, CLobbyDialog_OnClosePrivateChat, decltype(&CLobbyDialog_OnClosePrivateChat), Original_CLobbyDialog_OnClosePrivateChat,
+S3RE_HOOK(0x00445bf0, CLobbyDialog_OnClosePrivateChat,decltype(&CLobbyDialog_OnClosePrivateChat), Original_CLobbyDialog_OnClosePrivateChat,
           CLobbyDialog_OnClosePrivateChat);
-S3RE_HOOK(0x00482c10, CMapSelectDialog_OnCancel, decltype(&CMapSelectDialog_OnCancel), Original_CMapSelectDialog_OnCancel,
+S3RE_HOOK(0x00482c10, CMapSelectDialog_OnCancel,decltype(&CMapSelectDialog_OnCancel), Original_CMapSelectDialog_OnCancel,
           CMapSelectDialog_OnCancel);
-S3RE_HOOK(0x00482c30, CMapSelectDialog_OnOk, decltype(&CMapSelectDialog_OnOk), Original_CMapSelectDialog_OnOk, CMapSelectDialog_OnOk);
-S3RE_HOOK(0x004882e0, CGameSetupDialog_OnCancel, decltype(&CGameSetupDialog_OnCancel), Original_CGameSetupDialog_OnCancel,
+S3RE_HOOK(0x00482c30, CMapSelectDialog_OnOk,decltype(&CMapSelectDialog_OnOk), Original_CMapSelectDialog_OnOk, CMapSelectDialog_OnOk);
+S3RE_HOOK(0x004882e0, CGameSetupDialog_OnCancel,decltype(&CGameSetupDialog_OnCancel), Original_CGameSetupDialog_OnCancel,
           CGameSetupDialog_OnCancel);
 S3RE_HOOK(0x0048c530, CGameLaunchDialog_OnHoverOn, decltype(&CGameLaunchDialog_OnHoverOn), Original_CGameLaunchDialog_OnHoverOn,
           CGameLaunchDialog_OnHoverOn);
 S3RE_HOOK(0x0048c540, CGameLaunchDialog_OnHoverOff, decltype(&CGameLaunchDialog_OnHoverOff), Original_CGameLaunchDialog_OnHoverOff,
           CGameLaunchDialog_OnHoverOff);
-S3RE_HOOK(0x0048d930, CGameLaunchDialog_OnReadyCell, decltype(&CGameLaunchDialog_OnReadyCell), Original_CGameLaunchDialog_OnReadyCell,
+S3RE_HOOK(0x0048d930, CGameLaunchDialog_OnReadyCell,decltype(&CGameLaunchDialog_OnReadyCell), Original_CGameLaunchDialog_OnReadyCell,
           CGameLaunchDialog_OnReadyCell);
 
 #if S3RE_WITH_TESTS
@@ -515,22 +513,22 @@ std::uint32_t CloseChatSender(std::uintptr_t base, test::Rng& r) {
 }
 
 struct Functions {
-    Member1 onLogonCancel = reinterpret_cast<Member1>(&CLogonDialog_OnCancel);
-    Member1 onStatusCancel = reinterpret_cast<Member1>(&CLogonStatusDialog_OnCancel);
+    Member1 onLogonCancel = static_cast<Member1>(test::AnyFunction(&CLogonDialog_OnCancel));
+    Member1 onStatusCancel = static_cast<Member1>(test::AnyFunction(&CLogonStatusDialog_OnCancel));
     Member1 onThirdButton = reinterpret_cast<Member1>(&CCreateGroupDialog_OnThirdButton);
     Member1 onLeave = reinterpret_cast<Member1>(&CLobbyDialog_OnExitButton);
     Member1 onEditActivated = reinterpret_cast<Member1>(&CLobbyDialog_OnEditActivated);
-    Member1 onCloseChat = reinterpret_cast<Member1>(&CLobbyDialog_OnClosePrivateChat);
-    Member1 onMapCancel = reinterpret_cast<Member1>(&CMapSelectDialog_OnCancel);
-    Member1 onMapOk = reinterpret_cast<Member1>(&CMapSelectDialog_OnOk);
-    Member1 onSetupCancel = reinterpret_cast<Member1>(&CGameSetupDialog_OnCancel);
+    Member1 onCloseChat = static_cast<Member1>(test::AnyFunction(&CLobbyDialog_OnClosePrivateChat));
+    Member1 onMapCancel = static_cast<Member1>(test::AnyFunction(&CMapSelectDialog_OnCancel));
+    Member1 onMapOk = static_cast<Member1>(test::AnyFunction(&CMapSelectDialog_OnOk));
+    Member1 onSetupCancel = static_cast<Member1>(test::AnyFunction(&CGameSetupDialog_OnCancel));
     Member1 onHoverOn = reinterpret_cast<Member1>(&CGameLaunchDialog_OnHoverOn);
     Member1 onHoverOff = reinterpret_cast<Member1>(&CGameLaunchDialog_OnHoverOff);
-    Member3 onReadyCell = &CGameLaunchDialog_OnReadyCell;
+    Member3 onReadyCell = test::AnyFunction(&CGameLaunchDialog_OnReadyCell);
 };
 
 template <typename Fn, typename CallFn>
-void Pair(test::Context& ctx, const char* name, int cases, Fn original, Fn ours, CallFn call,
+void Pair(test::Context& ctx, const char* name, int cases, test::SameType<Fn> original, Fn ours, CallFn call,
           std::uint32_t mask = 0xffffffffu) {
     kit::Compare(
         ctx, name, cases, Setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
@@ -587,26 +585,26 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     const auto at = [](std::size_t offset) {
         return [offset](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + offset, nullptr, r.Next32()); };
     };
-    Pair(ctx, "CLogonDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CLogonDialog_OnCancel), f.onLogonCancel, at(kThis));
-    Pair(ctx, "CLogonStatusDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CLogonStatusDialog_OnCancel), f.onStatusCancel,
+    Pair(ctx, "CLogonDialog::OnCancel", cases, static_cast<Member1>(test::AnyFunction(Original_CLogonDialog_OnCancel)), f.onLogonCancel, at(kThis));
+    Pair(ctx, "CLogonStatusDialog::OnCancel", cases, static_cast<Member1>(test::AnyFunction(Original_CLogonStatusDialog_OnCancel)), f.onStatusCancel,
          at(kThis));
     // The member null checks: `this` = 0 can't be run; covered by the emulator spec.
     Pair(ctx, "CCreateGroupDialog::OnThirdButton", cases, reinterpret_cast<Member1>(Original_CCreateGroupDialog_OnThirdButton), f.onThirdButton,
          at(kThis));
     PairLobby(ctx, "CLobbyDialog::OnExitButton", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnExitButton), f.onLeave);
     PairLobby(ctx, "CLobbyDialog::OnEditActivated", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnEditActivated), f.onEditActivated);
-    PairLobby(ctx, "CLobbyDialog::OnClosePrivateChat", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnClosePrivateChat), f.onCloseChat,
+    PairLobby(ctx, "CLobbyDialog::OnClosePrivateChat", cases, static_cast<Member1>(test::AnyFunction(Original_CLobbyDialog_OnClosePrivateChat)), f.onCloseChat,
               &CloseChatSender);
-    Pair(ctx, "CMapSelectDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CMapSelectDialog_OnCancel), f.onMapCancel,
+    Pair(ctx, "CMapSelectDialog::OnCancel", cases, static_cast<Member1>(test::AnyFunction(Original_CMapSelectDialog_OnCancel)), f.onMapCancel,
          at(kSmallThis));
-    Pair(ctx, "CMapSelectDialog::OnOk", cases, reinterpret_cast<Member1>(Original_CMapSelectDialog_OnOk), f.onMapOk, at(kSmallThis));
-    Pair(ctx, "CGameSetupDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CGameSetupDialog_OnCancel), f.onSetupCancel,
+    Pair(ctx, "CMapSelectDialog::OnOk", cases, static_cast<Member1>(test::AnyFunction(Original_CMapSelectDialog_OnOk)), f.onMapOk, at(kSmallThis));
+    Pair(ctx, "CGameSetupDialog::OnCancel", cases, static_cast<Member1>(test::AnyFunction(Original_CGameSetupDialog_OnCancel)), f.onSetupCancel,
          at(kSmallThis));
     Pair(ctx, "CGameLaunchDialog::OnHoverOn", cases, reinterpret_cast<Member1>(Original_CGameLaunchDialog_OnHoverOn), f.onHoverOn, at(kThis),
          0);
     Pair(ctx, "CGameLaunchDialog::OnHoverOff", cases, reinterpret_cast<Member1>(Original_CGameLaunchDialog_OnHoverOff), f.onHoverOff,
          at(kThis), 0);
-    Pair(ctx, "CGameLaunchDialog::OnReadyCell", cases, Original_CGameLaunchDialog_OnReadyCell, f.onReadyCell,
+    Pair(ctx, "CGameLaunchDialog::OnReadyCell", cases, static_cast<Member3>(test::AnyFunction(Original_CGameLaunchDialog_OnReadyCell)), f.onReadyCell,
          [](Member3 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t a = r.Next32(), b = r.Next32(), c = r.Next32();
              return fn(reinterpret_cast<CGameLaunchDialog*>(base + kThis), nullptr, a, b, c);
@@ -639,10 +637,12 @@ std::uint32_t __fastcall WrongCloseChat(std::uintptr_t self, void*, std::uint32_
     auto* const dialog = As<CLobbyDialog>(self);
     if (sender == ElementOf(self + 0x4434)) {
         dialog->slot_ids[1] = dialog->slot_ids[0];  // the first chat closed instead
-        const std::uint32_t eax = CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, static_cast<std::uint32_t>(ElementOf(self + 0x43b4)));
+        CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, static_cast<std::uint32_t>(ElementOf(self + 0x43b4)));
+        const std::uint32_t eax = 0;
         return eax;
     }
-    return CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, sender);
+    CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, sender);
+    return 0;
 }
 std::uint32_t __fastcall WrongMapCancel(std::uintptr_t self, void*, std::uint32_t) {
     return PostResult(reinterpret_cast<const ui::CDialog*>(self), kResultBack);

@@ -306,7 +306,7 @@ void CompareTerminate(test::Context& ctx, VoidFn hostTerminate) {
             S3RE_EXPECT_EQ(CallCatching(OriginalTerminate), kFakeAbortException);
             a = g_recorded;
         }
-        g_abort = reinterpret_cast<AbortFn>(&FakeAbort);
+        g_abort = static_cast<AbortFn>(test::AnyFunction(&FakeAbort));
         g_recorded = {};
         S3RE_EXPECT_EQ(CallCatching(hostTerminate), kFakeAbortException);
         const Recorded b = g_recorded;

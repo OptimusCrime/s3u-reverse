@@ -62,8 +62,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/directx_surface.cpp
 // ui/credits_debug.cpp
-std::uint32_t __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void*, std::int32_t now);
-std::uint32_t __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void*, std::int32_t now);
+void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void*, std::int32_t now);
+void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void*, std::int32_t now);
 void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
                                               std::uint32_t line);
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
@@ -145,8 +145,8 @@ S3RE_HOOK(0x0059fcd0, Credits_FileData_Construct, FileDataConstructFn, Original_
           Credits_FileData_Construct);
 S3RE_HOOK(0x005a1f70, Credits_CreditsText_Load, LoadFn, Original_Credits_CreditsText_Load, Credits_CreditsText_Load);
 using InitFn = std::uint32_t(__fastcall*)(CreditsView* self, void* edx, CSurface* surface);
-std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
-S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, InitFn, Original_Credits_CreditsView_Init, Credits_CreditsView_Init);
+void __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
+S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_Init), Original_Credits_CreditsView_Init, Credits_CreditsView_Init);
 
 // Purpose: Draws one frame of the credits: advances the scrolling by the
 // time and draws the visible text onto the dialog's surface.
@@ -402,7 +402,7 @@ void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state
 // Purpose: Prepares the credits view on the dialog's surface: its size,
 // the credits text laid out (DATA.DAT's folder + "data.dat"), the
 // scroller's timer started.
-std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
+void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
     self->surface = surface;
     const std::int32_t now = S3RE_CALL_AS(kNow, msvc6::Impuls_Now, NowFn)();
     ddraw::SurfaceDesc desc{};
@@ -429,7 +429,7 @@ std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;
     timer->clamp = 1;
-    return S3RE_CALL(kTimerRestart, cmy_impuls_Timer_Restart)(timer, nullptr, now);
+    S3RE_CALL(kTimerRestart, cmy_impuls_Timer_Restart)(timer, nullptr, now);
 }
 
 }  // namespace s3re::game::credits

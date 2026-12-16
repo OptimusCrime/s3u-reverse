@@ -100,7 +100,6 @@ S3RE_HOOK(0x00470980, CNetSession_OnDeletePlayer, decltype(&CNetSession_OnDelete
 std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*, std::uintptr_t player) {
     const auto* const leaving = reinterpret_cast<const DirectPlayPlayerView*>(player);
     Log(texts::kNetOnDeletePlayer, leaving->id);
-    const std::uintptr_t settings = g_gameSettings.address();
     const std::uint32_t index =
         g_gameSettings->NetIdOfPlayer(leaving->id);
     if (GetPlayerGuarded(reinterpret_cast<std::uintptr_t>(self), leaving->id) == self->remote_player) {

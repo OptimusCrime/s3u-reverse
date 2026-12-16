@@ -89,7 +89,7 @@ std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* whe
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
-std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
+void __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void*, void* owner);
 s3re::game::framework::CPrimarySurfaceObject* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
@@ -106,7 +106,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // graphics/directx_surface.cpp
 // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void*);
-std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void*, std::uint32_t language);
+void __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void*, std::uint32_t language);
 // graphics/gfx_loader.cpp
 void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* format, const msvc6::String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);

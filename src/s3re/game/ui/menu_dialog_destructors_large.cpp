@@ -129,7 +129,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 void __cdecl Menus_StopBriefingAudio();
 // ui/controls.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
+void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_destructors.cpp
 // ui/ui_group_members.cpp
 
@@ -321,7 +321,7 @@ void DestroyGameLaunchMembers(CGameLaunchDialog* dialog) {
 
 // Purpose: Destroys the campaign selection dialog: stops the briefing's
 // audio, then its buttons and text views.
-std::uint32_t __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CCampaignDialog>(self);
     StoreOwnVtables(dialog, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group, vtables::kCCampaignDialog_element);
     if (dialog->mission >= 0 && dialog->mission < kFirstCampaignMissions) {
@@ -333,12 +333,12 @@ std::uint32_t __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void*) {
               reinterpret_cast<std::uintptr_t>(dialog->draw_thread));
     }
     DestroyCampaignMembers(dialog);
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destroys the map selection dialog: its owned objects, texts,
 // name lists and controls.
-std::uint32_t __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
     StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group, vtables::kCMapSelectDialog_element);
     DeleteOwned(dialog->map_file);
@@ -351,12 +351,12 @@ std::uint32_t __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
     dialog->file_names.vtable = vtables::kWCValOrderedVector_String;
     S3RE_CALL(kStringVectorDestroyB, watcom::StringVectorDestructor_40a280)(&dialog->file_names, nullptr);
     DestroyMapSelectMembers(dialog);
-    return DestroyGroupControl(dialog);
+    DestroyGroupControl(dialog);
 }
 
 // Purpose: Destroys the game setup dialog: its owned object, the team
 // dictionary, texts and lists, then its controls.
-std::uint32_t __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CGameSetupDialog>(self);
     StoreOwnVtables(dialog, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group, vtables::kCGameSetupDialog_element);
     DeleteOwned(dialog->map_file);
@@ -374,29 +374,29 @@ std::uint32_t __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
         Call0(S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_499630), reinterpret_cast<std::uintptr_t>(vector));
     }
     DestroyGameSetupMembers(dialog);
-    return DestroyGroupControl(dialog);
+    DestroyGroupControl(dialog);
 }
 
 // Purpose: Destroys the main menu's buttons and texts.
-std::uint32_t __fastcall CMainMenu_Destroy(std::uintptr_t self, void*) {
+void __fastcall CMainMenu_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CMainMenu>(self);
     DestroyMainMenuMembers(dialog);
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destroys the nation (race) selection dialog's buttons and texts.
-std::uint32_t __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CNationSelectDialog>(self);
     DestroyNationSelectMembers(dialog);
-    return DestroyGroupControl(dialog);
+    DestroyGroupControl(dialog);
 }
 
 // Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
 // player list.
-std::uint32_t __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CGameLaunchDialog>(self);
     DestroyGameLaunchMembers(dialog);
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 namespace {
@@ -474,7 +474,7 @@ void DestroySessionList(watcom::VectorBase* list) {
 // Purpose: Destroys the network connection dialog: its sub-dialogs and
 // owned objects, sends the net thread back to idle unless a game is being
 // joined or hosted, then frees the session list and its controls.
-std::uint32_t __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CConnectionDialog>(self);
     StoreOwnVtables(dialog, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group, vtables::kCConnectionDialog_element);
     DeleteControl(dialog->address_edit);
@@ -495,17 +495,17 @@ std::uint32_t __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*) {
     DestroySessionList(&dialog->sessions);
     EraseText(dialog->title);
     dialog->background.CScreenElement::Destroy();
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
-S3RE_HOOK(0x0047d7a0, CConnectionDialog_Destroy, Member0, Original_CConnectionDialog_Destroy, CConnectionDialog_Destroy);
-S3RE_HOOK(0x004797e0, CCampaignDialog_Destroy, Member0, Original_CCampaignDialog_Destroy, CCampaignDialog_Destroy);
-S3RE_HOOK(0x004816f0, CMapSelectDialog_Destroy, Member0, Original_CMapSelectDialog_Destroy, CMapSelectDialog_Destroy);
-S3RE_HOOK(0x00486950, CGameSetupDialog_Destroy, Member0, Original_CGameSetupDialog_Destroy, CGameSetupDialog_Destroy);
-S3RE_HOOK(0x0049a7e0, CMainMenu_Destroy, Member0, Original_CMainMenu_Destroy, CMainMenu_Destroy);
-S3RE_HOOK(0x0049ad10, CNationSelectDialog_Destroy, Member0, Original_CNationSelectDialog_Destroy,
+S3RE_HOOK(0x0047d7a0, CConnectionDialog_Destroy, decltype(&CConnectionDialog_Destroy), Original_CConnectionDialog_Destroy, CConnectionDialog_Destroy);
+S3RE_HOOK(0x004797e0, CCampaignDialog_Destroy, decltype(&CCampaignDialog_Destroy), Original_CCampaignDialog_Destroy, CCampaignDialog_Destroy);
+S3RE_HOOK(0x004816f0, CMapSelectDialog_Destroy, decltype(&CMapSelectDialog_Destroy), Original_CMapSelectDialog_Destroy, CMapSelectDialog_Destroy);
+S3RE_HOOK(0x00486950, CGameSetupDialog_Destroy, decltype(&CGameSetupDialog_Destroy), Original_CGameSetupDialog_Destroy, CGameSetupDialog_Destroy);
+S3RE_HOOK(0x0049a7e0, CMainMenu_Destroy, decltype(&CMainMenu_Destroy), Original_CMainMenu_Destroy, CMainMenu_Destroy);
+S3RE_HOOK(0x0049ad10, CNationSelectDialog_Destroy, decltype(&CNationSelectDialog_Destroy), Original_CNationSelectDialog_Destroy,
           CNationSelectDialog_Destroy);
-S3RE_HOOK(0x0049bcf0, CGameLaunchDialog_Destroy, Member0, Original_CGameLaunchDialog_Destroy,
+S3RE_HOOK(0x0049bcf0, CGameLaunchDialog_Destroy, decltype(&CGameLaunchDialog_Destroy), Original_CGameLaunchDialog_Destroy,
           CGameLaunchDialog_Destroy);
 
 #if S3RE_WITH_TESTS
@@ -626,13 +626,13 @@ void SetupConnection(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Functions {
-    Member0 connection = &CConnectionDialog_Destroy;
-    Member0 campaign = &CCampaignDialog_Destroy;
-    Member0 mapSelect = &CMapSelectDialog_Destroy;
-    Member0 gameSetup = &CGameSetupDialog_Destroy;
-    Member0 mainMenu = &CMainMenu_Destroy;
-    Member0 nationSelect = &CNationSelectDialog_Destroy;
-    Member0 gameLaunch = &CGameLaunchDialog_Destroy;
+    Member0 connection = test::AnyFunction(&CConnectionDialog_Destroy);
+    Member0 campaign = test::AnyFunction(&CCampaignDialog_Destroy);
+    Member0 mapSelect = test::AnyFunction(&CMapSelectDialog_Destroy);
+    Member0 gameSetup = test::AnyFunction(&CGameSetupDialog_Destroy);
+    Member0 mainMenu = test::AnyFunction(&CMainMenu_Destroy);
+    Member0 nationSelect = test::AnyFunction(&CNationSelectDialog_Destroy);
+    Member0 gameLaunch = test::AnyFunction(&CGameLaunchDialog_Destroy);
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
@@ -689,12 +689,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         test::UnpatchBytes(g_importGetLastError.address());
         test::UnpatchBytes(g_importPulseEvent.address());
     }
-    pair("~CCampaignDialog", Original_CCampaignDialog_Destroy, f.campaign);
-    pair("~CMapSelectDialog", Original_CMapSelectDialog_Destroy, f.mapSelect);
-    pair("~CGameSetupDialog", Original_CGameSetupDialog_Destroy, f.gameSetup);
-    pair("~CMainMenu", Original_CMainMenu_Destroy, f.mainMenu);
-    pair("~CNationSelectDialog", Original_CNationSelectDialog_Destroy, f.nationSelect);
-    pair("~CGameLaunchDialog", Original_CGameLaunchDialog_Destroy, f.gameLaunch);
+    pair("~CCampaignDialog", test::AnyFunction(Original_CCampaignDialog_Destroy), f.campaign);
+    pair("~CMapSelectDialog", test::AnyFunction(Original_CMapSelectDialog_Destroy), f.mapSelect);
+    pair("~CGameSetupDialog", test::AnyFunction(Original_CGameSetupDialog_Destroy), f.gameSetup);
+    pair("~CMainMenu", test::AnyFunction(Original_CMainMenu_Destroy), f.mainMenu);
+    pair("~CNationSelectDialog", test::AnyFunction(Original_CNationSelectDialog_Destroy), f.nationSelect);
+    pair("~CGameLaunchDialog", test::AnyFunction(Original_CGameLaunchDialog_Destroy), f.gameLaunch);
 }
 
 // Deliberately wrong versions for the self-check.
@@ -702,25 +702,30 @@ std::uint32_t __fastcall WrongConnection(std::uintptr_t self, void* edx) {
     // Always back to idle.
     ObjectFromElement<CConnectionDialog>(self)->shared->requested_state =
         static_cast<std::int32_t>(MenuNetState::kIdle);
-    return CConnectionDialog_Destroy(self, edx);
+    CConnectionDialog_Destroy(self, edx);
+    return 0;
 }
 std::uint32_t __fastcall WrongCampaign(std::uintptr_t self, void* edx) {
     auto* const dialog = ObjectFromElement<CCampaignDialog>(self);
     if (dialog->mission >= kSecondCampaignStart) {  // the second campaign's audio not stopped
         const std::int32_t mission = dialog->mission;
         dialog->mission = kFirstCampaignMissions;
-        const std::uint32_t result = CCampaignDialog_Destroy(self, edx);
+        CCampaignDialog_Destroy(self, edx);
+        const std::uint32_t result = 0;
         dialog->mission = mission;
         return result;
     }
-    return CCampaignDialog_Destroy(self, edx);
+    CCampaignDialog_Destroy(self, edx);
+    return 0;
 }
 std::uint32_t __fastcall WrongMapSelect(std::uintptr_t self, void* edx) {
     ObjectFromElement<CMapSelectDialog>(self)->map2654 = 0;  // the second object leaked
-    return CMapSelectDialog_Destroy(self, edx);
+    CMapSelectDialog_Destroy(self, edx);
+    return 0;
 }
 std::uint32_t __fastcall WrongGameSetup(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_Destroy(self, edx);
+    CGameSetupDialog_Destroy(self, edx);
+    const std::uint32_t result = 0;
     // A wrong vtable left behind.
     ObjectFromElement<CGameSetupDialog>(self)->computers_per_team.vtable = vtables::kWCValSkipListDict_IntString;
     return result;
@@ -728,16 +733,19 @@ std::uint32_t __fastcall WrongGameSetup(std::uintptr_t self, void* edx) {
 std::uint32_t __fastcall WrongMainMenu(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CMainMenu>(self);
     DestroyMainMenuMembers(dialog);
-    return DestroyGroupControl(dialog);  // the called group destructor
+    DestroyGroupControl(dialog);
+    return 0;  // the called group destructor
 }
 std::uint32_t __fastcall WrongNationSelect(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CNationSelectDialog>(self);
     DestroyNationSelectMembers(dialog);
-    return DestroyGroupAndControl(dialog);  // the inlined group destructor
+    DestroyGroupAndControl(dialog);
+    return 0;  // the inlined group destructor
 }
 std::uint32_t __fastcall WrongGameLaunch(std::uintptr_t self, void* edx) {
     DestroyText(ObjectFromElement<CGameLaunchDialog>(self)->objective_text);  // destroyed twice
-    return CGameLaunchDialog_Destroy(self, edx);
+    CGameLaunchDialog_Destroy(self, edx);
+    return 0;
 }
 
 }  // namespace

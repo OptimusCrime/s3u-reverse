@@ -157,7 +157,7 @@ void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
 }  // namespace
 
 // Purpose: Destructor of the lobby's "create player" dialog.
-std::uint32_t __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CCreatePlayerDialog>(self);
     DestroyTextButton(dialog->cancel_button);
     DestroyTextButton(dialog->ok_button);
@@ -167,11 +167,11 @@ std::uint32_t __fastcall CCreatePlayerDialog_Destroy(std::uintptr_t self, void*)
     DestroyEdit(dialog->repeat_edit);
     DestroyEdit(dialog->password_edit);
     DestroyEdit(dialog->name_edit);
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destructor of the lobby's "create group" (new game room) dialog.
-std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CCreateGroupDialog>(self);
     DestroyTextButton(dialog->third_button);
     DestroyTextButton(dialog->cancel_button);
@@ -182,11 +182,11 @@ std::uint32_t __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void*) 
     DestroyEdit(dialog->password_edit);
     DestroyEdit(dialog->description_edit);
     DestroyEdit(dialog->name_edit);
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destructor of the lobby logon dialog.
-std::uint32_t __fastcall CLogonDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CLogonDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CLogonDialog>(self);
     DestroyTextButton(dialog->remember_box);
     DestroyTextButton(dialog->cancel_button);
@@ -199,11 +199,11 @@ std::uint32_t __fastcall CLogonDialog_Destroy(std::uintptr_t self, void*) {
     DestroyText(dialog->title);
     EraseString(dialog->password);
     EraseString(dialog->name);
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destructor of the lobby's "connecting..." status dialog.
-std::uint32_t __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CLogonStatusDialog>(self);
     EraseTextButton(dialog->cancel_button);
     EraseText(dialog->status_text);
@@ -212,12 +212,12 @@ std::uint32_t __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) 
     InlineTidy(dialog->name);
     dialog->servers.vtable = vtables::kWCVectorBase_String;
     CallThis(callee::kStringVectorDestroy, reinterpret_cast<std::uintptr_t>(&dialog->servers));
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destructor of the lobby's download dialog: stops the transfer
 // (waits up to 5 s) and deletes the objects it owns.
-std::uint32_t __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CDownloadDialog>(self);
     StoreOwnVtables(dialog, vtables::kCDownloadDialog, vtables::kCDownloadDialog_ScreenGroup, vtables::kCDownloadDialog_ScreenElement);
     dialog->thread->Stop(kStopTimeout, 1);
@@ -226,12 +226,12 @@ std::uint32_t __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void*) {
     if (dialog->thread != nullptr) {
         dialog->thread->Delete();
     }
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destructor of the lobby manager (the lobby screens' state:
 // groups, chat messages, lists).
-std::uint32_t __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
+void __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
     manager->vtable = vtables::kCLobbyManager;
     manager->client = nullptr;
     manager->text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
@@ -257,20 +257,19 @@ std::uint32_t __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
                    &manager->lobby_group});
     manager->player_name.Erase(0u, msvc6::detail::Npos());
     InlineTidy(manager->player_name);
-    return 0;  // EAX undefined
 }
 
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
-S3RE_HOOK(0x0044ec50, CCreatePlayerDialog_Destroy, DestroyFn, Original_CCreatePlayerDialog_Destroy,
+S3RE_HOOK(0x0044ec50, CCreatePlayerDialog_Destroy, decltype(&CCreatePlayerDialog_Destroy), Original_CCreatePlayerDialog_Destroy,
           CCreatePlayerDialog_Destroy);
-S3RE_HOOK(0x0044efc0, CCreateGroupDialog_Destroy, DestroyFn, Original_CCreateGroupDialog_Destroy,
+S3RE_HOOK(0x0044efc0, CCreateGroupDialog_Destroy, decltype(&CCreateGroupDialog_Destroy), Original_CCreateGroupDialog_Destroy,
           CCreateGroupDialog_Destroy);
-S3RE_HOOK(0x0044f340, CLogonDialog_Destroy, DestroyFn, Original_CLogonDialog_Destroy, CLogonDialog_Destroy);
-S3RE_HOOK(0x0044f780, CLogonStatusDialog_Destroy, DestroyFn, Original_CLogonStatusDialog_Destroy,
+S3RE_HOOK(0x0044f340, CLogonDialog_Destroy, decltype(&CLogonDialog_Destroy), Original_CLogonDialog_Destroy, CLogonDialog_Destroy);
+S3RE_HOOK(0x0044f780, CLogonStatusDialog_Destroy, decltype(&CLogonStatusDialog_Destroy), Original_CLogonStatusDialog_Destroy,
           CLogonStatusDialog_Destroy);
-S3RE_HOOK(0x0043d090, CDownloadDialog_Destroy, DestroyFn, Original_CDownloadDialog_Destroy, CDownloadDialog_Destroy);
-S3RE_HOOK(0x00450c10, CLobbyManager_Destroy, decltype(&CLobbyManager_Destroy), Original_CLobbyManager_Destroy, CLobbyManager_Destroy);
+S3RE_HOOK(0x0043d090, CDownloadDialog_Destroy, decltype(&CDownloadDialog_Destroy), Original_CDownloadDialog_Destroy, CDownloadDialog_Destroy);
+S3RE_HOOK(0x00450c10, CLobbyManager_Destroy,decltype(&CLobbyManager_Destroy), Original_CLobbyManager_Destroy, CLobbyManager_Destroy);
 
 #if S3RE_WITH_TESTS
 // ---- tests
@@ -356,9 +355,9 @@ void DownloadSetup(test::Rng& rng, std::uint8_t* b) {
 // the null-check case is covered by the controls' destructors.
 
 struct Members {
-    DestroyFn createPlayer = &CCreatePlayerDialog_Destroy;
-    DestroyFn logonStatus = &CLogonStatusDialog_Destroy;
-    DestroyFn download = &CDownloadDialog_Destroy;
+    DestroyFn createPlayer = test::AnyFunction(&CCreatePlayerDialog_Destroy);
+    DestroyFn logonStatus = test::AnyFunction(&CLogonStatusDialog_Destroy);
+    DestroyFn download = test::AnyFunction(&CDownloadDialog_Destroy);
     DestroyFn manager = test::AnyFunction(&CLobbyManager_Destroy);
 };
 
@@ -390,11 +389,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng&) { return original(base + self, nullptr); },
             [&](std::uintptr_t base, test::Rng&) { return mine(base + self, nullptr); });
     };
-    on("~CCreatePlayerDialog", DialogSetup, Original_CCreatePlayerDialog_Destroy, ours.createPlayer, kThis);
-    on("~CCreateGroupDialog", DialogSetup, Original_CCreateGroupDialog_Destroy, &CCreateGroupDialog_Destroy, kThis);
-    on("~CLogonDialog", DialogSetup, Original_CLogonDialog_Destroy, &CLogonDialog_Destroy, kThis);
-    on("~CLogonStatusDialog", LogonStatusSetup, Original_CLogonStatusDialog_Destroy, ours.logonStatus, kThis);
-    on("~CDownloadDialog", DownloadSetup, Original_CDownloadDialog_Destroy, ours.download, kThis);
+    on("~CCreatePlayerDialog", DialogSetup, test::AnyFunction(Original_CCreatePlayerDialog_Destroy), ours.createPlayer, kThis);
+    on("~CCreateGroupDialog", DialogSetup, test::AnyFunction(Original_CCreateGroupDialog_Destroy), test::AnyFunction(&CCreateGroupDialog_Destroy), kThis);
+    on("~CLogonDialog", DialogSetup, test::AnyFunction(Original_CLogonDialog_Destroy), test::AnyFunction(&CLogonDialog_Destroy), kThis);
+    on("~CLogonStatusDialog", LogonStatusSetup, test::AnyFunction(Original_CLogonStatusDialog_Destroy), ours.logonStatus, kThis);
+    on("~CDownloadDialog", DownloadSetup, test::AnyFunction(Original_CDownloadDialog_Destroy), ours.download, kThis);
     kit::Compare(
         ctx, "~CLobbyManager", cases, ManagerSetup,
         [&](std::uintptr_t base, test::Rng&) {
@@ -410,7 +409,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 // Wrong implementations.
 std::uint32_t __fastcall WrongCreatePlayer(std::uintptr_t self, void* edx) {
     EraseText(ObjectFromElement<CCreatePlayerDialog>(self)->name_caption);  // destroyed twice
-    return CCreatePlayerDialog_Destroy(self, edx);
+    CCreatePlayerDialog_Destroy(self, edx);
+    return 0;
 }
 std::uint32_t __fastcall WrongLogonStatus(std::uintptr_t self, void*) {
     auto* const dialog = ObjectFromElement<CLogonStatusDialog>(self);
@@ -420,11 +420,13 @@ std::uint32_t __fastcall WrongLogonStatus(std::uintptr_t self, void*) {
     EraseString(dialog->name);  // the tidy as a call
     dialog->servers.vtable = vtables::kWCVectorBase_String;
     CallThis(callee::kStringVectorDestroy, reinterpret_cast<std::uintptr_t>(&dialog->servers));
-    return DestroyGroupAndControl(dialog);
+    DestroyGroupAndControl(dialog);
+    return 0;
 }
 std::uint32_t __fastcall WrongDownload(std::uintptr_t self, void* edx) {
     ObjectFromElement<CDownloadDialog>(self)->text = nullptr;  // not deleted
-    return CDownloadDialog_Destroy(self, edx);
+    CDownloadDialog_Destroy(self, edx);
+    return 0;
 }
 std::uint32_t __fastcall WrongManager(CLobbyManager* self, void* edx) {
     CLobbyManager_Destroy(self, edx);

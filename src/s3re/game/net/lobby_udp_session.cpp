@@ -265,12 +265,12 @@ std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) 
 }  // namespace
 
 void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* edx);
-std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
+void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t port);
 std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* edx);
 std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
-std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* edx, void* address);
+void __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* edx, void* address);
 std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self, void* edx);
 std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t milliseconds,
                                                 std::uint32_t throwOnTimeout);
@@ -287,7 +287,7 @@ using WaitFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*
 
 S3RE_HOOK(0x005edfd0, Lobby_CUDPSession_Construct, ConstructFn, Original_Lobby_CUDPSession_Construct,
           Lobby_CUDPSession_Construct);
-S3RE_HOOK(0x005ee0e0, Lobby_CUDPSession_Destroy, DestroyFn, Original_Lobby_CUDPSession_Destroy,
+S3RE_HOOK(0x005ee0e0, Lobby_CUDPSession_Destroy, decltype(&Lobby_CUDPSession_Destroy), Original_Lobby_CUDPSession_Destroy,
           Lobby_CUDPSession_Destroy);
 S3RE_HOOK(0x005ee0c0, Lobby_CUDPSession_ScalarDeletingDestructor, DeletingFn,
           Original_Lobby_CUDPSession_ScalarDeletingDestructor, Lobby_CUDPSession_ScalarDeletingDestructor);
@@ -295,7 +295,7 @@ S3RE_HOOK(0x005ee280, Lobby_CUDPSession_Open, OpenFn, Original_Lobby_CUDPSession
 S3RE_HOOK(0x005ee520, Lobby_CUDPSession_Close, CloseFn, Original_Lobby_CUDPSession_Close, Lobby_CUDPSession_Close);
 S3RE_HOOK(0x005ee580, Lobby_CUDPSession_SendTo, SendToFn, Original_Lobby_CUDPSession_SendTo,
           Lobby_CUDPSession_SendTo);
-S3RE_HOOK(0x005eea60, Lobby_CUDPSession_RemoveSender, RemoveFn, Original_Lobby_CUDPSession_RemoveSender,
+S3RE_HOOK(0x005eea60, Lobby_CUDPSession_RemoveSender, decltype(&Lobby_CUDPSession_RemoveSender), Original_Lobby_CUDPSession_RemoveSender,
           Lobby_CUDPSession_RemoveSender);
 S3RE_HOOK(0x005eeaf0, Lobby_CUDPSession_IsReadable, ReadableFn, Original_Lobby_CUDPSession_IsReadable,
           Lobby_CUDPSession_IsReadable);
@@ -318,7 +318,7 @@ void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* sel
 
 // Purpose: Destructor of the lobby's UDP socket object: closes the socket,
 // stops WinSock and frees the sender list.
-std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
+void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
     CUDPSession* const session = self;
     session->vtable = vtables::kCUDPSession;
     CloseAndCleanUp(session);
@@ -338,7 +338,6 @@ std::uint32_t __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSessio
     }
     senders.vtable = vtables::kWCExcept;
     framework::EraseAndFree(&session->local.host);
-    return 0;
 }
 
 // Purpose: The deleting destructor of the lobby's UDP socket object.
@@ -422,17 +421,17 @@ std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession*
 
 // Purpose: Forgets an address in the list of addresses the UDP socket has
 // received from (when that player or server leaves, probably).
-std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* /*edx*/, void* address) {
+void __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* /*edx*/, void* address) {
     watcom::VectorBase& senders = self->senders;
     if (senders.length == 0) {
-        return 0;
+        return;
     }
     std::int32_t index = 0;
     using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* const* key, std::uint32_t mode,
                                               std::int32_t* index);
     const auto find = reinterpret_cast<FindFn>(reinterpret_cast<const std::uint32_t*>(senders.vtable)[3]);
     if (find(&senders, nullptr, &address, kFindExact, &index) == 0) {
-        return 0;
+        return;
     }
     auto* const entries = reinterpret_cast<SocketAddress**>(static_cast<std::uintptr_t>(senders.data));
     SocketAddress* const removed = entries[index];
@@ -445,7 +444,6 @@ std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPS
         S3RE_CALL(kDestroyHostName, DestroyStringMember14_411980)(removed, nullptr);
         msvc6::GameOperatorDelete(removed);
     }
-    return 0;
 }
 
 // Purpose: Tells whether a datagram is waiting on the UDP socket (without
@@ -666,17 +664,17 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_Lobby_CUDPSession_Construct, Original_Lobby_CUDPSession_Destroy,
+    return {Original_Lobby_CUDPSession_Construct, test::AnyFunction(Original_Lobby_CUDPSession_Destroy),
             Original_Lobby_CUDPSession_ScalarDeletingDestructor, Original_Lobby_CUDPSession_Open,
             Original_Lobby_CUDPSession_Close, Original_Lobby_CUDPSession_SendTo,
-            Original_Lobby_CUDPSession_RemoveSender, Original_Lobby_CUDPSession_IsReadable,
+            test::AnyFunction(Original_Lobby_CUDPSession_RemoveSender), Original_Lobby_CUDPSession_IsReadable,
             Original_Lobby_CUDPSession_Wait};
 }
 
 Functions Ours() {
-    return {&Lobby_CUDPSession_Construct, &Lobby_CUDPSession_Destroy, &Lobby_CUDPSession_ScalarDeletingDestructor,
+    return {&Lobby_CUDPSession_Construct, test::AnyFunction(&Lobby_CUDPSession_Destroy), &Lobby_CUDPSession_ScalarDeletingDestructor,
             &Lobby_CUDPSession_Open, &Lobby_CUDPSession_Close, &Lobby_CUDPSession_SendTo,
-            &Lobby_CUDPSession_RemoveSender, &Lobby_CUDPSession_IsReadable, &Lobby_CUDPSession_Wait};
+            test::AnyFunction(&Lobby_CUDPSession_RemoveSender), &Lobby_CUDPSession_IsReadable, &Lobby_CUDPSession_Wait};
 }
 
 std::uint32_t Invoke(const Functions& f, void* session, const Call& call, Thrown* thrown) {

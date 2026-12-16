@@ -89,8 +89,8 @@ void ReleaseInline(msvc6::String* s) {
 // Purpose: Shows the lobby's message box (text 0x900b3) from a lobby
 // dialog, unless the lobby manager's group check fails; offline the dialog
 // is closed instead (probably).
-std::uint32_t __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
-    return WithSharedLock(self->shared, [&] {
+void __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
+    WithSharedLock(self->shared, [&] {
         CLobbyManager* const manager = self->shared->lobby_manager;
         // (the getter is shared with other classes: Lobby_MemoryBlock_Size)
         if (reinterpret_cast<framework::CMemoryBlock*>(manager)->Size() == mb::kStateCheckGroup) {
@@ -151,7 +151,7 @@ std::uint32_t __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*
 
 using ShowLobbyMessageFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
 
-S3RE_HOOK(0x00443340, CLobbyDialog_ShowLobbyMessage, ShowLobbyMessageFn, Original_LobbyDialog_ShowLobbyMessage,
+S3RE_HOOK(0x00443340, CLobbyDialog_ShowLobbyMessage, decltype(&CLobbyDialog_ShowLobbyMessage), Original_LobbyDialog_ShowLobbyMessage,
           CLobbyDialog_ShowLobbyMessage);
 
 #if S3RE_WITH_TESTS
@@ -273,7 +273,7 @@ int CompareShowLobbyMessage(test::Context& ctx, ShowLobbyMessageFn ours, int cas
         };
     };
     const bool ok = kit::Compare(ctx, "ShowLobbyMessage", cases, MessageSetup,
-                                 run(Original_LobbyDialog_ShowLobbyMessage), run(ours), 0xffffffffu, &Effect);
+                                 run(test::AnyFunction(Original_LobbyDialog_ShowLobbyMessage)), run(ours), 0xffffffffu, &Effect);
     test::UnpatchJump(mb::kOperatorDelete);
     test::UnpatchJump(0x0061efb9);
     test::UnpatchJump(mb::kGetStateGroup);
@@ -283,7 +283,8 @@ int CompareShowLobbyMessage(test::Context& ctx, ShowLobbyMessageFn ours, int cas
 
 // Wrong: also changes a byte of the dialog.
 std::uint32_t __fastcall WrongShowLobbyMessage(CLobbyDialog* self, void* edx, std::uint32_t unused) {
-    const std::uint32_t eax = CLobbyDialog_ShowLobbyMessage(self, edx, unused);
+    CLobbyDialog_ShowLobbyMessage(self, edx, unused);
+    const std::uint32_t eax = 0;
     Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), mb::kVbPtr + 8) ^= 1;
     return eax;
 }
@@ -291,7 +292,7 @@ std::uint32_t __fastcall WrongShowLobbyMessage(CLobbyDialog* self, void* edx, st
 }  // namespace
 
 S3RE_TEST(LobbyShowLobbyMessage_MatchOriginal) {
-    CompareShowLobbyMessage(ctx, &CLobbyDialog_ShowLobbyMessage, 3000);
+    CompareShowLobbyMessage(ctx, test::AnyFunction(&CLobbyDialog_ShowLobbyMessage), 3000);
 }
 
 S3RE_TEST(LobbyShowLobbyMessage_ComparisonDetectsWrongImplementation) {

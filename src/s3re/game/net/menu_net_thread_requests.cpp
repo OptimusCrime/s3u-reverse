@@ -144,17 +144,17 @@ void ClearPointers(MenuSharedData* shared) {
 using OpenConnectionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, framework::CConnectionShortcut shortcut);
 using SelectSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, framework::CRunningSession session);
 
-std::uint32_t __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, framework::CConnectionShortcut shortcut);
-std::uint32_t __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx, framework::CRunningSession session);
+void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, framework::CConnectionShortcut shortcut);
+void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx, framework::CRunningSession session);
 
-S3RE_HOOK(0x004602d0, MenuCNetThread_OpenConnection, decltype(&MenuCNetThread_OpenConnection), Original_MenuCNetThread_OpenConnection,
+S3RE_HOOK(0x004602d0, MenuCNetThread_OpenConnection,decltype(&MenuCNetThread_OpenConnection), Original_MenuCNetThread_OpenConnection,
           MenuCNetThread_OpenConnection);
-S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession, decltype(&MenuCNetThread_SelectSession), Original_MenuCNetThread_SelectSession,
+S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession,decltype(&MenuCNetThread_SelectSession), Original_MenuCNetThread_SelectSession,
           MenuCNetThread_SelectSession);
 
 // Purpose: Opens the chosen connection (service provider) for the
 // multiplayer menus and forgets the sessions listed so far.
-std::uint32_t __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
+void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
     reinterpret_cast<framework::CGameNetSession*>(thread->session)
@@ -179,12 +179,12 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, 
     }
     lock.Unlock();
     thread->shared->EndNetOperation(0);
-    return shortcut.Destroy();
+    shortcut.Destroy();
 }
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's
 // list and forgets the list.
-std::uint32_t __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, framework::CRunningSession session) {
+void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, framework::CRunningSession session) {
     framework::CLock lock{};
     lock.Lock(self->shared->GetLock());
     __try {
@@ -216,7 +216,7 @@ std::uint32_t __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, v
             (reinterpret_cast<msvc6::String*>(&name))->Eos(rest);
         }
     }
-    return S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, Member1)(Word(&name), nullptr, 1);
+    S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, Member1)(Word(&name), nullptr, 1);
 }
 
 #if S3RE_WITH_TESTS
@@ -256,8 +256,8 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Functions {
-    OpenConnectionFn open = &MenuCNetThread_OpenConnection;
-    SelectSessionFn select = &MenuCNetThread_SelectSession;
+    OpenConnectionFn open = test::AnyFunction(&MenuCNetThread_OpenConnection);
+    SelectSessionFn select = test::AnyFunction(&MenuCNetThread_SelectSession);
 };
 
 int CompareAll(test::Context& ctx, const Functions& f, int cases) {
@@ -315,7 +315,8 @@ int CompareAll(test::Context& ctx, const Functions& f, int cases) {
 std::uint32_t __fastcall WrongSelect(menus::CNetThread* self, void* edx, framework::CRunningSession session) {
     auto* const thread = self;
     const bool negative = thread->shared->sessions.filled < 0;
-    const std::uint32_t result = MenuCNetThread_SelectSession(self, edx, session);
+    MenuCNetThread_SelectSession(self, edx, session);
+    const std::uint32_t result = 0;
     if (negative) {
         thread->shared->sessions.filled = 0;
     }

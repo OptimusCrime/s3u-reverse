@@ -301,7 +301,7 @@ char* DecodeSlot(String* s, std::uint32_t i) {
 // Purpose: At startup, reads the serial number the game stored in the
 // registry (with the seed of its encoding); without a seed the serial is
 // taken as it is and marked to be stored encoded later.
-std::uint32_t __fastcall GameConfig_ReadSerial(GameConfig* self, void*) {
+void __fastcall GameConfig_ReadSerial(GameConfig* self, void*) {
     RegistryKey key;
     reinterpret_cast<framework::CRegistryKey*>(&key)->Construct();
     String raw;
@@ -344,15 +344,15 @@ std::uint32_t __fastcall GameConfig_ReadSerial(GameConfig* self, void*) {
         }
     }
     framework::EraseAndFree(&raw);
-    return reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
+    reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
 }
 
-S3RE_HOOK(0x0040fb40, GameConfig_ReadSerial, ConfigFn, Original_GameConfig_ReadSerial, GameConfig_ReadSerial);
+S3RE_HOOK(0x0040fb40, GameConfig_ReadSerial, decltype(&GameConfig_ReadSerial), Original_GameConfig_ReadSerial, GameConfig_ReadSerial);
 
 // Purpose: Stores the serial number in the registry, encoded under a new
 // random seed, if it was read without one (the registry writer calls it
 // when the settings are saved).
-std::uint32_t __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
+void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
     RegistryKey key;
     reinterpret_cast<framework::CRegistryKey*>(&key)->Construct();
     String twice;
@@ -420,10 +420,10 @@ std::uint32_t __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
         }
     }
     framework::CallEraseAndFree(&quad);
-    return reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
+    reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
 }
 
-S3RE_HOOK(0x0040ff70, GameConfig_WriteSerial, ConfigFn, Original_GameConfig_WriteSerial, GameConfig_WriteSerial);
+S3RE_HOOK(0x0040ff70, GameConfig_WriteSerial, decltype(&GameConfig_WriteSerial), Original_GameConfig_WriteSerial, GameConfig_WriteSerial);
 
 namespace {
 
@@ -574,7 +574,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
 
 // Purpose: At startup, reads which campaign missions were won from the
 // registry (two coded bit sets) into the configuration's sorted id list.
-std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
+void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
     RegistryKey key;
     reinterpret_cast<framework::CRegistryKey*>(&key)->Construct();
     __try {
@@ -632,10 +632,10 @@ std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
             reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
         }
     }
-    return reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
+    reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
 }
 
-S3RE_HOOK(0x00410370, GameConfig_ReadCampaigns, ConfigFn, Original_GameConfig_ReadCampaigns,
+S3RE_HOOK(0x00410370, GameConfig_ReadCampaigns, decltype(&GameConfig_ReadCampaigns), Original_GameConfig_ReadCampaigns,
           GameConfig_ReadCampaigns);
 
 namespace {
@@ -740,7 +740,7 @@ void TryWriteCampaignValues(RegistryKey* key, CampaignValue* campaigns, Campaign
 // Purpose: Stores which campaign missions were won in the registry (the two
 // coded bit sets ReadCampaigns reads), when the list changed and the seed of
 // the coding is there.
-std::uint32_t __fastcall GameConfig_WriteCampaigns(GameConfig* self, void*) {
+void __fastcall GameConfig_WriteCampaigns(GameConfig* self, void*) {
     RegistryKey key;
     reinterpret_cast<framework::CRegistryKey*>(&key)->Construct();
     __try {
@@ -769,10 +769,10 @@ std::uint32_t __fastcall GameConfig_WriteCampaigns(GameConfig* self, void*) {
             reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
         }
     }
-    return reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
+    reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
 }
 
-S3RE_HOOK(0x00410910, GameConfig_WriteCampaigns, ConfigFn, Original_GameConfig_WriteCampaigns,
+S3RE_HOOK(0x00410910, GameConfig_WriteCampaigns, decltype(&GameConfig_WriteCampaigns), Original_GameConfig_WriteCampaigns,
           GameConfig_WriteCampaigns);
 
 namespace {
@@ -811,7 +811,7 @@ void StoreDword(RegistryKey* key, String* name, bool* nameLive, const String& va
 // Purpose: Stores the settings in the registry (player name, display and
 // mouse options, font, lobby banner, ...), with the serial number and the
 // campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
-std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
+void __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
     RegistryKey key;
     reinterpret_cast<framework::CRegistryKey*>(&key)->Construct();
     // An exception passing through destroys the live name and the key (the
@@ -859,10 +859,10 @@ std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
             reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
         }
     }
-    return reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
+    reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
 }
 
-S3RE_HOOK(0x0040f4a0, GameConfig_WriteSettings, ConfigFn, Original_GameConfig_WriteSettings,
+S3RE_HOOK(0x0040f4a0, GameConfig_WriteSettings, decltype(&GameConfig_WriteSettings), Original_GameConfig_WriteSettings,
           GameConfig_WriteSettings);
 
 }  // namespace s3re::game::config_registry

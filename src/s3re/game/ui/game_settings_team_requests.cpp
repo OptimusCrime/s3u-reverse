@@ -102,7 +102,7 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*, std::uint32_t index);
 // ui/game_player_setup_net_data.cpp
-std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
+void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
@@ -193,7 +193,7 @@ class Resolver {
 public:
     explicit Resolver(GameSettings* self) : self_(self) {}
 
-    std::uint32_t Run();
+    void Run();
 
 private:
     watcom::VectorBase* Teams() { return &self_->teams; }
@@ -404,7 +404,7 @@ void Resolver::PlaceWaitingPlayers() {
     }
 }
 
-std::uint32_t Resolver::Run() {
+void Resolver::Run() {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self_));
     framework::UndoOnUnwind(  // state 0
@@ -450,7 +450,7 @@ std::uint32_t Resolver::Run() {
                 [&] { Call0(S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy), Word(&players_.v)); });
         },
         [&] { lock.Unlock(); });
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 // Steps 1 to 6 with the unused setup (states 3 and 4).
@@ -474,18 +474,18 @@ void Resolver::RunWithSetup() {
 
 }  // namespace
 
-std::uint32_t __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, void* edx);
+void __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, void* edx);
 using ResolveFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-S3RE_HOOK(0x004360e0, GameSettings_ResolveTeamRequests, ResolveFn, Original_GameSettings_ResolveTeamRequests,
+S3RE_HOOK(0x004360e0, GameSettings_ResolveTeamRequests, decltype(&GameSettings_ResolveTeamRequests), Original_GameSettings_ResolveTeamRequests,
           GameSettings_ResolveTeamRequests);
 
 // Purpose: On the host, moves the players who asked for another team
 // (party) there, oldest request first, as far as the teams' free slots
 // allow; players without a free slot wait in the team. Then the waiting
 // players get the slots that became free, and the clients are told.
-std::uint32_t __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, void*) {
+void __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, void*) {
     Resolver resolver(self);
-    return resolver.Run();
+    resolver.Run();
 }
 
 #if S3RE_WITH_TESTS
@@ -625,7 +625,8 @@ std::uint32_t __fastcall WrongResolve(GameSettings* self, void* edx) {
         saved[i] = setups[i].request74;
         setups[i].request74 = 10 - setups[i].request74;
     }
-    const std::uint32_t result = GameSettings_ResolveTeamRequests(self, edx);
+    GameSettings_ResolveTeamRequests(self, edx);
+    const std::uint32_t result = 0;
     for (std::uint32_t i = 0; i < 6; ++i) {
         setups[i].request74 = saved[i];
     }
@@ -636,7 +637,7 @@ std::uint32_t __fastcall WrongResolve(GameSettings* self, void* edx) {
 
 S3RE_TEST(GameSettingsTeamRequests_MatchOriginal) {
     std::memset(g_covered, 0, sizeof(g_covered));
-    S3RE_EXPECT_EQ(Compare(ctx, &GameSettings_ResolveTeamRequests, 3000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&GameSettings_ResolveTeamRequests), 3000), 0);
     // Every kind of move happens in some cases, and nothing throws.
     if (!S3RE_EXPECT(g_covered[0] > 100 && g_covered[1] > 100 && g_covered[2] > 100)) {
         ctx.Fail(__FILE__, __LINE__, "  covered: open slot %d, waiting %d, slot infos %d", g_covered[0], g_covered[1],

@@ -207,20 +207,20 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uint32_t a);
+void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uint32_t a);
 using OnPrivateChatInviteFn = decltype(&CLobbyDialog_OnPrivateChatInvite);
 
-S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, OnPrivateChatInviteFn,
+S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_OnPrivateChatInvite),
           Original_CLobbyDialog_OnPrivateChatInvite, CLobbyDialog_OnPrivateChatInvite);
 
 // Purpose: Another player asked for a private chat: asks the player
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server
 // and opens the chat when accepted.
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uint32_t) {
+void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uint32_t) {
     lobby::StatusMessage request;
     S3RE_CALL(kZeroRecord, Lobby_ZeroThreeDwords_5dc810)(&request, nullptr);
     if (self->messages.length == 0) {
-        return 0;
+        return;
     }
     String message;
     message.allocator = 0;  // an uninitialized frame byte in the original
@@ -247,7 +247,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, vo
             TidyFree(&message);
         }
     }
-    return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
 #if S3RE_WITH_TESTS
@@ -397,7 +397,8 @@ int Compare(test::Context& ctx, OnPrivateChatInviteFn ours, int cases) {
 // Wrong: the request stays in the vector (the filled count isn't lowered).
 std::uint32_t __fastcall WrongOnPrivateChatInvite(std::uintptr_t self, void* edx, std::uint32_t a) {
     const bool any = reinterpret_cast<CLobbyDialog*>(self)->messages.length != 0;
-    const std::uint32_t result = CLobbyDialog_OnPrivateChatInvite(reinterpret_cast<CLobbyDialog*>(self), edx, a);
+    CLobbyDialog_OnPrivateChatInvite(reinterpret_cast<CLobbyDialog*>(self), edx, a);
+    const std::uint32_t result = 0;
     if (any) {
         reinterpret_cast<CLobbyDialog*>(self)->messages.filled += 1;
     }
@@ -407,7 +408,7 @@ std::uint32_t __fastcall WrongOnPrivateChatInvite(std::uintptr_t self, void* edx
 }  // namespace
 
 S3RE_TEST(LobbyPrivateChatInvite_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnPrivateChatInvite, 3000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnPrivateChatInvite), 3000), 0);
 }
 
 S3RE_TEST(LobbyPrivateChatInvite_ComparisonDetectsWrongImplementation) {

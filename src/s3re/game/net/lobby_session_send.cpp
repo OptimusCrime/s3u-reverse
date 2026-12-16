@@ -53,13 +53,13 @@ using Send10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t
                                             std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                             std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
                                                               std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                               std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                               std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
                                                               std::uint32_t parent);
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* edx, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* edx, std::uint32_t group,
                                                                  std::uint32_t a2, std::uint32_t a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6);
@@ -138,50 +138,50 @@ void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build)
 }
 
 template <typename Build>
-std::uint32_t SendLocked(void* self, Build build) {
+void SendLocked(void* self, Build build) {
     LobbySession* const session = static_cast<LobbySession*>(self);
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
     SendIfConnected(session, &lock, build);
-    return lock.Unlock();
+    lock.Unlock();
 }
 
 }  // namespace
 
-S3RE_HOOK(0x005caa90, LobbyClient_CLobbySession_UpdateGroup, decltype(&LobbyClient_CLobbySession_UpdateGroup), Original_LobbyClient_CLobbySession_UpdateGroup,
+S3RE_HOOK(0x005caa90, LobbyClient_CLobbySession_UpdateGroup,decltype(&LobbyClient_CLobbySession_UpdateGroup), Original_LobbyClient_CLobbySession_UpdateGroup,
           LobbyClient_CLobbySession_UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
-std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                               std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                               std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                               std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
-    return SendLocked(self, [&] {
+    SendLocked(self, [&] {
         return MessageArgs{kUpdateGroupConstruct, 10, {GetId(group), a2, a3, a4, a5, a6, a7, a8, a9, a10}};
     });
 }
 
-S3RE_HOOK(0x005caf60, LobbyClient_CLobbySession_RemoveGroup, decltype(&LobbyClient_CLobbySession_RemoveGroup), Original_LobbyClient_CLobbySession_RemoveGroup,
+S3RE_HOOK(0x005caf60, LobbyClient_CLobbySession_RemoveGroup,decltype(&LobbyClient_CLobbySession_RemoveGroup), Original_LobbyClient_CLobbySession_RemoveGroup,
           LobbyClient_CLobbySession_RemoveGroup);
 
 // Purpose: asks the lobby server to remove a group from its parent group.
-std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                               std::uint32_t parent) {
-    return SendLocked(self, [&] {
+    SendLocked(self, [&] {
         const std::uint32_t parentId = GetId(parent);
         return MessageArgs{kRemoveGroupConstruct, 2, {GetId(group), parentId}};
     });
 }
 
-S3RE_HOOK(0x005cb000, LobbyClient_CLobbySession_SendGameStatus, decltype(&LobbyClient_CLobbySession_SendGameStatus),
+S3RE_HOOK(0x005cb000, LobbyClient_CLobbySession_SendGameStatus,decltype(&LobbyClient_CLobbySession_SendGameStatus),
           Original_LobbyClient_CLobbySession_SendGameStatus, LobbyClient_CLobbySession_SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
+void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                                  std::uint32_t a2, std::uint32_t a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6) {
-    return SendLocked(self, [&] {
+    SendLocked(self, [&] {
         return MessageArgs{kGameStatusConstruct, 6, {GetId(group), a2, a3, a4, a5, a6}};
     });
 }
@@ -360,10 +360,11 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 
 // Wrong: the ids read in the other order.
 std::uint32_t __fastcall WrongRemoveGroup(void* self, void* /*edx*/, std::uint32_t group, std::uint32_t parent) {
-    return SendLocked(self, [&] {
+    SendLocked(self, [&] {
         const std::uint32_t groupId = GetId(group);
         return MessageArgs{kRemoveGroupConstruct, 2, {groupId, GetId(parent)}};
     });
+    return 0;
 }
 
 }  // namespace

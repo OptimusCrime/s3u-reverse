@@ -417,9 +417,12 @@ void QueueFinished(const Drawing& d) {
         }
         return;
     }
-    case Value(BuildingType::SmallTower): QueueWorkshop(d, slot, 0, 1, 4, g_smokePositionsSmall[d.Race()]); return;
-    case Value(BuildingType::LargeTower): QueueWorkshop(d, slot, 12, 3, 7, g_smokePositionsMedium[d.Race()]); return;
-    case Value(BuildingType::Castle): QueueWorkshop(d, slot, 24, 6, 11, g_smokePositionsLarge[d.Race()]); return;
+    case Value(BuildingType::SmallTower): QueueWorkshop(d, slot, 0, 1, 4, g_smokePositionsSmall[d.Race()]);
+    return;
+    case Value(BuildingType::LargeTower): QueueWorkshop(d, slot, 12, 3, 7, g_smokePositionsMedium[d.Race()]);
+    return;
+    case Value(BuildingType::Castle): QueueWorkshop(d, slot, 24, 6, 11, g_smokePositionsLarge[d.Race()]);
+    return;
     case Value(BuildingType::Marketplace): {
         const std::uint32_t animation = d.Animation(d.RaceAnimation(kType22Slot));
         d.QueueSprite(d.Row2() - 20, Drawing::FrameOf(animation, 0));
@@ -451,8 +454,10 @@ void QueueFinished(const Drawing& d) {
     case Value(BuildingType::CannonWorkshop): QueueStock(d, kStock30); break;
     case Value(BuildingType::Sphinx):
     case Value(BuildingType::SmallTemple):
-    case Value(BuildingType::SmallPagoda): QueueExtraSprite(d, 0, 0); return;
-    case Value(BuildingType::AmazonSmallTemple): QueueExtraSprite(d, 8, 0x2f); return;
+    case Value(BuildingType::SmallPagoda): QueueExtraSprite(d, 0, 0);
+    return;
+    case Value(BuildingType::AmazonSmallTemple): QueueExtraSprite(d, 8, 0x2f);
+    return;
     default: break;
     }
     QueueWorker(d);

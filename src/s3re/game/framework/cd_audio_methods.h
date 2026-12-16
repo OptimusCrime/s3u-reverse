@@ -12,15 +12,15 @@ namespace s3re::game {
 
 std::uint32_t __fastcall Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* edx);
 void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
-std::uint32_t __fastcall Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* edx);
+void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* edx);
+void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
+void __fastcall Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* edx);
 std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* edx);
 std::uint32_t __fastcall Win32_CCDAudio_Init(void* self, void* edx, void* instance, void* notifyWindow);
 std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* edx);
 std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
 std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* edx);
+void __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -32,13 +32,13 @@ __forceinline std::uint32_t CCDAudio::Close() {
 __forceinline void* CCDAudio::Construct() {
     return S3RE_CALL(0x006154c0, s3re::game::Win32_CCDAudio_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CCDAudio::Destroy() {
+__forceinline void CCDAudio::Destroy() {
     return S3RE_CALL(0x00615500, s3re::game::Win32_CCDAudio_Destroy)(this, nullptr);
 }
-__forceinline std::uint32_t CCDAudio::DoPlay(std::uint32_t from, std::uint32_t to) {
+__forceinline void CCDAudio::DoPlay(std::uint32_t from, std::uint32_t to) {
     return S3RE_CALL(0x00615ee0, s3re::game::Win32_CCDAudio_DoPlay)(this, nullptr, from, to);
 }
-__forceinline std::uint32_t CCDAudio::DoStop() {
+__forceinline void CCDAudio::DoStop() {
     return S3RE_CALL(0x00615f90, s3re::game::Win32_CCDAudio_DoStop)(this, nullptr);
 }
 __forceinline std::uint32_t CCDAudio::GetTrackCount() {
@@ -56,7 +56,7 @@ __forceinline std::uint32_t CCDAudio::Play(std::uint32_t from, std::uint32_t to)
 __forceinline std::uint32_t CCDAudio::SetTimeFormatTMSF() {
     return S3RE_CALL(0x00615e60, s3re::game::Win32_CCDAudio_SetTimeFormatTMSF)(this, nullptr);
 }
-__forceinline std::uint32_t CCDAudio::Stop() {
+__forceinline void CCDAudio::Stop() {
     return S3RE_CALL(0x00615f70, s3re::game::Win32_CCDAudio_Stop)(this, nullptr);
 }
 

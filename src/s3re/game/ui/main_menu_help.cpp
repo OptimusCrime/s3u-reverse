@@ -124,7 +124,7 @@ void SetFromFolder(String* to, const char* text) {
 
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
-std::uint32_t __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uintptr_t sender) {
+void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uintptr_t sender) {
     auto* menu = reinterpret_cast<MainMenuButtons*>(self);
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String folder;
@@ -160,11 +160,11 @@ std::uint32_t __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uin
     }
     viewer.Destroy();
     page.Destroy();
-    return S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&folder, nullptr);
+    S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&folder, nullptr);
 }
 
 using OnHelpButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x004763c0, CMainMenu_OnHelpButton, decltype(&CMainMenu_OnHelpButton), Original_CMainMenu_OnHelpButton, CMainMenu_OnHelpButton);
+S3RE_HOOK(0x004763c0, CMainMenu_OnHelpButton,decltype(&CMainMenu_OnHelpButton), Original_CMainMenu_OnHelpButton, CMainMenu_OnHelpButton);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -251,10 +251,10 @@ void Compare(test::Context& ctx, OnHelpButtonFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            return scene::Norm(Original_CMainMenu_OnHelpButton(reinterpret_cast<CMainMenu*>(self), nullptr, sender));
+            Original_CMainMenu_OnHelpButton(reinterpret_cast<CMainMenu*>(self), nullptr, sender); return 0u;
         });
         const scene::Result b =
-            scene::Run(initial, options, [&] { return scene::Norm(ours(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); });
+            scene::Run(initial, options, [&] { ours(reinterpret_cast<CMainMenu*>(self), nullptr, sender); return 0u; });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnHelpButton", i)) {
             break;
         }
@@ -269,13 +269,14 @@ std::uint32_t __fastcall WrongOnHelpButton(CMainMenu* self, void*, std::uintptr_
     if (sender == ElementOf(menu->tipsButton, &menu->tipsVbptr)) {
         sender = ElementOf(menu->helpButton, &menu->helpVbptr);
     }
-    return CMainMenu_OnHelpButton(self, nullptr, sender);
+    CMainMenu_OnHelpButton(self, nullptr, sender);
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(MainMenuHelp_MatchOriginal) {
-    Compare(ctx, &CMainMenu_OnHelpButton, 600);
+    Compare(ctx, test::AnyFunction(&CMainMenu_OnHelpButton), 600);
 }
 
 S3RE_TEST(MainMenuHelp_ComparisonDetectsWrongImplementation) {

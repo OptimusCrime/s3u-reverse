@@ -106,7 +106,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(s3re::game::
 std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* edx, void* other);
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);
-std::uint32_t __fastcall Win32_CApplication_Destroy(void* self, void* edx);
+void __fastcall Win32_CApplication_Destroy(void* self, void* edx);
 void __fastcall Win32_CMessageQueue_OnIdle(void* self, void* edx);
 void __fastcall Win32_CApplication_Start(void* self, void* edx);
 void __fastcall Win32_CWindowedApp_Start(void* self, void* edx);
@@ -125,7 +125,7 @@ S3RE_HOOK(0x0060c500, Win32_CWin32Waitable_IsSame, decltype(&Win32_CWin32Waitabl
           Win32_CWin32Waitable_IsSame);
 S3RE_HOOK(0x0060df50, Win32_GetTimeout, TimeoutFn, Original_Win32_GetTimeout, Win32_GetTimeout);
 S3RE_HOOK(0x005b8c10, DirectX_GetTimeout, TimeoutFn, Original_DirectX_GetTimeout, DirectX_GetTimeout);
-S3RE_HOOK(0x0060ed50, Win32_CApplication_Destroy, DisplacementFn, Original_Win32_CApplication_Destroy,
+S3RE_HOOK(0x0060ed50, Win32_CApplication_Destroy, decltype(&Win32_CApplication_Destroy), Original_Win32_CApplication_Destroy,
           Win32_CApplication_Destroy);
 S3RE_HOOK(0x0060d720, Win32_CMessageQueue_OnIdle, VoidMemberFn, Original_Win32_CMessageQueue_OnIdle,
           Win32_CMessageQueue_OnIdle);
@@ -190,7 +190,7 @@ std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind) {
 
 // Purpose: Destructor of the framework's application object: restores the
 // base vtables and forgets the global application pointer.
-std::uint32_t __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/) {
+void __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/) {
     auto displacement = [self]() {
         return reinterpret_cast<const std::int32_t*>(Dword(self, -0x10))[1];
     };
@@ -200,7 +200,6 @@ std::uint32_t __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/) {
     const std::int32_t last = displacement();
     Dword(self, -0x14 + last) = static_cast<std::uint32_t>(last - 0xc);  // the vtordisp
     g_app = nullptr;
-    return static_cast<std::uint32_t>(last);
 }
 
 // Purpose: A message queue's idle handler that derived classes must
@@ -265,7 +264,7 @@ Functions Originals() {
             Original_DirectX_CDirectXMainWindow_Construct, Original_DirectX_CGameMainWindow_Construct,
             test::AnyFunction(Original_Win32_CSemaphore_Construct),  test::AnyFunction(Original_Win32_CMutex_Construct),
             Original_Win32_CWin32Waitable_IsSame, Original_Win32_GetTimeout,
-            Original_DirectX_GetTimeout,          Original_Win32_CApplication_Destroy,
+            Original_DirectX_GetTimeout,          test::AnyFunction(Original_Win32_CApplication_Destroy),
             Original_Win32_CMessageQueue_OnIdle,  Original_Win32_CApplication_Start,
             Original_Win32_CWindowedApp_Start};
 }
@@ -274,7 +273,7 @@ Functions Ours() {
     return {&Win32_CWindow_Construct,     &Win32_CMainWindow_Construct, &DirectX_CDirectXMainWindow_Construct,
             &DirectX_CGameMainWindow_Construct, test::AnyFunction(&Win32_CSemaphore_Construct), test::AnyFunction(&Win32_CMutex_Construct),
             &Win32_CWin32Waitable_IsSame, &Win32_GetTimeout,           &DirectX_GetTimeout,
-            &Win32_CApplication_Destroy,  &Win32_CMessageQueue_OnIdle, &Win32_CApplication_Start,
+            test::AnyFunction(&Win32_CApplication_Destroy),  &Win32_CMessageQueue_OnIdle, &Win32_CApplication_Start,
             &Win32_CWindowedApp_Start};
 }
 

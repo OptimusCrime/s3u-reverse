@@ -350,7 +350,7 @@ struct Op {
 
 template <typename Fn>
 std::uintptr_t Raw(Fn fn) {
-    return reinterpret_cast<std::uintptr_t>(fn);
+    return test::AnyFunction(fn).address();
 }
 
 // Wrong versions: the resize keeps `n` elements instead of min(filled, n);

@@ -64,22 +64,21 @@ std::int32_t Truncate(double value) {
 }  // namespace
 
 using SetTimesFn = std::uint32_t(__fastcall*)(NetThread* self, void* edx);
-std::uint32_t __fastcall CNetThread_SetTimesFromPing(NetThread* self, void* edx);
+void __fastcall CNetThread_SetTimesFromPing(NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046f100, CNetThread_SetTimesFromPing, SetTimesFn, Original_CNetThread_SetTimesFromPing,
+S3RE_HOOK(0x0046f100, CNetThread_SetTimesFromPing, decltype(&CNetThread_SetTimesFromPing), Original_CNetThread_SetTimesFromPing,
           CNetThread_SetTimesFromPing);
 
 // Purpose: Derives the multiplayer lockstep's lead and transfer times from
 // the measured ping (longer pings: commands planned further ahead, rarer
 // transfers).
-std::uint32_t __fastcall CNetThread_SetTimesFromPing(NetThread* self, void*) {
+void __fastcall CNetThread_SetTimesFromPing(NetThread* self, void*) {
     const std::uint32_t ping = self->ping;
     const double p = static_cast<double>(ping);
     self->ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);
     self->ping_steps228 = Truncate(Clamp(p * kShortFactor + kZero, kMinLead, kMaxShortLead) * kStepsPerMs);
     self->transfer_interval = Truncate(Clamp(p * kIntervalFactor + kZero, kMinInterval, kMaxInterval));
     self->transfer_min = static_cast<std::int32_t>(ping < kMaxTransferMin ? ping : kMaxTransferMin);
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -134,7 +133,7 @@ std::uint32_t __fastcall WrongSetTimes(NetThread* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(NetThreadTiming_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetThread_SetTimesFromPing, 20000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetThread_SetTimesFromPing), 20000), 0);
 }
 
 S3RE_TEST(NetThreadTiming_ComparisonDetectsWrongImplementation) {

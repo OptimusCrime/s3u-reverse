@@ -1633,13 +1633,13 @@ std::uint32_t Finish(const Frame& f) {
 // visible map cells, the side panel's numbers, texts, effects, view
 // position) into the draw-data buffer and hands it over, when the draw
 // thread asked for a new frame (or when forced).
-std::uint32_t __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
+void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
     using namespace prepare_draw_data;
     const std::uint32_t config74 = CallOn<kConfigDword74>(&g_config);
     if (static_cast<std::uint8_t>(force) == 0) {
         const std::uint32_t requested = self->TakeDrawRequest();
         if (requested == 0) {
-            return requested;
+            return;
         }
     }
     Frame f{};
@@ -1665,10 +1665,10 @@ std::uint32_t __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*,
     f.draw->selected_column = 0x7fffffff;
     f.draw->selected_row = 0x7fffffff;
     FillCells(f);
-    return Finish(f);
+    Finish(f);
 }
 
-S3RE_HOOK(0x0051f110, CLogicThread_PrepareDrawData, PrepareDrawDataFn, Original_CLogicThread_PrepareDrawData,
+S3RE_HOOK(0x0051f110, CLogicThread_PrepareDrawData, decltype(&CLogicThread_PrepareDrawData), Original_CLogicThread_PrepareDrawData,
           CLogicThread_PrepareDrawData);
 
 }  // namespace s3re::game

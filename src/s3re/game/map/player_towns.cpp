@@ -261,7 +261,7 @@ using PlaceTownFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std:
 
 // Purpose: Builds a player's start town at a start position: the first tower with its soldier, the start
 // settlers and the start goods (by the game's start-goods setting).
-std::uint32_t __fastcall CGameData_PlaceTown(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
+void __fastcall CGameData_PlaceTown(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
                                              std::uint32_t y) {
     GameDebugLog(texts::kPlacingTown, player, x, y);
     const std::uint32_t building = world->AddBuildingSite(x, y, player, Value(kStartBuilding));
@@ -289,7 +289,6 @@ std::uint32_t __fastcall CGameData_PlaceTown(CGameData* world, void*, std::uint3
     record.town_placed = 1;
     record.start_x = static_cast<std::int32_t>(x);
     record.start_y = static_cast<std::int32_t>(y);
-    return 0;  // the caller doesn't use EAX
 }
 
 namespace {
@@ -512,7 +511,7 @@ using AddPlayerTownsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx)
 
 // Purpose: Gives every player of a map without buildings a start town: at its given start position or a
 // random good one, mirrored for the other teams on a symmetric random map.
-std::uint32_t __fastcall CGameData_AddPlayerTowns(CGameData* world, void*) {
+void __fastcall CGameData_AddPlayerTowns(CGameData* world, void*) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         Player& record = world->players[player];
         if (record.active == 0 || record.town_placed != 0) {  // +0x18: the town is placed
@@ -537,11 +536,10 @@ std::uint32_t __fastcall CGameData_AddPlayerTowns(CGameData* world, void*) {
             }
         }
     }
-    return kPlayers;  // EAX: the loop counter
 }
 
-S3RE_HOOK(0x00506cf0, CGameData_PlaceTown, PlaceTownFn, Original_CGameData_PlaceTown, CGameData_PlaceTown);
-S3RE_HOOK(0x005074b0, CGameData_AddPlayerTowns, AddPlayerTownsFn, Original_CGameData_AddPlayerTowns,
+S3RE_HOOK(0x00506cf0, CGameData_PlaceTown, decltype(&CGameData_PlaceTown), Original_CGameData_PlaceTown, CGameData_PlaceTown);
+S3RE_HOOK(0x005074b0, CGameData_AddPlayerTowns, decltype(&CGameData_AddPlayerTowns), Original_CGameData_AddPlayerTowns,
           CGameData_AddPlayerTowns);
 
 }  // namespace s3re::game

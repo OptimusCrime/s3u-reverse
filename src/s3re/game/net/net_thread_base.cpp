@@ -41,7 +41,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
+void __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
@@ -88,9 +88,9 @@ NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
 }
 
 // Purpose: Tears down the common part of the in-game network threads.
-std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*) {
+void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*) {
     SetVtables(FromHandlePart(part));
-    return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
 }
 
@@ -117,12 +117,11 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, std::u
 
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
-std::uint32_t __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
+void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
     reinterpret_cast<framework::CGameThread*>(self)->OnStart();
     reinterpret_cast<framework::CThread*>(self)->SetPriority(kNetThreadPriority);
-    const std::uint32_t result = framework::AppMessagedThread()->Post(kMessageThreadStarted, self->game_counter, 0);
+    framework::AppMessagedThread()->Post(kMessageThreadStarted, self->game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);
-    return result;
 }
 
 using ConstructFn = NetThreadBase*(__fastcall*)(NetThreadBase* self, void* edx);
@@ -134,12 +133,12 @@ using SetConnectionsFn = void(__fastcall*)(NetThreadBase* self, void* edx, std::
 using OnStartFn = std::uint32_t(__fastcall*)(NetThreadBase* self, void* edx);
 S3RE_HOOK(0x0046a000, CNetThreadBase_Construct, ConstructFn, Original_CNetThreadBase_Construct,
           CNetThreadBase_Construct);
-S3RE_HOOK(0x0046a050, CNetThreadBase_Destroy, DestroyFn, Original_CNetThreadBase_Destroy, CNetThreadBase_Destroy);
+S3RE_HOOK(0x0046a050, CNetThreadBase_Destroy, decltype(&CNetThreadBase_Destroy), Original_CNetThreadBase_Destroy, CNetThreadBase_Destroy);
 S3RE_HOOK(0x0046a020, CNetThreadBase_ScalarDeletingDestructor, DeletingFn,
           Original_CNetThreadBase_ScalarDeletingDestructor, CNetThreadBase_ScalarDeletingDestructor);
 S3RE_HOOK(0x0046a070, CNetThreadBase_SetConnections, SetConnectionsFn, Original_CNetThreadBase_SetConnections,
           CNetThreadBase_SetConnections);
-S3RE_HOOK(0x0046a090, CNetThreadBase_OnStart, OnStartFn, Original_CNetThreadBase_OnStart, CNetThreadBase_OnStart);
+S3RE_HOOK(0x0046a090, CNetThreadBase_OnStart, decltype(&CNetThreadBase_OnStart), Original_CNetThreadBase_OnStart, CNetThreadBase_OnStart);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -166,16 +165,16 @@ void NoSetup(test::Rng&, std::uint8_t*) {}
 
 struct Members {
     ConstructFn construct = &CNetThreadBase_Construct;
-    DestroyFn destroy = &CNetThreadBase_Destroy;
+    DestroyFn destroy = test::AnyFunction(&CNetThreadBase_Destroy);
     DeletingFn deleting = &CNetThreadBase_ScalarDeletingDestructor;
     SetConnectionsFn setConnections = &CNetThreadBase_SetConnections;
-    OnStartFn onStart = &CNetThreadBase_OnStart;
+    OnStartFn onStart = test::AnyFunction(&CNetThreadBase_OnStart);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    const Members original{Original_CNetThreadBase_Construct, Original_CNetThreadBase_Destroy,
+    const Members original{Original_CNetThreadBase_Construct, test::AnyFunction(Original_CNetThreadBase_Destroy),
                            Original_CNetThreadBase_ScalarDeletingDestructor, Original_CNetThreadBase_SetConnections,
-                           Original_CNetThreadBase_OnStart};
+                           test::AnyFunction(Original_CNetThreadBase_OnStart)};
     std::uint8_t* const savedApp = g_app.get();
     {
         kit::Stubs stubs;

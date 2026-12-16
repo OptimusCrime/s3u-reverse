@@ -129,17 +129,17 @@ void Unwind(Frame& frame, int state) {
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
+void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map);
 using SetCurrentMapFn = decltype(&CMapSelectDialog_SetCurrentMap);
 
-S3RE_HOOK(0x00481ae0, CMapSelectDialog_SetCurrentMap, decltype(&CMapSelectDialog_SetCurrentMap), Original_CMapSelectDialog_SetCurrentMap,
+S3RE_HOOK(0x00481ae0, CMapSelectDialog_SetCurrentMap,decltype(&CMapSelectDialog_SetCurrentMap), Original_CMapSelectDialog_SetCurrentMap,
           CMapSelectDialog_SetCurrentMap);
 
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
-std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String* directory,
+void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map) {
     self->unk263c = 1;
     self->map_type = MapType(directory);
@@ -190,7 +190,6 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, 
     self->map_list.SelectString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->map_name)), 1);
     self->OpenSelectedMap();
     self->unk263c = 0;
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -371,7 +370,8 @@ void Compare(test::Context& ctx, SetCurrentMapFn ours, int cases) {
 // Wrong: the first dropdown without the base.
 std::uint32_t __fastcall WrongSetCurrentMap(std::uintptr_t self, void* edx, const String* directory,
                                             const String* name, s3re::game::fileformats::CMapFile* map) {
-    const std::uint32_t result = CMapSelectDialog_SetCurrentMap(reinterpret_cast<CMapSelectDialog*>(self), edx, directory, name, map);
+    CMapSelectDialog_SetCurrentMap(reinterpret_cast<CMapSelectDialog*>(self), edx, directory, name, map);
+    const std::uint32_t result = 0;
     Dword(self, kChunkA) += 1;
     return result;
 }
@@ -379,7 +379,7 @@ std::uint32_t __fastcall WrongSetCurrentMap(std::uintptr_t self, void* edx, cons
 }  // namespace
 
 S3RE_TEST(MapSelectSetCurrentMap_MatchOriginal) {
-    Compare(ctx, &CMapSelectDialog_SetCurrentMap, 2000);
+    Compare(ctx, test::AnyFunction(&CMapSelectDialog_SetCurrentMap), 2000);
 }
 
 S3RE_TEST(MapSelectSetCurrentMap_ComparisonDetectsWrongImplementation) {

@@ -72,7 +72,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 }  // namespace s3re::game
@@ -159,7 +159,7 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
 
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
-std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
+void __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
     const std::uint32_t block = reinterpret_cast<std::uint32_t>(
         S3RE_CALL(callee::kOperatorNew, msvc6::Crt_OperatorNew)(logon_status::kDownloadDialogBytes));
     CDownloadDialog* const dialog = block != 0 ? ConstructDownloadDialog(block, self) : nullptr;
@@ -174,7 +174,6 @@ std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog
     if (dialog != nullptr) {
         dialog->Element()->Virtual().DeletingDestructor(1);
     }
-    return 0;  // EAX unused
 }
 
 // Purpose: Reads the player name and password typed into the dialog that
@@ -188,14 +187,13 @@ std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self,
 
 // Purpose: Forgets the serial number stored in the game's configuration
 // (probably after the lobby server rejected it).
-std::uint32_t __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
+void __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
     String serial;
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
     using SetSerialFn = void(__fastcall*)(void*, void*, const String*);
     reinterpret_cast<game::GameConfig*>(&g_config)->SetSerial(&serial);
     msvc6::String_Destroy(&serial, nullptr);
-    return 0;  // EAX unused
 }
 
 // Purpose: Reads the three texts typed into the dialog that creates a lobby
@@ -217,9 +215,9 @@ S3RE_HOOK(0x0043c460, CCreatePlayerDialog_GetTexts, decltype(&CCreatePlayerDialo
 S3RE_HOOK(0x0043e2c0, CCreateGroupDialog_GetTexts, decltype(&CCreateGroupDialog_GetTexts), Original_CCreateGroupDialog_GetTexts,
           CCreateGroupDialog_GetTexts);
 S3RE_HOOK(0x0043aa30, CLogonStatusDialog_Close, decltype(&CLogonStatusDialog_Close), Original_CLogonStatusDialog_Close, CLogonStatusDialog_Close);
-S3RE_HOOK(0x0043bed0, CLogonStatusDialog_RunDownloadDialog, decltype(&CLogonStatusDialog_RunDownloadDialog), Original_CLogonStatusDialog_RunDownloadDialog,
+S3RE_HOOK(0x0043bed0, CLogonStatusDialog_RunDownloadDialog,decltype(&CLogonStatusDialog_RunDownloadDialog), Original_CLogonStatusDialog_RunDownloadDialog,
           CLogonStatusDialog_RunDownloadDialog);
-S3RE_HOOK(0x0043abc0, Lobby_ClearSerial, ClearSerialFn, Original_Lobby_ClearSerial, Lobby_ClearSerial);
+S3RE_HOOK(0x0043abc0, Lobby_ClearSerial, decltype(&Lobby_ClearSerial), Original_Lobby_ClearSerial, Lobby_ClearSerial);
 
 #if S3RE_WITH_TESTS
 // ---- tests (game/ui/member_test_kit.h)
@@ -419,9 +417,9 @@ std::uint32_t __fastcall WrongRunDownload(std::uintptr_t self, void*) {
 
 struct Members {
     CloseFn close = &CLogonStatusDialog_Close;
-    ClearSerialFn runDownload = reinterpret_cast<ClearSerialFn>(&CLogonStatusDialog_RunDownloadDialog);
+    ClearSerialFn runDownload = static_cast<ClearSerialFn>(test::AnyFunction(&CLogonStatusDialog_RunDownloadDialog));
     GetTextsFn getTexts = &CCreatePlayerDialog_GetTexts;
-    ClearSerialFn clearSerial = &Lobby_ClearSerial;
+    ClearSerialFn clearSerial = test::AnyFunction(&Lobby_ClearSerial);
     GetGroupTextsFn groupTexts = &CCreateGroupDialog_GetTexts;
 };
 
@@ -433,7 +431,7 @@ int CompareMembers(test::Context& ctx, const Members& ours, int cases) {
     const int before = ctx.failures();
     kit::Compare(
         ctx, "ClearSerial", cases / 10, [](test::Rng&, std::uint8_t*) {},
-        [](std::uintptr_t base, test::Rng&) { return Original_Lobby_ClearSerial(base + kThis, nullptr) & 0; },
+        [](std::uintptr_t base, test::Rng&) { return (Original_Lobby_ClearSerial(base + kThis, nullptr), 0u) & 0; },
         [&](std::uintptr_t base, test::Rng&) { return clearSerial(base + kThis, nullptr) & 0; });
     kit::Compare(
         ctx, "GetTexts", cases, GetTextsSetup,
@@ -489,7 +487,7 @@ int CompareMembers(test::Context& ctx, const Members& ours, int cases) {
         kit::Compare(
             ctx, "RunDownloadDialog", cases / 4, StatusSetup,
             [](std::uintptr_t base, test::Rng&) {
-                return Original_CLogonStatusDialog_RunDownloadDialog(reinterpret_cast<CLogonStatusDialog*>(base + kThis), nullptr) & 0;
+                return (Original_CLogonStatusDialog_RunDownloadDialog(reinterpret_cast<CLogonStatusDialog*>(base + kThis), nullptr), 0u) & 0;
             },
             [&](std::uintptr_t base, test::Rng&) { return ours.runDownload(base + kThis, nullptr) & 0; }, 0xffffffffu,
             &StatusEffect);
