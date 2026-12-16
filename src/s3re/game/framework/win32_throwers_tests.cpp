@@ -57,7 +57,8 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const String* location);
-void* __fastcall Win32_CTimeout_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+extern decltype(&Win32_CTimeout_Construct) Original_Win32_CTimeout_Construct;
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 void* __fastcall Win32_CMMException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
                                               std::uint32_t mostDerived);
@@ -87,7 +88,6 @@ extern decltype(&Win32_CHResult_Describe) Original_Win32_CHResult_Describe;
 extern decltype(&Win32_CHResult_Destroy) Original_Win32_CHResult_Destroy;
 extern ThrowLocationFn Original_Win32_ThrowWin32Error;
 extern ThrowLocationFn Original_Win32_ThrowHResult;
-extern MessageCtorFn Original_Win32_CTimeout_Construct;
 extern ThrowPlaceFn Original_Win32_ThrowTimeout;
 extern CodeCtorFn Original_Win32_CMMException_Construct;
 extern decltype(&Win32_CMMException_Describe) Original_Win32_CMMException_Describe;
@@ -144,7 +144,7 @@ Functions Originals() {
             test::AnyFunction(Original_Win32_CHResult_Destroy),
             Original_Win32_ThrowWin32Error,
             Original_Win32_ThrowHResult,
-            Original_Win32_CTimeout_Construct,
+            test::AnyFunction(Original_Win32_CTimeout_Construct),
             Original_Win32_ThrowTimeout,
             Original_Win32_CMMException_Construct,
             test::AnyFunction(Original_Win32_CMMException_Describe),
@@ -167,7 +167,7 @@ Functions Ours() {
             test::AnyFunction(&Win32_CHResult_Destroy),
             &Win32_ThrowWin32Error,
             &Win32_ThrowHResult,
-            &Win32_CTimeout_Construct,
+            test::AnyFunction(&Win32_CTimeout_Construct),
             &Win32_ThrowTimeout,
             &Win32_CMMException_Construct,
             test::AnyFunction(&Win32_CMMException_Describe),
@@ -766,7 +766,7 @@ void __fastcall LeakingThrowTimeout(const char* text, const char* file, std::int
     String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
     void* const block = msvc6::GameOperatorNew(0x18);
-    void* thrown = block != nullptr ? Win32_CTimeout_Construct(block, nullptr, &message, 1) : nullptr;
+    void* thrown = block != nullptr ? Win32_CTimeout_Construct(static_cast<s3re::game::framework::CException*>(block), nullptr, &message, 1) : nullptr;
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
     S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
 }

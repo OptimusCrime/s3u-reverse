@@ -80,7 +80,7 @@ std::uint32_t __fastcall GamePlayerStatusIndex(::s3re::watcom::VectorBase* self,
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
 
 using lobby::GroupRecord;
@@ -173,7 +173,7 @@ int DestroyAndPass(void* self) {
 // exception frame that destroys the CLMGeneric.
 template <typename Fields>
 void* Build(void* self, std::uint32_t id, std::uint32_t vtable, Fields fields) {
-    Lobby_CLMGeneric_Construct(self, nullptr, id);
+    Lobby_CLMGeneric_Construct(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, id);
     *static_cast<std::uint32_t*>(self) = vtable;
     __try {
         fields();
@@ -210,7 +210,7 @@ void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a, s
 
 // Purpose: Builds the lobby logout request (no fields).
 void* __fastcall Lobby_CLMLogout_Construct(void* self, void*) {
-    Lobby_CLMGeneric_Construct(self, nullptr, kIdLogout);
+    Lobby_CLMGeneric_Construct(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, kIdLogout);
     *static_cast<std::uint32_t*>(self) = vtables::kCLMLogout;
     return self;
 }

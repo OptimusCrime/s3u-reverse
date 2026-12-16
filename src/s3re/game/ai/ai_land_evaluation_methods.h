@@ -11,7 +11,8 @@
 namespace s3re::game {
 
 void __fastcall AI_CEvaLand_AddArea(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
-std::uint32_t __fastcall AI_CEvaLand_Destroy(void* self, void* edx);
+s3re::game::ai::AiLandEvaluation* __fastcall AI_CEvaLand_Construct(s3re::game::ai::AiLandEvaluation* self, void* edx);
+std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(s3re::game::ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(s3re::game::ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
 void __fastcall AI_CEvaLand_FillAreaSiteLists(s3re::game::ai::AiLandEvaluation* self, void* edx, s3re::game::ai::AiArea* record, std::uint32_t player);
@@ -36,6 +37,9 @@ namespace s3re::game::ai {
 
 __forceinline void AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
     return S3RE_CALL(0x00555260, s3re::game::AI_CEvaLand_AddArea)(this, nullptr, area, player);
+}
+__forceinline s3re::game::ai::AiLandEvaluation* AiLandEvaluation::Construct() {
+    return S3RE_CALL(0x00553e10, s3re::game::AI_CEvaLand_Construct)(this, nullptr);
 }
 __forceinline std::uint32_t AiLandEvaluation::Destroy() {
     return S3RE_CALL(0x00553fe0, s3re::game::AI_CEvaLand_Destroy)(this, nullptr);

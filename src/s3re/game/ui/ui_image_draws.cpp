@@ -310,20 +310,20 @@ using DrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framew
                                           const RECT* b);
 
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
-std::uint32_t __fastcall CStaticImage_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
     DrawState state{reinterpret_cast<void*>(self), surface, clip};
-    BeginDraw(state, reinterpret_cast<ui::CScreenElement*>(self));
+    BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticImageBody);
     return EndStatic(state, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
 }
 
 // Purpose: Draws one frame of a GFX animation as a static picture.
-std::uint32_t __fastcall CStaticFrame_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
     DrawState state{reinterpret_cast<void*>(self), surface, clip};
-    BeginDraw(state, reinterpret_cast<ui::CScreenElement*>(self));
+    BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticFrameBody);
     return EndStatic(state, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
@@ -331,10 +331,10 @@ std::uint32_t __fastcall CStaticFrame_Draw(std::uintptr_t self, void*, framework
 
 // Purpose: The colour-indexed (player-coloured) frame picture; in this
 // build it draws nothing but its fallback.
-std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(std::uintptr_t self, void*, framework::CSurface* surface,
+std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface,
                                                        const RECT* clip, const RECT* b) {
     DrawState state{reinterpret_cast<void*>(self), surface, clip};
-    BeginDraw(state, reinterpret_cast<ui::CScreenElement*>(self));
+    BeginDraw(state, self);
     state.nothingDrawn = false;
     S3RE_CALL(kGfxConstruct, GfxDword_Construct)(&state.scratch[0], nullptr, 0);
     S3RE_CALL(kGfxConstruct, GfxDword_Construct)(&state.scratch[1], nullptr, 0);
@@ -365,9 +365,9 @@ std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, framework
     return EndButton(state, button, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
 }
 
-S3RE_HOOK(0x0041d7d0, CStaticImage_Draw, DrawFn, Original_CStaticImage_Draw, CStaticImage_Draw);
-S3RE_HOOK(0x0041d9e0, CStaticFrame_Draw, DrawFn, Original_CStaticFrame_Draw, CStaticFrame_Draw);
-S3RE_HOOK(0x0041dbe0, CStaticColorIndexedFrame_Draw, DrawFn, Original_CStaticColorIndexedFrame_Draw,
+S3RE_HOOK(0x0041d7d0, CStaticImage_Draw, decltype(&CStaticImage_Draw), Original_CStaticImage_Draw, CStaticImage_Draw);
+S3RE_HOOK(0x0041d9e0, CStaticFrame_Draw, decltype(&CStaticFrame_Draw), Original_CStaticFrame_Draw, CStaticFrame_Draw);
+S3RE_HOOK(0x0041dbe0, CStaticColorIndexedFrame_Draw, decltype(&CStaticColorIndexedFrame_Draw), Original_CStaticColorIndexedFrame_Draw,
           CStaticColorIndexedFrame_Draw);
 S3RE_HOOK(0x0041b2b0, CAnimatedButton_Draw, DrawFn, Original_CAnimatedButton_Draw, CAnimatedButton_Draw);
 S3RE_HOOK(0x0041ad70, CImageButton_Draw, DrawFn, Original_CImageButton_Draw,
@@ -536,7 +536,7 @@ void ButtonSetup(test::Rng& r, std::uint8_t* b, std::int32_t vbptr) {
 }
 
 struct Members {
-    DrawFn draws[5] = {&CStaticImage_Draw, &CStaticFrame_Draw, &CStaticColorIndexedFrame_Draw, &CAnimatedButton_Draw,
+    DrawFn draws[5] = {test::AnyFunction(&CStaticImage_Draw), test::AnyFunction(&CStaticFrame_Draw), test::AnyFunction(&CStaticColorIndexedFrame_Draw), &CAnimatedButton_Draw,
                        &CImageButton_Draw};
 };
 
@@ -561,8 +561,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     for (const auto& stub : valueStubs) {
         test::PatchJump(static_cast<std::uint32_t>(stub.first), stub.second);
     }
-    const DrawFn originals[5] = {Original_CStaticImage_Draw, Original_CStaticFrame_Draw,
-                                 Original_CStaticColorIndexedFrame_Draw, Original_CAnimatedButton_Draw,
+    const DrawFn originals[5] = {test::AnyFunction(Original_CStaticImage_Draw), test::AnyFunction(Original_CStaticFrame_Draw),
+                                 test::AnyFunction(Original_CStaticColorIndexedFrame_Draw), Original_CAnimatedButton_Draw,
                                  Original_CImageButton_Draw};
     const char* names[5] = {"CStaticImage", "CStaticFrame", "CStaticColorIndexedFrame", "CAnimatedButton",
                             "CImageButton"};
@@ -587,19 +587,19 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongStaticFrame(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall WrongStaticFrame(s3re::game::ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                           const RECT* b) {
-    Field<std::int32_t>(self, 0x24) += 1;  // the next frame
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x24) += 1;  // the next frame
     const std::uint32_t result = CStaticFrame_Draw(self, edx, surface, clip, b);
-    Field<std::int32_t>(self, 0x24) -= 1;
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x24) -= 1;
     return result;
 }
-std::uint32_t __fastcall WrongStaticImage(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall WrongStaticImage(s3re::game::ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                           const RECT* b) {
     return CStaticImage_Draw(self, edx, surface, clip,
                              reinterpret_cast<const RECT*>(reinterpret_cast<std::uintptr_t>(b) ^ 1));  // b passed on wrongly
 }
-std::uint32_t __fastcall WrongColorIndexed(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall WrongColorIndexed(s3re::game::ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
     CStaticColorIndexedFrame_Draw(self, edx, surface, clip, b);
     return 0;
@@ -626,8 +626,8 @@ S3RE_TEST(UiImageDraws_MatchOriginal) {
 }
 
 S3RE_TEST(UiImageDraws_ComparisonDetectsWrongImplementation) {
-    const DrawFn wrongs[5] = {&WrongStaticImage, &WrongStaticFrame, &WrongColorIndexed, &WrongAnimated,
-                              &WrongImageButton};
+    const DrawFn wrongs[5] = {test::AnyFunction(&WrongStaticImage), test::AnyFunction(&WrongStaticFrame), test::AnyFunction(&WrongColorIndexed), test::AnyFunction(&WrongAnimated),
+                              test::AnyFunction(&WrongImageButton)};
     for (int k = 0; k < 5; ++k) {
         Members wrong;
         wrong.draws[k] = wrongs[k];

@@ -80,7 +80,7 @@ using PlayerCompareFn = std::uint32_t(__fastcall*)(void* self, void* edx, const 
     X(DirectX_CPlayer_Destroy)                                             \
     X(DirectX_CPlayer_Less)
 
-void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* edx);
+void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* edx);
@@ -107,9 +107,9 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework:
                                                                       std::uint32_t b, std::uint32_t c);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c);
-void* __fastcall DirectX_CPlayer_ConstructDefault(void* self, void* edx);
-void* __fastcall DirectX_CPlayer_Construct(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
-std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* edx);
+void* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
+void* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
+std::uint32_t __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
 std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
@@ -585,8 +585,8 @@ void ForgetStrings(std::uint8_t* object) {
 }
 
 void ComparePlayers(test::Context& ctx, const PlayerFunctions& ours, int cases) {
-    const PlayerFunctions originals{reinterpret_cast<DPThisFn>(Original_DirectX_CPlayer_ConstructDefault), Original_DirectX_CPlayer_Construct,
-                                    Original_DirectX_CPlayer_Destroy, test::AnyFunction(Original_DirectX_CPlayer_Less)};
+    const PlayerFunctions originals{reinterpret_cast<DPThisFn>(Original_DirectX_CPlayer_ConstructDefault), test::AnyFunction(Original_DirectX_CPlayer_Construct),
+                                    test::AnyFunction(Original_DirectX_CPlayer_Destroy), test::AnyFunction(Original_DirectX_CPlayer_Less)};
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
         const std::uint32_t op = rng.Below(4);
@@ -724,16 +724,16 @@ std::uint32_t __fastcall WrongLess(void* self, void* edx, const s3re::game::fram
 
 S3RE_TEST(DirectPlayPlayer_MatchOriginal) {
     ComparePlayers(ctx,
-                   {reinterpret_cast<DPThisFn>(&DirectX_CPlayer_ConstructDefault), &DirectX_CPlayer_Construct,
-                    &DirectX_CPlayer_Destroy, test::AnyFunction(&DirectX_CPlayer_Less)},
+                   {reinterpret_cast<DPThisFn>(&DirectX_CPlayer_ConstructDefault), test::AnyFunction(&DirectX_CPlayer_Construct),
+                    test::AnyFunction(&DirectX_CPlayer_Destroy), test::AnyFunction(&DirectX_CPlayer_Less)},
                    6000);
 }
 
 S3RE_TEST(DirectPlayPlayer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     ComparePlayers(probe,
-                   {reinterpret_cast<DPThisFn>(&DirectX_CPlayer_ConstructDefault), &DirectX_CPlayer_Construct,
-                    &DirectX_CPlayer_Destroy, test::AnyFunction(&WrongLess)},
+                   {reinterpret_cast<DPThisFn>(&DirectX_CPlayer_ConstructDefault), test::AnyFunction(&DirectX_CPlayer_Construct),
+                    test::AnyFunction(&DirectX_CPlayer_Destroy), test::AnyFunction(&WrongLess)},
                    2000);
     S3RE_EXPECT(probe.failures() > 0);
 }

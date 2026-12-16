@@ -70,7 +70,7 @@ void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

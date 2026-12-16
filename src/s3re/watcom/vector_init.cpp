@@ -64,15 +64,15 @@ s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(s3re::game::ListColu
 s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void*);    // ui/ui_group_members.cpp
 CTeam* __fastcall CTeam_Construct(CTeam* self, void*);                           // ui/game_teams.cpp
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);            // ui/game_settings_players.cpp
-void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);  // framework/directx_netsession.cpp
+void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(void* self,
                                                                     void*);            // framework/directx_devices.cpp
 void* __fastcall DirectX_CDisplayMode_Construct(void* self, void*, const void* desc);  // framework/directx_drawer.cpp
 s3re::game::lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self, void*);        // net/lobby_client_records.cpp
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);              // net/lobby_group.cpp
-void* __fastcall LobbyClient_CLobbyServer_Construct(void* self, void*);                // net/lobby_server.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);             // net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void*);        // net/lobby_private_chat.cpp
+void* __fastcall LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void*);                // net/lobby_server.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void*);             // net/lobby_client_objects.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void*);        // net/lobby_private_chat.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void*);           // net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void*, std::uint32_t key,
                                                          std::uint32_t messageId);  // net/protocol_messages.cpp

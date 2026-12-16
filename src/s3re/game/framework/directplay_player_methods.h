@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall DirectX_CPlayer_Clear(s3re::game::framework::CPlayer* self, void* edx);
-void* __fastcall DirectX_CPlayer_ConstructDefault(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* edx);
+void* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
+std::uint32_t __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Equals(s3re::game::framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
 std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(s3re::game::framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetName(s3re::game::framework::CPlayer* self, void* edx);

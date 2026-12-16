@@ -102,7 +102,7 @@ namespace s3re::thirdparty {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall CFileSource_Construct(void* self, void*);                                          // paintlib2.cpp
-std::int32_t __fastcall CPicDecoder_CalcDestBPP(void* self, void*, std::int32_t srcBpp);            // paintlib.cpp
+std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
 void* __fastcall CTextException_Construct(void* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn,
                                           void* warnFn);  // png_create_read.cpp

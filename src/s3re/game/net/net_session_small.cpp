@@ -87,7 +87,7 @@ std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/n
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
 void* __fastcall DirectX_CGameRemotePlayer_Construct(
-    void* self, void*, std::uint32_t id, std::uint32_t name);  // game/framework/directx_netsession_game.cpp
+    s3re::game::framework::CPlayer* self, void*, std::uint32_t id, std::uint32_t name);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -319,7 +319,7 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, v
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
     const std::uint32_t player =
         block != nullptr ? Address(S3RE_CALL(kRemotePlayerConstruct, DirectX_CGameRemotePlayer_Construct)(
-                               block, nullptr, id, data))
+                               static_cast<s3re::game::framework::CPlayer*>(block), nullptr, id, data))
                          : 0;
     if (player == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,

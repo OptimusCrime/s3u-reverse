@@ -211,28 +211,27 @@ std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
 
 // Purpose: Builds the lobby message with a player's data (seven values and a
 // text; logged as the clan pack).
-std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std::uint32_t flag, std::uint32_t v1,
+std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack, std::uint32_t text) {
-    reinterpret_cast<framework::CLMGeneric*>(self)->Construct(kPlayerdataMessageId);
-    *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
+    self->Construct(kPlayerdataMessageId);
+    self->vtable = vtables::kCLMPlayerdata;
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
-        (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);
+        self->WriteDword(value);
     }
-    (reinterpret_cast<framework::CLMGeneric*>(self))
+    (self)
         ->WriteString(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
     const char* chars = As<String>(text)->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Builds a player-data message from received bytes.
-std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
+std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size) {
-    reinterpret_cast<framework::CLMGeneric*>(self)->ConstructFromData(
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
-    *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
-    return static_cast<std::uint32_t>(self);
+    self->ConstructFromData(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
+    self->vtable = vtables::kCLMPlayerdata;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Reads the player-data message's flag (its first value).
@@ -462,8 +461,8 @@ std::uint32_t __fastcall CEventFile_Destroy(std::uintptr_t self, void*) {
     return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, Member0)(self, nullptr);
 }
 
-S3RE_HOOK(0x0049ca80, CLMPlayerdata_Construct, Member8, Original_CLMPlayerdata_Construct, CLMPlayerdata_Construct);
-S3RE_HOOK(0x0049cb70, CLMPlayerdata_ConstructFromData, Member2, Original_CLMPlayerdata_ConstructFromData,
+S3RE_HOOK(0x0049ca80, CLMPlayerdata_Construct, decltype(&CLMPlayerdata_Construct), Original_CLMPlayerdata_Construct, CLMPlayerdata_Construct);
+S3RE_HOOK(0x0049cb70, CLMPlayerdata_ConstructFromData, decltype(&CLMPlayerdata_ConstructFromData), Original_CLMPlayerdata_ConstructFromData,
           CLMPlayerdata_ConstructFromData);
 S3RE_HOOK(0x0049cba0, CLMPlayerdata_IsFlagSet, Member0, Original_CLMPlayerdata_IsFlagSet, CLMPlayerdata_IsFlagSet);
 S3RE_HOOK(0x0049cbc0, CLMPlayerdata_Value4, Member0, Original_CLMPlayerdata_Value4, CLMPlayerdata_Value4);
@@ -595,7 +594,7 @@ std::uint32_t SettleResult(std::uintptr_t base, std::uint32_t eax) {
 }
 
 struct Functions {
-    Member8 playerdata = &CLMPlayerdata_Construct;
+    Member8 playerdata = test::AnyFunction(&CLMPlayerdata_Construct);
     Member1 text = &CLMPlayerdata_Text;
     Member2 request = &CRequestType_Construct;
     Member1 announceLess = &CAnnounceType_Less;
@@ -628,13 +627,13 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                      kit::Link(b, kOther + 4, kRecordA);
                  }
              },
-             Original_CLMPlayerdata_Construct, f.playerdata, [](Member8 fn, std::uintptr_t base, test::Rng& r) {
+             static_cast<Member8>(test::AnyFunction(Original_CLMPlayerdata_Construct)), f.playerdata, [](Member8 fn, std::uintptr_t base, test::Rng& r) {
                  const std::uint32_t a = r.Next32(), v1 = r.Next32(), v2 = r.Next32(), v3 = r.Next32();
                  const std::uint32_t v4 = r.Next32(), v5 = r.Next32(), clan = r.Next32();
                  return fn(base + kThis, nullptr, a, v1, v2, v3, v4, v5, clan, Ptr(base, kOther));
              });
-        Pair(ctx, "CLMPlayerdata(data)", cases, NoSetup, Original_CLMPlayerdata_ConstructFromData,
-             Member2{&CLMPlayerdata_ConstructFromData}, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
+        Pair(ctx, "CLMPlayerdata(data)", cases, NoSetup, static_cast<Member2>(test::AnyFunction(Original_CLMPlayerdata_ConstructFromData)),
+             Member2{test::AnyFunction(&CLMPlayerdata_ConstructFromData)}, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, Ptr(base, kOther), r.Next32());
              });
         // The value depends on the read offset (the local the reader passes).
@@ -719,7 +718,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Deliberately wrong versions for the self-check.
-std::uint32_t __fastcall WrongPlayerdata(std::uintptr_t self, void* edx, std::uint32_t flag, std::uint32_t v1,
+std::uint32_t __fastcall WrongPlayerdata(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flag, std::uint32_t v1,
                                          std::uint32_t v2, std::uint32_t v3, std::uint32_t v4, std::uint32_t v5,
                                          std::uint32_t clanPack, std::uint32_t text) {
     return CLMPlayerdata_Construct(self, edx, flag, v1, v2, v3, v4, v5, v4, text);  // logs the wrong value
@@ -774,7 +773,7 @@ S3RE_TEST(NetHelpTypes_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 7; ++k) {
         Functions wrong;
         switch (k) {
-        case 0: wrong.playerdata = &WrongPlayerdata; break;
+        case 0: wrong.playerdata = test::AnyFunction(&WrongPlayerdata); break;
         case 1: wrong.text = &WrongText; break;
         case 2: wrong.request = &WrongRequest; break;
         case 3: wrong.announceLess = &WrongAnnounceLess; break;

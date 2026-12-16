@@ -98,7 +98,7 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(::s3re::watcom::VectorB
 }  // namespace s3re::watcom
 namespace s3re::game {
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
-    void* self, void*,
+    s3re::game::framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
@@ -170,7 +170,9 @@ void AssignShortcuts(VectorBase* to, const VectorBase* from) {
                 const std::uint32_t offset = static_cast<std::uint32_t>(i) * kShortcutBytes;
                 if (to->data + offset != 0) {
                     S3RE_CALL(kShortcutCopy, DirectX_CConnectionShortcut_CopyConstruct)(
-                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(to->data + offset)), nullptr,
+                        reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(
+                            static_cast<std::uintptr_t>(to->data + offset)),
+                        nullptr,
                         reinterpret_cast<const framework::CConnectionShortcut*>(
                             static_cast<std::uintptr_t>(from->data + offset)));
                 }

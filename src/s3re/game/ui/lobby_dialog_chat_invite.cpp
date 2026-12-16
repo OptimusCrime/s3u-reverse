@@ -87,7 +87,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::Lobby
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
 // net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t id);
 // net/menu_shared_data.cpp
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);

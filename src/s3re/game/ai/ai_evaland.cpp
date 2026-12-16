@@ -43,22 +43,22 @@ S3RE_CODE_CONSTANT std::uintptr_t kListDestructor = S3RE_CODE(0x005591e0, AI_Are
 // ai_helpers.cpp (0x554040, AI::CEvaLand::FreeGrid)
 void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using ThisFn = std::uint32_t(__fastcall*)(s3re::game::ai::AiLandEvaluation* self, void* edx);
 using GlobalFn = std::uint32_t(__cdecl*)();
 
-std::uint32_t __fastcall AI_CEvaLand_Destroy(void* self, void* edx);
+std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __cdecl AI_CEvaLand_Release();
 
 S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, ThisFn, Original_AI_CEvaLand_Destroy, AI_CEvaLand_Destroy);
 
 // Purpose: Destructor of the computer players' shared land evaluation
 // object (frees its grid and its 20 lists).
-std::uint32_t __fastcall AI_CEvaLand_Destroy(void* self, void* /*edx*/) {
-    AI_CEvaLand_FreeGrid(static_cast<ai::AiLandEvaluation*>(self), nullptr);
+std::uint32_t __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
+    AI_CEvaLand_FreeGrid(self, nullptr);
     g_aiLandEvaluation = 0;
     using EhVectorDestructorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count,
                                                   std::uintptr_t destructor);
-    auto* evaluation = static_cast<AiLandEvaluation*>(self);
+    auto* evaluation = self;
     S3RE_CALL_AS(kEhVectorDestructor, msvc6::EhVector_Destroy, EhVectorDestructorFn)(evaluation->lists, sizeof(AiList),
                                                                  sizeof(evaluation->lists) / sizeof(AiList),
                                                                  kListDestructor);
@@ -77,7 +77,7 @@ std::uint32_t __cdecl AI_CEvaLand_Release() {
     std::uint32_t result = 0;
     void* instance = g_aiEvaLand.get();
     if (instance != nullptr) {
-        AI_CEvaLand_Destroy(instance, nullptr);
+        AI_CEvaLand_Destroy(static_cast<s3re::game::ai::AiLandEvaluation*>(instance), nullptr);
         result = msvc6::GameOperatorDelete(instance);
     }
     g_aiEvaLand = nullptr;

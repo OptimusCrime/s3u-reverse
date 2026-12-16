@@ -55,8 +55,8 @@ using IterValueFn = void*(__fastcall*)(void* self, void* edx, void* result);
 using MemorySoundFileConstructFn = void*(__fastcall*)(void* self, void* edx, const void* format, const void* data,
                                                       std::uint32_t bytes, std::uint32_t mode);
 
-void* __fastcall DirectX_CSoundEffect_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* edx);
+void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
+std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* edx);
 void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* edx, void* file, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* edx);
@@ -104,8 +104,8 @@ struct Functions {
 };
 
 Functions Ours() {
-    return {&DirectX_CSoundEffect_Construct,
-            &DirectX_CSoundEffect_Destroy,
+    return {test::AnyFunction(&DirectX_CSoundEffect_Construct),
+            test::AnyFunction(&DirectX_CSoundEffect_Destroy),
             test::AnyFunction(&DirectX_CSoundEffect_Unload),
             test::AnyFunction(&DirectX_CSoundEffect_Load),
             test::AnyFunction(&DirectX_CSoundEffect_Restore),

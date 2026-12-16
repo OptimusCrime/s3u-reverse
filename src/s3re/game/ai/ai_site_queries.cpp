@@ -554,12 +554,12 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
             ctx.rng().Fill(a.data(), a.size());
             b = a;
             ctx.rng().Fill(g_aiCatapultHuntSteps.get(), 4 * kPlayers);
-            ra = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(original.armyReset(reinterpret_cast<AiArmyState*>(a.data()), nullptr))) -
-                 reinterpret_cast<std::uint32_t>(a.data());
+            ra = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(original.armyReset(reinterpret_cast<AiArmyState*>(a.data()), nullptr)) -
+                 reinterpret_cast<std::uint32_t>(a.data()));
             std::memcpy(perA.data(), g_aiCatapultHuntSteps.get(), perA.size());
             ctx.rng().Fill(g_aiCatapultHuntSteps.get(), 4 * kPlayers);
-            rb = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(candidate.armyReset(reinterpret_cast<AiArmyState*>(b.data()), nullptr))) -
-                 reinterpret_cast<std::uint32_t>(b.data());
+            rb = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(candidate.armyReset(reinterpret_cast<AiArmyState*>(b.data()), nullptr)) -
+                 reinterpret_cast<std::uint32_t>(b.data()));
             same &= S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());
             same &= S3RE_EXPECT_MEM_EQ(perA.data(), g_aiCatapultHuntSteps.get(), perA.size());
             break;

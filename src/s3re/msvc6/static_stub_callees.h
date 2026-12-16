@@ -33,6 +33,7 @@ struct GameSettings;
 struct GameConfig;
 struct PlayerInfo;
 namespace ai {
+struct AiAgentData;
 struct AiCommandSender;
 struct AiGroupOrders;
 struct AiArmyState;
@@ -77,7 +78,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*);  // 
 GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*);    // framework/game_config_members.cpp 0x40d170
 void __fastcall GameConfig_Destruct(GameConfig* self, void*);            // 0x40d470
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp 0x523540
-std::uint32_t __fastcall AI_Census_Construct(void* self, void*);         // ai/ai_census.cpp 0x55b6b0
+std::uint32_t __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void*);         // ai/ai_census.cpp 0x55b6b0
 void __fastcall AI_InitBattleSpellSlots(ai::AiCommandSender* self, void*);  // ai/ai_battle_spells.cpp 0x590870
 ai::AiGroupOrders* __fastcall AI_Army_Army(ai::AiGroupOrders* self, void*);  // ai/ai_army_groups.cpp 0x591c10
 ai::AiArmyState* __fastcall AI_ArmyState_ArmyState(ai::AiArmyState* self, void*);  // 0x593f40

@@ -65,7 +65,7 @@ std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);
 std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);
 // net/net_help_types.cpp
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*);
-std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
+std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size);
 std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(std::uintptr_t self, void*);
 std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uint32_t resultAddress);
@@ -158,7 +158,7 @@ std::uint32_t ReadInto(DirkPlayer* setup) {
         return 0;
     }
     alignas(4) std::uint8_t message[kMessageBytes];
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(reinterpret_cast<std::uintptr_t>(message), nullptr,
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr,
                                                                      Ptr(data), size);
     CopyFields(setup, message);
     return reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();

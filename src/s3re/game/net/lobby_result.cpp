@@ -79,7 +79,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::Privat
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void*,
                                                              std::uint32_t index);  // game/net/protocol_index.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self,
                                                             void*);      // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);           // game/framework/folded_getters.cpp

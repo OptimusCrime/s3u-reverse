@@ -57,8 +57,8 @@ using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note);  // ai/ai_computer_player.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(void* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(void* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
@@ -68,7 +68,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t record);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);  // ai/ai_request_notes.cpp
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y);  // ai/ai_request_notes.cpp
+std::uint32_t __fastcall LOCAL_WARE_REQUEST_NOTE_Init(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
@@ -599,8 +599,8 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/,
     void* ware = NewNote(kWareRequestNoteBytes);
     if (ware != nullptr) {
         *static_cast<std::uint32_t*>(ware) = vtables::kLocalWareRequestNote;
-        S3RE_CALL(kLocalWareRequestInit, LOCAL_WARE_REQUEST_NOTE_Init)(ware, nullptr, note->building_type, note->x,
-                                                                       note->y);
+        S3RE_CALL(kLocalWareRequestInit, LOCAL_WARE_REQUEST_NOTE_Init)(static_cast<s3re::game::ai::RequestNote*>(ware),
+                                                                       nullptr, note->building_type, note->x, note->y);
     } else {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kWareRequestNewLine);
     }

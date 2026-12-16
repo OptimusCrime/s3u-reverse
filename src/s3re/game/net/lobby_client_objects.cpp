@@ -84,14 +84,14 @@ using lobby::LobbyClient;
 using lobby::LobbySession;
 using lobby::Player;
 
-using Obj0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using Obj0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::Player* self, void* edx);
 using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, std::uint32_t message);
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* edx);
@@ -167,7 +167,7 @@ void* NewSession() {
     }
     void* session = nullptr;
     __try {
-        session = Pointer(S3RE_CALL_AS(kSessionConstruct, LobbyClient_CLobbySession_Construct, Obj0Fn)(block, nullptr));
+        session = Pointer(S3RE_CALL_AS(kSessionConstruct, LobbyClient_CLobbySession_Construct, Obj0Fn)(static_cast<s3re::game::lobby::Player*>(block), nullptr));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -198,7 +198,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self
                                                                      std::uint32_t flags) {
     std::uint8_t* const object = Bytes(self) - kHelperThreadBase;
     S3RE_CALL(kHelperThreadDestroy, LobbyClient_CHelperThread_Destroy)(self, nullptr);
-    S3RE_CALL_AS(kMember44Destroy, msvc6::JmpThunk_5befd0, Obj0Fn)(object + kHelperThreadMember44, nullptr);
+    S3RE_CALL_AS(kMember44Destroy, msvc6::JmpThunk_5befd0, Obj0Fn)(reinterpret_cast<s3re::game::lobby::Player*>(object + kHelperThreadMember44), nullptr);
     S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);
@@ -232,16 +232,16 @@ S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, Obj0Fn, Original_LobbyClien
           LobbyClient_CPlayer_Construct);
 
 // Purpose: constructor of an empty lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void* /*edx*/) {
-    return BuildPlayer(static_cast<Player*>(self), 0, 0);  // allocator bytes: see the header
+std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* /*edx*/) {
+    return BuildPlayer(self, 0, 0);  // allocator bytes: see the header
 }
 
-S3RE_HOOK(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId, Obj1Fn, Original_LobbyClient_CPlayer_ConstructWithId,
+S3RE_HOOK(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId, decltype(&LobbyClient_CPlayer_ConstructWithId), Original_LobbyClient_CPlayer_ConstructWithId,
           LobbyClient_CPlayer_ConstructWithId);
 
 // Purpose: constructor of a lobby player record for a player id.
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void* /*edx*/, std::uint32_t id) {
-    return BuildPlayer(static_cast<Player*>(self), id, static_cast<std::uint8_t>(id));  // the id's slot
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id) {
+    return BuildPlayer(self, id, static_cast<std::uint8_t>(id));  // the id's slot
 }
 
 S3RE_HOOK(0x005db790, LobbyClient_CGroup_InsertVector9c, decltype(&LobbyClient_CGroup_InsertVector9c), Original_LobbyClient_CGroup_InsertVector9c,
@@ -440,7 +440,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
         // (the real one throws); ECX (a text address) left out below.
         stubs.Install<1, kThrowOutOfMemory>(r0);
         if (op == kServerList || op == kPlayer || op == kNewSession) {
-            run.eax = reinterpret_cast<Obj0Fn>(fn)(self, nullptr);  // no stack arguments
+            run.eax = reinterpret_cast<Obj0Fn>(fn)(static_cast<s3re::game::lobby::Player*>(self), nullptr);  // no stack arguments
         } else {
             run.eax = reinterpret_cast<Obj1Fn>(fn)(self, nullptr, arg);
         }

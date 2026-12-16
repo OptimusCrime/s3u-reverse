@@ -103,7 +103,7 @@ s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortc
     framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
-    void* self, void*,
+    s3re::game::framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
                                              std::uint32_t other);  // game/net/menu_net_thread.cpp

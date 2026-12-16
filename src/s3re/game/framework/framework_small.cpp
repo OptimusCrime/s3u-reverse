@@ -148,7 +148,7 @@ std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, v
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* edx);
+std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
@@ -305,12 +305,12 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
     return self;
 }
 
-S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, ThisFn, Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);
+S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, decltype(&Lobby_HasField4_5da3a0), Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);
 
 // Purpose: Whether a lobby object's pointer at +4 is set (meaning not
 // identified).
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* /*edx*/) {
-    return As<framework::LobbyIdObject>(self)->id != 0 ? 1 : 0;
+std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* /*edx*/) {
+    return self->id != 0 ? 1 : 0;
 }
 
 S3RE_HOOK(0x00418fb0, UI_CopyWords_418fb0, CopyWordsFn, Original_UI_CopyWords_418fb0, UI_CopyWords_418fb0);
@@ -410,7 +410,7 @@ Functions OriginalFunctions() {
             Original_WCIntVector_Construct,     Original_WCIntVector_Destroy,
             Original_Lobby_ScaleBy4_44c450,     reinterpret_cast<This2Fn>(Original_Win32_CWin32Handle_Set),
             reinterpret_cast<This1Fn>(Original_Lobby_MemoryBlock_Assign),  test::AnyFunction(Original_Win32_CRegistryKey_Construct),
-            test::AnyFunction(Original_Win32_CEvent_Construct),    Original_Lobby_HasField4_5da3a0,
+            test::AnyFunction(Original_Win32_CEvent_Construct),    test::AnyFunction(Original_Lobby_HasField4_5da3a0),
             Original_UI_CopyWords_418fb0,       test::AnyFunction(Original_std_wstring_Eos),
             reinterpret_cast<This2Fn>(Original_CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(Original_CGraphicsData_AnimationPointer),
             Original_WCUIntVector_Destroy,      Original_WCIntVector_ConstructBare,
@@ -421,7 +421,7 @@ Functions OurFunctions() {
     return {&WCIsvListBase_Destroy,     &WCIsvList_Insert,         &WCIntVector_Construct,
             &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    reinterpret_cast<This2Fn>(&Win32_CWin32Handle_Set),
             reinterpret_cast<This1Fn>(&Lobby_MemoryBlock_Assign),  test::AnyFunction(&Win32_CRegistryKey_Construct), test::AnyFunction(&Win32_CEvent_Construct),
-            &Lobby_HasField4_5da3a0,    &UI_CopyWords_418fb0,      test::AnyFunction(&std_wstring_Eos),
+            test::AnyFunction(&Lobby_HasField4_5da3a0),    &UI_CopyWords_418fb0,      test::AnyFunction(&std_wstring_Eos),
             reinterpret_cast<This2Fn>(&CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(&CGraphicsData_AnimationPointer), &WCUIntVector_Destroy,
             &WCIntVector_ConstructBare, test::AnyFunction(&Lobby_CLMMessageBlock_Copy)};
 }

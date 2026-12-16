@@ -78,7 +78,7 @@ void __cdecl Crt_sprintf();                                                 // m
 
 namespace s3re::game {
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);  // game/framework/string_members.cpp
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 
@@ -92,16 +92,16 @@ using Record0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Record1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Record3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
-using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t unk08,
+using PlayerFullFn = std::uint32_t(__fastcall*)(s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08,
                                                 const String* name, const String* text, SocketAddress address,
                                                 std::uint32_t unk50);
 
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* edx, std::uint32_t id,
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, SocketAddress address,
                                                           std::uint32_t unk50);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, std::uint32_t result);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(void* self, void* edx, std::uint32_t text,
@@ -354,7 +354,7 @@ S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_
 
 // Purpose: constructor of a lobby player record from its fields (id, name,
 // a text, the address and a value).
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* /*edx*/, std::uint32_t id,
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, SocketAddress /*address*/,
                                                           std::uint32_t unk50) {
@@ -363,7 +363,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* /*e
     // on a copy of a by-value parameter): the fifth stack argument.
     auto* const address = reinterpret_cast<SocketAddress*>(
         reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) + kAddressArgumentAboveReturn);
-    Player* const player = static_cast<Player*>(self);
+    Player* const player = self;
     player->id = id;
     player->clan = unk08;
     BuildPlayerFromParameter(player, name, text, static_cast<std::uint8_t>(id), address);
@@ -395,13 +395,13 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* se
     return self;
 }
 
-S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy, Record0Fn, Original_LobbyClient_CPlayer_Destroy,
+S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy, decltype(&LobbyClient_CPlayer_Destroy), Original_LobbyClient_CPlayer_Destroy,
           LobbyClient_CPlayer_Destroy);
 
 // Purpose: destructor of a lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void* /*edx*/) {
-    std::uint8_t* const object = static_cast<std::uint8_t*>(self);
-    static_cast<Player*>(self)->vtable = vtables::kLobbyClientCPlayer;
+std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
+    std::uint8_t* const object = reinterpret_cast<std::uint8_t*>(self);
+    self->vtable = vtables::kLobbyClientCPlayer;
     volatile std::int32_t state = 0;
     std::uint32_t eax = 0;
     __try {
@@ -455,7 +455,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(void* self, voi
     if (mostDerived != 0) {
         error->vbtable = vbtables::kCLobbyClientError;
     }
-    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(self, nullptr, AsPointer<const String>(text), 0);
+    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(static_cast<s3re::game::framework::CException*>(self), nullptr, AsPointer<const String>(text), 0);
     error->code = code;
     error->vtable = vtables::kCLobbyClientError;
     DescribeAndDropGuarded(self);
@@ -622,7 +622,7 @@ bool RunGuarded(void* fn, int op, std::uint8_t* base, std::uint32_t* eax) {
             SocketAddress address;
             std::memcpy(&address, base + kOtherAt + 0x2c, sizeof(address));
             Build(&address.host, g_case.specs[7]);
-            *eax = reinterpret_cast<PlayerFullFn>(fn)(self, nullptr, g_case.args[0], g_case.args[1],
+            *eax = reinterpret_cast<PlayerFullFn>(fn)(static_cast<s3re::game::lobby::Player*>(self), nullptr, g_case.args[0], g_case.args[1],
                                                       StringAt(base, kOtherAt + 0x0c),
                                                       StringAt(base, g_case.aliased ? kSelfAt + 0x0c : kOtherAt + 0x1c),
                                                       address, g_case.args[2]);

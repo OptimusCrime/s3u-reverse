@@ -31,14 +31,14 @@ namespace s3re::game {
 using lobby::ChatMessage;
 using msvc6::String;
 
-using ChatConstructFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t unk04, std::uint32_t unk08,
+using ChatConstructFn = std::uint32_t(__fastcall*)(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04, std::uint32_t unk08,
                                                    const String* text, std::uint32_t unk1c);
-using ChatDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using ChatDestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::ChatMessage* self, void* edx);
 
-std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(void* self, void* edx, std::uint32_t unk04,
+std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c);
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* edx);
 
 namespace {
 
@@ -59,10 +59,10 @@ S3RE_HOOK(0x005dc350, LobbyClient_CChatMessage_Destroy, ChatDestroyFn, Original_
 
 // Purpose: builds a lobby chat message record (a line of chat text and
 // its sender/channel fields).
-std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(void* self, void* /*edx*/, std::uint32_t unk04,
+std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* /*edx*/, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c) {
-    auto* const message = static_cast<ChatMessage*>(self);
+    auto* const message = self;
     message->unk08 = unk08;
     message->unk04 = unk04;
     message->text.allocator = static_cast<std::uint8_t>(unk04);
@@ -76,8 +76,8 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(void* self, void
 }
 
 // Purpose: destroys a lobby chat message record.
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void* /*edx*/) {
-    auto* const message = static_cast<ChatMessage*>(self);
+std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* /*edx*/) {
+    auto* const message = self;
     message->vtable = vtables::kCChatMessage;
     std::uint32_t eax = 0;
     __try {
@@ -180,10 +180,10 @@ Run RunOne(ChatConstructFn construct, ChatDestroyFn destroy, const Case& c, cons
         if (!c.selfSource) {
             text->ptr = nullptr;  // the constructor overwrites the fields
         }
-        run.eax = construct(base + kMessageAt, nullptr, c.args[0], c.args[1], c.selfSource ? text : source,
+        run.eax = construct(reinterpret_cast<s3re::game::lobby::ChatMessage*>(base + kMessageAt), nullptr, c.args[0], c.args[1], c.selfSource ? text : source,
                             c.args[2]);
     } else {
-        run.eax = destroy(base + kMessageAt, nullptr);
+        run.eax = destroy(reinterpret_cast<s3re::game::lobby::ChatMessage*>(base + kMessageAt), nullptr);
     }
     Contents(*text, &run.strings);
     Contents(*source, &run.strings);
@@ -222,7 +222,7 @@ void Compare(test::Context& ctx, ChatConstructFn construct, ChatDestroyFn destro
 }
 
 // Wrong: the allocator byte from unk08.
-std::uint32_t __fastcall WrongConstruct(void* self, void* edx, std::uint32_t unk04, std::uint32_t unk08,
+std::uint32_t __fastcall WrongConstruct(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04, std::uint32_t unk08,
                                         const String* text, std::uint32_t unk1c) {
     const std::uint32_t eax = LobbyClient_CChatMessage_ConstructFull(self, edx, unk04, unk08, text, unk1c);
     static_cast<ChatMessage*>(self)->text.allocator = static_cast<std::uint8_t>(unk08);

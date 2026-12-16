@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void* __fastcall CStaticText_Construct(void* self, void* edx, const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
-std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t textId, std::uint32_t font);
+std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, std::uint32_t textId, std::uint32_t font);
 std::uint32_t __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
 std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t arg4);
 std::uint32_t __fastcall CStaticText_SetColor(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t colour);
@@ -28,7 +28,7 @@ __forceinline void* CStaticText::Construct(const RECT* rect, const s3re::msvc6::
     return S3RE_CALL(0x0041c3e0, s3re::game::CStaticText_Construct)(this, nullptr, rect, text, font);
 }
 __forceinline std::uintptr_t CStaticText::ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font) {
-    return S3RE_CALL(0x0041c680, s3re::game::CStaticText_ConstructTextId)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, textId, font);
+    return S3RE_CALL(0x0041c680, s3re::game::CStaticText_ConstructTextId)(this, nullptr, rect, textId, font);
 }
 __forceinline std::uint32_t CStaticText::Destroy() {
     return S3RE_CALL(0x0041c580, s3re::game::CStaticText_Destroy)(this, nullptr);

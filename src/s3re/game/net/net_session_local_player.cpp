@@ -36,7 +36,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std::uint32_t flag, std::uint32_t v1,
+std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  std::uint32_t text);  // game/net/net_help_types.cpp
@@ -117,7 +117,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
                                                        std::uint32_t clan, std::uint32_t text) {
     PlayerdataLocal playerdata;
     const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(&playerdata);
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(data, nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan,
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(data), nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan,
                                                              text);
     DpName dpname{};
     dpname.size = kDpNameBytes;

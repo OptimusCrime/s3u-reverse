@@ -318,11 +318,11 @@ S3RE_TEST(TextSurface_ComparisonDetectsWrongImplementation) {
 namespace s3re::game {
 
 std::uint32_t __fastcall CTextSurface_Construct(void* self, void* edx);
-std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
+extern decltype(&CTextSurface_Destroy) Original_CTextSurface_Destroy;
 std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 extern TextThisFn Original_CTextSurface_Construct;
-extern TextThisFn Original_CTextSurface_Destroy;
 extern decltype(&CTextSurface_DestroyBitmapAndFonts) Original_CTextSurface_DestroyBitmapAndFonts;
 
 namespace {
@@ -404,7 +404,7 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
             surface->bitmap = 0;
         }
         const std::uint32_t op = rng.Below(3);
-        TextThisFn const originals[] = {Original_CTextSurface_Construct, Original_CTextSurface_Destroy,
+        TextThisFn const originals[] = {Original_CTextSurface_Construct, test::AnyFunction(Original_CTextSurface_Destroy),
                                         test::AnyFunction(Original_CTextSurface_DestroyBitmapAndFonts)};
         TextThisFn const candidates[] = {construct, destroy, destroyFonts};
         const LifetimeRun a = RunLifetime(originals[op], op, start);
@@ -428,12 +428,12 @@ std::uint32_t __fastcall WrongDestroyFonts(void* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(TextSurfaceLifetime_MatchesOriginal) {
-    CompareLifetime(ctx, &CTextSurface_Construct, &CTextSurface_Destroy, test::AnyFunction(&CTextSurface_DestroyBitmapAndFonts), 3000);
+    CompareLifetime(ctx, &CTextSurface_Construct, test::AnyFunction(&CTextSurface_Destroy), test::AnyFunction(&CTextSurface_DestroyBitmapAndFonts), 3000);
 }
 
 S3RE_TEST(TextSurfaceLifetime_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLifetime(probe, &CTextSurface_Construct, &CTextSurface_Destroy, &WrongDestroyFonts, 1000);
+    CompareLifetime(probe, &CTextSurface_Construct, test::AnyFunction(&CTextSurface_Destroy), test::AnyFunction(&WrongDestroyFonts), 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

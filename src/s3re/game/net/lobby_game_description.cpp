@@ -34,7 +34,7 @@ namespace s3re::game {
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(void* self, void* edx, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize);
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
@@ -79,7 +79,7 @@ void AppendFields(void* self, const String* name, std::uint32_t a, std::uint32_t
 // and three values), probably sent when a game is announced in the lobby.
 void* __fastcall CLMGameDescription_Construct(void* self, void*, const String* name, std::uint32_t a,
                                               std::uint32_t b, std::uint32_t c) {
-    Lobby_CLMGeneric_Construct(self, nullptr, kGameDescriptionId);
+    Lobby_CLMGeneric_Construct(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr, kGameDescriptionId);
     *static_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
     AppendFields(self, name, a, b, c);
     return self;
@@ -94,10 +94,10 @@ void* __fastcall CLMGameDescription_ConstructFromData(void* self, void*, const v
 
 // Purpose: Reads the name of the game a received game description message
 // describes.
-String* __fastcall CLMGameDescription_GetName(void* self, void*, String* result) {
+String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, void*, String* result) {
     String text;
     std::int32_t cursor = kNameCursor;
-    (reinterpret_cast<framework::CLMGeneric*>(self))->ReadString(&text, &cursor);
+    self->ReadString(&text, &cursor);
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);
@@ -107,7 +107,7 @@ String* __fastcall CLMGameDescription_GetName(void* self, void*, String* result)
 
 using ConstructFn = void*(__fastcall*)(void*, void*, const String*, std::uint32_t, std::uint32_t, std::uint32_t);
 using FromDataFn = void*(__fastcall*)(void*, void*, const void*, std::uint32_t);
-using GetNameFn = String*(__fastcall*)(void*, void*, String*);
+using GetNameFn = String*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, String*);
 
 S3RE_HOOK(0x004504e0, CLMGameDescription_Construct, ConstructFn, Original_CLMGameDescription_Construct,
           CLMGameDescription_Construct);
@@ -171,8 +171,8 @@ bool SameName(test::Context& ctx, MessageObject& message, GetNameFn ours, test::
     String a{}, b{};
     rng.Fill(&a, sizeof(a));
     b = a;
-    String* ra = Original_CLMGameDescription_GetName(&message, nullptr, &a);
-    String* rb = ours(&message, nullptr, &b);
+    String* ra = Original_CLMGameDescription_GetName(test::AnyPointer(&message), nullptr, &a);
+    String* rb = ours(test::AnyPointer(&message), nullptr, &b);
     bool same = S3RE_EXPECT(ra == &a && rb == &b);
     same &= S3RE_EXPECT_EQ(static_cast<std::uint8_t>(a.allocator - LOBYTE(reinterpret_cast<std::uintptr_t>(&a))),
                            static_cast<std::uint8_t>(b.allocator - LOBYTE(reinterpret_cast<std::uintptr_t>(&b))));
@@ -224,10 +224,10 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
 }
 
 // Wrong: the third value appended whole.
-void* __fastcall WrongConstruct(void* self, void*, const String* name, std::uint32_t a, std::uint32_t b,
+void* __fastcall WrongConstruct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a, std::uint32_t b,
                                 std::uint32_t c) {
     Lobby_CLMGeneric_Construct(self, nullptr, kGameDescriptionId);
-    *static_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
+    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
     AppendDword(self, a);
     AppendDword(self, b);
     AppendDword(self, c);
@@ -255,7 +255,7 @@ S3RE_TEST(LobbyGameDescription_MatchOriginal) {
 
 S3RE_TEST(LobbyGameDescription_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareDescriptions(probe, &WrongConstruct, &CLMGameDescription_ConstructFromData, 500) > 0);
+    S3RE_EXPECT(CompareDescriptions(probe, test::AnyFunction(&WrongConstruct), &CLMGameDescription_ConstructFromData, 500) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareDescriptions(probe2, &CLMGameDescription_Construct, &CLMGameDescription_ConstructFromData, 500,
                                     test::AnyFunction(&WrongGetName)) > 0);

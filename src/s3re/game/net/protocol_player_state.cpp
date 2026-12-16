@@ -120,7 +120,7 @@ std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void*,
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void*,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void*);  // game/net/protocol_messages.cpp
-void* __fastcall Lobby_CReparseError_Construct(void* self, void*, const ::s3re::msvc6::String* msg,
+void* __fastcall Lobby_CReparseError_Construct(s3re::game::framework::CException* self, void*, const ::s3re::msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
@@ -470,7 +470,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_prot
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
         error = Address(S3RE_CALL(kReparseErrorConstruct, Lobby_CReparseError_Construct)(
-            block, nullptr, reinterpret_cast<const msvc6::String*>(&message), 1));
+            static_cast<s3re::game::framework::CException*>(block), nullptr, reinterpret_cast<const msvc6::String*>(&message), 1));
         msvc6::String_Destroy(&message, nullptr);  // ~string 0x401b60, as the original's unwinding
     }
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);

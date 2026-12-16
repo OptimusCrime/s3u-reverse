@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall DirectX_CDirectPlay_Connect(s3re::game::framework::CDirectPlay* self, void* edx);
-void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* edx);
+void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);

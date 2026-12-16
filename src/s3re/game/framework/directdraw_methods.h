@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall DirectX_CDirectDraw_Connect(s3re::game::framework::CDirectDraw* self, void* edx, const void* device);
-void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* edx, const s3re::game::framework::CDirectDraw* other);
+void* __fastcall DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, void* edx, const s3re::game::framework::CDirectDraw* other);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(s3re::game::framework::CDirectDraw* self, void* edx, s3re::game::ddraw::SurfaceDesc* desc, void** out);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, void* edx, void* callback, void* context);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, void* context, void* callback);

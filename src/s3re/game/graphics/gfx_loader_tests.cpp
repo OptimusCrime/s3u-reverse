@@ -60,7 +60,7 @@ using msvc6::String;
 
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
 void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-void __fastcall CGraphicsData_Destroy(void* self, void* edx);
+void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                             const String* file);
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);

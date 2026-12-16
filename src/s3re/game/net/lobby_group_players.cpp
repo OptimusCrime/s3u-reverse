@@ -52,11 +52,11 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // game/net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);    // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
-    void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
+    s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
     const msvc6::String* text, lobby::SocketAddress address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game

@@ -116,8 +116,8 @@ using NoteVoidFn = void(__fastcall*)(s3re::game::ai::ComputerPlayer* self, void*
 using NoteVoidArgFn = void(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t arg);
 using AddNoteFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t note, std::uint32_t parent,
                                              std::uint32_t requester);
-using NoteReportFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t result, std::uint32_t value);
-using DeletingDestroyFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
+using NoteReportFn = std::uint32_t(__fastcall*)(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result, std::uint32_t value);
+using DeletingDestroyFn = void*(__fastcall*)(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
 
 std::uint32_t __fastcall CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
@@ -131,13 +131,13 @@ std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self
 std::uint32_t __fastcall CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note);
 void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(void* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(void* self, void* edx, std::uint32_t type);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(void* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(void* self, void* edx, std::uint32_t bits);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(void* self, void* edx, std::uint32_t bits);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(void* self, void* edx, std::uint32_t bits);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(void* self, void* edx, std::uint32_t type);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
 // Package A3: the note tree, the agents, destruction.
 std::uint32_t __fastcall CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note, std::uint32_t parent,
                                                  const s3re::game::ai::BlackBoardAgent* requester);
@@ -155,11 +155,11 @@ void __fastcall CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self, void
 void __fastcall CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);
-void* __fastcall CComputerPlayer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
 void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(void* self, void* edx, std::uint32_t result,
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result,
                                                             std::uint32_t value);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(void* self, void* edx);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* edx);
 
 // ai_evaland.cpp, win32_classes.cpp
 std::uint32_t __cdecl AI_CEvaLand_Release();
@@ -339,13 +339,13 @@ void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, v
 
 // ---------------------------------------------------------------- BLACK_BOARD_NOTE
 
-S3RE_HOOK(0x00582400, BLACK_BOARD_NOTE_ResetLinks, NoteFn, Original_BLACK_BOARD_NOTE_ResetLinks,
+S3RE_HOOK(0x00582400, BLACK_BOARD_NOTE_ResetLinks, decltype(&BLACK_BOARD_NOTE_ResetLinks), Original_BLACK_BOARD_NOTE_ResetLinks,
           BLACK_BOARD_NOTE_ResetLinks);
 
 // Purpose: Clears an note's flags and type and unlinks it (no id, parent,
 // sibling or children yet); part of setting up a new note.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(void* self, void* /*edx*/) {
-    BlackBoardNote* note = AsNote(self);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
+    BlackBoardNote* note = self;
     note->flags = 0;
     note->type = 0;
     note->unk0a = 0;
@@ -359,13 +359,13 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ResetLinks(void* self, void* /*edx*/) 
     return kNoNote;
 }
 
-S3RE_HOOK(0x005823e0, BLACK_BOARD_NOTE_Init, NoteIdFn, Original_BLACK_BOARD_NOTE_Init, BLACK_BOARD_NOTE_Init);
+S3RE_HOOK(0x005823e0, BLACK_BOARD_NOTE_Init, decltype(&BLACK_BOARD_NOTE_Init), Original_BLACK_BOARD_NOTE_Init, BLACK_BOARD_NOTE_Init);
 
 // Purpose: Sets up a new note of a given type (called by the derived
 // notes' constructors).
-std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(void* self, void* /*edx*/, std::uint32_t type) {
+std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
     BLACK_BOARD_NOTE_ResetLinks(self, nullptr);
-    AsNote(self)->type = static_cast<std::uint16_t>(type);
+    self->type = static_cast<std::uint16_t>(type);
     return type & 0xffff;
 }
 
@@ -374,44 +374,44 @@ S3RE_HOOK(0x00582430, BLACK_BOARD_NOTE_MarkDispatched, NoteFn, Original_BLACK_BO
 
 // Purpose: Marks a note as handed to its handler (0x551510).
 std::uint32_t __fastcall BLACK_BOARD_NOTE_MarkDispatched(void* self, void* /*edx*/) {
-    return BLACK_BOARD_NOTE_SetFlags(self, nullptr, kNoteDispatched);
+    return BLACK_BOARD_NOTE_SetFlags(static_cast<s3re::game::ai::BlackBoardNote*>(self), nullptr, kNoteDispatched);
 }
 
-S3RE_HOOK(0x00582440, BLACK_BOARD_NOTE_SetFlags, NoteIdFn, Original_BLACK_BOARD_NOTE_SetFlags,
+S3RE_HOOK(0x00582440, BLACK_BOARD_NOTE_SetFlags, decltype(&BLACK_BOARD_NOTE_SetFlags), Original_BLACK_BOARD_NOTE_SetFlags,
           BLACK_BOARD_NOTE_SetFlags);
 
 // Purpose: Sets flag bits of an note.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(void* self, void* /*edx*/, std::uint32_t bits) {
+std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
     const auto low = static_cast<std::uint16_t>(bits);
-    AsNote(self)->flags |= low;
+    self->flags |= low;
     return low;  // AX; the original keeps the caller's upper half of EAX
 }
 
-S3RE_HOOK(0x00582450, BLACK_BOARD_NOTE_ClearFlags, NoteIdFn, Original_BLACK_BOARD_NOTE_ClearFlags,
+S3RE_HOOK(0x00582450, BLACK_BOARD_NOTE_ClearFlags, decltype(&BLACK_BOARD_NOTE_ClearFlags), Original_BLACK_BOARD_NOTE_ClearFlags,
           BLACK_BOARD_NOTE_ClearFlags);
 
 // Purpose: Clears flag bits of an note.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(void* self, void* /*edx*/, std::uint32_t bits) {
-    AsNote(self)->flags &= static_cast<std::uint16_t>(~bits);
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
+    self->flags &= static_cast<std::uint16_t>(~bits);
     return ~bits;
 }
 
-S3RE_HOOK(0x00582460, BLACK_BOARD_NOTE_HasFlags, NoteIdFn, Original_BLACK_BOARD_NOTE_HasFlags,
+S3RE_HOOK(0x00582460, BLACK_BOARD_NOTE_HasFlags, decltype(&BLACK_BOARD_NOTE_HasFlags), Original_BLACK_BOARD_NOTE_HasFlags,
           BLACK_BOARD_NOTE_HasFlags);
 
 // Purpose: Whether all the given flag bits of an note are set.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(void* self, void* /*edx*/, std::uint32_t bits) {
+std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
     const auto low = static_cast<std::uint16_t>(bits);
-    return (AsNote(self)->flags & low) == low ? 1 : 0;
+    return (self->flags & low) == low ? 1 : 0;
 }
 
-S3RE_HOOK(0x005824d0, BLACK_BOARD_NOTE_FindChildOfType, NoteIdFn, Original_BLACK_BOARD_NOTE_FindChildOfType,
+S3RE_HOOK(0x005824d0, BLACK_BOARD_NOTE_FindChildOfType, decltype(&BLACK_BOARD_NOTE_FindChildOfType), Original_BLACK_BOARD_NOTE_FindChildOfType,
           BLACK_BOARD_NOTE_FindChildOfType);
 
 // Purpose: Finds a child note of a given type (e.g. whether a house
 // request already has a building order; callers 0x5656e0, 0x5789b0).
-std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(void* self, void* /*edx*/, std::uint32_t type) {
-    std::uint16_t child = AsNote(self)->first_child;
+std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
+    std::uint16_t child = self->first_child;
     if (child == kNoNote) {
         return 0;
     }
@@ -772,13 +772,13 @@ void __fastcall CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/)
     Win32_CObject_Destroy(self, nullptr);
 }
 
-S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, DeletingDestroyFn, Original_CComputerPlayer_DeletingDestroy,
+S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, decltype(&CComputerPlayer_DeletingDestroy), Original_CComputerPlayer_DeletingDestroy,
           CComputerPlayer_DeletingDestroy);
 
 // Purpose: The compiler-generated "delete this computer player" entry of
 // its vtable: destroys it and frees it if asked to.
-void* __fastcall CComputerPlayer_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    CComputerPlayer_Destroy(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(self), nullptr);
+void* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t flags) {
+    CComputerPlayer_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);  // the game's operator delete
     }
@@ -831,15 +831,15 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
 
 // ---------------------------------------------------------------- note callbacks
 
-S3RE_HOOK(0x00582480, BLACK_BOARD_NOTE_ReportToRequester, NoteReportFn, Original_BLACK_BOARD_NOTE_ReportToRequester,
+S3RE_HOOK(0x00582480, BLACK_BOARD_NOTE_ReportToRequester, decltype(&BLACK_BOARD_NOTE_ReportToRequester), Original_BLACK_BOARD_NOTE_ReportToRequester,
           BLACK_BOARD_NOTE_ReportToRequester);
 
 // Purpose: A note reports back to the agent that asked for it (its slot 9,
 // with the parent note, the note, a result (0 or 100 at the callers) and a
 // value), e.g. when a house request's sub-request is done.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t result,
                                                             std::uint32_t value) {
-    BlackBoardNote* note = AsNote(self);
+    BlackBoardNote* note = self;
     if (note->requester == kNoAgent) {
         return kNoAgent;  // AX; the original's upper half is the caller's (callers use AX)
     }
@@ -850,7 +850,7 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(void* self, void* /*
     return CallSlot(requester, agent_slot::kNoteReported, Address(parent), Address(note), result, value);
 }
 
-S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, NoteFn, Original_BLACK_BOARD_NOTE_ExecuteAtHandler,
+S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, decltype(&BLACK_BOARD_NOTE_ExecuteAtHandler), Original_BLACK_BOARD_NOTE_ExecuteAtHandler,
           BLACK_BOARD_NOTE_ExecuteAtHandler);
 
 // Purpose: Tells the agent that took a note to carry the request out (its
@@ -858,9 +858,9 @@ S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, NoteFn, Original_BLACK_
 // HOUSE_REQUEST_AGENT's 0x5789b0 pass it down, and the ground request
 // agent's slot 10 0x576610 sends the PlaceBuilding command (0x576430). Was
 // CancelAtHandler until session 50. There is no check for a note nobody took.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(void* self, void* /*edx*/) {
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
     ComputerPlayer* player = g_aiPlayer;
-    return CallSlot(player->agents[AsNote(self)->handler], agent_slot::kExecute, Address(self));
+    return CallSlot(player->agents[self->handler], agent_slot::kExecute, Address(self));
 }
 
 #if S3RE_WITH_TESTS
@@ -903,13 +903,13 @@ ComputerPlayerFunctions OriginalComputerPlayer() {
             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_DeactivateNote),
             reinterpret_cast<NoteIdFn>(Original_CComputerPlayer_DeactivateNoteOf),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_RaiseBuildPriorities),
-            Original_BLACK_BOARD_NOTE_ResetLinks,
-            Original_BLACK_BOARD_NOTE_Init,
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_ResetLinks),
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_Init),
             Original_BLACK_BOARD_NOTE_MarkDispatched,
-            Original_BLACK_BOARD_NOTE_SetFlags,
-            Original_BLACK_BOARD_NOTE_ClearFlags,
-            Original_BLACK_BOARD_NOTE_HasFlags,
-            Original_BLACK_BOARD_NOTE_FindChildOfType};
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_SetFlags),
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_ClearFlags),
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_HasFlags),
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_FindChildOfType)};
 }
 
 ComputerPlayerFunctions OurComputerPlayer() {
@@ -921,13 +921,13 @@ ComputerPlayerFunctions OurComputerPlayer() {
             reinterpret_cast<NoteIdFn>(&CComputerPlayer_DeactivateNote),
             reinterpret_cast<NoteIdFn>(&CComputerPlayer_DeactivateNoteOf),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_RaiseBuildPriorities),
-            &BLACK_BOARD_NOTE_ResetLinks,
-            &BLACK_BOARD_NOTE_Init,
+            test::AnyFunction(&BLACK_BOARD_NOTE_ResetLinks),
+            test::AnyFunction(&BLACK_BOARD_NOTE_Init),
             &BLACK_BOARD_NOTE_MarkDispatched,
-            &BLACK_BOARD_NOTE_SetFlags,
-            &BLACK_BOARD_NOTE_ClearFlags,
-            &BLACK_BOARD_NOTE_HasFlags,
-            &BLACK_BOARD_NOTE_FindChildOfType};
+            test::AnyFunction(&BLACK_BOARD_NOTE_SetFlags),
+            test::AnyFunction(&BLACK_BOARD_NOTE_ClearFlags),
+            test::AnyFunction(&BLACK_BOARD_NOTE_HasFlags),
+            test::AnyFunction(&BLACK_BOARD_NOTE_FindChildOfType)};
 }
 
 constexpr std::size_t kPoolNotes = 16;
@@ -1523,10 +1523,10 @@ NoteTreeFunctions OriginalNoteTree() {
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_UpdateBlackboard),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_Shutdown),
             Original_CComputerPlayer_Destroy,
-            Original_CComputerPlayer_DeletingDestroy,
+            test::AnyFunction(Original_CComputerPlayer_DeletingDestroy),
             reinterpret_cast<NoteVoidFn>(Original_CComputerPlayer_StartBestBuilding),
-            Original_BLACK_BOARD_NOTE_ReportToRequester,
-            Original_BLACK_BOARD_NOTE_ExecuteAtHandler};
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_ReportToRequester),
+            test::AnyFunction(Original_BLACK_BOARD_NOTE_ExecuteAtHandler)};
 }
 
 NoteTreeFunctions OurNoteTree() {
@@ -1544,10 +1544,10 @@ NoteTreeFunctions OurNoteTree() {
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_UpdateBlackboard),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_Shutdown),
             &CComputerPlayer_Destroy,
-            &CComputerPlayer_DeletingDestroy,
+            test::AnyFunction(&CComputerPlayer_DeletingDestroy),
             reinterpret_cast<NoteVoidFn>(&CComputerPlayer_StartBestBuilding),
-            &BLACK_BOARD_NOTE_ReportToRequester,
-            &BLACK_BOARD_NOTE_ExecuteAtHandler};
+            test::AnyFunction(&BLACK_BOARD_NOTE_ReportToRequester),
+            test::AnyFunction(&BLACK_BOARD_NOTE_ExecuteAtHandler)};
 }
 
 // While it lives, the A3 entry points run their original code (the
@@ -1625,9 +1625,9 @@ std::uint32_t RunTreeOp(const NoteTreeFunctions& f, const TreeCase& c, std::uint
         case TreeOp::Shutdown: f.shutdown(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
         case TreeOp::Destroy: f.destroy(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
         // Without "free it": the buffer is ours (the emulator spec covers bit 0).
-        case TreeOp::DeletingDestroy: return Address(f.deletingDestroy(player, nullptr, c.flags & ~1u));
+        case TreeOp::DeletingDestroy: return Address(f.deletingDestroy(static_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr, c.flags & ~1u));
         case TreeOp::StartBest: f.startBest(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
-        case TreeOp::Report: return f.report(reinterpret_cast<void*>(note), nullptr, c.result, c.value);
+        case TreeOp::Report: return f.report(test::AnyPointer(note), nullptr, c.result, c.value);
         case TreeOp::Cancel: return f.cancel(reinterpret_cast<void*>(note), nullptr);
         default: return 0;
     }

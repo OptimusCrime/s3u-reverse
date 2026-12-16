@@ -90,7 +90,7 @@ void NoOp();  // ai/ai_constant_slots.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);      // framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-void* __fastcall Win32_CTimeout_Construct(void* self, void* /*edx*/, const msvc6::String* msg,
+void* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
                                           std::uint32_t mostDerived);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp

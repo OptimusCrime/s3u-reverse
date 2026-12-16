@@ -107,7 +107,7 @@ void __fastcall DirkPlayer_Destruct(void* self, void*);
 // net/lobby_memory_block.cpp
 // net/net_help_types.cpp
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*);
-std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
+std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
@@ -290,7 +290,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
             reinterpret_cast<const DataFn*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(player)));
         playerVtable[kPlayerDataSlot](player, nullptr, data, &size, 0);
         alignas(4) std::uint8_t message[0x14];  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-        S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(Word(message), nullptr,
+        S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr,
                                                                          static_cast<std::uint32_t>(Word(data)), size);
         const std::uint32_t freeId = reinterpret_cast<game::GameSettings*>(Word(self))->LowestFreeNetId();
         auto setupField = [self](std::uintptr_t getter, std::uint32_t i) {

@@ -1334,8 +1334,8 @@ void CompareProtocol(test::Context& ctx, const Ops& candidate, int sequences) {
                         ra = original.blockFromBytes(&ba, nullptr, key, bytes, n) - Address(&ba);
                         rb = candidate.blockFromBytes(&bb, nullptr, key, bytes, n) - Address(&bb);
                     } else {
-                        ra = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(original.blockConstruct(&ba, nullptr, key, value))) - Address(&ba);
-                        rb = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(candidate.blockConstruct(&bb, nullptr, key, value))) - Address(&bb);
+                        ra = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(original.blockConstruct(&ba, nullptr, key, value)) - Address(&ba));
+                        rb = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(candidate.blockConstruct(&bb, nullptr, key, value)) - Address(&bb));
                     }
                     break;
                 }

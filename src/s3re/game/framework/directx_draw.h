@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 // ---- DirectX::CDirectDraw
-void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* edx, const s3re::game::framework::CDirectDraw* other);
+void* __fastcall DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, void* edx, const s3re::game::framework::CDirectDraw* other);
 void* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(s3re::game::framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, void* edx, void* callback,
@@ -32,10 +32,10 @@ std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectD
 std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags,
                                                 void* event);
 std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
-std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(void* self, void* edx, std::uint32_t flags);
-void* __fastcall DirectX_CSimpleSurface_GetInterface(void* self, void* edx);
+std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
+void* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(void* self, void* edx, void* owner);
+std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* edx, void* owner);
 std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* edx, std::uint32_t caps);
@@ -68,10 +68,10 @@ std::uint32_t __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenS
                                                           std::uint32_t height);
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* edx);
 s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_COverlaySurface_Create(void* self, void* edx, std::uint32_t width,
+std::uint32_t __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* edx, std::uint32_t width,
                                                         std::uint32_t height);
 std::uint32_t __fastcall DirectX_COverlaySurface_Hide(void* self, void* edx, void* destination);
-std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(void* self, void* edx, void* sourceRect,
+std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* edx, void* sourceRect,
                                                                  void* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx);
 std::uint32_t __fastcall DirectX_CPalette_Release(s3re::game::framework::CPalette* self, void* edx);

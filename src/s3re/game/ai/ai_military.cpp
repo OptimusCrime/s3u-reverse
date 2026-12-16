@@ -129,8 +129,8 @@ std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, vo
 void __fastcall AI_CastBattleSpells(void* self, void*, std::uint32_t player);  // ai/ai_battle_spells.cpp
 void __fastcall AI_RecruitGeologistsAndThieves(void*, void*);  // ai/ai_army_attack.cpp
 std::uint32_t __fastcall AI_Census_CountSettlers(ai::AiAgentData* self, void*);  // ai/ai_census_settlers.cpp
-std::uint32_t __fastcall AI_Census_CountBuildings(void* self, void*);  // ai/ai_census.cpp
-std::uint32_t __fastcall AI_Census_ComputeTeamStrength(void* self, void*);  // ai/ai_census.cpp
+std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
+std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
 std::uint32_t __fastcall AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
 std::uint32_t __fastcall AI_NearestFreeInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
 std::uint32_t __fastcall AI_FirstUnassignedMilitaryBuilding(void*, void*, std::uint32_t player);  // ai/ai_army_orders.cpp

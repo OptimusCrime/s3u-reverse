@@ -70,8 +70,8 @@ std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg);  // ai/ai_map_que
 std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(void* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(void* self, void*);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void*);  // ai/ai_computer_player.cpp
 
 namespace {
 

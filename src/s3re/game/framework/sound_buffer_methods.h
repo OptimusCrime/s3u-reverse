@@ -13,7 +13,7 @@ namespace s3re::game {
 s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Assign(s3re::game::framework::CDirectSoundBuffer* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::int32_t hr, const char* where);
 s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
-void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(void* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
+void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(s3re::game::framework::CDirectSoundBuffer* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
 void* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(s3re::game::framework::CDirectSoundBuffer* self, void* edx, void* desc);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::int32_t* volume);

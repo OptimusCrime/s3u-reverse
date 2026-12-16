@@ -78,11 +78,11 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::String* __fastcall DirectX_CDirectSoundException_Describe(
-    void* self, void* /*edx*/, msvc6::String* result);             // framework/directx_sound_files.cpp
+    s3re::game::framework::CDirectSoundException* self, void* /*edx*/, msvc6::String* result);             // framework/directx_sound_files.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -188,7 +188,7 @@ using MemorySoundFileConstructFn = void*(__fastcall*)(void* self, void* edx, con
 using SoundFileDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSoundFile* self, void* edx);
 using DSExceptionConstructFn = s3re::game::framework::CDirectSoundException*(__fastcall*)(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                   std::uint32_t mostDerived);
-using DSExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
+using DSExceptionDescribeFn = String*(__fastcall*)(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
 using ExceptionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppNotActiveConstructFn = s3re::game::framework::CException*(__fastcall*)(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                    std::uint32_t mostDerived);
@@ -203,7 +203,7 @@ std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySo
 void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
-String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
 std::uint32_t __fastcall DirectX_CDirectSoundException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
 s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
@@ -334,7 +334,7 @@ s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundExc
     message.allocator = allocator;
     msvc6::String_Tidy(&message, nullptr, 0);
     AssignThroughTemporaries(&message, texts::kEmpty.c_str(), allocator);
-    Win32_CRunTimeError_Construct(exception, nullptr, &message, 0);
+    Win32_CRunTimeError_Construct(reinterpret_cast<s3re::game::framework::CException*>(exception), nullptr, &message, 0);
     msvc6::String_Split(&message, nullptr);
     EraseAndFree(&message);
     exception->result = hr;
@@ -353,8 +353,8 @@ S3RE_HOOK(0x005c1930, DirectX_CDirectSoundException_Describe, DSExceptionDescrib
 
 // Purpose: the text of a DirectSound error for the error report:
 // "DirectSound Error <name of the code> ocurred at <call>".
-String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* /*edx*/, String* result) {
-    const CDirectSoundException* const exception = static_cast<const CDirectSoundException*>(self);
+String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* /*edx*/, String* result) {
+    const CDirectSoundException* const exception = self;
     const std::uint8_t allocator = 0;  // the original's are uninitialized (see the header)
     String at;
     at.allocator = allocator;

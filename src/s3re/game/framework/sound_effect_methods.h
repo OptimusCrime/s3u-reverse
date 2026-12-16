@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_CSoundEffect_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* edx);
+void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
+std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
 void __fastcall DirectX_CSoundEffect_Load(s3re::game::framework::CSoundEffect* self, void* edx, void* file, std::uint32_t unused);
 std::int32_t __fastcall DirectX_CSoundEffect_Play(s3re::game::framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(s3re::game::framework::CSoundEffect* self, void* edx);

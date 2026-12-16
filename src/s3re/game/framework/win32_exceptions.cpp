@@ -104,89 +104,89 @@ std::uint32_t Npos() {
 using ExceptionCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using ThrowDataErrorFn = void(__fastcall*)(const String* text, const String* file, std::int32_t line);
 
-void* __fastcall Win32_CException_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
-void* __fastcall Lobby_CDataError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Lobby_CDataError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
 using ThrowDataErrorFormattedFn = void(__cdecl*)(const String* text, const String* file, std::int32_t line,
                                                  const char* format, ...);
 void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
                                            const char* format, ...);
-void* __fastcall Lobby_CSyncError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
-void* __fastcall Lobby_CReparseError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Lobby_CSyncError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Lobby_CReparseError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
-S3RE_HOOK(0x00611a20, Win32_CException_Construct, ExceptionCtorFn, Original_Win32_CException_Construct,
+S3RE_HOOK(0x00611a20, Win32_CException_Construct, decltype(&Win32_CException_Construct), Original_Win32_CException_Construct,
           Win32_CException_Construct);
 
 // Purpose: Constructor of the framework's base exception with a message
 // (the text shown in the game's error report).
-void* __fastcall Win32_CException_Construct(void* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
+void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCException;
+        self->vbase = vbtables::kCException;
     }
     Win32_CObject_Construct(self, nullptr);
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
-    msvc6::String_FromSubstr(&AsException(self)->message, nullptr, msg, 0, Npos(), &allocator);
-    AsException(self)->vtable = vtables::kCException;
+    msvc6::String_FromSubstr(&self->message, nullptr, msg, 0, Npos(), &allocator);
+    self->vtable = vtables::kCException;
     return self;
 }
 
-S3RE_HOOK(0x00614c60, Win32_CRunTimeError_Construct, ExceptionCtorFn, Original_Win32_CRunTimeError_Construct,
+S3RE_HOOK(0x00614c60, Win32_CRunTimeError_Construct, decltype(&Win32_CRunTimeError_Construct), Original_Win32_CRunTimeError_Construct,
           Win32_CRunTimeError_Construct);
 
 // Purpose: Constructor of the framework's run-time error (an exception with
 // a message, the base of the lobby's data errors).
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* /*edx*/, const String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
                                                std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCRunTimeError;
+        self->vbase = vbtables::kCRunTimeError;
     }
     Win32_CException_Construct(self, nullptr, msg, 0);
-    AsException(self)->vtable = vtables::kCRunTimeError;
+    self->vtable = vtables::kCRunTimeError;
     return self;
 }
 
-S3RE_HOOK(0x006003b0, Lobby_CDataError_Construct, ExceptionCtorFn, Original_Lobby_CDataError_Construct,
+S3RE_HOOK(0x006003b0, Lobby_CDataError_Construct, decltype(&Lobby_CDataError_Construct), Original_Lobby_CDataError_Construct,
           Lobby_CDataError_Construct);
 
 // Purpose: Constructor of the "data error" exception (thrown when a data
 // file or a lobby message is malformed).
-void* __fastcall Lobby_CDataError_Construct(void* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
+void* __fastcall Lobby_CDataError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCDataError;
+        self->vbase = vbtables::kCDataError;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    AsException(self)->vtable = vtables::kCDataError;
+    self->vtable = vtables::kCDataError;
     return self;
 }
 
-S3RE_HOOK(0x00600720, Lobby_CSyncError_Construct, ExceptionCtorFn, Original_Lobby_CSyncError_Construct,
+S3RE_HOOK(0x00600720, Lobby_CSyncError_Construct, decltype(&Lobby_CSyncError_Construct), Original_Lobby_CSyncError_Construct,
           Lobby_CSyncError_Construct);
 
 // Purpose: Constructor of the lobby's "sync error" exception (lobby data
 // that is invalid or out of sync).
-void* __fastcall Lobby_CSyncError_Construct(void* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
+void* __fastcall Lobby_CSyncError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCSyncError;
+        self->vbase = vbtables::kCSyncError;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    AsException(self)->vtable = vtables::kCSyncError;
+    self->vtable = vtables::kCSyncError;
     return self;
 }
 
-S3RE_HOOK(0x00600a90, Lobby_CReparseError_Construct, ExceptionCtorFn, Original_Lobby_CReparseError_Construct,
+S3RE_HOOK(0x00600a90, Lobby_CReparseError_Construct, decltype(&Lobby_CReparseError_Construct), Original_Lobby_CReparseError_Construct,
           Lobby_CReparseError_Construct);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
-void* __fastcall Lobby_CReparseError_Construct(void* self, void* /*edx*/, const String* msg,
+void* __fastcall Lobby_CReparseError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
                                                std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCReparseError;
+        self->vbase = vbtables::kCReparseError;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    AsException(self)->vtable = vtables::kCReparseError;
+    self->vtable = vtables::kCReparseError;
     return self;
 }
 
@@ -345,9 +345,9 @@ String MakeMessage(std::uint32_t length, std::uint8_t count, const char* text, b
 }
 
 void CompareCtors(test::Context& ctx, const CtorFunctions& candidate, int cases) {
-    const CtorFunctions original{{Original_Win32_CException_Construct, Original_Win32_CRunTimeError_Construct,
-                                  Original_Lobby_CDataError_Construct, Original_Lobby_CSyncError_Construct,
-                                  Original_Lobby_CReparseError_Construct}};
+    const CtorFunctions original{{test::AnyFunction(Original_Win32_CException_Construct), test::AnyFunction(Original_Win32_CRunTimeError_Construct),
+                                  test::AnyFunction(Original_Lobby_CDataError_Construct), test::AnyFunction(Original_Lobby_CSyncError_Construct),
+                                  test::AnyFunction(Original_Lobby_CReparseError_Construct)}};
     constexpr std::size_t kGuard = 8, kObject = 0x18;
     std::uint8_t a[kGuard * 2 + kObject], b[sizeof(a)];
     char text[64];
@@ -459,7 +459,7 @@ void CompareThrow(test::Context& ctx, ThrowDataErrorFn originalFn, ThrowDataErro
     }
 }
 
-void* __fastcall WrongRunTimeError(void* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+void* __fastcall WrongRunTimeError(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
     void* r = Win32_CRunTimeError_Construct(self, edx, msg, mostDerived);
     AsException(self)->vbase = vbtables::kCRunTimeError;  // wrong: set even when not most derived
     return r;
@@ -555,7 +555,7 @@ void __fastcall ReversedThrowDataError(const String* text, const String* file, s
     void* thrown = nullptr;
     if (error != nullptr) {
         BuildMessage(message, text, file, line);
-        thrown = Lobby_CDataError_Construct(error, nullptr, &message[3], 1);
+        thrown = Lobby_CDataError_Construct(static_cast<s3re::game::framework::CException*>(error), nullptr, &message[3], 1);
     }
     __try {
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
@@ -583,8 +583,8 @@ S3RE_TEST(Win32ExceptionsUnwinding_ComparisonDetectsWrongImplementation) {
 
 S3RE_TEST(Win32Exceptions_MatchOriginal) {
     CompareCtors(ctx,
-                 {{&Win32_CException_Construct, &Win32_CRunTimeError_Construct, &Lobby_CDataError_Construct,
-                   &Lobby_CSyncError_Construct, &Lobby_CReparseError_Construct}},
+                 {{test::AnyFunction(&Win32_CException_Construct), test::AnyFunction(&Win32_CRunTimeError_Construct), test::AnyFunction(&Lobby_CDataError_Construct),
+                   test::AnyFunction(&Lobby_CSyncError_Construct), test::AnyFunction(&Lobby_CReparseError_Construct)}},
                  20000);
     CompareThrow(ctx, Original_Lobby_ThrowDataError, &Lobby_ThrowDataError, 500);
     CompareThrow(ctx, Original_Lobby_ThrowSyncError, &Lobby_ThrowSyncError, 500);
@@ -595,8 +595,8 @@ S3RE_TEST(Win32Exceptions_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareCtors(probe,
-                     {{&Win32_CException_Construct, &WrongRunTimeError, &Lobby_CDataError_Construct,
-                       &Lobby_CSyncError_Construct, &Lobby_CReparseError_Construct}},
+                     {{test::AnyFunction(&Win32_CException_Construct), test::AnyFunction(&WrongRunTimeError), test::AnyFunction(&Lobby_CDataError_Construct),
+                       test::AnyFunction(&Lobby_CSyncError_Construct), test::AnyFunction(&Lobby_CReparseError_Construct)}},
                      2000);
         S3RE_EXPECT(probe.failures() > 0);
     }

@@ -77,7 +77,7 @@ std::int32_t __fastcall String_CompareChars(const String* self, void* edx, std::
 
 namespace s3re::game {
 
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -159,7 +159,7 @@ void* __fastcall Lobby_CSocketError_Construct(void* self, void* /*edx*/, const S
     if (mostDerived != 0) {
         AsError(self)->vbase = vbtables::kCSocketError;
     }
-    Win32_CRunTimeError_Construct(self, nullptr, message, 0);
+    Win32_CRunTimeError_Construct(static_cast<s3re::game::framework::CException*>(self), nullptr, message, 0);
     AsError(self)->code = code;
     AsError(self)->vtable = vtables::kCSocketError;
     // The description is made and thrown away (a removed log call).

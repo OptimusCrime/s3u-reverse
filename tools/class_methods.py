@@ -368,7 +368,24 @@ TYPES = {"CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread"
          "CStaticSurface": "s3re::game::ui::CStaticSurface",
          "CTextButton": "s3re::game::ui::CTextButton",
          "CTextView": "s3re::game::ui::CTextView",
-         "CBmp": "s3re::thirdparty::CBmp"}
+         "CBmp": "s3re::thirdparty::CBmp",
+         "CTextSurface": "s3re::game::CTextSurface",
+         "AiAgentData": "s3re::game::ai::AiAgentData",
+         "AiLandEvaluation": "s3re::game::ai::AiLandEvaluation",
+         "ComputerPlayer": "s3re::game::ai::ComputerPlayer",
+         "RequestNote": "s3re::game::ai::RequestNote",
+         "TextLayout": "s3re::game::credits::TextLayout",
+         "CAssertmentFailed": "s3re::game::framework::CAssertmentFailed",
+         "CDirectSound": "s3re::game::framework::CDirectSound",
+         "CGameDrawer": "s3re::game::framework::CGameDrawer",
+         "CLandscapeSurface": "s3re::game::framework::CLandscapeSurface",
+         "CLocalPlayer": "s3re::game::framework::CLocalPlayer",
+         "CObject": "s3re::game::framework::CObject",
+         "CSoundEffect": "s3re::game::framework::CSoundEffect",
+         "CDrawer": "s3re::game::menus::CDrawer",
+         "CDataSource": "s3re::thirdparty::CDataSource",
+         "CPicDecoder": "s3re::thirdparty::CPicDecoder",
+         "CTextException": "s3re::thirdparty::CTextException"}
 # Structs our functions take by value.
 BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"

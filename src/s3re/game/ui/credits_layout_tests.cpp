@@ -46,7 +46,6 @@ extern LayoutFn Original_Credits_TextLayout_NewLine;
 extern LayoutFn Original_Credits_TextLayout_AlignBaseline;
 extern PieceOwnedFn Original_Credits_TextLayout_AppendPiece;
 extern AddTokenFn Original_Credits_TextLayout_AddToken;
-extern ObjectFn Original_Credits_TextLayout_Construct;
 extern TickFn Original_Credits_Scroller_Tick;
 extern ScrollerConstructFn Original_Credits_Scroller_Construct;
 using FileDataConstructFn = FileData*(__fastcall*)(FileData* self, void* edx, const char* name);
@@ -66,7 +65,8 @@ void __fastcall Credits_TextLayout_AlignBaseline(TextLayout* self, void* edx);
 void __fastcall Credits_TextLayout_AppendPiece(TextLayout* self, void* edx, TextPiece** owned);
 void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* edx, const char* token, std::uint32_t length,
                                             void* dc, std::int32_t width, std::int32_t height);
-void* __fastcall Credits_TextLayout_Construct(void* self, void* edx);
+void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* edx);
+extern decltype(&Credits_TextLayout_Construct) Original_Credits_TextLayout_Construct;
 void __fastcall Credits_Scroller_Tick(Scroller* self, void* edx, std::int32_t now);
 Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* edx, TextLayout* layout, std::int32_t interval);
 void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void* edx);
@@ -486,7 +486,7 @@ S3RE_TEST(CreditsLayout_MatchOriginal) {
                    {&Credits_TextLayout_NewLine, &Credits_TextLayout_AlignBaseline, &Credits_TextLayout_AppendPiece,
                     &Credits_TextLayout_AddToken},
                    3000);
-    CompareConstructors(ctx, &Credits_TextLayout_Construct, &Credits_Scroller_Construct);
+    CompareConstructors(ctx, test::AnyFunction(&Credits_TextLayout_Construct), &Credits_Scroller_Construct);
 }
 
 S3RE_TEST(CreditsLayout_ComparisonDetectsWrongImplementation) {

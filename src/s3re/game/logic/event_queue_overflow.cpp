@@ -45,7 +45,7 @@ namespace s3re::game {
 void __fastcall Win32_CObject_Destroy(void* self, void*);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -64,13 +64,13 @@ CException* AsException(void* self) {
 
 }  // namespace
 
-using OverflowConstructFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
-using OverflowDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using OverflowDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
+using OverflowConstructFn = void*(__fastcall*)(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+using OverflowDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CException* self, void* edx);
+using OverflowDescribeFn = String*(__fastcall*)(s3re::game::framework::CException* self, void* edx, String* result);
 
-void* __fastcall CEventQueueOverflow_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
-std::uint32_t __fastcall CEventQueueOverflow_Destroy(void* self, void* edx);
-String* __fastcall CEventQueueOverflow_Describe(void* self, void* edx, String* result);
+void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+std::uint32_t __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* edx);
+String* __fastcall CEventQueueOverflow_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 
 S3RE_HOOK(0x00430410, CEventQueueOverflow_Construct, OverflowConstructFn, Original_CEventQueueOverflow_Construct,
           CEventQueueOverflow_Construct);
@@ -81,33 +81,33 @@ S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
-void* __fastcall CEventQueueOverflow_Construct(void* self, void* /*edx*/, const String* msg,
+void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
                                                std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCEventQueueOverflow;
+        self->vbase = vbtables::kCEventQueueOverflow;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    AsException(self)->vtable = vtables::kCEventQueueOverflow;
+    self->vtable = vtables::kCEventQueueOverflow;
     return self;
 }
 
 // Purpose: Destructor of the queue-overflow exception (frees its message).
-std::uint32_t __fastcall CEventQueueOverflow_Destroy(void* self, void* /*edx*/) {
-    framework::EraseAndFree(&AsException(self)->message);
+std::uint32_t __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
+    framework::EraseAndFree(&self->message);
     return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
 }
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
 // Die Queue ist voll at: <message>", "the queue is full"), for the error
 // report.
-String* __fastcall CEventQueueOverflow_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall CEventQueueOverflow_Describe(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     // deliberate: the low byte of `result` (see the header)
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     String head;
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughAssigns(&head, texts::kEventQueueOverflowAt.c_str(), allocator);
     String whole;
-    msvc6::String_ConcatString(&whole, &head, &AsException(self)->message);
+    msvc6::String_ConcatString(&whole, &head, &self->message);
     framework::MakeEmpty(result, allocator);
     msvc6::String_AssignSubstr(result, nullptr, &whole, 0, kWholeString);
     framework::EraseAndFree(&whole);
@@ -225,16 +225,16 @@ Run RunOnce(const Functions& f, int op, const std::uint8_t* initial, const Messa
     std::memset(resultArea, 0xcc, sizeof(resultArea));
     auto* result = reinterpret_cast<String*>(resultArea + resultOffset);
     if (op == 0) {
-        run.eax = reinterpret_cast<std::uint32_t>(f.construct(object, nullptr, &argument, mostDerived)) -
+        run.eax = reinterpret_cast<std::uint32_t>(f.construct(reinterpret_cast<s3re::game::framework::CException*>(object), nullptr, &argument, mostDerived)) -
                   reinterpret_cast<std::uint32_t>(object);
         run.argumentCount = SurvivingCount(argument.ptr, spec.count);
     } else {
         std::memcpy(&member, &argument, sizeof(String));
         if (op == 1) {
-            f.destroy(object, nullptr);  // EAX: ~CObject's, not used
+            f.destroy(reinterpret_cast<s3re::game::framework::CException*>(object), nullptr);  // EAX: ~CObject's, not used
             run.argumentCount = SurvivingCount(source, spec.count);
         } else {
-            run.eax = reinterpret_cast<std::uint32_t>(f.describe(object, nullptr, result)) -
+            run.eax = reinterpret_cast<std::uint32_t>(f.describe(reinterpret_cast<s3re::game::framework::CException*>(object), nullptr, result)) -
                       reinterpret_cast<std::uint32_t>(result);
             run.result = View(*result, source);
             run.argumentCount = SurvivingCount(source, spec.count);
@@ -280,14 +280,14 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: the result's allocator byte is 0.
-String* __fastcall WrongOverflowDescribe(void* self, void* edx, String* result) {
+String* __fastcall WrongOverflowDescribe(s3re::game::framework::CException* self, void* edx, String* result) {
     CEventQueueOverflow_Describe(self, edx, result);
     result->allocator = 0;
     return result;
 }
 
 // Wrong: mostDerived is ignored.
-void* __fastcall WrongConstruct(void* self, void* edx, const String* msg, std::uint32_t /*mostDerived*/) {
+void* __fastcall WrongConstruct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t /*mostDerived*/) {
     return CEventQueueOverflow_Construct(self, edx, msg, 1);
 }
 

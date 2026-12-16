@@ -81,32 +81,32 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using PlayerFn = std::uint32_t(__stdcall*)(std::uint32_t player);
 using CopyFn = std::uint32_t(__stdcall*)(const std::uint32_t* first, const std::uint32_t* last, std::uint32_t* dest);
 
-std::uint32_t __fastcall AI_Census_Construct(void* self, void* edx);
-std::uint32_t __fastcall AI_Census_CountBuildings(void* self, void* edx);
-std::uint32_t __fastcall AI_Census_ComputeTeamStrength(void* self, void* edx);
+std::uint32_t __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
+std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* edx);
+std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);
 std::uint32_t __fastcall AI_PtrVector_Size(void* self, void* edx);
 std::uint32_t __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
                                                  std::uint32_t* dest);
 std::uint32_t __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* edx);
 
-S3RE_HOOK(0x0055b6b0, AI_Census_Construct, ThisFn, Original_AI_Census_Construct, AI_Census_Construct);
+S3RE_HOOK(0x0055b6b0, AI_Census_Construct, decltype(&AI_Census_Construct), Original_AI_Census_Construct, AI_Census_Construct);
 
 // Purpose: Constructor of the computer players' census of the world.
-std::uint32_t __fastcall AI_Census_Construct(void* self, void* /*edx*/) {
-    for (std::uint32_t& value : AsCensus(self)->dwords18e4) {
+std::uint32_t __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+    for (std::uint32_t& value : self->dwords18e4) {
         value = 0;
     }
-    AI_ResetAgentData(reinterpret_cast<s3re::game::ai::AiAgentData*>(self), nullptr);
+    AI_ResetAgentData(self, nullptr);
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x0055be00, AI_Census_CountBuildings, ThisFn, Original_AI_Census_CountBuildings, AI_Census_CountBuildings);
+S3RE_HOOK(0x0055be00, AI_Census_CountBuildings, decltype(&AI_Census_CountBuildings), Original_AI_Census_CountBuildings, AI_Census_CountBuildings);
 
 // Purpose: Counts every player's finished buildings per type, for the
 // computer players' planning.
-std::uint32_t __fastcall AI_Census_CountBuildings(void* self, void* /*edx*/) {
-    AiAgentData* census = AsCensus(self);
+std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+    AiAgentData* census = self;
     std::memset(census->buildings, 0, sizeof(census->buildings));
     census->buildings_counted = 0;
     // Flat like the original (owner * 57 + type; types are not range-checked).
@@ -124,14 +124,14 @@ std::uint32_t __fastcall AI_Census_CountBuildings(void* self, void* /*edx*/) {
     return world->building_high_water + 1;
 }
 
-S3RE_HOOK(0x0055bea0, AI_Census_ComputeTeamStrength, ThisFn, Original_AI_Census_ComputeTeamStrength,
+S3RE_HOOK(0x0055bea0, AI_Census_ComputeTeamStrength, decltype(&AI_Census_ComputeTeamStrength), Original_AI_Census_ComputeTeamStrength,
           AI_Census_ComputeTeamStrength);
 
 // Purpose: Rates the military strength of each player's team (soldiers and
 // towers of all players in it), probably for the computer players' attack
 // and defence decisions.
-std::uint32_t __fastcall AI_Census_ComputeTeamStrength(void* self, void* /*edx*/) {
-    AiAgentData* census = AsCensus(self);
+std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+    AiAgentData* census = self;
     for (std::size_t i = 0; i < kPlayers; ++i) {
         census->team_strength[i] = 0;
         const CGameData* world = g_aiMapWorld;
@@ -244,14 +244,14 @@ struct CensusFunctions {
 };
 
 CensusFunctions OriginalCensus() {
-    return {Original_AI_Census_Construct, Original_AI_Census_CountBuildings,
-            Original_AI_Census_ComputeTeamStrength, Original_AI_StartPositionWalkRegion,
+    return {test::AnyFunction(Original_AI_Census_Construct), test::AnyFunction(Original_AI_Census_CountBuildings),
+            test::AnyFunction(Original_AI_Census_ComputeTeamStrength), Original_AI_StartPositionWalkRegion,
             Original_AI_PtrVector_Size, Original_AI_UninitializedCopyPtrs,
             test::AnyFunction(Original_AI_CEvaLand_SumAllCells)};
 }
 
 CensusFunctions OurCensus() {
-    return {&AI_Census_Construct, &AI_Census_CountBuildings, &AI_Census_ComputeTeamStrength,
+    return {test::AnyFunction(&AI_Census_Construct), test::AnyFunction(&AI_Census_CountBuildings), test::AnyFunction(&AI_Census_ComputeTeamStrength),
             &AI_StartPositionWalkRegion, &AI_PtrVector_Size, &AI_UninitializedCopyPtrs,
             test::AnyFunction(&AI_CEvaLand_SumAllCells)};
 }
@@ -441,7 +441,7 @@ std::uint32_t __fastcall WrongCountBuildings(void* self, void* /*edx*/) {
     return world->building_high_water + 1;
 }
 
-std::uint32_t __fastcall WrongTeamStrength(void* self, void* edx) {
+std::uint32_t __fastcall WrongTeamStrength(s3re::game::ai::AiAgentData* self, void* edx) {
     // Wrong: castles count once.
     const std::uint32_t result = AI_Census_ComputeTeamStrength(self, edx);
     AiAgentData* census = AsCensus(self);
@@ -487,7 +487,7 @@ S3RE_TEST(AiCensus_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     };
     probe([](CensusFunctions& f) { f.countBuildings = &WrongCountBuildings; });
-    probe([](CensusFunctions& f) { f.teamStrength = &WrongTeamStrength; });
+    probe([](CensusFunctions& f) { f.teamStrength = test::AnyFunction(&WrongTeamStrength); });
     probe([](CensusFunctions& f) { f.walkRegion = &WrongWalkRegion; });
     probe([](CensusFunctions& f) { f.vectorSize = &WrongVectorSize; });
 }

@@ -385,7 +385,7 @@ void AppendFolder(StringVector* folders, const String* folder) {
 
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
 void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-void __fastcall CGraphicsData_Destroy(void* self, void* edx);
+void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                             const String* file);
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
@@ -430,11 +430,11 @@ S3RE_HOOK(0x005f68b0, CGraphicsData_Destroy, GfxDestroyFn, Original_CGraphicsDat
 
 // Purpose: destructor of the graphics data: unmaps the files and deletes
 // the mapping objects.
-void __fastcall CGraphicsData_Destroy(void* self, void* /*edx*/) {
-    CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
+void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) {
+    CGraphicsData* const gfx = self;
     gfx->vtable = vtables::kCGraphicsData;
     if (gfx->views[0] != 0) {
-        reinterpret_cast<gfx::CGraphicsData*>(self)->Close();
+        self->Close();
     }
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
@@ -452,7 +452,7 @@ S3RE_HOOK(0x005f6890, CGraphicsData_DeletingDestroy, GfxDeletingFn, Original_CGr
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
 void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    CGraphicsData_Destroy(self, nullptr);
+    CGraphicsData_Destroy(static_cast<s3re::game::gfx::CGraphicsData*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

@@ -128,7 +128,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
 
 // win32_exceptions.cpp
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -347,7 +347,7 @@ void* ConstructResultException(void* self, std::int32_t hr, const char* where, s
     String message;
     MakeEmpty(&message, allocator);
     framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
-    Win32_CRunTimeError_Construct(self, nullptr, &message, 0);
+    Win32_CRunTimeError_Construct(static_cast<s3re::game::framework::CException*>(self), nullptr, &message, 0);
     EraseAndFree(&message);
     exception->result = hr;
     exception->where = where;

@@ -782,10 +782,10 @@ std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void
 
 // Purpose: Constructor of the menus' drawer: the menu resolution from the
 // configuration (640 x 480 when the config asks for it).
-std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
+std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void*, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
                                               std::uint32_t c) {
-    Call1(S3RE_CALL(kGameDrawerConstruct, DirectX_CGameDrawer_Construct), self, a);
-    CDrawer* const drawer = As<CDrawer>(self);
+    Call1(S3RE_CALL(kGameDrawerConstruct, DirectX_CGameDrawer_Construct), reinterpret_cast<std::uintptr_t>(self), a);
+    CDrawer* const drawer = self;
     const std::uintptr_t config = g_config.address();
     drawer->width = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword8C, GetMemberDword8C), config));
     drawer->height = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), config));
@@ -801,13 +801,13 @@ std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::u
         drawer->width = kMenuWidthFixed;
         drawer->height = kMenuHeightFixed;
     }
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Draws a screen element into the back surface and copies it to
 // the primary surface.
-std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, s3re::game::ui::CScreenElement* element) {
-    CDrawer* const drawer = As<CDrawer>(self);
+std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void*, s3re::game::ui::CScreenElement* element) {
+    CDrawer* const drawer = self;
     RECT clip{0, 0, drawer->width, drawer->height};
     RECT source{0, 0, drawer->width, drawer->height};
     element->DrawClipped(reinterpret_cast<s3re::game::framework::CSurface*>(drawer->back), &clip);
@@ -816,10 +816,9 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, s3re
 }
 
 // Purpose: Asks the window to change the display mode (message 0x804).
-std::uint32_t __fastcall MenuDrawer_SetDisplayMode(std::uintptr_t self, void*) {
-    return static_cast<std::uint32_t>(
-        g_importSendMessageA.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(As<CDrawer>(self)->window)),
-                                   kMessageSetDisplayMode, 1, 0));
+std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void*) {
+    return static_cast<std::uint32_t>(g_importSendMessageA.get()(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->window)), kMessageSetDisplayMode, 1, 0));
 }
 
 // Purpose: Releases the menus' surfaces and graphics.
@@ -895,7 +894,7 @@ S3RE_HOOK(0x00497d20, MenuDrawThread_SetCursor, decltype(&MenuDrawThread_SetCurs
           MenuDrawThread_SetCursor);
 S3RE_HOOK(0x00497d50, MenuDrawer_Construct, decltype(&MenuDrawer_Construct), Original_MenuDrawer_Construct, MenuDrawer_Construct);
 S3RE_HOOK(0x00497e50, MenuDrawer_DrawAndFlip, decltype(&MenuDrawer_DrawAndFlip), Original_MenuDrawer_DrawAndFlip, MenuDrawer_DrawAndFlip);
-S3RE_HOOK(0x00497ed0, MenuDrawer_SetDisplayMode, Member0, Original_MenuDrawer_SetDisplayMode,
+S3RE_HOOK(0x00497ed0, MenuDrawer_SetDisplayMode, decltype(&MenuDrawer_SetDisplayMode), Original_MenuDrawer_SetDisplayMode,
           MenuDrawer_SetDisplayMode);
 S3RE_HOOK(0x00498640, MenuDrawer_ReleaseSurfaces, Member1, Original_MenuDrawer_ReleaseSurfaces,
           MenuDrawer_ReleaseSurfaces);
@@ -1228,8 +1227,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
          });
     Pair(ctx, "CDrawer::DrawAndFlip", cases, static_cast<Member1>(test::AnyFunction(Original_MenuDrawer_DrawAndFlip)), f.drawAndFlip,
          [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kElement)); });
-    Pair(ctx, "CDrawer::SetDisplayMode", cases, Original_MenuDrawer_SetDisplayMode,
-         Member0{&MenuDrawer_SetDisplayMode}, m0);
+    Pair(ctx, "CDrawer::SetDisplayMode", cases, static_cast<Member0>(test::AnyFunction(Original_MenuDrawer_SetDisplayMode)),
+         Member0{test::AnyFunction(&MenuDrawer_SetDisplayMode)}, m0);
     Pair(ctx, "CDrawer::ReleaseSurfaces", cases, Original_MenuDrawer_ReleaseSurfaces,
          Member1{&MenuDrawer_ReleaseSurfaces}, m1);
     Pair(ctx, "CDrawer::RestoreSurfaces", cases, Original_MenuDrawer_RestoreSurfaces,
@@ -1288,11 +1287,11 @@ std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint3
     Call2(kDrawClipped, element, drawer->back, Address(&clip));
     return Call5(kDDBltFast, SurfaceOf(drawer->primary), 0, 0, drawer->back, Address(&clip), 1);
 }
-std::uint32_t __fastcall WrongDrawer(std::uintptr_t self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
+std::uint32_t __fastcall WrongDrawer(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
                                      std::uint32_t c) {
     MenuDrawer_Construct(self, edx, a, graphics, c);
-    As<CDrawer>(self)->unk9c = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphics));
-    return static_cast<std::uint32_t>(self);
+    self->unk9c = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphics));
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 }  // namespace

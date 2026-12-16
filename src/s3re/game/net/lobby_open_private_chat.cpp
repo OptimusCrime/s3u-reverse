@@ -62,7 +62,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);      // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {

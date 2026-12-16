@@ -38,7 +38,7 @@ std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySo
 void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
-String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
 std::uint32_t __fastcall DirectX_CDirectSoundException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
@@ -390,8 +390,8 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             String resultA, resultB;
             rng.Fill(&resultA, sizeof(resultA));
             resultB = resultA;
-            const auto ra = reinterpret_cast<std::uintptr_t>(originals.describe(objectA, nullptr, &resultA));
-            const auto rb = reinterpret_cast<std::uintptr_t>(ours.describe(objectB, nullptr, &resultB));
+            const auto ra = reinterpret_cast<std::uintptr_t>(originals.describe(reinterpret_cast<s3re::game::framework::CDirectSoundException*>(objectA), nullptr, &resultA));
+            const auto rb = reinterpret_cast<std::uintptr_t>(ours.describe(reinterpret_cast<s3re::game::framework::CDirectSoundException*>(objectB), nullptr, &resultB));
             same &= S3RE_EXPECT_EQ(ra - reinterpret_cast<std::uintptr_t>(&resultA),
                                    rb - reinterpret_cast<std::uintptr_t>(&resultB));
             same &= SameString(ctx, resultA, resultB, false);  // the allocator byte: see the header
@@ -456,7 +456,7 @@ void* __fastcall WrongMemorySoundFileName(void* self, void* edx, const void* for
     static_cast<std::uint8_t*>(self)[5] ^= 1;
     return self;
 }
-String* __fastcall WrongDSExceptionDescribe(void* self, void* edx, String* result) {
+String* __fastcall WrongDSExceptionDescribe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result) {
     DirectX_CDirectSoundException_Describe(self, edx, result);
     reinterpret_cast<std::uint8_t*>(result)[1] ^= 1;
     return result;

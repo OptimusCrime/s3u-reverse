@@ -87,7 +87,6 @@ struct CStaticImage : CScreenElement {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CStaticImage* Construct(const RECT* rect, std::uint32_t image);
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t SetImage(std::uint32_t image);
     // </generated methods>
 };
@@ -106,7 +105,6 @@ struct CStaticFrame : CScreenElement {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CStaticFrame* Construct(const RECT* rect, std::uint32_t file, std::uint32_t frame);
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t SetFrame(std::uint32_t file, std::uint32_t frame);
     // </generated methods>
 };
@@ -117,7 +115,6 @@ struct CStaticColorIndexedFrame : CScreenElement {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CStaticColorIndexedFrame* Construct(const RECT* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
     // </generated methods>
 };

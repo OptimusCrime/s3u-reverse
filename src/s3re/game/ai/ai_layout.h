@@ -266,6 +266,7 @@ struct ComputerPlayer {
     std::uint32_t AddNoteUnder(s3re::game::ai::BlackBoardNote* note, const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester);
     std::uint32_t AddPendingNote(std::uint32_t id);
     std::uint32_t AddRootNote(std::uint32_t id);
+    s3re::game::ai::ComputerPlayer* Construct(s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);
     std::uint32_t DeactivateNote(std::uint32_t id);
     void DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
     void DeleteDoomedNotes();
@@ -741,6 +742,7 @@ struct AiLandEvaluation {
 
     // <generated methods: python tools/class_methods.py gen>
     void AddArea(std::uint32_t area, std::uint32_t player);
+    s3re::game::ai::AiLandEvaluation* Construct();
     std::uint32_t Destroy();
     std::uint32_t EvaluateAllCells();
     std::uint32_t EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);

@@ -94,10 +94,10 @@ namespace s3re::game {
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
 void NoOp();  // ai/ai_constant_slots.cpp (naked)
@@ -348,11 +348,11 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
 void AssignDefaultChat(std::uint32_t result) {
     std::uint8_t local[kPrivateChatSize];
     const auto localAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(local));
-    S3RE_CALL(kPrivateChatConstruct, game::LobbyClient_CPrivateChat_Construct)(local, nullptr);
+    S3RE_CALL(kPrivateChatConstruct, game::LobbyClient_CPrivateChat_Construct)(reinterpret_cast<game::lobby::PrivateChat*>(local), nullptr);
     __try {
         CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result, localAddress);
     } __finally {
-        S3RE_CALL(kPrivateChatDestroy, game::LobbyClient_CPrivateChat_Destroy)(local, nullptr);
+        S3RE_CALL(kPrivateChatDestroy, game::LobbyClient_CPrivateChat_Destroy)(reinterpret_cast<game::lobby::PrivateChat*>(local), nullptr);
     }
 }
 

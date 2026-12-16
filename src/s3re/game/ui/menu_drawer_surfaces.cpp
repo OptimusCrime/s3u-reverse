@@ -88,11 +88,11 @@ void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceD
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(void* self, void*, void* owner);
+std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void*, void* owner);
 s3re::game::framework::CPrimarySurfaceObject* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void*, void* surface);
-std::uint32_t __fastcall SetMemberByte7CToOne(void* self, void*, std::uint32_t);
+std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);
 // framework/framework_small.cpp
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 // framework/game_config_fields.cpp

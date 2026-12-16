@@ -281,11 +281,11 @@ std::uint32_t __fastcall Lobby_AppendSizedBlock(framework::CLMGeneric* self, voi
 
 // Purpose: Reads a game player's status record (0x18 bytes) from a lobby
 // message.
-void* __fastcall Lobby_ReadGamePlayerStatus(void* self, void*, void* result) {
+void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result) {
     std::uint32_t status[kGamePlayerStatusBytes / 4];
     S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(status, nullptr);
-    (reinterpret_cast<framework::CLMGeneric*>(self))->Read(status, kGamePlayerStatusBytes,
-                                                           nullptr);  // ret 0xc
+    self->Read(status, kGamePlayerStatusBytes,
+               nullptr);  // ret 0xc
     std::memcpy(result, status, kGamePlayerStatusBytes);
     return result;
 }
@@ -327,7 +327,7 @@ using SetPortFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t);
 using ThisFn = void*(__fastcall*)(void*, void*);
 using ReadFn = std::uint32_t(__fastcall*)(void*, void*);
 using BlockFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
-using ResultFn = void*(__fastcall*)(void*, void*, void*);
+using ResultFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, void*);
 using EqualFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
 
 S3RE_HOOK(0x005ec9f0, Lobby_CSocketAddress_Construct, AddressFn, Original_Lobby_CSocketAddress_Construct,
@@ -587,8 +587,8 @@ std::uint32_t CallAppendBlock(bool o, void* obj, const void* other, std::uint32_
 }
 std::uint32_t CallReadStatus(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
     // The result into the object's second half (+0x24).
-    return U(Pick<ResultFn>(o, Original_Lobby_ReadGamePlayerStatus, &Lobby_ReadGamePlayerStatus)(
-        obj, nullptr, static_cast<std::uint8_t*>(obj) + 0x24));
+    return U(Pick<ResultFn>(o, test::AnyFunction(Original_Lobby_ReadGamePlayerStatus), test::AnyFunction(&Lobby_ReadGamePlayerStatus))(
+        static_cast<s3re::game::framework::CLMGeneric*>(obj), nullptr, static_cast<std::uint8_t*>(obj) + 0x24));
 }
 std::uint32_t CallImageEqual(bool o, void* obj, const void* other, std::uint32_t a, std::uint32_t) {
     // Sometimes equal ids: the other's first dwords copied from the object.

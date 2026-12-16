@@ -280,7 +280,7 @@ struct DirectPlayName;  // framework/directx_play_players.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);            // framework/win32_exception_copies.cpp
-std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);  // framework/directx_netsession.cpp
+std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* /*edx*/);  // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_Close(framework::CGameNetSession* self, void*);  // framework/directx_netsession_game.cpp
 void __fastcall DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self, void*);         // framework/directx_netsession_game.cpp
@@ -289,42 +289,42 @@ s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortc
 s3re::game::framework::CPlayer* __fastcall DirectX_CRemotePlayer_Construct(
     s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const framework::DirectPlayName* name);  // framework/directx_play_players.cpp
 s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_Construct(s3re::game::framework::CPlayer* self, void*);                // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_Destroy(void* self, void*);  // framework/directx_netsession_game.cpp
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);      // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(void* self, void*);  // framework/directx_netsession_game.cpp
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_Clear(
-    void* self, void*);  // framework/directx_netsession_game.cpp        // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_Send(void* self, void*, const framework::CPlayer* to, std::uint32_t flags,
+    s3re::game::framework::CPlayer* self, void*);  // framework/directx_netsession_game.cpp        // framework/directx_play_players.cpp
+std::uint32_t __fastcall DirectX_CLocalPlayer_Send(s3re::game::framework::CPlayer* self, void*, const framework::CPlayer* to, std::uint32_t flags,
                                                    std::uint32_t data,
                                                    std::uint32_t size);            // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(void* self, void*);  // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_Create(void* self, void*, const framework::DirectPlayName* name,
+std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
+std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const framework::DirectPlayName* name,
                                                      std::uint32_t data, std::uint32_t size,
                                                      std::uint32_t flags);  // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(void* self, void*, std::uint32_t data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, std::uint32_t data, std::uint32_t size,
                                                       std::uint32_t from);  // framework/directx_play_players.cpp
 void __fastcall DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSession* self, void*, const std::uint32_t* message,
                                                         std::uint32_t);         // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_netsession_game.cpp
-std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(void* self, void*);  // framework/directx_play_players.cpp
+std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* /*edx*/,
                                               s3re::game::framework::SessionDescription* desc);                // framework/string_members.cpp
-const void* __fastcall DirectX_CRunningSession_GetInstance(void* self, void*);  // framework/directx_netsession.cpp
+const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);  // net/net_small.cpp
 std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
                                              std::uint32_t other);                     // net/menu_net_thread.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* /*edx*/, s3re::game::framework::CRunningSession* x);  // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* /*edx*/);               // framework/string_members.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
-    void* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
+    s3re::game::framework::CConnectionShortcut* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
 void NoOp();                                                          // ai/ai_constant_slots.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-void* __fastcall DirectX_CPlayer_Construct(void* self, void* /*edx*/, std::uint32_t id, msvc6::String name0c,
+void* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* /*edx*/, std::uint32_t id, msvc6::String name0c,
                                            msvc6::String name1c);  // framework/directx_play.cpp
 
 namespace {
@@ -1051,9 +1051,9 @@ void ClearUnwinding(void* self, Clear clear, Unwind unwind) {
 }  // namespace
 
 // Purpose: destructor of the local player (removes it from the session).
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_Destroy(void* self, void*) {
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*) {
     SetGameLocalVtables(self);
-    if (AsPlayer(self)->id != 0) {
+    if (self->id != 0) {
         ClearUnwinding(self, S3RE_CALL(kGameLocalClear, DirectX_CGameLocalPlayer_Clear),
                        S3RE_CALL(kLocalDestroy, DirectX_CLocalPlayer_Destroy));
     }
@@ -1078,8 +1078,8 @@ void RemoveFromIndex(CPlayer* player) {
 }  // namespace
 
 // Purpose: removes the local player from the session (and its index).
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(void* self, void*) {
-    CPlayer* const player = AsPlayer(self);
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*) {
+    CPlayer* const player = self;
     RemoveFromIndex(player);
     if (LocalFlag(self) != 0) {
         player->id = 0;
@@ -1124,9 +1124,9 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetPlayerData(void* self, void
 
 // Purpose: sends a message from the local player (a failure is logged and
 // reported).
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_Send(void* self, void*, const CPlayer* to, std::uint32_t flags,
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_Send(s3re::game::framework::CPlayer* self, void*, const CPlayer* to, std::uint32_t flags,
                                                        std::uint32_t data, std::uint32_t size) {
-    CPlayer* const player = AsPlayer(self);
+    CPlayer* const player = self;
     CaughtException caught;
     const std::uint32_t eax = Guarded(
         [&] { return Call(S3RE_CALL(kLocalSend, DirectX_CLocalPlayer_Send), self, Ptr(to), flags, data, size); },
@@ -1145,8 +1145,8 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_Send(void* self, void*, const 
 
 // Purpose: the number of messages waiting for the local player; a failure
 // is logged and treated as a lost session.
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetMessageCount(void* self, void*) {
-    CPlayer* const player = AsPlayer(self);
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*) {
+    CPlayer* const player = self;
     CaughtException caught;
     const std::uint32_t eax = Guarded(
         [&] { return Call(S3RE_CALL(kLocalGetMessageCount, DirectX_CLocalPlayer_GetMessageCount), self); }, &caught);
@@ -1163,9 +1163,9 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetMessageCount(void* self, vo
 
 // Purpose: creates the local player in the session and adds it to the
 // session's player index.
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_Create(void* self, void*, std::uint32_t name, std::uint32_t data,
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_Create(s3re::game::framework::CPlayer* self, void*, std::uint32_t name, std::uint32_t data,
                                                          std::uint32_t size, std::uint32_t flags) {
-    CPlayer* const player = AsPlayer(self);
+    CPlayer* const player = self;
     Call(S3RE_CALL(kLocalCreate, DirectX_CLocalPlayer_Create), self, name, data, size, flags);
     const PlayerIndex entry{player->id, player};
     const std::uint32_t eax = InsertIndex(&SessionOf(player)->playerIndex, entry);
@@ -1176,9 +1176,9 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_Create(void* self, void*, std:
 // Purpose: takes the next message for the local player; system messages go
 // to the session, messages from unknown players are dropped. True with the
 // sender's record for a player's message.
-std::uint8_t __fastcall DirectX_CGameLocalPlayer_Receive(void* self, void*, std::uint32_t data, std::uint32_t size,
+std::uint8_t __fastcall DirectX_CGameLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, std::uint32_t data, std::uint32_t size,
                                                  std::uint32_t from) {
-    CPlayer* const player = AsPlayer(self);
+    CPlayer* const player = self;
     std::uint32_t sender = size;  // the stack slot of `size` (see the file comment)
     const auto received = static_cast<std::uint8_t>(
         Call(S3RE_CALL(kLocalReceive, DirectX_CLocalPlayer_Receive), self, data, size, Ptr(&sender)));
@@ -1216,9 +1216,9 @@ void* __fastcall DirectX_CGameRemotePlayer_ScalarDeletingDestructor(void* self, 
 }
 
 // Purpose: the record of another computer's player in the game's session.
-void* __fastcall DirectX_CGameRemotePlayer_Construct(void* self, void*, std::uint32_t id, std::uint32_t name) {
+void* __fastcall DirectX_CGameRemotePlayer_Construct(s3re::game::framework::CPlayer* self, void*, std::uint32_t id, std::uint32_t name) {
     Call(S3RE_CALL(kRemotePlayerConstruct, DirectX_CRemotePlayer_Construct), self, id, name);
-    AsPlayer(self)->vtable = vtables::kCGameRemotePlayer;
+    self->vtable = vtables::kCGameRemotePlayer;
     return self;
 }
 
@@ -1234,11 +1234,11 @@ std::uint32_t __fastcall DirectX_CGameRemotePlayer_Destroy(framework::CPlayer* s
 
 // Purpose: clears a remote player's record (a failure is logged and
 // reported).
-std::uint32_t __fastcall DirectX_CGameRemotePlayer_Clear(void* self, void*) {
-    CPlayer* const player = AsPlayer(self);
+std::uint32_t __fastcall DirectX_CGameRemotePlayer_Clear(s3re::game::framework::CPlayer* self, void*) {
+    CPlayer* const player = self;
     CaughtException caught;
     const std::uint32_t eax =
-        Guarded([&] { return reinterpret_cast<framework::CPlayer*>(self)->Clear(); }, &caught);
+        Guarded([&] { return self->Clear(); }, &caught);
     if (!caught.caught) {
         return eax;
     }
@@ -1256,8 +1256,8 @@ std::uint32_t __fastcall DirectX_CGameRemotePlayer_GetPlayerData(void* self, voi
 
 // Purpose: removes a remote player from the session (a failure is logged
 // and reported).
-std::uint32_t __fastcall DirectX_CGameRemotePlayer_DestroyPlayer(void* self, void*) {
-    CPlayer* const player = AsPlayer(self);
+std::uint32_t __fastcall DirectX_CGameRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*) {
+    CPlayer* const player = self;
     CaughtException caught;
     const std::uint32_t eax = Guarded(
         [&] { return Call(S3RE_CALL(kRemoteDestroyPlayer, DirectX_CRemotePlayer_DestroyPlayer), self); }, &caught);
@@ -1271,22 +1271,22 @@ std::uint32_t __fastcall DirectX_CGameRemotePlayer_DestroyPlayer(void* self, voi
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
 using Ctor1Fn = s3re::game::framework::CGameNetSession*(__fastcall*)(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t a);
-using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using Ctor2Fn = void*(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t a, std::uint32_t b);
 using ScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using Member0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
-using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member4Fn = std::uint32_t(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d);
 using VoidMember0Fn = void(__fastcall*)(void* self, void* edx);
 using IndexCtorFn = void*(__fastcall*)(void* self, void* edx, CPlayer* player);
 using IndexLessFn = std::uint32_t(__fastcall*)(void* self, void* edx, const PlayerIndex* other);
-using SendFn = std::uint32_t(__fastcall*)(void* self, void* edx, const CPlayer* to, std::uint32_t flags,
+using SendFn = std::uint32_t(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx, const CPlayer* to, std::uint32_t flags,
                                           std::uint32_t data, std::uint32_t size);
-using ReceiveFn = std::uint8_t(__fastcall*)(void* self, void* edx, std::uint32_t data, std::uint32_t size,
+using ReceiveFn = std::uint8_t(__fastcall*)(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
                                     std::uint32_t from);
 
-S3RE_HOOK(0x005bb410, DirectX_CGameNetSession_Construct, Ctor1Fn, Original_DirectX_CGameNetSession_Construct,
+S3RE_HOOK(0x005bb410, DirectX_CGameNetSession_Construct, decltype(&DirectX_CGameNetSession_Construct), Original_DirectX_CGameNetSession_Construct,
           DirectX_CGameNetSession_Construct);
 S3RE_HOOK(0x005bb500, DirectX_CGameNetSession_ScalarDeletingDestructor, decltype(&DirectX_CGameNetSession_ScalarDeletingDestructor),
           Original_DirectX_CGameNetSession_ScalarDeletingDestructor, DirectX_CGameNetSession_ScalarDeletingDestructor);
@@ -1325,32 +1325,32 @@ S3RE_HOOK(0x005bd270, DirectX_CGameLocalPlayer_Construct, CtorFn, Original_Direc
 S3RE_HOOK(0x005bd2a0, DirectX_CGameLocalPlayer_ScalarDeletingDestructor, ScalarDtorFn,
           Original_DirectX_CGameLocalPlayer_ScalarDeletingDestructor,
           DirectX_CGameLocalPlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x005bd2c0, DirectX_CGameLocalPlayer_Destroy, Member0Fn, Original_DirectX_CGameLocalPlayer_Destroy,
+S3RE_HOOK(0x005bd2c0, DirectX_CGameLocalPlayer_Destroy, decltype(&DirectX_CGameLocalPlayer_Destroy), Original_DirectX_CGameLocalPlayer_Destroy,
           DirectX_CGameLocalPlayer_Destroy);
-S3RE_HOOK(0x005bd330, DirectX_CGameLocalPlayer_Clear, Member0Fn, Original_DirectX_CGameLocalPlayer_Clear,
+S3RE_HOOK(0x005bd330, DirectX_CGameLocalPlayer_Clear, decltype(&DirectX_CGameLocalPlayer_Clear), Original_DirectX_CGameLocalPlayer_Clear,
           DirectX_CGameLocalPlayer_Clear);
 S3RE_HOOK(0x005bd7f0, DirectX_CGameLocalPlayer_GetPlayerData, Member3Fn,
           Original_DirectX_CGameLocalPlayer_GetPlayerData, DirectX_CGameLocalPlayer_GetPlayerData);
-S3RE_HOOK(0x005bd5b0, DirectX_CGameLocalPlayer_Send, SendFn, Original_DirectX_CGameLocalPlayer_Send,
+S3RE_HOOK(0x005bd5b0, DirectX_CGameLocalPlayer_Send, decltype(&DirectX_CGameLocalPlayer_Send), Original_DirectX_CGameLocalPlayer_Send,
           DirectX_CGameLocalPlayer_Send);
-S3RE_HOOK(0x005bd890, DirectX_CGameLocalPlayer_GetMessageCount, Member0Fn,
+S3RE_HOOK(0x005bd890, DirectX_CGameLocalPlayer_GetMessageCount, decltype(&DirectX_CGameLocalPlayer_GetMessageCount),
           Original_DirectX_CGameLocalPlayer_GetMessageCount, DirectX_CGameLocalPlayer_GetMessageCount);
-S3RE_HOOK(0x005bd680, DirectX_CGameLocalPlayer_Create, Member4Fn, Original_DirectX_CGameLocalPlayer_Create,
+S3RE_HOOK(0x005bd680, DirectX_CGameLocalPlayer_Create, decltype(&DirectX_CGameLocalPlayer_Create), Original_DirectX_CGameLocalPlayer_Create,
           DirectX_CGameLocalPlayer_Create);
-S3RE_HOOK(0x005bd490, DirectX_CGameLocalPlayer_Receive, ReceiveFn, Original_DirectX_CGameLocalPlayer_Receive,
+S3RE_HOOK(0x005bd490, DirectX_CGameLocalPlayer_Receive, decltype(&DirectX_CGameLocalPlayer_Receive), Original_DirectX_CGameLocalPlayer_Receive,
           DirectX_CGameLocalPlayer_Receive);
 S3RE_HOOK(0x005bd940, DirectX_CGameRemotePlayer_ScalarDeletingDestructor, ScalarDtorFn,
           Original_DirectX_CGameRemotePlayer_ScalarDeletingDestructor,
           DirectX_CGameRemotePlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x005bd960, DirectX_CGameRemotePlayer_Construct, Ctor2Fn, Original_DirectX_CGameRemotePlayer_Construct,
+S3RE_HOOK(0x005bd960, DirectX_CGameRemotePlayer_Construct, decltype(&DirectX_CGameRemotePlayer_Construct), Original_DirectX_CGameRemotePlayer_Construct,
           DirectX_CGameRemotePlayer_Construct);
 S3RE_HOOK(0x005bd980, DirectX_CGameRemotePlayer_Destroy, decltype(&DirectX_CGameRemotePlayer_Destroy), Original_DirectX_CGameRemotePlayer_Destroy,
           DirectX_CGameRemotePlayer_Destroy);
-S3RE_HOOK(0x005bd9f0, DirectX_CGameRemotePlayer_Clear, Member0Fn, Original_DirectX_CGameRemotePlayer_Clear,
+S3RE_HOOK(0x005bd9f0, DirectX_CGameRemotePlayer_Clear, decltype(&DirectX_CGameRemotePlayer_Clear), Original_DirectX_CGameRemotePlayer_Clear,
           DirectX_CGameRemotePlayer_Clear);
 S3RE_HOOK(0x005bdb10, DirectX_CGameRemotePlayer_GetPlayerData, Member3Fn,
           Original_DirectX_CGameRemotePlayer_GetPlayerData, DirectX_CGameRemotePlayer_GetPlayerData);
-S3RE_HOOK(0x005bda80, DirectX_CGameRemotePlayer_DestroyPlayer, Member0Fn,
+S3RE_HOOK(0x005bda80, DirectX_CGameRemotePlayer_DestroyPlayer, decltype(&DirectX_CGameRemotePlayer_DestroyPlayer),
           Original_DirectX_CGameRemotePlayer_DestroyPlayer, DirectX_CGameRemotePlayer_DestroyPlayer);
 
 
@@ -2085,7 +2085,7 @@ S3RE_HOOK(0x005bbd10, DirectX_CGameNetSession_GetSessionDesc, decltype(&DirectX_
 S3RE_HOOK(0x005bbed0, DirectX_CGameNetSession_FindSession, decltype(&DirectX_CGameNetSession_FindSession),
           Original_DirectX_CGameNetSession_FindSession, DirectX_CGameNetSession_FindSession);
 using TcpShortcutFn = s3re::game::framework::CConnectionShortcut*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, msvc6::String host);
-S3RE_HOOK(0x005bacb0, DirectX_CTCPConnectionShortcut_Construct, TcpShortcutFn,
+S3RE_HOOK(0x005bacb0, DirectX_CTCPConnectionShortcut_Construct, decltype(&DirectX_CTCPConnectionShortcut_Construct),
           Original_DirectX_CTCPConnectionShortcut_Construct, DirectX_CTCPConnectionShortcut_Construct);
 using CollectSessionFn = std::uint32_t(__stdcall*)(const void* desc, std::uint32_t* timeout, std::uint32_t flags,
                                                    VectorBase* list);
@@ -2957,7 +2957,7 @@ std::uint32_t __fastcall WrongClose(framework::CGameNetSession* self, void* edx)
 
 std::uint8_t __fastcall WrongReceive(framework::CGameNetSession* self, void* edx, std::uint32_t data, std::uint32_t size,
                                      std::uint32_t from) {
-    return DirectX_CGameLocalPlayer_Receive(self, edx, data, size, from) != 0 ? 1 : 0;
+    return DirectX_CGameLocalPlayer_Receive(reinterpret_cast<s3re::game::framework::CPlayer*>(self), edx, data, size, from) != 0 ? 1 : 0;
 }
 
 void __fastcall WrongSystemMessage(framework::CGameNetSession* self, void* edx, const std::uint32_t* message, std::uint32_t size) {

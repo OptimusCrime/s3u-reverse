@@ -110,7 +110,7 @@ int LogAndPass(const GameText& text) {
 }  // namespace
 
 using SizeFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using OneArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using OneArgFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t a);
 using ObjArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* other);
 using AppendBytesFn = std::uint32_t(__fastcall*)(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
 using AtFn = std::uint8_t*(__fastcall*)(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
@@ -122,9 +122,9 @@ std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* 
 std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const void* other);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
 
@@ -255,13 +255,13 @@ s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework
     return self;
 }
 
-S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy, SizeFn, Original_Lobby_MemoryBlock_Destroy,
+S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy, decltype(&Lobby_MemoryBlock_Destroy), Original_Lobby_MemoryBlock_Destroy,
           Lobby_MemoryBlock_Destroy);
 
 // Purpose: Destructor of a protocol buffer (frees its data).
-std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* /*edx*/) {
     Block(self)->vtable = vtables::kCMemoryBlock;
-    return Lobby_FreeBlock_601250(reinterpret_cast<s3re::game::framework::CMemoryBlock*>(self), nullptr);
+    return Lobby_FreeBlock_601250(self, nullptr);
 }
 
 S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader, decltype(&Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_SetHeader,
@@ -285,11 +285,11 @@ S3RE_HOOK(0x00601e80, Lobby_CLMGeneric_Construct, OneArgFn, Original_Lobby_CLMGe
 
 // Purpose: Constructor of a protocol message with the given message id and
 // an empty body (header only).
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/, std::uint32_t id) {
     Lobby_CMemoryBlock_Construct(&Generic(self)->block, nullptr);
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
     Generic(self)->vtable = vtables::kCLMGeneric;
-    Lobby_CLMGeneric_SetHeader(reinterpret_cast<framework::CLMGeneric*>(self), nullptr, header);
+    Lobby_CLMGeneric_SetHeader(self, nullptr, header);
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
@@ -340,16 +340,16 @@ Ops OriginalOps() {
     return {reinterpret_cast<SizeFn>(Original_Lobby_MemoryBlock_Size),     reinterpret_cast<OneArgFn>(Original_Lobby_MemoryBlock_Reserve),
             reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Append),   Original_Lobby_MemoryBlock_AppendBytes,
             Original_Lobby_MemoryBlock_At,       reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Equal),
-            reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Copy),     Original_Lobby_MemoryBlock_Destroy,
-            reinterpret_cast<OneArgFn>(Original_Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_Construct,
+            reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Copy),     test::AnyFunction(Original_Lobby_MemoryBlock_Destroy),
+            reinterpret_cast<OneArgFn>(Original_Lobby_CLMGeneric_SetHeader), test::AnyFunction(Original_Lobby_CLMGeneric_Construct),
             reinterpret_cast<ObjArgFn>(Original_Lobby_CLMGeneric_Equal),     Original_Lobby_CLMGeneric_Destroy};
 }
 
 Ops OurOps() {
     return {reinterpret_cast<SizeFn>(&Lobby_MemoryBlock_Size),     reinterpret_cast<OneArgFn>(&Lobby_MemoryBlock_Reserve), reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Append),
             &Lobby_MemoryBlock_AppendBytes, &Lobby_MemoryBlock_At,   reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Equal),
-            reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Copy),     &Lobby_MemoryBlock_Destroy, reinterpret_cast<OneArgFn>(&Lobby_CLMGeneric_SetHeader),
-            &Lobby_CLMGeneric_Construct, reinterpret_cast<ObjArgFn>(&Lobby_CLMGeneric_Equal),    &Lobby_CLMGeneric_Destroy};
+            reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Copy),     test::AnyFunction(&Lobby_MemoryBlock_Destroy), reinterpret_cast<OneArgFn>(&Lobby_CLMGeneric_SetHeader),
+            test::AnyFunction(&Lobby_CLMGeneric_Construct), reinterpret_cast<ObjArgFn>(&Lobby_CLMGeneric_Equal),    &Lobby_CLMGeneric_Destroy};
 }
 
 constexpr int kMessages = 4;
@@ -393,8 +393,8 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
         Message b[kMessages] = {};
         for (int i = 0; i < kMessages; ++i) {
             const std::uint32_t id = ctx.rng().Next32();
-            original.construct(&a[i], nullptr, id);
-            candidate.construct(&b[i], nullptr, id);
+            original.construct(test::AnyPointer(&a[i]), nullptr, id);
+            candidate.construct(test::AnyPointer(&b[i]), nullptr, id);
         }
         for (int step = 0; step < 30; ++step) {
             const int op = static_cast<int>(ctx.rng().Below(11));
@@ -415,8 +415,8 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
                         // write past the block (the original's own bug).
                         continue;
                     }
-                    original.reserve(BlockOf(a[i]), nullptr, n);
-                    candidate.reserve(BlockOf(b[i]), nullptr, n);
+                    original.reserve(test::AnyPointer(BlockOf(a[i])), nullptr, n);
+                    candidate.reserve(test::AnyPointer(BlockOf(b[i])), nullptr, n);
                     compareResult = false;
                     break;
                 case 2:
@@ -467,8 +467,8 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
                     break;
                 case 8: {
                     const std::uint32_t header = ctx.rng().Next32();
-                    original.setHeader(&a[i], nullptr, header);
-                    candidate.setHeader(&b[i], nullptr, header);
+                    original.setHeader(test::AnyPointer(&a[i]), nullptr, header);
+                    candidate.setHeader(test::AnyPointer(&b[i]), nullptr, header);
                     compareResult = false;
                     break;
                 }
@@ -478,8 +478,8 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
                     const std::uint32_t id = ctx.rng().Next32();
                     ra = original.genericDestroy(&a[i], nullptr);
                     rb = candidate.genericDestroy(&b[i], nullptr);
-                    ra |= original.construct(&a[i], nullptr, id) == reinterpret_cast<std::uintptr_t>(&a[i]) ? 2 : 0;
-                    rb |= candidate.construct(&b[i], nullptr, id) == reinterpret_cast<std::uintptr_t>(&b[i]) ? 2 : 0;
+                    ra |= original.construct(test::AnyPointer(&a[i]), nullptr, id) == reinterpret_cast<std::uintptr_t>(&a[i]) ? 2 : 0;
+                    rb |= candidate.construct(test::AnyPointer(&b[i]), nullptr, id) == reinterpret_cast<std::uintptr_t>(&b[i]) ? 2 : 0;
                     break;
                 }
                 default:

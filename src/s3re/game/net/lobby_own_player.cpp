@@ -61,7 +61,7 @@ std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);  // game/net
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
-    void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
+    s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
     const msvc6::String* text, lobby::SocketAddress address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,

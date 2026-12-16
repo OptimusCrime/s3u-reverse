@@ -64,8 +64,8 @@ struct Functions {
 Functions Originals() {
     return {Original_DirectX_DSErrorText,
             Original_DirectX_CheckDSResult,
-            Original_DirectX_CDirectSound_Construct,
-            Original_DirectX_CDirectSound_Destroy,
+            test::AnyFunction(Original_DirectX_CDirectSound_Construct),
+            test::AnyFunction(Original_DirectX_CDirectSound_Destroy),
             Original_DirectX_CDirectSound_DeletingDestroy,
             test::AnyFunction(Original_DirectX_CDirectSound_Connect),
             test::AnyFunction(Original_DirectX_CDirectSound_Disconnect),
@@ -83,18 +83,18 @@ Functions Originals() {
             Original_DirectX_CDirectSoundBuffer_RestoreAll,
             test::AnyFunction(Original_DirectX_CDirectSoundBuffer_DSRestore),
             test::AnyFunction(Original_DirectX_CDirectSoundBuffer_DSGetVolume),
-            Original_DirectX_CPrimaryBuffer_Construct,
-            Original_DirectX_CPrimaryBuffer_Create,
-            Original_DirectX_CSecondaryBuffer_Construct,
-            Original_DirectX_CSecondaryBuffer_Create,
-            Original_DirectX_CSoundEffectBuffer_Construct};
+            test::AnyFunction(Original_DirectX_CPrimaryBuffer_Construct),
+            test::AnyFunction(Original_DirectX_CPrimaryBuffer_Create),
+            test::AnyFunction(Original_DirectX_CSecondaryBuffer_Construct),
+            test::AnyFunction(Original_DirectX_CSecondaryBuffer_Create),
+            test::AnyFunction(Original_DirectX_CSoundEffectBuffer_Construct)};
 }
 
 Functions Ours() {
     return {&DirectX_DSErrorText,
             &DirectX_CheckDSResult,
-            &DirectX_CDirectSound_Construct,
-            &DirectX_CDirectSound_Destroy,
+            test::AnyFunction(&DirectX_CDirectSound_Construct),
+            test::AnyFunction(&DirectX_CDirectSound_Destroy),
             &DirectX_CDirectSound_DeletingDestroy,
             test::AnyFunction(&DirectX_CDirectSound_Connect),
             test::AnyFunction(&DirectX_CDirectSound_Disconnect),
@@ -112,11 +112,11 @@ Functions Ours() {
             &DirectX_CDirectSoundBuffer_RestoreAll,
             test::AnyFunction(&DirectX_CDirectSoundBuffer_DSRestore),
             test::AnyFunction(&DirectX_CDirectSoundBuffer_DSGetVolume),
-            &DirectX_CPrimaryBuffer_Construct,
-            &DirectX_CPrimaryBuffer_Create,
-            &DirectX_CSecondaryBuffer_Construct,
-            &DirectX_CSecondaryBuffer_Create,
-            &DirectX_CSoundEffectBuffer_Construct};
+            test::AnyFunction(&DirectX_CPrimaryBuffer_Construct),
+            test::AnyFunction(&DirectX_CPrimaryBuffer_Create),
+            test::AnyFunction(&DirectX_CSecondaryBuffer_Construct),
+            test::AnyFunction(&DirectX_CSecondaryBuffer_Create),
+            test::AnyFunction(&DirectX_CSoundEffectBuffer_Construct)};
 }
 
 enum Op : std::uint32_t {

@@ -458,16 +458,16 @@ bool ApplicationActive() {
 
 }  // namespace
 
-using EffectThisFn = void*(__fastcall*)(void* self, void* edx);
-using EffectValueFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using EffectThisFn = void*(__fastcall*)(s3re::game::framework::CSoundEffect* self, void* edx);
+using EffectValueFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSoundEffect* self, void* edx);
 using EffectDuplicateFn = void*(__fastcall*)(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
 using NewNodeFn = std::uint32_t(__fastcall*)(s3re::game::fileformats::SkipListDict* self, void* edx, const void* pair, std::uint32_t level);
 using DestroyNodeFn = std::uint32_t(__fastcall*)(s3re::game::fileformats::SkipListDict* self, void* edx, std::uint32_t node, std::uint32_t level);
 using DictIndexFn = void*(__fastcall*)(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
 using IterValueFn = s3re::game::framework::CSoundEffectBuffer*(__fastcall*)(s3re::game::framework::SkipListIter* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 
-void* __fastcall DirectX_CSoundEffect_Construct(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* edx);
+void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
+std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* edx);
 void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* edx, void* file, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* edx);
@@ -491,8 +491,8 @@ S3RE_HOOK(0x005c2aa0, DirectX_CSoundEffect_Construct, EffectThisFn, Original_Dir
           DirectX_CSoundEffect_Construct);
 
 // Purpose: constructor of a sound effect (no sample loaded yet).
-void* __fastcall DirectX_CSoundEffect_Construct(void* self, void* /*edx*/) {
-    CSoundEffect* const effect = AsEffect(self);
+void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
+    CSoundEffect* const effect = self;
     EffectBufferDict* const dict = &effect->duplicates;
     using BaseFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t probability, std::uint32_t levels,
                                       std::uint32_t duplicates);
@@ -515,8 +515,8 @@ S3RE_HOOK(0x005c2b00, DirectX_CSoundEffect_Destroy, EffectValueFn, Original_Dire
           DirectX_CSoundEffect_Destroy);
 
 // Purpose: destructor of a sound effect: releases its buffers and file.
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* /*edx*/) {
-    CSoundEffect* const effect = AsEffect(self);
+std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
+    CSoundEffect* const effect = self;
     effect->vtable = vtables::kCSoundEffect;
     S3RE_CALL_AS(kEffectUnload, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_Unload), ThisFn)(effect, nullptr);
     DestroyBuffer(&effect->master);

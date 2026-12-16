@@ -109,7 +109,7 @@ namespace s3re::game {
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp, win32_errors.cpp
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 void Win32_BuildPlaceMessage(msvc6::String* message, const char* text, const char* file, std::int32_t line);
 
@@ -184,7 +184,7 @@ using HResultCtorFn = s3re::game::framework::CHResult*(__fastcall*)(s3re::game::
                                          const String* location, std::uint32_t mostDerived);
 using CodeCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t code,
                                       std::uint32_t mostDerived);
-using MessageCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+using MessageCtorFn = void*(__fastcall*)(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using ExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using ExceptionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ThrowLocationFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line, std::uint32_t code,
@@ -200,7 +200,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const String* location);
-void* __fastcall Win32_CTimeout_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 void* __fastcall Win32_CMMException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
                                               std::uint32_t mostDerived);
@@ -239,7 +239,7 @@ s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(CHResult* e
     if (mostDerived != 0) {
         error->base.vbase = vbtables::kCHResult;
     }
-    Win32_CRunTimeError_Construct(error, nullptr, msg, 0);
+    Win32_CRunTimeError_Construct(reinterpret_cast<s3re::game::framework::CException*>(error), nullptr, msg, 0);
     error->code = code;
     framework::MakeEmpty(&error->location, static_cast<std::uint8_t>(mostDerived));
     msvc6::String_AssignSubstr(&error->location, nullptr, location, 0, 0xFFFFFFFFu);
@@ -380,12 +380,12 @@ S3RE_HOOK(0x00615120, Win32_CTimeout_Construct, MessageCtorFn, Original_Win32_CT
 
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
-void* __fastcall Win32_CTimeout_Construct(void* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
+void* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCTimeout;
+        self->vbase = vbtables::kCTimeout;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    AsException(self)->vtable = vtables::kCTimeout;
+    self->vtable = vtables::kCTimeout;
     return self;
 }
 
@@ -398,7 +398,7 @@ void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int3
     framework::ThrowWithMessage(
         &message, kTimeoutBytes,
         [&](void* block) {
-            return S3RE_CALL_AS(0x00615120, Win32_CTimeout_Construct, MessageCtorFn)(block, nullptr, &message, 1);
+            return S3RE_CALL_AS(0x00615120, Win32_CTimeout_Construct, MessageCtorFn)(static_cast<s3re::game::framework::CException*>(block), nullptr, &message, 1);
         },
         throw_info::kCTimeoutPointer);
 }
@@ -415,7 +415,7 @@ void ConstructCodeException(void* self, const String* msg, std::uint32_t code, s
     if (mostDerived != 0) {
         error->base.vbase = vbase;
     }
-    Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
+    Win32_CRunTimeError_Construct(static_cast<s3re::game::framework::CException*>(self), nullptr, msg, 0);
     error->code = code;
     error->base.vtable = vtable;
     DescribeAndDiscard(self, describe);

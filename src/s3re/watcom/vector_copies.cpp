@@ -49,7 +49,7 @@ struct CConnectionShortcut;
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; framework/directx_netsession.cpp).
-void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(void* self, void* edx,
+void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void* edx,
                                                            const framework::CConnectionShortcut* other);
 }  // namespace s3re::game
 
@@ -74,7 +74,7 @@ void CopyRaw(std::uint32_t to, std::uint32_t from, std::uint32_t size) {
 
 void CopyShortcut(std::uint32_t to, std::uint32_t from, std::uint32_t) {
     S3RE_CALL(kShortcutCopy, game::DirectX_CConnectionShortcut_CopyConstruct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(to)), nullptr,
+        reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(to)), nullptr,
         reinterpret_cast<const game::framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(from)));
 }
 

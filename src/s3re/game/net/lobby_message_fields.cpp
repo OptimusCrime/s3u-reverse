@@ -104,7 +104,7 @@ void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  /
 namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
 
 namespace {
@@ -765,7 +765,7 @@ std::vector<Getter> AllGetters() {
 
 
 void BuildMessage(test::Context& ctx, MessageObject* message) {
-    Lobby_CLMGeneric_Construct(message, nullptr, ctx.rng().Below(256));
+    Lobby_CLMGeneric_Construct(test::AnyPointer(message), nullptr, ctx.rng().Below(256));
     static const std::uint32_t kSizes[] = {4, 8, 12, 16, 0x1c};
     std::uint32_t payload = ctx.rng().Chance(1, 2) ? kSizes[ctx.rng().Below(5)] - 4 + ctx.rng().Range(-1, 1)
                                                    : ctx.rng().Below(0x90);

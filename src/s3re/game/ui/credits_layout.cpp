@@ -104,7 +104,7 @@ void __fastcall Credits_TextLayout_AlignBaseline(TextLayout* self, void*);
 void __fastcall Credits_TextLayout_AppendPiece(TextLayout* self, void*, TextPiece** owned);
 void __fastcall Credits_TextLayout_NewLine(TextLayout* self, void*);
 void* __fastcall Credits_FileData_Destroy(s3re::game::credits::FileData* self, void*);
-void* __fastcall Credits_TextLayout_Construct(void* self, void*);
+void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void*);
 void* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void*, std::uint32_t flags);
 void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void*);
 }  // namespace s3re::game::credits
@@ -207,7 +207,7 @@ void __fastcall Credits_TextLayout_NewLine(TextLayout* self, void* edx);
 void __fastcall Credits_TextLayout_AlignBaseline(TextLayout* self, void* edx);
 void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* edx, const char* token, std::uint32_t length,
                                             void* dc, std::int32_t width, std::int32_t height);
-void* __fastcall Credits_TextLayout_Construct(void* self, void* edx);
+void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* edx);
 void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void* edx);
 void* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* edx, std::uint32_t flags);
 void* __fastcall Credits_CharOwner_Destroy(void* self, void* edx);
@@ -238,7 +238,7 @@ S3RE_HOOK(0x005a1f40, Credits_TextLayout_AlignBaseline, LayoutFn, Original_Credi
           Credits_TextLayout_AlignBaseline);
 S3RE_HOOK(0x005a0d20, Credits_TextLayout_AddToken, AddTokenFn, Original_Credits_TextLayout_AddToken,
           Credits_TextLayout_AddToken);
-S3RE_HOOK(0x005a1e80, Credits_TextLayout_Construct, ObjectFn, Original_Credits_TextLayout_Construct,
+S3RE_HOOK(0x005a1e80, Credits_TextLayout_Construct, decltype(&Credits_TextLayout_Construct), Original_Credits_TextLayout_Construct,
           Credits_TextLayout_Construct);
 S3RE_HOOK(0x005a19a0, Credits_TextStueck_Destroy, decltype(&Credits_TextStueck_Destroy), Original_Credits_TextStueck_Destroy,
           Credits_TextStueck_Destroy);
@@ -621,8 +621,8 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* /*edx*/, con
 
 // Purpose: Sets up the credits text layout: an empty chain, the pen at
 // the bottom of a 480-line screen, the default style.
-void* __fastcall Credits_TextLayout_Construct(void* self, void* /*edx*/) {
-    TextLayout* const layout = static_cast<TextLayout*>(self);
+void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* /*edx*/) {
+    TextLayout* const layout = self;
     layout->head = nullptr;
     CallThis(S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct), &layout->current);
     CallThis(S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct), &layout->defaults);

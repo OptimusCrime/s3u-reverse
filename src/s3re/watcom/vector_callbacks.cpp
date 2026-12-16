@@ -104,9 +104,9 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, voi
                                                            const void* other);  // framework/directx_drawer_lifetime.cpp
 std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void*,
                                                       const void* other);  // framework/directx_drawer.cpp
-bool __fastcall DirectX_CRunningSession_Equals(void* self, void*,
+bool __fastcall DirectX_CRunningSession_Equals(s3re::game::framework::CRunningSession* self, void*,
                                                const CRunningSession* other);  // framework/directx_netsession.cpp
-bool __fastcall DirectX_CRunningSession_Less(void* self, void*,
+bool __fastcall DirectX_CRunningSession_Less(s3re::game::framework::CRunningSession* self, void*,
                                              const CRunningSession* other);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(game::lobby::ChatMessage* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_objects.cpp

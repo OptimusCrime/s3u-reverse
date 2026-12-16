@@ -69,7 +69,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Win32_CRunTimeError_Construct(void* self, void* /*edx*/, const msvc6::String* msg,
+void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // framework/win32_exceptions.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);           // framework/win32_classes.cpp
 

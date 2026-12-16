@@ -500,7 +500,7 @@ void OpenDirectSound(CSoundData* sound, std::uint32_t window) {
     void* const block = msvc6::GameOperatorNew(kPrimarySize);
     void* primary = nullptr;
     if (block != nullptr) {
-        primary = S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(block, nullptr);
+        primary = S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(static_cast<s3re::game::framework::CDirectSoundBuffer*>(block), nullptr);
     }
     sound->primary = primary;
     if (primary == nullptr) {

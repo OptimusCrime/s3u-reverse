@@ -606,11 +606,11 @@ std::uint32_t __fastcall CTextButton_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Builds a text label showing a text from the game's text table.
-std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font) {
     S3RE_CALL(kStaticControlConstruct, CStaticControl_Construct)(
         reinterpret_cast<void*>(self), nullptr, rect);
-    auto* label = reinterpret_cast<ui::CStaticText*>(self);
+    auto* label = self;
     framework::UndoOnUnwind(
         [&] {
             label->unk20 = 0;
@@ -627,8 +627,8 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*
                 },
                 [&] { msvc6::String_Destroy(&label->text, nullptr); });  // state 1
         },
-        [&] { S3RE_CALL_AS(kStaticControlDestroy, msvc6::JmpThunk_41d9b0, Thiscall0)(self, nullptr); });  // state 0
-    return self;
+        [&] { S3RE_CALL_AS(kStaticControlDestroy, msvc6::JmpThunk_41d9b0, Thiscall0)(reinterpret_cast<std::uintptr_t>(self), nullptr); });  // state 0
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
 // Purpose: Builds an animated button (GFX sequences for its states),
@@ -739,7 +739,7 @@ using TextButtonConstructFn = s3re::game::ui::CTextButton*(__fastcall*)(s3re::ga
                                                           std::uint32_t, std::uint32_t, std::uint32_t);
 using TextButtonConstructIdFn = s3re::game::ui::CTextButton*(__fastcall*)(s3re::game::ui::CTextButton*, void*, const RECT*, std::uint32_t,
                                                             std::uint32_t, std::uint32_t, std::uint32_t);
-using StaticTextConstructIdFn = std::uintptr_t(__fastcall*)(std::uintptr_t, void*, const RECT*, std::uint32_t,
+using StaticTextConstructIdFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CStaticText*, void*, const RECT*, std::uint32_t,
                                                             std::uint32_t);
 using AnimatedButtonConstructFn = s3re::game::ui::CAnimatedButton*(__fastcall*)(s3re::game::ui::CAnimatedButton*, void*, const RECT*, std::uint32_t,
                                                               std::uint32_t, std::uint32_t, std::uint32_t,
@@ -1378,14 +1378,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CStaticText::CStaticText(text id)", 0, cases, ConstructorTextArena<0x20>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(Original_CStaticText_ConstructTextId(
-                reinterpret_cast<std::uintptr_t>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
+                reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
                 Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1)));
             CaptureString(b, kObject + 0x28);
             return r;
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(g_members->staticTextConstructId(
-                reinterpret_cast<std::uintptr_t>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
+                reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
                 Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1)));
             CaptureString(b, kObject + 0x28);
             return r;

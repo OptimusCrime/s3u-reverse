@@ -61,7 +61,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
+const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self,
                                                            void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {

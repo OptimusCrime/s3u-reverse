@@ -412,8 +412,8 @@ S3RE_HOOK(0x005b7160, SetMemberByte7CToOne, decltype(&SetMemberByte7CToOne), Ori
 
 // Purpose: Marks the drawer's surfaces as made (the base version of the
 // "create surfaces" slot).
-std::uint32_t __fastcall SetMemberByte7CToOne(void* self, void* /*edx*/, std::uint32_t /*unused*/) {
-    AsDrawer(self)->surfacesMade = 1;
+std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void* /*edx*/, std::uint32_t /*unused*/) {
+    self->surfacesMade = 1;
     return 0;  // the original leaves EAX as the caller had it
 }
 

@@ -131,9 +131,9 @@ using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* ed
 
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
-std::uint32_t __fastcall Win32_CWin32Handle_Destroy(void* self, void*) {
-    *static_cast<std::uint32_t*>(self) = vtables::kCWin32Handle;
-    reinterpret_cast<framework::CWin32Handle*>(self)->Close();
+std::uint32_t __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCWin32Handle;
+    self->Close();
     return CallThis(S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy), self);
 }
 
@@ -198,7 +198,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*) {
     return 0;
 }
 
-S3RE_HOOK(0x0060beb0, Win32_CWin32Handle_Destroy, DestroyFn, Original_Win32_CWin32Handle_Destroy,
+S3RE_HOOK(0x0060beb0, Win32_CWin32Handle_Destroy, decltype(&Win32_CWin32Handle_Destroy), Original_Win32_CWin32Handle_Destroy,
           Win32_CWin32Handle_Destroy);
 S3RE_HOOK(0x0060bfe0, Win32_CWin32Waitable_Destroy, DestroyFn, Original_Win32_CWin32Waitable_Destroy,
           Win32_CWin32Waitable_Destroy);
@@ -348,7 +348,7 @@ void CompareDestructor(test::Context& ctx, Caller call, std::uintptr_t nextBase,
 }
 
 std::uint32_t CallHandle(void* self, bool original, std::uint32_t) {
-    return (original ? Original_Win32_CWin32Handle_Destroy : &Win32_CWin32Handle_Destroy)(self, nullptr);
+    return (original ? Original_Win32_CWin32Handle_Destroy : test::AnyFunction(&Win32_CWin32Handle_Destroy))(static_cast<s3re::game::framework::CWin32Handle*>(self), nullptr);
 }
 std::uint32_t CallWaitable(void* self, bool original, std::uint32_t) {
     return (original ? Original_Win32_CWin32Waitable_Destroy : &Win32_CWin32Waitable_Destroy)(self, nullptr);

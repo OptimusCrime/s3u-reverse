@@ -288,9 +288,9 @@ S3RE_HOOK(0x005bead0, DirectX_CDirectDraw_Construct, decltype(&DirectX_CDirectDr
 
 // Purpose: Constructor of the DirectDraw wrapper; constructed from another
 // one it shares (but does not own) that one's DirectDraw object.
-void* __fastcall DirectX_CDirectDraw_Construct(void* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* other) {
+void* __fastcall DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* other) {
     S3RE_CALL_AS(kCObjectConstruct, Win32_CObject_Construct, ThisFn)(self, nullptr);
-    CDirectDraw* const draw = AsDirectDraw(self);
+    CDirectDraw* const draw = self;
     draw->directDraw = nullptr;
     draw->owns = other == nullptr ? 1 : 0;
     draw->vtable = vtables::kCDirectDraw;
@@ -548,8 +548,8 @@ S3RE_HOOK(0x005bf1a0, DirectX_CSimpleSurface_DDGetBltStatus, decltype(&DirectX_C
 
 // Purpose: Asks whether a blit to or from the surface can be started or is
 // done (the surface-copy benchmark waits on it).
-std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(void* self, void* /*edx*/, std::uint32_t flags) {
-    auto* const surface = AsSurface(self)->simple.surface;
+std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t flags) {
+    auto* const surface = self->simple.surface;
     std::int32_t hr = surface->GetBltStatus(flags);
     if (hr != kWasStillDrawing && hr != kOk && hr != kNoBltHardware) {
         hr = CheckResult(self, hr, texts::kDDGetBltStatus.c_str());
@@ -562,8 +562,8 @@ S3RE_HOOK(0x005bf1e0, DirectX_CSimpleSurface_GetInterface, decltype(&DirectX_CSi
 
 // Purpose: Hands out the surface's DirectDraw interface with a reference of
 // its own (the caller releases it).
-void* __fastcall DirectX_CSimpleSurface_GetInterface(void* self, void* /*edx*/) {
-    CSimpleSurface& simple = AsSurface(self)->simple;
+void* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* /*edx*/) {
+    CSimpleSurface& simple = self->simple;
     if (simple.createdInterface != nullptr) {
         simple.createdInterface->AddRef();
     }
@@ -587,8 +587,8 @@ S3RE_HOOK(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw, decltype(&DirectX_CS
 
 // Purpose: Sets the DirectDraw wrapper that creates and restores the
 // surface.
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(void* self, void* /*edx*/, void* owner) {
-    AsSurface(self)->simple.owner = owner;
+std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* /*edx*/, void* owner) {
+    self->simple.owner = owner;
     return Address(owner);
 }
 
@@ -998,9 +998,9 @@ S3RE_HOOK(0x005bfbc0, DirectX_COverlaySurface_Create, decltype(&DirectX_COverlay
 
 // Purpose: Creates the overlay surface (in video memory) with the given
 // size.
-std::uint32_t __fastcall DirectX_COverlaySurface_Create(void* self, void* /*edx*/, std::uint32_t width,
+std::uint32_t __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t width,
                                                         std::uint32_t height) {
-    return CreateSized(AsSurface(self), width, height, kCapsOverlay | kCapsVideoMemory);
+    return CreateSized(self, width, height, kCapsOverlay | kCapsVideoMemory);
 }
 
 S3RE_HOOK(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay, decltype(&DirectX_COverlaySurface_DDUpdateOverlay),
@@ -1008,11 +1008,11 @@ S3RE_HOOK(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay, decltype(&DirectX
 
 // Purpose: Shows, moves or hides the overlay on a destination surface (the
 // screen); retried once after a lost surface.
-std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(void* self, void* /*edx*/, void* sourceRect,
+std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* /*edx*/, void* sourceRect,
                                                                  void* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx) {
     const auto update = [&](void* destinationInterface) {
-        auto* const overlay = AsSurface(self)->simple.createdInterface;
+        auto* const overlay = self->simple.createdInterface;
         const std::int32_t hr = overlay->UpdateOverlay(sourceRect, static_cast<ddraw::Surface*>(destinationInterface),
                                                        destinationRect, flags, fx);
         return CheckResult(self, hr, texts::kDDUpdateOverlay.c_str());
@@ -1024,7 +1024,7 @@ std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(void* self, voi
         }
         return static_cast<std::uint32_t>(hr);
     }
-    void* const destinationInterface = S3RE_CALL(0x005bf1e0, DirectX_CSimpleSurface_GetInterface)(destination, nullptr);
+    void* const destinationInterface = S3RE_CALL(0x005bf1e0, DirectX_CSimpleSurface_GetInterface)(static_cast<s3re::game::framework::CSurface*>(destination), nullptr);
     if (update(destinationInterface) == kSurfaceLost) {
         update(destinationInterface);
     }
@@ -1036,7 +1036,7 @@ S3RE_HOOK(0x005bfc50, DirectX_COverlaySurface_Hide, decltype(&DirectX_COverlaySu
 
 // Purpose: Hides the overlay (the hardware mouse cursor).
 std::uint32_t __fastcall DirectX_COverlaySurface_Hide(void* self, void* /*edx*/, void* destination) {
-    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, destination, nullptr,
+    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(static_cast<s3re::game::framework::CSurface*>(self), nullptr, nullptr, destination, nullptr,
                                                                           kOverlayHide, nullptr);
 }
 

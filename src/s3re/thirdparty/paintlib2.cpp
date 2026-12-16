@@ -74,13 +74,13 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::thirdparty {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint8_t* __fastcall CDataSource_Attach(void* self, void*, const char* name, std::uint8_t* data,
+std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data,
                                             std::uint32_t size);  // paintlib.cpp
 void __fastcall CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void*);           // paintlib.cpp
 void __fastcall CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*);           // paintlib.cpp
-std::uint32_t __fastcall CDataSource_Release(void* self, void*);  // paintlib.cpp
+std::uint32_t __fastcall CDataSource_Release(s3re::thirdparty::CDataSource* self, void*);  // paintlib.cpp
 void* __fastcall CPicDecoder_Construct(void* self, void*);        // paintlib.cpp
-void* __fastcall CDataSource_Construct(void* self, void*);        // paintlib.cpp
+void* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void*);        // paintlib.cpp
 
 namespace {
 
@@ -178,7 +178,7 @@ constexpr std::uint32_t kOpenNoAccess = 5;  // also a mapping failure
 // destructor).
 void ReleaseFile(FileSource* source) {
     game::g_importUnmapViewOfFile.get()(source->cursor);
-    S3RE_CALL(kDataSourceRelease, CDataSource_Release)(source, nullptr);
+    S3RE_CALL(kDataSourceRelease, CDataSource_Release)(reinterpret_cast<CDataSource*>(source), nullptr);
     game::g_importCloseHandle.get()(source->mapping);
     game::g_importCloseHandle.get()(source->file);
     source->mapping = nullptr;
@@ -274,7 +274,7 @@ void* __fastcall CPNGDecoder_DeletingDestructor(void* self, void*, std::uint32_t
 
 // Purpose: Constructs the decoder's file source (no file open yet).
 void* __fastcall CFileSource_Construct(void* self, void*) {
-    S3RE_CALL(kDataSourceConstruct, CDataSource_Construct)(self, nullptr);
+    S3RE_CALL(kDataSourceConstruct, CDataSource_Construct)(static_cast<s3re::thirdparty::CDataSource*>(self), nullptr);
     auto* source = static_cast<FileSource*>(self);
     source->vtable = game::vtables::kCFileSource;
     source->file = nullptr;
@@ -331,7 +331,7 @@ std::uint32_t __fastcall CFileSource_Open(void* self, void*, const char* path) {
         return kOpenNoAccess;
     }
     try {
-        S3RE_CALL(kDataSourceAttach, CDataSource_Attach)(self, nullptr, path, static_cast<std::uint8_t*>(view), size);
+        S3RE_CALL(kDataSourceAttach, CDataSource_Attach)(static_cast<s3re::thirdparty::CDataSource*>(self), nullptr, path, static_cast<std::uint8_t*>(view), size);
     } catch (...) {
         game::g_importUnmapViewOfFile.get()(view);
         if (source->mapping != nullptr) {

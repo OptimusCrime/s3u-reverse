@@ -18,7 +18,7 @@ std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void* 
 std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* edx);
+std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
 std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void* edx);
@@ -82,7 +82,7 @@ __forceinline const Group* Group::ConstructDefault() {
     return Construct();
 }
 __forceinline std::uint32_t Group::IsValidEax() const {
-    return S3RE_CALL(0x005da3a0, Lobby_HasField4_5da3a0)(const_cast<Group*>(this), nullptr);
+    return S3RE_CALL(0x005da3a0, Lobby_HasField4_5da3a0)(reinterpret_cast<s3re::game::framework::LobbyIdObject*>(const_cast<Group*>(this)), nullptr);
 }
 __forceinline bool Group::IsValid() const { return (IsValidEax() & 0xff) != 0; }
 

@@ -425,7 +425,7 @@ std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uin
         self->became_host = 1;
     } else {
         S3RE_CALL(kSetMemberByte7CToOne, SetMemberByte7CToOne)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr, 1);  // keeps EAX
+            reinterpret_cast<s3re::game::framework::CGameDrawer*>(static_cast<std::uintptr_t>(Settings())), nullptr, 1);  // keeps EAX
     }
     return flag;  // AL; the rest of EAX is the caller's in the original
 }

@@ -75,7 +75,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
     void* self, void*, std::uint32_t text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
-    void* self, void*, const ::s3re::msvc6::String* first,
+    s3re::game::framework::CLobbyServer* self, void*, const ::s3re::msvc6::String* first,
     const ::s3re::msvc6::String* second);  // game/net/lobby_server.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game

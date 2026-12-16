@@ -325,7 +325,7 @@ void ApplyState(CSoundData* s, const State& st) {
     s->base.sound = st.sound ? FakeDSound::Sound() : nullptr;
     if (st.primary) {
         void* const primary = msvc6::GameOperatorNew(0xc);
-        S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(primary, nullptr);
+        S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(static_cast<s3re::game::framework::CDirectSoundBuffer*>(primary), nullptr);
         auto* const buffer = static_cast<framework::CDirectSoundBuffer*>(primary);
         buffer->buffer = st.primaryBuffer;
         buffer->createFlags = st.createFlags;

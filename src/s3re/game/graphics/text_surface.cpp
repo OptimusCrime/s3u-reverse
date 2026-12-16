@@ -322,7 +322,7 @@ FontDictionary* Fonts(CTextSurface* surface) { return reinterpret_cast<FontDicti
 }  // namespace
 
 std::uint32_t __fastcall CTextSurface_Construct(void* self, void* edx);
-std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = decltype(&CTextSurface_Construct);
 
@@ -343,14 +343,14 @@ std::uint32_t __fastcall CTextSurface_Construct(void* self, void* /*edx*/) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
-S3RE_HOOK(0x004a7860, CTextSurface_Destroy, TextThisFn, Original_CTextSurface_Destroy, CTextSurface_Destroy);
+S3RE_HOOK(0x004a7860, CTextSurface_Destroy, decltype(&CTextSurface_Destroy), Original_CTextSurface_Destroy, CTextSurface_Destroy);
 
 // Purpose: destructor of the text surface (frees the bitmap and the fonts).
-std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
     *reinterpret_cast<std::uint32_t*>(self) = vtables::kCTextSurface;
     if (surface->bitmap != 0) {
-        (reinterpret_cast<CTextSurface*>(self))->DestroyBitmapAndFonts();
+        self->DestroyBitmapAndFonts();
     }
     FontDictionary* const fonts = Fonts(surface);
     fonts->vtable = vtables::kWCSkipListBase_IntHFONT;

@@ -82,7 +82,7 @@ std::uint32_t __fastcall UShortVectorInsertAt(::s3re::watcom::VectorBase* self, 
                                               std::uint32_t value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std::uint32_t flag, std::uint32_t v1,
+std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  std::uint32_t text);  // game/net/net_help_types.cpp
@@ -327,9 +327,9 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
     alignas(4) std::uint8_t message[kCLMGenericBytes];
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(Word(message), nullptr, flag, setup->value58,
-                                                             setup->race6c, setup->party70, setup->request74,
-                                                             version, setup->clan, Word(&setup->textBC));
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(
+        reinterpret_cast<framework::CLMGeneric*>(message), nullptr, flag, setup->value58, setup->race6c, setup->party70,
+        setup->request74, version, setup->clan, Word(&setup->textBC));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
     const std::uint32_t block = Word(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
     const std::uint32_t data = S3RE_CALL(kGetMember4, Folded_GetMember4)(

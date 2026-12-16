@@ -10,6 +10,9 @@ struct WString;
 
 namespace s3re::thirdparty {
 struct CBmp;
+struct CDataSource;
+struct CPicDecoder;
+struct CTextException;
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
@@ -41,6 +44,7 @@ struct CMainMenu;
 struct CMapSelectDialog;
 struct CMessageBox;
 struct CNationSelectDialog;
+struct CTextSurface;
 struct CUpDown;
 struct CVScrollBar;
 struct DirkPlayer;
@@ -51,10 +55,14 @@ struct MenuSharedData;
 struct MessageQueue;
 struct TerrainGrid;
 namespace ai {
+struct AiAgentData;
 struct AiArea;
 struct AiArmyState;
+struct AiLandEvaluation;
 struct BlackBoardAgent;
 struct BlackBoardNote;
+struct ComputerPlayer;
+struct RequestNote;
 struct SiteTree;
 struct SiteTreeNode;
 struct WrappedPos;
@@ -62,6 +70,7 @@ struct WrappedPos;
 namespace credits {
 struct CreditsView;
 struct FileData;
+struct TextLayout;
 }  // namespace credits
 namespace ddraw {
 struct Surface;
@@ -71,25 +80,31 @@ namespace fileformats {
 struct CMapFile;
 }  // namespace fileformats
 namespace framework {
+struct CAssertmentFailed;
 struct CConnectionShortcut;
 struct CCriticalSection;
 struct CDirectDraw;
 struct CDirectPlay;
+struct CDirectSound;
 struct CDirectSoundBuffer;
 struct CDirectSoundException;
 struct CEvent;
 struct CException;
 struct CFileMapping;
 struct CGameDrawThread;
+struct CGameDrawer;
 struct CGameNetSession;
 struct CHResult;
 struct CLMGeneric;
 struct CLMMessageBlock;
+struct CLandscapeSurface;
 struct CLobbyServer;
+struct CLocalPlayer;
 struct CLock;
 struct CMemoryBlock;
 struct CMemorySoundFile;
 struct CMessageQueue;
+struct CObject;
 struct COffscreenSurface;
 struct CPlayer;
 struct CPrimaryFlipSurfaceObject;
@@ -98,6 +113,7 @@ struct CRegistryKey;
 struct CRegistryValueInfo;
 struct CRunningSession;
 struct CSimpleSurface;
+struct CSoundEffect;
 struct CSoundEffectBuffer;
 struct CSoundFile;
 struct CStructuredException;
@@ -140,6 +156,7 @@ struct PlayerProtocol;
 }  // namespace lobby_protocol
 namespace menus {
 struct CDrawThread;
+struct CDrawer;
 }  // namespace menus
 namespace net {
 struct BounceThread;
@@ -163,6 +180,7 @@ struct CScreen;
 struct CScreenElement;
 struct CScreenGroup;
 struct CStaticSurface;
+struct CStaticText;
 struct CTextButton;
 struct CTextView;
 }  // namespace ui

@@ -92,7 +92,7 @@ std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, st
     if (self->closed != 0 && self->became_host == 0) {
         self->remote_player = 0;
         S3RE_CALL(kSetIsHost, SetMemberByte7CToOne)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr, kSetIsHostArgument);
+            reinterpret_cast<s3re::game::framework::CGameDrawer*>(static_cast<std::uintptr_t>(Settings())), nullptr, kSetIsHostArgument);
         VectorBase fetched;  // filled by the callee
         const std::uint32_t from =
             Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));

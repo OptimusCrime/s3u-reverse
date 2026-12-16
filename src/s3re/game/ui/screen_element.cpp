@@ -112,7 +112,7 @@ using ui::Message;
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
 using CtorRectFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect);
 using DtorFn = std::uint32_t(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
-using DeletingDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
+using DeletingDtorFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 using RectFn = RECT*(__fastcall*)(ui::CScreenElement* self, void* edx);
 using SetRectFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, const RECT* rect);
 using MoveByFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, std::int32_t dx, std::int32_t dy);
@@ -136,7 +136,7 @@ using VoidNoArgFn = void(__fastcall*)(s3re::game::ui::CControl* self, void* edx)
 void* __fastcall CScreenElement_Construct(void* self, void* edx);
 void* __fastcall CScreenElement_ConstructRect(void* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
-void* __fastcall CScreenElement_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void* edx);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CScreenElement_MoveBy(ui::CScreenElement* self, void* edx, std::int32_t dx, std::int32_t dy);
@@ -259,8 +259,8 @@ S3RE_HOOK(0x00415640, CScreenElement_DeletingDestroy, DeletingDtorFn, Original_C
 
 // Purpose: The "delete this element" entry of the vtable: destroys it and
 // frees it if asked to.
-void* __fastcall CScreenElement_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    CScreenElement_Destroy(reinterpret_cast<s3re::game::ui::CScreenElement*>(self), nullptr);
+void* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* /*edx*/, std::uint32_t flags) {
+    CScreenElement_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -1470,7 +1470,7 @@ std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inp
         case 0: return ptr(f.construct(element, nullptr));
         case 1: return ptr(f.constructRect(element, nullptr, &in.rects[0]));
         case 2: return f.destroy(reinterpret_cast<s3re::game::ui::CScreenElement*>(element), nullptr);
-        case 3: return ptr(f.deletingDestroy(element, nullptr, in.a & ~1u));
+        case 3: return ptr(f.deletingDestroy(static_cast<s3re::game::ui::CScreenElement*>(element), nullptr, in.a & ~1u));
         case 4: return ptr(f.rect(test::AnyPointer(element), nullptr));
         case 5:
             return f.setRect(test::AnyPointer(element), nullptr,
