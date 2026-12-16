@@ -11,6 +11,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/graphics/draw_thread_layout.h"
+#include "game/net/menu_net_thread_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/net/socket_address.h"
@@ -206,9 +207,9 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMa
 std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd, std::uint32_t surface);  // 0x45c700 game/framework/main_window_input.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x45c860 game/framework/main_window.cpp
 std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x45f030 game/net/net_small.cpp
-std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*);  // 0x45f380 game/net/menu_net_thread.cpp
-std::uint32_t __fastcall MenuCNetThread_OnExit(std::uintptr_t self, void*);  // 0x45f4a0 game/net/net_small.cpp
-std::uint32_t __fastcall MenuCNetThread_Step(std::uint32_t self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
+std::uint32_t __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*);  // 0x45f380 game/net/menu_net_thread.cpp
+std::uint32_t __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*);  // 0x45f4a0 game/net/net_small.cpp
+std::uint32_t __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
 std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b);  // 0x4628d0 game/net/net_small.cpp
 std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp

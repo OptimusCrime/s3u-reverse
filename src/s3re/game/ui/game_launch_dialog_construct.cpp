@@ -65,6 +65,7 @@
 // ~string 0x401b60 or _Tidy_free 0x401d20; ours the same table in a
 // __finally.
 
+#include "game/net/menu_shared_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
@@ -171,38 +172,32 @@ S3RE_CODE_CONSTANT std::uint32_t kOnHoverOn = S3RE_CODE(0x0048c530, CGameLaunchD
 S3RE_CODE_CONSTANT std::uint32_t kOnHoverOff = S3RE_CODE(0x0048c540, CGameLaunchDialog_OnHoverOff);  // byte +0xcd = 0
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kSharedData = 0xc4;
-constexpr std::size_t kGraphicsData = 0xc8;
-constexpr std::size_t kInLobby = 0xcc;
-constexpr std::size_t kHover = 0xcd;
-constexpr std::size_t kPlayerList = 0xd0;  // CListView
+constexpr std::size_t kDialogEnd = offsetof(CGameLaunchDialog, shared);
+constexpr std::size_t kPlayerList = offsetof(CGameLaunchDialog, player_list);
 constexpr std::size_t kListIdleFunctor = 0xd8;
 constexpr std::size_t kImageButtons[] = {0x68c, 0x70c, 0x78c, 0x80c, 0x88c};
-constexpr std::size_t kCancelButton = 0x90c;  // CTextButton 0x90050
-constexpr std::size_t kWarpButton = 0x9a0;    // 0x90052
-constexpr std::size_t kStartButton = 0xa34;   // 0x90051
-constexpr std::size_t kCaption = 0xac8;       // CStaticText (text id)
-constexpr std::size_t kTextA = 0xb0c;         // CStaticText
-constexpr std::size_t kTextB = 0xb50;         // CStaticText
-constexpr std::size_t kCaption2 = 0xb94;      // CStaticText (text id)
-constexpr std::size_t kFunctorCancel = 0xbd8;
-constexpr std::size_t kFunctorStart = 0xbf0;
-constexpr std::size_t kFunctorWarp = 0xc08;
-constexpr std::size_t kFunctorIdle = 0xc20;
-constexpr std::size_t kFunctorReady = 0xc38;
-constexpr std::size_t kFunctorChat = 0xc50;
-constexpr std::size_t kFunctorRemove = 0xc68;
-constexpr std::size_t kFunctorClose = 0xc80;
-constexpr std::size_t kFunctorTeam = 0xc98;
-constexpr std::size_t kFunctorRace = 0xcb0;
-constexpr std::size_t kFunctorHoverOn = 0xcc8;
-constexpr std::size_t kFunctorHoverOff = 0xce0;
+constexpr std::size_t kCancelButton = offsetof(CGameLaunchDialog, cancel_button);
+constexpr std::size_t kWarpButton = offsetof(CGameLaunchDialog, warp_button);
+constexpr std::size_t kStartButton = offsetof(CGameLaunchDialog, start_button);
+constexpr std::size_t kCaption = offsetof(CGameLaunchDialog, status_text);
+constexpr std::size_t kTextA = offsetof(CGameLaunchDialog, map_text);
+constexpr std::size_t kTextB = offsetof(CGameLaunchDialog, goods_text);
+constexpr std::size_t kCaption2 = offsetof(CGameLaunchDialog, objective_text);
+constexpr std::size_t kFunctorCancel = offsetof(CGameLaunchDialog, cancel_functor);
+constexpr std::size_t kFunctorStart = offsetof(CGameLaunchDialog, start_functor);
+constexpr std::size_t kFunctorWarp = offsetof(CGameLaunchDialog, warp_functor);
+constexpr std::size_t kFunctorIdle = offsetof(CGameLaunchDialog, idle_functor);
+constexpr std::size_t kFunctorReady = offsetof(CGameLaunchDialog, ready_functor);
+constexpr std::size_t kFunctorChat = offsetof(CGameLaunchDialog, chat_functor);
+constexpr std::size_t kFunctorRemove = offsetof(CGameLaunchDialog, remove_functor);
+constexpr std::size_t kFunctorClose = offsetof(CGameLaunchDialog, close_slot_functor);
+constexpr std::size_t kFunctorTeam = offsetof(CGameLaunchDialog, team_functor);
+constexpr std::size_t kFunctorRace = offsetof(CGameLaunchDialog, race_functor);
+constexpr std::size_t kFunctorHoverOn = offsetof(CGameLaunchDialog, hover_on_functor);
+constexpr std::size_t kFunctorHoverOff = offsetof(CGameLaunchDialog, hover_off_functor);
 constexpr std::size_t kElement = 0xcfc;
-constexpr std::int32_t kVtorDispBase = 0xcf8;
+constexpr std::int32_t kVtorDispBase = offsetof(CGameLaunchDialog, unk0cf8);
 constexpr std::size_t kSharedLobbyFlag = 0x15c;  // CMenuSharedData's lobby flag
 // A button's functor fields.
 constexpr std::size_t kButtonClick = 0x38;
@@ -331,6 +326,7 @@ S3RE_HOOK(0x0048b8d0, CGameLaunchDialog_Construct, GameLaunchConstructFn, Origin
 std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                       std::uint32_t drawThread, std::uint32_t sharedData,
                                                       std::uint32_t inLobby, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CGameLaunchDialog*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -347,11 +343,12 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
-        Field(self, kDrawThread) = drawThread;
-        Field(self, kSharedData) = sharedData;
-        Field(self, kGraphicsData) = graphicsData;
-        Byte(self, kInLobby) = static_cast<std::uint8_t>(inLobby);
-        Byte(self, kHover) = 0;
+        dialog->draw_thread =
+            reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
+        dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
+        dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
+        dialog->in_lobby = static_cast<std::uint8_t>(inLobby);
+        dialog->hover = 0;
         state = 1;
 
         // 0x48b98d: the line height, at least 16.
@@ -367,7 +364,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         const auto scale = [&](std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
             return CallThis(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450), self, &rect, x, y, right, bottom);
         };
-        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), self + kPlayerList, scale(5, 22, 195, 129), 5,
+        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), &dialog->player_list, scale(5, 22, 195, 129), 5,
                  lineHeight, 1);
         state = 2;
         for (int i = 0; i < 5; ++i) {
@@ -375,16 +372,16 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
                      scale(5 + 15 * i, 5, 17 + 15 * i, 17), 0, kImagePictures[i], 0, 1, -1, 1);
             state = 3 + i;
         }
-        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), self + kCancelButton,
+        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), &dialog->cancel_button,
                  scale(110, 139, 135, 145), 0x90050, 0, kButtonStyle, 1);
         state = 8;
-        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), self + kWarpButton,
+        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), &dialog->warp_button,
                  scale(140, 139, 165, 145), 0x90052, 0, kButtonStyle, 1);
         state = 9;
-        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), self + kStartButton,
+        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), &dialog->start_button,
                  scale(170, 139, 195, 145), 0x90051, 0, kButtonStyle, 1);
         state = 10;
-        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), self + kCaption, scale(5, 139, 90, 145),
+        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), &dialog->status_text, scale(5, 139, 90, 145),
                  0x90014, kFont);
         state = 11;
 
@@ -393,20 +390,20 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         const std::uint8_t allocator = static_cast<std::uint8_t>(inLobby);
         BuildEmptyText(frame, state, allocator, 12);
         state = 15;
-        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), self + kTextA, scale(125, 5, 195, 11), &frame.text,
+        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), &dialog->map_text, scale(125, 5, 195, 11), &frame.text,
                  kFont);
         state = 18;
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&frame.text, nullptr, 1);
         BuildEmptyText(frame, state, allocator, 19);
         state = 22;
-        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), self + kTextB, scale(125, 11, 195, 17), &frame.text,
-                 kFont);
+        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), &dialog->goods_text, scale(125, 11, 195, 17),
+                 &frame.text, kFont);
         state = 25;
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
         state = 24;
         msvc6::String_Tidy(&frame.text, nullptr, 1);
-        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), self + kCaption2, scale(5, 129, 90, 135),
+        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), &dialog->objective_text, scale(5, 129, 90, 135),
                  0x90169, kFont);
         state = 26;
 
@@ -428,8 +425,8 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         CallVirtual(ElementAt(self + kPlayerList + 4), kSlotShow, 1);
 
         // 0x48c0d9: the player list's columns.
-        auto* list = reinterpret_cast<ui::CListView*>(self + kPlayerList);
-        const auto inLobbyNow = [&] { return Byte(self, kInLobby) != 0; };
+        auto* list = &dialog->player_list;
+        const auto inLobbyNow = [&] { return dialog->in_lobby != 0; };
         list->AddColumnWithTextId(0x900f5, 0, 120, 32, 0);
         if (!inLobbyNow()) {
             list->AddColumnWithTextId(0x90168, 0, 60, 32, 0);
@@ -437,7 +434,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             list->AddColumn(0, 60, 32, 0);
         }
         list->AddColumnWithTextId(0x900f6, 0, 80, 32, 0);
-        list->AddColumn(3, 24, 0, inLobbyNow() ? 0u : static_cast<std::uint32_t>(self + kFunctorTeam));
+        list->AddColumn(3, 24, 0, inLobbyNow() ? 0u : Arg(&dialog->team_functor));
         list->SetColumnTooltip(3, 0x900f8);
         list->AddColumn(5, 24, 0, 0);
         list->SetColumnTooltip(4, 0x900f9);
@@ -463,28 +460,28 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
 
         // 0x48c27f: the buttons' functors and tooltips.
         for (const std::size_t button : kImageButtons) {
-            Field(self, button + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorRace);
+            Field(self, button + kButtonClick) = Arg(&dialog->race_functor);
         }
         for (int i = 0; i < 5; ++i) {
             reinterpret_cast<ui::CControl*>(self + kImageButtons[i])->SetTooltipTextId(kImageTooltips[i]);
         }
-        Field(self, kCancelButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorCancel);
-        Field(self, kStartButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorStart);
-        Field(self, kWarpButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorWarp);
+        dialog->cancel_button.image_button.button.click_functor = Arg(&dialog->cancel_functor);
+        dialog->start_button.image_button.button.click_functor = Arg(&dialog->start_functor);
+        dialog->warp_button.image_button.button.click_functor = Arg(&dialog->warp_functor);
         for (const std::size_t button : {kImageButtons[0], kImageButtons[1], kImageButtons[2], kImageButtons[3],
                                          kImageButtons[4], kCancelButton, kStartButton, kWarpButton}) {
-            Field(self, button + kButtonHoverOn) = static_cast<std::uint32_t>(self + kFunctorHoverOn);
-            Field(self, button + kButtonHoverOff) = static_cast<std::uint32_t>(self + kFunctorHoverOff);
+            Field(self, button + kButtonHoverOn) = Arg(&dialog->hover_on_functor);
+            Field(self, button + kButtonHoverOff) = Arg(&dialog->hover_off_functor);
         }
-        reinterpret_cast<ui::CControl*>(self + kWarpButton)->SetTooltipTextId(0x90101);
+        reinterpret_cast<ui::CControl*>(&dialog->warp_button)->SetTooltipTextId(0x90101);
 
         // 0x48c383: the group's children.
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-        group->AddChild(ElementOf(self, kPlayerList));
-        group->AddChild(ElementOf(self, kCancelButton));
-        group->AddChild(self + kTextA);
-        group->AddChild(self + kTextB);
-        group->AddChild(self + kCaption);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(&dialog->base.base.group);
+        group->AddChild(ElementOf(&dialog->player_list));
+        group->AddChild(ElementOf(&dialog->cancel_button));
+        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->map_text));
+        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->goods_text));
+        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->status_text));
         for (int i = 0; i < 4; ++i) {
             group->AddChild(ElementOf(self, kImageButtons[i]));
         }
@@ -492,13 +489,13 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         const std::uint32_t show =
             CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons), g_gameSettings.address()) & 0xff;
         group->ShowChild(show, amazons);
-        group->AddChild(self + kCaption2);
+        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->objective_text));
         if (static_cast<std::uint8_t>(g_gameSettings.get().IsHost()) != 0 &&
-            Byte(Field(self, kSharedData), kSharedLobbyFlag) == 0) {
-            group->AddChild(ElementOf(self, kStartButton));
+            dialog->shared->online == 0) {
+            group->AddChild(ElementOf(&dialog->start_button));
         }
-        Field(self, kListIdleFunctor) = static_cast<std::uint32_t>(self + kFunctorIdle);
-        reinterpret_cast<CGameLaunchDialog*>(self)->UpdatePlayerList();
+        Field(self, kListIdleFunctor) = Arg(&dialog->idle_functor);
+        dialog->UpdatePlayerList();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(self, frame, state, builtBase);

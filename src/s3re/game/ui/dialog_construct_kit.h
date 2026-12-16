@@ -91,6 +91,12 @@ inline std::uintptr_t ElementOf(std::uintptr_t self, std::size_t offset) {
     return control + 4 + static_cast<std::size_t>(Displacement(control + 4));
 }
 
+// The same for a control of a typed dialog.
+template <typename Control>
+inline std::uintptr_t ElementOf(const Control* control) {
+    return ElementOf(reinterpret_cast<std::uintptr_t>(control), 0);
+}
+
 // The element of an object whose vbptr is at `vbptrAt` (no null check).
 inline std::uintptr_t ElementAt(std::uintptr_t vbptrAt) {
     return vbptrAt + static_cast<std::size_t>(Displacement(vbptrAt));

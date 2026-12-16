@@ -121,28 +121,22 @@ S3RE_CODE_CONSTANT std::uint32_t kOnEntryChosen = S3RE_CODE(0x0047a860, CLoadGam
 S3RE_CODE_CONSTANT std::uint32_t kOnTabButton = S3RE_CODE(0x0047a7d0, CLoadGameDialog_OnTabButton);          // CLoadGameDialog::OnTabButton (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kGraphicsData = 0xc4;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kNames = 0xc8;      // WCValOrderedVector<String>
-constexpr std::size_t kChunks = 0xe4;     // WCValOrderedVector<GameChunkDescription>
-constexpr std::size_t kIndices = 0x100;   // WCValOrderedVector<int>
+constexpr std::size_t kDialogEnd = offsetof(CLoadGameDialog, graphics);
+constexpr std::size_t kNames = offsetof(CLoadGameDialog, names);
+constexpr std::size_t kChunks = offsetof(CLoadGameDialog, chunks);
+constexpr std::size_t kIndices = offsetof(CLoadGameDialog, indices);
 constexpr std::size_t kCampaignTab = 0x11c;
-constexpr std::size_t kList = 0x120;
-constexpr std::size_t kListSelectFunctor = 0x1d4;  // the list's +0xb4
-constexpr std::size_t kLoadButton = 0x6dc;
-constexpr std::size_t kLoadButtonResult = 0x720;   // its +0x44
-constexpr std::size_t kTitle = 0x770;
-constexpr std::size_t kSavedGamesButton = 0x7b4;
-constexpr std::size_t kSavedGamesFunctor = 0x7ec;  // its +0x38
-constexpr std::size_t kCampaignsButton = 0x848;
-constexpr std::size_t kCampaignsFunctor = 0x880;   // its +0x38
-constexpr std::size_t kSelectFunctor = 0x8e0;
-constexpr std::size_t kTabFunctor = 0x8f8;
+constexpr std::size_t kList = offsetof(CLoadGameDialog, list);
+constexpr std::size_t kLoadButton = offsetof(CLoadGameDialog, load_button);
+constexpr std::size_t kLoadButtonResult = offsetof(CLoadGameDialog, load_button.image_button.button.command_id);
+constexpr std::size_t kTitle = offsetof(CLoadGameDialog, title);
+constexpr std::size_t kSavedGamesButton = offsetof(CLoadGameDialog, saved_games_button);
+constexpr std::size_t kCampaignsButton = offsetof(CLoadGameDialog, campaigns_button);
+constexpr std::size_t kSelectFunctor = offsetof(CLoadGameDialog, select_functor);
+constexpr std::size_t kTabFunctor = offsetof(CLoadGameDialog, tab_functor);
 constexpr std::size_t kElement = 0x914;
-constexpr std::int32_t kVtorDispBase = 0x910;
+constexpr std::int32_t kVtorDispBase = offsetof(CLoadGameDialog, unk0910);
 
 constexpr std::uint32_t kBackgroundImage = 0x20012;
 constexpr std::uint32_t kButtonStyle = 0x20001;
@@ -195,6 +189,7 @@ S3RE_HOOK(0x0047a320, CLoadGameDialog_Construct, LoadGameConstructFn, Original_C
 // with two tab buttons to switch between them and a load button.
 std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                     std::uint32_t drawThread, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CLoadGameDialog*>(self);
     volatile int state = -1;
     volatile bool builtBase = false;
     __try {
@@ -214,37 +209,38 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT bounds = *reinterpret_cast<const RECT*>(scale(0, 0, 200, 150));
         reinterpret_cast<ui::CDialog*>(self)->Construct(bounds, background, 0);
-        Field(self, kGraphicsData) = graphicsData;
-        Field(self, kDrawThread) = drawThread;
+        dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
+        dialog->draw_thread =
+            reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
         state = 1;
 
         state = 2;
-        ConstructVectorAt(self + kNames, kVectorCapacity, 16, kVectorGrow, vtables::kWCBareVectorBase_String,
-                          vtables::kWCValOrderedVector_String);
+        ConstructVectorAt(reinterpret_cast<std::uintptr_t>(&dialog->names), kVectorCapacity, 16, kVectorGrow,
+                          vtables::kWCBareVectorBase_String, vtables::kWCValOrderedVector_String);
         state = 3;
         state = 4;
-        ConstructVectorAt(self + kChunks, kVectorCapacity, 0x120, kVectorGrow,
+        ConstructVectorAt(reinterpret_cast<std::uintptr_t>(&dialog->chunks), kVectorCapacity, 0x120, kVectorGrow,
                           vtables::kWCBareVectorBase_GameChunkDescription,
                           vtables::kWCValOrderedVector_GameChunkDescription);
         state = 5;
         state = 6;
-        ConstructVectorAt(self + kIndices, kVectorCapacity, 4, kVectorGrow, vtables::kWCBareVectorBase_int,
-                          vtables::kWCValOrderedVector_int);
+        ConstructVectorAt(reinterpret_cast<std::uintptr_t>(&dialog->indices), kVectorCapacity, 4, kVectorGrow,
+                          vtables::kWCBareVectorBase_int, vtables::kWCValOrderedVector_int);
         state = 7;
-        Byte(self, kCampaignTab) = 0;
+        dialog->campaign_tab = 0;
 
-        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), self + kList, scale(50, 25, 150, 135), 4, -1, 1);
+        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), &dialog->list, scale(50, 25, 150, 135), 4, -1, 1);
         state = 8;
-        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), self + kLoadButton,
+        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), &dialog->load_button,
                  scale(170, 139, 195, 145), kLoadText, 0, kButtonStyle, 1);
         state = 9;
-        CallThis(S3RE_CALL(kStaticTextConstruct, CStaticText_ConstructTextId), self + kTitle, scale(78, 7, 130, 13),
+        CallThis(S3RE_CALL(kStaticTextConstruct, CStaticText_ConstructTextId), &dialog->title, scale(78, 7, 130, 13),
                  kTitleText, 0x24);
         state = 10;
-        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), self + kSavedGamesButton,
+        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), &dialog->saved_games_button,
                  scale(160, 25, 185, 31), kSavedGamesText, 1, kButtonStyle, 1);
         state = 11;
-        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), self + kCampaignsButton,
+        CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), &dialog->campaigns_button,
                  scale(160, 35, 185, 41), kCampaignsText, 1, kButtonStyle, 1);
         state = 12;
 
@@ -252,30 +248,28 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         StoreFunctor(self, kTabFunctor, vtables::kLoadGameDefaultFunctor, kOnTabButton);
         StoreDialogVtables(self, vtables::kCLoadGameDialog, vtables::kCLoadGameDialog_group,
                            vtables::kCLoadGameDialog_element, kVtorDispBase);
-        Field(self, kLoadButtonResult) = 1;
+        dialog->load_button.image_button.button.command_id = 1;
 
-        reinterpret_cast<ui::CListView*>(self + kList)->AddColumnWithTextId(kNameColumnText, 0, 200, 0, 0);
-        reinterpret_cast<ui::CListView*>(self + kList)->AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
-        reinterpret_cast<ui::CControl*>(self + kList)->SetTooltipTextId(kListTooltip);
-        Field(self, kListSelectFunctor) = static_cast<std::uint32_t>(self + kSelectFunctor);
+        dialog->list.AddColumnWithTextId(kNameColumnText, 0, 200, 0, 0);
+        dialog->list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
+        reinterpret_cast<ui::CControl*>(&dialog->list)->SetTooltipTextId(kListTooltip);
+        dialog->list.selection_listener = Arg(&dialog->select_functor);
         CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
-        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFontType(7);
-        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFormat(0x25);
-        Field(self, kSavedGamesFunctor) = static_cast<std::uint32_t>(self + kTabFunctor);
-        Field(self, kCampaignsFunctor) = static_cast<std::uint32_t>(self + kTabFunctor);
-        const std::uint8_t campaign = Byte(self, kCampaignTab);
-        reinterpret_cast<ButtonFields*>(self + kSavedGamesButton)
-            ->SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
-        reinterpret_cast<ButtonFields*>(self + kCampaignsButton)
-            ->SetChecked(static_cast<std::uint32_t>(Byte(self, kCampaignTab)));
+        dialog->title.SetFontType(7);
+        dialog->title.SetFormat(0x25);
+        dialog->saved_games_button.image_button.button.click_functor = Arg(&dialog->tab_functor);
+        dialog->campaigns_button.image_button.button.click_functor = Arg(&dialog->tab_functor);
+        const std::uint8_t campaign = dialog->campaign_tab;
+        dialog->saved_games_button.image_button.button.SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
+        dialog->campaigns_button.image_button.button.SetChecked(static_cast<std::uint32_t>(dialog->campaign_tab));
 
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-        group->AddChild(ElementOf(self, kSavedGamesButton));
-        group->AddChild(ElementOf(self, kCampaignsButton));
-        group->AddChild(self + kTitle);
-        group->AddChild(ElementOf(self, kList));
-        group->AddChild(ElementOf(self, kLoadButton));
-        reinterpret_cast<CLoadGameDialog*>(self)->FillList();
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(&dialog->base.base.group);
+        group->AddChild(ElementOf(&dialog->saved_games_button));
+        group->AddChild(ElementOf(&dialog->campaigns_button));
+        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->title));
+        group->AddChild(ElementOf(&dialog->list));
+        group->AddChild(ElementOf(&dialog->load_button));
+        dialog->FillList();
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase, kUnwindMap);

@@ -86,7 +86,6 @@ void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String*
 msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
@@ -144,7 +143,7 @@ std::uint32_t ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint3
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
-    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->unkc4, textId, race, 0, form);
+    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), textId, race, 0, form);
 }
 
 // `body` while `text` is live (~string on unwinding), then the text erased
@@ -215,7 +214,7 @@ bool CdPresent(CConnectionDialog* self, const std::uint8_t* session) {
     const std::uint32_t cd = AmazonsGame(session) ? kCdAmazons : kCdNormal;
     String text;
     const auto* got = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<menus::CDrawThread*>(self->unkc4)->PromptForCD(&text, cd, 0u)))));
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread->PromptForCD(&text, cd, 0u)))));
     bool present = false;
     UseThenFree(&text, [&] {
         present = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;
@@ -258,7 +257,7 @@ void JoinGame(CConnectionDialog* self, std::uint8_t* session) {
         return;
     }
     Locked(self, [&] { TakeSession(self, session); });
-    const std::uint32_t selection = CallThis(S3RE_CALL(kGetSelection, CListBox_GetSelection), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->game_list)));
+    const std::uint32_t selection = static_cast<ui::CListBox*>(self->game_list)->GetSelection();
     if (selection == kNoSelection) {
         ShowText(self, kTextNoGame, selection);
         return;

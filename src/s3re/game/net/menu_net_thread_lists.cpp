@@ -65,6 +65,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
+#include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -147,12 +148,6 @@ struct RunningSession {
 };
 static_assert(sizeof(RunningSession) == 0x60);
 
-struct MenuNetThreadView {
-    std::uint8_t unk000[0x44];
-    std::uint32_t shared;   // +0x44 the CMenuSharedData
-    std::uint32_t session;  // +0x48 the CNetSession
-};
-static_assert(offsetof(MenuNetThreadView, session) == 0x48);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -166,10 +161,6 @@ std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
-MenuSharedData* Shared(const MenuNetThreadView* thread) {
-    return reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
-}
-
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator= into the
 // shared list (0x460180..0x46023d).
 void AssignShortcuts(VectorBase* to, const VectorBase* from) {
@@ -250,42 +241,42 @@ std::uint32_t DestroyKeys(VectorBase* keys) {
 
 }  // namespace
 
-std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void* edx, std::uint32_t state);
+std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void* edx);
+std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void* edx);
+std::uint32_t __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void* edx, std::uint32_t state);
 String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void* edx, String* result);
 
-using RefreshFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using ResetFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t state);
+using RefreshFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
+using ResetFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t state);
 using TextFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
 
-S3RE_HOOK(0x00460120, MenuCNetThread_RefreshConnectionShortcuts, RefreshFn,
+S3RE_HOOK(0x00460120, MenuCNetThread_RefreshConnectionShortcuts, decltype(&MenuCNetThread_RefreshConnectionShortcuts),
           Original_MenuCNetThread_RefreshConnectionShortcuts, MenuCNetThread_RefreshConnectionShortcuts);
-S3RE_HOOK(0x00462650, MenuCNetThread_SendTypedKeys, RefreshFn, Original_MenuCNetThread_SendTypedKeys,
+S3RE_HOOK(0x00462650, MenuCNetThread_SendTypedKeys, decltype(&MenuCNetThread_SendTypedKeys), Original_MenuCNetThread_SendTypedKeys,
           MenuCNetThread_SendTypedKeys);
-S3RE_HOOK(0x00461a20, MenuCNetThread_ResetSessions, ResetFn, Original_MenuCNetThread_ResetSessions,
+S3RE_HOOK(0x00461a20, MenuCNetThread_ResetSessions, decltype(&MenuCNetThread_ResetSessions), Original_MenuCNetThread_ResetSessions,
           MenuCNetThread_ResetSessions);
 S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseText, Menu_FtpResponseText);
 
 // Purpose: Fetches the list of available connections (DirectPlay service
 // providers) for the multiplayer menu and stores it in the shared menu data.
-std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t self, void*) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void*) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
+    lock.Lock(thread->shared->GetLock());
     __try {
-        Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+        thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
         const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<net::NetSession*>(thread->session))
+            Word((thread->session)
                      ->GetUsableConnections(reinterpret_cast<watcom::VectorBase*>(&list)))));
-        VectorBase* const to = &Shared(thread)->shortcuts;
+        VectorBase* const to = &thread->shared->shortcuts;
         if (to != from) {
             AssignShortcuts(to, from);
         }
         DestroyShortcutList(&list);
-        Shared(thread)->last_error = 0;
-        Shared(thread)->status_text = kStatusConnectionsRefreshed;
+        thread->shared->last_error = 0;
+        thread->shared->status_text = kStatusConnectionsRefreshed;
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -296,21 +287,21 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
 
 // Purpose: While joining or hosting a network game, sends the keys the
 // local player typed (in the game setup's chat) through the net session.
-std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
     VectorBase keys;
     S3RE_CALL(kKeysConstruct, watcom::WCBareVectorBase_UShort_Construct)(
         reinterpret_cast<watcom::UShortVectorBase*>(&keys), nullptr, kKeysCapacity);
     keys.grow = kKeysGrow;
     keys.length = 0;
     keys.vtable = kKeysVtable;
-    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Lock();
-    const auto state = static_cast<MenuNetState>(Shared(thread)->net_state);
+    thread->shared->Lock();
+    const auto state = static_cast<MenuNetState>(thread->shared->net_state);
     const auto player = static_cast<std::int32_t>((reinterpret_cast<GameSettings*>(
             static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))->LocalPlayerId());
-    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Unlock();
+    thread->shared->Unlock();
     if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Lock();
+        thread->shared->Lock();
         VectorBase typed;  // filled by TakeTypedKeys
         auto* setup = reinterpret_cast<DirkPlayer*>(Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
                                               static_cast<std::uint32_t>(g_gameSettings.address()))))
@@ -328,9 +319,9 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
                 reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
         }
         DestroyKeys(&typed);
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Unlock();
+        thread->shared->Unlock();
         if (keys.length != 0) {
-            (reinterpret_cast<net::NetSession*>(thread->session))
+            (thread->session)
                 ->SendTypedKeys(reinterpret_cast<const watcom::VectorBase*>(&keys));
         }
     }
@@ -340,22 +331,22 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
 // Purpose: Moves the multiplayer menu's net state to `state` and forgets
 // the listed sessions and the chosen one (used by the menu net thread's step
 // when a connection or session is closed or fails).
-std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*, std::uint32_t state) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std::uint32_t state) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
+    lock.Lock(thread->shared->GetLock());
     __try {
-        Shared(thread)->net_state = static_cast<std::int32_t>(state);
+        thread->shared->net_state = static_cast<std::int32_t>(state);
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(
-            reinterpret_cast<watcom::VectorBase*>(&Shared(thread)->sessions), nullptr, 0);
-        Shared(thread)->sessions.length = 0;
-        ClearPointers(&Shared(thread)->players);
-        Shared(thread)->unk074 = 0;
-        Shared(thread)->last_error = 0;
-        Shared(thread)->status_text = kStatusSessionsReset;
+            reinterpret_cast<watcom::VectorBase*>(&thread->shared->sessions), nullptr, 0);
+        thread->shared->sessions.length = 0;
+        ClearPointers(&thread->shared->players);
+        thread->shared->unk074 = 0;
+        thread->shared->last_error = 0;
+        thread->shared->status_text = kStatusSessionsReset;
         RunningSession empty{};  // the bytes Init leaves alone: 0 (see the header)
         S3RE_CALL(kSessionInit, NetSession_Init_5bb040)(&empty, nullptr);
-        MenuSharedData* const shared = Shared(thread);
+        MenuSharedData* const shared = thread->shared;
         std::memcpy(shared->session, empty.bytes, kSessionCopyBytes);
         (&shared->session_name)
             ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&empty.name), 0, msvc6::detail::Npos());
@@ -509,25 +500,25 @@ int CompareAll(test::Context& ctx, const Functions& f, int cases) {
     kit::Compare(
         ctx, "RefreshConnectionShortcuts", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_MenuCNetThread_RefreshConnectionShortcuts(static_cast<std::uint32_t>(base + kThis), nullptr);
+            return Original_MenuCNetThread_RefreshConnectionShortcuts(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr);
         },
-        [&](std::uintptr_t base, test::Rng&) { return f.refresh(static_cast<std::uint32_t>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return f.refresh(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr); },
         0xffffffffu, &Effect);
     kit::Compare(
         ctx, "SendTypedKeys", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_MenuCNetThread_SendTypedKeys(static_cast<std::uint32_t>(base + kThis), nullptr);
+            return Original_MenuCNetThread_SendTypedKeys(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr);
         },
-        [&](std::uintptr_t base, test::Rng&) { return f.send(static_cast<std::uint32_t>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return f.send(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr); },
         0xffffffffu, &Effect);
     kit::Compare(
         ctx, "ResetSessions", cases, SetupPointers,
         [&](std::uintptr_t base, test::Rng& r) {
-            return MaskSession(base, Original_MenuCNetThread_ResetSessions(static_cast<std::uint32_t>(base + kThis),
+            return MaskSession(base, Original_MenuCNetThread_ResetSessions(reinterpret_cast<menus::CNetThread*>(base + kThis),
                                                                           nullptr, r.Below(7)));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return MaskSession(base, f.reset(static_cast<std::uint32_t>(base + kThis), nullptr, r.Below(7)));
+            return MaskSession(base, f.reset(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr, r.Below(7)));
         });
     return ctx.failures() - before;
 }
@@ -622,51 +613,51 @@ int CompareText(test::Context& ctx, TextFn ours, int cases) {
 }
 
 // Wrong: a negative capacity of the fetched list gets a block.
-std::uint32_t __fastcall WrongRefresh(std::uint32_t self, void*) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall WrongRefresh(menus::CNetThread* self, void*) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
     framework::CLock lock{};
     lock.Lock(
-        reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
-    Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+        reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared))))));
+    thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     VectorBase list;
     const auto* const from =
-        reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(Call1(kGetConnections, thread->session, Word(&list))));
-    VectorBase* const to = &Shared(thread)->shortcuts;
+        reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(Call1(kGetConnections, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), Word(&list))));
+    VectorBase* const to = &thread->shared->shortcuts;
     VectorBase copy = *from;
     if (static_cast<std::int32_t>(copy.capacity) < 0) {
         copy.capacity = 1;
     }
     AssignShortcuts(to, &copy);
     DestroyShortcutList(&list);
-    Shared(thread)->last_error = 0;
-    Shared(thread)->status_text = kStatusConnectionsRefreshed;
+    thread->shared->last_error = 0;
+    thread->shared->status_text = kStatusConnectionsRefreshed;
     return lock.Unlock();
 }
 
 // Wrong: the keys are sent in the create state only.
-std::uint32_t __fastcall WrongSend(std::uint32_t self, void* edx) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
-    if (Shared(thread)->net_state == static_cast<std::int32_t>(MenuNetState::kJoin)) {
-        Shared(thread)->net_state = 0;
+std::uint32_t __fastcall WrongSend(menus::CNetThread* self, void* edx) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    if (thread->shared->net_state == static_cast<std::int32_t>(MenuNetState::kJoin)) {
+        thread->shared->net_state = 0;
         const std::uint32_t result = MenuCNetThread_SendTypedKeys(self, edx);
-        Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
+        thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
         return result;
     }
     return MenuCNetThread_SendTypedKeys(self, edx);
 }
 
 // Wrong: +0x74 left alone.
-std::uint32_t __fastcall WrongReset(std::uint32_t self, void* edx, std::uint32_t state) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
-    const std::uint32_t old = Shared(thread)->unk074;
+std::uint32_t __fastcall WrongReset(menus::CNetThread* self, void* edx, std::uint32_t state) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const std::uint32_t old = thread->shared->unk074;
     const std::uint32_t result = MenuCNetThread_ResetSessions(self, edx, state);
-    Shared(thread)->unk074 = old;
+    thread->shared->unk074 = old;
     return result;
 }
 
 // Wrong: the allocator byte 0.
-String* __fastcall WrongText(std::uintptr_t self, void* edx, String* result) {
-    Menu_FtpResponseText(self, edx, result);
+String* __fastcall WrongText(menus::CNetThread* self, void* edx, String* result) {
+    Menu_FtpResponseText(reinterpret_cast<std::uintptr_t>(self), edx, result);
     result->allocator = 0;
     return result;
 }
@@ -690,7 +681,7 @@ S3RE_TEST(MenuNetThreadLists_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareAll(probe, wrong, 3000) > 0);
     }
     test::Context probe(ctx.name(), 2, /*quiet=*/true);
-    S3RE_EXPECT(CompareText(probe, &WrongText, 500) > 0);
+    S3RE_EXPECT(CompareText(probe, reinterpret_cast<TextFn>(&WrongText), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

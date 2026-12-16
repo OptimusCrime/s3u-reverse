@@ -214,6 +214,8 @@ CLASSES = [
           "game/ui/connection_dialog_methods.h"),
     Class("CLoadGameDialog", "CLoadGameDialog", "s3re::game", "game/ui/menu_dialogs_layout.h",
           "game/ui/load_game_dialog_methods.h"),
+    Class("CNetThread", "MenuCNetThread", "s3re::game::menus", "game/net/menu_net_thread_layout.h",
+          "game/net/menu_net_thread_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
@@ -240,7 +242,7 @@ RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
 # player number, these destructors the address of their second base.
 NOT_METHODS = {"AI_Army_CheckGroupTargets", "CControl_Destroy", "CUpDown_Destroy", "CButton_Destroy",
-               "CScreenGroup_Destroy", "CLogicThread_Destroy", "CNetThread_Destroy",
+               "CScreenGroup_Destroy", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",
                "Win32_CWin32Waitable_Destroy", "Win32_CThread_Destroy",
                "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy"}
 # The controls' functions that are entered at the element or another inner part.

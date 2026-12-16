@@ -124,10 +124,6 @@ constexpr std::size_t kShortcutBytes = 0x40;
 
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
-MenuSharedData& Shared(CConnectionDialog* self) {
-    return *self->shared;
-}
-
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator[](index)
 // (0x47dd1a..0x47dd72): the element's index.
 std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
@@ -252,7 +248,7 @@ void PulseNetThread(MenuSharedData& shared) {
 
 // The part under the lock (0x47dcca..0x47df40).
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
-    MenuSharedData& shared = Shared(self);
+    MenuSharedData& shared = (*self->shared);
     const std::uint32_t checked = CallThis(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck),
                                            Addr(&shared.shortcuts), static_cast<std::uint32_t>(index));
     const std::uintptr_t chosen = shared.shortcuts.data + (checked << kShortcutShift);
@@ -276,10 +272,10 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // a network task runs).
 std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
                                                               std::uint32_t /*sender*/, std::int32_t index) {
-    if (Shared(self).busy != 0) {
+    if (self->shared->busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->unkc4, kTextBusy, kAnyRace, 0,
+        return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), kTextBusy, kAnyRace, 0,
                                             form);
     }
     framework::CLock lock{};  // a Win32::CLock

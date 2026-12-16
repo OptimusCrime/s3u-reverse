@@ -242,89 +242,63 @@ S3RE_CODE_CONSTANT std::uint32_t kOnPlayersPerTeamChanged = S3RE_CODE(0x00487d50
 S3RE_CODE_CONSTANT std::uint32_t kOnGameTypeButton = S3RE_CODE(0x004871f0, CGameSetupDialog_OnGameTypeButton);
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kDrawThread = 0xc0;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kSharedData = 0xc4;
-constexpr std::size_t kGraphicsData = 0xc8;
-constexpr std::size_t kTitle = 0xcc;            // CStaticText 0x900ed
-constexpr std::size_t kNameLabel = 0x110;       // CStaticText 0x90034
-constexpr std::size_t kNameEdit = 0x154;        // CEditControl
-constexpr std::size_t kMapLabel = 0x1e4;        // CStaticText 0x900e0
-constexpr std::size_t kChooseMapButton = 0x228;  // CImageButton
-constexpr std::size_t kFolderLabel = 0x2a8;     // CStaticText 0x90036
-constexpr std::size_t kMapNameText = 0x2ec;     // CStaticText (string)
-constexpr std::size_t kNameLabel2 = 0x330;      // CStaticText 0x90037
-constexpr std::size_t kMapText = 0x374;         // CStaticText (string) "Karte"
-constexpr std::size_t kGoodsLabel = 0x3b8;      // CStaticText 0x90039
-constexpr std::size_t kGoodsDropdown = 0x400;   // CDropdown
-constexpr std::size_t kTimeoutLabel = 0xa8c;    // CStaticText 0x9012f
-constexpr std::size_t kTimeoutDropdown = 0xad0;  // CDropdown
-constexpr std::size_t kFixedSetupButton = 0x115c;
-constexpr std::size_t kDuelButton = 0x11f0;
-constexpr std::size_t kClanButton = 0x1284;
-constexpr std::size_t kAmazonsButton = 0x1318;
-constexpr std::size_t kGoodsObjectiveButton = 0x13ac;
-constexpr std::size_t kTeamsLabel = 0x1440;     // CStaticText 0x900e1
-constexpr std::size_t kSetupLabel = 0x1484;     // CStaticText 0x9003a
-constexpr std::size_t kTeamSetup = 0x14c8;      // CDropdown
-constexpr std::size_t kTeamVariant = 0x1b58;    // CDropdown
-constexpr std::size_t kPlayersLabel = 0x21e4;   // CStaticText 0x900e2
-constexpr std::size_t kTeamCountLabel = 0x2228;  // CStaticText 0x9003b
-constexpr std::size_t kTeamCountUpDown = 0x2270;
-constexpr std::size_t kPerTeamLabel = 0x24b4;   // CStaticText 0x9003c
-constexpr std::size_t kPlayersPerTeam = 0x24f8;  // CUpDown
-constexpr std::size_t kSecondLabel = 0x273c;    // CStaticText 0x9003d
-constexpr std::size_t kSecondUpDown = 0x2780;   // CUpDown
-constexpr std::size_t kTeamListLabel = 0x29c4;  // CStaticText 0x900e3
-constexpr std::size_t kTeamList = 0x2a08;       // CListView
-constexpr std::size_t kCancelButton = 0x2fc4;   // CTextButton 0x9003f (OnCancel)
-constexpr std::size_t kOkButton = 0x3058;       // CTextButton 0x9003e (OnOk)
-constexpr std::size_t kFunctorTeamSetup = 0x30f0;
-constexpr std::size_t kFunctorChooseMap = 0x3108;
-constexpr std::size_t kFunctorTeamCount = 0x3120;
-constexpr std::size_t kFunctorTeamList = 0x3138;
-constexpr std::size_t kFunctorOk = 0x3150;
-constexpr std::size_t kFunctorCancel = 0x3168;
-constexpr std::size_t kFunctorPerTeam = 0x3180;
-constexpr std::size_t kFunctorGameType = 0x3198;
-constexpr std::size_t kMapFile = 0x31b0;          // Dirk::CMapFile*
-constexpr std::size_t kLocked = 0x31b4;           // byte
-constexpr std::size_t kFlagB5 = 0x31b5;           // byte
-constexpr std::size_t kFlagB6 = 0x31b6;           // byte: singlePlayer
-constexpr std::size_t kSinglePlayer = 0x31b7;    // byte
-constexpr std::size_t kTeamSetupValue = 0x31b8;
-constexpr std::size_t kTeamVariantValue = 0x31bc;
-constexpr std::size_t kLadder = 0x31c4;           // byte
-constexpr std::size_t kByClan = 0x31c5;  // byte
-constexpr std::size_t kTeamCount = 0x31c8;
-constexpr std::size_t kShownTeamCount = 0x31cc;
-constexpr std::size_t kPlayersPerTeamValue = 0x31d0;
-constexpr std::size_t kSecondValue = 0x31d4;
-constexpr std::size_t kGoodsValue = 0x31d8;
-constexpr std::size_t kTimeoutValue = 0x31dc;
-constexpr std::size_t kHasAmazonsFlag = 0x31e0;   // byte
-constexpr std::size_t kMapNeedsS3 = 0x31e1;       // byte
-constexpr std::size_t kGoodsObjective = 0x31e2;      // byte
-constexpr std::size_t kNgoMinutes = 0x31e4;
-constexpr std::size_t kHumansPerTeam = 0x31e8;     // WCValOrderedVector<int>
-constexpr std::size_t kComputersPerTeam = 0x3204;  // WCValOrderedVector<int>
-constexpr std::size_t kMapFolder = 0x3220;         // string
-constexpr std::size_t kMapName = 0x3230;           // string
-constexpr std::size_t kGameName = 0x3240;          // string
-constexpr std::size_t kUpdating = 0x3250;          // byte
-constexpr std::size_t kTeamSetups = 0x3254;        // WCValSkipListDict<int, String>
-constexpr std::size_t kTeamSetupsString = 0x32d0;  // its string
+constexpr std::size_t kDialogEnd = offsetof(CGameSetupDialog, shared);
+constexpr std::size_t kGraphicsData = offsetof(CGameSetupDialog, graphics);
+constexpr std::size_t kTitle = offsetof(CGameSetupDialog, title);
+constexpr std::size_t kNameLabel = offsetof(CGameSetupDialog, name_label);
+constexpr std::size_t kNameEdit = offsetof(CGameSetupDialog, name_edit);
+constexpr std::size_t kMapLabel = offsetof(CGameSetupDialog, map_label);
+constexpr std::size_t kChooseMapButton = offsetof(CGameSetupDialog, choose_map_button);
+constexpr std::size_t kFolderLabel = offsetof(CGameSetupDialog, folder_label);
+constexpr std::size_t kMapNameText = offsetof(CGameSetupDialog, map_folder_text);
+constexpr std::size_t kNameLabel2 = offsetof(CGameSetupDialog, map_name_label);
+constexpr std::size_t kMapText = offsetof(CGameSetupDialog, map_name_text);
+constexpr std::size_t kGoodsLabel = offsetof(CGameSetupDialog, goods_label);
+constexpr std::size_t kGoodsDropdown = offsetof(CGameSetupDialog, goods_dropdown);
+constexpr std::size_t kTimeoutLabel = offsetof(CGameSetupDialog, timeout_label);
+constexpr std::size_t kTimeoutDropdown = offsetof(CGameSetupDialog, timeout_dropdown);
+constexpr std::size_t kFixedSetupButton = offsetof(CGameSetupDialog, fixed_setup_button);
+constexpr std::size_t kDuelButton = offsetof(CGameSetupDialog, duel_button);
+constexpr std::size_t kClanButton = offsetof(CGameSetupDialog, clan_button);
+constexpr std::size_t kAmazonsButton = offsetof(CGameSetupDialog, amazons_button);
+constexpr std::size_t kGoodsObjectiveButton = offsetof(CGameSetupDialog, goods_objective_button);
+constexpr std::size_t kTeamsLabel = offsetof(CGameSetupDialog, teams_label);
+constexpr std::size_t kSetupLabel = offsetof(CGameSetupDialog, setup_label);
+constexpr std::size_t kTeamSetup = offsetof(CGameSetupDialog, team_setup_dropdown);
+constexpr std::size_t kTeamVariant = offsetof(CGameSetupDialog, team_variant_dropdown);
+constexpr std::size_t kPlayersLabel = offsetof(CGameSetupDialog, players_label);
+constexpr std::size_t kTeamCountLabel = offsetof(CGameSetupDialog, team_count_label);
+constexpr std::size_t kTeamCountUpDown = offsetof(CGameSetupDialog, team_count_updown);
+constexpr std::size_t kPerTeamLabel = offsetof(CGameSetupDialog, per_team_label);
+constexpr std::size_t kPlayersPerTeam = offsetof(CGameSetupDialog, humans_updown);
+constexpr std::size_t kSecondLabel = offsetof(CGameSetupDialog, computers_label);
+constexpr std::size_t kSecondUpDown = offsetof(CGameSetupDialog, computers_updown);
+constexpr std::size_t kTeamListLabel = offsetof(CGameSetupDialog, team_list_label);
+constexpr std::size_t kTeamList = offsetof(CGameSetupDialog, team_list);
+constexpr std::size_t kCancelButton = offsetof(CGameSetupDialog, cancel_button);
+constexpr std::size_t kOkButton = offsetof(CGameSetupDialog, ok_button);
+constexpr std::size_t kFunctorTeamSetup = offsetof(CGameSetupDialog, team_setup_functor);
+constexpr std::size_t kFunctorChooseMap = offsetof(CGameSetupDialog, choose_map_functor);
+constexpr std::size_t kFunctorTeamCount = offsetof(CGameSetupDialog, team_count_functor);
+constexpr std::size_t kFunctorTeamList = offsetof(CGameSetupDialog, team_list_functor);
+constexpr std::size_t kFunctorOk = offsetof(CGameSetupDialog, ok_functor);
+constexpr std::size_t kFunctorCancel = offsetof(CGameSetupDialog, cancel_functor);
+constexpr std::size_t kFunctorPerTeam = offsetof(CGameSetupDialog, per_team_functor);
+constexpr std::size_t kFunctorGameType = offsetof(CGameSetupDialog, game_type_functor);
+constexpr std::size_t kNgoMinutes = offsetof(CGameSetupDialog, ngo_minutes);
+constexpr std::size_t kHumansPerTeam = offsetof(CGameSetupDialog, humans_per_team);
+constexpr std::size_t kComputersPerTeam = offsetof(CGameSetupDialog, computers_per_team);
+constexpr std::size_t kMapFolder = offsetof(CGameSetupDialog, map_folder);
+constexpr std::size_t kMapName = offsetof(CGameSetupDialog, map_name);
+constexpr std::size_t kGameName = offsetof(CGameSetupDialog, game_name);
+constexpr std::size_t kTeamSetups = offsetof(CGameSetupDialog, team_setups);
 constexpr std::size_t kElement = 0x32e4;
-constexpr std::int32_t kVtorDispBase = 0x32e0;
+constexpr std::int32_t kVtorDispBase = offsetof(CGameSetupDialog, unk32e0);
 constexpr std::size_t kSharedOnline = 0x15c;      // CMenuSharedData::online
 constexpr std::size_t kSharedLobbyClient = 0x160;  // CMenuSharedData's lobby client
 // A control's fields.
 constexpr std::size_t kButtonClick = 0x38;
-constexpr std::size_t kDropdownChange = 0xb4;   // +0x157c - +0x14c8
-constexpr std::size_t kUpDownChange = 0xb4;     // +0x2324 - +0x2270
-constexpr std::size_t kListViewChange = 0xc0;   // +0x2ac8 - +0x2a08
 // The vectors' fields.
 constexpr std::size_t kVectorLength = 0x14;
 constexpr std::size_t kVectorGrow = 0x18;
@@ -341,8 +315,8 @@ constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1
 constexpr std::uint32_t kSlotShow = 6;
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrowBy = 5;
-constexpr std::uint32_t kMapFileBytes = 0x134;
-constexpr std::uint32_t kMapFileLine = 2708;
+constexpr std::uint32_t kMapFileBytes = offsetof(CGameSetupDialog, name_label.text_colour);
+constexpr std::uint32_t kMapFileLine = offsetof(CGameSetupDialog, timeout_label.element.rect);
 constexpr std::uint32_t kNameMaxLength = 32;
 constexpr std::uint32_t kDefaultTimeout = 2;
 constexpr std::uint32_t kDefaultNgoMinutes = 60;
@@ -635,6 +609,7 @@ S3RE_HOOK(0x00484410, CGameSetupDialog_Construct, GameSetupConstructFn,
 std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                      std::uint32_t drawThread, std::uint32_t sharedData,
                                                      std::uint32_t singlePlayer, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CGameSetupDialog*>(self);
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
@@ -654,9 +629,10 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage)));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
-        Field(self, kDrawThread) = drawThread;
-        Field(self, kSharedData) = sharedData;
-        Field(self, kGraphicsData) = graphicsData;
+        dialog->draw_thread =
+            reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(drawThread));
+        dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
+        dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
         state = 1;
 
         RECT rect{};
@@ -685,25 +661,26 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             frame.slot14 = Address(&text);
             text.FromChars(texts::kEmpty.c_str(), kAll);
             const RECT* scaled = reinterpret_cast<const RECT*>(static_cast<std::uintptr_t>(scale(95, 20, 152, 26)));
-            S3RE_CALL(kEditConstruct, CEditControl_Construct)(self + kNameEdit, nullptr, *scaled, text, 1);
+            S3RE_CALL(kEditConstruct, CEditControl_Construct)(reinterpret_cast<std::uintptr_t>(&dialog->name_edit),
+                                                              nullptr, *scaled, text, 1);
         }
         state = 5;
         label(kMapLabel, 5, 34, 95, 40, 0x900e0);
         state = 6;
-        CallThis(S3RE_CALL(kImageButtonConstruct, CImageButton_Construct), self + kChooseMapButton,
+        CallThis(S3RE_CALL(kImageButtonConstruct, CImageButton_Construct), &dialog->choose_map_button,
                  scale(80, 42, 95, 49), 0, kChooseMapPicture, 0, 1, -1, 1);
         state = 7;
         label(kFolderLabel, 5, 42, 35, 48, 0x90036);
         state = 8;
-        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), self + kMapNameText, scale(37, 42, 80, 48),
+        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), &dialog->map_folder_text, scale(37, 42, 80, 48),
                  g_randomMapFolder.address(), kFont);
         state = 9;
         label(kNameLabel2, 5, 50, 35, 56, 0x90037);
         state = 10;
         BuildString(&frame.s18, &frame.s28, &frame.s38, texts::kKarte.c_str(), state, allocator, 11);
         state = 14;
-        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), self + kMapText, scale(37, 50, 95, 56), &frame.s18,
-                 kFont);
+        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), &dialog->map_name_text, scale(37, 50, 95, 56),
+                 &frame.s18, kFont);
         state = 17;
         msvc6::detail::Erase(&frame.s18, 0, msvc6::detail::Npos());
         state = 16;
@@ -712,11 +689,11 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         // 0x4847e3: goods, timeout, the option buttons, the team setup.
         label(kGoodsLabel, 5, 58, 35, 64, 0x90039);
         state = 18;
-        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), self + kGoodsDropdown, scale(37, 58, 95, 64), 1);
+        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), &dialog->goods_dropdown, scale(37, 58, 95, 64), 1);
         state = 19;
         label(kTimeoutLabel, 143, 84, 173, 92, 0x9012f);
         state = 20;
-        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), self + kTimeoutDropdown, scale(175, 84, 195, 92),
+        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), &dialog->timeout_dropdown, scale(175, 84, 195, 92),
                  1);
         state = 21;
         textButton(kFixedSetupButton, 170, 112, 195, 118, 0x9013e, 1);
@@ -733,9 +710,11 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         state = 27;
         label(kSetupLabel, 5, 82, 35, 88, 0x9003a);
         state = 28;
-        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), self + kTeamSetup, scale(37, 82, 95, 88), 1);
+        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), &dialog->team_setup_dropdown,
+                 scale(37, 82, 95, 88), 1);
         state = 29;
-        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), self + kTeamVariant, scale(37, 90, 95, 96), 1);
+        CallThis(S3RE_CALL(kDropdownConstruct, CDropdown_Construct), &dialog->team_variant_dropdown,
+                 scale(37, 90, 95, 96), 1);
         state = 30;
 
         // 0x484a5b: the player counts, the team list, OK and Cancel.
@@ -743,22 +722,22 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         state = 31;
         label(kTeamCountLabel, 5, 113, 64, 119, 0x9003b);
         state = 32;
-        CallThis(S3RE_CALL(kUpDownConstruct, CUpDown_Construct), self + kTeamCountUpDown, scale(66, 113, 78, 119), 1,
+        CallThis(S3RE_CALL(kUpDownConstruct, CUpDown_Construct), &dialog->team_count_updown, scale(66, 113, 78, 119), 1,
                  kUpDownMax, 1);
         state = 33;
         label(kPerTeamLabel, 5, 121, 64, 127, 0x9003c);
         state = 34;
-        CallThis(S3RE_CALL(kUpDownConstruct, CUpDown_Construct), self + kPlayersPerTeam, scale(66, 121, 78, 127), 1,
+        CallThis(S3RE_CALL(kUpDownConstruct, CUpDown_Construct), &dialog->humans_updown, scale(66, 121, 78, 127), 1,
                  kUpDownMax, 1);
         state = 35;
         label(kSecondLabel, 5, 129, 64, 135, 0x9003d);
         state = 36;
-        CallThis(S3RE_CALL(kUpDownConstruct, CUpDown_Construct), self + kSecondUpDown, scale(66, 129, 78, 135), 0,
+        CallThis(S3RE_CALL(kUpDownConstruct, CUpDown_Construct), &dialog->computers_updown, scale(66, 129, 78, 135), 0,
                  kUpDownMax, 1);
         state = 37;
         label(kTeamListLabel, 143, 34, 195, 40, 0x900e3);
         state = 38;
-        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), self + kTeamList, scale(143, 42, 195, 83), 5, 24,
+        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), &dialog->team_list, scale(143, 42, 195, 83), 5, 24,
                  1);
         state = 39;
         textButton(kCancelButton, 140, 139, 165, 145, 0x9003f, 0);
@@ -775,26 +754,25 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         StoreFunctor(self, kFunctorCancel, vtables::kGameSetupDefaultFunctor, kOnCancel);
         StoreFunctor(self, kFunctorPerTeam, vtables::kGameSetupDefaultFunctor, kOnPlayersPerTeamChanged);
         StoreFunctor(self, kFunctorGameType, vtables::kGameSetupDefaultFunctor, kOnGameTypeButton);
-        Field(self, kMapFile) = 0;
-        Byte(self, kLocked) = 0;
-        Byte(self, kFlagB5) = 0;
-        Byte(self, kFlagB6) = static_cast<std::uint8_t>(singlePlayer);
-        Byte(self, kSinglePlayer) = static_cast<std::uint8_t>(singlePlayer);
-        Field(self, kTeamSetupValue) = 1;
-        Field(self, kTeamVariantValue) = 0;
-        Byte(self, kLadder) = 0;
-        Byte(self, kByClan) = 0;
-        Field(self, kTeamCount) = 0;
-        Field(self, kShownTeamCount) = 0;
-        Field(self, kPlayersPerTeamValue) = 1;
-        Field(self, kSecondValue) = 0;
-        Field(self, kGoodsValue) = 0;
-        Field(self, kTimeoutValue) = kDefaultTimeout;
-        Byte(self, kHasAmazonsFlag) =
-            static_cast<std::uint8_t>(g_config.get().HasAmazons());
-        Byte(self, kMapNeedsS3) = 0;
-        Byte(self, kGoodsObjective) = 0;
-        Field(self, kNgoMinutes) = kDefaultNgoMinutes;
+        dialog->map_file = nullptr;
+        dialog->teams_locked = 0;
+        dialog->humans_locked = 0;
+        dialog->computers_locked = static_cast<std::uint8_t>(singlePlayer);
+        dialog->single_player = static_cast<std::uint8_t>(singlePlayer);
+        dialog->team_setup = 1;
+        dialog->team_variant = 0;
+        dialog->ladder = 0;
+        dialog->by_clan = 0;
+        dialog->team_count = 0;
+        dialog->shown_team_count = 0;
+        dialog->humans_default = 1;
+        dialog->computers_default = 0;
+        dialog->goods_choice = 0;
+        dialog->timeout_choice = kDefaultTimeout;
+        dialog->random_amazons = static_cast<std::uint8_t>(g_config.get().HasAmazons());
+        dialog->map_needs_s3 = 0;
+        dialog->goods_objective = 0;
+        dialog->ngo_minutes = kDefaultNgoMinutes;
         for (const std::size_t vector : {kHumansPerTeam, kComputersPerTeam}) {
             CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare), self + vector, kVectorCapacity);
             Field(self, vector + kVectorLength) = 0;
@@ -804,26 +782,24 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         }
 
         // 0x484f30: the map folder and name (empty), the game name.
-        frame.slot14 = static_cast<std::uint32_t>(self + kMapFolder);
-        BuildString(reinterpret_cast<String*>(self + kMapFolder), &frame.s38, &frame.s28, texts::kEmpty.c_str(),
-                    state, allocator, 44);
+        frame.slot14 = Arg(&dialog->map_folder);
+        BuildString(&dialog->map_folder, &frame.s38, &frame.s28, texts::kEmpty.c_str(), state, allocator, 44);
         state = 47;
-        frame.slot14 = static_cast<std::uint32_t>(self + kMapName);
-        BuildString(reinterpret_cast<String*>(self + kMapName), &frame.s38, &frame.s28, texts::kEmpty.c_str(),
-                    state, allocator, 48);
+        frame.slot14 = Arg(&dialog->map_name);
+        BuildString(&dialog->map_name, &frame.s38, &frame.s28, texts::kEmpty.c_str(), state, allocator, 48);
         state = 51;
         const std::uint32_t playerName = g_config.get().String14();
         frame.slot14 = playerName;
-        String* const gameName = reinterpret_cast<String*>(self + kGameName);
+        String* const gameName = &dialog->game_name;
         gameName->allocator = allocator;
         msvc6::String_Tidy(gameName, nullptr, 0);
         msvc6::String_AssignSubstr(gameName, nullptr, reinterpret_cast<const String*>(playerName), 0, kAll);
         state = 52;
-        Byte(self, kUpdating) = 0;
-        CallThis(S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct), self + kTeamSetups, 3, 8, 0);
+        dialog->updating = 0;
+        CallThis(S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct), &dialog->team_setups, 3, 8, 0);
         Field(self, kTeamSetups) = vtables::kWCSkipListBase_IntString;
         std::uint8_t defaultAllocator = allocator;
-        reinterpret_cast<msvc6::String*>(self + kTeamSetupsString)->Default(&defaultAllocator);
+        dialog->team_setups_value.Default(&defaultAllocator);
         Field(self, kTeamSetups) = vtables::kWCValSkipListDict_IntString;
         StoreDialogVtables(self, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group,
                            vtables::kCGameSetupDialog_element, kVtorDispBase);
@@ -836,8 +812,9 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         state = kListState;
 
         // 0x485137: the variant, the game name's suffix, the map file.
-        if (static_cast<std::uint8_t>(singlePlayer) != 0 || Byte(Field(self, kSharedData), kSharedOnline) == 0) {
-            Field(self, kTeamVariantValue) = 1;
+        if (static_cast<std::uint8_t>(singlePlayer) != 0 ||
+            dialog->shared->online == 0) {
+            dialog->team_variant = 1;
         }
         AppendGameSuffix(self, frame, state);
         frame.slot14 = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kMapFileBytes);
@@ -847,7 +824,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             mapFile = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(frame.slot14)->Construct(0)));
         }
         state = kListState;
-        Field(self, kMapFile) = mapFile;
+        dialog->map_file = reinterpret_cast<s3re::game::fileformats::CMapFile*>(static_cast<std::uintptr_t>(mapFile));
         if (mapFile == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMapFile.c_str(),
                                                                  texts::kNetdialogsFile.c_str(), kMapFileLine);
@@ -859,131 +836,134 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         for (const std::uint32_t id : {0x9007cu, 0x9007du, 0x9007eu}) {
             AddItem(self, frame, state, allocator, id, item++);
         }
-        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), self + kTeamSetup, frame.list);
-        Field(self, kTeamSetup + kDropdownChange) = static_cast<std::uint32_t>(self + kFunctorTeamSetup);
-        Field(self, kTeamVariant + kDropdownChange) = static_cast<std::uint32_t>(self + kFunctorTeamSetup);
-        reinterpret_cast<ui::CControl*>(self + kTeamSetup)->SetTooltipTextId(0x90115);
-        reinterpret_cast<ui::CControl*>(self + kTeamVariant)->SetTooltipTextId(0x90116);
-        Field(self, kChooseMapButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorChooseMap);
-        reinterpret_cast<ui::CControl*>(self + kChooseMapButton)->SetTooltipTextId(0x90117);
+        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), &dialog->team_setup_dropdown, frame.list);
+        dialog->team_setup_dropdown.listener = Arg(&dialog->team_setup_functor);
+        dialog->team_variant_dropdown.listener = Arg(&dialog->team_setup_functor);
+        reinterpret_cast<ui::CControl*>(&dialog->team_setup_dropdown)->SetTooltipTextId(0x90115);
+        reinterpret_cast<ui::CControl*>(&dialog->team_variant_dropdown)->SetTooltipTextId(0x90116);
+        dialog->choose_map_button.button.click_functor = Arg(&dialog->choose_map_functor);
+        reinterpret_cast<ui::CControl*>(&dialog->choose_map_button)->SetTooltipTextId(0x90117);
         ClearList(frame);
         for (const std::uint32_t id : {0x90043u, 0x90044u, 0x90045u, 0x90046u}) {
             AddItem(self, frame, state, allocator, id, item++);
         }
-        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), self + kGoodsDropdown, frame.list);
-        reinterpret_cast<ui::CControl*>(self + kGoodsDropdown)->SetTooltipTextId(0x90118);
+        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), &dialog->goods_dropdown, frame.list);
+        reinterpret_cast<ui::CControl*>(&dialog->goods_dropdown)->SetTooltipTextId(0x90118);
         ClearList(frame);
         for (const std::uint32_t id : {0x90131u, 0x90132u, 0x90133u}) {
             AddItem(self, frame, state, allocator, id, item++);
         }
-        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), self + kTimeoutDropdown, frame.list);
-        reinterpret_cast<ui::CControl*>(self + kTimeoutDropdown)->SetTooltipTextId(0x90130);
+        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), &dialog->timeout_dropdown, frame.list);
+        reinterpret_cast<ui::CControl*>(&dialog->timeout_dropdown)->SetTooltipTextId(0x90130);
 
         // 0x4861c1: the up-downs and the team list.
-        reinterpret_cast<CUpDown*>(self + kTeamCountUpDown)->SetValue(kInitialTeamCount);
-        Field(self, kTeamCountUpDown + kUpDownChange) = static_cast<std::uint32_t>(self + kFunctorTeamCount);
-        CallVirtual(ElementAt(self + kTeamCountUpDown + 4), kSlotShow, 1);
-        reinterpret_cast<ui::CControl*>(self + kTeamCountUpDown)->SetTooltipTextId(0x90119);
-        Field(self, kPlayersPerTeam + kUpDownChange) = static_cast<std::uint32_t>(self + kFunctorPerTeam);
-        CallVirtual(ElementAt(self + kPlayersPerTeam + 4), kSlotShow, 1);
-        reinterpret_cast<ui::CControl*>(self + kPlayersPerTeam)->SetTooltipTextId(0x9011a);
-        Field(self, kSecondUpDown + kUpDownChange) = static_cast<std::uint32_t>(self + kFunctorPerTeam);
-        CallVirtual(ElementAt(self + kSecondUpDown + 4), kSlotShow, 1);
-        reinterpret_cast<ui::CControl*>(self + kSecondUpDown)->SetTooltipTextId(0x9011b);
-        auto* teamList = reinterpret_cast<ui::CListView*>(self + kTeamList);
+        dialog->team_count_updown.SetValue(kInitialTeamCount);
+        dialog->team_count_updown.listener = Arg(&dialog->team_count_functor);
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(&dialog->team_count_updown.vbptr)), kSlotShow, 1);
+        reinterpret_cast<ui::CControl*>(&dialog->team_count_updown)->SetTooltipTextId(0x90119);
+        dialog->humans_updown.listener = Arg(&dialog->per_team_functor);
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(&dialog->humans_updown.vbptr)), kSlotShow, 1);
+        reinterpret_cast<ui::CControl*>(&dialog->humans_updown)->SetTooltipTextId(0x9011a);
+        dialog->computers_updown.listener = Arg(&dialog->per_team_functor);
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(&dialog->computers_updown.vbptr)), kSlotShow, 1);
+        reinterpret_cast<ui::CControl*>(&dialog->computers_updown)->SetTooltipTextId(0x9011b);
+        auto* teamList = &dialog->team_list;
         teamList->AddColumn(5, 32, 0, 0);
         teamList->AddColumnWithTextId(0x900cd, 6, 76, 38, 0);
         teamList->AddColumnWithTextId(0x900ce, 6, 76, 38, 0);
-        Field(self, kTeamList + kListViewChange) = static_cast<std::uint32_t>(self + kFunctorTeamList);
+        dialog->team_list.cell_listener = Arg(&dialog->team_list_functor);
         CallVirtual(ElementAt(self + kTeamList + 4), kSlotShow, 1);
         teamList->SetColumnTooltip(1, 0x9011c);
         teamList->SetColumnTooltip(2, 0x9011d);
 
         // 0x4862eb: the buttons' functors, the fonts, the tooltips.
-        Field(self, kOkButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorOk);
-        Field(self, kCancelButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorCancel);
-        reinterpret_cast<ui::CEditControl*>(self + kNameEdit)->SetMaxLength(kNameMaxLength);
-        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFontType(kTitleFont);
-        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFormat(kTitleFormat);
+        dialog->ok_button.image_button.button.click_functor = Arg(&dialog->ok_functor);
+        dialog->cancel_button.image_button.button.click_functor = Arg(&dialog->cancel_functor);
+        dialog->name_edit.SetMaxLength(kNameMaxLength);
+        dialog->title.SetFontType(kTitleFont);
+        dialog->title.SetFormat(kTitleFormat);
         for (const std::size_t text : {kMapLabel, kTeamsLabel, kPlayersLabel, kTeamListLabel}) {
             reinterpret_cast<ui::CStaticText*>(self + text)->SetFontType(kTitleFont);
         }
         for (const std::size_t button : {kFixedSetupButton, kDuelButton, kClanButton}) {
-            Field(self, button + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorGameType);
+            Field(self, button + kButtonClick) = Arg(&dialog->game_type_functor);
         }
-        reinterpret_cast<ui::CControl*>(self + kFixedSetupButton)->SetTooltipTextId(0x90141);
-        reinterpret_cast<ui::CControl*>(self + kDuelButton)->SetTooltipTextId(0x90142);
-        reinterpret_cast<ui::CControl*>(self + kClanButton)->SetTooltipTextId(0x90143);
-        reinterpret_cast<ui::CControl*>(self + kAmazonsButton)->SetTooltipTextId(0x90161);
-        reinterpret_cast<ui::CControl*>(self + kGoodsObjectiveButton)->SetTooltipTextId(0x90163);
-        Field(self, kGoodsObjectiveButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorGameType);
+        reinterpret_cast<ui::CControl*>(&dialog->fixed_setup_button)->SetTooltipTextId(0x90141);
+        reinterpret_cast<ui::CControl*>(&dialog->duel_button)->SetTooltipTextId(0x90142);
+        reinterpret_cast<ui::CControl*>(&dialog->clan_button)->SetTooltipTextId(0x90143);
+        reinterpret_cast<ui::CControl*>(&dialog->amazons_button)->SetTooltipTextId(0x90161);
+        reinterpret_cast<ui::CControl*>(&dialog->goods_objective_button)->SetTooltipTextId(0x90163);
+        dialog->goods_objective_button.image_button.button.click_functor = Arg(&dialog->game_type_functor);
 
         // 0x4863ca: the group's children.
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(&dialog->base.base.group);
         const auto add = [&](std::uintptr_t child) {
             group->AddChild(child);
         };
-        add(self + kTitle);
-        add(self + kMapLabel);
-        add(ElementOf(self, kChooseMapButton));
-        add(self + kFolderLabel);
-        add(self + kMapNameText);
-        add(self + kNameLabel2);
-        add(self + kMapText);
-        add(self + kGoodsLabel);
-        add(self + kPlayersLabel);
-        add(self + kTeamCountLabel);
-        add(ElementOf(self, kTeamCountUpDown));
-        add(self + kPerTeamLabel);
-        add(ElementOf(self, kPlayersPerTeam));
-        const std::uint32_t showSecond = Byte(self, kSinglePlayer) == 0 ? 1u : 0u;
+        add(reinterpret_cast<std::uintptr_t>(&dialog->title));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->map_label));
+        add(ElementOf(&dialog->choose_map_button));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->folder_label));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->map_folder_text));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->map_name_label));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->map_name_text));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->goods_label));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->players_label));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->team_count_label));
+        add(ElementOf(&dialog->team_count_updown));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->per_team_label));
+        add(ElementOf(&dialog->humans_updown));
+        const std::uint32_t showSecond = dialog->single_player == 0 ? 1u : 0u;
         group->ShowChild(showSecond, self + kSecondLabel);
-        group->ShowChild(Byte(self, kSinglePlayer) == 0 ? 1u : 0u, ElementOf(self, kSecondUpDown));
-        add(self + kTeamListLabel);
-        add(ElementOf(self, kTeamList));
-        add(ElementOf(self, kCancelButton));
-        add(ElementOf(self, kOkButton));
-        if (Byte(self, kSinglePlayer) == 0) {
+        group->ShowChild(dialog->single_player == 0 ? 1u : 0u, ElementOf(&dialog->computers_updown));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->team_list_label));
+        add(ElementOf(&dialog->team_list));
+        add(ElementOf(&dialog->cancel_button));
+        add(ElementOf(&dialog->ok_button));
+        if (dialog->single_player == 0) {
             // 0x4865a1: the online options under the menu lock.
-            const std::uint32_t lock = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<MenuSharedData*>(Field(self, kSharedData))->GetLock()));
+            const std::uint32_t lock =
+                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared->GetLock()));
             reinterpret_cast<framework::CLock*>(&frame.slot14)
                 ->Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(lock)));
             state = kLockState;
-            const std::uintptr_t shared = Field(self, kSharedData);
+            const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared));
             if (Byte(shared, kSharedOnline) != 0) {
-                add(ElementOf(self, kFixedSetupButton));
-                add(ElementOf(self, kDuelButton));
+                add(ElementOf(&dialog->fixed_setup_button));
+                add(ElementOf(&dialog->duel_button));
                 const std::uint32_t player =
                     CallThis(S3RE_CALL(kGetOwnPlayer, LobbyClient_CLobbyClient_GetOwnPlayer),
-                             Field(Field(self, kSharedData), kSharedLobbyClient), frame.player);
+                             Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared)),
+                                   kSharedLobbyClient),
+                             frame.player);
                 state = kPlayerState;
                 const bool hasId = CallThis(S3RE_CALL(kPlayerId, game::ui::Folded_GetMember8), player) != 0;
                 state = kLockState;
                 reinterpret_cast<lobby::Player*>(frame.player)->Destroy();
                 if (hasId) {
-                    add(ElementOf(self, kClanButton));
+                    add(ElementOf(&dialog->clan_button));
                 }
             }
-            add(self + kTimeoutLabel);
-            add(ElementOf(self, kTimeoutDropdown));
+            add(reinterpret_cast<std::uintptr_t>(&dialog->timeout_label));
+            add(ElementOf(&dialog->timeout_dropdown));
             if (static_cast<std::uint8_t>(
                     g_config.get().HasAmazons()) != 0) {
-                add(ElementOf(self, kAmazonsButton));
+                add(ElementOf(&dialog->amazons_button));
             }
-            add(ElementOf(self, kGoodsObjectiveButton));
-            add(ElementOf(self, kFixedSetupButton));
+            add(ElementOf(&dialog->goods_objective_button));
+            add(ElementOf(&dialog->fixed_setup_button));
             state = kListState;
             reinterpret_cast<framework::CLock*>(&frame.slot14)->Unlock();
         }
-        add(ElementOf(self, kGoodsDropdown));
-        add(self + kTeamsLabel);
-        add(self + kSetupLabel);
-        add(ElementOf(self, kTeamVariant));
-        add(ElementOf(self, kTeamSetup));
-        add(self + kNameLabel);
-        add(ElementOf(self, kNameEdit));
-        reinterpret_cast<CGameSetupDialog*>(self)->ApplyTeamSetup();
-        reinterpret_cast<CGameSetupDialog*>(self)->UpdateControls();
+        add(ElementOf(&dialog->goods_dropdown));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->teams_label));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->setup_label));
+        add(ElementOf(&dialog->team_variant_dropdown));
+        add(ElementOf(&dialog->team_setup_dropdown));
+        add(reinterpret_cast<std::uintptr_t>(&dialog->name_label));
+        add(ElementOf(&dialog->name_edit));
+        dialog->ApplyTeamSetup();
+        dialog->UpdateControls();
         DestroyList(frame, state);
     } __finally {
         if (AbnormalTermination()) {

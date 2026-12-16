@@ -76,7 +76,7 @@
 //   (signed loop to the length +0x14 - 1), length and +0x10 decremented.
 //   EAX = the removed entry.
 //
-// Menus::CNetThread (the menu's network thread; fields in MenuNetThread):
+// Menus::CNetThread (the menu's network thread; fields in menus::CNetThread):
 // Menus::CNetThread::vf06 (0x0045f4a0, slot 6 OnExit): the list at +0x54
 //   cleared (WCIsvSListBase::clearAndDestroy), the timer (+0x6c) stopped,
 //   CGameThread::OnExit. EAX: its.
@@ -120,6 +120,7 @@
 //   ~CThread on the part, operator delete of the object with bit 0. EAX =
 //   the object.
 
+#include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -261,17 +262,6 @@ struct PtrVector {
 };
 static_assert(offsetof(PtrVector, unk18) == 0x18);
 
-// Menus::CNetThread: the fields used here.
-struct MenuNetThread {
-    std::uint8_t unk000[0x44];
-    std::uint32_t shared;    // +0x44 the CMenuSharedData
-    std::uint32_t session;   // +0x48 the CNetSession
-    std::uint8_t unk04c[0x54 - 0x4c];
-    std::uint8_t list[0x6c - 0x54];  // +0x54 a WCIsvSList
-    std::uint32_t timer;     // +0x6c a Win32::CTimer
-};
-static_assert(offsetof(MenuNetThread, list) == 0x54);
-static_assert(offsetof(MenuNetThread, timer) == 0x6c);
 
 // The FTP transfer object of 0x4653a0..0x4653d0 (unit of CFTPThread).
 struct FtpTransfer {
@@ -600,25 +590,24 @@ std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*, std::
 
 // Purpose: The menu network thread's shutdown: drops its pending entries
 // and stops its timer.
-std::uint32_t __fastcall MenuCNetThread_OnExit(std::uintptr_t self, void*) {
-    MenuNetThread* const thread = As<MenuNetThread>(self);
-    Call0(kListClearAndDestroy, reinterpret_cast<std::uintptr_t>(thread->list));
-    Call0(kTimerStop, thread->timer);
+std::uint32_t __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
+    Call0(kListClearAndDestroy, reinterpret_cast<std::uintptr_t>(&self->waitables));
+    Call0(kTimerStop, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)));
     return reinterpret_cast<framework::CGameThread*>(self)->OnExit();
 }
 
 // Purpose: Leaves the network session for the menus (net state 6).
 std::uint32_t __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
-    const MenuNetThread* const thread = As<MenuNetThread>(self);
-    reinterpret_cast<MenuSharedData*>(thread->shared)->BeginNetOperation(0);
-    reinterpret_cast<net::NetSession*>(thread->session)->CloseJoining();
+    const menus::CNetThread* const thread = As<menus::CNetThread>(self);
+    thread->shared->BeginNetOperation(0);
+    thread->session->CloseJoining();
     {
         framework::CLock lock{};
-        lock.Lock(reinterpret_cast<MenuSharedData*>(thread->shared)->GetLock());
-        *As<std::uint32_t>(thread->shared + 8) = kSharedStateLeaving;  // raw-ok: CMenuSharedData +8 net state
+        lock.Lock(thread->shared->GetLock());
+        *As<std::uint32_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared)) + 8) = kSharedStateLeaving;  // raw-ok: CMenuSharedData +8 net state
         lock.Unlock();
     }
-    return reinterpret_cast<MenuSharedData*>(thread->shared)->EndNetOperation(0);
+    return thread->shared->EndNetOperation(0);
 }
 
 // Purpose: Takes the entry with a key out of a waitable list; returns its
@@ -785,7 +774,7 @@ S3RE_HOOK(0x00472ad0, ConnectionShortcutVector_Assign, Member1, Original_Connect
 S3RE_HOOK(0x00463b80, RunningSessionVector_Assign, Member1, Original_RunningSessionVector_Assign, RunningSessionVector_Assign);
 using IndexFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::int32_t index);
 S3RE_HOOK(0x004730c0, Net_PtrVectorRemoveAt, IndexFn, Original_Net_PtrVectorRemoveAt, Net_PtrVectorRemoveAt);
-S3RE_HOOK(0x0045f4a0, MenuCNetThread_OnExit, Member0, Original_MenuCNetThread_OnExit, MenuCNetThread_OnExit);
+S3RE_HOOK(0x0045f4a0, MenuCNetThread_OnExit, decltype(&MenuCNetThread_OnExit), Original_MenuCNetThread_OnExit, MenuCNetThread_OnExit);
 S3RE_HOOK(0x004619d0, Menu_LeaveSessionState, Member0, Original_Menu_LeaveSessionState, Menu_LeaveSessionState);
 S3RE_HOOK(0x00462ff0, Menu_RemoveWaitable, Member1, Original_Menu_RemoveWaitable, Menu_RemoveWaitable);
 S3RE_HOOK(0x004628d0, Menu_SameWaitable, Std2, Original_Menu_SameWaitable, Menu_SameWaitable);
@@ -957,8 +946,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         Pair(ctx, "CNetBounceThread::OnExit", cases, bounceFlags,
              Original_CNetBounceThread_OnExit, f.bounceOnExit, m0, 0);
         stubs.This<kListClearAndDestroy, 0>().This<kTimerStop, 0>();
-        Pair(ctx, "Menus::CNetThread::OnExit", cases, NoSetup, Original_MenuCNetThread_OnExit,
-             Member0{&MenuCNetThread_OnExit}, m0);
+        Pair(ctx, "Menus::CNetThread::OnExit", cases, NoSetup, reinterpret_cast<Member0>(Original_MenuCNetThread_OnExit),
+             reinterpret_cast<Member0>(&MenuCNetThread_OnExit), m0);
     }
     {
         kit::Stubs stubs;

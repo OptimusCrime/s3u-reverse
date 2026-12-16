@@ -76,9 +76,9 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
         const bool inGroup = (CallThis(sc::kGroupByte28, got) & 0xff) != 0;
         CallThis(fn::kGroupDestroy, Addr(group));
         if (inGroup) {
-            const std::uintptr_t edit = reinterpret_cast<std::uintptr_t>(self) + sc::kChatEdit;
+            auto* edit = reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + sc::kChatEdit);
             String typed;
-            const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<ui::CEditControl*>(edit)->GetText(&typed)));
+            const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(edit->GetText(&typed)));
             msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0,
                                        msvc6::detail::Npos());
             EraseAndTidy(&typed);
@@ -88,7 +88,7 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
             }
             String empty;
             BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
-            reinterpret_cast<ui::CEditControl*>(edit)->SetText(Addr(&empty));
+            edit->SetText(Addr(&empty));
             EraseAndTidy(&empty);
         }
     } __finally {

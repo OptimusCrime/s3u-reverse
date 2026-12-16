@@ -195,7 +195,7 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state,
         msvc6::String_Tidy(&frame.first, nullptr, 1);
     }
     state = 3;
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->unkc4, &frame.message,
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &frame.message,
              kButtonsOk);
     state = 4;
     frame.message.Erase(0, msvc6::detail::Npos());

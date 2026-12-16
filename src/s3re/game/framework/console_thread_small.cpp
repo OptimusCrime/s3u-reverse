@@ -112,6 +112,7 @@
 //   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
 //   with bit 0 of flags. Was App_sub_40a820.
 
+#include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/exception_strings.h"
@@ -184,8 +185,6 @@ std::uint32_t __fastcall MenusDrawThread_Construct(menus::CDrawThread* self, voi
                                                    std::uint32_t a2, std::uint32_t a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState,
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
-std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, std::uint32_t session,
-                                                  std::uint32_t shared, std::uint32_t flag);  // net/menu_net_thread.cpp
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* /*edx*/,
                                                     std::uint32_t thread);            // framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
@@ -481,10 +480,12 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         ThrowOutOfMemory(texts::kLpMenuDrawThread, kMenuDrawLine);
     }
     if (self->network_b2 != 0) {
-        self->menu_net = reinterpret_cast<framework::CGameThread*>(static_cast<std::uintptr_t>(NewConstructed(kMenuNetBytes, [&](std::uintptr_t block) {
-            return S3RE_CALL_AS(kMenuNetConstruct, MenuCNetThread_Construct, MemberFn3)(
-                block, nullptr, self->net_session, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_shared)), flag);
-        })));
+        self->menu_net = reinterpret_cast<framework::CGameThread*>(
+            static_cast<std::uintptr_t>(NewConstructed(kMenuNetBytes, [&](std::uintptr_t block) {
+                return reinterpret_cast<menus::CNetThread*>(block)->Construct(
+                    self->net_session, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_shared)),
+                    flag);
+            })));
         if (self->menu_net == nullptr) {
             ThrowOutOfMemory(texts::kLpMenuNetThread, kMenuNetLine);
         }

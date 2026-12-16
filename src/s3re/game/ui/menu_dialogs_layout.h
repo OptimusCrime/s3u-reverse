@@ -14,6 +14,10 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::menus {
+struct CDrawThread;
+}
+
 namespace s3re::game {
 struct MenuSharedData;
 }
@@ -368,7 +372,7 @@ static_assert(sizeof(CGameLaunchDialog) == 0xcfc);
 struct CConnectionDialog {
     ui::CDialog base;  // 0x0000
     s3re::game::MenuSharedData* shared;  // 0x00c0
-    std::uint32_t unkc4;  // 0x00c4 constructor argument 2
+    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c4 constructor argument 2
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
     std::uint8_t background[0x24];  // 0x00cc a CStaticImage
     ui::CStaticText title;  // 0x00f0

@@ -172,7 +172,7 @@ void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
     std::memset(&text, 0, sizeof(text));
     volatile int state = -1;
     __try {
-        const std::uint32_t got = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + kNameEdit)->GetText(&text)));
+        const std::uint32_t got = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->name_edit.GetText(&text)));
         state = 0;
         CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &dialog->game_name, got, 0u,
                  msvc6::detail::Npos());

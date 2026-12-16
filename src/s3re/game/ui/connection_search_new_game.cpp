@@ -111,7 +111,7 @@ void TidyFree(String* s) { ui::message::TidyFree(s); }
 void Destroy(String* s) { s->Destroy(); }
 
 std::uint32_t ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
-    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), self->unkc4, textId, race, 0, form);
+    return ui::message::ShowTextMessage(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->graphics)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), textId, race, 0, form);
 }
 
 bool Busy(std::uintptr_t self) { return Byte(Field(self, kShared), kSharedBusy) != 0; }

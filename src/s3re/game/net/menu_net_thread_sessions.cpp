@@ -51,6 +51,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -86,9 +87,6 @@ std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
 std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*,
                                                      std::uint32_t other);  // game/net/net_small.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);         // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall MenuCNetThread_LeaveSession(
-    std::uint32_t self, void*, std::uint32_t state,
-    std::uint32_t setRequest);  // game/net/menu_net_thread_leave.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -155,13 +153,6 @@ constexpr std::uint32_t kSlotDescribe = 1;                // the exception's Des
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 #pragma pack(push, 1)
-struct MenuNetThreadView {
-    std::uint8_t unk000[0x44];
-    std::uint32_t shared;     // +0x44 CMenuSharedData
-    std::uint32_t session;    // +0x48 the CNetSession (its CDirectPlay part)
-    std::uint8_t unk04c[0xe0 - 0x4c];
-    String password;          // +0xe0
-};
 // DPSESSIONDESC2 as the original fills it.
 struct SessionDesc {
     std::uint32_t size;          // +0x00
@@ -184,7 +175,6 @@ struct VectorView {  // a Watcom vector object with its vtable
     VectorBase base;
 };
 #pragma pack(pop)
-static_assert(offsetof(MenuNetThreadView, password) == 0xe0);
 static_assert(offsetof(SessionDesc, application) == 0x18);
 static_assert(offsetof(SessionDesc, password) == 0x34);
 static_assert(sizeof(SessionDesc) == kSessionDescBytes);
@@ -211,15 +201,11 @@ std::uint32_t Virtual(std::uint32_t object, std::uint32_t slot) {
     return reinterpret_cast<const std::uint32_t*>(
         static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object))))[slot];
 }
-MenuSharedData* Shared(const MenuNetThreadView* thread) {
-    return reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
-}
-
 // The shared data's lock for a scope (CLock on GetLock's object).
 class SharedLock {
 public:
-    explicit SharedLock(const MenuNetThreadView* thread) {
-        lock_.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
+    explicit SharedLock(const menus::CNetThread* thread) {
+        lock_.Lock(thread->shared->GetLock());
     }
     ~SharedLock() { lock_.Unlock(); }
     SharedLock(const SharedLock&) = delete;
@@ -257,7 +243,7 @@ void DropDescription(void* caught) {
 }
 
 // 0x461fe4..0x46209d: the enumeration (the try block); hr from the catch.
-std::int32_t EnumerateSessions(const MenuNetThreadView* thread, SessionDesc* desc, VectorBase* list) {
+std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDesc* desc, VectorBase* list) {
     std::memset(desc, 0, sizeof(*desc));
     desc->size = kSessionDescBytes;
     std::memcpy(desc->application, &g_applicationGuid, sizeof(desc->application));
@@ -269,7 +255,7 @@ std::int32_t EnumerateSessions(const MenuNetThreadView* thread, SessionDesc* des
         std::memcpy(&value, desc, sizeof(value));
         const auto* const found = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
             S3RE_CALL_AS(kEnumSessions, DirectX_CDirectPlay_EnumSessions, EnumSessionsFn)(
-                thread->session, nullptr, Word(&result), value, kEnumFlags)));
+                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), nullptr, Word(&result), value, kEnumFlags)));
         if (found != list) {
             S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(Word(list), nullptr, 0);
             S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(Word(list), nullptr, Word(found));
@@ -313,7 +299,7 @@ void ClearPlayers(MenuSharedData* shared) {
 
 // 0x46239a..0x4623fb: the selected session's players (the second try);
 // hr from the catch.
-void FetchSelectedPlayers(const MenuNetThreadView* thread, VectorBase* players, RunningSessionDesc* copy,
+void FetchSelectedPlayers(const menus::CNetThread* thread, VectorBase* players, RunningSessionDesc* copy,
                           std::int32_t* hr) {
     void* caught = nullptr;
     __try {
@@ -337,7 +323,7 @@ void FetchSelectedPlayers(const MenuNetThreadView* thread, VectorBase* players, 
 }
 
 // 0x46233b..0x46257d: the selected session's players.
-void RefreshSelectedPlayers(const MenuNetThreadView* thread, std::int32_t hr, RunningSessionDesc* second) {
+void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, RunningSessionDesc* second) {
     VectorBase players{};
     S3RE_CALL(kSortedVectorCtor, watcom::VectorConstructor_462c70)(reinterpret_cast<watcom::VectorBase*>(&players),
                                                                    nullptr, kVectorCapacity, kVectorGrow);
@@ -347,13 +333,13 @@ void RefreshSelectedPlayers(const MenuNetThreadView* thread, std::int32_t hr, Ru
     S3RE_CALL(kFreshSessionDesc, NetSession_Init_5bb040)(&copy, nullptr);
     {
         SharedLock lock(thread);
-        std::memcpy(copy.desc, Shared(thread)->session, sizeof(copy.desc));
-        msvc6::String_AssignSubstr(&copy.name, nullptr, &Shared(thread)->session_name, 0, msvc6::detail::Npos());
+        std::memcpy(copy.desc, thread->shared->session, sizeof(copy.desc));
+        msvc6::String_AssignSubstr(&copy.name, nullptr, &thread->shared->session_name, 0, msvc6::detail::Npos());
     }
     FetchSelectedPlayers(thread, &players, &copy, &hr);
     {
         SharedLock lock(thread);
-        MenuSharedData* const shared = Shared(thread);
+        MenuSharedData* const shared = thread->shared;
         ClearPlayers(shared);
         VectorBase* const target = &shared->players;
         if (target != &players) {
@@ -377,17 +363,17 @@ void RefreshSelectedPlayers(const MenuNetThreadView* thread, std::int32_t hr, Ru
 
 }  // namespace
 
-using RefreshSessionListsFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, void* edx);
+using RefreshSessionListsFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
+std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
 
-S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists, RefreshSessionListsFn,
+S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists, decltype(&MenuCNetThread_RefreshSessionLists),
           Original_MenuCNetThread_RefreshSessionLists, MenuCNetThread_RefreshSessionLists);
 
 // Purpose: In the network game menu, refreshes the list of open sessions
 // (games) and the players of the selected one for the dialogs, and falls
 // back to "no session" when the selected game disappeared.
-std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, void*) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
     // The frame area the original's first fresh description shares with
     // the enumeration's description (at +0x10); the second one apart.
     alignas(4) std::uint8_t frame[0x10 + kSessionDescBytes] = {};
@@ -405,22 +391,22 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, 
     bool selected = false;
     {
         SharedLock lock(thread);
-        const std::int32_t state = Shared(thread)->net_state;
+        const std::int32_t state = thread->shared->net_state;
         enumerate = state == static_cast<std::int32_t>(MenuNetState::kConnectionOpen) ||
                     state == static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     }
     if (enumerate) {
         hr = EnumerateSessions(thread, desc, &list);
         SharedLock lock(thread);
-        MenuSharedData* const shared = Shared(thread);
+        MenuSharedData* const shared = thread->shared;
         shared->last_error = hr;
         shared->status_text = kStatusSessionsListed;
         if (hr < 0) {
-            S3RE_CALL(kLeaveSession, MenuCNetThread_LeaveSession)(self, nullptr, 1, 1);
-            (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))
+            self->LeaveSession(1, 1);
+            (thread->shared)
                 ->SetNetError(static_cast<std::uint32_t>(hr));
         }
-        VectorBase* const sessions = &Shared(thread)->sessions;
+        VectorBase* const sessions = &thread->shared->sessions;
         if (sessions != &list) {
             S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(Word(sessions), nullptr, 0);
             S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(Word(sessions), nullptr, Word(&list));
@@ -428,7 +414,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, 
     }
     {
         SharedLock lock(thread);
-        MenuSharedData* const shared = Shared(thread);
+        MenuSharedData* const shared = thread->shared;
         const std::int32_t state = shared->net_state;
         if (state >= static_cast<std::int32_t>(MenuNetState::kSessionSelected) && shared->error_flag == 0) {
             if (state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
@@ -672,12 +658,12 @@ int CompareAll(test::Context& ctx, RefreshSessionListsFn ours, int cases) {
         ctx, "RefreshSessionLists", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
             const std::uint32_t eax =
-                Original_MenuCNetThread_RefreshSessionLists(static_cast<std::uint32_t>(base + kThis), nullptr);
+                Original_MenuCNetThread_RefreshSessionLists(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr);
             MaskLeftovers(base);
             return eax;
         },
         [&](std::uintptr_t base, test::Rng&) {
-            const std::uint32_t eax = ours(static_cast<std::uint32_t>(base + kThis), nullptr);
+            const std::uint32_t eax = ours(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr);
             MaskLeftovers(base);
             return eax;
         },
@@ -686,11 +672,11 @@ int CompareAll(test::Context& ctx, RefreshSessionListsFn ours, int cases) {
 }
 
 // Wrong: the status text after the enumeration is not set.
-std::uint32_t __fastcall WrongStatus(std::uint32_t self, void* edx) {
-    const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx) {
+    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
     const std::uint32_t result = MenuCNetThread_RefreshSessionLists(self, edx);
-    if (Shared(thread)->status_text == kStatusSessionsListed) {
-        Shared(thread)->status_text = 0x90000;
+    if (thread->shared->status_text == kStatusSessionsListed) {
+        thread->shared->status_text = 0x90000;
     }
     return result;
 }

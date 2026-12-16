@@ -30,6 +30,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
@@ -72,18 +73,6 @@ constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok
 constexpr std::uint32_t kPlayerLinkOffset = 0x2c;   // the local player's list link
 constexpr std::uint32_t kEnterCountdown = 5;
 
-struct MenuNetThreadEnterView {
-    std::uint8_t unk000[0x44];
-    std::uint32_t shared;        // +0x44 the CMenuSharedData
-    std::uint32_t session;       // +0x48 the CNetSession
-    std::uint32_t local_player;  // +0x4c
-    std::uint8_t unk050[4];
-    std::uint8_t players[0x10];  // +0x54 an intrusive list (+8 its last link)
-    std::uint8_t unk064[0xf4 - 0x64];
-    std::uint32_t countdown;     // +0xf4
-};
-static_assert(offsetof(MenuNetThreadEnterView, players) == 0x54);
-static_assert(offsetof(MenuNetThreadEnterView, countdown) == 0xf4);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -123,46 +112,45 @@ void DestroyString(msvc6::String& s) {
 
 }  // namespace
 
-using EnterSessionFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+using EnterSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 
-std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void* edx);
+std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
 
-S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession, EnterSessionFn, Original_MenuCNetThread_EnterSession,
+S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession, decltype(&MenuCNetThread_EnterSession), Original_MenuCNetThread_EnterSession,
           MenuCNetThread_EnterSession);
 
 // Purpose: Probably enters the chosen or new multiplayer session from the
 // menus: creates the local player, lists it and switches the shared state
 // to "create" (host) or "join".
-std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) {
-    auto* const thread = reinterpret_cast<MenuNetThreadEnterView*>(static_cast<std::uintptr_t>(self));
-    reinterpret_cast<MenuSharedData*>(thread->shared)->BeginNetOperation(0);
-    Call0(kRefreshShortcuts, self);
-    Call0(kSessionCall, thread->session);
+std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
+    self->shared->BeginNetOperation(0);
+    self->RefreshConnectionShortcuts();
+    Call0(kSessionCall, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->session)));
     msvc6::String first;
     MakeEmptyString(first);
     msvc6::String second;
     MakeEmptyString(second);
-    thread->local_player =
-        (reinterpret_cast<net::NetSession*>(thread->session))->CreateLocalPlayer(&second, 0, Word(&first));
+    self->local_player = reinterpret_cast<framework::CPlayer*>(
+        static_cast<std::uintptr_t>(self->session->CreateLocalPlayer(&second, 0, Word(&first))));
     DestroyString(second);
     DestroyString(first);
 
     // 0x4610a6: the local player into the list.
-    std::uint32_t link = thread->local_player != 0 ? thread->local_player + kPlayerLinkOffset : 0;
-    const std::uint32_t node = Call1(kNewLink, Word(thread->players), Word(&link));
+    std::uint32_t link = self->local_player != nullptr ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)) + kPlayerLinkOffset : 0;
+    const std::uint32_t node = Call1(kNewLink, Word(&self->waitables), Word(&link));
     if (node != 0) {
-        Call1(kListInsert, Word(thread->players), node);
-        reinterpret_cast<std::uint32_t*>(thread->players)[2] = node;  // raw-ok: the list's last link (+8)
+        Call1(kListInsert, Word(&self->waitables), node);
+        self->waitables.last = node;
     } else {
-        Call0(kEmptyHook, Word(thread->players));
+        Call0(kEmptyHook, Word(&self->waitables));
     }
-    thread->countdown = kEnterCountdown;
+    self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<MenuSharedData*>(thread->shared)->GetLock());
+    lock.Lock(self->shared->GetLock());
     __try {
-        auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
+        auto* const shared = self->shared;
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
@@ -182,7 +170,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
         pointers.data = 0;
         pointers.capacity = 0;
         pointers.length = 0;
-        shared->unk074 = thread->local_player;
+        shared->unk074 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player));
         shared->last_error = 0;
         shared->status_text = kStatusEntering;
     } __finally {
@@ -191,7 +179,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
         }
     }
     lock.Unlock();
-    return reinterpret_cast<MenuSharedData*>(thread->shared)->EndNetOperation(0);
+    return self->shared->EndNetOperation(0);
 }
 
 #if S3RE_WITH_TESTS
@@ -258,16 +246,16 @@ int CompareAll(test::Context& ctx, EnterSessionFn ours, int cases) {
     kit::Compare(
         ctx, "EnterSession", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_MenuCNetThread_EnterSession(static_cast<std::uint32_t>(base + kThis), nullptr);
+            return Original_MenuCNetThread_EnterSession(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr);
         },
-        [&](std::uintptr_t base, test::Rng&) { return ours(static_cast<std::uint32_t>(base + kThis), nullptr); });
+        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr); });
     return ctx.failures() - before;
 }
 
 // Wrong: the request is not set to the new state.
-std::uint32_t __fastcall WrongRequest(std::uint32_t self, void* edx) {
-    auto* const thread = reinterpret_cast<MenuNetThreadEnterView*>(static_cast<std::uintptr_t>(self));
-    auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
+std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx) {
+    auto* const thread = self;
+    auto* const shared = reinterpret_cast<MenuSharedData*>(thread->shared);
     const std::int32_t request = shared->requested_state;
     const std::uint32_t result = MenuCNetThread_EnterSession(self, edx);
     shared->requested_state = request;

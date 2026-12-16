@@ -356,8 +356,8 @@ std::uint32_t __fastcall CGameLaunchDialog_OnHoverOff(CGameLaunchDialog* self, v
 // its own ready flag while the session is open.
 std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, void*, std::uint32_t, std::uint32_t row,
                                                        std::uint32_t) {
-    const std::uintptr_t settings = g_gameSettings.address();
-    const std::uint32_t hosts = reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty();
+    auto* settings = reinterpret_cast<GameSettings*>(g_gameSettings.address());
+    const std::uint32_t hosts = settings->FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
@@ -374,17 +374,19 @@ std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, 
     if (player == kNoPlayer) {
         return player;
     }
-    const std::uint32_t owner = Call0(S3RE_CALL(kSetupMember10, GetMemberDword10),
-                                      static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(settings)->PlayerSetup(player))));
-    const std::uint32_t local = reinterpret_cast<GameSettings*>(settings)->LocalPlayerId();
+    const std::uint32_t owner =
+        Call0(S3RE_CALL(kSetupMember10, GetMemberDword10),
+              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(settings->PlayerSetup(player))));
+    const std::uint32_t local = settings->LocalPlayerId();
     if (owner != local) {
         return local;
     }
     const bool ready =
         static_cast<std::uint8_t>(
-            reinterpret_cast<DirkPlayer*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<GameSettings*>(settings)->PlayerSetup(player))))
+            reinterpret_cast<DirkPlayer*>(
+                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(settings->PlayerSetup(player))))
                 ->Flag54()) != 0;
-    return reinterpret_cast<DirkPlayer*>(reinterpret_cast<GameSettings*>(settings)->PlayerSetup(player))
+    return reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(player))
         ->SetFlag54(ready ? 0u : 1u);
 }
 

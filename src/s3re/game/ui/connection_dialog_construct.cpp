@@ -45,6 +45,7 @@
 // Unwinding: funcinfo 0x677950 (89 states, below), conditional on the
 // flags for the element (bit 0) and the texts.
 
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -166,37 +167,33 @@ S3RE_CODE_CONSTANT std::uint32_t kOnMember47efd0 = S3RE_CODE(0x0047efd0, CConnec
 S3RE_CODE_CONSTANT std::uint32_t kOnJoinGame = S3RE_CODE(0x0047f480, CConnectionDialog_OnJoinGame);
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kGroupPart = 0x38;
 constexpr std::size_t kGroupVbPtr = 0x3c;
-constexpr std::size_t kSharedData = 0xc0;
-constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
-constexpr std::size_t kArg2 = 0xc4;
-constexpr std::size_t kGraphicsData = 0xc8;
-constexpr std::size_t kBackground = 0xcc;  // CStaticImage
-constexpr std::size_t kCaption = 0xf0;     // CStaticText (text id)
-constexpr std::size_t kButtonA = 0x134;    // CTextButton* 0x90005
-constexpr std::size_t kButtonB = 0x138;    // 0x90006
-constexpr std::size_t kButtonC = 0x13c;    // 0x90007
-constexpr std::size_t kButtonD = 0x140;    // 0x90008
-constexpr std::size_t kProviderList = 0x144;  // CListBox*
-constexpr std::size_t kGameList = 0x148;
-constexpr std::size_t kPlayerList = 0x14c;
-constexpr std::size_t kEditName = 0x150;    // CEditControl*
-constexpr std::size_t kEditAddress = 0x154;
+constexpr std::size_t kSharedData = offsetof(CConnectionDialog, shared);
+constexpr std::size_t kDialogEnd = offsetof(CConnectionDialog, draw_thread);
+constexpr std::size_t kGraphicsData = offsetof(CConnectionDialog, graphics);
+constexpr std::size_t kBackground = offsetof(CConnectionDialog, background);
+constexpr std::size_t kCaption = offsetof(CConnectionDialog, title);
+constexpr std::size_t kButtonA = offsetof(CConnectionDialog, search_button);
+constexpr std::size_t kButtonB = offsetof(CConnectionDialog, new_game_button);
+constexpr std::size_t kButtonC = offsetof(CConnectionDialog, join_button);
+constexpr std::size_t kButtonD = offsetof(CConnectionDialog, cancel_button);
+constexpr std::size_t kProviderList = offsetof(CConnectionDialog, provider_list);
+constexpr std::size_t kGameList = offsetof(CConnectionDialog, game_list);
+constexpr std::size_t kPlayerList = offsetof(CConnectionDialog, player_list);
+constexpr std::size_t kEditName = offsetof(CConnectionDialog, name_edit);
+constexpr std::size_t kEditAddress = offsetof(CConnectionDialog, address_edit);
 constexpr std::size_t kStaticTexts[] = {0x158, 0x15c, 0x160, 0x164, 0x168, 0x16c};
-constexpr std::size_t kFunctorProvider = 0x170;
-constexpr std::size_t kFunctorGame = 0x188;
-constexpr std::size_t kFunctorIdle = 0x1a0;
-constexpr std::size_t kFunctorB = 0x1b8;
-constexpr std::size_t kFunctorC = 0x1d0;
-constexpr std::size_t kFunctorJoin = 0x1e8;
-constexpr std::size_t kSessions = 0x200;
+constexpr std::size_t kFunctorProvider = offsetof(CConnectionDialog, provider_functor);
+constexpr std::size_t kFunctorGame = offsetof(CConnectionDialog, game_functor);
+constexpr std::size_t kFunctorIdle = offsetof(CConnectionDialog, idle_functor);
+constexpr std::size_t kFunctorB = offsetof(CConnectionDialog, search_functor);
+constexpr std::size_t kFunctorC = offsetof(CConnectionDialog, new_game_functor);
+constexpr std::size_t kFunctorJoin = offsetof(CConnectionDialog, join_functor);
+constexpr std::size_t kSessions = offsetof(CConnectionDialog, sessions);
 constexpr std::size_t kElement = 0x224;
 constexpr std::int32_t kVtorDispBase = 0x220;
 // Fields of the children and the shared data.
-constexpr std::size_t kListSelectFunctor = 0xb4;
 constexpr std::size_t kListIdleFunctor = 0x08;
-constexpr std::size_t kButtonClick = 0x38;
 constexpr std::size_t kButtonFlag44 = 0x44;
 constexpr std::size_t kSharedEventA = 0x0;  // -> +8 the event handle
 constexpr std::size_t kSharedEventB = 0x4;
@@ -526,6 +523,7 @@ S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, ConnectionConstructFn, Origin
 std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                       std::uint32_t arg2, std::uint32_t sharedData,
                                                       std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CConnectionDialog*>(self);
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     f.slot6c = graphicsData;
@@ -545,13 +543,13 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
             CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &f.slot78, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
-        Field(self, kSharedData) = sharedData;
-        Field(self, kArg2) = arg2;
-        Field(self, kGraphicsData) = graphicsData;
+        dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
+        dialog->draw_thread = reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(arg2));
+        dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphicsData));
         state = 1;
-        CallThis(kStaticImage, self + kBackground, c.Scale(0, 0, 200, 150), kPicture);
+        CallThis(kStaticImage, &dialog->background, c.Scale(0, 0, 200, 150), kPicture);
         state = 2;
-        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), self + kCaption, c.Scale(78, 7, 129, 13),
+        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), &dialog->title, c.Scale(78, 7, 129, 13),
                  kCaptionText, kCaptionFont);
         state = 3;
 
@@ -566,14 +564,14 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         StoreFunctor(self, kFunctorB, vtables::kConnectionElementFunctor, kOnMember47df70);
         StoreFunctor(self, kFunctorC, vtables::kConnectionElementFunctor, kOnMember47efd0);
         StoreFunctor(self, kFunctorJoin, vtables::kConnectionElementFunctor, kOnJoinGame);
-        CallThis(S3RE_CALL(kSessionVector, watcom::BareVectorConstructor_499690), self + kSessions, kSessionCapacity);
-        Field(self, kSessions + 0x14) = 0;
-        Field(self, kSessions + 0x18) = kSessionGrow;
-        Field(self, kSessions) = vtables::kWCValSortedVector_CRunningSession;
+        CallThis(S3RE_CALL(kSessionVector, watcom::BareVectorConstructor_499690), &dialog->sessions, kSessionCapacity);
+        dialog->sessions.length = 0;
+        dialog->sessions.grow = kSessionGrow;
+        dialog->sessions.vtable = vtables::kWCValSortedVector_CRunningSession;
         StoreDialogVtables(self, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group,
                            vtables::kCConnectionDialog_element, kVtorDispBase);
         state = 4;
-        reinterpret_cast<ui::CStaticText*>(self + kCaption)->SetFontType(7u);
+        dialog->title.SetFontType(7u);
 
         // 0x47c194: the children on the heap.
         NewListBox(c, kProviderList, 32, 30, 98, 55, 0, 5);
@@ -618,24 +616,25 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         }
 
         // 0x47d37c: the children's settings.
-        Field(Field(self, kButtonD), kButtonFlag44) = 1;
-        CallVirtual(ElementAt(Field(self, kEditAddress) + 4), kSlotShow, 1u);
-        CallVirtual(ElementAt(Field(self, kEditName) + 4), kSlotShow, 1u);
-        reinterpret_cast<ui::CEditControl*>(Field(self, kEditName))->SetMaxLength(kNameLength);
-        CallVirtual(ElementAt(Field(self, kProviderList) + 4), kSlotShow, 1u);
-        CallVirtual(ElementAt(Field(self, kGameList) + 4), kSlotShow, 1u);
-        CallVirtual(ElementAt(Field(self, kPlayerList) + 4), kSlotShow, 1u);
-        Field(Field(self, kProviderList), kListSelectFunctor) = static_cast<std::uint32_t>(self + kFunctorProvider);
-        Field(Field(self, kGameList), kListSelectFunctor) = static_cast<std::uint32_t>(self + kFunctorGame);
-        Field(Field(self, kGameList), kListIdleFunctor) = static_cast<std::uint32_t>(self + kFunctorIdle);
-        Field(Field(self, kButtonA), kButtonClick) = static_cast<std::uint32_t>(self + kFunctorB);
-        Field(Field(self, kButtonB), kButtonClick) = static_cast<std::uint32_t>(self + kFunctorC);
-        Field(Field(self, kButtonC), kButtonClick) = static_cast<std::uint32_t>(self + kFunctorJoin);
+        dialog->cancel_button->image_button.button.command_id = 1;
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->address_edit) + 4), kSlotShow, 1u);
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->name_edit) + 4), kSlotShow, 1u);
+        dialog->name_edit->SetMaxLength(kNameLength);
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->provider_list) + 4), kSlotShow, 1u);
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->game_list) + 4), kSlotShow, 1u);
+        CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(dialog->player_list) + 4), kSlotShow, 1u);
+        dialog->provider_list->listener = Arg(&dialog->provider_functor);
+        dialog->game_list->listener = Arg(&dialog->game_functor);
+        Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->game_list)), kListIdleFunctor) =
+            Arg(&dialog->idle_functor);
+        dialog->search_button->image_button.button.click_functor = Arg(&dialog->search_functor);
+        dialog->new_game_button->image_button.button.click_functor = Arg(&dialog->new_game_functor);
+        dialog->join_button->image_button.button.click_functor = Arg(&dialog->join_functor);
 
         // 0x47d474: the group's children.
-        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-        group->AddChild(self + kBackground);
-        group->AddChild(self + kCaption);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(&dialog->base.base.group);
+        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->background));
+        group->AddChild(reinterpret_cast<std::uintptr_t>(&dialog->title));
         for (const std::size_t field : {kProviderList, kButtonA, kGameList, kPlayerList, kButtonB, kButtonC, kButtonD}) {
             group->AddChild(ElementOrNull(Field(self, field)));
         }
@@ -643,7 +642,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
                                         kStaticTexts[5]}) {
             group->AddChild(Field(self, field));
         }
-        group->AddChild(ElementOrNull(Field(self, kEditName)));
+        group->AddChild(ElementOrNull(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->name_edit))));
 
         PulseEvents(c, sharedData);
     } __finally {

@@ -96,14 +96,14 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
         return 0;  // not reached: the assert throws
     }
     const Dword partner = Field<Dword>(reinterpret_cast<std::uintptr_t>(self), cs::kSlotIds + 4 * slot);
-    const std::uintptr_t edit = reinterpret_cast<std::uintptr_t>(self) + cs::kEdits[slot];
+    auto* edit = reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + cs::kEdits[slot]);
     String typed;
-    const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<ui::CEditControl*>(edit)->GetText(&typed)));
+    const Dword typedAt = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(edit->GetText(&typed)));
     msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0, msvc6::detail::Npos());
     EraseAndTidy(&typed);
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    reinterpret_cast<ui::CEditControl*>(edit)->SetText(Addr(&empty));
+    edit->SetText(Addr(&empty));
     EraseAndTidy(&empty);
     if (CallThis(cs::kCompareText, Addr(&text), texts::kEmpty.address()) != 0) {
         alignas(4) std::uint8_t lock[0x10];

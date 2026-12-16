@@ -171,7 +171,6 @@ constexpr std::size_t kDialogEnd = 0xc4;  // ~CDialog's `this`
 constexpr std::size_t kTextField = 0x84c;  // CStaticText (the version)
 constexpr std::size_t kElement = 0x96c;
 constexpr std::int32_t kVtorDispBase = 0x968;
-constexpr std::size_t kFunctorBytes = 0x18;
 constexpr std::size_t kButtonFunctor = 0x38;  // a button's functor pointer (+0x38 of the button)
 
 // The buttons (CTextButton, 0x94 bytes each).

@@ -126,7 +126,6 @@ namespace s3re::game {
 std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DisplayOptions* options);  // graphics/drawer_display_mode.cpp
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
 std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void*);  // sound/sound_data.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
 void __fastcall GfxDword_DrawShadow(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
@@ -160,7 +159,6 @@ constexpr std::uintptr_t kQueueLandscapeObject = 0x004d3050;
 constexpr std::uintptr_t kQueueCellObject = 0x004d5a50;
 constexpr std::uintptr_t kQueueBuilding = 0x004a9960;
 constexpr std::uintptr_t kQueueSettler = 0x004c85a0;
-constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;
 constexpr std::uintptr_t kPoint16 = 0x005fdab0;
 constexpr std::uintptr_t kDrawShadow = 0x005fcdc0;
 constexpr std::uintptr_t kDrawColorIndexed = 0x005fc5f0;
@@ -607,8 +605,8 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                 self->QueueSpriteWithColour(queueRow, x, y, image, static_cast<std::uint32_t>(e.param), 0);
             }
         }
-        if (e.sound != 0xffffffffu && static_cast<std::uint8_t>(S3RE_CALL_AS(kSoundIsEnabled, CSoundData_IsEnabled, Fn0)(self->sound,
-                                                                                                        nullptr)) != 0) {
+        if (e.sound != 0xffffffffu &&
+            static_cast<std::uint8_t>(reinterpret_cast<sound::CSoundData*>(self->sound)->IsEnabled()) != 0) {
             void* const effect =
                 P<void>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(e.sound, kAnyVariant))));
             (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(0, 0, 0);

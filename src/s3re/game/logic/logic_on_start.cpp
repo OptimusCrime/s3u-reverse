@@ -119,7 +119,6 @@ std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::ui
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);  // mapgen/world_create.cpp
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 void __fastcall CGameData_LoadMap(CGameData* world, void*, fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);  // map/load_map.cpp
@@ -150,7 +149,6 @@ constexpr std::uintptr_t kSettingsAmazons = 0x00437450;       // GameSettings::R
 constexpr std::uintptr_t kSettingsGoodsObjective = 0x00437460;
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;              // App::WaitTime (fastcall kind)
 constexpr std::uintptr_t kLoadSaveGame = 0x00508fa0;          // CLogicThread::LoadSaveGame(map file)
-constexpr std::uintptr_t kGenerateRandomMap = 0x005166d0;     // CGameData::GenerateRandomMap(seed, size, symmetry)
 constexpr std::uintptr_t kSeedRandom = 0x004feb40;            // CGameData::SeedRandom
 constexpr std::uintptr_t kRandom = 0x004feb70;                // CGameData::Random
 constexpr std::uintptr_t kLoadMap = 0x004fd540;               // CGameData::LoadMap(map file, slot -> player)
@@ -604,7 +602,7 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uin
         // (The original reloads only AX after the DebugLog; DebugLog keeps
         // every register, so the whole dword is passed.)
         GameDebugLog(texts::kCreateRandomWorld, random->seed, random->size, random->symmetry);
-        Call(CallAddress(S3RE_CALL(kGenerateRandomMap, CGameData_GenerateRandomMap)), self->world, random->seed, random->size, random->symmetry);
+        self->world->GenerateRandomMap(random->seed, random->size, random->symmetry);
         reinterpret_cast<fileformats::CMapFile*>(mapFile)->ReleaseChunk(kRandomMapChunk, 0);
     }
     Call(CallAddress(S3RE_CALL(kSeedRandom, CGameData_SeedRandom)), self->world, Call(CallAddress(S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)), Settings()));

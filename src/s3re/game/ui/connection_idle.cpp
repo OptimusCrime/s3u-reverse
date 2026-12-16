@@ -295,7 +295,7 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
         f.err.Erase(0, msvc6::detail::Npos());
         state = 1;
         msvc6::String_Tidy(&f.err, nullptr, 1);
-        CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self->unkc4, &f.message,
+        CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &f.message,
                  kButtonsOk);
     }
     // 0x47e3b1

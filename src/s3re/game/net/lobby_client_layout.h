@@ -18,6 +18,10 @@
 namespace s3re::game::framework {
 struct CCriticalSection;
 }
+
+namespace s3re::game::framework {
+struct CCriticalSection;
+}
 namespace s3re::game::lobby {
 struct LobbySession;
 }
@@ -364,7 +368,7 @@ struct HelperThread {
     std::uint32_t unk04;     // +0x04
     std::uint32_t protocol;  // +0x08 the protocol handler the frames go to (0x6075b0 is called on it)
     s3re::game::lobby::LobbySession* session;   // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
-    std::uint32_t lock;      // +0x10 the session's critical section (Win32::CLock)
+    s3re::game::framework::CCriticalSection* lock;      // +0x10 the session's critical section (Win32::CLock)
 };
 static_assert(offsetof(HelperThread, session) == 0x0c);
 static_assert(offsetof(HelperThread, lock) == 0x10);

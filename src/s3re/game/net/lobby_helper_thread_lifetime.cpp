@@ -213,7 +213,7 @@ void ReportSocketError(HelperThread* thread, void* error) {
 // The first catch block: the report under the session's lock.
 void ReportSocketErrorLocked(HelperThread* thread, void* error) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(thread->lock)));
+    lock.Lock(thread->lock);
     __try {
         ReportSocketError(thread, error);
     } __finally {
@@ -292,7 +292,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(void* self, void* /
     HelperThread* const thread = static_cast<HelperThread*>(self);
     thread->protocol = protocol;
     thread->session = reinterpret_cast<lobby::LobbySession*>(static_cast<std::uintptr_t>(session));
-    thread->lock = lock;
+    thread->lock = reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(lock));
     SetBaseVtables(object);
     return Word(self);
 }
@@ -323,7 +323,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*ed
         ReportSocketErrorLocked(thread, error);
     }
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(thread->lock)));
+    lock.Lock(thread->lock);
     ReceiveFramesLocked(thread, &lock, buffer);
     return lock.Unlock();
 }
@@ -598,7 +598,7 @@ std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t
     HelperThread* const thread = static_cast<HelperThread*>(self);
     thread->protocol = protocol;
     thread->session = reinterpret_cast<lobby::LobbySession*>(static_cast<std::uintptr_t>(session));
-    thread->lock = lock;
+    thread->lock = reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(lock));
     SetBaseVtables(object);
     return Word(self);
 }

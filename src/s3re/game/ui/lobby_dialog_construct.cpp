@@ -165,24 +165,20 @@ constexpr std::int32_t kGroupVbPtr = 0x3c;
 constexpr std::int32_t kElement = 0x60bc;          // the virtual base
 constexpr std::int32_t kVtorDispBase = 0x60b8;     // vtordisp = displacement - this
 constexpr std::int32_t kAction = 0x8;              // CDialog's action functor pointer (probably)
-constexpr std::int32_t kOwner = 0xc0;
-constexpr std::int32_t kGraphics = 0xc4;
-constexpr std::int32_t kShared = 0xc8;
 constexpr std::int32_t kSharedManager = 0x164;     // CMenuSharedData's CLobbyManager*
 constexpr std::int32_t kOptionMask = 0x5e9c;
-constexpr std::int32_t kLobbyState = 0x5e54;       // Lobby::Init_5ebfb0's object
 constexpr std::int32_t kVbPtr = 4;                 // the controls' vbptr
 constexpr std::int32_t kSlotEnable = 6;            // the element's virtual slot 6 (1): probably enable/show
 constexpr std::uint32_t kBackground = 0x20013;
 constexpr std::uint32_t kWholeString = 0xffffffffu;
 
 // The pages (CScreenGroups).
-constexpr std::int32_t kStatusPage = 0xcc;
-constexpr std::int32_t kMenuPage = 0x16c;
-constexpr std::int32_t kRoomPage = 0x20c;
-constexpr std::int32_t kChatPage = 0x2ac;
-constexpr std::int32_t kGamePage = 0x34c;
-constexpr std::int32_t kPrivatePage = 0x3ec;
+constexpr std::int32_t kStatusPage = offsetof(CLobbyDialog, status_page);
+constexpr std::int32_t kMenuPage = offsetof(CLobbyDialog, menu_page);
+constexpr std::int32_t kRoomPage = offsetof(CLobbyDialog, room_page);
+constexpr std::int32_t kChatPage = offsetof(CLobbyDialog, chat_page);
+constexpr std::int32_t kGamePage = offsetof(CLobbyDialog, game_page);
+constexpr std::int32_t kPrivatePage = offsetof(CLobbyDialog, private_page);
 constexpr std::int32_t kSparePage = 0x48c;
 }  // namespace lobby
 
@@ -649,6 +645,7 @@ void FillStatusList(std::uintptr_t graphics, std::uintptr_t list) {
 std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                  std::uint32_t owner, std::uint32_t shared,
                                                  std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
     using namespace lobby;
     // Step 1.
     if (mostDerived != 0) {
@@ -662,9 +659,10 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
         reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), kBackground);
     S3RE_CALL_AS(kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
                                                                 *reinterpret_cast<const std::uint32_t*>(Ptr(image)), 0);
-    Field<std::uint32_t>(self, kOwner) = owner;
-    Field<std::uint32_t>(self, kGraphics) = static_cast<std::uint32_t>(graphics);
-    Field<std::uint32_t>(self, kShared) = shared;
+    dialog->menu_thread = reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(owner));
+    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
+    dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(shared));
 
     // Step 3.
     for (const Control& c : kControls) {
@@ -683,23 +681,23 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
                          vtables::kWCValSortedVector_LobbyPlayer});
     ConstructList(self, {0x5e18, 0xed8, vtables::kWCBareVectorBase_CPrivateChat,
                          vtables::kWCValOrderedVector_CPrivateChat});
-    auto* name = reinterpret_cast<String*>(self + 0x5e38);  // inlined string(): see the header
+    auto* name = &dialog->group_name;  // inlined string(): see the header
     name->ptr = nullptr;
-    name->allocator = static_cast<std::uint8_t>(self + 0x5e18);
+    name->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(&dialog->private_chats));
     name->len = 0;
     name->res = 0;
-    Field<std::uint32_t>(self, 0x5e48) = kAll;
-    Field<std::uint32_t>(self, 0x5e4c) = kAll;
-    Field<std::uint32_t>(self, 0x5e50) = 0;
-    CallThis(kLobbyInit, self + kLobbyState);
-    Field<std::uint32_t>(self, 0x5e6c) = 0;
+    dialog->selected = kAll;
+    dialog->first_shown = kAll;
+    dialog->shown_offset = 0;
+    CallThis(kLobbyInit, reinterpret_cast<std::uintptr_t>(&dialog->banner_id));
+    dialog->download = 0;
     Field<std::uint32_t>(self, 0x5e70) = kAll;
     Field<std::uint32_t>(self, 0x5e74) = kAll;
     Field<std::uint32_t>(self, 0x5e78) = kAll;
     ConstructList(self, {0x5e80, 0x78, vtables::kWCBareVectorBase_CStatusMessage,
                          vtables::kWCValOrderedVector_CStatusMessage});
-    Field<std::uint32_t>(self, kOptionMask) = g_config.get().LobbyValue68();
-    Field<std::uint32_t>(self, 0x5ea0) = 0;
+    dialog->option_mask = g_config.get().LobbyValue68();
+    dialog->default_send_button = 0;
     Field<std::uint8_t>(self, 0x5ea4) = 0;
 
     // Step 5 (0x440120..0x440440).
@@ -781,9 +779,9 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     Enable(self, 0x2a5c);
     Enable(self, 0x2b70);
     Enable(self, 0x1fb8);
-    reinterpret_cast<ui::CStaticText*>(self + 0x32b4)->SetFormat(0x25u);
-    reinterpret_cast<ui::CStaticText*>(self + 0x32b4)->SetFontType(7u);
-    reinterpret_cast<ui::CTextView*>(self + 0x2608)->SetMaxLines(100u);
+    dialog->title.SetFormat(0x25u);
+    dialog->title.SetFontType(7u);
+    dialog->chat_view.SetMaxLines(100u);
     Field<std::uint8_t>(self, 0x2aa4) = 1;
     reinterpret_cast<ui::CEditControl*>(self + 0x2a5c)->SetMaxLength(255u);
     static constexpr struct {
@@ -798,8 +796,8 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
         text.Destroy();
     }
     Enable(self, 0x1fb8);
-    AddGameColumns(self + 0x1fb8);
-    auto* chatPlayers = reinterpret_cast<ui::CListView*>(self + 0x2b70);
+    AddGameColumns(reinterpret_cast<std::uintptr_t>(&dialog->room_game_list));
+    auto* chatPlayers = &dialog->player_list;
     chatPlayers->AddColumn(0u, 0x8cu, 0x20u, 0u);
     chatPlayers->AddColumn(0u, 0x3cu, 0x20u, 0u);
     chatPlayers->SetColumnTooltip(0u, 0x90111u);
@@ -841,15 +839,15 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     // reads bit 0), 2, 3, .., 8 of the option mask.
     static constexpr std::uint32_t kFilterBits[] = {0, 0, 2, 3, 4, 5, 6, 7, 8};
     for (std::size_t k = 0; k < std::size(kFilters); ++k) {
-        const bool checked = ((Field<std::uint32_t>(self, kOptionMask) >> kFilterBits[k]) & 1) != 0;
+        const bool checked = ((dialog->option_mask >> kFilterBits[k]) & 1) != 0;
         reinterpret_cast<ButtonFields*>(self + kFilters[k])->SetChecked(static_cast<std::uint32_t>(checked));
     }
     for (std::size_t k = 0; k < std::size(kFilters); ++k) {
         reinterpret_cast<ui::CControl*>(self + kFilters[k])->SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
     }
-    reinterpret_cast<ui::CControl*>(self + 0x5228)->SetTooltipTextId(0x9010bu);
-    reinterpret_cast<ui::CControl*>(self + 0x51a8)->SetTooltipTextId(0x9010cu);
-    AddGameColumns(self + 0x46d8);
+    reinterpret_cast<ui::CControl*>(&dialog->all_button)->SetTooltipTextId(0x9010bu);
+    reinterpret_cast<ui::CControl*>(&dialog->none_button)->SetTooltipTextId(0x9010cu);
+    AddGameColumns(reinterpret_cast<std::uintptr_t>(&dialog->game_list));
     Enable(self, 0x46d8);
     SetAction(self, 0x4ccc, 0x5f20);
     SetAction(self, 0x478c, 0x5f98);
@@ -862,10 +860,12 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     // Step 7 (0x4414e6..0x44151b).
     {
         std::uint32_t lock[2] = {};  // Win32::CLock
-        CallThis(kLockConstruct, Address(lock), CallThis(kGetLock, Ptr(Field<std::uint32_t>(self, kShared))));
+        CallThis(kLockConstruct, Address(lock),
+                 CallThis(kGetLock, Ptr(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared)))));
         __try {
-            auto* manager = reinterpret_cast<CLobbyManager*>(Field<std::uint32_t>(Ptr(Field<std::uint32_t>(self, kShared)), kSharedManager));
-            manager->SetOptionMask(Field<std::uint32_t>(self, kOptionMask));
+            auto* manager = reinterpret_cast<CLobbyManager*>(Field<std::uint32_t>(
+                Ptr(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared))), kSharedManager));
+            manager->SetOptionMask(dialog->option_mask);
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 134
                 reinterpret_cast<framework::CLock*>(lock)->Unlock();
@@ -881,7 +881,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     }
     AddChild(self, kPrivatePage, self + 0x5d48);
     Enable(self, 0x52d0);
-    reinterpret_cast<ui::CControl*>(self + 0x52d0)->SetTooltipTextId(0x9010fu);
+    reinterpret_cast<ui::CControl*>(&dialog->group_list)->SetTooltipTextId(0x9010fu);
     Enable(self, 0x5738);
     for (const std::int32_t action : {0x5c58, 0x5bc4, 0x5cec}) {
         SetAction(self, action, 0x5f50);
@@ -889,9 +889,10 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     SetAction(self, 0x5384, 0x5ff8);
 
     // Step 8.
-    CallThis(kGetLobbyPair, static_cast<std::uintptr_t>(g_config.address()), static_cast<std::uint32_t>(self + 0x5e54),
-             static_cast<std::uint32_t>(self + 0x5e58));
-    reinterpret_cast<CLobbyDialog*>(self)->LoadBanner();
+    CallThis(kGetLobbyPair, static_cast<std::uintptr_t>(g_config.address()),
+             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->banner_id)),
+             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->banner_second)));
+    dialog->LoadBanner();
     return self;
 }
 
@@ -911,7 +912,7 @@ S3RE_HOOK(0x0043e800, CLobbyDialog_Construct, LobbyConstructFn, Original_CLobbyD
 namespace {
 
 constexpr std::size_t kBytes = 0x8000;
-constexpr std::size_t kThis = 0x400;
+constexpr std::size_t kThis = offsetof(CLobbyDialog, private_page.children.data);
 constexpr std::size_t kVtables = 0x6600;   // 64 recording slots
 constexpr std::size_t kVbTables = 0x6800;  // 8 bytes each
 constexpr std::size_t kSharedAt = 0x7400;

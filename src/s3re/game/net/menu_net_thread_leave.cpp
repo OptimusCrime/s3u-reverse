@@ -25,6 +25,7 @@
 // comes from a never-written frame byte in the original (ours 0); never
 // read (the empty allocator).
 
+#include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -87,15 +88,6 @@ constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state th
 constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
 constexpr std::uint32_t kGroupBytes = 0x118;
 
-struct MenuNetThreadLeaveView {
-    std::uint8_t unk000[0x44];
-    std::uint32_t shared;        // +0x44 the CMenuSharedData
-    std::uint32_t session;       // +0x48 the CNetSession
-    std::uint32_t local_player;  // +0x4c
-    std::uint8_t unk050[4];
-    std::uint32_t players;       // +0x54 an intrusive list (its vtable first)
-};
-static_assert(offsetof(MenuNetThreadLeaveView, players) == 0x54);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -128,32 +120,31 @@ std::uint32_t FindPlayer(std::uint32_t list, std::uint32_t& value) {
     return 0xffffffffu;
 }
 
-std::uint32_t PlayerLink(const MenuNetThreadLeaveView* thread) {
-    return thread->local_player != 0 ? thread->local_player + kPlayerLinkOffset : 0;
+std::uint32_t PlayerLink(const menus::CNetThread* thread) {
+    return thread->local_player != nullptr ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->local_player)) + kPlayerLinkOffset : 0;
 }
 
 }  // namespace
 
-using LeaveSessionFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t state,
+using LeaveSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t state,
                                                   std::uint32_t setRequest);
 
-std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void* edx, std::uint32_t state,
+std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void* edx, std::uint32_t state,
                                                      std::uint32_t setRequest);
 
-S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession, LeaveSessionFn, Original_MenuCNetThread_LeaveSession,
+S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession, decltype(&MenuCNetThread_LeaveSession), Original_MenuCNetThread_LeaveSession,
           MenuCNetThread_LeaveSession);
 
 // Purpose: Probably leaves the multiplayer session from the menus: takes
 // the local player out of the list, resets the shared state to `state`,
 // tells the lobby when a lobby game was running and closes the session.
-std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, std::uint32_t state,
+std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
-    auto* const thread = reinterpret_cast<MenuNetThreadLeaveView*>(static_cast<std::uintptr_t>(self));
-    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->BeginNetOperation(setRequest);
-    const std::uint32_t list = Word(&thread->players);
-    std::uint32_t value = PlayerLink(thread);
+    self->shared->BeginNetOperation(setRequest);
+    const std::uint32_t list = Word(&self->waitables);
+    std::uint32_t value = PlayerLink(self);
     if (FindPlayer(list, value) != 0xffffffffu) {
-        value = PlayerLink(thread);
+        value = PlayerLink(self);
         const std::uint32_t index = FindPlayer(list, value);
         const std::uint32_t link = Word(S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get)(
             reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list)), nullptr, index));
@@ -165,15 +156,15 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
     // 0x461ce3: the shared state.
     {
         framework::CLock lock{};  // Win32::CLock (one dword)
-        lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
+        lock.Lock(self->shared->GetLock());
         __try {
-            auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
+            auto* const shared = self->shared;
             shared->net_state = static_cast<std::int32_t>(state);
             if ((setRequest & 0xff) != 0) {
                 shared->requested_state = static_cast<std::int32_t>(state);
             }
             shared->unk074 = 0;
-            thread->local_player = 0;
+            self->local_player = nullptr;
             reinterpret_cast<watcom::PtrVector*>(&shared->players)->Resize(0);
             shared->players.length = 0;
             shared->last_error = 0;
@@ -188,9 +179,9 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
 
     // 0x461d5a: tell the lobby.
     framework::CLock lock{};
-    lock.Lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock());
+    lock.Lock(self->shared->GetLock());
     __try {
-        auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
+        auto* const shared = self->shared;
         if (shared->online != 0 &&
             (reinterpret_cast<framework::CMemoryBlock*>(shared->lobby_manager))->Size() == kManagerInGame) {
             msvc6::String text{};
@@ -235,8 +226,8 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
         }
     }
     lock.Unlock();
-    (reinterpret_cast<net::NetSession*>(thread->session))->CloseSession();
-    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))
+    self->session->CloseSession();
+    return (self->shared)
         ->EndNetOperation(setRequest);
 }
 
@@ -327,7 +318,7 @@ int CompareAll(test::Context& ctx, LeaveSessionFn ours, int cases) {
     const auto call = [](LeaveSessionFn fn, std::uintptr_t base, test::Rng& r) {
         const std::uint32_t netState = r.Below(7);
         const std::uint32_t setRequest = r.Chance(1, 2) ? r.Next32() & 0xffffff00u : r.Next32() | 1;
-        return fn(static_cast<std::uint32_t>(base + kThis), nullptr, netState, setRequest);
+        return fn(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr, netState, setRequest);
     };
     kit::Compare(
         ctx, "LeaveSession", cases, Setup,
@@ -337,7 +328,7 @@ int CompareAll(test::Context& ctx, LeaveSessionFn ours, int cases) {
 }
 
 // Wrong: the request is always set.
-std::uint32_t __fastcall WrongRequest(std::uint32_t self, void* edx, std::uint32_t state, std::uint32_t) {
+std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t) {
     return MenuCNetThread_LeaveSession(self, edx, state, 1);
 }
 

@@ -460,6 +460,7 @@ void ConstructMembers(std::uintptr_t self, std::uint8_t allocator) {
 std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                      std::uint32_t owner, std::uint32_t showSavedTab,
                                                      std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CMapSelectDialog*>(self);
     if (mostDerived != 0) {
         Field<std::uint32_t>(self, msd::kElementVbPtr) = vbtables::kCMapSelectDialog;
         Field<std::uint32_t>(self, msd::kGroupVbPtr) = vbtables::kCMapSelectDialog_group;
@@ -570,8 +571,8 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
         group->AddChild(Element(self, msd::kTabs[4]));
     }
     reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + msd::kCancel);
-    reinterpret_cast<CMapSelectDialog*>(self)->FillMapList();
-    reinterpret_cast<CMapSelectDialog*>(self)->UpdateMapTypeTabs();
+    dialog->FillMapList();
+    dialog->UpdateMapTypeTabs();
 
     // 0x481634..0x4816a9: the local list destroyed (inline).
     items.words[0] = vtables::kWCBareVectorBase_String;
