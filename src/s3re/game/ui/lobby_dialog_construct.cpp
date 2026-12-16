@@ -702,12 +702,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
 
     // Step 5 (0x440120..0x440440).
     for (const FunctorSpec& f : kFunctors) {
-        const std::uintptr_t functor = self + f.offset;
-        Field<std::uint32_t>(functor, 0) = f.vtable;
-        Field<std::uint32_t>(functor, 4) = static_cast<std::uint32_t>(self);
-        Field<std::uint32_t>(functor, 8) = f.handler;
-        Field<std::uint32_t>(functor, 12) = 0;
-        Field<std::uint32_t>(functor, 16) = 0;
+        reinterpret_cast<ui::CFunctor*>(self + f.offset)->Bind(f.vtable, reinterpret_cast<const void*>(self), f.handler);
     }
     Field<std::uint32_t>(self, 0) = vtables::kCLobbyDialog;
     Field<std::uint32_t>(self, kGroupPart) = vtables::kCLobbyDialog_group;

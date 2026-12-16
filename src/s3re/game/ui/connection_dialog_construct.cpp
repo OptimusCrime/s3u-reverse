@@ -183,12 +183,6 @@ constexpr std::size_t kPlayerList = offsetof(CConnectionDialog, player_list);
 constexpr std::size_t kEditName = offsetof(CConnectionDialog, name_edit);
 constexpr std::size_t kEditAddress = offsetof(CConnectionDialog, address_edit);
 constexpr std::size_t kStaticTexts[] = {0x158, 0x15c, 0x160, 0x164, 0x168, 0x16c};
-constexpr std::size_t kFunctorProvider = offsetof(CConnectionDialog, provider_functor);
-constexpr std::size_t kFunctorGame = offsetof(CConnectionDialog, game_functor);
-constexpr std::size_t kFunctorIdle = offsetof(CConnectionDialog, idle_functor);
-constexpr std::size_t kFunctorB = offsetof(CConnectionDialog, search_functor);
-constexpr std::size_t kFunctorC = offsetof(CConnectionDialog, new_game_functor);
-constexpr std::size_t kFunctorJoin = offsetof(CConnectionDialog, join_functor);
 constexpr std::size_t kSessions = offsetof(CConnectionDialog, sessions);
 constexpr std::size_t kElement = 0x224;
 constexpr std::int32_t kVtorDispBase = 0x220;
@@ -299,14 +293,6 @@ void UnwindFrame(std::uintptr_t self, Frame& f, int state, std::uint32_t flags) 
         }
         state = e.toState;
     }
-}
-
-void StoreFunctor(std::uintptr_t self, std::size_t at, std::uint32_t vtable, std::uint32_t member) {
-    Field(self, at) = vtable;
-    Field(self, at + 4) = static_cast<std::uint32_t>(self);
-    Field(self, at + 8) = member;
-    Field(self, at + 12) = 0;
-    Field(self, at + 16) = 0;
 }
 
 std::uintptr_t ElementOrNull(std::uint32_t object) { return object == 0 ? 0 : ElementAt(object + 4); }
@@ -558,12 +544,12 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
             Field(self, field) = 0;
         }
         Field(self, kStaticTexts[5]) = 0;
-        StoreFunctor(self, kFunctorProvider, vtables::kConnectionSelectFunctor, kOnProviderSelected);
-        StoreFunctor(self, kFunctorGame, vtables::kConnectionSelectFunctor, kOnGameSelected);
-        StoreFunctor(self, kFunctorIdle, vtables::kConnectionElementFunctor, kOnIdle);
-        StoreFunctor(self, kFunctorB, vtables::kConnectionElementFunctor, kOnMember47df70);
-        StoreFunctor(self, kFunctorC, vtables::kConnectionElementFunctor, kOnMember47efd0);
-        StoreFunctor(self, kFunctorJoin, vtables::kConnectionElementFunctor, kOnJoinGame);
+        dialog->provider_functor.Bind(vtables::kConnectionSelectFunctor, dialog, kOnProviderSelected);
+        dialog->game_functor.Bind(vtables::kConnectionSelectFunctor, dialog, kOnGameSelected);
+        dialog->idle_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnIdle);
+        dialog->search_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnMember47df70);
+        dialog->new_game_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnMember47efd0);
+        dialog->join_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnJoinGame);
         CallThis(S3RE_CALL(kSessionVector, watcom::BareVectorConstructor_499690), &dialog->sessions, kSessionCapacity);
         dialog->sessions.length = 0;
         dialog->sessions.grow = kSessionGrow;
@@ -623,13 +609,13 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         dialog->provider_list->Element()->Virtual().SetFlag1F(1u);
         dialog->game_list->Element()->Virtual().SetFlag1F(1u);
         dialog->player_list->Element()->Virtual().SetFlag1F(1u);
-        dialog->provider_list->listener = Arg(&dialog->provider_functor);
-        dialog->game_list->listener = Arg(&dialog->game_functor);
+        dialog->provider_list->listener = &dialog->provider_functor;
+        dialog->game_list->listener = &dialog->game_functor;
         Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->game_list)), kListIdleFunctor) =
             Arg(&dialog->idle_functor);
-        dialog->search_button->click_functor = Arg(&dialog->search_functor);
-        dialog->new_game_button->click_functor = Arg(&dialog->new_game_functor);
-        dialog->join_button->click_functor = Arg(&dialog->join_functor);
+        dialog->search_button->click_functor = &dialog->search_functor;
+        dialog->new_game_button->click_functor = &dialog->new_game_functor;
+        dialog->join_button->click_functor = &dialog->join_functor;
 
         // 0x47d474: the group's children.
         dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(&dialog->background));

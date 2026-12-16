@@ -36,6 +36,8 @@
 // 0x6346c3, states 0..0xc) of a throwing member constructor is not
 // mirrored.
 
+#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -156,9 +158,12 @@ using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect,
 // and Cancel.
 std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                         std::uint32_t owner, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CCreatePlayerDialog*>(self);
     if (mostDerived != 0) {
-        Field<std::uint32_t>(self, cpd::kElementVbPtr) = vbtables::kCCreatePlayerDialog;
-        Field<std::uint32_t>(self, cpd::kGroupVbPtr) = vbtables::kCCreatePlayerDialog_group;
+        dialog->vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreatePlayerDialog));
+        dialog->ui::CScreenGroup::vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreatePlayerDialog_group));
         reinterpret_cast<ui::CScreenElement*>(self + cpd::kElement)->Construct();
     }
     // 0x43bfe6..0x43c033: the dialog base with its background.
@@ -169,8 +174,9 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
     S3RE_CALL_AS(cpd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
                                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
-    Field<std::uint32_t>(self, cpd::kOwner) = owner;
-    Field<std::uint32_t>(self, cpd::kGraphics) = static_cast<std::uint32_t>(graphics);
+    dialog->owner = owner;
+    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
 
     // 0x43c03c..0x43c15c: the three edit lines (an empty string by value each).
     static constexpr std::int32_t kEditTops[] = {45, 53, 61};
@@ -191,27 +197,17 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     }
     // 0x43c1e5..0x43c247: OK and Cancel.
     std::uint32_t rect = CallThis(cpd::kScaleRect, self, Address(&local), 120, 79, 145, 85);
-    CallThis(cpd::kButtonConstruct, self + cpd::kOk, rect, cpd::kOkText, 0u, cpd::kButtonStyle, 1u);
+    CallThis(cpd::kButtonConstruct, Address(&dialog->ok_button), rect, cpd::kOkText, 0u, cpd::kButtonStyle, 1u);
     rect = CallThis(cpd::kScaleRect, self, Address(&local), 90, 79, 115, 85);
-    CallThis(cpd::kButtonConstruct, self + cpd::kCancel, rect, cpd::kCancelText, 0u, cpd::kButtonStyle, 1u);
+    CallThis(cpd::kButtonConstruct, Address(&dialog->cancel_button), rect, cpd::kCancelText, 0u, cpd::kButtonStyle, 1u);
 
     // 0x43c24c..0x43c2a6: the functor, the vtables, the OK button's action.
-    const std::uintptr_t functor = self + cpd::kFunctor;
-    Field<std::uint32_t>(functor, 4) = static_cast<std::uint32_t>(self);
-    Field<std::uint32_t>(functor, 0) = vtables::kCCreatePlayerDialog_okFunctor;
-    Field<std::uint32_t>(functor, 8) = cpd::kOnConfirm;
-    Field<std::uint32_t>(functor, 12) = 0;
-    Field<std::uint32_t>(functor, 16) = 0;
-    Field<std::uint32_t>(self, 0) = vtables::kCCreatePlayerDialog;
-    Field<std::uint32_t>(self, cpd::kGroupPart) = vtables::kCCreatePlayerDialog_group;
-    const std::int32_t displacement =
-        Field<std::int32_t>(Field<std::uintptr_t>(self, cpd::kElementVbPtr), 4);
-    Field<std::uint32_t>(self, cpd::kElementVbPtr + displacement) = vtables::kCCreatePlayerDialog_element;
-    const std::int32_t displacement2 =
-        Field<std::int32_t>(Field<std::uintptr_t>(self, cpd::kElementVbPtr), 4);
-    Field<std::int32_t>(self, displacement2) = displacement2 - cpd::kVtorDispBase;
-    Field<std::uint32_t>(self, cpd::kOkAction) = static_cast<std::uint32_t>(functor);
-    Field<std::uint32_t>(self, cpd::kOkFlag) = 1;
+    dialog->ok_functor.Bind(vtables::kCCreatePlayerDialog_okFunctor, dialog, cpd::kOnConfirm);
+    ui::dialog::StoreDialogVtables(self, vtables::kCCreatePlayerDialog, vtables::kCCreatePlayerDialog_group,
+                                   vtables::kCCreatePlayerDialog_element, cpd::kVtorDispBase);
+    dialog->ok_button.click_functor = reinterpret_cast<ui::CFunctor*>(
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->ok_functor))));
+    dialog->cancel_button.command_id = 1;
 
     // 0x43c2ac..0x43c333: the edits' flags, lengths and slot 6.
     for (int k = 0; k < 3; ++k) {
@@ -229,17 +225,16 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     }
 
     // 0x43c336..0x43c40c: the children, then the default and cancel buttons.
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + cpd::kGroupPart);
     for (const std::int32_t edit : cpd::kEdits) {
-        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, edit))));
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, edit))));
     }
     for (const std::int32_t text : cpd::kTexts) {
-        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + text)));
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + text)));
     }
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cpd::kOk))));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cpd::kCancel))));
-    reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + cpd::kOk);
-    reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + cpd::kCancel);
+    dialog->AddChild(dialog->ok_button.Element());
+    dialog->AddChild(dialog->cancel_button.Element());
+    dialog->SetDefaultButton(Address(&dialog->ok_button));
+    dialog->SetCancelButton(Address(&dialog->cancel_button));
     return self;
 }
 

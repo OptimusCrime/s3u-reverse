@@ -39,6 +39,8 @@
 // address (ours 0; never read); the EH unwinding (funcinfo 0x634a99,
 // states 0..0x1f) of a throwing callee is not mirrored.
 
+#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -192,9 +194,12 @@ void ConstructCaption(std::uintptr_t self, int k, std::uint8_t allocator, Rect* 
 // buttons (OK runs 0x43e510).
 std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                        std::uint32_t owner, std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CCreateGroupDialog*>(self);
     if (mostDerived != 0) {
-        Field<std::uint32_t>(self, cgd::kElementVbPtr) = vbtables::kCCreateGroupDialog;
-        Field<std::uint32_t>(self, cgd::kGroupVbPtr) = vbtables::kCCreateGroupDialog_group;
+        dialog->vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreateGroupDialog));
+        dialog->ui::CScreenGroup::vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCCreateGroupDialog_group));
         reinterpret_cast<ui::CScreenElement*>(self + cgd::kElement)->Construct();
     }
     // 0x43d9f5..0x43da45: the dialog base with its background.
@@ -205,8 +210,9 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
     S3RE_CALL_AS(cgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
                                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
-    Field<std::uint32_t>(self, cgd::kOwner) = owner;
-    Field<std::uint32_t>(self, cgd::kGraphics) = static_cast<std::uint32_t>(graphics);
+    dialog->owner = owner;
+    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
 
     // 0x43da4e..0x43db8d: the three edit lines (an empty string by value each).
     for (int k = 0; k < 3; ++k) {
@@ -233,24 +239,13 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     }
 
     // 0x43e0b8..0x43e14b: the functors, the vtables, the actions.
-    for (const auto [offset, member] : {std::pair{cgd::kFunctor500, cgd::kMember43e510},
-                                        std::pair{cgd::kFunctor518, cgd::kMember43e770}}) {
-        const std::uintptr_t functor = self + offset;
-        Field<std::uint32_t>(functor, 4) = static_cast<std::uint32_t>(self);
-        Field<std::uint32_t>(functor, 0) = vtables::kCCreateGroupDialog_functor;
-        Field<std::uint32_t>(functor, 8) = member;
-        Field<std::uint32_t>(functor, 12) = 0;
-        Field<std::uint32_t>(functor, 16) = 0;
-    }
-    Field<std::uint32_t>(self, 0) = vtables::kCCreateGroupDialog;
-    Field<std::uint32_t>(self, cgd::kGroupPart) = vtables::kCCreateGroupDialog_group;
-    const std::int32_t displacement = Field<std::int32_t>(Field<std::uintptr_t>(self, cgd::kElementVbPtr), 4);
-    Field<std::uint32_t>(self, cgd::kElementVbPtr + displacement) = vtables::kCCreateGroupDialog_element;
-    const std::int32_t displacement2 = Field<std::int32_t>(Field<std::uintptr_t>(self, cgd::kElementVbPtr), 4);
-    Field<std::int32_t>(self, displacement2) = displacement2 - cgd::kVtorDispBase;
-    Field<std::uint32_t>(self, cgd::kButtons[2] + cgd::kButtonAction) = static_cast<std::uint32_t>(self + cgd::kFunctor518);
-    Field<std::uint32_t>(self, cgd::kButtons[0] + cgd::kButtonAction) = static_cast<std::uint32_t>(self + cgd::kFunctor500);
-    Field<std::uint32_t>(self, cgd::kButtons[1] + cgd::kButtonFlag) = 1;
+    dialog->ok_functor.Bind(vtables::kCCreateGroupDialog_functor, dialog, cgd::kMember43e510);
+    dialog->third_functor.Bind(vtables::kCCreateGroupDialog_functor, dialog, cgd::kMember43e770);
+    ui::dialog::StoreDialogVtables(self, vtables::kCCreateGroupDialog, vtables::kCCreateGroupDialog_group,
+                                   vtables::kCCreateGroupDialog_element, cgd::kVtorDispBase);
+    dialog->third_button.click_functor = &dialog->third_functor;
+    dialog->ok_button.click_functor = &dialog->ok_functor;
+    dialog->cancel_button.command_id = 1;
     Field<std::uint8_t>(self, cgd::kEdits[0] + cgd::kEditFlag) = 1;
 
     // 0x43e152..0x43e1c4: the edits' lengths and slot 6.
@@ -263,16 +258,15 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     }
 
     // 0x43e1c7..0x43e29c: the children, the default and cancel buttons.
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + cgd::kGroupPart);
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cgd::kEdits[0]))));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, cgd::kEdits[1]))));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + cgd::kCaptions[0])));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + cgd::kCaptions[1])));
+    dialog->AddChild(dialog->edit_a.Element());
+    dialog->AddChild(dialog->edit_b.Element());
+    dialog->AddChild(&dialog->caption_a);
+    dialog->AddChild(&dialog->caption_b);
     for (const std::int32_t button : cgd::kButtons) {
-        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, button))));
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, button))));
     }
-    reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + cgd::kButtons[0]);
-    reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + cgd::kButtons[1]);
+    dialog->SetDefaultButton(Address(&dialog->ok_button));
+    dialog->SetCancelButton(Address(&dialog->cancel_button));
     return self;
 }
 

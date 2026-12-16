@@ -149,11 +149,11 @@ std::uint32_t Invalidate(std::uintptr_t element) {
 }
 
 // A functor's slot 0 with the element (and an argument).
-void Notify(std::uint32_t functor, std::uintptr_t element) {
-    ui::InvokeFunctor(functor, reinterpret_cast<ui::CScreenElement*>(element));
+void Notify(ui::CFunctor* functor, std::uintptr_t element) {
+    functor->Invoke(reinterpret_cast<ui::CScreenElement*>(element));
 }
-void Notify(std::uint32_t functor, std::uintptr_t element, std::uint32_t value) {
-    ui::InvokeFunctor(functor, reinterpret_cast<ui::CScreenElement*>(element), value);
+void Notify(ui::CFunctor* functor, std::uintptr_t element, std::uint32_t value) {
+    functor->Invoke(reinterpret_cast<ui::CScreenElement*>(element), value);
 }
 
 CButton& ButtonOf(std::uintptr_t element) {

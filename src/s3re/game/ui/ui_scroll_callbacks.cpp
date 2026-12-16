@@ -77,7 +77,7 @@ std::uint32_t Notify(std::uintptr_t self, std::int32_t listenerAt, std::uint32_t
     if (listener == 0) {
         return fallback;
     }
-    return ui::InvokeFunctor(listener, reinterpret_cast<ui::CScreenElement*>(ElementOrNull(self)), value);
+    return reinterpret_cast<ui::CFunctor*>(listener)->Invoke(reinterpret_cast<ui::CScreenElement*>(ElementOrNull(self)), value);
 }
 
 std::uint32_t Invalidate(std::uintptr_t self) {

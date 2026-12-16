@@ -181,7 +181,7 @@ static_assert(sizeof(CScreen) == 0x98);
 struct CControl {
     std::uint32_t vtable;          // 0x00 (this-0x3c)
     const std::int32_t* vbptr;     // 0x04 (this-0x38) vbtable leading to the CScreenElement virtual base
-    std::uint32_t timer_functor;   // 0x08 a functor called on every timer tick (CControl::OnTimer 0x4183c0), 0 = none
+    CFunctor* timer_functor;   // 0x08 a functor called on every timer tick (CControl::OnTimer 0x4183c0), 0 = none
     std::uint8_t disabled;         // 0x0c = !enabled (CControl::SetEnabled 0x418810)
     std::uint8_t pad0d[3];
     msvc6::String tooltip_text;    // 0x10

@@ -71,12 +71,37 @@ struct FunctorVirtuals {
 struct Functor2Virtuals {
     virtual std::uint32_t Invoke(CScreenElement* sender, std::uint32_t value) = 0;  // +0x00
 };
+struct Functor3Virtuals {
+    virtual std::uint32_t Invoke(CScreenElement* sender, std::uint32_t line, std::uint32_t column) = 0;  // +0x00
+};
 
-inline std::uint32_t InvokeFunctor(std::uint32_t functor, CScreenElement* sender) {
-    return reinterpret_cast<FunctorVirtuals*>(functor)->Invoke(sender);
-}
-inline std::uint32_t InvokeFunctor(std::uint32_t functor, CScreenElement* sender, std::uint32_t value) {
-    return reinterpret_cast<Functor2Virtuals*>(functor)->Invoke(sender, value);
-}
+// A member function bound to its dialog, as the controls notify it: the
+// original's CFunctor1/CFunctor2 templates (their slot 0 calls the member).
+#pragma pack(push, 1)
+struct CFunctor {
+    std::uint32_t vtable;      // 0x00
+    std::uint32_t owner;       // 0x04 the dialog
+    std::uint32_t handler;     // 0x08 its member function
+    std::int32_t this_delta;   // 0x0c the rest of the pointer to member: added to `this`
+    std::int32_t base_index;   // 0x10 and the offset into the vbtable
+    std::uint32_t unk14;       // 0x14 probably padding
+
+    void Bind(std::uint32_t functorVtable, const void* dialog, std::uint32_t member) {
+        vtable = functorVtable;
+        owner = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog));
+        handler = member;
+        this_delta = 0;
+        base_index = 0;
+    }
+    std::uint32_t Invoke(CScreenElement* sender) { return reinterpret_cast<FunctorVirtuals*>(this)->Invoke(sender); }
+    std::uint32_t Invoke(CScreenElement* sender, std::uint32_t value) {
+        return reinterpret_cast<Functor2Virtuals*>(this)->Invoke(sender, value);
+    }
+    std::uint32_t Invoke(CScreenElement* sender, std::uint32_t line, std::uint32_t column) {
+        return reinterpret_cast<Functor3Virtuals*>(this)->Invoke(sender, line, column);
+    }
+};
+#pragma pack(pop)
+static_assert(sizeof(CFunctor) == 0x18);
 
 }  // namespace s3re::game::ui

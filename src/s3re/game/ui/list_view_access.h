@@ -19,6 +19,7 @@
 // - "ordered": the same, except that the resize is the ordered vector's
 //   (CColumn 0x429940, CLine 0x429960) and the clamp to 1 is missing.
 
+#include "game/ui/element_virtuals.h"
 #include "game/call.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
@@ -294,11 +295,11 @@ inline std::uint32_t CellAs(std::uintptr_t self, std::uint32_t key, std::uintptr
 
 // A listener's slot 0 with (the list view's element, a, ...): the
 // original's null test of `this` is dead.
-inline void Notify(std::uintptr_t listener, std::uintptr_t self, std::uint32_t a) {
-    Slot<Thiscall2>(listener, 0)(listener, nullptr, static_cast<std::uint32_t>(ElementOf(self)), a);
+inline void Notify(CFunctor* listener, std::uintptr_t self, std::uint32_t a) {
+    listener->Invoke(reinterpret_cast<CScreenElement*>(ElementOf(self)), a);
 }
-inline void Notify(std::uintptr_t listener, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    Slot<Thiscall3>(listener, 0)(listener, nullptr, static_cast<std::uint32_t>(ElementOf(self)), a, b);
+inline void Notify(CFunctor* listener, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+    listener->Invoke(reinterpret_cast<CScreenElement*>(ElementOf(self)), a, b);
 }
 
 }  // namespace s3re::game::ui::list_view

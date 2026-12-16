@@ -54,6 +54,8 @@
 // mirrored (the members built so far stay undestroyed; the callees throw
 // only on fatal errors).
 
+#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -196,25 +198,18 @@ void CallElementSlot(std::uintptr_t element, int slot, std::uint32_t value) {
                                                                                                     value);
 }
 
-void SetFunctor(std::uintptr_t functor, std::uint32_t vtable, std::uintptr_t self, std::uint32_t member) {
-    Field<std::uint32_t>(functor, 4) = static_cast<std::uint32_t>(self);
-    Field<std::uint32_t>(functor, 0) = vtable;
-    Field<std::uint32_t>(functor, 8) = member;
-    Field<std::uint32_t>(functor, 12) = 0;
-    Field<std::uint32_t>(functor, 16) = 0;
-}
-
 // 0x438f1f..0x438fb5: the two edit lines, the first with the config's
 // login name, the second empty.
 void ConstructEdits(std::uintptr_t self) {
+    auto* const dialog = reinterpret_cast<CLogonDialog*>(self);
     String text;
     const std::uint32_t loginName = g_config.get().String14();
     CallThis(lgd::kStringFromSubstr, Address(&text), loginName, 0u, lgd::kAllChars);
-    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(self + lgd::kNameEdit, nullptr,
+    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(Address(&dialog->name_edit), nullptr,
                                                                       Rect{348, 200, 472, 224}, text, 1);
     CallThis(lgd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
              lgd::kAllChars);
-    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(self + lgd::kPasswordEdit, nullptr,
+    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(Address(&dialog->password_edit), nullptr,
                                                                       Rect{348, 234, 580, 258}, text, 1);
 }
 
@@ -237,9 +232,11 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
                                                  std::uint32_t unkCC, std::uint32_t prefill, const String* name,
                                                  const String* password, std::uint32_t remember,
                                                  std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CLogonDialog*>(self);
     if (mostDerived != 0) {
-        Field<std::uint32_t>(self, lgd::kElementVbPtr) = vbtables::kCLogonDialog;
-        Field<std::uint32_t>(self, lgd::kGroupVbPtr) = vbtables::kCLogonDialog_group;
+        dialog->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLogonDialog));
+        dialog->ui::CScreenGroup::vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLogonDialog_group));
         reinterpret_cast<ui::CScreenElement*>(self + lgd::kElement)->Construct();
     }
     // 0x438dc5..0x438dfa: the dialog base, full screen, with its background.
@@ -249,101 +246,92 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     S3RE_CALL_AS(lgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
                                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
     const auto prefillByte = static_cast<std::uint8_t>(prefill);
-    Field<std::uint32_t>(self, lgd::kGraphics) = static_cast<std::uint32_t>(graphics);
-    Field<std::uint32_t>(self, lgd::kSharedData) = sharedData;
-    Field<std::uint8_t>(self, lgd::kPrefill) = prefillByte;
-    Field<std::uint32_t>(self, lgd::kDrawThread) = drawThread;
-    Field<std::uint8_t>(self, lgd::kUnkCC) = static_cast<std::uint8_t>(unkCC);
+    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
+    dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
+    dialog->prefill = prefillByte;
+    dialog->draw_thread = drawThread;
+    dialog->unk_cc = static_cast<std::uint8_t>(unkCC);
     // 0x438e2b..0x438e5d: two empty strings (allocator: prefill's low byte,
     // as the original reads it).
-    Field<String>(self, lgd::kNameString).allocator = prefillByte;
-    reinterpret_cast<msvc6::String*>(self + lgd::kNameString)->Tidy(0u);
-    Field<String>(self, lgd::kPasswordString).allocator = prefillByte;
-    reinterpret_cast<msvc6::String*>(self + lgd::kPasswordString)->Tidy(0u);
+    dialog->name.allocator = prefillByte;
+    dialog->name.Tidy(0u);
+    dialog->password.allocator = prefillByte;
+    dialog->password.Tidy(0u);
 
     // 0x438e62..0x438f1a: the title and the two captions.
     Rect rect{220, 150, 580, 200};
-    CallThis(lgd::kTextConstruct, self + lgd::kTitle, Address(&rect), 0x900a5u, lgd::kTextFlags);
+    CallThis(lgd::kTextConstruct, Address(&dialog->title), Address(&rect), 0x900a5u, lgd::kTextFlags);
     rect = Rect{220, 200, 340, 224};
-    CallThis(lgd::kTextConstruct, self + lgd::kNameCaption, Address(&rect), 0x900a3u, lgd::kTextFlags);
+    CallThis(lgd::kTextConstruct, Address(&dialog->name_caption), Address(&rect), 0x900a3u, lgd::kTextFlags);
     rect = Rect{220, 234, 340, 258};
-    CallThis(lgd::kTextConstruct, self + lgd::kPasswordCaption, Address(&rect), 0x900a4u, lgd::kTextFlags);
+    CallThis(lgd::kTextConstruct, Address(&dialog->password_caption), Address(&rect), 0x900a4u, lgd::kTextFlags);
     ConstructEdits(self);
     // 0x438fba..0x4390c1: the buttons and the check box.
     rect = Rect{220, 270, 320, 294};
-    CallThis(lgd::kButtonConstruct, self + lgd::kLogOnButton, Address(&rect), 0x900a0u, 0u, lgd::kButtonStyle, 1u);
+    CallThis(lgd::kButtonConstruct, Address(&dialog->log_on_button), Address(&rect), 0x900a0u, 0u, lgd::kButtonStyle,
+             1u);
     rect = Rect{480, 270, 580, 294};
-    CallThis(lgd::kButtonConstruct, self + lgd::kButton370, Address(&rect), 0x900a1u, 0u, lgd::kButtonStyle, 1u);
+    CallThis(lgd::kButtonConstruct, Address(&dialog->button370), Address(&rect), 0x900a1u, 0u, lgd::kButtonStyle, 1u);
     rect = Rect{372, 270, 472, 294};
-    CallThis(lgd::kButtonConstruct, self + lgd::kButton404, Address(&rect), 0x900a2u, 0u, lgd::kButtonStyle, 1u);
+    CallThis(lgd::kButtonConstruct, Address(&dialog->cancel_button), Address(&rect), 0x900a2u, 0u, lgd::kButtonStyle,
+             1u);
     rect = Rect{480, 200, 580, 224};
-    CallThis(lgd::kButtonConstruct, self + lgd::kRememberBox, Address(&rect), 0x9013cu, 1u, lgd::kButtonStyle, 1u);
+    CallThis(lgd::kButtonConstruct, Address(&dialog->remember_box), Address(&rect), 0x9013cu, 1u, lgd::kButtonStyle,
+             1u);
 
     // 0x4390c6..0x439181: the functors and the vtables.
-    SetFunctor(self + lgd::kLogOnFunctor, vtables::kCLogonDialog_functor, self, lgd::kLogOn);
-    SetFunctor(self + lgd::kFunctor548, vtables::kCLogonDialog_functor, self, lgd::kMember439f30);
-    SetFunctor(self + lgd::kEditFunctor, vtables::kCLogonDialog_functor, self, lgd::kShowMessage90159);
-    SetFunctor(self + lgd::kFunctor578, vtables::kCLogonDialog_functor578, self, lgd::kMember439c20);
-    Field<std::uint32_t>(self, 0) = vtables::kCLogonDialog;
-    Field<std::uint32_t>(self, lgd::kGroupPart) = vtables::kCLogonDialog_group;
-    const std::int32_t displacement = Field<std::int32_t>(Field<std::uintptr_t>(self, lgd::kElementVbPtr), 4);
-    Field<std::uint32_t>(self, lgd::kElementVbPtr + displacement) = vtables::kCLogonDialog_element;
-    const std::int32_t displacement2 = Field<std::int32_t>(Field<std::uintptr_t>(self, lgd::kElementVbPtr), 4);
-    Field<std::int32_t>(self, displacement2) = displacement2 - lgd::kVtorDispBase;
+    dialog->log_on_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kLogOn);
+    dialog->cancel_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kMember439f30);
+    dialog->edit_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kShowMessage90159);
+    dialog->poll_functor.Bind(vtables::kCLogonDialog_functor578, dialog, lgd::kMember439c20);
+    ui::dialog::StoreDialogVtables(self, vtables::kCLogonDialog, vtables::kCLogonDialog_group,
+                                   vtables::kCLogonDialog_element, lgd::kVtorDispBase);
 
     // 0x439184..0x4391e6: the edits' flags and lengths.
-    const std::uintptr_t nameEdit = self + lgd::kNameEdit;
-    Field<std::uint8_t>(nameEdit, lgd::kEditFlagA) = 1;
-    reinterpret_cast<ui::CEditControl*>(nameEdit)->SetMaxLength(lgd::kMaxLength);
-    CallElementSlot(Element(self, lgd::kNameEdit), lgd::kSlotEnable, 1);
-    const std::uintptr_t passwordEdit = self + lgd::kPasswordEdit;
-    Field<std::uint8_t>(passwordEdit, lgd::kEditFlagA) = 1;
-    reinterpret_cast<ui::CEditControl*>(passwordEdit)->SetMaxLength(lgd::kMaxLength);
-    Field<std::uint8_t>(passwordEdit, lgd::kEditFlagB) = 1;
-    CallElementSlot(Element(self, lgd::kPasswordEdit), lgd::kSlotEnable, 1);
+    dialog->name_edit.flags[5] = 1;
+    dialog->name_edit.SetMaxLength(lgd::kMaxLength);
+    dialog->name_edit.Element()->Virtual().SetFlag1F(1);
+    dialog->password_edit.flags[5] = 1;
+    dialog->password_edit.SetMaxLength(lgd::kMaxLength);
+    dialog->password_edit.flags[7] = 1;
+    dialog->password_edit.Element()->Virtual().SetFlag1F(1);
 
     // 0x4391e9..0x439242: the check box; the caller's texts.
-    const std::uintptr_t box = self + lgd::kRememberBox;
-    reinterpret_cast<ui::CControl*>(box)->SetTooltipTextId(lgd::kTooltipId);
-    reinterpret_cast<CButton*>(box)->SetChecked(g_config.get().Byte24());
+    dialog->remember_box.SetTooltipTextId(lgd::kTooltipId);
+    dialog->remember_box.SetChecked(g_config.get().Byte24());
     if (prefillByte != 0) {
-        reinterpret_cast<ui::CEditControl*>(nameEdit)->SetText(Address(name));
-        reinterpret_cast<ui::CEditControl*>(passwordEdit)->SetText(Address(password));
-        reinterpret_cast<CButton*>(box)->SetChecked(remember);
+        dialog->name_edit.SetText(Address(name));
+        dialog->password_edit.SetText(Address(password));
+        dialog->remember_box.SetChecked(remember);
     }
-    reinterpret_cast<ui::CStaticText*>(self + lgd::kTitle)->SetFormat(lgd::kTitleFormat);
-    reinterpret_cast<ui::CStaticText*>(self + lgd::kTitle)->SetFontType(lgd::kTitleFont);
+    dialog->title.SetFormat(lgd::kTitleFormat);
+    dialog->title.SetFontType(lgd::kTitleFont);
 
     // 0x439261..0x439291: the actions.
-    const std::uint32_t logOn = static_cast<std::uint32_t>(self + lgd::kLogOnFunctor);
-    Field<std::uint32_t>(self, lgd::kLogOnButton + lgd::kAction) = logOn;
-    Field<std::uint32_t>(self, lgd::kButton370 + lgd::kAction) = logOn;
-    Field<std::uint32_t>(self, lgd::kButton370 + lgd::kAction8) = static_cast<std::uint32_t>(self + lgd::kFunctor578);
-    Field<std::uint32_t>(self, lgd::kButton404 + lgd::kAction) = static_cast<std::uint32_t>(self + lgd::kFunctor548);
-    const std::uint32_t editAction = static_cast<std::uint32_t>(self + lgd::kEditFunctor);
-    Field<std::uint32_t>(self, lgd::kNameEdit + lgd::kVbPtr + lgd::kAction) = editAction;
-    Field<std::uint32_t>(self, lgd::kPasswordEdit + lgd::kVbPtr + lgd::kAction) = editAction;
+    dialog->log_on_button.click_functor = &dialog->log_on_functor;
+    dialog->button370.click_functor = &dialog->log_on_functor;
+    dialog->button370.timer_functor = &dialog->poll_functor;
+    dialog->cancel_button.click_functor = &dialog->cancel_functor;
+    dialog->name_edit.reject_functor = &dialog->edit_functor;
+    dialog->password_edit.reject_functor = &dialog->edit_functor;
 
     // 0x43927f..0x439387: the children.
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + lgd::kGroupPart);
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + lgd::kTitle)));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + lgd::kNameCaption)));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kNameEdit))));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(self + lgd::kPasswordCaption)));
-    group->AddChild(
-        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kPasswordEdit))));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kButton370))));
-    group->AddChild(
-        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kLogOnButton))));
-    group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kButton404))));
-    group->AddChild(
-        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, lgd::kRememberBox))));
+    dialog->AddChild(&dialog->title);
+    dialog->AddChild(&dialog->name_caption);
+    dialog->AddChild(dialog->name_edit.Element());
+    dialog->AddChild(&dialog->password_caption);
+    dialog->AddChild(dialog->password_edit.Element());
+    dialog->AddChild(dialog->button370.Element());
+    dialog->AddChild(dialog->log_on_button.Element());
+    dialog->AddChild(dialog->cancel_button.Element());
+    dialog->AddChild(dialog->remember_box.Element());
 
     // 0x43938c..0x4394fb: the focus, the default and cancel buttons, the
     // serial, the stored login.
-    CallElementSlot(Element(self, lgd::kNameEdit), lgd::kSlotFocus, 0);
-    reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + lgd::kButton370);
-    reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + lgd::kButton404);
+    dialog->name_edit.Element()->Virtual().SetFocus(nullptr);
+    dialog->SetDefaultButton(Address(&dialog->button370));
+    dialog->SetCancelButton(Address(&dialog->cancel_button));
     AskSerialAndDrop(self);
     CallThis(lgd::kForgetLogin, self, 0u);
     return self;

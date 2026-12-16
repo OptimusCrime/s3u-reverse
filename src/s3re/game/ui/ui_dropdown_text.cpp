@@ -179,12 +179,12 @@ std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uin
     const std::uint32_t item = Field<std::uint32_t>(items, 8) + i * kStringBytes;
     const std::uint32_t result =
         self->edit.SetText(item);
-    const std::uintptr_t listener = self->listener;
-    if (listener == 0) {
+    ui::CFunctor* listener = self->listener;
+    if (listener == nullptr) {
         return result;
     }
     // (a null `this` is dead)
-    return ui::InvokeFunctor(static_cast<std::uint32_t>(listener), self == nullptr ? nullptr : self->Element(), index);
+    return listener->Invoke(self == nullptr ? nullptr : self->Element(), index);
 }
 
 S3RE_HOOK(0x00418b40, CEditControl_SetText, decltype(&CEditControl_SetText), Original_CEditControl_SetText, CEditControl_SetText);

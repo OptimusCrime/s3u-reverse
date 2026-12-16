@@ -140,8 +140,8 @@ constexpr std::int32_t kEdit = 0xb8;
 constexpr std::int32_t kListRectA = 0x180;  // pointer to kListRectAValue
 constexpr std::int32_t kListRectB = 0x27c;  // pointer to kListRectBValue
 constexpr std::int32_t kListBox = 0x1c8;
-constexpr std::int32_t kListRectAValue = 0x630;
-constexpr std::int32_t kListRectBValue = 0x648;
+constexpr std::int32_t kListRectAValue = offsetof(CDropdown, arrow_callback);
+constexpr std::int32_t kListRectBValue = offsetof(CDropdown, list_callback);
 constexpr std::int32_t kListHeight = 0x664;
 }  // namespace dropdown
 
@@ -296,8 +296,8 @@ std::uint32_t __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uin
 std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items) {
     const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + dropdown::kListBox;
     CallAt(kListBoxSetItems)(list, nullptr, static_cast<std::uint32_t>(items));
-    self->list.listener = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectBValue);
-    self->arrow.click_functor = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectAValue);
+    self->list.listener = &self->list_callback;
+    self->arrow.click_functor = &self->arrow_callback;
     const std::uint32_t count = Field<std::uint32_t>(items, off::kVectorLength);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
     if (count != 0) {

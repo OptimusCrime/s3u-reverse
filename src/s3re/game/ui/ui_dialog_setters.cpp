@@ -449,11 +449,11 @@ std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint3
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
 std::uint32_t __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
-    const std::uint32_t functor = self->reject_functor;
-    if (functor == 0) {
+    ui::CFunctor* functor = self->reject_functor;
+    if (functor == nullptr) {
         return reinterpret_cast<std::uint32_t>(self);
     }
-    return ui::InvokeFunctor(functor, self == nullptr ? nullptr : self->Element());
+    return functor->Invoke(self == nullptr ? nullptr : self->Element());
 }
 
 // Purpose: Calls the member function a two-argument UI callback (button

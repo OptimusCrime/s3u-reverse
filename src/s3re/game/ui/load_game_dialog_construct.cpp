@@ -133,8 +133,6 @@ constexpr std::size_t kLoadButtonResult = offsetof(CLoadGameDialog, load_button.
 constexpr std::size_t kTitle = offsetof(CLoadGameDialog, title);
 constexpr std::size_t kSavedGamesButton = offsetof(CLoadGameDialog, saved_games_button);
 constexpr std::size_t kCampaignsButton = offsetof(CLoadGameDialog, campaigns_button);
-constexpr std::size_t kSelectFunctor = offsetof(CLoadGameDialog, select_functor);
-constexpr std::size_t kTabFunctor = offsetof(CLoadGameDialog, tab_functor);
 constexpr std::size_t kElement = 0x914;
 constexpr std::int32_t kVtorDispBase = offsetof(CLoadGameDialog, unk0910);
 
@@ -166,15 +164,6 @@ S3RE_CODE_CONSTANT UnwindEntry kUnwindMap[] = {
     {10, kButtonDestroy, kSavedGamesButton, false},  // 11
     {11, kButtonDestroy, kCampaignsButton, false},   // 12
 };
-
-// A member functor {vtable, dialog, member pointer (3 dwords)}.
-void StoreFunctor(std::uintptr_t self, std::size_t offset, std::uint32_t vtable, std::uint32_t member) {
-    Field(self, offset + 4) = static_cast<std::uint32_t>(self);
-    Field(self, offset) = vtable;
-    Field(self, offset + 8) = member;
-    Field(self, offset + 12) = 0;
-    Field(self, offset + 16) = 0;
-}
 
 }  // namespace
 
@@ -244,8 +233,8 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
                  scale(160, 35, 185, 41), kCampaignsText, 1, kButtonStyle, 1);
         state = 12;
 
-        StoreFunctor(self, kSelectFunctor, vtables::kLoadGameSelectFunctor, kOnEntryChosen);
-        StoreFunctor(self, kTabFunctor, vtables::kLoadGameDefaultFunctor, kOnTabButton);
+        dialog->select_functor.Bind(vtables::kLoadGameSelectFunctor, dialog, kOnEntryChosen);
+        dialog->tab_functor.Bind(vtables::kLoadGameDefaultFunctor, dialog, kOnTabButton);
         StoreDialogVtables(self, vtables::kCLoadGameDialog, vtables::kCLoadGameDialog_group,
                            vtables::kCLoadGameDialog_element, kVtorDispBase);
         dialog->load_button.command_id = 1;
@@ -253,12 +242,12 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         dialog->list.AddColumnWithTextId(kNameColumnText, 0, 200, 0, 0);
         dialog->list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
         dialog->list.SetTooltipTextId(kListTooltip);
-        dialog->list.selection_listener = Arg(&dialog->select_functor);
+        dialog->list.selection_listener = &dialog->select_functor;
         reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kList + 4))->Virtual().SetFlag1F(1);
         dialog->title.SetFontType(7);
         dialog->title.SetFormat(0x25);
-        dialog->saved_games_button.click_functor = Arg(&dialog->tab_functor);
-        dialog->campaigns_button.click_functor = Arg(&dialog->tab_functor);
+        dialog->saved_games_button.click_functor = &dialog->tab_functor;
+        dialog->campaigns_button.click_functor = &dialog->tab_functor;
         const std::uint8_t campaign = dialog->campaign_tab;
         dialog->saved_games_button.SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
         dialog->campaigns_button.SetChecked(static_cast<std::uint32_t>(dialog->campaign_tab));

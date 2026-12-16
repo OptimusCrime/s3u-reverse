@@ -278,14 +278,6 @@ constexpr std::size_t kTeamListLabel = offsetof(CGameSetupDialog, team_list_labe
 constexpr std::size_t kTeamList = offsetof(CGameSetupDialog, team_list);
 constexpr std::size_t kCancelButton = offsetof(CGameSetupDialog, cancel_button);
 constexpr std::size_t kOkButton = offsetof(CGameSetupDialog, ok_button);
-constexpr std::size_t kFunctorTeamSetup = offsetof(CGameSetupDialog, team_setup_functor);
-constexpr std::size_t kFunctorChooseMap = offsetof(CGameSetupDialog, choose_map_functor);
-constexpr std::size_t kFunctorTeamCount = offsetof(CGameSetupDialog, team_count_functor);
-constexpr std::size_t kFunctorTeamList = offsetof(CGameSetupDialog, team_list_functor);
-constexpr std::size_t kFunctorOk = offsetof(CGameSetupDialog, ok_functor);
-constexpr std::size_t kFunctorCancel = offsetof(CGameSetupDialog, cancel_functor);
-constexpr std::size_t kFunctorPerTeam = offsetof(CGameSetupDialog, per_team_functor);
-constexpr std::size_t kFunctorGameType = offsetof(CGameSetupDialog, game_type_functor);
 constexpr std::size_t kNgoMinutes = offsetof(CGameSetupDialog, ngo_minutes);
 constexpr std::size_t kHumansPerTeam = offsetof(CGameSetupDialog, humans_per_team);
 constexpr std::size_t kComputersPerTeam = offsetof(CGameSetupDialog, computers_per_team);
@@ -487,14 +479,6 @@ void UnwindFrame(std::uintptr_t self, Frame& frame, int state, bool builtBase) {
         }
         state = entry.toState;
     }
-}
-
-void StoreFunctor(std::uintptr_t self, std::size_t at, std::uint32_t vtable, std::uint32_t member) {
-    Field(self, at) = vtable;
-    Field(self, at + 4) = static_cast<std::uint32_t>(self);
-    Field(self, at + 8) = member;
-    Field(self, at + 12) = 0;
-    Field(self, at + 16) = 0;
 }
 
 std::uint32_t Address(const void* p) {
@@ -746,14 +730,14 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         state = 41;
 
         // 0x484e0e: the functors and the fields.
-        StoreFunctor(self, kFunctorTeamSetup, vtables::kGameSetupSelectFunctor, kOnTeamSetupSelected);
-        StoreFunctor(self, kFunctorChooseMap, vtables::kGameSetupDefaultFunctor, kOnChooseMap);
-        StoreFunctor(self, kFunctorTeamCount, vtables::kGameSetupDefaultFunctor, kOnTeamCountChanged);
-        StoreFunctor(self, kFunctorTeamList, vtables::kGameSetupListViewFunctor, kOnTeamListChanged);
-        StoreFunctor(self, kFunctorOk, vtables::kGameSetupDefaultFunctor, kOnOk);
-        StoreFunctor(self, kFunctorCancel, vtables::kGameSetupDefaultFunctor, kOnCancel);
-        StoreFunctor(self, kFunctorPerTeam, vtables::kGameSetupDefaultFunctor, kOnPlayersPerTeamChanged);
-        StoreFunctor(self, kFunctorGameType, vtables::kGameSetupDefaultFunctor, kOnGameTypeButton);
+        dialog->team_setup_functor.Bind(vtables::kGameSetupSelectFunctor, dialog, kOnTeamSetupSelected);
+        dialog->choose_map_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnChooseMap);
+        dialog->team_count_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnTeamCountChanged);
+        dialog->team_list_functor.Bind(vtables::kGameSetupListViewFunctor, dialog, kOnTeamListChanged);
+        dialog->ok_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnOk);
+        dialog->cancel_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnCancel);
+        dialog->per_team_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnPlayersPerTeamChanged);
+        dialog->game_type_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnGameTypeButton);
         dialog->map_file = nullptr;
         dialog->teams_locked = 0;
         dialog->humans_locked = 0;
@@ -837,11 +821,11 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             AddItem(self, frame, state, allocator, id, item++);
         }
         CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), &dialog->team_setup_dropdown, frame.list);
-        dialog->team_setup_dropdown.listener = Arg(&dialog->team_setup_functor);
-        dialog->team_variant_dropdown.listener = Arg(&dialog->team_setup_functor);
+        dialog->team_setup_dropdown.listener = &dialog->team_setup_functor;
+        dialog->team_variant_dropdown.listener = &dialog->team_setup_functor;
         dialog->team_setup_dropdown.SetTooltipTextId(0x90115);
         dialog->team_variant_dropdown.SetTooltipTextId(0x90116);
-        dialog->choose_map_button.click_functor = Arg(&dialog->choose_map_functor);
+        dialog->choose_map_button.click_functor = &dialog->choose_map_functor;
         dialog->choose_map_button.SetTooltipTextId(0x90117);
         ClearList(frame);
         for (const std::uint32_t id : {0x90043u, 0x90044u, 0x90045u, 0x90046u}) {
@@ -858,27 +842,27 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
 
         // 0x4861c1: the up-downs and the team list.
         dialog->team_count_updown.SetValue(kInitialTeamCount);
-        dialog->team_count_updown.listener = Arg(&dialog->team_count_functor);
+        dialog->team_count_updown.listener = &dialog->team_count_functor;
         dialog->team_count_updown.Element()->Virtual().SetFlag1F(1);
         reinterpret_cast<ui::CControl*>(&dialog->team_count_updown)->SetTooltipTextId(0x90119);
-        dialog->humans_updown.listener = Arg(&dialog->per_team_functor);
+        dialog->humans_updown.listener = &dialog->per_team_functor;
         dialog->humans_updown.Element()->Virtual().SetFlag1F(1);
         reinterpret_cast<ui::CControl*>(&dialog->humans_updown)->SetTooltipTextId(0x9011a);
-        dialog->computers_updown.listener = Arg(&dialog->per_team_functor);
+        dialog->computers_updown.listener = &dialog->per_team_functor;
         dialog->computers_updown.Element()->Virtual().SetFlag1F(1);
         reinterpret_cast<ui::CControl*>(&dialog->computers_updown)->SetTooltipTextId(0x9011b);
         auto* teamList = &dialog->team_list;
         teamList->AddColumn(5, 32, 0, 0);
         teamList->AddColumnWithTextId(0x900cd, 6, 76, 38, 0);
         teamList->AddColumnWithTextId(0x900ce, 6, 76, 38, 0);
-        dialog->team_list.cell_listener = Arg(&dialog->team_list_functor);
+        dialog->team_list.cell_listener = &dialog->team_list_functor;
         reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kTeamList + 4))->Virtual().SetFlag1F(1);
         teamList->SetColumnTooltip(1, 0x9011c);
         teamList->SetColumnTooltip(2, 0x9011d);
 
         // 0x4862eb: the buttons' functors, the fonts, the tooltips.
-        dialog->ok_button.click_functor = Arg(&dialog->ok_functor);
-        dialog->cancel_button.click_functor = Arg(&dialog->cancel_functor);
+        dialog->ok_button.click_functor = &dialog->ok_functor;
+        dialog->cancel_button.click_functor = &dialog->cancel_functor;
         dialog->name_edit.SetMaxLength(kNameMaxLength);
         dialog->title.SetFontType(kTitleFont);
         dialog->title.SetFormat(kTitleFormat);
@@ -893,7 +877,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         dialog->clan_button.SetTooltipTextId(0x90143);
         dialog->amazons_button.SetTooltipTextId(0x90161);
         dialog->goods_objective_button.SetTooltipTextId(0x90163);
-        dialog->goods_objective_button.click_functor = Arg(&dialog->game_type_functor);
+        dialog->goods_objective_button.click_functor = &dialog->game_type_functor;
 
         // 0x4863ca: the group's children.
         const auto add = [&](ui::CScreenElement* child) { dialog->AddChild(child); };

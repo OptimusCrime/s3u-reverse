@@ -211,7 +211,7 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Mess
     if (const std::uintptr_t listener = Field<std::uint32_t>(self, lb::kListener); listener != 0) {
         // The element of the list box (its null test is dead: it is `this`'s own).
         const std::uintptr_t element = self + lb::kVbPtr - 4 == 0 ? 0 : VirtualBase(self, lb::kVbPtr);
-        ui::InvokeFunctor(static_cast<std::uint32_t>(listener), reinterpret_cast<ui::CScreenElement*>(element),
+        reinterpret_cast<ui::CFunctor*>(listener)->Invoke(reinterpret_cast<ui::CScreenElement*>(element),
                                      static_cast<std::uint32_t>(selection));
     }
     return (reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, lb::kVbPtr))->Virtual().Invalidate() &

@@ -153,7 +153,7 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, M
     if (const std::uintptr_t listener = Field<std::uint32_t>(self, sb::kListener); listener != 0) {
         // The element's null test is dead (it is this scroll bar's own).
         const std::uintptr_t element = self + sb::kVbPtr - 4 == 0 ? 0 : VirtualBase(reinterpret_cast<ui::CControl*>(self), sb::kVbPtr);
-        ui::InvokeFunctor(static_cast<std::uint32_t>(listener), reinterpret_cast<ui::CScreenElement*>(element),
+        reinterpret_cast<ui::CFunctor*>(listener)->Invoke(reinterpret_cast<ui::CScreenElement*>(element),
                                      static_cast<std::uint32_t>(position));
     }
     return WithAlOne(

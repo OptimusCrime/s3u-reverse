@@ -350,41 +350,33 @@ const char* TextAddress(std::uintptr_t self, std::uint32_t id) {
                                         ->TextAddress(id, msd::kAllChars)));
 }
 
-void SetFunctor(std::uintptr_t self, std::int32_t offset, std::uint32_t vtable, std::uint32_t member) {
-    const std::uintptr_t functor = self + offset;
-    Field<std::uint32_t>(functor, 4) = static_cast<std::uint32_t>(self);
-    Field<std::uint32_t>(functor, 0) = vtable;
-    Field<std::uint32_t>(functor, 8) = member;
-    Field<std::uint32_t>(functor, 12) = 0;
-    Field<std::uint32_t>(functor, 16) = 0;
-}
-
 // 0x47ff55..0x4806a0: the controls.
 void ConstructControls(std::uintptr_t self, Rect* local, std::uint8_t allocator) {
+    auto* const dialog = reinterpret_cast<CMapSelectDialog*>(self);
     for (int k = 0; k < 5; ++k) {
         const std::int32_t top = 30 + 6 * k;
         CallThis(msd::kButtonConstruct, self + msd::kTabs[k], ScaledAt(self, local, 30, top, 60, top + 6),
                  msd::kTabIds[k], 1u, msd::kTabStyle, 1u);
     }
-    CallThis(msd::kButtonConstruct, self + msd::kCancel, ScaledAt(self, local, 115, 114, 140, 120), 0x9007bu, 0u,
-             msd::kButtonStyle, 1u);
-    CallThis(msd::kButtonConstruct, self + msd::kOk, ScaledAt(self, local, 145, 114, 170, 120), 0x9007au, 0u,
-             msd::kButtonStyle, 1u);
-    S3RE_CALL_AS(msd::kListConstruct, CListBox_Construct, ListFn)(self + msd::kMapList, nullptr,
+    CallThis(msd::kButtonConstruct, Address(&dialog->cancel_button), ScaledAt(self, local, 115, 114, 140, 120),
+             0x9007bu, 0u, msd::kButtonStyle, 1u);
+    CallThis(msd::kButtonConstruct, Address(&dialog->ok_button), ScaledAt(self, local, 145, 114, 170, 120), 0x9007au,
+             0u, msd::kButtonStyle, 1u);
+    S3RE_CALL_AS(msd::kListConstruct, CListBox_Construct, ListFn)(Address(&dialog->map_list), nullptr,
                                                                   Scaled(self, local, 30, 61, 60, 110), 0, 1);
 
     // The random-map page.
-    CallThis(msd::kGroupConstruct, self + msd::kRandomPage, ScaledAt(self, local, 65, 30, 170, 110), 1u);
-    CallThis(msd::kTextIdConstruct, self + msd::kSizeCaption, ScaledAt(self, local, 70, 35, 100, 41), 0x9008du,
+    CallThis(msd::kGroupConstruct, Address(&dialog->random_page), ScaledAt(self, local, 65, 30, 170, 110), 1u);
+    CallThis(msd::kTextIdConstruct, Address(&dialog->size_caption), ScaledAt(self, local, 70, 35, 100, 41), 0x9008du,
              msd::kTextFlags);
-    CallThis(msd::kDropdownConstruct, self + msd::kSizeCombo, ScaledAt(self, local, 105, 35, 145, 41), 1u);
-    CallThis(msd::kTextIdConstruct, self + msd::kCombo2Caption, ScaledAt(self, local, 70, 55, 100, 61), 0x9008eu,
+    CallThis(msd::kDropdownConstruct, Address(&dialog->size_dropdown), ScaledAt(self, local, 105, 35, 145, 41), 1u);
+    CallThis(msd::kTextIdConstruct, Address(&dialog->detail_caption), ScaledAt(self, local, 70, 55, 100, 61), 0x9008eu,
              msd::kTextFlags);
-    CallThis(msd::kDropdownConstruct, self + msd::kCombo2, ScaledAt(self, local, 105, 55, 145, 61), 1u);
-    CallThis(msd::kTextIdConstruct, self + msd::kCombo3Caption, ScaledAt(self, local, 70, 45, 100, 51), 0x9008fu,
-             msd::kTextFlags);
-    CallThis(msd::kDropdownConstruct, self + msd::kCombo3, ScaledAt(self, local, 105, 45, 145, 51), 1u);
-    CallThis(msd::kTextIdConstruct, self + msd::kSeedCaption, ScaledAt(self, local, 70, 65, 100, 71), 0x90096u,
+    CallThis(msd::kDropdownConstruct, Address(&dialog->detail_dropdown), ScaledAt(self, local, 105, 55, 145, 61), 1u);
+    CallThis(msd::kTextIdConstruct, Address(&dialog->symmetry_caption), ScaledAt(self, local, 70, 45, 100, 51),
+             0x9008fu, msd::kTextFlags);
+    CallThis(msd::kDropdownConstruct, Address(&dialog->symmetry_dropdown), ScaledAt(self, local, 105, 45, 145, 51), 1u);
+    CallThis(msd::kTextIdConstruct, Address(&dialog->seed_caption), ScaledAt(self, local, 70, 65, 100, 71), 0x90096u,
              msd::kTextFlags);
     {
         // 0x4802ab: the string argument is built before the rectangle.
@@ -392,59 +384,60 @@ void ConstructControls(std::uintptr_t self, Rect* local, std::uint8_t allocator)
         CallThis(msd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
                  msd::kAllChars);
         const Rect rect = Scaled(self, local, 105, 65, 145, 71);
-        S3RE_CALL_AS(msd::kEditConstruct, CEditControl_Construct, EditFn)(self + msd::kSeedEdit, nullptr, rect, text,
-                                                                          1);
+        S3RE_CALL_AS(msd::kEditConstruct, CEditControl_Construct, EditFn)(Address(&dialog->seed_edit), nullptr, rect,
+                                                                          text, 1);
     }
 
     // The saved-game page.
-    CallThis(msd::kGroupConstruct, self + msd::kSavedPage, ScaledAt(self, local, 65, 30, 170, 110), 1u);
-    CallThis(msd::kTextIdConstruct, self + msd::kSavedCaption1, ScaledAt(self, local, 70, 35, 100, 41), 0x9012bu,
+    CallThis(msd::kGroupConstruct, Address(&dialog->saved_page), ScaledAt(self, local, 65, 30, 170, 110), 1u);
+    CallThis(msd::kTextIdConstruct, Address(&dialog->saved_caption1), ScaledAt(self, local, 70, 35, 100, 41), 0x9012bu,
              msd::kTextFlags);
     {
         String s;  // 0x48036f..0x480476
         StringFromText(&s, texts::kEmpty.c_str(), allocator);
-        CallThis(msd::kTextConstruct, self + msd::kSavedText1, ScaledAt(self, local, 105, 35, 145, 41), Address(&s),
-                 msd::kTextFlags);
+        CallThis(msd::kTextConstruct, Address(&dialog->saved_text1), ScaledAt(self, local, 105, 35, 145, 41),
+                 Address(&s), msd::kTextFlags);
         msvc6::String_Destroy(&s, nullptr);
     }
-    CallThis(msd::kTextIdConstruct, self + msd::kSavedCaption2, ScaledAt(self, local, 70, 45, 100, 51), 0x9012cu,
+    CallThis(msd::kTextIdConstruct, Address(&dialog->saved_caption2), ScaledAt(self, local, 70, 45, 100, 51), 0x9012cu,
              msd::kTextFlags);
     {
         String s;  // 0x4804f4..0x48061b
         StringFromText(&s, texts::kEmpty.c_str(), allocator, /*viaSubstrConstructor=*/true);
-        CallThis(msd::kTextConstruct, self + msd::kSavedText2, ScaledAt(self, local, 105, 45, 145, 51), Address(&s),
-                 msd::kTextFlags);
+        CallThis(msd::kTextConstruct, Address(&dialog->saved_text2), ScaledAt(self, local, 105, 45, 145, 51),
+                 Address(&s), msd::kTextFlags);
         EraseAndTidy(&s);
     }
-    CallThis(msd::kTextIdConstruct, self + msd::kSavedCaption3, ScaledAt(self, local, 70, 55, 100, 61), 0x9012du,
+    CallThis(msd::kTextIdConstruct, Address(&dialog->saved_caption3), ScaledAt(self, local, 70, 55, 100, 61), 0x9012du,
              msd::kTextFlags);
-    S3RE_CALL_AS(msd::kListConstruct, CListBox_Construct, ListFn)(self + msd::kPlayerList, nullptr,
+    S3RE_CALL_AS(msd::kListConstruct, CListBox_Construct, ListFn)(Address(&dialog->player_list), nullptr,
                                                                   Scaled(self, local, 105, 55, 145, 101), 0, 1);
 }
 
 // 0x48069f..0x48089c: the vectors, functors, strings and vtables.
 void ConstructMembers(std::uintptr_t self, std::uint8_t allocator) {
+    auto* const dialog = reinterpret_cast<CMapSelectDialog*>(self);
     for (const std::int32_t vector : msd::kVectors) {
         ConstructStringVector(self + vector);
     }
-    SetFunctor(self, msd::kFunctorTab, vtables::kCMapSelectDialog_functor, msd::kOnTabButton);
-    SetFunctor(self, msd::kFunctorOk, vtables::kCMapSelectDialog_functor, msd::kOnOk);
-    SetFunctor(self, msd::kFunctorCancel, vtables::kCMapSelectDialog_functor, msd::kOnCancel);
-    SetFunctor(self, msd::kFunctorSelect, vtables::kCMapSelectDialog_listFunctor, msd::kOnMapSelected);
-    Field<std::uint32_t>(self, msd::kMapType) = 0;
-    StringFromText(&Field<String>(self, msd::kDirectory), texts::kEmpty.c_str(), allocator);
-    String& name = Field<String>(self, msd::kName);
+    dialog->tab_functor.Bind(vtables::kCMapSelectDialog_functor, dialog, msd::kOnTabButton);
+    dialog->ok_functor.Bind(vtables::kCMapSelectDialog_functor, dialog, msd::kOnOk);
+    dialog->cancel_functor.Bind(vtables::kCMapSelectDialog_functor, dialog, msd::kOnCancel);
+    dialog->select_functor.Bind(vtables::kCMapSelectDialog_listFunctor, dialog, msd::kOnMapSelected);
+    dialog->map_type = 0;
+    StringFromText(&dialog->directory, texts::kEmpty.c_str(), allocator);
+    String& name = dialog->map_name;
     name.allocator = allocator;
     msvc6::String_Tidy(&name, nullptr, 0);
-    Field<std::uint8_t>(self, msd::kByte263c) = 0;
-    String& other = Field<String>(self, msd::kString2640);
+    dialog->unk263c = 0;
+    String& other = dialog->unk2640;
     other.allocator = allocator;
     msvc6::String_Tidy(&other, nullptr, 0);
-    Field<std::uint32_t>(self, msd::kMapFile) = 0;
-    Field<std::uint32_t>(self, msd::kMap2654) = 0;
-    Field<std::uint8_t>(self, msd::kUseMap2654) = 0;
-    Field<std::uint32_t>(self, 0) = vtables::kCMapSelectDialog;
-    Field<std::uint32_t>(self, msd::kGroupPart) = vtables::kCMapSelectDialog_group;
+    dialog->map_file = nullptr;
+    dialog->map2654 = 0;
+    dialog->use_map2654 = 0;
+    dialog->vtable = vtables::kCMapSelectDialog;
+    dialog->ui::CScreenGroup::vtable = vtables::kCMapSelectDialog_group;
     const std::int32_t displacement = Field<std::int32_t>(Field<std::uintptr_t>(self, msd::kElementVbPtr), 4);
     Field<std::uint32_t>(self, msd::kElementVbPtr + displacement) = vtables::kCMapSelectDialog_element;
     const std::int32_t displacement2 = Field<std::int32_t>(Field<std::uintptr_t>(self, msd::kElementVbPtr), 4);
@@ -462,8 +455,9 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
                                                      std::uint32_t mostDerived) {
     auto* const dialog = reinterpret_cast<CMapSelectDialog*>(self);
     if (mostDerived != 0) {
-        Field<std::uint32_t>(self, msd::kElementVbPtr) = vbtables::kCMapSelectDialog;
-        Field<std::uint32_t>(self, msd::kGroupVbPtr) = vbtables::kCMapSelectDialog_group;
+        dialog->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCMapSelectDialog));
+        dialog->ui::CScreenGroup::vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCMapSelectDialog_group));
         reinterpret_cast<ui::CScreenElement*>(self + msd::kElement)->Construct();
     }
     // The original's strings take this byte from an uninitialized stack
@@ -478,8 +472,9 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     const Rect dialogRect = Scaled(self, &local, 25, 25, 175, 125);
     S3RE_CALL_AS(msd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
                                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
-    Field<std::uint32_t>(self, msd::kOwner) = owner;
-    Field<std::uint32_t>(self, msd::kGraphics) = static_cast<std::uint32_t>(graphics);
+    dialog->owner = reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(owner));
+    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
 
     ConstructControls(self, &local, allocator);
     ConstructMembers(self, allocator);
@@ -495,14 +490,14 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
         memory != 0) {
         map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(memory)->Construct(0u)));
     }
-    Field<std::uint32_t>(self, msd::kMapFile) = map;
+    dialog->map_file = reinterpret_cast<s3re::game::fileformats::CMapFile*>(static_cast<std::uintptr_t>(map));
     if (map == 0) {
         S3RE_CALL(msd::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                                   msd::kLineNewMap);
     }
 
     // 0x480927..0x480969: the actions.
-    Field<std::uint32_t>(self, msd::kOk + msd::kButtonAction) = static_cast<std::uint32_t>(self + msd::kFunctorOk);
+    dialog->ok_button.click_functor = &dialog->ok_functor;
     Field<std::uint32_t>(self, msd::kCancel + msd::kButtonAction) =
         static_cast<std::uint32_t>(self + msd::kFunctorCancel);
     for (int k = 0; k < 5; ++k) {
@@ -516,30 +511,30 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     EnableElement(self, msd::kMapList);
     EnableElement(self, msd::kRandomPage);
     EnableElement(self, msd::kSeedEdit);
-    AddToPage(self, msd::kRandomPage, Element(self, msd::kCombo3));
+    AddToPage(self, msd::kRandomPage, reinterpret_cast<std::uintptr_t>(dialog->symmetry_dropdown.Element()));
     AddToPage(self, msd::kRandomPage, self + msd::kCombo3Caption);
-    AddToPage(self, msd::kRandomPage, Element(self, msd::kSizeCombo));
+    AddToPage(self, msd::kRandomPage, reinterpret_cast<std::uintptr_t>(dialog->size_dropdown.Element()));
     AddToPage(self, msd::kRandomPage, self + msd::kSizeCaption);
 
     // 0x480a2e..0x480ba3: the random-map defaults and the seed's text.
     char buffer[32];
     const std::int32_t seed = S3RE_CALL(msd::kRand, msvc6::Crt_rand)();
-    Field<std::int32_t>(self, msd::kRandomSeed) = seed;
-    Field<std::uint32_t>(self, msd::kRandomMapSize) = static_cast<std::uint32_t>(msd::kMinMapSize);
-    Field<std::uint32_t>(self, msd::kRandomSelection2) = 0;
-    Field<std::uint32_t>(self, msd::kRandomSelection3) = 0;
+    dialog->random_chunk.seed = seed;
+    dialog->random_chunk.map_size = static_cast<std::uint32_t>(msd::kMinMapSize);
+    dialog->random_chunk.field0c = 0;
+    dialog->random_chunk.symmetry = 0;
     S3RE_CALL_AS(msd::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), seed);
     {
         String s;
         StringFromText(&s, buffer, allocator);
-        reinterpret_cast<ui::CEditControl*>(self + msd::kSeedEdit)->SetText(Address(&s));
+        dialog->seed_edit.SetText(Address(&s));
         msvc6::String_Destroy(&s, nullptr);
     }
 
     // 0x480ba8..0x480c44: the saved-game page.
     EnableElement(self, msd::kSavedPage);
     EnableElement(self, msd::kPlayerList);
-    AddToPage(self, msd::kSavedPage, Element(self, msd::kPlayerList));
+    AddToPage(self, msd::kSavedPage, reinterpret_cast<std::uintptr_t>(dialog->player_list.Element()));
     for (const std::int32_t child :
          {msd::kSavedCaption3, msd::kSavedText2, msd::kSavedCaption2, msd::kSavedText1, msd::kSavedCaption1}) {
         AddToPage(self, msd::kSavedPage, self + child);
@@ -550,28 +545,26 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     for (int k = 0; k < 4; ++k) {
         AppendText(&items, TextAddress(self, g_randomMapSymmetryTexts.get()[k]), allocator);
     }
-    reinterpret_cast<CDropdown*>(self + msd::kCombo3)->SetItems(Address(&items));
+    dialog->symmetry_dropdown.SetItems(Address(&items));
     EmptyStringVector(&items);
     AppendText(&items, TextAddress(self, msd::kCombo2Text), allocator);
-    reinterpret_cast<CDropdown*>(self + msd::kCombo2)->SetItems(Address(&items));
+    dialog->detail_dropdown.SetItems(Address(&items));
     EmptyStringVector(&items);
     for (std::int32_t size = msd::kMinMapSize; size <= msd::kMaxMapSize; size += msd::kMapSizeStep) {
         S3RE_CALL_AS(msd::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), size);
         AppendText(&items, buffer, allocator);
     }
-    reinterpret_cast<CDropdown*>(self + msd::kSizeCombo)->SetItems(Address(&items));
+    dialog->size_dropdown.SetItems(Address(&items));
 
     // 0x4814e0..0x481633: the dialog's children, Cancel, the first list.
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + msd::kGroupPart);
     for (const std::int32_t control : {msd::kOk, msd::kCancel, msd::kMapList, msd::kTabs[0], msd::kTabs[1],
                                        msd::kTabs[3], msd::kTabs[2]}) {
-        group->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, control))));
+        dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, control))));
     }
     if (static_cast<std::uint8_t>(showSavedTab) != 0) {
-        group->AddChild(
-            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Element(self, msd::kTabs[4]))));
+        dialog->AddChild(dialog->tab_saved.Element());
     }
-    dialog->SetCancelButton(self + msd::kCancel);
+    dialog->SetCancelButton(Address(&dialog->cancel_button));
     dialog->FillMapList();
     dialog->UpdateMapTypeTabs();
 

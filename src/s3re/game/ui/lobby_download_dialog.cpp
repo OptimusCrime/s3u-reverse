@@ -44,6 +44,7 @@
 // action (a DebugLog inside the inlined resize of servers[0], reached only
 // when that resize runs out of memory).
 
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -306,6 +307,7 @@ void StartDownload(std::uintptr_t self) {
 }
 
 void StartDownloadLocked(std::uintptr_t self) {
+    auto* const dialog = reinterpret_cast<CDownloadDialog*>(self);
     for (std::uint32_t i = 0; i < SharedVector(self, dld::kSharedServers)->length; ++i) {
         watcom::VectorBase* servers = SharedVector(self, dld::kSharedServers);
         GameDebugLog(texts::kPatchUsingFtpServer,
@@ -332,7 +334,7 @@ void StartDownloadLocked(std::uintptr_t self) {
             }
         }
     }
-    Field<std::uint32_t>(self, dld::kThread) = thread;
+    dialog->thread = thread;
     if (thread == 0) {
         S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
                                                                   dld::kOutOfMemoryLine);
@@ -356,10 +358,12 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
 std::uintptr_t __fastcall CDownloadDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
                                                     std::uint32_t drawThread, std::uint32_t sharedData,
                                                     std::uint32_t mostDerived) {
+    auto* const dialog = reinterpret_cast<CDownloadDialog*>(self);
     const bool elementBuilt = mostDerived != 0;
     if (elementBuilt) {
-        Field<std::uint32_t>(self, dld::kElementVbPtr) = vbtables::kCDownloadDialog;
-        Field<std::uint32_t>(self, dld::kGroupVbPtr) = vbtables::kCDownloadDialog_group;
+        dialog->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCDownloadDialog));
+        dialog->ui::CScreenGroup::vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCDownloadDialog_group));
         reinterpret_cast<ui::CScreenElement*>(self + dld::kElement)->Construct();
     }
     bool dialogBuilt = false;
@@ -382,6 +386,7 @@ namespace {
 
 void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData,
                     bool* dialogBuilt) {
+    auto* const dialog = reinterpret_cast<CDownloadDialog*>(self);
     // 0x43cb25..0x43cb72: the dialog base with its background.
     std::uint32_t background = 0;  // the original's: a local
     const std::uint32_t image =
@@ -393,23 +398,17 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
         *reinterpret_cast<const std::uint32_t*>(image), 0);
     *dialogBuilt = true;
     // 0x43cb77..0x43cc1c: the fields, the functors, the vtables.
-    Field<std::uint32_t>(self, dld::kGraphics) = static_cast<std::uint32_t>(graphics);
-    Field<std::uint32_t>(self, dld::kDrawThread) = drawThread;
-    Field<std::uint32_t>(self, dld::kSharedData) = sharedData;
-    Field<std::uint32_t>(self, dld::kThread) = 0;
-    Field<std::uint32_t>(self, dld::kText) = 0;
-    Field<std::uint32_t>(self, dld::kButton) = 0;
-    for (const auto [offset, member] : {std::pair{dld::kFunctorD8, dld::kMember43d1e0},
-                                        std::pair{dld::kFunctorF0, dld::kMember43d1a0}}) {
-        const std::uintptr_t functor = self + offset;
-        Field<std::uint32_t>(functor, 0) = vtables::kCDownloadDialog_functor;
-        Field<std::uint32_t>(functor, 4) = static_cast<std::uint32_t>(self);
-        Field<std::uint32_t>(functor, 8) = member;
-        Field<std::uint32_t>(functor, 12) = 0;
-        Field<std::uint32_t>(functor, 16) = 0;
-    }
-    Field<std::uint32_t>(self, 0) = vtables::kCDownloadDialog;
-    Field<std::uint32_t>(self, dld::kGroupPart) = vtables::kCDownloadDialog_ScreenGroup;
+    dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
+        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(graphics)));
+    dialog->draw_thread = drawThread;
+    dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(sharedData));
+    dialog->thread = 0;
+    dialog->text = nullptr;
+    dialog->button = nullptr;
+    dialog->poll_functor.Bind(vtables::kCDownloadDialog_functor, dialog, dld::kMember43d1e0);
+    dialog->cancel_functor.Bind(vtables::kCDownloadDialog_functor, dialog, dld::kMember43d1a0);
+    dialog->vtable = vtables::kCDownloadDialog;
+    dialog->ui::CScreenGroup::vtable = vtables::kCDownloadDialog_ScreenGroup;
     const std::int32_t displacement = Field<std::int32_t>(Field<std::uintptr_t>(self, dld::kElementVbPtr), 4);
     Field<std::uint32_t>(self, dld::kElementVbPtr + displacement) = vtables::kCDownloadDialog_ScreenElement;
     const std::int32_t displacement2 = Field<std::int32_t>(Field<std::uintptr_t>(self, dld::kElementVbPtr), 4);
@@ -422,12 +421,12 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
         const std::uint32_t rect = CallThis(dld::kScaleRect, self, Address(&local), 120, 79, 145, 85);
         return CallThis(dld::kButtonConstruct, block, rect, dld::kButtonTextId, 0u, dld::kButtonStyle, 1u);
     });
-    Field<std::uint32_t>(self, dld::kButton) = button;
+    dialog->button = reinterpret_cast<s3re::game::ui::CTextButton*>(static_cast<std::uintptr_t>(button));
     const std::uint32_t text = NewObject(dld::kTextBytes, [self, &local](std::uint32_t block) {
         const std::uint32_t rect = CallThis(dld::kScaleRect, self, Address(&local), 55, 45, 145, 75);
         return CallThis(dld::kTextConstruct, block, rect, dld::kTextId, dld::kTextFlags);
     });
-    Field<std::uint32_t>(self, dld::kText) = text;
+    dialog->text = reinterpret_cast<s3re::game::ui::CStaticText*>(static_cast<std::uintptr_t>(text));
     reinterpret_cast<ui::CStaticText*>(text)->SetFormat(dld::kTextFormat);
 
     // 0x43d02b..0x43d071: the button's actions; the children.
@@ -440,11 +439,9 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
         const std::uintptr_t vbptr = buttonElement + dld::kVbPtr;
         buttonElement = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
     }
-    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)
-        ->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
-    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)
-        ->AddChild(
-            reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Field<std::uint32_t>(self, dld::kText))));
+    dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(buttonElement)));
+    dialog->AddChild(
+        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(Field<std::uint32_t>(self, dld::kText))));
 }
 
 }  // namespace

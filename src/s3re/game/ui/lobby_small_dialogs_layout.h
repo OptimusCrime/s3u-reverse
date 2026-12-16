@@ -54,10 +54,10 @@ struct CLogonDialog : ui::CDialog {
     std::uint8_t unk0474[0x24];
     ui::CTextButton remember_box;  // 0x0498
     std::uint8_t unk0508[0x28];
-    std::uint8_t log_on_functor[0x18];  // 0x0530
-    std::uint8_t cancel_functor[0x18];  // 0x0548
-    std::uint8_t edit_functor[0x18];  // 0x0560
-    std::uint8_t poll_functor[0x18];  // 0x0578
+    ui::CFunctor log_on_functor;  // 0x0530
+    ui::CFunctor cancel_functor;  // 0x0548
+    ui::CFunctor edit_functor;  // 0x0560
+    ui::CFunctor poll_functor;  // 0x0578
     std::uint8_t unk0590[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -93,8 +93,8 @@ struct CLogonStatusDialog : ui::CDialog {
     ui::CStaticText status_text;  // 0x0114
     ui::CTextButton cancel_button;  // 0x0158
     std::uint8_t unk01c8[0x28];
-    std::uint8_t poll_functor[0x18];  // 0x01f0
-    std::uint8_t cancel_functor[0x18];  // 0x0208
+    ui::CFunctor poll_functor;  // 0x01f0
+    ui::CFunctor cancel_functor;  // 0x0208
     std::uint8_t unk0220[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -117,8 +117,8 @@ struct CDownloadDialog : ui::CDialog {
     std::uint32_t thread;  // 0x00cc CFTPThread*
     s3re::game::ui::CStaticText* text;  // 0x00d0
     s3re::game::ui::CTextButton* button;  // 0x00d4
-    std::uint8_t poll_functor[0x18];  // 0x00d8
-    std::uint8_t cancel_functor[0x18];  // 0x00f0
+    ui::CFunctor poll_functor;  // 0x00d8
+    ui::CFunctor cancel_functor;  // 0x00f0
     std::uint8_t unk0108[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -146,7 +146,7 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint8_t unk03b4[0x24];
     ui::CTextButton cancel_button;  // 0x03d8
     std::uint8_t unk0448[0x28];
-    std::uint8_t ok_functor[0x18];  // 0x0470
+    ui::CFunctor ok_functor;  // 0x0470
     std::uint8_t unk0488[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -182,8 +182,8 @@ struct CCreateGroupDialog : ui::CDialog {
     std::uint8_t unk0448[0x24];
     ui::CTextButton third_button;  // 0x046c
     std::uint8_t unk04dc[0x24];
-    std::uint8_t ok_functor[0x18];  // 0x0500
-    std::uint8_t third_functor[0x18];  // 0x0518
+    ui::CFunctor ok_functor;  // 0x0500
+    ui::CFunctor third_functor;  // 0x0518
     std::uint8_t unk0530[0x4];
 
     // <generated methods: python tools/class_methods.py gen>

@@ -98,14 +98,14 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t unk3034[0x24];
     ui::CTextButton ok_button;  // 0x3058
     std::uint8_t unk30c8[0x28];
-    std::uint8_t team_setup_functor[0x18];  // 0x30f0
-    std::uint8_t choose_map_functor[0x18];  // 0x3108
-    std::uint8_t team_count_functor[0x18];  // 0x3120
-    std::uint8_t team_list_functor[0x18];  // 0x3138
-    std::uint8_t ok_functor[0x18];  // 0x3150
-    std::uint8_t cancel_functor[0x18];  // 0x3168
-    std::uint8_t per_team_functor[0x18];  // 0x3180
-    std::uint8_t game_type_functor[0x18];  // 0x3198
+    ui::CFunctor team_setup_functor;  // 0x30f0
+    ui::CFunctor choose_map_functor;  // 0x3108
+    ui::CFunctor team_count_functor;  // 0x3120
+    ui::CFunctor team_list_functor;  // 0x3138
+    ui::CFunctor ok_functor;  // 0x3150
+    ui::CFunctor cancel_functor;  // 0x3168
+    ui::CFunctor per_team_functor;  // 0x3180
+    ui::CFunctor game_type_functor;  // 0x3198
     s3re::game::fileformats::CMapFile* map_file;  // 0x31b0 of the chosen map
     std::uint8_t teams_locked;  // 0x31b4 settings fixed by the map or the host
     std::uint8_t humans_locked;  // 0x31b5 the players-per-team up-down disabled
@@ -233,10 +233,10 @@ struct CMapSelectDialog : ui::CDialog {
     watcom::VectorBase file_names;  // 0x257c of msvc6::String
     watcom::VectorBase shown_names;  // 0x2598 of msvc6::String
     std::uint8_t unk25b4[0x4];
-    std::uint8_t tab_functor[0x18];  // 0x25b8
-    std::uint8_t ok_functor[0x18];  // 0x25d0
-    std::uint8_t cancel_functor[0x18];  // 0x25e8
-    std::uint8_t select_functor[0x18];  // 0x2600
+    ui::CFunctor tab_functor;  // 0x25b8
+    ui::CFunctor ok_functor;  // 0x25d0
+    ui::CFunctor cancel_functor;  // 0x25e8
+    ui::CFunctor select_functor;  // 0x2600
     std::int32_t map_type;  // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
     msvc6::String directory;  // 0x261c
     msvc6::String map_name;  // 0x262c
@@ -319,18 +319,18 @@ struct CGameLaunchDialog : ui::CDialog {
     ui::CStaticText map_text;  // 0x0b0c
     ui::CStaticText goods_text;  // 0x0b50
     ui::CStaticText objective_text;  // 0x0b94
-    std::uint8_t cancel_functor[0x18];  // 0x0bd8
-    std::uint8_t start_functor[0x18];  // 0x0bf0
-    std::uint8_t warp_functor[0x18];  // 0x0c08
-    std::uint8_t idle_functor[0x18];  // 0x0c20
-    std::uint8_t ready_functor[0x18];  // 0x0c38
-    std::uint8_t chat_functor[0x18];  // 0x0c50
-    std::uint8_t remove_functor[0x18];  // 0x0c68
-    std::uint8_t close_slot_functor[0x18];  // 0x0c80
-    std::uint8_t team_functor[0x18];  // 0x0c98
-    std::uint8_t race_functor[0x18];  // 0x0cb0
-    std::uint8_t hover_on_functor[0x18];  // 0x0cc8
-    std::uint8_t hover_off_functor[0x18];  // 0x0ce0
+    ui::CFunctor cancel_functor;  // 0x0bd8
+    ui::CFunctor start_functor;  // 0x0bf0
+    ui::CFunctor warp_functor;  // 0x0c08
+    ui::CFunctor idle_functor;  // 0x0c20
+    ui::CFunctor ready_functor;  // 0x0c38
+    ui::CFunctor chat_functor;  // 0x0c50
+    ui::CFunctor remove_functor;  // 0x0c68
+    ui::CFunctor close_slot_functor;  // 0x0c80
+    ui::CFunctor team_functor;  // 0x0c98
+    ui::CFunctor race_functor;  // 0x0cb0
+    ui::CFunctor hover_on_functor;  // 0x0cc8
+    ui::CFunctor hover_off_functor;  // 0x0ce0
     std::uint8_t unk0cf8[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -384,12 +384,12 @@ struct CConnectionDialog : ui::CDialog {
     std::uint32_t captions[4];  // 0x0158 CStaticText*
     s3re::game::ui::CStaticText* address_label;  // 0x0168
     s3re::game::ui::CStaticText* status_text;  // 0x016c
-    std::uint8_t provider_functor[0x18];  // 0x0170
-    std::uint8_t game_functor[0x18];  // 0x0188
-    std::uint8_t idle_functor[0x18];  // 0x01a0
-    std::uint8_t search_functor[0x18];  // 0x01b8
-    std::uint8_t new_game_functor[0x18];  // 0x01d0
-    std::uint8_t join_functor[0x18];  // 0x01e8
+    ui::CFunctor provider_functor;  // 0x0170
+    ui::CFunctor game_functor;  // 0x0188
+    ui::CFunctor idle_functor;  // 0x01a0
+    ui::CFunctor search_functor;  // 0x01b8
+    ui::CFunctor new_game_functor;  // 0x01d0
+    ui::CFunctor join_functor;  // 0x01e8
     watcom::VectorBase sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x8];
 
@@ -423,8 +423,8 @@ struct CLoadGameDialog : ui::CDialog {
     std::uint8_t unk0824[0x24];
     ui::CTextButton campaigns_button;  // 0x0848
     std::uint8_t unk08b8[0x28];
-    std::uint8_t select_functor[0x18];  // 0x08e0
-    std::uint8_t tab_functor[0x18];  // 0x08f8
+    ui::CFunctor select_functor;  // 0x08e0
+    ui::CFunctor tab_functor;  // 0x08f8
     std::uint8_t unk0910[0x4];
 
     // <generated methods: python tools/class_methods.py gen>

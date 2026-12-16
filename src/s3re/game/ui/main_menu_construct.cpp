@@ -340,16 +340,6 @@ std::uint32_t Image(std::uintptr_t self, std::uint32_t id) {
         CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), Field(self, kGraphicsData), &slot, id)));
 }
 
-// A member functor {vtable, owner, handler, 0, 0} (pointer to member with
-// its adjustments).
-void PutFunctor(std::uintptr_t self, std::size_t offset, std::uint32_t handler) {
-    Field(self, offset) = vtables::kCMainMenuFunctor;
-    Field(self, offset + 4) = static_cast<std::uint32_t>(self);
-    Field(self, offset + 8) = handler;
-    Field(self, offset + 12) = 0;
-    Field(self, offset + 16) = 0;
-}
-
 // The option button's text (0x474818..0x474a27 and 0x474a2c..0x474c47):
 // TextAddress's text into a local string, SetText, the string destroyed.
 void SetOptionText(std::uintptr_t self, Frame& frame, volatile int& state, bool on) {
@@ -446,15 +436,15 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         state = 27;
         DestroyInline(&frame.text2, state, 26);
 
-        PutFunctor(self, 0x890, kOnTutorial);
-        PutFunctor(self, 0x8a8, kOnCampaign);
-        PutFunctor(self, 0x8c0, kOnOption);
-        PutFunctor(self, 0x8d8, kOnHelp);
-        PutFunctor(self, 0x8f0, kOnCredits);
-        PutFunctor(self, 0x908, kOnSinglePlayer);
-        PutFunctor(self, 0x920, kOnLan);
-        PutFunctor(self, 0x938, kOn4760b0);
-        PutFunctor(self, 0x950, kNoOp);
+        dialog->tutorial_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnTutorial);
+        dialog->campaign_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnCampaign);
+        dialog->option_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnOption);
+        dialog->help_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnHelp);
+        dialog->credits_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnCredits);
+        dialog->single_player_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnSinglePlayer);
+        dialog->lan_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnLan);
+        dialog->internet_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOn4760b0);
+        dialog->quit_functor.Bind(vtables::kCMainMenuFunctor, dialog, kNoOp);
         StoreDialogVtables(self, vtables::kCMainMenu, vtables::kCMainMenu_group, vtables::kCMainMenu_element,
                            kVtorDispBase);
 
@@ -484,22 +474,22 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         }
 
         // 0x474f7a: the buttons' functors and results.
-        const auto functor = [&](std::size_t button, std::size_t at) {
-            Field(self, button + kButtonFunctor) = static_cast<std::uint32_t>(self + at);
+        const auto functor = [&](std::size_t button, ui::CFunctor& handler) {
+            Field(self, button + kButtonFunctor) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&handler));
         };
-        functor(kTutorialButton, 0x890);
-        functor(kCreditsButton, 0x8f0);
-        functor(kOptionButton, 0x8c0);
-        functor(kSinglePlayerButton, 0x908);
-        functor(kLanButton, 0x920);
-        functor(kButton4d4, 0x938);
-        functor(kHelpButton, 0x8d8);
-        functor(kButton5fc, 0x8d8);
-        functor(kButton15c, 0x8a8);  // the three campaign buttons share OnCampaignButton
-        functor(kButton1f0, 0x8a8);
-        functor(kButton284, 0x8a8);
+        functor(kTutorialButton, dialog->tutorial_functor);
+        functor(kCreditsButton, dialog->credits_functor);
+        functor(kOptionButton, dialog->option_functor);
+        functor(kSinglePlayerButton, dialog->single_player_functor);
+        functor(kLanButton, dialog->lan_functor);
+        functor(kButton4d4, dialog->internet_functor);
+        functor(kHelpButton, dialog->help_functor);
+        functor(kButton5fc, dialog->help_functor);
+        functor(kButton15c, dialog->campaign_functor);  // the three campaign buttons share OnCampaignButton
+        functor(kButton1f0, dialog->campaign_functor);
+        functor(kButton284, dialog->campaign_functor);
         dialog->load_game_button.command_id = 22;  // the button's result
-        functor(kQuitButton, 0x950);
+        functor(kQuitButton, dialog->quit_functor);
         dialog->quit_button.command_id = 1;  // the quit button's result
 
         if (ConfigFlag(kHasAmazons) && !ConfigFlag(kHasMissionCD)) {

@@ -184,18 +184,10 @@ constexpr std::size_t kCaption = offsetof(CGameLaunchDialog, status_text);
 constexpr std::size_t kTextA = offsetof(CGameLaunchDialog, map_text);
 constexpr std::size_t kTextB = offsetof(CGameLaunchDialog, goods_text);
 constexpr std::size_t kCaption2 = offsetof(CGameLaunchDialog, objective_text);
-constexpr std::size_t kFunctorCancel = offsetof(CGameLaunchDialog, cancel_functor);
-constexpr std::size_t kFunctorStart = offsetof(CGameLaunchDialog, start_functor);
-constexpr std::size_t kFunctorWarp = offsetof(CGameLaunchDialog, warp_functor);
-constexpr std::size_t kFunctorIdle = offsetof(CGameLaunchDialog, idle_functor);
 constexpr std::size_t kFunctorReady = offsetof(CGameLaunchDialog, ready_functor);
 constexpr std::size_t kFunctorChat = offsetof(CGameLaunchDialog, chat_functor);
 constexpr std::size_t kFunctorRemove = offsetof(CGameLaunchDialog, remove_functor);
 constexpr std::size_t kFunctorClose = offsetof(CGameLaunchDialog, close_slot_functor);
-constexpr std::size_t kFunctorTeam = offsetof(CGameLaunchDialog, team_functor);
-constexpr std::size_t kFunctorRace = offsetof(CGameLaunchDialog, race_functor);
-constexpr std::size_t kFunctorHoverOn = offsetof(CGameLaunchDialog, hover_on_functor);
-constexpr std::size_t kFunctorHoverOff = offsetof(CGameLaunchDialog, hover_off_functor);
 constexpr std::size_t kElement = 0xcfc;
 constexpr std::int32_t kVtorDispBase = offsetof(CGameLaunchDialog, unk0cf8);
 constexpr std::size_t kSharedLobbyFlag = 0x15c;  // CMenuSharedData's lobby flag
@@ -280,14 +272,6 @@ void TidyInline(String* s) {
         msvc6::detail::Release(s->ptr);
     }
     msvc6::detail::Clear(s);
-}
-
-void StoreFunctor(std::uintptr_t self, std::size_t at, std::uint32_t vtable, std::uint32_t member) {
-    Field(self, at) = vtable;
-    Field(self, at + 4) = static_cast<std::uint32_t>(self);
-    Field(self, at + 8) = member;
-    Field(self, at + 12) = 0;
-    Field(self, at + 16) = 0;
 }
 
 // The inlined `text = string(string(""))` of the two static texts: the
@@ -408,18 +392,18 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         state = 26;
 
         // 0x48bef8: the functors.
-        StoreFunctor(self, kFunctorCancel, vtables::kGameLaunchDefaultFunctor, kOnCancel);
-        StoreFunctor(self, kFunctorStart, vtables::kGameLaunchDefaultFunctor, kOnStartGame);
-        StoreFunctor(self, kFunctorWarp, vtables::kGameLaunchDefaultFunctor, kOnWarp);
-        StoreFunctor(self, kFunctorIdle, vtables::kGameLaunchDefaultFunctor, kOnIdle);
-        StoreFunctor(self, kFunctorReady, vtables::kGameLaunchListViewFunctor, kOnReadyCell);
-        StoreFunctor(self, kFunctorChat, vtables::kGameLaunchListViewFunctor, kOnChatCell);
-        StoreFunctor(self, kFunctorRemove, vtables::kGameLaunchListViewFunctor, kOnRemovePlayerCell);
-        StoreFunctor(self, kFunctorClose, vtables::kGameLaunchListViewFunctor, kOnCloseSlotCell);
-        StoreFunctor(self, kFunctorTeam, vtables::kGameLaunchListViewFunctor, kOnTeamCell);
-        StoreFunctor(self, kFunctorRace, vtables::kGameLaunchDefaultFunctor, kOnRaceButton);
-        StoreFunctor(self, kFunctorHoverOn, vtables::kGameLaunchDefaultFunctor, kOnHoverOn);
-        StoreFunctor(self, kFunctorHoverOff, vtables::kGameLaunchDefaultFunctor, kOnHoverOff);
+        dialog->cancel_functor.Bind(vtables::kGameLaunchDefaultFunctor, dialog, kOnCancel);
+        dialog->start_functor.Bind(vtables::kGameLaunchDefaultFunctor, dialog, kOnStartGame);
+        dialog->warp_functor.Bind(vtables::kGameLaunchDefaultFunctor, dialog, kOnWarp);
+        dialog->idle_functor.Bind(vtables::kGameLaunchDefaultFunctor, dialog, kOnIdle);
+        dialog->ready_functor.Bind(vtables::kGameLaunchListViewFunctor, dialog, kOnReadyCell);
+        dialog->chat_functor.Bind(vtables::kGameLaunchListViewFunctor, dialog, kOnChatCell);
+        dialog->remove_functor.Bind(vtables::kGameLaunchListViewFunctor, dialog, kOnRemovePlayerCell);
+        dialog->close_slot_functor.Bind(vtables::kGameLaunchListViewFunctor, dialog, kOnCloseSlotCell);
+        dialog->team_functor.Bind(vtables::kGameLaunchListViewFunctor, dialog, kOnTeamCell);
+        dialog->race_functor.Bind(vtables::kGameLaunchDefaultFunctor, dialog, kOnRaceButton);
+        dialog->hover_on_functor.Bind(vtables::kGameLaunchDefaultFunctor, dialog, kOnHoverOn);
+        dialog->hover_off_functor.Bind(vtables::kGameLaunchDefaultFunctor, dialog, kOnHoverOff);
         StoreDialogVtables(self, vtables::kCGameLaunchDialog, vtables::kCGameLaunchDialog_group,
                            vtables::kCGameLaunchDialog_element, kVtorDispBase);
         reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kPlayerList + 4))->Virtual().SetFlag1F(1);
@@ -465,9 +449,9 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         for (int i = 0; i < 5; ++i) {
             reinterpret_cast<ui::CControl*>(self + kImageButtons[i])->SetTooltipTextId(kImageTooltips[i]);
         }
-        dialog->cancel_button.click_functor = Arg(&dialog->cancel_functor);
-        dialog->start_button.click_functor = Arg(&dialog->start_functor);
-        dialog->warp_button.click_functor = Arg(&dialog->warp_functor);
+        dialog->cancel_button.click_functor = &dialog->cancel_functor;
+        dialog->start_button.click_functor = &dialog->start_functor;
+        dialog->warp_button.click_functor = &dialog->warp_functor;
         for (const std::size_t button : {kImageButtons[0], kImageButtons[1], kImageButtons[2], kImageButtons[3],
                                          kImageButtons[4], kCancelButton, kStartButton, kWarpButton}) {
             Field(self, button + kButtonHoverOn) = Arg(&dialog->hover_on_functor);

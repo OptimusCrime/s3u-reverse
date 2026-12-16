@@ -187,30 +187,6 @@ void CScreenElement_AcceptsFocus();
 namespace {
 
 #pragma pack(push, 1)
-// CButton's own fields (from the object's start; its CControl part first).
-struct CButtonFields {
-    std::uint8_t control[0x38];     // 0x00 CControl, without the vtordisp
-    std::uint32_t click_functor;    // 0x38 the listener notified on a click
-    std::uint32_t unk3c;            // 0x3c
-    std::uint32_t state_functor;    // 0x40 called when the pressed state changes
-    std::uint32_t command_id;       // 0x44 sent as a type-0x40 message
-    std::uint8_t toggle;            // 0x48 a toggle button
-    std::uint8_t pressed;           // 0x49
-    std::uint8_t checked;           // 0x4a
-    std::uint8_t pad4b;
-};
-static_assert(offsetof(CButtonFields, state_functor) == 0x40);
-static_assert(offsetof(CButtonFields, toggle) == 0x48);
-static_assert(sizeof(CButtonFields) == 0x4c);
-// CImageButton's (after the CButton part and its vtordisp).
-struct CImageButtonFields {
-    std::uint8_t button[0x4c];      // 0x00 CButton
-    std::uint32_t file;             // 0x4c GFX file
-    std::uint32_t normal_frame;     // 0x50 (-1 = none)
-    std::uint32_t pressed_frame;    // 0x54
-    std::uint32_t hover_frame;      // 0x58
-};
-static_assert(sizeof(CImageButtonFields) == 0x5c);
 // The message queue of a CScreen (WCQueue<MsgConsole> over a WCValSList).
 struct MessageQueue {
     std::uint8_t unk00[8];
@@ -448,7 +424,7 @@ std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*) {
         return 0;
     }
     const std::uint32_t argument = object == 0 ? 0 : static_cast<std::uint32_t>(VirtualBase(object + 4));
-    return (ui::InvokeFunctor(control->timer_functor, reinterpret_cast<ui::CScreenElement*>(argument)) & ~0xffu) | 1;
+    return (control->timer_functor->Invoke(reinterpret_cast<ui::CScreenElement*>(argument)) & ~0xffu) | 1;
 }
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
@@ -471,9 +447,9 @@ std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rec
     }
     framework::UndoOnUnwind([&] { reinterpret_cast<ui::CControl*>(self)->Construct(rect, 0); },
                             [&] { DestroyBuiltElement(self + kButtonElement, mostDerived); });
-    auto* button = reinterpret_cast<CButtonFields*>(self);
+    auto* button = reinterpret_cast<CButton*>(self);
     button->click_functor = 0;
-    button->unk3c = 0;
+    button->press_functor = 0;
     button->state_functor = 0;
     button->command_id = 0;
     button->toggle = static_cast<std::uint8_t>(toggle & 1);
@@ -488,10 +464,10 @@ std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rec
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*) {
     const std::uintptr_t object = self - kButtonElement;
     StoreVtables(object, vtables::kCButton, vtables::kCButton_element, kButtonElement);
-    const auto* button = reinterpret_cast<const CButtonFields*>(object);
+    const auto* button = reinterpret_cast<const CButton*>(object);
     if (button->pressed != 0 && button->state_functor != 0) {
         const std::uint32_t argument = object == 0 ? 0 : static_cast<std::uint32_t>(VirtualBase(object + 4));
-        ui::InvokeFunctor(button->state_functor, reinterpret_cast<ui::CScreenElement*>(argument));
+        button->state_functor->Invoke(reinterpret_cast<ui::CScreenElement*>(argument));
     }
     return S3RE_CALL_AS(kControlDestroy, CControl_Destroy, Thiscall0)(object + kControlElement, nullptr);
 }
@@ -506,11 +482,11 @@ std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, con
     }
     framework::UndoOnUnwind([&] { reinterpret_cast<CButton*>(self)->Construct(*rect, toggle, 0); },
                             [&] { DestroyBuiltElement(self + kImageButtonElement, mostDerived); });
-    auto* button = reinterpret_cast<CImageButtonFields*>(self);
+    auto* button = reinterpret_cast<ui::CImageButton*>(self);
     button->file = file;
-    button->normal_frame = normal;
-    button->pressed_frame = pressed;
-    button->hover_frame = hover;
+    button->normal = normal;
+    button->pressed = pressed;
+    button->hover = hover;
     StoreVtables(self, vtables::kCImageButton, vtables::kCImageButton_element, kImageButtonElement);
     return self;
 }
@@ -1539,7 +1515,7 @@ std::uint32_t __fastcall WrongOnTimer(std::uintptr_t self, void*) {
     if (control->timer_functor == 0) {
         return 0;
     }
-    return ui::InvokeFunctor(control->timer_functor, reinterpret_cast<ui::CScreenElement*>(VirtualBase(object + 4))) |
+    return control->timer_functor->Invoke(reinterpret_cast<ui::CScreenElement*>(VirtualBase(object + 4))) |
            1;
 }
 std::uintptr_t __fastcall WrongAnimatedButton(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t toggle,
@@ -1555,9 +1531,9 @@ std::uintptr_t __fastcall WrongButtonNoUnwinding(std::uintptr_t self, void*, REC
         S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kButtonElement), nullptr);
     }
     S3RE_CALL(kControlConstruct, CControl_Construct)(self, nullptr, rect, 0);
-    auto* button = reinterpret_cast<CButtonFields*>(self);
+    auto* button = reinterpret_cast<CButton*>(self);
     button->click_functor = 0;
-    button->unk3c = 0;
+    button->press_functor = 0;
     button->state_functor = 0;
     button->command_id = 0;
     button->toggle = static_cast<std::uint8_t>(toggle & 1);

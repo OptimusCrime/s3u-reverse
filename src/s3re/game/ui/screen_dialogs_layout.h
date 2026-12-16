@@ -58,15 +58,15 @@ struct CMainMenu : ui::CDialog {
     ui::CTextButton load_game_button;  // 0x07b8 result 22
     std::uint8_t unk0828[0x24];
     ui::CStaticText version_text;  // 0x084c
-    std::uint8_t tutorial_functor[0x18];  // 0x0890
-    std::uint8_t campaign_functor[0x18];  // 0x08a8
-    std::uint8_t option_functor[0x18];  // 0x08c0
-    std::uint8_t help_functor[0x18];  // 0x08d8
-    std::uint8_t credits_functor[0x18];  // 0x08f0
-    std::uint8_t single_player_functor[0x18];  // 0x0908
-    std::uint8_t lan_functor[0x18];  // 0x0920
-    std::uint8_t internet_functor[0x18];  // 0x0938
-    std::uint8_t quit_functor[0x18];  // 0x0950
+    ui::CFunctor tutorial_functor;  // 0x0890
+    ui::CFunctor campaign_functor;  // 0x08a8
+    ui::CFunctor option_functor;  // 0x08c0
+    ui::CFunctor help_functor;  // 0x08d8
+    ui::CFunctor credits_functor;  // 0x08f0
+    ui::CFunctor single_player_functor;  // 0x0908
+    ui::CFunctor lan_functor;  // 0x0920
+    ui::CFunctor internet_functor;  // 0x0938
+    ui::CFunctor quit_functor;  // 0x0950
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CheckSerialNumber();
@@ -182,7 +182,7 @@ struct CCampaignDialog : ui::CDialog {
     std::uint8_t unk0a14[0x24];
     ui::CTextButton back_button;  // 0x0a38 result 1
     std::uint8_t unk0aa8[0x28];
-    std::uint8_t start_functor[0x18];  // 0x0ad0
+    ui::CFunctor start_functor;  // 0x0ad0
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::int32_t mission, std::uint32_t mostDerived);
@@ -266,7 +266,7 @@ struct CMessageBox : ui::CDialog {
     s3re::game::ui::CTextButton* cancel_button;  // 0x00cc
     s3re::game::ui::CEditControl* input_field;  // 0x00d0 null: no input field
     std::uint8_t unk00d4[0x4];
-    std::uint8_t ok_functor[0x18];  // 0x00d8
+    ui::CFunctor ok_functor;  // 0x00d8
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uintptr_t title, std::uintptr_t text, std::uint32_t flags, std::uint32_t mostDerived);

@@ -108,7 +108,6 @@ constexpr std::size_t kTextControl = 0xc4;
 constexpr std::size_t kOkButton = 0xc8;
 constexpr std::size_t kCancelButton = offsetof(CMessageBox, cancel_button);
 constexpr std::size_t kInputField = 0xd0;
-constexpr std::size_t kOkFunctor = offsetof(CMessageBox, ok_functor);
 constexpr std::size_t kElement = 0xf4;
 constexpr std::int32_t kVtorDispBase = 0xf0;
 
@@ -246,11 +245,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
         dialog->ok_button = 0;
         dialog->cancel_button = 0;
         dialog->input_field = 0;
-        Field(self, kOkFunctor) = vtables::kCMessageBoxOkFunctor;
-        Field(self, kOkFunctor + 4) = static_cast<std::uint32_t>(self);
-        Field(self, kOkFunctor + 8) = static_cast<std::uint32_t>(kOnOk);
-        Field(self, kOkFunctor + 12) = 0;
-        Field(self, kOkFunctor + 16) = 0;
+        dialog->ok_functor.Bind(vtables::kCMessageBoxOkFunctor, dialog, static_cast<std::uint32_t>(kOnOk));
         state = 1;
         Field(self, 0) = vtables::kCMessageBox;
         Field(self, kGroupPart) = vtables::kCMessageBox_group;

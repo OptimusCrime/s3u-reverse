@@ -157,7 +157,6 @@ constexpr std::size_t kStartButton = offsetof(CCampaignDialog, start_button);
 constexpr std::size_t kStartFunctorField = 0x9dc;  // its +0x38
 constexpr std::size_t kBackButton = offsetof(CCampaignDialog, back_button);
 constexpr std::size_t kBackResult = offsetof(CCampaignDialog, back_button.command_id);
-constexpr std::size_t kFunctor = offsetof(CCampaignDialog, start_functor);
 constexpr std::size_t kElement = 0xaec;
 constexpr std::int32_t kVtorDispBase = 0xae8;
 
@@ -391,11 +390,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         CallThis(S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId), &dialog->back_button,
                  scale(140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
         state = 6;
-        Field(self, kFunctor + 4) = static_cast<std::uint32_t>(self);
-        Field(self, kFunctor) = vtables::kCampaignDefaultFunctor;
-        Field(self, kFunctor + 8) = kOnStartMission;
-        Field(self, kFunctor + 12) = 0;
-        Field(self, kFunctor + 16) = 0;
+        dialog->start_functor.Bind(vtables::kCampaignDefaultFunctor, dialog, kOnStartMission);
         StoreDialogVtables(self, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group,
                            vtables::kCCampaignDialog_element, kVtorDispBase);
 
@@ -434,7 +429,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             }
         }
         dialog->back_button.command_id = 1;
-        dialog->start_button.click_functor = Arg(&dialog->start_functor);
+        dialog->start_button.click_functor = &dialog->start_functor;
         dialog->AddChild(dialog->briefing_view.Element());
         dialog->AddChild(dialog->goals_view.Element());
         dialog->AddChild(reinterpret_cast<ui::CScreenElement*>(&dialog->frame));

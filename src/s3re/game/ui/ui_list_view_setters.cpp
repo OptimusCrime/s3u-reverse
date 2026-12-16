@@ -331,7 +331,7 @@ void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, std::uint32_
         Notify(listener, reinterpret_cast<std::uintptr_t>(self), line, column);
     }
     if (Field<std::uint32_t>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnListener) != 0) {
-        Notify(Field<std::uint32_t>(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnListener), reinterpret_cast<std::uintptr_t>(self), line, column);
+        Notify(Field<ui::CFunctor*>(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnListener), reinterpret_cast<std::uintptr_t>(self), line, column);
     }
 }
 
@@ -407,7 +407,7 @@ std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, ui
     }
     const std::uint32_t line = LineAt(reinterpret_cast<ui::CListView*>(self), y);
     if (line >= LineCount(self)) {
-        const auto listener = Field<std::uint32_t>(self, off::kActivateListener);
+        ui::CFunctor* const listener = reinterpret_cast<ui::CListView*>(self)->activate_listener;
         if (listener != 0) {
             Notify(listener, self, kNoLine);
         }
@@ -430,7 +430,7 @@ std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, ui
     if (column < ColumnCount(self)) {
         result = IsStaticColumn(reinterpret_cast<ui::CListView*>(self), column);
     }
-    const auto listener = Field<std::uint32_t>(self, off::kActivateListener);
+    ui::CFunctor* const listener = reinterpret_cast<ui::CListView*>(self)->activate_listener;
     if (listener != 0) {
         Notify(listener, self, line);
     }

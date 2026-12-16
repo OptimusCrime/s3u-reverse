@@ -103,7 +103,7 @@ struct CLobbyDialog : ui::CDialog {
     std::uint32_t default_send_button;  // 0x5ea0 the send button of the active edit line
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)
     std::uint8_t unk5ea5[3];
-    std::uint8_t functors[22][0x18];  // 0x5ea8 the buttons' and lists' listeners: {vtable, this, handler, 0, 0}
+    ui::CFunctor functors[22];  // 0x5ea8 the buttons' and lists' listeners: {vtable, this, handler, 0, 0}
     std::uint8_t unk60b8[0x4];
 
     // <generated methods: python tools/class_methods.py gen>

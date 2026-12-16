@@ -25,9 +25,9 @@ namespace s3re::game {
 
 // CButton: a control that can be clicked.
 struct CButton : ui::CControl {
-    std::uint32_t click_functor;    // 0x38 the listener notified on a click
-    std::uint32_t press_functor;    // 0x3c called when the button is pressed
-    std::uint32_t state_functor;    // 0x40 called when the pressed state ends
+    ui::CFunctor* click_functor;    // 0x38 the listener notified on a click
+    ui::CFunctor* press_functor;    // 0x3c called when the button is pressed
+    ui::CFunctor* state_functor;    // 0x40 called when the pressed state ends
     std::uint32_t command_id;       // 0x44 posted as a type-0x40 message
     std::uint8_t toggle;            // 0x48 a toggle button
     std::uint8_t pressed;           // 0x49
@@ -49,7 +49,7 @@ static_assert(offsetof(CButton, pressed) == 0x49);
 static_assert(sizeof(CButton) == 0x4c);
 
 struct CVScrollBar : ui::CGroupControl {
-    std::uint32_t scroll_functor;   // 0xb4 slot 0 gets (element, position)
+    ui::CFunctor* scroll_functor;   // 0xb4 slot 0 gets (element, position)
     std::uint8_t unkb8[0x2e0 - 0xb8];
     std::int32_t range;             // 0x2e0
     std::int32_t position;          // 0x2e4
@@ -60,7 +60,7 @@ static_assert(offsetof(CVScrollBar, range) == 0x2e0);
 static_assert(offsetof(CVScrollBar, page) == 0x2e8);
 
 struct CUpDown : ui::CGroupControl {
-    std::uint32_t listener;              // 0x0b4 value-changed callback object (slot 0 gets the element)
+    ui::CFunctor* listener;              // 0x0b4 value-changed callback object (slot 0 gets the element)
     std::uint8_t text[0x44];             // 0x0b8 CStaticText showing the value
     std::uint32_t upButtonVtable;        // 0x0fc CImageButton "up" (image 0x2000a)
     const std::int32_t* upButtonVbptr;   // 0x100
@@ -96,7 +96,7 @@ struct ListColumn {  // CListView::CColumn
     std::uint32_t unk0c;
     std::uint32_t tooltip_text;   // 0x10 text id
     std::uint32_t x;              // 0x14
-    std::uint32_t click_listener; // 0x18
+    ui::CFunctor* click_listener; // 0x18
     s3re::game::ui::CScreenElement* header;         // 0x1c the header CStaticText (owned)
 
     // <generated methods: python tools/class_methods.py gen>

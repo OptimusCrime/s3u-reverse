@@ -40,7 +40,7 @@ static_assert(sizeof(CDialog) == 0xc0);
 
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
-    std::uint32_t listener;          // 0x0b4 told about a selection
+    ui::CFunctor* listener;          // 0x0b4 told about a selection
     std::uint8_t unk0b8[8];
     std::uint8_t scroll_bar[0x330];  // 0x0c0 the CVScrollBar and its callback
     std::uint8_t fixed_range;        // 0x3f0
@@ -106,10 +106,10 @@ static_assert(offsetof(CTextView, format) == 0x428);
 
 // CListView: a table with typed cells.
 struct CListView : CGroupControl {
-    std::uint32_t selection_listener;  // 0x0b4
-    std::uint32_t activate_listener;   // 0x0b8
-    std::uint32_t scroll_listener;     // 0x0bc
-    std::uint32_t cell_listener;       // 0x0c0 told (view, line, column)
+    ui::CFunctor* selection_listener;  // 0x0b4
+    ui::CFunctor* activate_listener;   // 0x0b8
+    ui::CFunctor* scroll_listener;     // 0x0bc
+    ui::CFunctor* cell_listener;       // 0x0c0 told (view, line, column)
     std::uint32_t unk0c4;
     watcom::PtrVector columns;         // 0x0c8 of ListColumn
     std::uint32_t unk0e0;
@@ -181,8 +181,8 @@ static_assert(offsetof(CListView, header_group) == 0x4f4);
 
 // CEditControl: a line of text the player can edit.
 struct CEditControl : CControl {
-    std::uint32_t change_functor;    // 0x38
-    std::uint32_t reject_functor;    // 0x3c called for a character that is not allowed
+    ui::CFunctor* change_functor;    // 0x38
+    ui::CFunctor* reject_functor;    // 0x3c called for a character that is not allowed
     std::uint8_t flags[0x0c];        // 0x40 which characters and keys are allowed
     msvc6::WString text;             // 0x4c
     std::uint32_t first_visible;     // 0x5c
@@ -239,15 +239,15 @@ namespace s3re::game {
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)
 struct CDropdown : ui::CGroupControl {
-    std::uint32_t listener;             // 0x0b4 told (dropdown, index) about a selection
+    ui::CFunctor* listener;             // 0x0b4 told (dropdown, index) about a selection
     ui::CEditControl edit;              // 0x0b8 the field
     std::uint8_t edit_element[0x24];    // 0x124 its displacement correction and CScreenElement
     ui::CImageButton arrow;             // 0x148 image 0x20009
     std::uint8_t arrow_element[0x24];   // 0x1a4
     ui::CListBox list;                  // 0x1c8 the drop list, a child while it is open
     std::uint8_t list_element[0x30];    // 0x600
-    std::uint8_t arrow_callback[0x18];  // 0x630 calls OnArrowClicked
-    std::uint8_t list_callback[0x18];   // 0x648 calls OnListSelect
+    ui::CFunctor arrow_callback;        // 0x630 calls OnArrowClicked
+    ui::CFunctor list_callback;        // 0x648 calls OnListSelect
     std::uint8_t open;                  // 0x660 the list is shown
     std::uint8_t pad661[3];
     std::int32_t list_height;           // 0x664
