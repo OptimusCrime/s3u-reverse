@@ -89,7 +89,7 @@ void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);       // game/framework/framework_small.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);         // game/framework/win32_classes.cpp
-std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void*);  // game/framework/framework_helpers.cpp
 ::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -246,7 +246,7 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, st
     thread->waitables.vtable = vtables::kWaitablePtrSList;
     thread->waitables.unk04 = kListInitial;
     thread->timer = nullptr;
-    S3RE_CALL(kRunningSessionInit, NetSession_Init_5bb040)(thread->chosen.desc, nullptr);
+    S3RE_CALL(kRunningSessionInit, DirectX_CRunningSession_ConstructEmpty)(&thread->chosen, nullptr);
     thread->game_name.ptr = nullptr;
     thread->game_name.allocator = flagByte;
     thread->game_name.len = 0;
@@ -348,7 +348,7 @@ std::uint32_t __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, voi
 
 // Purpose: Copies a running-session record (a session found in the
 // network: plain data and its name string).
-std::uint32_t __fastcall RunningSession_Copy(std::uintptr_t self, void*, std::uint32_t other) {
+std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*, std::uint32_t other) {
     std::memcpy(reinterpret_cast<void*>(self), reinterpret_cast<const void*>(other), kRunningSessionPlainBytes);
     auto* const name = reinterpret_cast<String*>(self + kRunningSessionPlainBytes);
     name->allocator = static_cast<std::uint8_t>(other);  // the allocator argument's stack slot
@@ -381,7 +381,7 @@ S3RE_HOOK(0x0045f170, MenuCNetThread_Destroy, Member0, Original_MenuCNetThread_D
 S3RE_HOOK(0x0045f380, MenuCNetThread_OnStart, decltype(&MenuCNetThread_OnStart), Original_MenuCNetThread_OnStart, MenuCNetThread_OnStart);
 S3RE_HOOK(0x004625e0, MenuCNetThread_PollSession, decltype(&MenuCNetThread_PollSession), Original_MenuCNetThread_PollSession,
           MenuCNetThread_PollSession);
-S3RE_HOOK(0x0045ffd0, RunningSession_Copy, Member1, Original_RunningSession_Copy, RunningSession_Copy);
+S3RE_HOOK(0x0045ffd0, DirectX_CRunningSession_CopyConstruct, Member1, Original_DirectX_CRunningSession_CopyConstruct, DirectX_CRunningSession_CopyConstruct);
 S3RE_HOOK(0x00466280, CFTPThread_Destroy, Member0, Original_CFTPThread_Destroy, CFTPThread_Destroy);
 
 #if S3RE_WITH_TESTS
@@ -521,7 +521,7 @@ struct Functions {
     Member0 destroy = &MenuCNetThread_Destroy;
     Member0 onStart = reinterpret_cast<Member0>(&MenuCNetThread_OnStart);
     Member0 poll = reinterpret_cast<Member0>(&MenuCNetThread_PollSession);
-    Member1 copy = &RunningSession_Copy;
+    Member1 copy = &DirectX_CRunningSession_CopyConstruct;
     Member0 ftp = &CFTPThread_Destroy;
 };
 
@@ -586,7 +586,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                  return 0u;  // EAX: the caller ignores it
              });
     }
-    Pair(ctx, "RunningSession copy", cases, CopySetup, Original_RunningSession_Copy, f.copy,
+    Pair(ctx, "RunningSession copy", cases, CopySetup, Original_DirectX_CRunningSession_CopyConstruct, f.copy,
          [](Member1 fn, std::uintptr_t base, test::Rng&) {
              return fn(base + kThis, nullptr, static_cast<std::uint32_t>(base + kOther));
          });
@@ -625,7 +625,7 @@ std::uint32_t __fastcall WrongOnStart(std::uintptr_t self, void* edx) {
 }
 // Wrong: the copy's allocator byte taken from the other string.
 std::uint32_t __fastcall WrongCopy(std::uintptr_t self, void* edx, std::uint32_t other) {
-    RunningSession_Copy(self, edx, other);
+    DirectX_CRunningSession_CopyConstruct(self, edx, other);
     reinterpret_cast<String*>(self + kRunningSessionPlainBytes)->allocator =
         reinterpret_cast<const String*>(other + kRunningSessionPlainBytes)->allocator;
     return static_cast<std::uint32_t>(self);

@@ -98,7 +98,7 @@ namespace {
 
 using framework::CConnectionShortcut;
 using framework::Guid;
-using framework::SessionDesc;
+using framework::CRunningSession;
 using msvc6::String;
 
 // DirectPlay's DPNAME.
@@ -115,7 +115,6 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOut
 constexpr std::uint32_t kLineConstructor = 57;
 constexpr std::uint32_t kLineCopy = 72;
 constexpr std::uint32_t kLineAssign = 116;
-constexpr std::uint32_t kSessionDescBytes = 0x50;  // sizeof(DPSESSIONDESC2)
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -126,7 +125,7 @@ std::uint8_t LowByte(const void* p) {
 }
 
 CConnectionShortcut* AsShortcut(void* self) { return static_cast<CConnectionShortcut*>(self); }
-SessionDesc* AsSession(void* self) { return static_cast<SessionDesc*>(self); }
+CRunningSession* AsSession(void* self) { return static_cast<CRunningSession*>(self); }
 
 // A string member as its constructor leaves it: the allocator byte, no
 // buffer.
@@ -347,21 +346,21 @@ S3RE_HOOK(0x005bac90, DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor, S
 
 // Purpose: an empty session record for a session instance GUID.
 void* __fastcall DirectX_CRunningSession_Construct(void* self, void*, const Guid* instance) {
-    SessionDesc* const session = AsSession(self);
+    CRunningSession* const session = AsSession(self);
     InitString(&session->name, LowByte(instance));
-    std::memset(session->desc, 0, kSessionDescBytes);
-    session->desc[0] = kSessionDescBytes;  // dwSize
-    std::memcpy(&session->desc[2], instance, sizeof(Guid));
+    session->desc = {};
+    session->desc.size = sizeof(session->desc);
+    session->desc.instance = *instance;
     return self;
 }
 
 // Purpose: the session's instance GUID (GUID_NULL for an empty record).
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self, void*) {
-    SessionDesc* const session = AsSession(self);
-    if (session->desc[0] == 0) {
+    CRunningSession* const session = AsSession(self);
+    if (session->desc.size == 0) {
         return &g_guidNull;
     }
-    return &session->desc[2];
+    return &session->desc.instance;
 }
 
 // Purpose: a copy of the session's name.
@@ -373,21 +372,21 @@ String* __fastcall DirectX_CRunningSession_GetName(void* self, void*, String* ou
 
 // Purpose: whether two session records describe the same session (same
 // application and instance GUIDs; two empty records are equal).
-bool __fastcall DirectX_CRunningSession_Equals(void* self, void*, const SessionDesc* other) {
-    const SessionDesc* const session = AsSession(self);
-    if (session->desc[0] == 0) {
-        return other->desc[0] == 0;
+bool __fastcall DirectX_CRunningSession_Equals(void* self, void*, const CRunningSession* other) {
+    const CRunningSession* const session = AsSession(self);
+    if (session->desc.size == 0) {
+        return other->desc.size == 0;
     }
-    if (other->desc[0] == 0) {
+    if (other->desc.size == 0) {
         return false;
     }
-    return std::memcmp(&session->desc[6], &other->desc[6], sizeof(Guid)) == 0 &&  // guidApplication
-           std::memcmp(&session->desc[2], &other->desc[2], sizeof(Guid)) == 0;    // guidInstance
+    return std::memcmp(&session->desc.application, &other->desc.application, sizeof(Guid)) == 0 &&
+           std::memcmp(&session->desc.instance, &other->desc.instance, sizeof(Guid)) == 0;
 }
 
 // Purpose: the order of the session list: by name.
-bool __fastcall DirectX_CRunningSession_Less(void* self, void*, const SessionDesc* other) {
-    const SessionDesc* const session = AsSession(self);
+bool __fastcall DirectX_CRunningSession_Less(void* self, void*, const CRunningSession* other) {
+    const CRunningSession* const session = AsSession(self);
     const char* const otherText = msvc6::detail::CStr(&other->name);
     const std::uint32_t common = session->name.len < other->name.len ? session->name.len : other->name.len;
     // This side's pointer as it is (see the file comment).
@@ -407,7 +406,7 @@ std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGam
 using SessionCtorFn = void*(__fastcall*)(void* self, void* edx, const Guid* instance);
 using SessionInstanceFn = const void*(__fastcall*)(void* self, void* edx);
 using SessionNameFn = String*(__fastcall*)(void* self, void* edx, String* out);
-using SessionCompareFn = bool(__fastcall*)(void* self, void* edx, const SessionDesc* other);
+using SessionCompareFn = bool(__fastcall*)(void* self, void* edx, const CRunningSession* other);
 
 S3RE_HOOK(0x005bb060, DirectX_CRunningSession_Construct, SessionCtorFn, Original_DirectX_CRunningSession_Construct,
           DirectX_CRunningSession_Construct);
@@ -607,7 +606,7 @@ void* __fastcall WrongAssign(framework::CConnectionShortcut* self, void* edx, co
     return self;
 }
 
-bool __fastcall WrongLess(framework::CGameNetSession* self, void* edx, const SessionDesc* other) {
+bool __fastcall WrongLess(framework::CGameNetSession* self, void* edx, const CRunningSession* other) {
     if (AsSession(self)->name.len != other->name.len) {
         return AsSession(self)->name.len < other->name.len;
     }

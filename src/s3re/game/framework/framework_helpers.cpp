@@ -17,7 +17,7 @@
 //   0x69fff0 (the face "Times New Roman"), +8 = 0xc, +0xc = 0xff; EAX = this. Credits\cpp_exo_text.cpp.
 // Win32::CFile::CFile (0x006195c0): () CWin32Handle(0, 0), vtable
 //   0x65d9b8; EAX = this.
-// NetSession_Init_5bb040 (0x005bb040): () byte +0x50 = the top byte of
+// DirectX_CRunningSession_ConstructEmpty (0x005bb040): () byte +0x50 = the top byte of
 //   ECX (the original stores an uninitialized local that shares its stack
 //   slot with the saved ECX: an empty allocator object), +0x54, +0x58,
 //   +0x5c = 0, +0 = 0; EAX = this.
@@ -44,6 +44,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/framework/running_session.h"
 #include "game/call.h"
 
 #include <windows.h>
@@ -69,7 +70,7 @@ using framework::CPlayerIndex;
 using framework::CMemoryBlock;
 using framework::CThread;
 using framework::CWin32Handle;
-using framework::SessionDesc;
+using framework::CRunningSession;
 using framework::WideString;
 
 template <typename T>
@@ -141,7 +142,7 @@ std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
 std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* edx);
-std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
 std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
@@ -244,17 +245,17 @@ std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* /*edx*/) {
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x005bb040, NetSession_Init_5bb040, ObjFn, Original_NetSession_Init_5bb040, NetSession_Init_5bb040);
+S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, ObjFn, Original_DirectX_CRunningSession_ConstructEmpty, DirectX_CRunningSession_ConstructEmpty);
 
 // Purpose: Empties a network-session record (probably the constructor of a
 // container with an allocator byte at +0x50).
-std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void* /*edx*/) {
-    SessionDesc* const session = As<SessionDesc>(self);
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void* /*edx*/) {
+    CRunningSession* const session = As<CRunningSession>(self);
     session->name.allocator = TopByte(self);
     session->name.ptr = nullptr;
     session->name.len = 0;
     session->name.res = 0;
-    session->desc[0] = 0;
+    session->desc.size = 0;
     return reinterpret_cast<std::uint32_t>(self);
 }
 
@@ -363,7 +364,7 @@ FrameworkFunctions OriginalFramework() {
             Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
             Original_Lobby_CMemoryBlock_Construct, Original_Lobby_ZeroSixDwords_5ec1e0,
             Original_Credits_TextStyle_Construct, Original_Win32_CFile_Construct,
-            Original_NetSession_Init_5bb040, Original_Lobby_Init_5ebfb0,
+            Original_DirectX_CRunningSession_ConstructEmpty, Original_Lobby_Init_5ebfb0,
             Original_Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(Original_DirectX_CPlayer_Clear),
             reinterpret_cast<ObjFn>(Original_Win32_CWin32Handle_Close), Original_Win32_CThread_Construct};
 }
@@ -371,7 +372,7 @@ FrameworkFunctions OriginalFramework() {
 FrameworkFunctions OurFramework() {
     return {&Net_DeletePointee_49d980, &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, &Lobby_CMemoryBlock_Construct, &Lobby_ZeroSixDwords_5ec1e0,
-            &Credits_TextStyle_Construct, &Win32_CFile_Construct, &NetSession_Init_5bb040, &Lobby_Init_5ebfb0,
+            &Credits_TextStyle_Construct, &Win32_CFile_Construct, &DirectX_CRunningSession_ConstructEmpty, &Lobby_Init_5ebfb0,
             &Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
             &Win32_CThread_Construct};
 }
@@ -510,8 +511,9 @@ std::uint32_t __fastcall WrongThread(void* self, void* edx, std::uint32_t a, std
 }
 
 std::uint32_t __fastcall WrongNetInit(void* self, void* edx) {
-    const std::uint32_t r = NetSession_Init_5bb040(self, edx);
-    As<SessionDesc>(self)->name.allocator = static_cast<std::uint8_t>(TopByte(self) ^ 0x5a);  // wrong: not the top byte of ECX
+    const std::uint32_t r = DirectX_CRunningSession_ConstructEmpty(self, edx);
+    As<CRunningSession>(self)->name.allocator =
+        static_cast<std::uint8_t>(TopByte(self) ^ 0x5a);  // wrong: not the top byte of ECX
     return r;
 }
 

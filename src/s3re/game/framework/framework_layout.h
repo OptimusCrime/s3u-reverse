@@ -537,18 +537,6 @@ struct CLobbyServer {
 };
 static_assert(sizeof(CLobbyServer) == 0x20);
 
-// Network session description (DirectX\netsession.cpp; constructors
-// 0x5bb040 and 0x5bb0b0): a copy of DirectPlay's DPSESSIONDESC2 (80 bytes,
-// copied as dwords) and the session name as a string.
-struct SessionDesc {
-    std::uint32_t desc[0x0c];   // +0x00 DPSESSIONDESC2 up to the name (dwSize first)
-    const char* sessionName;    // +0x30 lpszSessionNameA
-    std::uint32_t descTail[7];  // +0x34 the rest of the DPSESSIONDESC2
-    msvc6::String name;         // +0x50
-};
-static_assert(offsetof(SessionDesc, sessionName) == 0x30);
-static_assert(offsetof(SessionDesc, name) == 0x50);
-
 // ---------------------------------------------------------------------------
 // Lobby protocol (Dirk\protocol.cpp)
 // ---------------------------------------------------------------------------

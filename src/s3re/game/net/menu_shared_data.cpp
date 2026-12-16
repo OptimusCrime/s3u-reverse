@@ -177,10 +177,7 @@ void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*)
     if (self->online != 0) {
         self->requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
     } else {
-        const auto* guid =
-            reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(
-                reinterpret_cast<std::uintptr_t>(S3RE_CALL(kSessionGuid, DirectX_CRunningSession_GetInstance)(
-                    reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self->session))), nullptr)))));
+        const void* const guid = self->session.GetInstance();
         const bool noSession = std::memcmp(guid, &g_guidNull, sizeof(std::uint32_t[4])) == 0;
         self->requested_state = static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen
                                                                     : MenuNetState::kSessionSelected);

@@ -119,9 +119,9 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     DestroyString(&self->password);
     DestroyString(&self->player_name);
     DestroyString(&self->game_name);
-    DestroyString(&self->session_name);
+    DestroyString(&self->session.name);
     DestroyString(&self->text_bc);
-    reinterpret_cast<framework::CConnectionShortcut*>(self->shortcut)->Destroy();
+    self->shortcut.Destroy();
     DestroyVector(&self->players, kPlayerVectorVtable, kPlayerVectorDestroy);
     DestroyVector(&self->sessions, kSessionVectorVtable, kSessionVectorDestroy);
     return DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);

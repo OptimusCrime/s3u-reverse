@@ -8,6 +8,7 @@
 // g_gameSettings (0x7a7a18). Field notes: re/ui_classes.md "CMenuSharedData".
 
 #include "game/class_types.h"
+#include "game/framework/running_session.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -55,10 +56,9 @@ struct MenuSharedData {
     std::uint8_t unk071[3];
     std::uint32_t unk074;              // +0x074
     std::uint32_t status_text;         // +0x078 text id (0x90010: error)
-    std::uint8_t shortcut[0x40];       // +0x07c the current CConnectionShortcut
+    framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
     msvc6::String text_bc;             // +0x0bc
-    std::uint8_t session[0x50];        // +0x0cc session description (GUID at +0 of its +8 part)
-    msvc6::String session_name;        // +0x11c the session description's string
+    framework::CRunningSession session;  // +0x0cc the chosen session
     msvc6::String game_name;           // +0x12c
     msvc6::String player_name;         // +0x13c the player name (logon / session; OpenSession, CreateSession)
     msvc6::String password;            // +0x14c the session password (was player_name, renamed wip/b1-part3)
@@ -105,21 +105,6 @@ static_assert(offsetof(MenuSharedData, lobby_group) == 0x168);
 static_assert(offsetof(MenuSharedData, patch_servers) == 0x284);
 static_assert(offsetof(MenuSharedData, patch_versions) == 0x2bc);
 static_assert(sizeof(MenuSharedData) == 0x2dc, "operator new(0x2dc) in CConsoleThread::EnterMenus");
-
-// DirectX::CConnectionShortcut and DirectX::CRunningSession (a
-// DPSESSIONDESC2 and its name) as Menus::CNetThread's OpenConnection,
-// SelectSession and OpenSession take them, by value (no member points into
-// the object, so a bitwise move is a move). Here so that their callers
-// (menu_net_thread_step.cpp) can declare them.
-struct ConnectionShortcutArg {
-    std::uint32_t words[0x40 / 4];
-};
-static_assert(sizeof(ConnectionShortcutArg) == 0x40);
-struct RunningSessionArg {
-    std::uint8_t desc[0x50];
-    msvc6::String name;  // +0x50
-};
-static_assert(sizeof(RunningSessionArg) == 0x60);
 
 }  // namespace s3re::game
 

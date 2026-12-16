@@ -66,7 +66,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorConstruct = S3RE_CODE(0x00462cf0
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorConstruct = S3RE_CODE(0x00468330, VectorConstructor_468330);      // WCBareVectorBase<void*>(n, step)
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutConstruct = S3RE_CODE(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty);        // DirectX::CConnectionShortcut::CConnectionShortcut
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);               // std::string::_Tidy(built)
-S3RE_CODE_CONSTANT std::uintptr_t kSessionDescConstruct = S3RE_CODE(0x005bb040, NetSession_Init_5bb040);     // the session description's constructor
+S3RE_CODE_CONSTANT std::uintptr_t kSessionDescConstruct = S3RE_CODE(0x005bb040, DirectX_CRunningSession_ConstructEmpty);     // the session description's constructor
 S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);           // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);    // WCBareVectorBase<String>(n)
 S3RE_CODE_CONSTANT std::uintptr_t kUintVectorConstruct = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);      // WCBareVectorBase<unsigned int>(n, step)
@@ -152,11 +152,11 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->error_flag = 0;
     self->unk074 = 0;
     self->status_text = kStatusTextNone;
-    reinterpret_cast<framework::CConnectionShortcut*>(self->shortcut)->ConstructEmpty();
+    self->shortcut.ConstructEmpty();
 
     const auto allocator = static_cast<std::uint8_t>(lobbyClient);  // the reused argument slot's low byte
     ConstructString(&self->text_bc, allocator);
-    CallThis(kSessionDescConstruct, self->session);
+    self->session.ConstructEmpty();
     ConstructString(&self->game_name, allocator);
     ConstructString(&self->player_name, allocator);
     ConstructString(&self->password, allocator);

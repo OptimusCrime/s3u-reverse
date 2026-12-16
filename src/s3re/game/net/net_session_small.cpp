@@ -59,6 +59,7 @@
 //   (+0x60; __fastcall(block, level * 4 + 12)) or operator delete. EAX: the
 //   deallocator's or operator delete's; 0 without a node.
 
+#include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -141,19 +142,12 @@ constexpr std::uint32_t kLineRemotePlayer = 2722;
 constexpr std::uint32_t kHandlePart = 4;
 
 #pragma pack(push, 1)
-// DPSESSIONDESC2 (the part used).
-struct SessionDesc {
-    std::uint32_t size;          // +0x00
-    std::uint32_t flags;         // +0x04
-    std::uint8_t guids[0x20];    // +0x08
-    std::uint32_t max_players;   // +0x28
-};
-static_assert(offsetof(SessionDesc, max_players) == 0x28);
+static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
 // DPLCONNECTION (the part used).
 struct ConnectionSettings {
     std::uint32_t size;          // +0x00
     std::uint32_t flags;         // +0x04
-    std::uint32_t session_desc;  // +0x08 a SessionDesc
+    std::uint32_t session_desc;  // +0x08 a framework::SessionDescription
     std::uint32_t player_name;   // +0x0c a DPNAME {size, flags, short name, long name}
 };
 // The members of CNetSession used here.
@@ -260,7 +254,7 @@ void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uin
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
-    auto* const desc = reinterpret_cast<SessionDesc*>(buffer);
+    auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
     if (desc->max_players == count) {
         return;
     }
@@ -284,7 +278,8 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
     (&session->long_name)
         ->AssignTextOrEmpty(
             reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 12))));
-    auto* const desc = reinterpret_cast<SessionDesc*>(static_cast<std::uintptr_t>(settings->session_desc));
+    auto* const desc =
+        reinterpret_cast<framework::SessionDescription*>(static_cast<std::uintptr_t>(settings->session_desc));
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
     return (reinterpret_cast<framework::CDirectPlay*>(self))->DPLSetConnectionSettings(0, 0, Address(buffer));
@@ -296,7 +291,7 @@ void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
-    auto* const desc = reinterpret_cast<SessionDesc*>(buffer);
+    auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
@@ -445,8 +440,8 @@ std::uint32_t __fastcall HashStub2(std::uint32_t self, void*, std::uint32_t buff
 }
 // GetSessionDesc: fills the description (flags, max players from the case).
 std::uint32_t __fastcall GetSessionDescStub(std::uint32_t self, void*, std::uint32_t buffer, std::uint32_t size) {
-    auto* const desc = reinterpret_cast<SessionDesc*>(static_cast<std::uintptr_t>(buffer));
-    std::memset(desc, 0x5a, sizeof(SessionDesc));
+    auto* const desc = reinterpret_cast<framework::SessionDescription*>(static_cast<std::uintptr_t>(buffer));
+    std::memset(desc, 0x5a, sizeof(framework::SessionDescription));
     desc->flags = Flags() * 2654435761u;
     desc->max_players = (Flags() >> 4) & 3;  // compared with counts 0..3
     const std::uint32_t args[1] = {DwordAt(size)};
@@ -454,7 +449,7 @@ std::uint32_t __fastcall GetSessionDescStub(std::uint32_t self, void*, std::uint
 }
 // SetSessionDesc: records the description's defined bytes.
 std::uint32_t __fastcall SetSessionDescStub(std::uint32_t self, void*, std::uint32_t buffer, std::uint32_t flags) {
-    const std::uint32_t args[2] = {HashBytes(buffer, sizeof(SessionDesc)), flags};
+    const std::uint32_t args[2] = {HashBytes(buffer, sizeof(framework::SessionDescription)), flags};
     return kit::Record(kSetSessionDesc, self, args, 2, false);
 }
 // GetConnectionSettings: points the settings at a session description and

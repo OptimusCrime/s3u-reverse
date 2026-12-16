@@ -1255,7 +1255,7 @@ SPECS += [
     Spec("MenuCNetThread_PollSession", 0x004625e0, "thiscall", [], eax_mask=0, presets=mnt_poll_presets,
          callees={0x00467290: (0, "thiscall", "probe"), 0x004672b0: (0, "thiscall", "probe"),
                   0x004715b0: (0, "thiscall", "probe")}),
-    Spec("RunningSession_Copy", 0x0045ffd0, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
+    Spec("DirectX_CRunningSession_CopyConstruct", 0x0045ffd0, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
          presets=member_strings((0x50,), (0x50,)), globals=null_string_count,
          # a length above 0xFFFFFFFF; the self-assignment's _Xran and erase
          # need a length, but the copy has just emptied that string

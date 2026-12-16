@@ -46,6 +46,7 @@
 // Unwinding: funcinfo of 0x63cf03 (37 states, table below).
 
 #include "game/ui/controls_layout.h"
+#include "game/net/session_lists.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -84,8 +85,6 @@ String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const 
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
@@ -96,23 +95,11 @@ namespace s3re::game {
 void* __fastcall ReturnThis(void* self, void*);
 // framework/directx_input.cpp
 msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
-// framework/directx_netsession.cpp
-game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*);
-msvc6::String* __fastcall DirectX_CRunningSession_GetName(void* self, void*, msvc6::String* out);
 // framework/directx_play.cpp
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
-// graphics/graphics_helpers.cpp
-// net/menu_shared_data.cpp
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
-                                                                           std::int32_t index);
-// net/net_small.cpp
-std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*, std::uint32_t other);
-std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);
-// ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
@@ -126,60 +113,19 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kConcatCstrLeft = 0x00408e50;  // operator+(const char*, const string&) (fastcall)
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatCstr2 = 0x00437480;     // its byte-identical twin
 constexpr std::uintptr_t kItoa = 0x00621380;            // _itoa
-constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
-constexpr std::uintptr_t kGetItems = 0x0041f240;        // CListBox::GetItems
-constexpr std::uintptr_t kAddItem = 0x0041f250;         // CListBox::AddItem
-constexpr std::uintptr_t kSetSelection = 0x0041f3b0;    // CListBox::SetSelection
-constexpr std::uintptr_t kClearList = 0x0041f1e0;       // CListBox::Clear
-constexpr std::uintptr_t kShortcutIndex = 0x004684c0;   // WCValOrderedVector<CConnectionShortcut>::IndexCheck
-constexpr std::uintptr_t kShortName = 0x005bac70;       // CConnectionShortcut::GetShortName
-constexpr std::uintptr_t kServiceProvider = 0x005bac80;  // CConnectionShortcut::GetServiceProvider
-constexpr std::uintptr_t kSessionsResize = 0x00463bc0;  // RunningSessionVector_Resize
-constexpr std::uintptr_t kSessionsAssign = 0x00463b80;  // RunningSessionVector_Assign
-constexpr std::uintptr_t kSessionIndex = 0x00499700;    // WCOrderedVectorBase::base_index_check
-constexpr std::uintptr_t kSessionName = 0x005bb210;     // CRunningSession::GetName
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;      // ReturnThis (the session's description)
-constexpr std::uintptr_t kPlayerIndex = 0x00428ee0;     // watcom::PtrVector::IndexCheck
-constexpr std::uintptr_t kPlayerName = 0x005c0f20;      // DirectX::CPlayer::GetName
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 
-constexpr std::size_t kGroup = 0x38;
-constexpr std::size_t kSharedData = 0xc0;
-constexpr std::size_t kAddressControl = 0x154;  // a control pointer (vbptr at its +4)
-constexpr std::size_t kSessions = 0x200;
 
-constexpr std::size_t kSharedEvent = 0x00;  // an object whose +8 is an event handle
-constexpr std::size_t kEventHandle = 0x08;
-constexpr std::size_t kSharedRequestedState = 0x08;
-constexpr std::size_t kSharedNetState = 0x0c;
-constexpr std::size_t kSharedShortcuts = 0x18;  // vector, buffer +8, count +0x14 (shared +0x2c)
-constexpr std::size_t kSharedSessions = 0x34;
-constexpr std::size_t kSharedPlayers = 0x50;    // pointer vector, buffer +8, count +0x14 (shared +0x64)
-constexpr std::size_t kSharedErrorCode = 0x6c;
-constexpr std::size_t kSharedErrorFlag = 0x70;
-constexpr std::size_t kSharedStatusText = 0x78;
-constexpr std::size_t kSharedProvider = 0x7c;   // the chosen connection shortcut
-constexpr std::size_t kSharedGame = 0xcc;       // the chosen session
-constexpr std::size_t kVectorBuffer = 0x08;
-constexpr std::size_t kVectorCount = 0x14;
-constexpr std::size_t kItemCount = 0x14;
-constexpr std::size_t kShortcutBytes = 64;
-constexpr std::size_t kSessionBytes = 0x60;
-constexpr std::size_t kSessionBuild = 0x40;     // two dwords compared with g_buildInfo
-constexpr std::size_t kSessionVersion = 0x48;
-constexpr std::size_t kSessionFlags = 0x4c;
 
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
 constexpr std::uint32_t kIgnoredError = 0x88770136u;
@@ -189,8 +135,6 @@ constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kPulseEventLine = 289;
-constexpr int kFindSlot = 3;   // the Watcom vectors' find(value, 1, &index)
-constexpr int kShowSlot = 0;   // the group's ShowChild-like slot 0
 constexpr std::uint32_t kScrollTo = 0;
 constexpr std::uint32_t kSelect = 1;
 
@@ -262,11 +206,7 @@ void UnwindFrame(Frame& f, int state) {
     }
 }
 
-std::uint32_t Shared(std::uintptr_t self) { return Field(self, kSharedData); }
-
-void Lock(std::uintptr_t self, framework::CLock* lock) {
-    lock->Lock(reinterpret_cast<MenuSharedData*>(Shared(self))->GetLock());
-}
+void Lock(CConnectionDialog* self, framework::CLock* lock) { lock->Lock(self->shared->GetLock()); }
 
 void Empty(String* s) {
     s->allocator = 0;
@@ -295,17 +235,16 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
         f.err.Erase(0, msvc6::detail::Npos());
         state = 1;
         msvc6::String_Tidy(&f.err, nullptr, 1);
-        CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &f.message,
-                 kButtonsOk);
+        self->draw_thread->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&f.message)),
+                                          kButtonsOk);
     }
     // 0x47e3b1
-    Lock(reinterpret_cast<std::uintptr_t>(self), &f.lockA);
+    Lock(self, &f.lockA);
     state = 6;
-    Byte(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedErrorFlag) = 0;
-    Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedNetState) = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedRequestedState);
-    const std::uint32_t object = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedEvent);
-    if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
-        0) {
+    self->shared->error_flag = 0;
+    self->shared->requested_state = self->shared->net_state;
+    const std::uint32_t handle = self->shared->net_to_event->waitable.handle.handle;
+    if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(handle))) == 0) {
         f.cat.FromChars(texts::kEmpty.c_str(), kAll);
         f.flag = 1;
         state = 7;
@@ -322,22 +261,14 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
     f.lockA.Unlock();
 }
 
-bool IsTcpIp(std::uint32_t guid) {
-    return std::memcmp(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(guid)), &g_dpspGuidTcpip.get()[0],
-                       16) == 0;
-}
-
-std::uint32_t ShortcutAt(std::uint32_t shared, std::uint32_t i) {
-    const std::uint32_t vector = shared + kSharedShortcuts;
-    const std::uint32_t at =
-        CallThis(S3RE_CALL(kShortcutIndex, WCValOrderedVector_CConnectionShortcut_IndexCheck), vector, i);
-    return Field(vector, kVectorBuffer) + at * kShortcutBytes;
+bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
+    return std::memcmp(shortcut.GetServiceProvider(), &g_dpspGuidTcpip.get()[0], sizeof(framework::Guid)) == 0;
 }
 
 // The vector's find(value, 1, &index): the index, or -1.
-std::uint32_t Find(std::uint32_t vector, std::uint32_t value, std::uint32_t count, Frame& f) {
+std::uint32_t Find(watcom::VectorBase& list, const void* value, Frame& f) {
     f.flag = 0;
-    if (count != 0 && watcom::VectorAt(vector).Find(reinterpret_cast<const void*>(value), 1, &f.flag) != 0) {
+    if (list.length != 0 && list.Virtual().Find(value, 1, &f.flag) != 0) {
         return f.flag;
     }
     return kNone;
@@ -345,25 +276,18 @@ std::uint32_t Find(std::uint32_t vector, std::uint32_t value, std::uint32_t coun
 
 // 0x47e4b3: an empty connection list filled.
 void FillConnections(CConnectionDialog* self, Frame& f) {
-    for (std::uint32_t i = 0; i < Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedShortcuts + kVectorCount); ++i) {
-        const std::uint32_t name =
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CConnectionShortcut*>(ShortcutAt(Shared(reinterpret_cast<std::uintptr_t>(self)), i))->GetShortName()));
-        self->provider_list->AddItem(name, kScrollTo);
+    for (std::uint32_t i = 0; i < self->shared->shortcuts.length; ++i) {
+        const String* const name = ShortcutAt(self->shared->shortcuts, i).GetShortName();
+        self->provider_list->AddItem(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)), kScrollTo);
     }
-    const std::uint32_t provider = CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
-                                            Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedProvider);
-    if (IsTcpIp(provider)) {
+    if (IsTcpIp(self->shared->shortcut)) {
         // 0x47e524: the address controls, then the first TCP/IP shortcut.
-        std::uint32_t element = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->address_edit));
-        if (element != 0) {
-            element += 4 + static_cast<std::uint32_t>(Displacement(element + 4));
-        }
-        self->GroupVirtual().AddChild(reinterpret_cast<ui::CScreenElement*>(element));
+        ui::CEditControl* const edit = self->address_edit;
+        self->GroupVirtual().AddChild(edit == nullptr ? nullptr : edit->Element());
         self->GroupVirtual().AddChild(self->address_label);
         self->provider_list->SetSelection(kNone, kSelect);
-        for (std::uint32_t j = 0; j < Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedShortcuts + kVectorCount); ++j) {
-            if (IsTcpIp(CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
-                                 ShortcutAt(Shared(reinterpret_cast<std::uintptr_t>(self)), j)))) {
+        for (std::uint32_t j = 0; j < self->shared->shortcuts.length; ++j) {
+            if (IsTcpIp(ShortcutAt(self->shared->shortcuts, j))) {
                 self->provider_list->SetSelection(j, kSelect);
                 return;
             }
@@ -371,20 +295,17 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
         return;
     }
     // 0x47e5b1
-    const std::uint32_t shared = Shared(reinterpret_cast<std::uintptr_t>(self));
-    const std::uint32_t index =
-        Find(shared + kSharedShortcuts, shared + kSharedProvider, Field(shared, kSharedShortcuts + kVectorCount), f);
-    self->provider_list->SetSelection(index, kSelect);
+    MenuSharedData* const shared = self->shared;
+    self->provider_list->SetSelection(Find(shared->shortcuts, &shared->shortcut, f), kSelect);
 }
 
-std::uint32_t SessionAt(CConnectionDialog* self, std::uint32_t k) {
-    const std::uintptr_t sessions = reinterpret_cast<std::uintptr_t>(self) + kSessions;
-    const std::uint32_t at = CallThis(S3RE_CALL(kSessionIndex, watcom::NetDialogsVector_FixIndex), sessions, k);
-    return Field(sessions, kVectorBuffer) + at * kSessionBytes;
+// A listed session's DirectPlay description (through a folded getter of the
+// object itself).
+const framework::SessionDescription& Description(framework::CRunningSession& session) {
+    return static_cast<framework::CRunningSession*>(S3RE_CALL(kReturnThis, ReturnThis)(&session, nullptr))->desc;
 }
-
-std::uint32_t Description(CConnectionDialog* self, std::uint32_t k) {
-    return CallThis(S3RE_CALL(kReturnThis, ReturnThis), SessionAt(self, k));
+const framework::SessionDescription& Description(CConnectionDialog* self, std::uint32_t k) {
+    return Description(SessionAt(self->sessions, k));
 }
 
 // 0x47e70f: " " + the "other build" note appended.
@@ -415,8 +336,8 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
 
 // 0x47e83c: " (" + major + "." + minor + ")" appended.
 void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t k) {
-    const std::uint32_t minorSession = SessionAt(self, k);
-    const std::uint32_t majorSession = SessionAt(self, k);
+    framework::CRunningSession& minorSession = SessionAt(self->sessions, k);
+    framework::CRunningSession& majorSession = SessionAt(self->sessions, k);
     Empty(&f.cat);
     state = 12;
     const std::uint8_t allocator = 0;
@@ -430,16 +351,14 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     state = 15;
     char major[36];
     char minor[36];
-    const std::uint32_t majorValue =
-        Field(CallThis(S3RE_CALL(kReturnThis, ReturnThis), majorSession), kSessionVersion) / 100;
+    const std::uint32_t majorValue = Description(majorSession).version / 100;
     const auto* majorText =
         reinterpret_cast<const char*>(CallCdecl(S3RE_CALL(kItoa, msvc6::Crt_itoa), majorValue, major, 10u));
     const String* a = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tA8, &f.cat, majorText);
     const String* b = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.t88, a, texts::kFullStop.c_str());
     state = 16;
     state = 17;
-    const std::uint32_t minorValue =
-        Field(CallThis(S3RE_CALL(kReturnThis, ReturnThis), minorSession), kSessionVersion) % 100;
+    const std::uint32_t minorValue = Description(minorSession).version % 100;
     const auto* minorText =
         reinterpret_cast<const char*>(CallCdecl(S3RE_CALL(kItoa, msvc6::Crt_itoa), minorValue, minor, 10u));
     const String* c = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tB8, b, minorText);
@@ -463,17 +382,11 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
 
 // 0x47e5f4: the session copy and the game list.
 void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
-    const std::uintptr_t sessions = reinterpret_cast<std::uintptr_t>(self) + kSessions;
-    const std::uint32_t source = Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedSessions;
-    if (sessions != source) {
-        CallThis(S3RE_CALL(kSessionsResize, RunningSessionVector_Resize), sessions, 0u);
-        CallThis(S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign), sessions, source);
-    }
+    AssignSessions(&self->sessions, &self->shared->sessions);
     self->game_list->Clear();
-    for (std::uint32_t k = 0; k < Field(sessions, kVectorCount); ++k) {
+    for (std::uint32_t k = 0; k < self->sessions.length; ++k) {
         f.flag = k;
-        const auto* name = reinterpret_cast<const String*>(
-            CallThis(S3RE_CALL(kSessionName, DirectX_CRunningSession_GetName), SessionAt(self, k), &f.t78));
+        const String* const name = SessionAt(self->sessions, k).GetName(&f.t78);
         state = 10;
         msvc6::String_AssignSubstr(&f.line, nullptr, name, 0, msvc6::detail::Npos());
         state = 11;
@@ -481,34 +394,26 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
         state = 9;
         msvc6::String_Tidy(&f.t78, nullptr, 1);
         const std::uint32_t* build = g_buildInfo.get();
-        if (Field(Description(self, k), kSessionBuild) == build[0] &&
-            Field(Description(self, k), kSessionBuild + 4) == build[1]) {
-            if ((Byte(Description(self, k), kSessionFlags) & 1) != 0) {
+        if (Description(self, k).build[0] == build[0] && Description(self, k).build[1] == build[1]) {
+            if ((Description(self, k).options & 1) != 0) {
                 AppendBuildNote(self, f, state);
             }
         } else {
             AppendVersion(self, f, state, k);
         }
-        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->game_list)), &f.line, kScrollTo);
+        self->game_list->AddItem(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&f.line)), kScrollTo);
     }
     // 0x47eab7
-    const std::uint32_t index =
-        Find(static_cast<std::uint32_t>(sessions), Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedGame, Field(sessions, kVectorCount), f);
-    self->game_list->SetSelection(index, kSelect);
+    self->game_list->SetSelection(Find(self->sessions, &self->shared->session, f), kSelect);
 }
 
 // 0x47eafb: the players and the status text.
 void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     self->player_list->Clear();
-    for (std::uint32_t p = 0; p < Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedPlayers + kVectorCount); ++p) {
-        const std::uint32_t vector = Shared(reinterpret_cast<std::uintptr_t>(self)) + kSharedPlayers;
-        const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(vector)->Index(p);
-        auto* player = reinterpret_cast<framework::CPlayer*>(Field(Field(vector, kVectorBuffer) + at * 4, 0));
-        const std::uint32_t name = player->GetName();
-        self->player_list->AddItem(name, kScrollTo);
+    for (std::uint32_t p = 0; p < self->shared->players.length; ++p) {
+        self->player_list->AddItem(PlayerAt(self->shared->players, p)->GetName(), kScrollTo);
     }
-    const std::uint32_t text = self->graphics
-                                   ->TextAddress(Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedStatusText), kAnyVariant);
+    const std::uint32_t text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
     f.argument = &f.argumentStorage;
     Empty(f.argument);
     state = 32;
@@ -562,18 +467,19 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void*
         state = 0;
         Empty(&f.line);
         state = 1;
-        Lock(reinterpret_cast<std::uintptr_t>(self), &f.lockA);
-        const bool failed = Byte(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedErrorFlag) != 0;
-        const std::uint32_t code = Field(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedErrorCode);
+        Lock(self, &f.lockA);
+        const bool failed = self->shared->error_flag != 0;
+        const auto code = static_cast<std::uint32_t>(self->shared->last_error);
         f.lockA.Unlock();
         if (failed) {
             ReportError(self, f, state, code);
         }
         // 0x47e482
-        Lock(reinterpret_cast<std::uintptr_t>(self), &f.lockB);
+        Lock(self, &f.lockB);
         state = 9;
-        const std::uint32_t items = self->provider_list->GetItems();
-        if (Field(items, kItemCount) == 0 && Int(Shared(reinterpret_cast<std::uintptr_t>(self)), kSharedRequestedState) >= 1) {
+        const auto* const items = reinterpret_cast<const watcom::VectorBase*>(
+            static_cast<std::uintptr_t>(self->provider_list->GetItems()));
+        if (items->length == 0 && self->shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
             FillConnections(self, f);
         }
         FillGames(self, f, state);
@@ -611,6 +517,76 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void*
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr int kShowSlot = 0;   // the group's ShowChild-like slot 0
+
+constexpr int kFindSlot = 3;   // the Watcom vectors' find(value, 1, &index)
+
+constexpr std::size_t kSessionVersion = 0x48;
+
+constexpr std::size_t kSessionBuild = 0x40;     // two dwords compared with g_buildInfo
+
+constexpr std::size_t kSessionBytes = 0x60;
+
+constexpr std::size_t kItemCount = 0x14;
+
+constexpr std::size_t kVectorCount = 0x14;
+
+constexpr std::size_t kVectorBuffer = 0x08;
+
+constexpr std::size_t kSharedErrorFlag = 0x70;
+
+constexpr std::size_t kSharedErrorCode = 0x6c;
+
+constexpr std::size_t kSharedPlayers = 0x50;    // pointer vector, buffer +8, count +0x14 (shared +0x64)
+
+constexpr std::size_t kSharedShortcuts = 0x18;  // vector, buffer +8, count +0x14 (shared +0x2c)
+
+constexpr std::size_t kSharedRequestedState = 0x08;
+
+constexpr std::size_t kSharedEvent = 0x00;  // an object whose +8 is an event handle
+
+constexpr std::size_t kSessions = 0x200;
+
+constexpr std::size_t kAddressControl = 0x154;  // a control pointer (vbptr at its +4)
+
+constexpr std::size_t kSharedData = 0xc0;
+
+constexpr std::size_t kGroup = 0x38;
+
+constexpr std::uintptr_t kPlayerName = 0x005c0f20;      // DirectX::CPlayer::GetName
+
+constexpr std::uintptr_t kPlayerIndex = 0x00428ee0;     // watcom::PtrVector::IndexCheck
+
+constexpr std::uintptr_t kSessionName = 0x005bb210;     // CRunningSession::GetName
+
+constexpr std::uintptr_t kSessionIndex = 0x00499700;    // WCOrderedVectorBase::base_index_check
+
+constexpr std::uintptr_t kSessionsAssign = 0x00463b80;  // RunningSessionVector_Assign
+
+constexpr std::uintptr_t kSessionsResize = 0x00463bc0;  // RunningSessionVector_Resize
+
+constexpr std::uintptr_t kServiceProvider = 0x005bac80;  // CConnectionShortcut::GetServiceProvider
+
+constexpr std::uintptr_t kShortName = 0x005bac70;       // CConnectionShortcut::GetShortName
+
+constexpr std::uintptr_t kShortcutIndex = 0x004684c0;   // WCValOrderedVector<CConnectionShortcut>::IndexCheck
+
+constexpr std::uintptr_t kClearList = 0x0041f1e0;       // CListBox::Clear
+
+constexpr std::uintptr_t kSetSelection = 0x0041f3b0;    // CListBox::SetSelection
+
+constexpr std::uintptr_t kAddItem = 0x0041f250;         // CListBox::AddItem
+
+constexpr std::uintptr_t kGetItems = 0x0041f240;        // CListBox::GetItems
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;
@@ -799,9 +775,10 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
 
 // Wrong: the error flag never cleared.
 std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    const std::uint8_t before = Byte(Shared(self), kSharedErrorFlag);
+    MenuSharedData* const shared = reinterpret_cast<CConnectionDialog*>(self)->shared;
+    const std::uint8_t before = shared->error_flag;
     const std::uint32_t result = CConnectionDialog_OnIdle(reinterpret_cast<CConnectionDialog*>(self), edx, unused);
-    Byte(Shared(self), kSharedErrorFlag) = before;
+    shared->error_flag = before;
     return result;
 }
 

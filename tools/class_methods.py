@@ -137,8 +137,10 @@ CLASSES = [
           "game/framework/sound_buffer_methods.h"),
     Class("CDirectDraw", "DirectX_CDirectDraw", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/directdraw_methods.h"),
-    Class("CConnectionShortcut", "DirectX_CConnectionShortcut", "s3re::game::framework", "game/framework/netsession_layout.h",
+    Class("CConnectionShortcut", "DirectX_CConnectionShortcut", "s3re::game::framework", "game/framework/running_session.h",
           "game/framework/connection_shortcut_methods.h"),
+    Class("CRunningSession", "DirectX_CRunningSession", "s3re::game::framework", "game/framework/running_session.h",
+          "game/framework/running_session_methods.h"),
     Class("CTextSurface", "CTextSurface", "s3re::game", "game/graphics/text_surface.h",
           "game/graphics/text_surface_methods.h"),
     Class("CDirectPlay", "DirectX_CDirectPlay", "s3re::game::framework", "game/framework/framework_layout.h",
@@ -253,7 +255,7 @@ CLASSES = [
 ]
 # Types of parameters besides the standard ones, with their full names; a new
 # one also goes into game/class_types.h.
-TYPES = {"String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
+TYPES = {"Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase",
          "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",

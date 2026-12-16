@@ -52,7 +52,7 @@ struct CNetThread : framework::CGameThread {
     std::uint32_t bag_vtable;          // +0x50 a CWin32WaitableBag<CWin32Waitable>: what Step waits for
     WaitableList waitables;            // +0x54
     s3re::game::framework::CTimer* timer;  // +0x6c framework::CTimer* every 500 ms
-    RunningSessionArg chosen;          // +0x70 the chosen session
+    framework::CRunningSession chosen;          // +0x70 the chosen session
     msvc6::String game_name;           // +0xd0
     msvc6::String password;            // +0xe0
     std::uint8_t in_session;           // +0xf0 the thread starts with a session (OnStart calls EnterSession)

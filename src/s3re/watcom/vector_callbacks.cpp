@@ -83,14 +83,14 @@
 
 namespace s3re::game::framework {
 struct CConnectionShortcut;
-struct SessionDesc;
+struct CRunningSession;
 }  // namespace s3re::game::framework
 
 namespace s3re::game {
 struct CTeam;
 struct DirkPlayer;
 using framework::CConnectionShortcut;
-using framework::SessionDesc;
+using framework::CRunningSession;
 
 // Our replacements called here (S3RE_CALL, game/call.h). The comparisons
 // take their own record types; CompareThrough/ComparePointees call them as
@@ -105,9 +105,9 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, voi
 std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void*,
                                                       const void* other);  // framework/directx_drawer.cpp
 bool __fastcall DirectX_CRunningSession_Equals(void* self, void*,
-                                               const SessionDesc* other);  // framework/directx_netsession.cpp
+                                               const CRunningSession* other);  // framework/directx_netsession.cpp
 bool __fastcall DirectX_CRunningSession_Less(void* self, void*,
-                                             const SessionDesc* other);  // framework/directx_netsession.cpp
+                                             const CRunningSession* other);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(game::lobby::ChatMessage* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(game::framework::CLobbyServer* self, void*, const void* other);  // net/lobby_server.cpp

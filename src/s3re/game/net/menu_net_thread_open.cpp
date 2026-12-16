@@ -90,7 +90,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kSessionListDestroy = S3RE_CODE(0x004633d0, El
 S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
 S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
 constexpr std::uintptr_t kIsSuperseded = 0x004682d0;       // CMenuSharedData::IsRequestSuperseded
-S3RE_CODE_CONSTANT std::uintptr_t kGetInstance = S3RE_CODE(0x005bb200, DirectX_CRunningSession_GetInstance);        // DirectX::CRunningSession::GetInstance
 S3RE_CODE_CONSTANT std::uintptr_t kFindSession = S3RE_CODE(0x005bbed0, DirectX_CGameNetSession_FindSession);        // DirectX::CGameNetSession::FindSession(desc*, flags)
 constexpr std::uintptr_t kOpenGame = 0x0046ff80;           // CNetSession::OpenGame(session*, name*, password*, flag)
 S3RE_CODE_CONSTANT std::uintptr_t kHResultOf = S3RE_CODE(0x00613900, GetMemberDword18);          // GetMemberDword18
@@ -116,7 +115,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_A
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kFindFlags = 2;
-constexpr std::uint32_t kSessionDescBytes = 0x50;
 constexpr std::uint32_t kPrivateFlag = 0x20;                                   // DPSESSION_PRIVATE
 constexpr std::int32_t kSessionNotFound = static_cast<std::int32_t>(0x887700f0u);
 constexpr std::int32_t kSessionPrivate = static_cast<std::int32_t>(0x8877014au);
@@ -128,27 +126,8 @@ constexpr std::uint32_t kLobbyStateJoined = 5;
 constexpr std::size_t kLobbyPlayerBytes = 0x80;  // room for a LobbyClient::CPlayer (0x54 bytes)
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
-#pragma pack(push, 1)
-// DirectX::CRunningSession: a DPSESSIONDESC2 and its name.
-using RunningSession = RunningSessionArg;
-static_assert(sizeof(RunningSession::desc) == kSessionDescBytes);
-struct SessionDesc {  // DPSESSIONDESC2
-    std::uint32_t size;
-    std::uint32_t flags;
-    std::uint32_t instance[4];
-    std::uint32_t application[4];
-    std::uint32_t max_players;      // +0x28
-    std::uint32_t current_players;  // +0x2c
-    std::uint32_t name;
-    std::uint32_t password;         // +0x34
-    std::uint32_t reserved[2];
-    std::uint32_t user[4];
-};
-#pragma pack(pop)
-static_assert(sizeof(RunningSession) == 0x60);
-static_assert(offsetof(SessionDesc, max_players) == 0x28);
-static_assert(offsetof(SessionDesc, password) == 0x34);
-static_assert(sizeof(SessionDesc) == kSessionDescBytes);
+using framework::SessionDescription;
+using RunningSession = framework::CRunningSession;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -225,12 +204,11 @@ std::int32_t TakeHResult(void* caught) {
 // 0x460730..0x460805: the session looked up in the lobby.
 std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* session) {
     const char* const password = thread->password.ptr;
-    SessionDesc desc{};
-    desc.size = kSessionDescBytes;
-    std::memcpy(desc.application, &g_applicationGuid, sizeof(desc.application));
-    desc.password = password != nullptr ? Word(password) : Word(g_stringNullBuffer.get());
-    std::memcpy(desc.instance, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call0(kGetInstance, Word(session)))),
-                sizeof(desc.instance));
+    SessionDescription desc{};
+    desc.size = sizeof(desc);
+    std::memcpy(&desc.application, &g_applicationGuid, sizeof(desc.application));
+    desc.password = password != nullptr ? password : reinterpret_cast<const char*>(g_stringNullBuffer.get());
+    desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
     if ((Call2(kFindSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), Word(&desc), kFindFlags) & 0xff) == 0) {
         return kSessionNotFound;
     }
@@ -250,8 +228,9 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
     void* caught = nullptr;
     __try {
-        S3RE_CALL_AS(kOpenGame, CNetSession_OpenGame, Member4)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), nullptr, Word(thread->chosen.desc),
-                                                               Word(name), Word(&thread->password), 0);
+        S3RE_CALL_AS(kOpenGame, CNetSession_OpenGame, Member4)(
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), nullptr,
+            Word(&thread->chosen.desc), Word(name), Word(&thread->password), 0);
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         return TakeHResult(caught);
@@ -261,7 +240,7 @@ std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
 // 0x46082d..0x46098a: the session taken over and opened.
 std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session, std::uint8_t allocator,
                             const std::uint8_t* passwordTopByte) {
-    std::memcpy(thread->chosen.desc, session->desc, sizeof(thread->chosen.desc));
+    thread->chosen.desc = session->desc;
     Assign(&thread->chosen.name, &session->name);
     String empty;
     MakeFromText(&empty, allocator, texts::kEmpty.c_str());
@@ -501,7 +480,7 @@ std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, std::u
 // FindSession(desc, flags): the description hashed (its password pointer
 // normalized); the found session's flags and player counts written.
 std::uint32_t __fastcall FindStub(std::uint32_t self, void*, std::uint32_t descAddress, std::uint32_t flags) {
-    auto* const desc = reinterpret_cast<SessionDesc*>(static_cast<std::uintptr_t>(descAddress));
+    auto* const desc = reinterpret_cast<SessionDescription*>(static_cast<std::uintptr_t>(descAddress));
     const auto* const words = reinterpret_cast<const std::uint32_t*>(desc);
     std::uint32_t h = 0;
     for (int i = 0; i < 20; ++i) {

@@ -27,6 +27,7 @@
 // strings of the error, 9 the error message (when its flag is set), 10 it
 // again (_Tidy).
 
+#include "game/net/session_lists.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -58,8 +59,6 @@ void __fastcall String_TidyFree(String* self, void*);
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -71,37 +70,18 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-// ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
-constexpr std::uintptr_t kIndexCheck = 0x00499700;      // WCOrderedVectorBase::base_index_check
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
 constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy(true)
 
-constexpr std::size_t kSharedData = 0xc0;
-constexpr std::size_t kGameList = 0x200;       // a Watcom vector of 0x60-byte records, buffer at +8
-constexpr std::size_t kSharedEvent = 0x00;     // an object whose +8 is an event handle
-constexpr std::size_t kSharedNetState = 0x0c;
-constexpr std::size_t kSharedBusy = 0x14;
-constexpr std::size_t kSharedGame = 0xcc;      // a copy of the chosen record
-constexpr std::size_t kGameRecordBytes = 0x60;
-constexpr std::size_t kGameRecordPlain = 0x50;  // the bytes before its string
-constexpr std::size_t kEventHandle = 0x08;
 
 constexpr std::uint32_t kNoGame = 0xffffffffu;
-constexpr std::uint32_t kNetStateGameChosen = 3;
-constexpr std::uint32_t kNetStateConnected = 2;
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
@@ -195,18 +175,17 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state,
         msvc6::String_Tidy(&frame.first, nullptr, 1);
     }
     state = 3;
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread)), &frame.message,
-             kButtonsOk);
+    self->draw_thread->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.message)),
+                                      kButtonsOk);
     state = 4;
     frame.message.Erase(0, msvc6::detail::Npos());
     ReleaseInline(frame.message);
 }
 
 // The shared data's event pulsed; when that fails the Win32 error thrown.
-void PulseOrThrow(std::uint32_t shared, Frame& frame, volatile int& state, std::uint32_t index) {
-    const std::uint32_t object = Field(shared, kSharedEvent);
-    if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) !=
-        0) {
+void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& state, std::uint32_t index) {
+    const std::uint32_t handle = shared.net_to_event->waitable.handle.handle;
+    if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(handle))) != 0) {
         return;
     }
     const auto allocator = static_cast<std::uint8_t>(index);
@@ -254,28 +233,21 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* sel
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     __try {
-        const std::uint32_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
-        if (Byte(shared, kSharedBusy) != 0) {
+        if (self->shared->busy != 0) {
             ShowBusyMessage(self, frame, state, static_cast<std::uint8_t>(index));
         } else {
-            frame.lock.Lock(reinterpret_cast<MenuSharedData*>(shared)->GetLock());
+            frame.lock.Lock(self->shared->GetLock());
             state = 5;
             if (index != kNoGame) {
-                const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + kGameList;
-                const std::uint32_t at =
-                    CallThis(S3RE_CALL(kIndexCheck, watcom::NetDialogsVector_FixIndex), list, index);
-                const std::uint32_t record = Field(list, 8) + at * kGameRecordBytes;
-                const std::uint32_t target = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)) + kSharedGame;
-                std::memmove(reinterpret_cast<void*>(static_cast<std::uintptr_t>(target)),
-                             reinterpret_cast<const void*>(static_cast<std::uintptr_t>(record)), kGameRecordPlain);
-                msvc6::String_AssignSubstr(reinterpret_cast<String*>(target + kGameRecordPlain), nullptr,
-                                           reinterpret_cast<const String*>(record + kGameRecordPlain), 0,
+                const framework::CRunningSession& chosen = SessionAt(self->sessions, index);
+                self->shared->session.desc = chosen.desc;
+                msvc6::String_AssignSubstr(&self->shared->session.name, nullptr, &chosen.name, 0,
                                            msvc6::detail::Npos());
-                Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) = kNetStateGameChosen;
-            } else if (Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) == kNetStateGameChosen) {
-                Field(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), kSharedNetState) = kNetStateConnected;
+                self->shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
+            } else if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
+                self->shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
             }
-            PulseOrThrow(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)), frame, state, index);
+            PulseOrThrow(*self->shared, frame, state, index);
             state = -1;
             frame.lock.Unlock();
         }
@@ -298,6 +270,34 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* sel
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kGameRecordPlain = 0x50;  // the bytes before its string
+
+constexpr std::size_t kGameRecordBytes = 0x60;
+
+constexpr std::size_t kSharedGame = 0xcc;      // a copy of the chosen record
+
+constexpr std::size_t kSharedBusy = 0x14;
+
+constexpr std::size_t kSharedNetState = 0x0c;
+
+constexpr std::size_t kSharedEvent = 0x00;     // an object whose +8 is an event handle
+
+constexpr std::size_t kGameList = 0x200;       // a Watcom vector of 0x60-byte records, buffer at +8
+
+constexpr std::size_t kSharedData = 0xc0;
+
+constexpr std::uintptr_t kIndexCheck = 0x00499700;      // WCOrderedVectorBase::base_index_check
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

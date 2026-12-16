@@ -87,7 +87,6 @@ using watcom::VectorBase;
 
 S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
 S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
-S3RE_CODE_CONSTANT std::uintptr_t kFreshSessionDesc = S3RE_CODE(0x005bb040, NetSession_Init_5bb040);   // NetSession::Init_5bb040
 constexpr std::uintptr_t kOpenGame = 0x0046ff80;           // CNetSession::OpenGame(session, name*, password*, flag)
 S3RE_CODE_CONSTANT std::uintptr_t kHResultOf = S3RE_CODE(0x00613900, GetMemberDword18);          // GetMemberDword18
 constexpr std::uintptr_t kConcatLeft = 0x00408e50;         // string(const char*, const string&) (fastcall)
@@ -129,17 +128,8 @@ constexpr std::uint32_t kPlayerLinkOffset = 0x2c;
 constexpr std::uint32_t kHostedLobbyState1 = 3;  // the lobby manager's states that host the game
 constexpr std::uint32_t kHostedLobbyState2 = 4;
 constexpr std::uint32_t kSlotDescribe = 1;
-constexpr std::uint32_t kSessionDescBytes = 0x50;
 constexpr std::size_t kLobbyPlayerBytes = 0x80;  // room for a LobbyClient::CPlayer (0x54 bytes)
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
-
-#pragma pack(push, 1)
-struct FreshDesc {  // what Init_5bb040 makes: a description and its name
-    std::uint8_t desc[kSessionDescBytes];
-    String name;
-};
-#pragma pack(pop)
-static_assert(sizeof(FreshDesc) == 0x60);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -273,7 +263,7 @@ void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::ui
         Call0(kEmptyHook, list);
     }
     thread->poll_countdown = kCountdown;
-    FreshDesc desc{};
+    framework::CRunningSession desc{};
     const std::uint32_t out = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CGameNetSession*>(thread->session)->GetSessionDesc(&desc)));
     std::memcpy(guid, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call0(kGetInstance, out))), 16);
     DestroyString(&desc.name);
@@ -387,9 +377,9 @@ std::uint32_t __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, v
     GameDebugLog(texts::kNetCreateSessionBegin);
     self->shared->BeginNetOperation(0);
 
-    FreshDesc fresh{};
-    Call0(kFreshSessionDesc, Word(&fresh));
-    std::memcpy(self->chosen.desc, fresh.desc, sizeof(self->chosen.desc));
+    framework::CRunningSession fresh{};
+    fresh.ConstructEmpty();
+    self->chosen.desc = fresh.desc;
     Assign(&self->chosen.name, &fresh.name);
     DestroyString(&fresh.name);
     Assign(&self->game_name, sessionName);
@@ -506,7 +496,7 @@ std::uint32_t __fastcall NewLinkStub(std::uint32_t self, void*, std::uint32_t va
 std::uint32_t __fastcall SessionDescStub(std::uint32_t self, void*, std::uint32_t out) {
     const std::uint32_t args[1] = {out};
     kit::Record(static_cast<std::uint32_t>(kGetSessionDesc), self, args, 1, false);
-    std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(out)), 0, sizeof(FreshDesc));
+    std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(out)), 0, sizeof(framework::CRunningSession));
     return out;
 }
 // MapName(result): an empty string.
@@ -581,7 +571,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 // heap texts of the thread's strings replaced by their hashes.
 void Normalize(std::uintptr_t base) {
     auto* const thread = reinterpret_cast<menus::CNetThread*>(base + kThis);
-    std::memset(thread->chosen.desc + 4, 0, sizeof(thread->chosen.desc) - 4);
+    thread->chosen.desc = {thread->chosen.desc.size};
     for (String* s : {&thread->chosen.name, &thread->game_name, &thread->password}) {
         if (s->ptr != nullptr) {
             s->ptr = reinterpret_cast<char*>(static_cast<std::uintptr_t>(TextHash(s->ptr) | 1));

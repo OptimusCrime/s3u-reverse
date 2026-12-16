@@ -9,6 +9,7 @@
 // use them (directx_netsession*.cpp).
 
 #include "game/framework/framework_layout.h"
+#include "game/framework/running_session.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -18,37 +19,6 @@
 namespace s3re::game::framework {
 
 #pragma pack(push, 1)
-
-// A GUID as DirectPlay passes it (16 bytes, copied as four dwords).
-struct Guid {
-    std::uint32_t words[4];
-};
-static_assert(sizeof(Guid) == 16);
-
-// DirectX::CConnectionShortcut (0x40 bytes, vtable 0x65ccb0): one DirectPlay
-// connection (service provider) as EnumConnections reports it, with a copy
-// of its connection data (the DirectPlay address to InitializeConnection
-// with).
-struct CConnectionShortcut {
-    std::uint32_t vtable;            // +0x00
-    Guid serviceProvider;            // +0x04 the service provider's GUID
-    void* connection;                // +0x14 lpConnection, operator new'd copy of the address (0: none)
-    std::uint32_t connectionSize;    // +0x18
-    msvc6::String shortName;         // +0x1c the DPNAME's short name
-    msvc6::String longName;          // +0x2c the DPNAME's long name
-    std::uint32_t flags;             // +0x3c EnumConnections' flags
-
-    // <generated methods: python tools/class_methods.py gen>
-    void* ConstructEmpty();
-    std::uint32_t Destroy();
-    s3re::msvc6::String* GetShortName();
-    void* ScalarDeletingDestructor(std::uint32_t flags);
-    // </generated methods>
-};
-static_assert(offsetof(CConnectionShortcut, connection) == 0x14);
-static_assert(offsetof(CConnectionShortcut, shortName) == 0x1c);
-static_assert(offsetof(CConnectionShortcut, longName) == 0x2c);
-static_assert(sizeof(CConnectionShortcut) == 0x40);
 
 // DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0).
 struct CGameNetSession {
@@ -63,7 +33,7 @@ struct CGameNetSession {
     watcom::VectorBase* playerList;     // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
     // FindSession 0x5bbed0 and its EnumSessions callback 0x5bc580:
     Guid findInstance;                  // +0x94 the guidInstance looked for
-    std::uint32_t foundDesc[20];        // +0xa4 the DPSESSIONDESC2 found (0x50 bytes)
+    SessionDescription foundDesc;       // +0xa4 the session found
     std::uint8_t found;                 // +0xf4 set by the callback when the session was seen
 
     // <generated methods: python tools/class_methods.py gen>
@@ -104,4 +74,3 @@ static_assert(offsetof(CGameNetSession, found) == 0xf4);
 
 }  // namespace s3re::game::framework
 #include "game/framework/game_net_session_methods.h"
-#include "game/framework/connection_shortcut_methods.h"

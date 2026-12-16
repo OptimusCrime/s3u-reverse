@@ -309,13 +309,13 @@ std::uint32_t __fastcall DirectX_CGameRemotePlayer_Destroy(void* self, void*);  
 std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(void* self, void*);  // framework/directx_play_players.cpp
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
-void* __fastcall SessionDesc_Construct_5bb0b0(void* self, void* /*edx*/,
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(void* self, void* /*edx*/,
                                               const void* desc);                // framework/string_members.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);  // net/net_small.cpp
-std::uint32_t __fastcall RunningSession_Copy(std::uintptr_t self, void*,
+std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
                                              std::uint32_t other);                     // net/menu_net_thread.cpp
-void* __fastcall SessionDesc_Assign_5be000(void* self, void* /*edx*/, const void* x);  // framework/string_members.cpp
+void* __fastcall DirectX_CRunningSession_Assign(void* self, void* /*edx*/, const void* x);  // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(void* self, void* /*edx*/);               // framework/string_members.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
@@ -1504,7 +1504,7 @@ void* __fastcall DirectX_CGameNetSession_GetSessionDesc(framework::CGameNetSessi
     std::uint8_t buffer[kConnectionSettingsBytes];
     std::uint32_t size = kConnectionSettingsBytes;
     reinterpret_cast<framework::CDirectPlay*>(self)->DPGetSessionDesc(Ptr(buffer), Ptr(&size));
-    Call(S3RE_CALL(kSessionDescConstruct, SessionDesc_Construct_5bb0b0), out, Ptr(buffer));
+    Call(S3RE_CALL(kSessionDescConstruct, DirectX_CRunningSession_ConstructFromDescription), out, Ptr(buffer));
     return out;
 }
 
@@ -1536,7 +1536,7 @@ std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetS
     }
     DebugLog(texts::kNetStopFindSession, found);
     if (found != 0) {
-        std::memcpy(desc, session->foundDesc, sizeof(session->foundDesc));
+        std::memcpy(desc, &session->foundDesc, sizeof(session->foundDesc));
     }
     return found;
 }
@@ -1853,20 +1853,20 @@ void InsertSession(VectorBase* list, std::uint8_t* local) {
     const auto length = static_cast<std::int32_t>(list->length);
     if (at == length) {
         if (element(static_cast<std::uint32_t>(at)) != 0) {
-            Call(S3RE_CALL(kSessionCopyConstruct, RunningSession_Copy),
+            Call(S3RE_CALL(kSessionCopyConstruct, DirectX_CRunningSession_CopyConstruct),
                  reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))), Ptr(local));
         }
     } else {
         const std::uint32_t last = element(static_cast<std::uint32_t>(length));
         if (last != 0) {
-            Call(S3RE_CALL(kSessionCopyConstruct, RunningSession_Copy),
+            Call(S3RE_CALL(kSessionCopyConstruct, DirectX_CRunningSession_CopyConstruct),
                  reinterpret_cast<void*>(static_cast<std::uintptr_t>(last)), last - kRunningSessionBytes);
         }
         for (std::int32_t i = length - 2; i >= at; --i) {
-            Call(S3RE_CALL(kSessionAssign, SessionDesc_Assign_5be000),
+            Call(S3RE_CALL(kSessionAssign, DirectX_CRunningSession_Assign),
                  reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(i + 1))), element(i));
         }
-        Call(S3RE_CALL(kSessionAssign, SessionDesc_Assign_5be000),
+        Call(S3RE_CALL(kSessionAssign, DirectX_CRunningSession_Assign),
              reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))), Ptr(local));
     }
     ++list->length;
@@ -1900,7 +1900,7 @@ std::uint32_t __stdcall DirectX_CDirectPlay_CollectSession(const void* desc, std
         return 0;
     }
     alignas(4) std::uint8_t local[kRunningSessionBytes];
-    Call(S3RE_CALL(kSessionDescConstruct, SessionDesc_Construct_5bb0b0), local, Ptr(desc));
+    Call(S3RE_CALL(kSessionDescConstruct, DirectX_CRunningSession_ConstructFromDescription), local, Ptr(desc));
     InsertSessionGuarded(list, local);
     // The local destroyed (its name: split, erase, freed; inlined).
     msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(local + kRunningSessionName), nullptr);
@@ -2256,7 +2256,7 @@ std::uint32_t __stdcall DirectX_CGameNetSession_MatchSession(const std::uint8_t*
     if (std::memcmp(desc + kDescInstanceOffset, &session->findInstance, sizeof(session->findInstance)) != 0) {
         return 1;
     }
-    std::memcpy(session->foundDesc, desc, sizeof(session->foundDesc));
+    std::memcpy(&session->foundDesc, desc, sizeof(session->foundDesc));
     session->found = 1;
     DebugLog(texts::kNetFoundSession);
     return 0;

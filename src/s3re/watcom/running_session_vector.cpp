@@ -37,6 +37,7 @@
 
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "game/framework/running_session.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -70,10 +71,7 @@ constexpr std::uint32_t kDescriptionBytes = 0x50;
 constexpr std::uint32_t kCopyAll = 0xffffffff;  // the length the element copy passes
 constexpr std::uint8_t kFrozen = 0xff;
 
-struct RunningSession {
-    std::uint8_t description[kDescriptionBytes];
-    String name;
-};
+using RunningSession = game::framework::CRunningSession;
 static_assert(sizeof(RunningSession) == kElementBytes);
 
 std::uint32_t Word(const void* p) {
@@ -165,7 +163,7 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*
                 continue;
             }
             const RunningSession* const from = Element(self->data, i);
-            std::memcpy(to->description, from->description, kDescriptionBytes);
+            to->desc = from->desc;
             to->name.allocator = static_cast<std::uint8_t>(n);
             to->name.ptr = nullptr;
             to->name.len = 0;
@@ -206,7 +204,7 @@ std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*, 
             continue;
         }
         const RunningSession* const element = Element(from->data, i);
-        std::memcpy(to->description, element->description, kDescriptionBytes);
+        to->desc = element->desc;
         CopyName(&to->name, &element->name, static_cast<std::uint8_t>(Word(from)));
     }
     return static_cast<std::uint32_t>(self->filled);

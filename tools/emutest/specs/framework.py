@@ -69,7 +69,7 @@ SPECS += [
     Spec("AssignTwoDwordsAndString_4499e0", 0x004499e0, "thiscall", [SELF_OR_OTHER],
          presets=member_strings((0x08,), (0x08,)), globals=null_string_count,
          exempt_blocks=(0x00449a0e, 0x00449a1d)),  # NPOS
-    Spec("SessionDesc_Assign_5be000", 0x005be000, "thiscall", [SELF_OR_OTHER],
+    Spec("DirectX_CRunningSession_Assign", 0x005be000, "thiscall", [SELF_OR_OTHER],
          presets=member_strings((0x50,), (0x50,)), globals=null_string_count,
          exempt_blocks=(0x005be02f, 0x005be03a)),  # NPOS
     # Dead: 0x5ed5d8 (NPOS) and the whole self-assignment path from 0x5ed5de
@@ -79,7 +79,7 @@ SPECS += [
          presets=member_strings((0x14,), (0x14,)), globals=null_string_count,
          exempt_blocks=(0x005ed5d8, 0x005ed5de, 0x005ed5e7, 0x005ed5ec, 0x005ed5fc, 0x005ed5fe,
                         0x005ed602, 0x005ed62a, 0x005ed632)),
-    Spec("SessionDesc_Construct_5bb0b0", 0x005bb0b0, "thiscall",
+    Spec("DirectX_CRunningSession_ConstructFromDescription", 0x005bb0b0, "thiscall",
          [one_of(0, STRING_OTHER_PTR, STRING_OTHER_PTR, STRING_OTHER_PTR)], presets=session_desc,
          globals=empty_text),
     Spec("CDirectDrawDevice_Construct", 0x005b6790, "thiscall",
@@ -160,7 +160,7 @@ SPECS += [
     Spec("Lobby_ZeroSixDwords_5ec1e0", 0x005ec1e0, "thiscall", []),
     Spec("Credits_TextStyle_Construct", 0x005a0960, "thiscall", []),
     Spec("Win32_CFile_Construct", 0x006195c0, "thiscall", []),
-    Spec("NetSession_Init_5bb040", 0x005bb040, "thiscall", []),
+    Spec("DirectX_CRunningSession_ConstructEmpty", 0x005bb040, "thiscall", []),
     Spec("Lobby_Init_5ebfb0", 0x005ebfb0, "thiscall", []),
     Spec("Lobby_FreeBlock_601250", 0x00601250, "thiscall", [], presets=pointer_or_null(4, SCRATCH)),
     Spec("DirectX_CPlayer_Clear", 0x005c0ef0, "thiscall", [], presets=member_strings((0x0c, 0x1c))),

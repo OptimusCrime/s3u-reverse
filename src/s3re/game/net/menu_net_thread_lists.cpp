@@ -99,7 +99,7 @@ namespace s3re::game {
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
-std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);       // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void*);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -125,7 +125,6 @@ constexpr std::uintptr_t kPlayerSetupById = 0x00435390;  // GameSettings::Player
 constexpr std::uintptr_t kTakeTypedKeys = 0x0049f9d0;    // Dirk::CPlayer::TakeTypedKeys
 constexpr std::uintptr_t kSendKeys = 0x00471ed0;         // CNetSession::SendTypedKeys (ours)
 constexpr std::uintptr_t kSessionsResize = 0x00463510;   // WCBareVectorBase<CRunningSession>::resize
-constexpr std::uintptr_t kSessionInit = 0x005bb040;      // NetSession::Init_5bb040 (CRunningSession)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;     // std::string::assign(x, pos, n)
 
 const std::uint32_t kShortcutListVtable = vtables::kWCBareVectorBase_CConnectionShortcut;  // its destructor's
@@ -138,16 +137,7 @@ constexpr std::uint32_t kKeysGrow = 5;
 constexpr std::int32_t kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
 constexpr std::uint32_t kFtpTextOffset = 0x94;                  // the FTP transfer object's string
-constexpr std::uint32_t kSessionCopyBytes = 0x50;               // a CRunningSession before its string
 constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text id
-
-// DirectX::CRunningSession (0x60 bytes; its string at +0x50).
-struct RunningSession {
-    std::uint8_t bytes[kSessionCopyBytes];
-    String name;
-};
-static_assert(sizeof(RunningSession) == 0x60);
-
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -344,12 +334,11 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, v
         thread->shared->unk074 = 0;
         thread->shared->last_error = 0;
         thread->shared->status_text = kStatusSessionsReset;
-        RunningSession empty{};  // the bytes Init leaves alone: 0 (see the header)
-        S3RE_CALL(kSessionInit, NetSession_Init_5bb040)(&empty, nullptr);
+        framework::CRunningSession empty{};  // the bytes the constructor leaves alone: 0 (see the header)
+        empty.ConstructEmpty();
         MenuSharedData* const shared = thread->shared;
-        std::memcpy(shared->session, empty.bytes, kSessionCopyBytes);
-        (&shared->session_name)
-            ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&empty.name), 0, msvc6::detail::Npos());
+        shared->session.desc = empty.desc;
+        shared->session.name.AssignSubstr(&empty.name, 0, msvc6::detail::Npos());
         // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
         // without a buffer, so only its fields are zeroed (a local).
     } __finally {
@@ -472,7 +461,7 @@ void SetupPointers(test::Rng& r, std::uint8_t* b) {
 // uninitialized stack (see the header): cleared after each run.
 std::uint32_t MaskSession(std::uintptr_t base, std::uint32_t eax) {
     std::memset(reinterpret_cast<void*>(base + kShared + offsetof(MenuSharedData, session) + 4), 0,
-                kSessionCopyBytes - 4);
+                sizeof(framework::SessionDescription) - 4);
     return eax;
 }
 

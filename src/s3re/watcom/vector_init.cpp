@@ -79,7 +79,7 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);             // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);        // framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CRunningSession_ConstructEmpty(void* self, void*);        // framework/framework_helpers.cpp
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
                                                    std::uint32_t b);  // framework/framework_helpers.cpp
 }  // namespace s3re::game
@@ -182,7 +182,7 @@ void __fastcall InitUpTo_414b10(VectorBase* self, void*, std::int32_t n) {
 // Purpose: Constructs network session records up to element n.
 void __fastcall InitUpTo_463350(VectorBase* self, void*, std::int32_t n) {
     InitUpToWith(self, n, 0x60,
-                 S3RE_CALL_AS(kRunningSessionConstructor, game::NetSession_Init_5bb040, ConstructElementFn));
+                 S3RE_CALL_AS(kRunningSessionConstructor, game::DirectX_CRunningSession_ConstructEmpty, ConstructElementFn));
 }
 
 // Purpose: Constructs the lobby's, the network's and the display code's

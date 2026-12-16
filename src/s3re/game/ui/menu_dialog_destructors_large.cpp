@@ -461,7 +461,7 @@ void DestroySessionList(watcom::VectorBase* list) {
     list->vtable = vtables::kWCBareVectorBase_CRunningSession;
     if (list->data != 0) {
         Call0(S3RE_CALL(kContainerHook, NoOp), reinterpret_cast<std::uintptr_t>(list));
-        auto* const sessions = reinterpret_cast<RunningSessionArg*>(list->data);
+        auto* const sessions = reinterpret_cast<framework::CRunningSession*>(list->data);
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(list->filled); ++i) {
             sessions[i].name.Destroy();
         }

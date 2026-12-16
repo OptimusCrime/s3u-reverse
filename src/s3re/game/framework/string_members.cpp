@@ -25,6 +25,7 @@
 // unrelated stack slot; we copy the same byte.
 
 #include "game/framework/framework_layout.h"
+#include "game/framework/running_session.h"
 #include "game/raw.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -45,13 +46,12 @@ using msvc6::String;
 namespace sd = msvc6::detail;
 
 // DPSESSIONDESC2 (80 bytes) and a GUID (16 bytes), copied as dwords.
-constexpr std::uint32_t kSessionDescDwords = 0x50 / 4;
 constexpr std::uint32_t kGuidDwords = 16 / 4;
 
 namespace {
 
 using framework::CRegistryValueInfo;
-using framework::SessionDesc;
+using framework::CRunningSession;
 
 // The string member at `offset` of a test buffer, for the tests' generic
 // per-offset comparisons (each function's own struct is below).
@@ -205,9 +205,9 @@ void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* edx);
 void __fastcall SetStringMember14_412130(void* self, void* edx, const String* x);
 void __fastcall SetStringMember10_4181f0(void* self, void* edx, const String* x);
 void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);
-void* __fastcall SessionDesc_Assign_5be000(void* self, void* edx, const void* x);
+void* __fastcall DirectX_CRunningSession_Assign(void* self, void* edx, const void* x);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
-void* __fastcall SessionDesc_Construct_5bb0b0(void* self, void* edx, const void* desc);
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(void* self, void* edx, const void* desc);
 void* __fastcall CDirectDrawDevice_Construct(void* self, void* edx, const void* guid, const char* description,
                                              const char* name);
 void* __fastcall CRegistryValueInfo_Construct(void* self, void* edx, String name, std::uint32_t value);
@@ -268,10 +268,10 @@ S3RE_HOOK(0x0045f060, DestroyStringMember50_45f060, DestroyFn, Original_DestroyS
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x50 (also run by exception cleanup); probably the
-// session description (SessionDesc, whose only class-type member is its
+// session description (CRunningSession, whose only class-type member is its
 // name at +0x50; Dirk\MenuNetThread.cpp handles network sessions).
 void __fastcall DestroyStringMember50_45f060(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<SessionDesc>(self)->name, nullptr);
+    msvc6::String_Destroy(&As<CRunningSession>(self)->name, nullptr);
 }
 
 S3RE_HOOK(0x00499470, DestroyStringMember04_499470, DestroyFn, Original_DestroyStringMember04_499470, DestroyStringMember04_499470);
@@ -337,15 +337,15 @@ void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* /*edx*/, cons
     return self;
 }
 
-S3RE_HOOK(0x005be000, SessionDesc_Assign_5be000, AssignFn, Original_SessionDesc_Assign_5be000,
-          SessionDesc_Assign_5be000);
+S3RE_HOOK(0x005be000, DirectX_CRunningSession_Assign, AssignFn, Original_DirectX_CRunningSession_Assign,
+          DirectX_CRunningSession_Assign);
 
 // Purpose: Copies a network session description (operator=): the 80-byte
 // DirectPlay record and the session name string.
-void* __fastcall SessionDesc_Assign_5be000(void* self, void* /*edx*/, const void* x) {
-    SessionDesc* const to = As<SessionDesc>(self);
-    const SessionDesc* const from = As<SessionDesc>(x);
-    CopyDwords(to, from, kSessionDescDwords);  // the whole DPSESSIONDESC2 (+0..+0x50)
+void* __fastcall DirectX_CRunningSession_Assign(void* self, void* /*edx*/, const void* x) {
+    CRunningSession* const to = As<CRunningSession>(self);
+    const CRunningSession* const from = As<CRunningSession>(x);
+    to->desc = from->desc;
     AssignMember(&to->name, &from->name);
     return self;
 }
@@ -372,24 +372,24 @@ void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* /*edx*/, const void
 
 using SessionDescConstructFn = void*(__fastcall*)(void* self, void* edx, const void* desc);
 
-S3RE_HOOK(0x005bb0b0, SessionDesc_Construct_5bb0b0, SessionDescConstructFn,
-          Original_SessionDesc_Construct_5bb0b0, SessionDesc_Construct_5bb0b0);
+S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionDescConstructFn,
+          Original_DirectX_CRunningSession_ConstructFromDescription, DirectX_CRunningSession_ConstructFromDescription);
 
 // Purpose: Builds a network session description from a DirectPlay one
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
-void* __fastcall SessionDesc_Construct_5bb0b0(void* self, void* /*edx*/, const void* desc) {
+void* __fastcall DirectX_CRunningSession_ConstructFromDescription(void* self, void* /*edx*/, const void* desc) {
     const auto low = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(desc));
-    SessionDesc* const session = As<SessionDesc>(self);
+    CRunningSession* const session = As<CRunningSession>(self);
     String* name = &session->name;
     name->allocator = low;
     sd::Clear(name);
     if (desc == nullptr) {
-        session->desc[0] = 0;
+        session->desc.size = 0;
         return self;
     }
-    CopyDwords(session, desc, kSessionDescDwords);  // the DPSESSIONDESC2
-    const char* text = As<SessionDesc>(desc)->sessionName;
+    session->desc = *As<framework::SessionDescription>(desc);
+    const char* text = session->desc.name;
     if (text != nullptr) {
         String temporary{};
         temporary.allocator = low;
@@ -582,9 +582,9 @@ Members OriginalMembers() {
             Original_SetStringMember14_412130,
             Original_SetStringMember10_4181f0,
             Original_AssignTwoDwordsAndString_4499e0,
-            Original_SessionDesc_Assign_5be000,
+            Original_DirectX_CRunningSession_Assign,
             Original_LobbyRecord_Assign_5ed590,
-            Original_SessionDesc_Construct_5bb0b0,
+            Original_DirectX_CRunningSession_ConstructFromDescription,
             Original_CDirectDrawDevice_Construct,
             Original_CRegistryValueInfo_Construct};
 }
@@ -597,9 +597,9 @@ Members OurMembers() {
             &SetStringMember14_412130,
             &SetStringMember10_4181f0,
             &AssignTwoDwordsAndString_4499e0,
-            &SessionDesc_Assign_5be000,
+            &DirectX_CRunningSession_Assign,
             &LobbyRecord_Assign_5ed590,
-            &SessionDesc_Construct_5bb0b0,
+            &DirectX_CRunningSession_ConstructFromDescription,
             &CDirectDrawDevice_Construct,
             &CRegistryValueInfo_Construct};
 }
@@ -687,7 +687,7 @@ void CompareMembers(test::Context& ctx, const Members& candidate, int iterations
                 std::vector<std::uint8_t> desc(0x50);
                 ctx.rng().Fill(desc.data(), 0x50);
                 const char* name = ctx.rng().Chance(1, 4) ? nullptr : t1.c_str();
-                As<SessionDesc>(desc.data())->sessionName = name;
+                As<framework::SessionDescription>(desc.data())->name = name;
                 const void* d = ctx.rng().Chance(1, 8) ? nullptr : desc.data();
                 // The low byte of the record pointer becomes the allocator byte.
                 original.sessionDesc(a1.data(), nullptr, d);
