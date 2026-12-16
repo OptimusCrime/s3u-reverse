@@ -17,6 +17,8 @@
 //   +0x8c zeroed with dwSize 0x38 (and its +0xb4 / +0xb8 zeroed once more).
 //   EAX = ~CLock's.
 
+#include "game/graphics/mouse_surface_layout.h"
+#include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
@@ -48,79 +50,17 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock(se
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);    // DirectX::CSurface::CheckResult(hr, where)
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock(rect, desc, flags)
-constexpr std::uint32_t kSurfaceLost = 0x887601c2;     // DDERR_SURFACELOST
-constexpr std::uint32_t kGetSurfaceDescSlot = 0x58 / 4;
-constexpr std::uint32_t kUnlockSlot = 0x80 / 4;
-constexpr std::uint32_t kSurfaceDescSize = 0x6c;       // sizeof(DDSURFACEDESC)
 constexpr std::uint32_t kOverlayFxSize = 0x38;         // sizeof(DDOVERLAYFX)
 
-#pragma pack(push, 1)
-struct SurfaceDesc {             // DDSURFACEDESC
-    std::uint32_t size;          // +0x00
-    std::uint32_t flags;
-    std::uint32_t height;        // +0x08
-    std::uint32_t width;         // +0x0c
-    std::uint32_t pitch;         // +0x10
-    std::uint8_t unk14[0x24 - 0x14];
-    std::uint8_t* surface;       // +0x24
-    std::uint8_t unk28[0x6c - 0x28];
-};
-static_assert(sizeof(SurfaceDesc) == 0x6c);
-static_assert(offsetof(SurfaceDesc, surface) == 0x24);
+using ddraw::SurfaceDesc;
+using framework::CSurface;
+using gfx::CMouseSurface;
 
-// Dirk::CMouseSurface (0xc4 bytes, vtable 0x6574f8): a COverlaySurface
-// (the CSurface fields up to +0x4c) and the cursor's state.
-struct MouseSurfaceView {
-    std::uint8_t unk00[0x08];
-    void* interface;                 // +0x08 the IDirectDrawSurface
-    void* owner;                     // +0x0c the CDirectDraw (CSimpleSurface's owner)
-    std::uint8_t unk10[0x38 - 0x10];
-    std::int32_t rect[4];            // +0x38 CSurface's RECT 0, 0, width, height
-    std::uint32_t unk48;
-    framework::CCriticalSection lock;  // +0x4c the section guarding the cursor
-    void* target;                    // +0x64 the surface the overlay is shown on (a virtual CSurface base)
-    std::int32_t hotspot_x;          // +0x68
-    std::int32_t hotspot_y;          // +0x6c
-    std::int32_t x;                  // +0x70 the mouse position (400, 300 at first)
-    std::int32_t y;                  // +0x74
-    std::int32_t shown;              // +0x78 Show / Hide counter (1 at first; > 0: visible)
-    std::int32_t target_rect[4];     // +0x7c the target's CSurface rect (the clip bounds)
-    std::uint32_t overlay_fx[14];    // +0x8c a DDOVERLAYFX (dwSize first)
-};
-#pragma pack(pop)
-static_assert(offsetof(MouseSurfaceView, owner) == 0x0c);
-static_assert(offsetof(MouseSurfaceView, rect) == 0x38);
-static_assert(offsetof(MouseSurfaceView, lock) == 0x4c);
-static_assert(offsetof(MouseSurfaceView, target) == 0x64);
-static_assert(offsetof(MouseSurfaceView, hotspot_x) == 0x68);
-static_assert(offsetof(MouseSurfaceView, x) == 0x70);
-static_assert(offsetof(MouseSurfaceView, shown) == 0x78);
-static_assert(offsetof(MouseSurfaceView, target_rect) == 0x7c);
-static_assert(offsetof(MouseSurfaceView, overlay_fx) == 0x8c);
-static_assert(sizeof(MouseSurfaceView) == 0xc4);
 constexpr std::size_t kOverlayFxB4 = (0xb4 - 0x8c) / 4;  // two of its dwords Clear zeroes again
-
-using CheckResultFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t hr, const char* where);
-using ComFn = std::uint32_t(__stdcall*)(void* self, const void* argument);
-
-// A COM method of the surface's IDirectDrawSurface.
-std::uint32_t CallSurface(MouseSurfaceView* surface, std::uint32_t slot, const void* argument) {
-    void* const object = surface->interface;
-    const auto* const vtable = *static_cast<ComFn* const*>(object);
-    return vtable[slot](object, argument);
-}
-
-// The COM call and its check, repeated once when the surface was lost.
-void CheckedSurfaceCall(MouseSurfaceView* surface, std::uint32_t slot, const void* argument, const char* where) {
-    const auto check = reinterpret_cast<CheckResultFn>(kCheckResult);
-    if (check(surface, nullptr, CallSurface(surface, slot, argument), where) == kSurfaceLost) {
-        check(surface, nullptr, CallSurface(surface, slot, argument), where);
-    }
-}
 
 }  // namespace
 
-std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void* edx, std::int32_t x, std::int32_t y);
+std::uint32_t __fastcall CMouseSurface_SetHotspot(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
 using SetHotspotFn = decltype(&CMouseSurface_SetHotspot);
 
 S3RE_HOOK(0x00469130, CMouseSurface_SetHotspot, SetHotspotFn, Original_CMouseSurface_SetHotspot,
@@ -128,45 +68,43 @@ S3RE_HOOK(0x00469130, CMouseSurface_SetHotspot, SetHotspotFn, Original_CMouseSur
 
 // Purpose: sets the cursor image's hotspot (the point of the image that is
 // at the mouse position).
-std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
-    auto* const surface = static_cast<MouseSurfaceView*>(self);
-    surface->lock.Enter();
-    surface->hotspot_y = y;
-    surface->hotspot_x = x;
-    return surface->lock.Leave();
+std::uint32_t __fastcall CMouseSurface_SetHotspot(gfx::CMouseSurface* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
+    self->lock.Enter();
+    self->hotspot_y = y;
+    self->hotspot_x = x;
+    return self->lock.Leave();
 }
 
-std::uint32_t __fastcall CMouseSurface_Clear(void* self, void* edx);
+std::uint32_t __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* edx);
 using ClearFn = decltype(&CMouseSurface_Clear);
 
 S3RE_HOOK(0x00469310, CMouseSurface_Clear, ClearFn, Original_CMouseSurface_Clear, CMouseSurface_Clear);
 
 // Purpose: blanks the cursor surface (all pixels 0) before a new cursor
 // image is drawn into it.
-std::uint32_t __fastcall CMouseSurface_Clear(void* self, void* /*edx*/) {
-    auto* const surface = static_cast<MouseSurfaceView*>(self);
+std::uint32_t __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
     framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(&surface->lock);
+    lock.Lock(&self->lock);
     __try {
         SurfaceDesc desc{};
-        desc.size = kSurfaceDescSize;
-        CheckedSurfaceCall(surface, kGetSurfaceDescSlot, &desc, texts::kDDGetSurfaceDesc);
-        (reinterpret_cast<framework::CSurface*>(surface))->Lock(nullptr, &desc, 0);
-        auto* row = reinterpret_cast<std::uint16_t*>(desc.surface);
+        desc.size = sizeof(SurfaceDesc);
+        ddraw::GetSurfaceDescChecked(self, &desc);
+        self->Lock(nullptr, &desc, 0);
+        auto* row = static_cast<std::uint16_t*>(desc.surface);
         for (std::uint32_t y = 0; y < desc.height; ++y) {
             for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
                 row[x] = 0;
             }
-            row += desc.pitch >> 1;
+            row += static_cast<std::uint32_t>(desc.pitch) >> 1;
         }
-        CheckedSurfaceCall(surface, kUnlockSlot, desc.surface, texts::kDDUnlock);
-        for (std::uint32_t& value : surface->overlay_fx) {
+        ddraw::UnlockChecked(self, desc.surface);
+        for (std::uint32_t& value : self->overlay_fx) {
             value = 0;
         }
-        surface->overlay_fx[0] = kOverlayFxSize;
+        self->overlay_fx[0] = kOverlayFxSize;
         // (+0xb4 and +0xb8, inside the structure just cleared, are zeroed again.)
-        surface->overlay_fx[kOverlayFxB4] = 0;
-        surface->overlay_fx[kOverlayFxB4 + 1] = 0;
+        self->overlay_fx[kOverlayFxB4] = 0;
+        self->overlay_fx[kOverlayFxB4 + 1] = 0;
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -246,25 +184,15 @@ using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using UpdateOverlayFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* source, void* target,
                                                    const void* destination, std::uint32_t flags, void* fx);
 
-constexpr std::uintptr_t kSetPosition = 0x004691e0;
-
-MouseSurfaceView* AsMouse(void* self) { return static_cast<MouseSurfaceView*>(self); }
-
-std::uint32_t Enter(MouseSurfaceView* surface) {
-    return surface->lock.Enter();
-}
-std::uint32_t Leave(MouseSurfaceView* surface) {
-    return surface->lock.Leave();
-}
 
 // The CSurface part of a surface object with a virtual CSurface base
 // (vbtable[1]), or null.
-std::uint8_t* SurfaceBase(void* object) {
+CSurface* SurfaceBase(void* object) {
     if (object == nullptr) {
         return nullptr;
     }
     const auto* const vbtable = *static_cast<const std::int32_t* const*>(object);
-    return static_cast<std::uint8_t*>(object) + vbtable[1];
+    return reinterpret_cast<CSurface*>(static_cast<std::uint8_t*>(object) + vbtable[1]);
 }
 
 int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
@@ -278,7 +206,7 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // 0x46929e..0x4692cc: the overlay update inside its try.
-void UpdateOverlay(MouseSurfaceView* surface, const RECT* source, const RECT* clip) {
+void UpdateOverlay(CMouseSurface* surface, const RECT* source, const RECT* clip) {
     void* caught = nullptr;
     __try {
         S3RE_CALL_AS(kOverlayUpdate, DirectX_COverlaySurface_DDUpdateOverlay, UpdateOverlayFn)(surface, nullptr, source, SurfaceBase(surface->target),
@@ -290,14 +218,14 @@ void UpdateOverlay(MouseSurfaceView* surface, const RECT* source, const RECT* cl
 
 }  // namespace
 
-std::uint32_t __fastcall CMouseSurface_Construct(void* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_Create(void* self, void* edx, void* target, std::uint32_t width,
+std::uint32_t __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* edx);
+std::uint32_t __fastcall CMouseSurface_Destroy(gfx::CMouseSurface* self, void* edx);
+std::uint32_t __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* edx, void* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
-std::uint32_t __fastcall CMouseSurface_Show(void* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_Hide(void* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_SetPosition(void* self, void* edx, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void* edx);
+std::uint32_t __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* edx);
+std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* edx);
+std::uint32_t __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
+std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* edx);
 using MouseThisFn = decltype(&CMouseSurface_Construct);
 using MouseCreateFn = decltype(&CMouseSurface_Create);
 using MouseSetPositionFn = decltype(&CMouseSurface_SetPosition);
@@ -307,70 +235,66 @@ S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, MouseThisFn, Original_CMouseSurfa
 
 // Purpose: constructor of the software cursor's overlay surface (shown,
 // at the screen centre of 800 x 600, no target yet).
-std::uint32_t __fastcall CMouseSurface_Construct(void* self, void* /*edx*/) {
-    MouseSurfaceView* const surface = AsMouse(self);
-    S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(reinterpret_cast<s3re::game::framework::CSurface*>(self), nullptr);
-    surface->lock.Construct();
-    surface->target = nullptr;
-    surface->hotspot_x = 0;
-    surface->hotspot_y = 0;
-    surface->x = kStartX;
-    surface->y = kStartY;
-    surface->shown = 1;
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCMouseSurface;
+std::uint32_t __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* /*edx*/) {
+    S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(self, nullptr);
+    self->lock.Construct();
+    self->target = nullptr;
+    self->hotspot_x = 0;
+    self->hotspot_y = 0;
+    self->x = kStartX;
+    self->y = kStartY;
+    self->shown = 1;
+    self->simple.vtable = vtables::kCMouseSurface;
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 S3RE_HOOK(0x00469070, CMouseSurface_Destroy, decltype(&CMouseSurface_Destroy), Original_CMouseSurface_Destroy, CMouseSurface_Destroy);
 
 // Purpose: destructor of the cursor surface.
-std::uint32_t __fastcall CMouseSurface_Destroy(framework::CSurface* self, void* /*edx*/) {
-    AsMouse(self)->lock.Destroy();
-    return self->Destroy();
+std::uint32_t __fastcall CMouseSurface_Destroy(gfx::CMouseSurface* self, void* /*edx*/) {
+    self->lock.Destroy();
+    return self->CSurface::Destroy();
 }
 
 S3RE_HOOK(0x004690c0, CMouseSurface_Create, MouseCreateFn, Original_CMouseSurface_Create, CMouseSurface_Create);
 
 // Purpose: creates the cursor overlay of the given size on the target
 // surface, with the image's hotspot.
-std::uint32_t __fastcall CMouseSurface_Create(void* self, void* /*edx*/, void* target, std::uint32_t width,
+std::uint32_t __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* /*edx*/, void* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
-    MouseSurfaceView* const surface = AsMouse(self);
-    Enter(surface);
+    self->lock.Enter();
     S3RE_CALL(kOverlayCreate, DirectX_COverlaySurface_Create)(self, nullptr, width, height);
-    surface->hotspot_y = hotY;
-    surface->hotspot_x = hotX;
-    surface->target = target;
-    const auto* const targetRect = reinterpret_cast<const std::int32_t*>(SurfaceBase(target) + 0x38);  // raw-ok: CSurface::rect of the virtual base
+    self->hotspot_y = hotY;
+    self->hotspot_x = hotX;
+    self->target = target;
+    const CSurface* const base = SurfaceBase(target);
     for (int i = 0; i < 4; ++i) {
-        surface->target_rect[i] = targetRect[i];
+        self->target_rect[i] = base->rect[i];
     }
-    return Leave(surface);
+    return self->lock.Leave();
 }
 
 S3RE_HOOK(0x00469160, CMouseSurface_Show, MouseThisFn, Original_CMouseSurface_Show, CMouseSurface_Show);
 
 // Purpose: shows the cursor (counted: as many Shows as Hides).
-std::uint32_t __fastcall CMouseSurface_Show(void* self, void* /*edx*/) {
-    MouseSurfaceView* const surface = AsMouse(self);
-    Enter(surface);
-    ++surface->shown;
-    S3RE_CALL(kSetPosition, CMouseSurface_SetPosition)(self, nullptr, surface->x, surface->y);
-    return Leave(surface);
+std::uint32_t __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* /*edx*/) {
+    self->lock.Enter();
+    ++self->shown;
+    self->SetPosition(self->x, self->y);
+    return self->lock.Leave();
 }
 
 S3RE_HOOK(0x00469190, CMouseSurface_Hide, MouseThisFn, Original_CMouseSurface_Hide, CMouseSurface_Hide);
 
 // Purpose: hides the cursor (the overlay disappears when the count drops to
 // 0).
-std::uint32_t __fastcall CMouseSurface_Hide(void* self, void* /*edx*/) {
-    MouseSurfaceView* const surface = AsMouse(self);
-    Enter(surface);
-    if (--surface->shown <= 0) {
+std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* /*edx*/) {
+    self->lock.Enter();
+    if (--self->shown <= 0) {
         S3RE_CALL_AS(kOverlayHide, DirectX_COverlaySurface_Hide, Member1Fn)(
-            self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(SurfaceBase(surface->target))));
+            self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(SurfaceBase(self->target))));
     }
-    return Leave(surface);
+    return self->lock.Leave();
 }
 
 S3RE_HOOK(0x004691e0, CMouseSurface_SetPosition, MouseSetPositionFn, Original_CMouseSurface_SetPosition,
@@ -378,27 +302,26 @@ S3RE_HOOK(0x004691e0, CMouseSurface_SetPosition, MouseSetPositionFn, Original_CM
 
 // Purpose: moves the cursor overlay to the mouse position (clipped to the
 // target surface).
-std::uint32_t __fastcall CMouseSurface_SetPosition(void* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
-    MouseSurfaceView* const surface = AsMouse(self);
-    Enter(surface);
-    surface->x = x;
-    surface->y = y;
+std::uint32_t __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
+    self->lock.Enter();
+    self->x = x;
+    self->y = y;
     RECT cursor;
-    cursor.left = x - surface->hotspot_x;
-    cursor.top = y - surface->hotspot_y;
-    cursor.right = surface->rect[2] + cursor.left;
-    cursor.bottom = surface->rect[3] + cursor.top;
+    cursor.left = x - self->hotspot_x;
+    cursor.top = y - self->hotspot_y;
+    cursor.right = self->rect[2] + cursor.left;
+    cursor.bottom = self->rect[3] + cursor.top;
     RECT clip;
-    g_importIntersectRect.get()(&clip, &cursor, surface->target_rect);
+    g_importIntersectRect.get()(&clip, &cursor, self->target_rect);
     RECT source;
-    source.left = surface->rect[0] - clip.left + cursor.left;
-    source.top = surface->rect[1] - clip.top + cursor.top;
-    source.right = clip.right - cursor.right + surface->rect[2];
-    source.bottom = clip.bottom - cursor.bottom + surface->rect[3];
-    if (surface->shown > 0) {
-        UpdateOverlay(surface, &source, &clip);
+    source.left = self->rect[0] - clip.left + cursor.left;
+    source.top = self->rect[1] - clip.top + cursor.top;
+    source.right = clip.right - cursor.right + self->rect[2];
+    source.bottom = clip.bottom - cursor.bottom + self->rect[3];
+    if (self->shown > 0) {
+        UpdateOverlay(self, &source, &clip);
     }
-    return Leave(surface);
+    return self->lock.Leave();
 }
 
 S3RE_HOOK(0x00469470, CMouseSurface_IsOverlaySupported, MouseThisFn, Original_CMouseSurface_IsOverlaySupported,
@@ -406,14 +329,13 @@ S3RE_HOOK(0x00469470, CMouseSurface_IsOverlaySupported, MouseThisFn, Original_CM
 
 // Purpose: whether the display driver can show the cursor as a hardware
 // overlay (otherwise the game draws it itself).
-std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void* /*edx*/) {
-    MouseSurfaceView* const surface = AsMouse(self);
+std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* /*edx*/) {
     framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(&surface->lock);
+    lock.Lock(&self->lock);
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
     __try {
-        reinterpret_cast<framework::CDirectDraw*>(surface->owner)->DDGetCaps(driver, hel);
+        reinterpret_cast<framework::CDirectDraw*>(self->simple.owner)->DDGetCaps(driver, hel);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -435,6 +357,13 @@ std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void* /*ed
 }
 
 #if S3RE_WITH_TESTS
+
+namespace {
+using ddraw::kSurfaceLost;
+constexpr std::uint32_t kGetSurfaceDescSlot = 0x58 / 4;  // of IDirectDrawSurface
+constexpr std::uint32_t kUnlockSlot = 0x80 / 4;
+}  // namespace
+
 // ---------------------------------------------------------------------------
 // Tests: Enter / Leave stubbed (they record the section and the hotspot
 // fields at the time of the call, so the stores must happen inside).
@@ -442,7 +371,7 @@ std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void* /*ed
 
 namespace {
 
-std::vector<std::uint32_t> RunHotspot(SetHotspotFn fn, MouseSurfaceView* surface, std::int32_t x, std::int32_t y) {
+std::vector<std::uint32_t> RunHotspot(SetHotspotFn fn, CMouseSurface* surface, std::int32_t x, std::int32_t y) {
     std::vector<std::uint32_t> log;
     test::CalleeStubs stubs;
     stubs.SetWorld(reinterpret_cast<CGameData*>(surface));
@@ -454,7 +383,7 @@ std::vector<std::uint32_t> RunHotspot(SetHotspotFn fn, MouseSurfaceView* surface
     stubs.Install<0, kEnter>([&](CGameData*, std::uint32_t self, const std::uint32_t*) { return record(1, self); });
     stubs.Install<0, kLeave>([&](CGameData*, std::uint32_t self, const std::uint32_t*) { return record(2, self); });
     log.push_back(fn(surface, nullptr, x, y));
-    std::uint32_t words[sizeof(MouseSurfaceView) / 4];
+    std::uint32_t words[sizeof(CMouseSurface) / 4];
     std::memcpy(words, surface, sizeof(words));
     log.insert(log.end(), words, words + sizeof(words) / 4);
     return log;
@@ -463,9 +392,9 @@ std::vector<std::uint32_t> RunHotspot(SetHotspotFn fn, MouseSurfaceView* surface
 void CompareHotspot(test::Context& ctx, SetHotspotFn candidate, int cases) {
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        MouseSurfaceView a;
+        CMouseSurface a;
         rng.Fill(&a, sizeof(a));
-        MouseSurfaceView b = a;
+        CMouseSurface b = a;
         const auto x = static_cast<std::int32_t>(rng.Next32());
         const auto y = static_cast<std::int32_t>(rng.Next32());
         if (!S3RE_EXPECT(RunHotspot(Original_CMouseSurface_SetHotspot, &a, x, y) == RunHotspot(candidate, &b, x, y))) {
@@ -492,10 +421,10 @@ std::uint32_t NextComResult() {
 }
 
 std::uint32_t __stdcall FakeGetSurfaceDesc(void* self, const void* desc) {
-    std::uint32_t words[kSurfaceDescSize / 4];
+    std::uint32_t words[sizeof(SurfaceDesc) / 4];
     std::memcpy(words, desc, sizeof(words));
     g_comLog->push_back(0x58);
-    g_comLog->insert(g_comLog->end(), words, words + kSurfaceDescSize / 4);
+    g_comLog->insert(g_comLog->end(), words, words + sizeof(SurfaceDesc) / 4);
     (void)self;
     return NextComResult();
 }
@@ -510,14 +439,14 @@ struct FakeInterface {
     const void* const* vtable;
 };
 
-std::vector<std::uint32_t> RunClear(ClearFn fn, MouseSurfaceView* surface, std::uint16_t* pixels,
+std::vector<std::uint32_t> RunClear(ClearFn fn, CMouseSurface* surface, std::uint16_t* pixels,
                                     std::uint32_t results, const std::uint32_t desc[4]) {
     std::vector<std::uint32_t> log;
     static const void* vtable[0x84 / 4] = {};
     vtable[kGetSurfaceDescSlot] = reinterpret_cast<const void*>(&FakeGetSurfaceDesc);
     vtable[kUnlockSlot] = reinterpret_cast<const void*>(&FakeUnlock);
     FakeInterface iface{vtable};
-    surface->interface = &iface;
+    surface->simple.surface = reinterpret_cast<ddraw::Surface*>(&iface);
     g_comLog = &log;
     g_comResults = results;
     g_pixelBase = reinterpret_cast<std::uint32_t>(pixels);
@@ -547,8 +476,8 @@ std::vector<std::uint32_t> RunClear(ClearFn fn, MouseSurfaceView* surface, std::
         return 0u;
     });
     log.push_back(fn(surface, nullptr));
-    surface->interface = nullptr;
-    std::uint32_t words[sizeof(MouseSurfaceView) / 4];
+    surface->simple.surface = nullptr;
+    std::uint32_t words[sizeof(CMouseSurface) / 4];
     std::memcpy(words, surface, sizeof(words));
     log.insert(log.end(), words, words + sizeof(words) / 4);
     g_comLog = nullptr;
@@ -560,9 +489,9 @@ void CompareClear(test::Context& ctx, ClearFn candidate, int cases) {
     std::vector<std::uint16_t> pa(kPixels), pb(kPixels);
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        MouseSurfaceView a;
+        CMouseSurface a;
         rng.Fill(&a, sizeof(a));
-        MouseSurfaceView b = a;
+        CMouseSurface b = a;
         rng.Fill(pa.data(), pa.size() * 2);
         pb = pa;
         const std::uint32_t width = rng.Below(25);
@@ -581,16 +510,16 @@ void CompareClear(test::Context& ctx, ClearFn candidate, int cases) {
 }
 
 // Wrong: the rows one pixel apart too many.
-std::uint32_t __fastcall WrongClear(void* self, void* edx) {
-    auto* const surface = static_cast<MouseSurfaceView*>(self);
+std::uint32_t __fastcall WrongClear(CMouseSurface* self, void* edx) {
+    auto* const surface = self;
     const std::uint32_t eax = CMouseSurface_Clear(self, edx);
     surface->overlay_fx[kOverlayFxB4] = 1;
     return eax;
 }
 
 // Wrong: stores after leaving the section.
-std::uint32_t __fastcall WrongSetHotspot(void* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
-    auto* const surface = static_cast<MouseSurfaceView*>(self);
+std::uint32_t __fastcall WrongSetHotspot(CMouseSurface* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
+    auto* const surface = self;
     surface->lock.Enter();
     const std::uint32_t eax = surface->lock.Leave();
     surface->hotspot_y = y;
@@ -639,7 +568,7 @@ struct alignas(16) MouseTarget {
 
 struct MouseRun {
     std::vector<std::uint32_t> log;
-    MouseSurfaceView object;
+    CMouseSurface object;
     std::uint32_t eax = 0;
 };
 
@@ -655,14 +584,14 @@ struct MouseFunctions {
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const MouseSurfaceView& start, MouseTarget* target,
+MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& start, MouseTarget* target,
                   const std::uint32_t caps[4], const std::int32_t args[5]) {
     MouseRun run;
     run.object = start;
-    MouseSurfaceView* const surface = &run.object;
+    CMouseSurface* const surface = &run.object;
     const std::uint32_t base = Word(surface);
     auto rel = [base, target](std::uint32_t p) {
-        if (p >= base && p < base + sizeof(MouseSurfaceView)) {
+        if (p >= base && p < base + sizeof(CMouseSurface)) {
             return p - base;
         }
         if (p >= Word(target) && p < Word(target) + sizeof(MouseTarget)) {
@@ -704,7 +633,7 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const MouseSurfaceView& s
             return 0x6009u;
         });
         if (op != MouseOp::kSetPosition) {
-            stubs.Install<2, kSetPosition>(plain(10));
+            stubs.Install<2, 0x004691e0>(plain(10));
         }
         stubs.Install<1, kLockConstruct>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
             *reinterpret_cast<std::uint32_t*>(self) = a[0];
@@ -765,7 +694,7 @@ void CompareMouse(test::Context& ctx, const MouseFunctions& candidate, int cases
     static MouseTarget target;
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        MouseSurfaceView start;
+        CMouseSurface start;
         rng.Fill(&start, sizeof(start));
         rng.Fill(&target, sizeof(target));
         target.vbtable_slot = static_cast<std::int32_t>(Word(target.vbtable));
@@ -802,7 +731,7 @@ void CompareMouse(test::Context& ctx, const MouseFunctions& candidate, int cases
         const MouseRun a = RunMouse(original, op, start, &target, caps, args);
         const MouseRun b = RunMouse(candidate, op, start, &target, caps, args);
         bool same = S3RE_EXPECT(a.log == b.log);
-        same = S3RE_EXPECT(std::memcmp(&a.object, &b.object, sizeof(MouseSurfaceView)) == 0) && same;
+        same = S3RE_EXPECT(std::memcmp(&a.object, &b.object, sizeof(CMouseSurface)) == 0) && same;
         same = S3RE_EXPECT(a.eax == b.eax) && same;
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: op %u", n, static_cast<std::uint32_t>(op));
@@ -813,8 +742,8 @@ void CompareMouse(test::Context& ctx, const MouseFunctions& candidate, int cases
 
 // Wrong: the source rect's right edge from the cursor rect instead of the
 // clipped one.
-std::uint32_t __fastcall WrongSetPosition(void* self, void* edx, std::int32_t x, std::int32_t y) {
-    MouseSurfaceView* const surface = AsMouse(self);
+std::uint32_t __fastcall WrongSetPosition(CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y) {
+    CMouseSurface* const surface = self;
     surface->target_rect[2] += 1;
     const std::uint32_t eax = CMouseSurface_SetPosition(self, edx, x, y);
     surface->target_rect[2] -= 1;

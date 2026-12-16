@@ -25,6 +25,9 @@ struct SiteTree;
 struct SiteTreeNode;
 struct WrappedPos;
 }  // namespace ai
+namespace ddraw {
+struct SurfaceDesc;
+}
 namespace fileformats {
 struct CMapFile;
 }

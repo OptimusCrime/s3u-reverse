@@ -334,7 +334,7 @@ std::int32_t FittingChars(HDC dc, const WString& text, std::int32_t width, std::
 std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
     HDC dc = nullptr;
-    Surface* surface = reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
+    framework::CSurface* surface = reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
     while ((reinterpret_cast<framework::CSurface*>(surface))->DDGetDC(reinterpret_cast<std::uint32_t>(&dc)) != 0) {
     }
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
@@ -379,7 +379,7 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void
             visibleGuard.armed = false;
         }
     }
-    return SurfaceReleaseDC(reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
+    return SurfaceReleaseDC(reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
 }
 
 // Purpose: Draws an edit control: its frame, the visible part of its text

@@ -1756,7 +1756,7 @@ void CompareFill(test::Context& ctx, FillFn candidate, FillFn original, int whic
         ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(b + 0x200))->vbptr = kVbtable;
         // The fake CSurface at 0x300: its DirectDraw surface (+8) at 0x340,
         // whose first dword is its COM vtable.
-        reinterpret_cast<framework::CSimpleSurface*>(b + 0x300)->surface = b + 0x340;
+        reinterpret_cast<framework::CSimpleSurface*>(b + 0x300)->surface = reinterpret_cast<ddraw::Surface*>(b + 0x340);
         reinterpret_cast<framework::ComObject*>(b + 0x340)->vtable = g_fillComVtable;
         void* self = which == 0 ? b + 0x100 : b + 0x200;
         const RECT* rect = ctx.rng().Chance(1, 4) ? nullptr : reinterpret_cast<const RECT*>(b + 0x380);

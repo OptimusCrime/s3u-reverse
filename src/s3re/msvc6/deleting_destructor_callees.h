@@ -25,8 +25,11 @@ struct CHResult;
 struct CRegistryValueInfo;
 struct CRunningSession;
 struct CSoundFile;
-struct CSurface;
 }  // namespace s3re::game::framework
+
+namespace s3re::game::gfx {
+struct CMouseSurface;
+}  // namespace s3re::game::gfx
 
 namespace s3re::game::lobby {
 struct Group;
@@ -106,7 +109,7 @@ std::uint32_t __fastcall CEventQueueOverflow_Destroy(void* self, void*);  // 0x4
 std::uint32_t __fastcall CEventQueue_Destroy(std::uintptr_t part, void*);  // 0x4308e0 game/logic/message_queue_lifetime.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_Destroy(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45ad60 game/framework/main_window_members.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void*);  // 0x463020 game/framework/win32_app_destructors.cpp
-std::uint32_t __fastcall CMouseSurface_Destroy(s3re::game::framework::CSurface* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
+std::uint32_t __fastcall CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
 std::uint32_t __fastcall CCampaignEndDialog_Destroy(std::uintptr_t self, void*);  // 0x49a1d0 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void*);  // 0x492620 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CMessageBox_Destroy(std::uintptr_t self, void*);  // 0x492c50 game/ui/menu_dialog_destructors.cpp

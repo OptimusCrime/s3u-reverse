@@ -194,8 +194,8 @@ S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_Direc
 void* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t d) {
     Win32_CObject_Construct(object, nullptr);
-    object->createdInterface = AsPointer(b);
-    object->surface = AsPointer(c);
+    object->createdInterface = static_cast<ddraw::Surface*>(AsPointer(b));
+    object->surface = static_cast<ddraw::Surface*>(AsPointer(c));
     object->version = d;
     object->owner = AsPointer(a);
     object->vtable = vtables::kCSimpleSurface;

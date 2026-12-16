@@ -95,6 +95,7 @@
 // nothing) and compute the byte columns with unsigned shifts, as the
 // original.
 
+#include "game/graphics/direct_draw.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
@@ -113,7 +114,7 @@
 namespace s3re::game::gfx {
 // Types of the declarations below.
 struct ClipRect;
-struct SurfaceDesc;
+using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 
 namespace s3re::msvc6 {

@@ -18,20 +18,20 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, v
                                                                    void* context);
 std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, void* edx, const void* device);
 std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* edx, void* desc, void** out);
+std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* edx, ddraw::SurfaceDesc* desc, void** out);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, void* edx, std::uint32_t flags,
-                                                                void* desc, void* context, void* callback);
+                                                                ddraw::SurfaceDesc* desc, void* context, void* callback);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(framework::CDirectDraw* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(framework::CDirectDraw* self, void* edx, void* desc);
+std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(framework::CDirectDraw* self, void* edx, ddraw::SurfaceDesc* desc);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDGetCaps(framework::CDirectDraw* self, void* edx, void* driverCaps, void* helCaps);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(framework::CDirectDraw* self, void* edx, std::uint32_t flags,
                                                                     void* event);
 std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectDraw* self, void* edx);
 
 // ---- DirectX::CSimpleSurface / CSurface
-std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags,
+std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags,
                                                 void* event);
-std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(void* self, void* edx, std::uint32_t flags);
 void* __fastcall DirectX_CSimpleSurface_GetInterface(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* edx);

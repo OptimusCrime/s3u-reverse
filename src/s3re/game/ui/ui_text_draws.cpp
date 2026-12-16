@@ -174,7 +174,7 @@ void DrawLabelText(HDC dc, const ui::CStaticText* label, RECT* box) {
 HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, std::uint32_t surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom) {
     HDC dc = nullptr;
-    SurfaceGetDC(reinterpret_cast<Surface*>(surface), &dc);
+    SurfaceGetDC(reinterpret_cast<framework::CSurface*>(surface), &dc);
     void* region = g_importCreateRectRgn.get()(left, top, right, bottom);
     if (region == nullptr) {
         ThrowVerify(texts::kRegionNotNull, kLineClipRegion, surface);

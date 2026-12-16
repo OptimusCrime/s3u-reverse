@@ -170,8 +170,8 @@ void* RandomFakeSurface(test::Rng& rng) {
 // A CSurface at `at`: fake interfaces, the fake owner, a version.
 void SetUpSurface(test::Rng& rng, std::uint8_t* at, bool nullInterface) {
     auto* const surface = reinterpret_cast<framework::CSurface*>(at);
-    surface->simple.createdInterface = nullInterface ? nullptr : RandomFakeSurface(rng);
-    surface->simple.surface = RandomFakeSurface(rng);
+    surface->simple.createdInterface = static_cast<ddraw::Surface*>(nullInterface ? nullptr : RandomFakeSurface(rng));
+    surface->simple.surface = static_cast<ddraw::Surface*>(RandomFakeSurface(rng));
     surface->simple.owner = FakeDDraw::Game(0);
     static const std::uint32_t kVersions[] = {1, 2, 3, 3, 0, 4};
     surface->simple.version = rng.Chance(1, 8) ? rng.Next32() : kVersions[rng.Below(6)];
@@ -269,7 +269,7 @@ std::uint32_t SetUp(test::Rng& rng, const Op& op, std::uint8_t* arena) {
             const bool owns = rng.Chance(1, 2);
             draw->owns = owns ? 1 : (rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(rng.Below(256)));
             const bool nullAllowed = op.deleting || op.ignoreEax || op.original == Fn(Original_DirectX_CDirectDraw_Construct);
-            draw->directDraw = nullAllowed && rng.Chance(1, 4) ? nullptr : directDraw;
+            draw->directDraw = static_cast<ddraw::DirectDraw*>(nullAllowed && rng.Chance(1, 4) ? nullptr : directDraw);
             return 0;
         }
         case Setup::Surface:
@@ -437,13 +437,13 @@ void Compare(test::Context& ctx, const std::vector<Op>& candidates, int cases) {
 }
 
 // Wrong: the lock flags are not masked by the interface version.
-std::uint32_t __fastcall WrongLock(framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags) {
+std::uint32_t __fastcall WrongLock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
     self->simple.version = 0;
     return DirectX_CSurface_Lock(self, edx, rect, desc, flags);
 }
 
 // Wrong: the version is always 3.
-std::uint32_t __fastcall WrongCreateSurface(framework::CDirectDraw* self, void* edx, void* desc, void** out) {
+std::uint32_t __fastcall WrongCreateSurface(framework::CDirectDraw* self, void* edx, ddraw::SurfaceDesc* desc, void** out) {
     DirectX_CDirectDraw_DDCreateSurface(self, edx, desc, out);
     return 3;
 }

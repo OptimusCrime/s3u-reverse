@@ -87,7 +87,7 @@ void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const Cred
     test::Rng rng(seed);
     FakeSurface iface{FakeVtable(), &rng, &out.log};
     CSurface surface{};
-    surface.simple.surface = &iface;
+    surface.simple.surface = reinterpret_cast<ddraw::Surface*>(&iface);
     Scroller scroller{};
     CreditsView view = start;
     view.surface = &surface;

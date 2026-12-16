@@ -80,6 +80,7 @@
 //   the earlier; the x87 compare is false for NaN). EAX = the chosen
 //   routine's address (BltFast if none, which can't happen).
 
+#include "game/framework/surface_access.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -117,35 +118,7 @@ namespace {
 using CopyRect = SurfaceCopyRect;
 
 #pragma pack(push, 1)
-struct SurfaceCopyDesc {  // DDSURFACEDESC (0x6c bytes)
-    std::uint32_t size;        // +0x00 dwSize
-    std::uint8_t unk04[4];
-    std::uint32_t height;      // +0x08 dwHeight
-    std::uint32_t width;       // +0x0c dwWidth
-    std::int32_t pitch;        // +0x10 lPitch
-    std::uint8_t unk14[0x24 - 0x14];
-    std::uint8_t* bits;        // +0x24 lpSurface
-    std::uint8_t unk28[0x54 - 0x28];
-    std::uint32_t bitCount;    // +0x54 ddpfPixelFormat.dwRGBBitCount
-    std::uint8_t unk58[0x6c - 0x58];
-};
-struct SurfaceView {  // DirectX::CSurface
-    std::uint8_t unk00[8];
-    void* interface;  // +0x08 the IDirectDrawSurface
-};
-struct BltFx {  // DDBLTFX (100 bytes)
-    std::uint32_t size;  // +0x00 dwSize
-    std::uint32_t ddfx;  // +0x04 dwDDFX
-    std::uint32_t rop;   // +0x08 dwROP
-    std::uint8_t unk0c[100 - 0x0c];
-};
 #pragma pack(pop)
-static_assert(offsetof(SurfaceCopyDesc, pitch) == 0x10);
-static_assert(offsetof(SurfaceCopyDesc, bits) == 0x24);
-static_assert(offsetof(SurfaceCopyDesc, bitCount) == 0x54);
-static_assert(sizeof(SurfaceCopyDesc) == 0x6c);
-static_assert(offsetof(SurfaceView, interface) == 8);
-static_assert(sizeof(BltFx) == 100);
 
 constexpr std::uintptr_t kCpuDetect = 0x005c3810;
 constexpr std::uintptr_t kCpuGetSignature = 0x005c3900;
@@ -163,7 +136,6 @@ constexpr std::uintptr_t kMeasureTime = 0x005c4140;
 constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;      // CSurface::DDBlt(dstRect, src, srcRect, flags, fx)
 constexpr std::uintptr_t kSurfaceBltFast = 0x005bf130;  // CSurface::DDBltFast(x, y, src, srcRect, flags)
 constexpr std::uintptr_t kGetBltStatus = 0x005bf1a0;    // CSimpleSurface::DDGetBltStatus(flags)
-S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);     // CSurface::CheckResult(hr, where)
 
 constexpr std::uint32_t kCpuidFeatures = 1;          // cpuid leaf: signature and feature bits
 constexpr std::uint32_t kSignatureMask = 0x3fff;
@@ -180,9 +152,6 @@ constexpr std::uint32_t kAmdK5Model2 = 0x520;
 constexpr std::uint32_t kAmdK5Model3 = 0x530;
 constexpr std::uint32_t kAmdK6 = 0x560;
 
-constexpr std::uint32_t kSurfaceLost = 0x887601c2;   // DDERR_SURFACELOST
-constexpr std::uint32_t kUnlockSlot = 0x80 / 4;      // IDirectDrawSurface::Unlock
-constexpr std::uint32_t kDescBytes = sizeof(SurfaceCopyDesc);
 constexpr std::uint32_t kLockWait = 1;               // DDLOCK_WAIT
 constexpr std::uint32_t kCanBlt = 1;                 // DDGBS_CANBLT
 constexpr std::uint32_t kBltFlags = 0x20200;         // DDBLT_ROP | DDBLT_DDFX
@@ -198,38 +167,25 @@ constexpr double kMeasureSeconds = 0.2;              // 0x65cfc0
 constexpr std::uint32_t kMaxMeasureCalls = 50;
 constexpr double kSecondsPerTick = 0.001;            // 0x65c5e8
 
-using LockFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* rect, SurfaceCopyDesc* desc,
+using LockFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* rect, ddraw::SurfaceDesc* desc,
                                           std::uint32_t flags);
 using CheckResultFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t hr, const char* where);
-using UnlockFn = std::uint32_t(__stdcall*)(void* self, void* bits);
 using GetBltStatusFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using BltFn = std::uint32_t(__fastcall*)(void* self, void* edx, const SurfaceCopyRect* dstRect, void* src,
-                                         const SurfaceCopyRect* srcRect, std::uint32_t flags, BltFx* fx);
+                                         const SurfaceCopyRect* srcRect, std::uint32_t flags, ddraw::BltFx* fx);
 using BltFastFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t x, std::int32_t y, void* src,
                                              const SurfaceCopyRect* srcRect, std::uint32_t flags);
 
 std::uint8_t* ByteAt(std::uint8_t* base, std::int32_t offset) { return base + offset; }
 
-// IDirectDrawSurface::Unlock(bits), checked as "CSurface::DDUnlock";
-// repeated once when the surface was lost.
 std::uint32_t UnlockChecked(void* surface, void* bits) {
-    auto* const view = static_cast<SurfaceView*>(surface);
-    const auto check = reinterpret_cast<CheckResultFn>(kCheckResult);
-    auto unlock = [&] {
-        void* const object = view->interface;
-        return (*static_cast<UnlockFn* const*>(object))[kUnlockSlot](object, bits);
-    };
-    std::uint32_t result = check(surface, nullptr, unlock(), texts::kDDUnlock.c_str());
-    if (result == kSurfaceLost) {
-        result = check(surface, nullptr, unlock(), texts::kDDUnlock.c_str());
-    }
-    return result;
+    return static_cast<std::uint32_t>(ddraw::UnlockChecked(static_cast<framework::CSurface*>(surface), bits));
 }
 
 
-void LockWhole(void* surface, SurfaceCopyDesc* desc, std::uint32_t flags) {
+void LockWhole(void* surface, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
     std::memset(desc, 0, sizeof(*desc));
-    desc->size = kDescBytes;
+    desc->size = sizeof(*desc);
     reinterpret_cast<framework::CSurface*>(surface)->Lock(nullptr, desc, flags);
 }
 
@@ -365,25 +321,25 @@ using LockedCopyFn = std::uint32_t(__fastcall*)(void* src, void* dst, std::uint3
                                                 const SurfaceCopyRect* dstRects, std::uintptr_t rowCopy);
 
 // 0x5c3bd4..0x5c3c0e: the source locked, the copy, the source unlocked.
-void CopyWithSourceLocked(void* src, const SurfaceCopyDesc& dstDesc, std::uint32_t count, const SurfaceCopyRect* srcRects,
+void CopyWithSourceLocked(void* src, const ddraw::SurfaceDesc& dstDesc, std::uint32_t count, const SurfaceCopyRect* srcRects,
                           const SurfaceCopyRect* dstRects, std::uintptr_t rowCopy) {
-    SurfaceCopyDesc srcDesc;
+    ddraw::SurfaceDesc srcDesc;
     LockWhole(src, &srcDesc, 0);
-    std::uint8_t* const srcBits = srcDesc.bits;
+    auto* const srcBits = static_cast<std::uint8_t*>(srcDesc.surface);
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            reinterpret_cast<CopyRectsFn>(rowCopy)(srcBits, srcDesc.pitch, dstDesc.bits, dstDesc.pitch,
-                                                   static_cast<std::int32_t>(dstDesc.bitCount >> 3), count, srcRects,
+            reinterpret_cast<CopyRectsFn>(rowCopy)(srcBits, srcDesc.pitch, static_cast<std::uint8_t*>(dstDesc.surface), dstDesc.pitch,
+                                                   static_cast<std::int32_t>(dstDesc.pixel_format.bit_count >> 3), count, srcRects,
                                                    dstRects);
         },
         [&] { UnlockChecked(src, srcBits); });
     UnlockChecked(src, srcBits);
 }
 
-void ProtectedCopy(void* src, void* dst, const SurfaceCopyDesc& dstDesc, std::uint32_t count,
+void ProtectedCopy(void* src, void* dst, const ddraw::SurfaceDesc& dstDesc, std::uint32_t count,
                    const SurfaceCopyRect* srcRects, const SurfaceCopyRect* dstRects, std::uintptr_t rowCopy) {
     msvc6::CatchAllCleanUpRethrow([&] { CopyWithSourceLocked(src, dstDesc, count, srcRects, dstRects, rowCopy); },
-                                  [&] { UnlockChecked(dst, dstDesc.bits); });
+                                  [&] { UnlockChecked(dst, dstDesc.surface); });
 }
 
 // Waits until the surface can blit again (0x5c4226..).
@@ -566,10 +522,10 @@ S3RE_HOOK(0x005c3b40, SurfaceCopy_LockedCopy, LockedCopyHookFn, Original_Surface
 // unlocks them again (also when the copy throws).
 std::uint32_t __fastcall SurfaceCopy_LockedCopy(void* src, void* dst, std::uint32_t count, const SurfaceCopyRect* srcRects,
                                                 const SurfaceCopyRect* dstRects, std::uintptr_t rowCopy) {
-    SurfaceCopyDesc dstDesc;
+    ddraw::SurfaceDesc dstDesc;
     LockWhole(dst, &dstDesc, 0);
     ProtectedCopy(src, dst, dstDesc, count, srcRects, dstRects, rowCopy);
-    return UnlockChecked(dst, dstDesc.bits);
+    return UnlockChecked(dst, dstDesc.surface);
 }
 
 S3RE_HOOK(0x005c3a40, SurfaceCopy_Movs, CopyRoutineFn, Original_SurfaceCopy_Movs, SurfaceCopy_Movs);
@@ -607,9 +563,9 @@ std::uint32_t __fastcall SurfaceCopy_Blt(void* src, void* dst, std::uint32_t cou
                                          const SurfaceCopyRect* dstRects) {
     std::uint32_t result = 0;
     for (std::uint32_t i = 0; i != count; ++i) {
-        BltFx fx;
+        ddraw::BltFx fx;
         std::memset(&fx, 0, sizeof(fx));
-        fx.size = sizeof(BltFx);
+        fx.size = sizeof(fx);
         fx.ddfx = kBltFxNoTearing;
         fx.rop = kRopSourceCopy;
         result = S3RE_CALL_AS(kSurfaceBlt, DirectX_CSurface_DDBlt, BltFn)(dst, nullptr, &dstRects[i], src, &srcRects[i],
@@ -639,8 +595,8 @@ S3RE_HOOK(0x005c4140, SurfaceCopy_MeasureTime, MeasureTimeFn, Original_SurfaceCo
 // Purpose: times a copy routine on the common area of two surfaces (about
 // 0.2 s or 50 runs) and gives the mean time per copy in seconds.
 std::uint32_t __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, void* src, void* dst, double* out) {
-    SurfaceCopyDesc srcDesc;
-    SurfaceCopyDesc dstDesc;
+    ddraw::SurfaceDesc srcDesc;
+    ddraw::SurfaceDesc dstDesc;
     LockWhole(src, &srcDesc, kLockWait);
     UnlockChecked(src, nullptr);
     LockWhole(dst, &dstDesc, kLockWait);

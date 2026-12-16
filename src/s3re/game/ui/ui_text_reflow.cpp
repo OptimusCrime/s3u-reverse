@@ -44,7 +44,7 @@ namespace s3re::game {
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_Surface();
 // ui/ui_text_reflow.cpp
-std::int32_t __fastcall DirectX_CSurface_ReleaseDC(game::ui::gdi::Surface* self, void*, HDC dc);
+std::int32_t __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, HDC dc);
 
 namespace {
 
@@ -96,13 +96,13 @@ void DropFirstLine(String* text) {
     Tidy(&newline, true);
 }
 
-Surface* DialogSurface() { return reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()); }
+framework::CSurface* DialogSurface() { return reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()); }
 
 }  // namespace
 
 // Purpose: Releases a surface's GDI device context (repeated once when the
 // surface was lost).
-std::int32_t __fastcall DirectX_CSurface_ReleaseDC(Surface* self, void*, HDC dc) {
+std::int32_t __fastcall DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, HDC dc) {
     return SurfaceReleaseDC(self, dc);
 }
 
@@ -120,7 +120,7 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
         const std::int32_t height = g_importDrawTextA.get()(dc, Chars(*text), kWholeText, &box,
                                                             self->format | kCalcRect);
         S3RE_CALL(kSurfaceReleaseDC, DirectX_CSurface_ReleaseDC)(
-            reinterpret_cast<game::ui::gdi::Surface*>(DialogSurface()), nullptr, dc);
+            reinterpret_cast<framework::CSurface*>(DialogSurface()), nullptr, dc);
         const std::int32_t lineHeight = self->line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) +
@@ -135,7 +135,7 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
     return static_cast<std::int32_t>(self->max_lines);
 }
 
-using SurfaceReleaseDCHookFn = std::int32_t(__fastcall*)(Surface* self, void* edx, HDC dc);
+using SurfaceReleaseDCHookFn = std::int32_t(__fastcall*)(framework::CSurface* self, void* edx, HDC dc);
 
 S3RE_HOOK(0x00421210, DirectX_CSurface_ReleaseDC, SurfaceReleaseDCHookFn,
           Original_DirectX_CSurface_ReleaseDC, DirectX_CSurface_ReleaseDC);

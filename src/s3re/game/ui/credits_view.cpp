@@ -40,6 +40,7 @@
 // EAX of Draw and FileData is not used by the callers; Load's AL neither
 // (CreditsView::Init).
 
+#include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/layout.h"
 #include "game/framework/framework_layout.h"
@@ -115,13 +116,7 @@ constexpr std::uintptr_t kNow = 0x0059f2b0;           // cmy::impuls::Now (GetTi
 constexpr std::uintptr_t kTimerUpdate = 0x0059f250;   // cmy::impuls::Timer::Update
 constexpr std::uintptr_t kScrollerDraw = 0x005a1bf0;  // _t_Scroller::Draw
 
-constexpr std::uint32_t kGetDCSlot = 0x44;
-constexpr std::uint32_t kReleaseDCSlot = 0x68;
-constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);  // DDERR_WASSTILLDRAWING
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);      // DDERR_SURFACELOST
 
-using GetDCFn = std::int32_t(__stdcall*)(void* iface, void** dc);
-using ReleaseDCFn = std::int32_t(__stdcall*)(void* iface, void* dc);
 using NowFn = std::int32_t(__stdcall*)();
 
 template <typename Fn>
@@ -159,30 +154,14 @@ S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, InitFn, Original_Credits_Credits
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
     CSurface* surface = static_cast<CSurface*>(self->surface);
     void* dc;
-    for (;;) {
-        void* const iface = surface->simple.surface;
-        std::int32_t hr = Slot<GetDCFn>(iface, kGetDCSlot)(iface, &dc);
-        if (hr == 0) {
-            break;
-        }
-        if (hr != kWasStillDrawing) {
-            hr = Check(surface, hr, texts::kDDGetDC);
-        }
-        if (hr == 0) {
-            break;
-        }
-    }
+    ddraw::GetDCChecked(surface, &dc);
     const std::int32_t now = S3RE_CALL_AS(kNow, msvc6::Impuls_Now, NowFn)();
     S3RE_CALL(kTimerUpdate, cmy_impuls_Timer_Update)(&self->text.scroller->timer, nullptr, now);
     const std::int32_t rect[4] = {0, 0, self->width, self->height};
     S3RE_CALL(kScrollerDraw, Credits_Scroller_Draw)(reinterpret_cast<game::credits::Scroller*>(self->text.scroller),
                                                     nullptr, dc, rect);
     surface = static_cast<CSurface*>(self->surface);
-    void* iface = surface->simple.surface;
-    if (Check(surface, Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc), texts::kDDReleaseDC) == kSurfaceLost) {
-        iface = surface->simple.surface;
-        Check(surface, Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc), texts::kDDReleaseDC);
-    }
+    ddraw::ReleaseDCChecked(surface, dc);
 }
 
 namespace {
@@ -398,53 +377,16 @@ std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx
 
 namespace {
 
-constexpr std::uintptr_t kGetSurfaceDescSlot = 0x58;
 constexpr std::uintptr_t kConcatChars = 0x00401c70;   // std::string::string_concat_cstr
 constexpr std::uintptr_t kLoad = 0x005a1f70;          // CreditsText::Load
 constexpr std::uintptr_t kTimerRestart = 0x0059f2a0;  // cmy::impuls::Timer::Restart
-constexpr std::uint32_t kSurfaceDescBytes = 0x6c;     // DDSURFACEDESC
 
 #pragma pack(push, 1)
-struct SurfaceDesc {  // DDSURFACEDESC (only the size and the dimensions are used)
-    std::uint32_t size;    // +0x00
-    std::uint32_t flags;   // +0x04
-    std::uint32_t height;  // +0x08
-    std::uint32_t width;   // +0x0c
-    std::uint8_t rest[kSurfaceDescBytes - 0x10];
-};
 #pragma pack(pop)
-static_assert(sizeof(SurfaceDesc) == kSurfaceDescBytes);
 
-using GetSurfaceDescFn = std::int32_t(__stdcall*)(void* iface, SurfaceDesc* desc);
 
 // Init's unwind states of the path string (unwind map 0x680e00).
 enum class PathState { None, Built, Erasing };
-
-void* GetDCRetrying(CSurface* surface) {
-    void* dc;
-    for (;;) {
-        void* const iface = surface->simple.surface;
-        std::int32_t hr = Slot<GetDCFn>(iface, kGetDCSlot)(iface, &dc);
-        if (hr == 0) {
-            break;
-        }
-        if (hr != kWasStillDrawing) {
-            hr = Check(surface, hr, texts::kDDGetDC);
-        }
-        if (hr == 0) {
-            break;
-        }
-    }
-    return dc;
-}
-
-void ReleaseDC(CSurface* surface, void* dc) {
-    void* iface = surface->simple.surface;
-    if (Check(surface, Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc), texts::kDDReleaseDC) == kSurfaceLost) {
-        iface = surface->simple.surface;
-        Check(surface, Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc), texts::kDDReleaseDC);
-    }
-}
 
 void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state) {
     S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
@@ -466,17 +408,13 @@ void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state
 std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
     self->surface = surface;
     const std::int32_t now = S3RE_CALL_AS(kNow, msvc6::Impuls_Now, NowFn)();
-    SurfaceDesc desc{};
-    desc.size = kSurfaceDescBytes;
-    void* iface = surface->simple.surface;
-    if (Check(surface, Slot<GetSurfaceDescFn>(iface, kGetSurfaceDescSlot)(iface, &desc), texts::kDDGetSurfaceDesc) ==
-        kSurfaceLost) {
-        iface = surface->simple.surface;
-        Check(surface, Slot<GetSurfaceDescFn>(iface, kGetSurfaceDescSlot)(iface, &desc), texts::kDDGetSurfaceDesc);
-    }
+    ddraw::SurfaceDesc desc{};
+    desc.size = sizeof(desc);
+    ddraw::GetSurfaceDescChecked(surface, &desc);
     self->width = static_cast<std::int32_t>(desc.width);
     self->height = static_cast<std::int32_t>(desc.height);
-    void* const dc = GetDCRetrying(static_cast<CSurface*>(self->surface));
+    void* dc;
+    ddraw::GetDCChecked(static_cast<CSurface*>(self->surface), &dc);
     msvc6::String path;
     PathState state = PathState::None;
     __try {
@@ -490,7 +428,7 @@ std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx
             }
         }
     }
-    ReleaseDC(static_cast<CSurface*>(self->surface), dc);
+    ddraw::ReleaseDCChecked(static_cast<CSurface*>(self->surface), dc);
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;
     timer->clamp = 1;

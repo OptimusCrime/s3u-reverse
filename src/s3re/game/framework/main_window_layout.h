@@ -8,6 +8,8 @@
 
 #include "watcom/skip_list.h"
 
+#include "game/graphics/mouse_surface_layout.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -41,7 +43,7 @@ struct CSiedlerMainWindowFields {
     std::uint8_t char_bytes[3];   // +0x3c OnChar: 1 while a double-byte character's lead byte waits; +0x3d,
                                   //       +0x3e its bytes (mbtowc's input)
     std::uint8_t unk03f;
-    std::uint32_t mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
+    gfx::CMouseSurface* mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
     std::uint8_t cursor_hidden;   // +0x44 the Windows cursor is hidden (ShowCursor; OnDestroy / SetSoftwareCursor)
     std::uint8_t unk045[3];
     watcom::SkipNonTempBase cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors

@@ -74,6 +74,7 @@
 // unwinding, as the original's); the original's unwind actions for the
 // caption's string temporaries are left out (as in msvc6/string.h).
 
+#include "game/graphics/direct_draw.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound_layout.h"
@@ -111,7 +112,7 @@ struct CLandscapeSurface;
 namespace s3re::game::gfx {
 // Types of the declarations below.
 struct ClipRect;
-struct SurfaceDesc;
+using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 
 namespace s3re::msvc6 {

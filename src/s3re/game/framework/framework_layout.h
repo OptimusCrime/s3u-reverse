@@ -10,6 +10,7 @@
 //
 // The DLL is 32-bit like S3.EXE, so pointer fields are 4 bytes.
 
+#include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
@@ -181,9 +182,9 @@ static_assert(sizeof(ComObject) == 4);
 // DirectX::CSimpleSurface.
 struct CSimpleSurface {
     std::uint32_t vtable;    // +0x00
-    void* createdInterface;  // +0x04 the IDirectDrawSurface (QueryInterface'd to IDirectDrawSurface3 when
+    ddraw::Surface* createdInterface;  // +0x04 the IDirectDrawSurface (QueryInterface'd to IDirectDrawSurface3 when
                              //       available) the surface was created with (released by Release)
-    void* surface;           // +0x08 the interface Blt/BltFast/Lock/GetSurfaceDesc use: = +0x04
+    ddraw::Surface* surface;           // +0x08 the interface Blt/BltFast/Lock/GetSurfaceDesc use: = +0x04
                              //       (UseOwnInterfaceForDrawing 0x5bf2a0), or a flip chain's back buffer
     void* owner;             // +0x0c the DirectX::CDirectDraw (SetDirectDraw 0x5bf2b0); its slot 3
                              //       restores lost surfaces, its DDCreateSurface creates this one
@@ -208,11 +209,11 @@ struct CSurface {
     std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect, std::uint32_t flags);
     std::int32_t DDGetDC(std::uint32_t dcOut);
     std::uint32_t DDGetSurfaceDesc();
-    std::int32_t DDLock(void* rect, void* desc, std::uint32_t flags, void* event);
+    std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     std::int32_t DDRestore();
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t Destroy();
-    std::uint32_t Lock(void* rect, void* desc, std::uint32_t flags);
+    std::uint32_t Lock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags);
     std::uint32_t Release();
     std::uint32_t RestoreIfLost();
     std::uint32_t SetCaps(std::uint32_t caps);
@@ -275,17 +276,17 @@ static_assert(sizeof(CPrimaryFlipSurfaceObject) == 0x60);
 // base of DirectX::CGameDrawer and so of CDrawer.
 struct CDirectDraw {
     std::uint32_t vtable;  // +0x00
-    void* directDraw;      // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
+    ddraw::DirectDraw* directDraw;  // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
     std::uint8_t owns;     // +0x08 1 when it was not constructed from another one (Disconnect releases)
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
     void* Construct(const void* other);
-    std::uint32_t DDCreateSurface(void* desc, void** out);
+    std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, void** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
-    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, void* desc, void* context, void* callback);
+    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, void* context, void* callback);
     std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
-    std::uint32_t DDGetDisplayMode(void* desc);
+    std::uint32_t DDGetDisplayMode(s3re::game::ddraw::SurfaceDesc* desc);
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
     void* DeletingDestroy(std::uint32_t flags);

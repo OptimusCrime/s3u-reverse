@@ -395,14 +395,16 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
     }
     CallVirtual(self->direct_draw, kSlotCreate, 0);
     const std::uint32_t window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
-    const auto directDraw = [self] { return static_cast<const DirectDrawObject*>(Ptr(self->direct_draw))->direct_draw; };
-    ThrowIfDDFailed(CallCom(directDraw(), kComSetCooperativeLevel, window, kDDSCLFullscreenExclusive),
+    const auto directDraw = [self] {
+        return static_cast<const framework::CDirectDraw*>(Ptr(self->direct_draw))->directDraw;
+    };
+    ThrowIfDDFailed(directDraw()->SetCooperativeLevel(Ptr(window), kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);
     const std::uint32_t bits =
         ConfigAddress()->Dword94();  // called in this order
     const std::uint32_t height = CallThis(S3RE_CALL(kDisplayHeight, GetMemberDword90), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
     const std::uint32_t width = CallThis(S3RE_CALL(kDisplayWidth, GetMemberDword8C), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
-    ThrowIfDDFailed(CallCom(directDraw(), kComSetDisplayMode, width, height, bits, 0, 0), texts::kDDSetDisplayMode);
+    ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
 int CatchInputException(const EXCEPTION_RECORD* record, void** caught) {

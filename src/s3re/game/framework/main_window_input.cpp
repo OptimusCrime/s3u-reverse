@@ -79,6 +79,7 @@
 // location's allocator byte is the low byte of an argument in the original,
 // 0 in ours (never read). The code after ThrowWin32Error is not reached.
 
+#include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
@@ -115,8 +116,6 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // .
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CMouseSurface_SetPosition(void* self, void* /*edx*/, std::int32_t x,
-                                                   std::int32_t y);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(void* /*self*/, void* /*edx*/,
                                                      void* /*window*/);  // framework/win32_windows.cpp
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
@@ -149,7 +148,6 @@ constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;             // ReleaseCurs
 constexpr std::uintptr_t kEventSet = 0x0042cf80;                  // Win32::CEvent::Set (verified)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kMouseSurfaceSetPosition = 0x004691e0;  // Dirk::CMouseSurface::SetPosition
 constexpr std::uint32_t kSlotSoftwareCursor = 29;                // SetSoftwareCursor (hwnd, 0)
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
@@ -255,7 +253,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 void MoveSoftwareCursor(CSiedlerMainWindowFields* self, std::uint32_t hwnd, std::uint32_t x, std::uint32_t y) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kMouseSurfaceSetPosition, CMouseSurface_SetPosition), self->mouse_surface, x, y);
+        self->mouse_surface->SetPosition(x, y);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
         const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
@@ -324,7 +322,7 @@ using Self = CSiedlerMainWindowFields;
 // Purpose: The main window is destroyed: the Windows cursor comes back and
 // the application is told to quit.
 std::uint32_t __fastcall CSiedlerMainWindow_OnDestroy(Self* self, void*, std::uint32_t hwnd) {
-    self->mouse_surface = 0;
+    self->mouse_surface = nullptr;
     ShowWindowsCursor(self);
     return CallThis(S3RE_CALL(kMainWindowOnDestroy, Win32_CMainWindow_OnDestroy), AddressOf(self), hwnd);
 }
@@ -459,7 +457,7 @@ void __fastcall CSiedlerMainWindow_OnRButtonUp(Self* self, void*, std::uint32_t 
 std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*, std::uint32_t hwnd,
                                                               std::uint32_t surface) {
     if (surface != 0) {
-        self->mouse_surface = surface;
+        self->mouse_surface = reinterpret_cast<gfx::CMouseSurface*>(static_cast<std::uintptr_t>(surface));
         if (self->cursor_hidden == 0) {
             self->cursor_hidden = 1;
             g_importShowCursor.get()(FALSE);
@@ -467,7 +465,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*,
         self->cursor = 0;
         g_importSetCursor.get()(nullptr);
     } else {
-        self->mouse_surface = 0;
+        self->mouse_surface = nullptr;
         ShowWindowsCursor(self);
         const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
         CallThis(vtable[kSlotRestoreCursor], AddressOf(self), hwnd, self->unk28);
@@ -487,7 +485,7 @@ void __fastcall CSiedlerMainWindow_OnMouseMove(Self* self, void*, std::uint32_t 
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
-    if (self->mouse_surface != 0) {
+    if (self->mouse_surface != nullptr) {
         MoveSoftwareCursor(self, hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
     }
     if (self->active != 0) {
@@ -807,7 +805,7 @@ InputOutcome RunInput(const std::vector<std::uint8_t>& start, std::uint32_t whic
             stubs.Install<0, kClipOnRightUp>();
         }
         stubs.Install<0, kEventSet>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x5e75u; });
-        stubs.Install<2, kMouseSurfaceSetPosition>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+        stubs.Install<2, 0x004691e0>([](CGameData*, std::uint32_t, const std::uint32_t*) {
             if (g_input->rng.Chance(1, 3)) {
                 ThrowDirectDrawException();
             }

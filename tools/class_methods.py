@@ -143,6 +143,8 @@ CLASSES = [
           "game/framework/running_session_methods.h"),
     Class("CTextSurface", "CTextSurface", "s3re::game", "game/graphics/text_surface.h",
           "game/graphics/text_surface_methods.h"),
+    Class("CMouseSurface", "CMouseSurface", "s3re::game::gfx", "game/graphics/mouse_surface_layout.h",
+          "game/graphics/mouse_surface_methods.h"),
     Class("CDirectPlay", "DirectX_CDirectPlay", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/directplay_methods.h"),
     Class("CSoundEffect", "DirectX_CSoundEffect", "s3re::game::framework", "game/framework/directx_sound_layout.h",
@@ -255,7 +257,7 @@ CLASSES = [
 ]
 # Types of parameters besides the standard ones, with their full names; a new
 # one also goes into game/class_types.h.
-TYPES = {"Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
+TYPES = {"SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase",
          "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",

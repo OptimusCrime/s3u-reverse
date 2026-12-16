@@ -31,7 +31,7 @@ constexpr std::uint32_t kLineHeightFont = 2;  // the list box font (iFontTypeLis
 constexpr std::uint32_t kLineSelectListBoxFont = 0x25e;
 constexpr std::uint32_t kLineTextMetrics = 0x260;
 
-Surface* DialogSurface() { return reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()); }
+framework::CSurface* DialogSurface() { return reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()); }
 
 }  // namespace
 

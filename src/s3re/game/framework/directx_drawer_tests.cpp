@@ -228,7 +228,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         g_arenas[side] = a;
         auto* const drawer = reinterpret_cast<framework::CGameDrawer*>(a + kDrawer);
         drawer->draw.vtable = Address(FakeDDraw::GameVtable());
-        drawer->draw.directDraw = FakeDDraw::DirectDraw();
+        drawer->draw.directDraw = reinterpret_cast<ddraw::DirectDraw*>(FakeDDraw::DirectDraw());
         drawer->draw.owns = owns;
         std::memset(g_pools[side], 0xcd, sizeof(g_pools[side]));
         g_poolNext = 0;

@@ -165,7 +165,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, s
                                                             std::uint32_t width, std::uint32_t height) {
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kDisplayChangeLog.c_str(), width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
-    if (self->mouse_surface == 0) {
+    if (self->mouse_surface == nullptr) {
         self->cursor = reinterpret_cast<std::uintptr_t>(
             g_importLoadCursorA.get()(nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kArrowCursor))));
         if (self->cursor == 0) {
@@ -197,9 +197,9 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, s
 // (loaded once and cached), or hides it; with the game's own drawn cursor it
 // only remembers the shape.
 std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std::uint32_t, std::uint32_t id) {
-    if (self->mouse_surface != 0) {
+    if (self->mouse_surface != nullptr) {
         self->unk28 = id;
-        return self->mouse_surface;
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->mouse_surface));
     }
     const auto allocator = static_cast<std::uint8_t>(id);
     self->cursor = reinterpret_cast<std::uintptr_t>(
@@ -502,7 +502,7 @@ int CompareGameCursor(test::Context& ctx, SetGameCursorFn fn, int cases) {
 
 // Wrong: a hidden cursor is not shown again.
 std::uint32_t __fastcall WrongGameCursor(Self* self, void* edx, std::uint32_t hwnd, std::uint32_t id) {
-    if (self->mouse_surface == 0 && self->unk28 == kNoCursorResource) {
+    if (self->mouse_surface == nullptr && self->unk28 == kNoCursorResource) {
         self->unk28 = 0;
     }
     return CSiedlerMainWindow_SetGameCursor(self, edx, hwnd, id);

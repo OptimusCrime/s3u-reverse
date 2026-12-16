@@ -15,6 +15,7 @@
 // The original never checks the group number, so code indexes the arrays
 // with any group (the same address arithmetic as the original).
 
+#include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
 #include "msvc6/string.h"
 
@@ -81,17 +82,7 @@ static_assert(offsetof(SequenceTable, sequences) == 0x08);
 
 // DirectDraw's DDSURFACEDESC as the drawing code uses it (passed by
 // pointer to the Draw* functions and by value to the blitters).
-struct SurfaceDesc {
-    std::uint32_t size;       // +0x00 dwSize
-    std::uint8_t unk04[0x10 - 0x04];
-    std::int32_t pitch;       // +0x10 lPitch, bytes per row
-    std::uint8_t unk14[0x10];
-    std::uint32_t surface;    // +0x24 lpSurface
-    std::uint8_t unk28[0x6c - 0x28];
-};
-static_assert(offsetof(SurfaceDesc, pitch) == 0x10);
-static_assert(offsetof(SurfaceDesc, surface) == 0x24);
-static_assert(sizeof(SurfaceDesc) == 0x6c);
+using ddraw::SurfaceDesc;
 
 // A clip rectangle (left/top inclusive, right/bottom exclusive).
 struct ClipRect {

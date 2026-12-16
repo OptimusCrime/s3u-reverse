@@ -45,6 +45,7 @@
 //     an exception leaves the drawing (the original: catch (...) { unlock;
 //     throw; }; ours: __finally).
 
+#include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
@@ -67,11 +68,7 @@ using framework::CLandscapeSurface;
 
 namespace {
 
-constexpr std::size_t kUnlockSlot = 0x80 / 4;  // IDirectDrawSurface::Unlock
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
 constexpr std::uint32_t kLockFlags = 0x20;
-
-using UnlockFn = std::int32_t(__stdcall*)(void* surface, void* rect);
 
 constexpr std::int32_t kHiddenBand = 40;   // rows at the bottom of the surface never shown (it wraps above)
 constexpr std::int32_t kRowHeight = 9;     // screen rows between two cell rows
@@ -84,18 +81,6 @@ constexpr std::uint8_t kTypeLarge = 1;
 constexpr std::uint8_t kTypeSmall = 2;
 constexpr std::uint8_t kTypeAnimated = 5;
 constexpr std::size_t kOddSetOffset = 0x301;  // the second set of a transition texture
-
-#pragma pack(push, 1)
-struct LockDesc {              // DDSURFACEDESC
-    std::uint32_t size;        // +0x00
-    std::uint8_t unk04[0x10 - 0x04];
-    std::int32_t pitch;        // +0x10
-    std::uint8_t unk14[0x24 - 0x14];
-    std::uint8_t* pixels;      // +0x24
-    std::uint8_t unk28[0x6c - 0x28];
-};
-static_assert(sizeof(LockDesc) == 0x6c);
-#pragma pack(pop)
 
 // --- textures ---------------------------------------------------------------
 
@@ -645,12 +630,7 @@ void DrawRows(const Frame& f) {
 }
 
 void Unlock(CLandscapeSurface* self, void* pixels) {
-    void* const surface = self->surface.simple.surface;
-    const auto unlock = reinterpret_cast<UnlockFn>((*static_cast<void***>(surface))[kUnlockSlot]);
-    if ((reinterpret_cast<framework::CSurface*>(self))
-            ->CheckResult(unlock(surface, pixels), texts::kDDUnlock.c_str()) == kSurfaceLost) {
-        (reinterpret_cast<framework::CSurface*>(self))->CheckResult(unlock(surface, pixels), texts::kDDUnlock.c_str());
-    }
+    ddraw::UnlockChecked(reinterpret_cast<framework::CSurface*>(self), pixels);
 }
 
 void DrawRowsUnlockingOnException(const Frame& f) {
@@ -675,10 +655,10 @@ S3RE_HOOK(0x0054cbd0, CLandscapeSurface_RenderTerrain, RenderTerrainFn, Original
 // cell heights) into the landscape surface: the parts that scrolled into
 // view and the cells that changed.
 void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /*edx*/, const DrawDataView* data) {
-    LockDesc desc;
-    desc.size = sizeof(LockDesc);
+    ddraw::SurfaceDesc desc;
+    desc.size = sizeof(desc);
     (reinterpret_cast<framework::CSurface*>(self))->Lock(nullptr, &desc, kLockFlags);
-    Frame f{self, data, desc.pixels, desc.pitch, 0};
+    Frame f{self, data, static_cast<std::uint8_t*>(desc.surface), desc.pitch, 0};
     const auto rows = static_cast<std::uint32_t>(self->height - kHiddenBand);
     std::uint32_t gridY = static_cast<std::uint32_t>(data->grid_y);
     if (data->grid_y < 0) {
@@ -691,7 +671,7 @@ void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /
     self->scroll_x = data->scroll_add_x + data->grid_x;
     self->scroll_y = data->scroll_add_y + data->grid_y;
     DrawRowsUnlockingOnException(f);
-    Unlock(self, desc.pixels);
+    Unlock(self, desc.surface);
 }
 
 }  // namespace s3re::game

@@ -49,6 +49,7 @@
 //   frame; else flag. A frame is drawn as in CStaticFrame. Fallback: the
 //   empty 0x41abd0 on this-0x10 (EAX = the clip rect's address).
 
+#include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -103,8 +104,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kDrawSprite = S3RE_CODE(0x005fadb0, GfxDword_D
 S3RE_CODE_CONSTANT std::uintptr_t kGfxConstruct = S3RE_CODE(0x005fc540, GfxDword_Construct);     // GfxDword::Construct (ours)
 constexpr std::uintptr_t kEmptyFallback = 0x0041abd0;    // Win32::CMessageQueue::vf02: `ret 0Ch`
 
-constexpr auto kSurfaceLost = static_cast<std::int32_t>(0x887601c2);  // DDERR_SURFACELOST
-constexpr std::uint32_t kUnlockSlot = 0x80 / 4;     // IDirectDrawSurface::Unlock
+using ddraw::kSurfaceLost;
 constexpr std::uint32_t kOpaque = 0xff;             // the draws' alpha (or palette) argument
 constexpr std::uint32_t kSpriteScale = 0x10000;     // DrawSprite's last argument (1.0 in 16.16, probably)
 constexpr std::int32_t kNone = -1;
@@ -148,7 +148,6 @@ using Thiscall5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
                                              std::uint32_t c, std::uint32_t d, std::uint32_t e);
 using DrawGuiImageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, SurfaceDesc* desc, Point16 point,
                                                   ClipRect clip, std::uint32_t alpha);
-using ComUnlockFn = std::int32_t(__stdcall*)(void* self, std::uint32_t surface);
 
 // One Draw call's state: what the drawing inside the try block needs.
 struct DrawState {
@@ -176,18 +175,8 @@ void LockSurface(DrawState& state) {
     state.surface->Lock(nullptr, &state.desc, 0);
 }
 
-std::int32_t UnlockOnce(const DrawState& state) {
-    void* const object = state.surface->simple.surface;
-    const ComUnlockFn* const vtable = *static_cast<const ComUnlockFn* const*>(object);
-    return state.surface->CheckResult(vtable[kUnlockSlot](object, state.desc.surface), texts::kDDUnlock.c_str());
-}
-
 std::uint32_t Unlock(const DrawState& state) {
-    std::int32_t result = UnlockOnce(state);
-    if (result == kSurfaceLost) {
-        result = UnlockOnce(state);
-    }
-    return static_cast<std::uint32_t>(result);
+    return static_cast<std::uint32_t>(ddraw::UnlockChecked(state.surface, state.desc.surface));
 }
 
 using BodyFn = void (*)(DrawState& state);
@@ -451,7 +440,8 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
     const std::uint32_t hash = Hash(call);
     const auto base = static_cast<std::uint32_t>(kit::Current().base);
     if (call.callee == kSurfaceLock) {
-        reinterpret_cast<SurfaceDesc*>(static_cast<std::uintptr_t>(raw[1]))->surface = hash;
+        reinterpret_cast<SurfaceDesc*>(static_cast<std::uintptr_t>(raw[1]))->surface =
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(hash));
         return hash;
     }
     if (call.callee == kCheckResult) {
@@ -492,7 +482,8 @@ std::uint32_t __fastcall SpriteStub(std::uint32_t self, void*, const SurfaceDesc
                                     std::uint32_t clip, std::uint32_t alpha, std::uint32_t scale) {
     std::uint32_t pointValue;
     std::memcpy(&pointValue, point, 4);
-    const std::uint32_t values[6] = {desc->size, desc->surface, pointValue, clip, alpha, scale};
+    const std::uint32_t values[6] = {
+        desc->size, reinterpret_cast<std::uint32_t>(desc->surface), pointValue, clip, alpha, scale};
     return kit::Record(kSpriteId, SpriteOf(self), values, 6, false);
 }
 
@@ -501,7 +492,7 @@ std::uint32_t __fastcall GuiImageStub(std::uint32_t self, void*, const SurfaceDe
     std::uint32_t pointValue;
     std::memcpy(&pointValue, &point, 4);
     const std::uint32_t values[8] = {desc->size,
-                                     desc->surface,
+                                     reinterpret_cast<std::uint32_t>(desc->surface),
                                      pointValue,
                                      static_cast<std::uint32_t>(clip.rect.left),
                                      static_cast<std::uint32_t>(clip.rect.top),

@@ -90,6 +90,7 @@
 //   ret 4: memmove of 16-bit characters (backwards when the ranges overlap
 //   with from < to). EAX = to.
 
+#include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -184,14 +185,7 @@ constexpr LONG kDropListBottom = 40;
 
 
 #pragma pack(push, 1)
-// DDBLTFX as the fill uses it (0x64 bytes; only these two fields are set).
-struct BltFx {
-    std::uint32_t size;          // 0x00
-    std::uint8_t unk04[0x4c];
-    std::uint32_t fill_colour;   // 0x50
-    std::uint8_t unk54[0x10];
-};
-static_assert(sizeof(BltFx) == 0x64);
+using ddraw::BltFx;
 #pragma pack(pop)
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 

@@ -172,7 +172,7 @@ std::uint32_t CallGetter0(std::uintptr_t function, const void* self) {
 // The sprite's top-left pixel (as gfx_rle.cpp's blitters).
 std::uint32_t SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
     const std::uint32_t product = static_cast<std::uint32_t>(desc.pitch * PointY(pos));
-    return desc.surface + ((product >> 1) + static_cast<std::uint32_t>(PointX(pos))) * 2;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(desc.surface)) + ((product >> 1) + static_cast<std::uint32_t>(PointX(pos))) * 2;
 }
 
 std::uint32_t RowStep(const SurfaceDesc& desc) {
@@ -739,9 +739,9 @@ bool CompareLayerSprite(test::Context& ctx, bool shadow, std::uint32_t rle, std:
         rng.Fill(palette, sizeof(palette));
         const std::uint32_t pos = MakePos(x, y);
         const std::uint32_t size = static_cast<std::uint32_t>(width) | static_cast<std::uint32_t>(height) << 16;
-        desc.surface = SurfaceA();
+        desc.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(SurfaceA()));
         kOriginals.color[side](rle, Address(palette), desc, pos, size, clip);
-        desc.surface = SurfaceB();
+        desc.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(SurfaceB()));
         ours.color[side](rle, Address(palette), desc, pos, size, clip);
     } else {
         // Construction: the kept rows, the hidden ones skipped.
@@ -755,9 +755,9 @@ bool CompareLayerSprite(test::Context& ctx, bool shadow, std::uint32_t rle, std:
         const std::uint32_t size = static_cast<std::uint32_t>(width) | static_cast<std::uint32_t>(kept) << 16;
         const std::uint32_t origin = MakePos(x + static_cast<std::int32_t>(rng.Below(80)) - 40, y + hidden);
         g_shadowSpan->span = rng.Chance(1, 2) ? 0x005fd080u : 0x005fd0c0u;
-        desc.surface = SurfaceA();
+        desc.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(SurfaceA()));
         kOriginals.shadow[side](hidden, rle, desc, pos, size, clip, origin);
-        desc.surface = SurfaceB();
+        desc.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(SurfaceB()));
         ours.shadow[side](hidden, rle, desc, pos, size, clip, origin);
     }
     if (!SameSurfaces(ctx)) {
@@ -849,8 +849,8 @@ bool CompareDraw(test::Context& ctx, int kind, std::uint32_t image, const DrawFu
     const GfxDword ref{image};
     SurfaceDesc descA = RandomDesc(rng);
     SurfaceDesc descB = descA;
-    descA.surface = SurfaceA();
-    descB.surface = SurfaceB();
+    descA.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(SurfaceA()));
+    descB.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(SurfaceB()));
     ResetSurfaces(rng);
     const std::uint32_t brightness = rng.Chance(1, 4) ? 248 + rng.Below(8) : rng.Below(256);
     const std::uint32_t fraction = RandomFraction(rng);

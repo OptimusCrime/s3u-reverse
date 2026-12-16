@@ -30,6 +30,7 @@
 //   upper bytes of EAX are the caller's / a callee's in the original (the
 //   caller tests AL); ours are 0.
 
+#include "game/graphics/direct_draw.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
@@ -63,21 +64,7 @@ constexpr std::uint32_t kBitsPerPixel = 16;
 constexpr std::int32_t kAnyMode = 250;          // options +0xa0: passes the check
 constexpr std::uint32_t kRedoFirstStep = 250;   // g_logicStartState
 
-#pragma pack(push, 1)
-// The fields of a DDSURFACEDESC (0x6c bytes) that SetDisplayMode reads.
-struct SurfaceDesc {
-    std::uint8_t unk00[0x8];
-    std::uint32_t height;      // +0x08 dwHeight
-    std::uint32_t width;       // +0x0c dwWidth
-    std::uint8_t unk10[0x18 - 0x10];
-    std::uint32_t refresh;     // +0x18 dwRefreshRate
-    std::uint8_t unk1c[0x54 - 0x1c];
-    std::uint32_t bit_count;   // +0x54 ddpfPixelFormat.dwRGBBitCount
-    std::uint8_t unk58[0x6c - 0x58];
-};
-#pragma pack(pop)
-static_assert(sizeof(SurfaceDesc) == 0x6c);
-static_assert(offsetof(SurfaceDesc, bit_count) == 0x54);
+using ddraw::SurfaceDesc;
 
 // The layout globals per display mode as ChangeDisplayMode writes them.
 struct ModeLayout {
@@ -140,10 +127,10 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     }
     SurfaceDesc current;
     (reinterpret_cast<framework::CDirectDraw*>(self))->DDGetDisplayMode(&current);
-    GameDebugLog(texts::kOldDisplayMode, current.width, current.height, current.bit_count);
+    GameDebugLog(texts::kOldDisplayMode, current.width, current.height, current.pixel_format.bit_count);
     std::uint32_t result;
-    if (current.width == width && current.height == height && current.bit_count == bpp &&
-        (refresh == 0 || current.refresh == refresh)) {
+    if (current.width == width && current.height == height && current.pixel_format.bit_count == bpp &&
+        (refresh == 0 || current.refresh_rate == refresh)) {
         GameDebugLog(texts::kSkippingSetDisplayMode);
         result = refresh;
     } else {
@@ -279,8 +266,8 @@ Outcome Run(const Case& c, bool change, SetDisplayModeFn set, ChangeDisplayModeF
             const std::uint32_t* mode = kModes[script.rng.Below(3)];
             desc->width = script.rng.Chance(1, 8) ? script.rng.Below(2000) : mode[0];
             desc->height = script.rng.Chance(1, 8) ? script.rng.Below(2000) : mode[1];
-            desc->bit_count = script.rng.Chance(1, 8) ? script.rng.Below(33) : mode[2];
-            desc->refresh = script.rng.Chance(1, 2) ? 0 : 60 + script.rng.Below(3) * 10;
+            desc->pixel_format.bit_count = script.rng.Chance(1, 8) ? script.rng.Below(33) : mode[2];
+            desc->refresh_rate = script.rng.Chance(1, 2) ? 0 : 60 + script.rng.Below(3) * 10;
             return 0u;
         });
         stubs.Install<0, kRequestFullRedraw>(

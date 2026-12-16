@@ -416,11 +416,11 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
         const int op = static_cast<int>(ctx.rng().Below(5));
         ctx.rng().Fill(buffer.data(), buffer.size());
         std::uint8_t* b = buffer.data();
-        AsSurface(b)->surface = b + 0x100;  // the surface's COM interface
+        AsSurface(b)->surface = reinterpret_cast<ddraw::Surface*>(b + 0x100);  // the surface's COM interface
         AsSurface(b)->owner = b + 0x140;    // its owner
         *reinterpret_cast<void**>(b + 0x100) = g_comVtable;   // fake objects: vtable at +0
         *reinterpret_cast<void**>(b + 0x140) = g_ownerVtable;
-        AsSurface(b + 0x40)->surface = b + 0x180;  // a source surface's interface
+        AsSurface(b + 0x40)->surface = reinterpret_cast<ddraw::Surface*>(b + 0x180);  // a source surface's interface
         const bool allowFailure = ctx.rng().Chance(1, 3);
         BltLog logA, logB;
         logA.base = logB.base = b;
@@ -613,9 +613,7 @@ S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, decltype(&DirectX_CSurface_Relea
 // the surface is destroyed or recreated, e.g. after a mode change).
 std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* /*edx*/) {
     framework::CSurface* const s = reinterpret_cast<framework::CSurface*>(self);
-    void* surface = s->simple.createdInterface;
-    using ReleaseFn = std::uint32_t(__stdcall*)(void* surface);
-    (*reinterpret_cast<ReleaseFn*>(*static_cast<std::uint8_t**>(surface) + 8))(surface);
+    s->simple.createdInterface->Release();
     s->simple.createdInterface = nullptr;
     s->simple.surface = nullptr;
     s->pixelFormat[0] = 0;  // no pixel format
@@ -744,7 +742,8 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
             std::memcpy(objects[side], pattern, kSurfaceObject);
             *reinterpret_cast<void**>(iface[side]) = g_releaseVtable;  // fake COM object: vtable at +0
             CLandscapeSurface* const object = AsLandscape(objects[side]);
-            object->surface.simple.createdInterface = noInterface ? nullptr : iface[side];
+            object->surface.simple.createdInterface =
+                reinterpret_cast<ddraw::Surface*>(noInterface ? nullptr : iface[side]);
             for (void** table : {&object->table94, &object->table9c, &object->colours, &object->tableA4}) {
                 *table = nullBlocks ? nullptr : msvc6::GameOperatorNew(16);
             }

@@ -34,6 +34,7 @@
 // The order of the stores matters only where pixels of the diamond overlap
 // (a pitch smaller than the picture): kept as in the original.
 
+#include "game/framework/surface_access.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/call.h"
@@ -49,7 +50,6 @@
 #include "test/scene.h"
 
 #include <windows.h>
-#include <ddraw.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -72,12 +72,10 @@ std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, 
 
 namespace {
 
-using ui::gdi::Surface;
 
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;       // Lobby_ScaleBy4_44c450 (ours, stdcall)
 constexpr std::uintptr_t kGetMapFile = 0x00412340;     // GetMemberDword84 (ours): GameSettings' map file
 
-constexpr std::uint32_t kUnlockSlot = 0x80;  // IDirectDrawSurface::Unlock
 
 constexpr std::uint32_t kTabNoPreview1 = 0;        // tabs without a preview (probably: none / random)
 constexpr std::uint32_t kTabNoPreview2 = 4;
@@ -87,13 +85,12 @@ constexpr std::uint32_t kPreviewWidth = 256;   // 0x100
 constexpr std::int32_t kBriefingSize = 160;    // the briefing's scaled preview (0xa0)
 
 constexpr std::uint32_t kRed565 = 0xf800;      // a 16-bit RGB565 surface's red mask
-constexpr std::int32_t kSurfaceLost = ui::gdi::kSurfaceLost;
+using ddraw::kSurfaceLost;
 
 // The rectangles (before ScaleBy4).
 constexpr std::uint32_t kMapSelectRect[4] = {70, 35, 166, 99};
 constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 
-using UnlockFn = std::int32_t(__stdcall*)(std::uint32_t self, void* surface);
 
 // The ScaleBy4 rectangle (copied from its result, as the original does).
 RECT ScaledRect(const std::uint32_t (&r)[4]) {
@@ -106,8 +103,8 @@ RECT ScaledRect(const std::uint32_t (&r)[4]) {
 }
 
 // RGB555 -> RGB565 on a 0xf800 surface.
-std::uint16_t Convert(std::uint32_t pixel, const DDSURFACEDESC& desc) {
-    if (desc.ddpfPixelFormat.dwRBitMask == kRed565) {
+std::uint16_t Convert(std::uint32_t pixel, const ddraw::SurfaceDesc& desc) {
+    if (desc.pixel_format.red_mask == kRed565) {
         pixel = (pixel & 0x1f) | ((pixel & 0x7fe0) << 1);
     }
     return static_cast<std::uint16_t>(pixel);
@@ -115,27 +112,12 @@ std::uint16_t Convert(std::uint32_t pixel, const DDSURFACEDESC& desc) {
 
 // The pixel (x, y) of a diamond of `height` rows: lPitch * y / 2 words per
 // row (signed, truncated), shifted by (height - 1 - y) / 2.
-std::uint16_t* DiamondPixel(const DDSURFACEDESC& desc, std::int32_t x, std::int32_t y, std::int32_t height) {
-    const std::int32_t index = x + desc.lPitch * y / 2 + (height - 1 - y) / 2;
-    return static_cast<std::uint16_t*>(desc.lpSurface) + index;
+std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, std::int32_t x, std::int32_t y, std::int32_t height) {
+    const std::int32_t index = x + desc.pitch * y / 2 + (height - 1 - y) / 2;
+    return static_cast<std::uint16_t*>(desc.surface) + index;
 }
 
-// Unlock, checked, once more after DDERR_SURFACELOST; CheckResult's result.
-std::int32_t UnlockChecked(Surface* surface, void* pixels) {
-    std::int32_t result = 0;
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        const std::int32_t hr =
-            ui::gdi::ComMethod<UnlockFn>(surface->interface_, kUnlockSlot)(surface->interface_, pixels);
-        result = S3RE_CALL(ui::gdi::kSurfaceCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<framework::CSurface*>(surface), nullptr, hr,
-                                                                                       texts::kDDUnlock.c_str());
-        if (result != kSurfaceLost) {
-            break;
-        }
-    }
-    return result;
-}
-
-void Lock(std::uint32_t surface, RECT* rect, DDSURFACEDESC* desc) {
+void Lock(std::uint32_t surface, RECT* rect, ddraw::SurfaceDesc* desc) {
     (reinterpret_cast<framework::CSurface*>(surface))->Lock(rect, desc, 0);
 }
 
@@ -166,7 +148,7 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
     const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
         dialog->map_file->GetChunk(kPreviewChunk, 0));
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
-        DDSURFACEDESC desc;
+        ddraw::SurfaceDesc desc;
         Lock(surface, &rect, &desc);
         const auto* pixels = chunk->pixels;
         const std::int32_t size = static_cast<std::int32_t>(kPreviewWidth);
@@ -175,7 +157,7 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
                 *DiamondPixel(desc, x, y, size) = Convert(pixels[y * size + x], desc);
             }
         }
-        UnlockChecked(reinterpret_cast<Surface*>(static_cast<std::uintptr_t>(surface)), desc.lpSurface);
+        ddraw::UnlockChecked(reinterpret_cast<framework::CSurface*>(static_cast<std::uintptr_t>(surface)), desc.surface);
     }
     return dialog->map_file
         ->ReleaseChunk(kPreviewChunk, 0);
@@ -191,7 +173,7 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::u
     auto* mapFile = reinterpret_cast<game::fileformats::CMapFile*>(S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr));
     const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
-    DDSURFACEDESC desc;
+    ddraw::SurfaceDesc desc;
     Lock(surface, &rect, &desc);
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
         const auto* pixels = chunk->pixels;
@@ -211,7 +193,7 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::u
         }
     }
     return static_cast<std::uint32_t>(
-        UnlockChecked(reinterpret_cast<Surface*>(static_cast<std::uintptr_t>(surface)), desc.lpSurface));
+        ddraw::UnlockChecked(reinterpret_cast<framework::CSurface*>(static_cast<std::uintptr_t>(surface)), desc.surface));
 }
 
 #if S3RE_WITH_TESTS
@@ -291,18 +273,18 @@ std::uint32_t __fastcall ReleaseChunkStub(std::uintptr_t self, void*, std::uint3
     scene::Log({static_cast<std::uint32_t>(kReleaseChunk), N(self), id, index});
     return scene::Current().rng.Next32();
 }
-std::uint32_t __fastcall LockStub(std::uintptr_t self, void*, RECT* rect, DDSURFACEDESC* desc, std::uint32_t flags) {
+std::uint32_t __fastcall LockStub(std::uintptr_t self, void*, RECT* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
     scene::Log({static_cast<std::uint32_t>(kSurfaceLock), N(self), static_cast<std::uint32_t>(rect->left),
                 static_cast<std::uint32_t>(rect->top), static_cast<std::uint32_t>(rect->right),
                 static_cast<std::uint32_t>(rect->bottom), flags});
     std::memset(desc, 0, sizeof(*desc));
-    desc->dwSize = sizeof(*desc);
-    desc->lPitch = g_pitch;
-    desc->lpSurface = g_pixels + kPixelOrigin;
-    desc->ddpfPixelFormat.dwRBitMask = g_redMask;
+    desc->size = sizeof(*desc);
+    desc->pitch = g_pitch;
+    desc->surface = g_pixels + kPixelOrigin;
+    desc->pixel_format.red_mask = g_redMask;
     return scene::Current().rng.Next32();
 }
-std::int32_t __fastcall CheckResultStub(Surface* self, void*, std::int32_t hr, const char* where) {
+std::int32_t __fastcall CheckResultStub(framework::CSurface* self, void*, std::int32_t hr, const char* where) {
     scene::Log({static_cast<std::uint32_t>(ui::gdi::kSurfaceCheckResult), N(scene::Address(self)),
                 static_cast<std::uint32_t>(hr), scene::Address(where)});
     test::Rng& rng = scene::Current().rng;
@@ -313,7 +295,7 @@ std::int32_t __stdcall UnlockStub(std::uint32_t self, void* pixels) {
     return scene::SometimesFails(scene::Current().rng);
 }
 
-void* g_unlockVtable[kUnlockSlot / 4 + 1];
+void* g_unlockVtable[0x80 / 4 + 1];
 
 void Compare(test::Context& ctx, PreviewDrawFn ours, PreviewDrawFn original, bool briefing, int cases) {
     test::ScopedJump j1(kGroupDraw, reinterpret_cast<const void*>(&GroupDrawStub));
@@ -322,7 +304,7 @@ void Compare(test::Context& ctx, PreviewDrawFn ours, PreviewDrawFn original, boo
     test::ScopedJump j4(kReleaseChunk, reinterpret_cast<const void*>(&ReleaseChunkStub));
     test::ScopedJump j5(kSurfaceLock, reinterpret_cast<const void*>(&LockStub));
     test::ScopedJump j6(ui::gdi::kSurfaceCheckResult, reinterpret_cast<const void*>(&CheckResultStub));
-    g_unlockVtable[kUnlockSlot / 4] = reinterpret_cast<void*>(&UnlockStub);
+    g_unlockVtable[0x80 / 4] = reinterpret_cast<void*>(&UnlockStub);
     static std::uint8_t initial[scene::kSceneBytes];
     static std::uint16_t initialPixels[kPixelWords];
     static std::vector<std::uint16_t> pixelsA(kPixelWords);

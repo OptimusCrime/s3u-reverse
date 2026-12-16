@@ -18,6 +18,7 @@
 //   are: the parameter dies). EAX: 0 without a buffer, the buffer pointer
 //   when only the count was decremented, else operator delete's.
 
+#include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -54,32 +55,12 @@ using msvc6::String;
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;     // DirectX::CSurface::CheckResult(hr, where)
 constexpr std::uintptr_t kDoFlip = 0x0042cd70;          // CDrawer::DoFlip
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (ECX text, EDX file, line, error, msg)
-constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
-constexpr std::uint32_t kSurfaceGetDC = 0x44;      // IDirectDrawSurface::GetDC
-constexpr std::uint32_t kSurfaceReleaseDC = 0x68;  // IDirectDrawSurface::ReleaseDC
 constexpr std::int32_t kTransparent = 1;           // TRANSPARENT
 constexpr std::uint32_t kWordBreak = 0x10;         // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;       // DrawInitSurfaces.cpp
 constexpr std::uint8_t kRefCountFrozen = 0xff;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using GetDCFn = std::int32_t(__stdcall*)(void* surface, void** dc);
-using ReleaseDCFn = std::int32_t(__stdcall*)(void* surface, void* dc);
-
-template <typename Fn>
-Fn Method(const void* object, std::uint32_t offset) {
-    return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
-}
-
-std::int32_t CheckResult(void* surface, std::int32_t hr, const char* where) {
-    return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, where);
-}
-
-std::int32_t ReleaseDC(void* surface, void* dc) {
-    void* const iface = static_cast<CSimpleSurface*>(surface)->surface;
-    return CheckResult(surface, Method<ReleaseDCFn>(iface, kSurfaceReleaseDC)(iface, dc), texts::kDDReleaseDC.c_str());
-}
 
 // The by-value parameter's destructor as inlined at the end (0x42dda0..):
 // split and erase(0, npos), then the buffer released without clearing the
@@ -111,17 +92,7 @@ S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, ShowTextScreenFn, Original_CDrawer
 std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, void* surface, String text) {
     RECT rect{0, 0, g_displayWidth, g_displayHeight};
     void* dc = nullptr;
-    std::int32_t hr;
-    do {
-        void* const iface = static_cast<CSimpleSurface*>(surface)->surface;
-        hr = Method<GetDCFn>(iface, kSurfaceGetDC)(iface, &dc);
-        if (hr == 0) {
-            break;
-        }
-        if (hr != kWasStillDrawing) {
-            hr = CheckResult(surface, hr, texts::kDDGetDC.c_str());
-        }
-    } while (hr != 0);
+    ddraw::GetDCChecked(static_cast<framework::CSurface*>(surface), &dc);
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
         String message{};
         message.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(surface));
@@ -130,9 +101,7 @@ std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, vo
                                                               kLineSetBkMode, error, &message);
     }
     g_importDrawTextA.get()(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
-    if (ReleaseDC(surface, dc) == kSurfaceLost) {
-        ReleaseDC(surface, dc);
-    }
+    ddraw::ReleaseDCChecked(static_cast<framework::CSurface*>(surface), dc);
     self->DoFlip();
     return DestroyParameter(&text);
 }
@@ -189,13 +158,13 @@ ShowRun RunShow(ShowTextScreenFn fn, std::uint64_t seed, const std::vector<std::
         parameter.ptr = reinterpret_cast<char*>(run.buffer + 1);
     }
     static void* vtable[0x6c / 4] = {};
-    vtable[kSurfaceGetDC / 4] = reinterpret_cast<void*>(&FakeGetDC);
-    vtable[kSurfaceReleaseDC / 4] = reinterpret_cast<void*>(&FakeReleaseDC);
+    vtable[0x44 / 4] = reinterpret_cast<void*>(&FakeGetDC);
+    vtable[0x68 / 4] = reinterpret_cast<void*>(&FakeReleaseDC);
     struct FakeInterface {
         void** vtable;
     } iface{vtable};
     CSimpleSurface surface{};
-    surface.surface = &iface;
+    surface.surface = reinterpret_cast<ddraw::Surface*>(&iface);
     g_showLog = &run.log;
     g_showResults = results;
     g_showNext = 0;
@@ -262,7 +231,7 @@ void CompareShow(test::Context& ctx, ShowTextScreenFn candidate, int cases) {
             text.res = 0;
         }
         std::vector<std::int32_t> results(16);
-        static const std::int32_t kCodes[] = {0, 0, 0, kWasStillDrawing, kSurfaceLost, 1, -1};
+        static const std::int32_t kCodes[] = {0, 0, 0, ddraw::kWasStillDrawing, ddraw::kSurfaceLost, 1, -1};
         for (std::int32_t& r : results) {
             r = kCodes[rng.Below(7)];
         }

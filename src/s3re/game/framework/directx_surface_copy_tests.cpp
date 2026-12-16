@@ -291,11 +291,10 @@ std::uint32_t __fastcall WrongLockedCopy(void* src, void* dst, std::uint32_t cou
                                          const CopyRect* dstRects, std::uintptr_t rowCopy) {
     if (g_throwInCopy) {
         // run the copy without any unlock on the way out
-        std::uint8_t desc[0x6c];
-        std::memset(desc, 0, sizeof(desc));
-        (reinterpret_cast<framework::CSurface*>(dst))->Lock(nullptr, desc, 0);
-        std::memset(desc, 0, sizeof(desc));
-        (reinterpret_cast<framework::CSurface*>(src))->Lock(nullptr, desc, 0);
+        ddraw::SurfaceDesc desc{};
+        reinterpret_cast<framework::CSurface*>(dst)->Lock(nullptr, &desc, 0);
+        desc = {};
+        reinterpret_cast<framework::CSurface*>(src)->Lock(nullptr, &desc, 0);
         return reinterpret_cast<RowCopyTestFn>(rowCopy)(nullptr, 0, nullptr, 0, 0, count, srcRects, dstRects);
     }
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, rowCopy);

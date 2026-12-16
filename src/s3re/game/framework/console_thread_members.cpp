@@ -146,14 +146,8 @@ void DeleteThroughSubobject4(std::uint32_t object) {
 }
 
 // The IDirectDraw interface at the CDirectDraw's +4.
-std::uint32_t DirectDrawInterface(std::uint32_t directDraw) {
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(directDraw + 4));
-}
-
-template <typename... Args>
-std::int32_t CallCom(std::uint32_t object, std::uint32_t slot, Args... args) {
-    using Fn = std::int32_t(__stdcall*)(std::uint32_t, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(VtableOf(object)[slot])(object, static_cast<std::uint32_t>(args)...);
+ddraw::DirectDraw* DirectDrawInterface(std::uint32_t directDraw) {
+    return reinterpret_cast<const framework::CDirectDraw*>(static_cast<std::uintptr_t>(directDraw))->directDraw;
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
@@ -265,8 +259,8 @@ void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void
         window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
     }
     RestoreDisplayMode(self->direct_draw);
-    const std::int32_t hr = CallCom(DirectDrawInterface(self->direct_draw), kComSetCooperativeLevel, window,
-                                    kDdsclNormal);
+    const std::int32_t hr =
+        DirectDrawInterface(self->direct_draw)->SetCooperativeLevel(reinterpret_cast<void*>(window), kDdsclNormal);
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
@@ -282,8 +276,9 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;
     }
-    const std::int32_t hr = CallCom(DirectDrawInterface(self->direct_draw), kComSetDisplayMode,
-                                    kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
+    const std::int32_t hr =
+        DirectDrawInterface(self->direct_draw)
+            ->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
     const std::uint32_t result =
         S3RE_CALL_AS(kThrowIfDDFailed, DirectX_ThrowIfDDFailed, Fn)(hr, texts::kDDSetDisplayMode.c_str());

@@ -15,6 +15,7 @@
 // (ours 0). Should ThrowWin32Error ever return (a test stub), the original
 // destroys the message and goes on; so does ours.
 
+#include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -54,31 +55,19 @@ constexpr std::uintptr_t kDialogColor = 0x004168b0;         // Dialog::Color (ou
 constexpr std::uintptr_t kElementReleaseDC = 0x00416080;    // CScreenElement::ReleaseDC (ours)
 constexpr std::uintptr_t kGetClippedDC = 0x00415cd0;        // CScreenElement::GetClippedDC
 
-constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);  // DDERR_WASSTILLDRAWING
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);      // DDERR_SURFACELOST
-constexpr std::uint32_t kGetDCSlot = 0x44;      // IDirectDrawSurface::GetDC
-constexpr std::uint32_t kReleaseDCSlot = 0x68;  // IDirectDrawSurface::ReleaseDC
 
 constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
 constexpr std::int32_t kTransparent = 1;           // SetBkMode's TRANSPARENT
 constexpr std::int32_t kRegionError = 0;           // SelectClipRgn's ERROR
 
-// DirectX::CSurface: the IDirectDrawSurface at +8.
-#pragma pack(push, 1)
-struct Surface {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t interface_;  // 0x08 IDirectDrawSurface*
-};
-#pragma pack(pop)
+using framework::CSurface;
+using ddraw::kSurfaceLost;
+using ddraw::kWasStillDrawing;
 
 using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                             std::uint32_t error, const msvc6::String* message);
-using CheckResultFn = std::int32_t(__fastcall*)(Surface* self, void* edx, std::int32_t hr, const char* where);
-using DialogSurfaceFn = Surface*(__cdecl*)();
+using DialogSurfaceFn = CSurface*(__cdecl*)();
 using DialogTableFn = std::uint32_t(__stdcall*)(std::uint32_t index);
-using GetDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC* dc);
-using ReleaseDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC dc);
 // CScreenElement::ReleaseDC (thiscall, `this` unused) -> CheckResult's.
 using ElementReleaseDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, HDC dc);
 using GetClippedDCFn = HDC(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::int32_t left,
@@ -97,46 +86,11 @@ inline void ThrowVerify(const char* expression, std::uint32_t line, std::uint32_
 inline std::uint32_t Font(std::uint32_t index) { return S3RE_CALL(kDialogFont, Dialog_Font)(index); }
 inline std::uint32_t Color(std::uint32_t index) { return S3RE_CALL(kDialogColor, Dialog_Color)(index); }
 
-template <typename Fn>
-Fn ComMethod(std::uint32_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
+// IDirectDrawSurface::GetDC until it works (ddraw::GetDCChecked).
+inline void SurfaceGetDC(CSurface* surface, HDC* dc) { ddraw::GetDCChecked(surface, reinterpret_cast<void**>(dc)); }
 
-// IDirectDrawSurface::GetDC until DD_OK: DDERR_WASSTILLDRAWING retries at
-// once, other results go through CSurface::CheckResult ("CSurface::
-// DDGetDC", restores a lost surface or throws) and retry while it returns
-// non-zero. The DC variable is the caller's (GetDC may leave it as it was).
-inline void SurfaceGetDC(Surface* surface, HDC* dc) {
-    for (;;) {
-        std::int32_t hr = ComMethod<GetDCFn>(surface->interface_, kGetDCSlot)(surface->interface_, dc);
-        if (hr == 0) {
-            return;
-        }
-        if (hr != kWasStillDrawing) {
-            hr = S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<framework::CSurface*>(surface), nullptr, hr, texts::kDDGetDC);
-        }
-        if (hr == 0) {
-            return;
-        }
-    }
-}
-
-// ReleaseDC, checked with "CSurface::DDReleaseDC", once more if that gave
-// DDERR_SURFACELOST (CScreenElement::ReleaseDC's code, inlined). Returns
-// CheckResult's last result.
-inline std::int32_t SurfaceReleaseDC(Surface* surface, HDC dc) {
-    std::int32_t result = 0;
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        const std::int32_t hr = ComMethod<ReleaseDCFn>(surface->interface_, kReleaseDCSlot)(surface->interface_, dc);
-        result =
-            S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<framework::CSurface*>(surface), nullptr, hr, texts::kDDReleaseDC);
-        if (result != kSurfaceLost) {
-            break;
-        }
-    }
-    return result;
-}
+// ReleaseDC, checked (CScreenElement::ReleaseDC's code, inlined).
+inline std::int32_t SurfaceReleaseDC(CSurface* surface, HDC dc) { return ddraw::ReleaseDCChecked(surface, dc); }
 
 inline HDC GetClippedDC(std::uintptr_t element, std::uint32_t surface, const RECT& clip) {
     return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(reinterpret_cast<ui::CScreenElement*>(element), nullptr, surface, clip.left, clip.top,

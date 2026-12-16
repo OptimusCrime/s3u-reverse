@@ -52,6 +52,8 @@
 // ThrowIfDDFailed, replaces the first one, as from the original's catch
 // block), then the same exception goes on (b2-part4; was an SEH filter).
 
+#include "game/graphics/mouse_surface_layout.h"
+#include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/framework/directx_draw.h"
@@ -80,8 +82,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Point16_Negate(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
-std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void*, std::int32_t x, std::int32_t y);  // graphics/mouse_surface.cpp
-std::uint32_t __fastcall CMouseSurface_Clear(void* self, void*);  // graphics/mouse_surface.cpp
 void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);  // graphics/gfx_files.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
@@ -101,8 +101,6 @@ constexpr std::uintptr_t kSetMouseCursor = 0x0042cb60;
 constexpr std::uintptr_t kSetDisplayMode = 0x0042ce90;      // CDrawer::SetDisplayMode(w, h, bpp, refresh, flags) ret 14h
 
 constexpr std::uint32_t kCursorAnimation = 0x20014;   // GFX group 2, animation list 0x14: the cursor images
-constexpr std::uint32_t kSurfaceLost = 0x887601c2;    // DDERR_SURFACELOST
-constexpr std::uint32_t kUnlockSlot = 0x80 / 4;       // IDirectDrawSurface::Unlock
 constexpr std::int32_t kCursorSize = 32;              // the clip rectangle of the cursor image
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;       // DrawSprite's visible fraction (16.16)
@@ -126,56 +124,25 @@ struct ImageHeader {
     std::uint8_t unk00[8];
     std::uint32_t offset;      // +0x08 Point16 (x low word, y high word)
 };
-struct SurfaceDesc {           // DDSURFACEDESC
-    std::uint8_t unk00[0x24];
-    void* surface;             // +0x24 lpSurface
-    std::uint8_t unk28[0x6c - 0x28];
-};
 struct ClipRect {
     std::int32_t left, top, right, bottom;
-};
-// The fields of Dirk::CMouseSurface (a DirectX::CSurface) used here.
-struct MouseSurfaceView {
-    std::uint8_t unk00[0x08];
-    void* interface;           // +0x08 the IDirectDrawSurface
 };
 #pragma pack(pop)
 static_assert(offsetof(ImageList, count) == 7);
 static_assert(offsetof(ImageList, offsets) == 8);
 static_assert(offsetof(ImageHeader, offset) == 8);
-static_assert(offsetof(SurfaceDesc, surface) == 0x24);
-static_assert(sizeof(SurfaceDesc) == 0x6c);
-static_assert(offsetof(MouseSurfaceView, interface) == 8);
 
 using AnimationPointerFn = std::uint32_t*(__fastcall*)(void* graphics, void* edx, std::uint32_t* out, std::uint32_t id);
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
 using NegateFn = std::uint32_t*(__fastcall*)(const std::uint32_t* point, void* edx, std::uint32_t* out);
-using DrawSpriteFn = void(__fastcall*)(const std::uint32_t* image, void* edx, const SurfaceDesc* desc,
+using DrawSpriteFn = void(__fastcall*)(const std::uint32_t* image, void* edx, const ddraw::SurfaceDesc* desc,
                                        const std::uint32_t* pos, const ClipRect* clip, std::uint32_t brightness,
                                        std::uint32_t fraction);
-using CheckResultFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t hr, const char* where);
-using UnlockFn = std::uint32_t(__stdcall*)(void* self, void* rect);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 
-// IDirectDrawSurface::Unlock of the surface's pixels, checked as
-// "CSurface::DDUnlock"; repeated once when the surface was lost.
-std::uint32_t UnlockChecked(void* mouseSurface, void* pixels) {
-    auto* const surface = static_cast<MouseSurfaceView*>(mouseSurface);
-    const auto check = reinterpret_cast<CheckResultFn>(kCheckResult);
-    auto unlock = [&] {
-        void* const object = surface->interface;
-        return (*static_cast<UnlockFn* const*>(object))[kUnlockSlot](object, pixels);
-    };
-    std::uint32_t result = check(surface, nullptr, unlock(), texts::kDDUnlock);
-    if (result == kSurfaceLost) {
-        result = check(surface, nullptr, unlock(), texts::kDDUnlock);
-    }
-    return result;
-}
-
 // 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
-void DrawCursorImage(void* mouseSurface, const std::uint32_t* image, const SurfaceDesc* desc) {
+void DrawCursorImage(gfx::CMouseSurface* mouseSurface, const std::uint32_t* image, const ddraw::SurfaceDesc* desc) {
     const ClipRect clip{0, 0, kCursorSize, kCursorSize};
     const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(*image)->offset;
     std::uint32_t negated = 0;
@@ -185,7 +152,7 @@ void DrawCursorImage(void* mouseSurface, const std::uint32_t* image, const Surfa
             S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(image, nullptr, desc, position, &clip, kFullBrightness,
                                                         kWholeSprite);
         },
-        [&] { UnlockChecked(mouseSurface, desc->surface); });
+        [&] { ddraw::UnlockChecked(mouseSurface, desc->surface); });
 }
 
 // 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.
@@ -198,12 +165,12 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset & 0xffff);
     const auto y = static_cast<std::int16_t>(offset >> 16);
-    S3RE_CALL(kSetHotspot, CMouseSurface_SetHotspot)(self->mouse_surface, nullptr, -x, -y);
-    S3RE_CALL(kClearMouseSurface, CMouseSurface_Clear)(self->mouse_surface, nullptr);
-    SurfaceDesc desc;
-    (reinterpret_cast<framework::CSurface*>(self->mouse_surface))->Lock(nullptr, &desc, 0);
+    self->mouse_surface->SetHotspot(-x, -y);
+    self->mouse_surface->Clear();
+    ddraw::SurfaceDesc desc;
+    self->mouse_surface->Lock(nullptr, &desc, 0);
     DrawCursorImage(self->mouse_surface, &image, &desc);
-    return UnlockChecked(self->mouse_surface, desc.surface);
+    return ddraw::UnlockChecked(self->mouse_surface, desc.surface);
 }
 
 // 0x42cd20..0x42cd48: the Windows cursor of `id`, set by the window thread.
@@ -336,7 +303,7 @@ std::uint32_t Rel(std::uint32_t address) { return address - g_script->base; }
 
 std::uint32_t ScriptedResult() {
     const std::uint32_t r = g_script->rng.Below(4);
-    return r == 0 ? kSurfaceLost : r == 1 ? 0x88760005u : 0;
+    return r == 0 ? ddraw::kSurfaceLost : r == 1 ? 0x88760005u : 0;
 }
 
 std::uint32_t __stdcall FakeUnlock(void*, void* pixels) {
@@ -370,7 +337,7 @@ std::uint32_t __fastcall FakeSlot12(void*, void*, std::uint32_t flag) {
 struct Fixture {
     std::uint8_t images[0x400];
     std::uint8_t pixels[0x40];
-    MouseSurfaceView mouse;
+    gfx::CMouseSurface mouse;
     std::uint8_t mouseRest[0x100];
     const void* interface;    // the fake IDirectDrawSurface (its vtable pointer)
     const void* textSurface;  // an object with FakeDeletingDestructor in slot 0
@@ -447,14 +414,14 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     Fixture& fx = out.fixture;
     script.base = reinterpret_cast<std::uint32_t>(&fx);
 
-    static const void* unlockVtable[kUnlockSlot + 1] = {};
-    unlockVtable[kUnlockSlot] = reinterpret_cast<const void*>(&FakeUnlock);
+    static const void* unlockVtable[0x80 / 4 + 1] = {};  // IDirectDrawSurface::Unlock
+    unlockVtable[0x80 / 4] = reinterpret_cast<const void*>(&FakeUnlock);
     static const void* deleteVtable[1] = {reinterpret_cast<const void*>(&FakeDeletingDestructor)};
     static const void* waitVtable[1] = {reinterpret_cast<const void*>(&FakeWait)};
     static void* drawerVtable[16] = {};
     drawerVtable[kSlotCreateSurfacesImpl] = reinterpret_cast<void*>(&FakeSlot12);
     fx.interface = unlockVtable;
-    fx.mouse.interface = &fx.interface;
+    fx.mouse.simple.surface = reinterpret_cast<ddraw::Surface*>(&fx.interface);
     fx.textSurface = deleteVtable;
     fx.lock = waitVtable;
     drawer->vtable = drawerVtable;
@@ -488,8 +455,8 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         stubs.Install<0, kClearMouseSurface>(
             [&](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); });
         stubs.Install<3, kSurfaceLock>([&](CGameData*, std::uint32_t, const std::uint32_t* a) {
-            auto* desc = reinterpret_cast<SurfaceDesc*>(a[1]);
-            script.rng.Fill(desc, sizeof(SurfaceDesc));
+            auto* desc = reinterpret_cast<ddraw::SurfaceDesc*>(a[1]);
+            script.rng.Fill(desc, sizeof(ddraw::SurfaceDesc));
             desc->surface = fx.pixels + script.rng.Below(16);
             return script.rng.Next32();
         });
@@ -502,7 +469,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
             return a[0];
         });
         stubs.Install<5, kDrawSprite>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-            const auto* desc = reinterpret_cast<const SurfaceDesc*>(a[0]);
+            const auto* desc = reinterpret_cast<const ddraw::SurfaceDesc*>(a[0]);
             const auto* clip = reinterpret_cast<const ClipRect*>(a[2]);
             script.log.insert(script.log.end(),
                               {0xd5u, Rel(Word(self + script.base)), Rel(reinterpret_cast<std::uint32_t>(desc->surface)),
@@ -564,14 +531,14 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     g_displayBitsPerPixel = savedDisplay[2];
     // Pointers back to fixture-independent values, so the drawers compare.
     if (drawer->mouse_surface == &fx.mouse) {
-        drawer->mouse_surface = reinterpret_cast<void*>(1);
+        drawer->mouse_surface = reinterpret_cast<gfx::CMouseSurface*>(1);
     }
     if (drawer->text_surface == &fx.textSurface) {
         drawer->text_surface = reinterpret_cast<void*>(1);
     }
     drawer->vtable = nullptr;
     fx.interface = fx.textSurface = fx.lock = nullptr;
-    fx.mouse.interface = nullptr;
+    fx.mouse.simple.surface = nullptr;
     out.log = script.log;
     g_script = nullptr;
     return out;
@@ -600,7 +567,7 @@ Case MakeCase(test::Rng& rng, const std::vector<std::uint8_t>& drawerBytes) {
     d->cursor_id = rng.Chance(1, 6) ? kNoCursor : pickId();
     c.id = rng.Chance(1, 6) ? d->cursor_id : pickId();
     d->software_cursor = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : (rng.Chance(1, 4) ? rng.Below(256) : 1));
-    d->mouse_surface = reinterpret_cast<void*>(1);  // (pointed at the fixture's by Run)
+    d->mouse_surface = reinterpret_cast<gfx::CMouseSurface*>(1);  // (pointed at the fixture's by Run)
     d->text_surface = rng.Chance(1, 3) ? nullptr : reinterpret_cast<void*>(1);
     c.seed = rng.Next64();
     c.argument = rng.Chance(1, 2) ? rng.Below(2) : rng.Next32();
@@ -655,7 +622,7 @@ std::uint32_t __fastcall WrongSetMouseCursor(CDrawer* self, void* edx, std::int3
 
 // Wrong: the mouse surface is kept.
 std::uint32_t __fastcall WrongReleaseSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics) {
-    void* const mouse = self->mouse_surface;
+    auto* const mouse = self->mouse_surface;
     const std::uint32_t result = CDrawer_ReleaseSurfaces(self, edx, keepGraphics);
     self->mouse_surface = mouse;
     return result;

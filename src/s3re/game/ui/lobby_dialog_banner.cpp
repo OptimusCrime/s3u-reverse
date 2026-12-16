@@ -39,6 +39,7 @@
 // takes the top byte of its own address as allocator byte in the original
 // (Init_5ebfb0); it is only assigned from, so nothing keeps it.
 
+#include "game/framework/surface_access.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -53,7 +54,6 @@
 #include "thirdparty/paintlib_layout.h"
 
 #include <windows.h>
-#include <ddraw.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -99,7 +99,6 @@ S3RE_CODE_CONSTANT std::uint32_t kLobbyPairInit = S3RE_CODE(0x005ebfb0, Lobby_In
 
 constexpr std::uint32_t kBannerBpp = 32;
 constexpr std::uint32_t kRedMask565 = 0xf800;
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);  // DDERR_SURFACELOST
 
 // The catch clause's type (".?AVCTextException@@") and code values.
 constexpr char kTextExceptionName[] = ".?AVCTextException@@";
@@ -144,21 +143,16 @@ std::uint16_t Pixel16(const std::uint8_t* bgra, bool is565) {
     return static_cast<std::uint16_t>((((r << 5) + (bgra[1] & 0xf8u)) << 2) | b);
 }
 
-void CopyPixels(const thirdparty::CBmp& bmp, const DDSURFACEDESC& desc) {
-    auto* const pixels = static_cast<std::uint16_t*>(desc.lpSurface);
-    const bool is565 = desc.ddpfPixelFormat.dwRBitMask == kRedMask565;
-    for (Dword y = 0; y < std::min<Dword>(static_cast<Dword>(bmp.height), desc.dwHeight); ++y) {
+void CopyPixels(const thirdparty::CBmp& bmp, const ddraw::SurfaceDesc& desc) {
+    auto* const pixels = static_cast<std::uint16_t*>(desc.surface);
+    const bool is565 = desc.pixel_format.red_mask == kRedMask565;
+    for (Dword y = 0; y < std::min<Dword>(static_cast<Dword>(bmp.height), desc.height); ++y) {
         const std::uint8_t* row = bmp.lines[y];
-        const Dword rowStart = static_cast<Dword>(static_cast<std::int32_t>(desc.lPitch * y) >> 1);  // in words
-        for (Dword x = 0; x < std::min<Dword>(static_cast<Dword>(bmp.width), desc.dwWidth); ++x) {
+        const Dword rowStart = static_cast<Dword>(static_cast<std::int32_t>(desc.pitch * y) >> 1);  // in words
+        for (Dword x = 0; x < std::min<Dword>(static_cast<Dword>(bmp.width), desc.width); ++x) {
             pixels[rowStart + x] = Pixel16(row + x * 4, is565);
         }
     }
-}
-
-std::int32_t Unlock(framework::CSurface* surface, void* bits) {
-    return surface->CheckResult(static_cast<IDirectDrawSurface*>(surface->simple.surface)->Unlock(bits),
-                                texts::kDDUnlock.c_str());
 }
 
 // The try block (states 2..4).
@@ -173,12 +167,10 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
 
     auto* const surface =
         reinterpret_cast<framework::CSurface*>(static_cast<std::uintptr_t>(self->banner.GetSurface()));
-    DDSURFACEDESC desc;  // Lock fills it
+    ddraw::SurfaceDesc desc;  // Lock fills it
     surface->Lock(nullptr, &desc, 0);
     CopyPixels(f.bmp, desc);
-    if (Unlock(surface, desc.lpSurface) == kSurfaceLost) {
-        Unlock(surface, desc.lpSurface);
-    }
+    ddraw::UnlockChecked(surface, desc.surface);
 }
 
 // The catch block.
@@ -325,12 +317,12 @@ Dword __fastcall FakeLock(std::uintptr_t self, void*, Dword rect, Dword desc, Dw
     scene::Log({0x5bf050u, scene::Norm(static_cast<Dword>(self)), rect, flags});
     test::Rng& rng = scene::Current().rng;
     const Dword w = rng.Below(10), h = rng.Below(10);
-    auto* const d = reinterpret_cast<DDSURFACEDESC*>(static_cast<std::uintptr_t>(desc));
-    d->dwWidth = w;
-    d->dwHeight = h;
-    d->lPitch = static_cast<LONG>(2 * w + rng.Below(4));
-    d->lpSurface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(scene::SceneAt(kPixels)));
-    d->ddpfPixelFormat.dwRBitMask = rng.Chance(1, 2) ? kRedMask565 : 0x7c00;
+    auto* const d = reinterpret_cast<ddraw::SurfaceDesc*>(static_cast<std::uintptr_t>(desc));
+    d->width = w;
+    d->height = h;
+    d->pitch = static_cast<std::int32_t>(2 * w + rng.Below(4));
+    d->surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(scene::SceneAt(kPixels)));
+    d->pixel_format.red_mask = rng.Chance(1, 2) ? kRedMask565 : 0x7c00;
     return 0;
 }
 Dword __fastcall FakeCheckResult(std::uintptr_t self, void*, Dword hr, Dword text) {
@@ -339,7 +331,7 @@ Dword __fastcall FakeCheckResult(std::uintptr_t self, void*, Dword hr, Dword tex
     if (g_throwCheck != 0 && rng.Chance(1, 2)) {
         Raise(1 + static_cast<int>(rng.Below(6)));
     }
-    return rng.Chance(1, 2) ? static_cast<Dword>(kSurfaceLost) : hr;
+    return rng.Chance(1, 2) ? static_cast<Dword>(ddraw::kSurfaceLost) : hr;
 }
 
 struct DialogState {

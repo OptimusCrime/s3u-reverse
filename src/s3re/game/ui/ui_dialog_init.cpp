@@ -85,8 +85,6 @@ constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;  // watcom::PtrVector::in
 constexpr std::uintptr_t kVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
 constexpr std::uintptr_t kVectorErrorHook = 0x0059f200;  // the containers' error hook (`ret`)
 
-constexpr std::uint32_t kGetSurfaceDescSlot = 0x58;  // IDirectDrawSurface::GetSurfaceDesc
-constexpr std::uint32_t kDescBytes = 0x6c;           // sizeof(DDSURFACEDESC)
 constexpr std::size_t kDescPixelFormat = 0x48;       // DDSURFACEDESC::ddpfPixelFormat
 constexpr int kLogPixelsY = 90;                      // GetDeviceCaps(LOGPIXELSY)
 constexpr int kDefaultGuiFont = 17;                  // GetStockObject(DEFAULT_GUI_FONT)
@@ -108,7 +106,6 @@ constexpr std::uint32_t kColour10 = 0x410c01;       // raw-ok: a colour
 constexpr std::size_t kColourSlots = 14;
 constexpr int kPenWidth = 2;
 
-using GetSurfaceDescFn = std::int32_t(__stdcall*)(std::uint32_t self, void* desc);
 using Thiscall0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 game::GameConfig* Config() { return &g_config.get(); }
@@ -120,18 +117,6 @@ std::uint32_t* FontData(const VectorBase* fonts) {
 }
 
 void ErrorHook(VectorBase* fonts) { S3RE_CALL_AS(kVectorErrorHook, NoOp, Thiscall0)(fonts, nullptr); }
-
-// GetSurfaceDesc, checked, once more on DDERR_SURFACELOST.
-void GetSurfaceDesc(Surface* surface, std::uint8_t* desc) {
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        const std::int32_t hr =
-            ComMethod<GetSurfaceDescFn>(surface->interface_, kGetSurfaceDescSlot)(surface->interface_, desc);
-        if ((reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDGetSurfaceDesc) !=
-            kSurfaceLost) {
-            return;
-        }
-    }
-}
 
 // The inlined WCValOrderedVector::insertAt(length, font) of the fourth font
 // (0x4165f3..0x4166d4): the index check (a negative length: error hook,
@@ -222,13 +207,12 @@ std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
 std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::uint32_t graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
-    auto* dialogSurface = reinterpret_cast<Surface*>(static_cast<std::uintptr_t>(surface));
+    auto* dialogSurface = reinterpret_cast<framework::CSurface*>(static_cast<std::uintptr_t>(surface));
 
-    std::uint8_t desc[kDescBytes] = {};
-    const std::uint32_t descSize = kDescBytes;
-    std::memcpy(desc, &descSize, 4);
-    GetSurfaceDesc(dialogSurface, desc);
-    std::memcpy(&g_dialogPixelFormat, desc + kDescPixelFormat, sizeof(std::uint32_t[8]));
+    ddraw::SurfaceDesc desc{};
+    desc.size = sizeof(desc);
+    ddraw::GetSurfaceDescChecked(dialogSurface, &desc);
+    std::memcpy(&g_dialogPixelFormat, &desc.pixel_format, sizeof(desc.pixel_format));
 
     HDC dc = nullptr;
     SurfaceGetDC(dialogSurface, &dc);
@@ -304,7 +288,6 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
 using InitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t surface, std::uint32_t graphicsData);
 
 S3RE_HOOK(0x00416190, Dialog_Init, InitFn, Original_Dialog_Init, Dialog_Init);
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -420,9 +403,9 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
 void SetUp(test::Rng& r, std::uint8_t* buffer) {
     kit::Link(buffer, kSurfaceAt + 8, kIfaceAt);
     kit::Link(buffer, kIfaceAt, kIfaceTableAt);
-    kit::Put(buffer, kIfaceTableAt + kGetSurfaceDescSlot, reinterpret_cast<std::uint32_t>(&GetSurfaceDescStub));
-    kit::Put(buffer, kIfaceTableAt + kGetDCSlot, reinterpret_cast<std::uint32_t>(&GetDCStub));
-    kit::Put(buffer, kIfaceTableAt + kReleaseDCSlot, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
+    kit::Put(buffer, kIfaceTableAt + 0x58, reinterpret_cast<std::uint32_t>(&GetSurfaceDescStub));
+    kit::Put(buffer, kIfaceTableAt + 0x44, reinterpret_cast<std::uint32_t>(&GetDCStub));
+    kit::Put(buffer, kIfaceTableAt + 0x68, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
     r.Fill(Globals(), kGlobalsBytes);
     VectorBase* fonts = Fonts();
     fonts->data = r.Chance(1, 10) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer) + kFontBlock);

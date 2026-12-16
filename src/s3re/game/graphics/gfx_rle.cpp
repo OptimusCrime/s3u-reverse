@@ -108,7 +108,7 @@ std::uint32_t DwordAt(std::uint32_t address) {
 // lpSurface + ((pitch * y) >> 1 + x) * 2 (0x5fc168..0x5fc18f).
 std::uint32_t SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
     const std::uint32_t product = static_cast<std::uint32_t>(desc.pitch * PointY(pos));
-    return desc.surface + ((product >> 1) + static_cast<std::uint32_t>(PointX(pos))) * 2;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(desc.surface)) + ((product >> 1) + static_cast<std::uint32_t>(PointX(pos))) * 2;
 }
 
 std::uint32_t RowStep(const SurfaceDesc& desc) {
@@ -745,9 +745,9 @@ bool CompareOneSprite(test::Context& ctx, std::uint32_t rle, std::uint16_t width
     std::memset(SurfaceA().data(), static_cast<int>(fill & 0xff), kSurfaceBytes);
     std::memset(SurfaceB().data(), static_cast<int>(fill & 0xff), kSurfaceBytes);
     S3RE_CALL(0x005fb4c0, SelectBrightnessSpans)(brightness);
-    desc.surface = Address(SurfaceA().data()) + kGuardBytes;
+    desc.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(SurfaceA().data()) + kGuardBytes));
     kOriginals[static_cast<int>(blitter)](call.visible, call.hidden, desc, call.pos, call.size, rle, clip);
-    desc.surface = Address(SurfaceB().data()) + kGuardBytes;
+    desc.surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(SurfaceB().data()) + kGuardBytes));
     ours[static_cast<int>(blitter)](call.visible, call.hidden, desc, call.pos, call.size, rle, clip);
     if (!S3RE_EXPECT(std::memcmp(SurfaceA().data(), SurfaceB().data(), kSurfaceBytes) == 0)) {
         ctx.Fail(__FILE__, __LINE__, "  blitter %d, sprite %ux%u at (%d, %d), clip (%d %d %d %d), visible %d hidden %d",

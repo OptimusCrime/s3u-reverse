@@ -92,6 +92,7 @@
 //     no parent: Win32::ThrowAssertmentFailed 0x6119b0("Not connected to
 //     screen", dialog.cpp, 434). EAX = the call's.
 
+#include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -164,10 +165,6 @@ constexpr std::uintptr_t kOperatorNew = 0x0061efb9;      // the game's operator 
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;      // DirectX::CSurface::CheckResult (ours)
 constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed (ours)
 
-constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);  // DDERR_WASSTILLDRAWING
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);      // DDERR_SURFACELOST
-constexpr std::uint32_t kGetDCSlot = 0x44;      // IDirectDrawSurface::GetDC
-constexpr std::uint32_t kReleaseDCSlot = 0x68;  // IDirectDrawSurface::ReleaseDC
 constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "connected to a screen" assert
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
 constexpr std::uint32_t kLinkBytes = 8;         // WCValSList<bool> link: next, value
@@ -504,10 +501,9 @@ std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, con
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
 std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, std::uint32_t dcOut) {
-    using GetDCFn = std::int32_t(__stdcall*)(std::uint32_t iface, std::uint32_t dc);
-    const std::uint32_t iface = reinterpret_cast<std::uint32_t>(self->simple.surface);
-    const std::int32_t hr = Slot<GetDCFn>(iface, kGetDCSlot)(iface, dcOut);
-    if (hr == 0 || hr == kWasStillDrawing) {
+    const std::int32_t hr =
+        self->simple.surface->GetDC(reinterpret_cast<void**>(static_cast<std::uintptr_t>(dcOut)));
+    if (hr == 0 || hr == ddraw::kWasStillDrawing) {
         return hr;
     }
     return (reinterpret_cast<framework::CSurface*>(self))->CheckResult(hr, texts::kDDGetDC);
@@ -516,15 +512,8 @@ std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void
 // Purpose: Gives a surface's device context back (after drawing text).
 std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*, std::uintptr_t surface,
                                                  std::uint32_t dc) {
-    using ReleaseDCFn = std::int32_t(__stdcall*)(std::uint32_t iface, std::uint32_t dc);
-    auto release = [&] {
-        const std::uint32_t iface = reinterpret_cast<std::uint32_t>(
-            reinterpret_cast<framework::CSurface*>(surface)->simple.surface);
-        const std::int32_t hr = Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc);
-        return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDReleaseDC);
-    };
-    const std::int32_t result = release();
-    return result == kSurfaceLost ? release() : result;
+    return ddraw::ReleaseDCChecked(reinterpret_cast<framework::CSurface*>(surface),
+                                   reinterpret_cast<void*>(static_cast<std::uintptr_t>(dc)));
 }
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
@@ -634,7 +623,7 @@ std::uint32_t AllocatingEffect(const kit::Call& call, const std::uint32_t*) {
         return (hash >> 8) % 4 == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kListBuffer + 4 * (hash % 8));
     }
     if (call.callee == kCheckResult) {
-        return (hash >> 8) % 3 == 0 ? static_cast<std::uint32_t>(kSurfaceLost) : hash;
+        return (hash >> 8) % 3 == 0 ? static_cast<std::uint32_t>(ddraw::kSurfaceLost) : hash;
     }
     return hash;
 }
@@ -879,8 +868,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         if (call.callee >= kit::kComId) {
             switch (h % 4) {
             case 0: return 0;
-            case 1: return static_cast<std::uint32_t>(kWasStillDrawing);
-            case 2: return static_cast<std::uint32_t>(kSurfaceLost);
+            case 1: return static_cast<std::uint32_t>(ddraw::kWasStillDrawing);
+            case 2: return static_cast<std::uint32_t>(ddraw::kSurfaceLost);
             default: return h;
             }
         }
@@ -948,9 +937,8 @@ std::uint32_t __fastcall WrongGetCell(ui::CImageButton* self, void* edx, std::ui
         CListView_GetCell(reinterpret_cast<ui::CListView*>(self), edx, column, line));
 }
 std::int32_t __fastcall WrongReleaseDC(CButton* self, void* edx, std::uintptr_t surface, std::uint32_t dc) {
-    using ReleaseFn = std::int32_t(__stdcall*)(std::uint32_t iface, std::uint32_t dc);
-    const std::uint32_t iface = Field<std::uint32_t>(surface, off::kSurfaceInterface);
-    const std::int32_t hr = Slot<ReleaseFn>(iface, kReleaseDCSlot)(iface, dc);  // no retry
+    const std::int32_t hr = reinterpret_cast<framework::CSurface*>(surface)->simple.surface->ReleaseDC(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(dc)));  // no retry
     (void)self;
     (void)edx;
     return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDReleaseDC);

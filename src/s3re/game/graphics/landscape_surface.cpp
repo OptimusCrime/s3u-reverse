@@ -37,6 +37,7 @@
 // CLandscapeSurface::SetBlitFunction (0x0054c930): (fn) thiscall, ret 4:
 //   +0x84 = fn (the blit function of BlitVisibleArea 0x54c9d0). EAX = fn.
 
+#include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
@@ -64,16 +65,12 @@ std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, 
 
 namespace {
 
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
 constexpr std::uintptr_t kTextureRleData = 0x005fc580;
 constexpr std::uintptr_t kTextureExtraByte = 0x005fc570;
 constexpr std::uintptr_t kFindOrAddColour = 0x0054c940;
 
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using GetSurfaceDescFn = std::int32_t(__stdcall*)(void* surface, void* desc);
 
-constexpr std::size_t kGetSurfaceDescSlot = 0x58 / 4;  // IDirectDrawSurface::GetSurfaceDesc
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);  // DDERR_SURFACELOST
 constexpr std::uint32_t kBltColourFill = 0x400;                                // DDBLT_COLORFILL
 
 constexpr std::int32_t kOriginX = 8;
@@ -96,24 +93,6 @@ constexpr std::uint32_t kGreenMask565 = 0x7e0;
 constexpr std::uint32_t kGreenMask555 = 0x3e0;
 constexpr std::uint32_t kBlueMask = 0x1f;
 
-#pragma pack(push, 1)
-struct DDBltFx {               // DDBLTFX as far as Create sets it
-    std::uint32_t size;        // +0x00
-    std::uint8_t unk04[0x50 - 0x04];
-    std::uint32_t fill_colour; // +0x50
-    std::uint8_t unk54[0x64 - 0x54];
-};
-static_assert(sizeof(DDBltFx) == 0x64);
-struct SurfaceDesc {           // DDSURFACEDESC
-    std::uint32_t size;        // +0x00
-    std::uint8_t unk04[0x58 - 0x04];
-    std::uint32_t red_mask;    // +0x58 ddpfPixelFormat.dwRBitMask
-    std::uint32_t green_mask;  // +0x5c
-    std::uint32_t blue_mask;   // +0x60
-    std::uint8_t unk64[0x6c - 0x64];
-};
-static_assert(sizeof(SurfaceDesc) == 0x6c);
-#pragma pack(pop)
 
 // The 20 default player colours (red, green, blue).
 constexpr ColourChannels kDefaultPlayerColours[20] = {
@@ -279,12 +258,12 @@ void ConvertTextures(CLandscapeSurface* self, Leftovers& left) {
 }
 
 // The pixel format's masks into the globals the drawing code uses.
-void StorePixelFormat(const SurfaceDesc& desc) {
-    g_pixelMasks->red = desc.red_mask;
-    g_pixelMasks->green = desc.green_mask;
-    g_pixelMasks->blue = desc.blue_mask;
+void StorePixelFormat(const ddraw::SurfaceDesc& desc) {
+    g_pixelMasks->red = desc.pixel_format.red_mask;
+    g_pixelMasks->green = desc.pixel_format.green_mask;
+    g_pixelMasks->blue = desc.pixel_format.blue_mask;
     g_pixelFormat->scale[2] = 31;
-    if (desc.red_mask == kRedMask565) {
+    if (desc.pixel_format.red_mask == kRedMask565) {
         g_pixelFormat->scale[1] = 63;
         g_pixelFormat->scale[0] = 31;
         g_pixelFormat->shift[2] = 11;
@@ -298,11 +277,11 @@ void StorePixelFormat(const SurfaceDesc& desc) {
 }
 
 // Per colour slot 128 shades (the table +0xa4).
-void BuildShades(CLandscapeSurface* self, const SurfaceDesc& desc, const Leftovers& left) {
+void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const Leftovers& left) {
     const auto* const colours = static_cast<const std::uint16_t*>(self->colours);
     auto* const shades = static_cast<std::uint16_t*>(self->tableA4);
-    const std::uint32_t redMask = desc.red_mask;
-    const std::uint32_t greenMask = desc.green_mask;
+    const std::uint32_t redMask = desc.pixel_format.red_mask;
+    const std::uint32_t greenMask = desc.pixel_format.green_mask;
     // Channels: kept from the previous slot when the mask doesn't match.
     std::int32_t red = left.column_b;
     std::int32_t green = left.column_a;
@@ -320,7 +299,7 @@ void BuildShades(CLandscapeSurface* self, const SurfaceDesc& desc, const Leftove
         } else if (greenMask == kGreenMask555) {
             green = (colour >> 5) & 0x1f;
         }
-        if (desc.blue_mask == kBlueMask) {
+        if (desc.pixel_format.blue_mask == kBlueMask) {
             blue = colour & 0x1f;
         }
         // Each channel at half, full and about double brightness.
@@ -409,23 +388,16 @@ std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void*
     self->rect[3] = bottom;
     (reinterpret_cast<framework::COffscreenSurface*>(self))
         ->Create(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
-    DDBltFx fx;  // only these two fields are set, as in the original
-    fx.size = sizeof(DDBltFx);
+    ddraw::BltFx fx;  // only these two fields are set, as in the original
+    fx.size = sizeof(ddraw::BltFx);
     fx.fill_colour = 0;
     reinterpret_cast<framework::CSurface*>(self)
         ->DDBlt(nullptr, nullptr, nullptr, kBltColourFill, &fx);
 
-    SurfaceDesc desc;
+    ddraw::SurfaceDesc desc;
     std::memset(&desc, 0, sizeof(desc));
-    desc.size = sizeof(SurfaceDesc);
-    void* const surface = self->surface.simple.surface;
-    const auto getDesc = reinterpret_cast<GetSurfaceDescFn>((*static_cast<void***>(surface))[kGetSurfaceDescSlot]);
-    if (static_cast<std::int32_t>(S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Arg2Fn)(
-            self, nullptr, static_cast<std::uint32_t>(getDesc(surface, &desc)),
-            texts::kDDGetSurfaceDesc.address())) == kSurfaceLost) {
-        S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Arg2Fn)(self, nullptr, static_cast<std::uint32_t>(getDesc(surface, &desc)),
-                                               texts::kDDGetSurfaceDesc.address());
-    }
+    desc.size = sizeof(desc);
+    ddraw::GetSurfaceDescChecked(reinterpret_cast<framework::CSurface*>(self), &desc);
     StorePixelFormat(desc);
     for (std::size_t i = 0; i < 20; ++i) {
         g_playerColours[i] = kDefaultPlayerColours[i];

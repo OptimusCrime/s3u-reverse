@@ -276,8 +276,8 @@ void Setup(test::Rng& r, std::uint8_t* b, std::uint32_t vbtable, std::int32_t el
     kit::FakeObject(b, kThis + 0xb8);  // the dropdown's field (its slot 0)
     kit::Link(b, kSurface + 8, kIface);
     kit::Link(b, kIface, kIfaceTable);
-    kit::Put(b, kIfaceTable + ui::gdi::kGetDCSlot, reinterpret_cast<std::uint32_t>(&GetDCStub));
-    kit::Put(b, kIfaceTable + ui::gdi::kReleaseDCSlot, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
+    kit::Put(b, kIfaceTable + 0x44, reinterpret_cast<std::uint32_t>(&GetDCStub));
+    kit::Put(b, kIfaceTable + 0x68, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
 }
 
 std::uint32_t Most(test::Rng& r) { return r.Chance(1, 4) ? 0 : 1 + r.Below(0x300); }

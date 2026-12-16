@@ -30,7 +30,7 @@ HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, 
 std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, std::uint32_t surface, const RECT* clip,
                                          std::uint32_t b);
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused);
-std::int32_t __fastcall DirectX_CSurface_ReleaseDC(ui::gdi::Surface* self, void* edx, HDC dc);
+std::int32_t __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc);
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
                                        std::uint32_t b);
@@ -163,8 +163,8 @@ void RandomRect(test::Rng& rng, std::uint8_t* buffer, std::size_t offset) {
 void SetUpSurface(test::Rng& rng, std::uint8_t* buffer) {
     kit::Link(buffer, kSurface + 8, kIface);
     kit::Link(buffer, kIface, kIfaceTable);
-    kit::Put(buffer, kIfaceTable + ui::gdi::kGetDCSlot, reinterpret_cast<std::uint32_t>(&GetDCStub));
-    kit::Put(buffer, kIfaceTable + ui::gdi::kReleaseDCSlot, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
+    kit::Put(buffer, kIfaceTable + 0x44, reinterpret_cast<std::uint32_t>(&GetDCStub));
+    kit::Put(buffer, kIfaceTable + 0x68, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
     RandomRect(rng, buffer, kClip);
 }
 
@@ -507,7 +507,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const auto dc = reinterpret_cast<HDC>(static_cast<std::uintptr_t>(args.Next32()));
             return WithFakes(args, [&] {
-                return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::gdi::Surface*>(base + kSurface), nullptr, dc));
+                return static_cast<std::uint32_t>(fn(reinterpret_cast<framework::CSurface*>(base + kSurface), nullptr, dc));
             });
         };
     };
@@ -609,7 +609,7 @@ std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, st
 std::int32_t __fastcall WrongGetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused) {
     return CScreenElement_GetLineHeight(self, edx, unused) + 1;
 }
-std::int32_t __fastcall WrongSurfaceReleaseDC(ui::gdi::Surface* self, void* edx, HDC dc) {
+std::int32_t __fastcall WrongSurfaceReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc) {
     DirectX_CSurface_ReleaseDC(self, edx, dc);
     return 0;  // CheckResult's result dropped
 }

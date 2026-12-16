@@ -393,7 +393,8 @@ int Compare(test::Context& ctx, InitSurfacesTestFn candidate, int cases) {
             // As after CDrawer::ReleaseSurfaces: no surfaces yet.
             auto* const fresh = reinterpret_cast<CDrawer*>(start.data());
             fresh->primary_surface = fresh->back_surface = fresh->draw_surface = fresh->surface_5f6cc = nullptr;
-            fresh->mouse_surface = fresh->text_surface = nullptr;
+            fresh->mouse_surface = nullptr;
+            fresh->text_surface = nullptr;
         }
         Case c;
         static const std::uint32_t kArguments[] = {0, 1, 0x100, 0xab000001};

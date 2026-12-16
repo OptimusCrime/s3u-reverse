@@ -51,6 +51,7 @@
 //   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
 //   an empty text: 0.
 
+#include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -127,14 +128,7 @@ struct StaticSurface {
 namespace {
 static_assert(offsetof(StaticSurface, surface) == 0x20);
 
-// DDBLTFX as the fills use it (0x64 bytes; only these two fields are set).
-struct BltFx {
-    std::uint32_t size;          // 0x00
-    std::uint8_t unk04[0x4c];
-    std::uint32_t fill_colour;   // 0x50
-    std::uint8_t unk54[0x10];
-};
-static_assert(sizeof(BltFx) == 0x64);
+using ddraw::BltFx;
 
 // Dialog::PixelFormat's copy of the screen format (0x7a8020, 8 dwords).
 struct ScreenPixelFormat {
@@ -146,12 +140,8 @@ struct ScreenPixelFormat {
 };
 static_assert(sizeof(ScreenPixelFormat) == 0x20);
 
-// DirectX::CSurface: the IDirectDrawSurface at +8.
-struct SurfaceObject {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t interface_;  // 0x08 IDirectDrawSurface*
-};
+using ddraw::kSurfaceLost;
+using ddraw::kWasStillDrawing;
 #pragma pack(pop)
 
 constexpr std::uintptr_t kElementRect = 0x004156d0;         // CScreenElement::Rect (ours)
@@ -171,10 +161,6 @@ constexpr std::uintptr_t kRtTypeid = 0x0061f911;            // __RTtypeid (CRT)
 constexpr std::uintptr_t kTypeInfoEqual = 0x0061f00c;       // type_info::operator== (CRT)
 
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
-constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);  // DDERR_WASSTILLDRAWING
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);      // DDERR_SURFACELOST
-constexpr std::uint32_t kGetDCSlot = 0x44;      // IDirectDrawSurface::GetDC
-constexpr std::uint32_t kReleaseDCSlot = 0x68;  // IDirectDrawSurface::ReleaseDC
 
 constexpr std::uint32_t kTooltipFont = 12;       // Dialog::Font index for measuring
 constexpr std::uint32_t kTooltipTextFont = 0x20;  // the CStaticText's font argument
@@ -188,16 +174,8 @@ constexpr std::int32_t kTooltipLine = 0x42d;     // dialog.cpp line of the out-o
 // as RGB555.
 constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0, kBlue565 = 0x1f;
 
-using GetDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC* dc);
-using ReleaseDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC dc);
 
 // A COM method of the IDirectDrawSurface (`slot` is the byte offset).
-template <typename Fn>
-Fn ComMethod(std::uint32_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
 // The colour-fill blit both FillBackgrounds end with.
 std::uint32_t ColourFill(std::uint32_t surface, const RECT* area, std::uint32_t colour) {
     BltFx fx;
@@ -313,37 +291,6 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
 
 namespace {
 
-// 0x418612..0x41863a: GetDC until DD_OK (a lost surface is restored by
-// CheckResult, other failures throw there).
-HDC SurfaceGetDC(SurfaceObject* surface) {
-    HDC dc = nullptr;
-    for (;;) {
-        std::int32_t hr = ComMethod<GetDCFn>(surface->interface_, kGetDCSlot)(surface->interface_, &dc);
-        if (hr == 0) {
-            break;
-        }
-        if (hr != kWasStillDrawing) {
-            hr = (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDGetDC);
-            if (hr == 0) {
-                break;
-            }
-        }
-    }
-    return dc;
-}
-
-// 0x41867b..0x4186c0: ReleaseDC, once more if the surface was lost.
-void SurfaceReleaseDC(SurfaceObject* surface, HDC dc) {
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        const std::int32_t hr = ComMethod<ReleaseDCFn>(surface->interface_, kReleaseDCSlot)(surface->interface_, dc);
-        const std::int32_t result =
-            (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDReleaseDC);
-        if (result != kSurfaceLost) {
-            break;
-        }
-    }
-}
-
 }  // namespace
 
 // Purpose: Opens a control's tooltip: a text box below the mouse, sized to
@@ -362,14 +309,15 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const RECT screenRect = *screen->Element()->Rect();
 
     // Measure the text on the screen surface's DC.
-    SurfaceObject* surface = reinterpret_cast<SurfaceObject*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
-    const HDC dc = SurfaceGetDC(surface);
+    framework::CSurface* surface = reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
+    void* dc = nullptr;
+    ddraw::GetDCChecked(surface, &dc);
     const std::uint32_t font = S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont);
     g_importSelectObject.get()(dc, reinterpret_cast<void*>(font));
     const char* text = self->tooltip_text.ptr != nullptr ? self->tooltip_text.ptr : g_stringNullBuffer.get();
     SIZE size;
     g_importGetTextExtentPoint32A.get()(dc, text, static_cast<std::int32_t>(self->tooltip_text.len), &size);
-    SurfaceReleaseDC(reinterpret_cast<SurfaceObject*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
+    ddraw::ReleaseDCChecked(reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
 
     // The box below the mouse, kept inside the screen.
     const auto mouseX = static_cast<std::int32_t>(self->mouse_x);
@@ -495,15 +443,15 @@ ScreenPixelFormat* __stdcall PixelFormatStub(ScreenPixelFormat* out) {
     }
     return out;
 }
-SurfaceObject* __cdecl DialogSurfaceStub() {
+framework::CSurface* __cdecl DialogSurfaceStub() {
     Log({0xb1700006});
-    return reinterpret_cast<SurfaceObject*>(g_base + kSurface);
+    return reinterpret_cast<framework::CSurface*>(g_base + kSurface);
 }
 std::uint32_t __stdcall DialogFontStub(std::uint32_t index) {
     Log({0xb1700007, index});
     return 0xf0e70000u + index;
 }
-std::int32_t __fastcall CheckResultStub(SurfaceObject* self, void*, std::int32_t hr, const char* where) {
+std::int32_t __fastcall CheckResultStub(framework::CSurface* self, void*, std::int32_t hr, const char* where) {
     Log({0xb1700008, reinterpret_cast<std::uint32_t>(self), static_cast<std::uint32_t>(hr),
          reinterpret_cast<std::uint32_t>(where)});
     // 0 ends the loops, a lost surface repeats ReleaseDC, else hr itself.
@@ -586,8 +534,8 @@ void VbTable(std::uint8_t* buffer, std::size_t vbptr, std::size_t slot, std::siz
 void SetUpObjects(test::Rng& rng, std::uint8_t* buffer) {
     Link(buffer, kSurface + 8, kIface);
     Link(buffer, kIface, kComTable);
-    Put(buffer, kComTable + kGetDCSlot, reinterpret_cast<std::uint32_t>(&GetDCStub));
-    Put(buffer, kComTable + kReleaseDCSlot, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
+    Put(buffer, kComTable + 0x44, reinterpret_cast<std::uint32_t>(&GetDCStub));
+    Put(buffer, kComTable + 0x68, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
     Link(buffer, kScreen, kScreenTable);
     Put(buffer, kScreenTable + ui::group_slot::kAddChild, reinterpret_cast<std::uint32_t>(&AddChildStub));
     Put(buffer, kScreenTable + ui::element_slot::kGetScreen, reinterpret_cast<std::uint32_t>(&GetScreenStub));

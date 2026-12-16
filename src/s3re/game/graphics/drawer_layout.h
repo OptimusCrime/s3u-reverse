@@ -15,6 +15,7 @@
 // empty record (number `used`). 0x4b26c0 resets the pools before a frame
 // (tails[i] = i or i + 1, counts 0, used 250 / 250 / 251).
 
+#include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
 #include <cstddef>
 #include <cstdint>
@@ -129,7 +130,7 @@ struct CDrawer {
     std::uint8_t lobby;                               // +0x05f6d4 the constructor's lobby flag (CDrawThread +0x70)
     std::uint8_t software_cursor;                     // +0x05f6d5 the cursor is drawn into mouse_surface (else Windows' cursor)
     std::uint8_t unk05f6d6[0x5f6d8 - 0x5f6d6];
-    void* mouse_surface;                              // +0x05f6d8 the Dirk::CMouseSurface of the software cursor
+    gfx::CMouseSurface* mouse_surface;                // +0x05f6d8 the Dirk::CMouseSurface of the software cursor
     std::int32_t cursor_id;                           // +0x05f6dc the current mouse cursor (0..8; -1 none), SetMouseCursor 0x42cb60
     void* text_surface;                               // +0x05f6e0 the Dirk::CTextSurface the panel texts are drawn into
     std::uint8_t flipping;                            // +0x05f6e4 1: primary_surface is a flip chain (InitSurfaces 0x42e430)

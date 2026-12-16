@@ -35,6 +35,7 @@
 // unlock, then the same exception goes on, as in the original; b2-part4,
 // was an SEH filter that unlocked in the search phase).
 
+#include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -87,10 +88,6 @@ constexpr std::uintptr_t kGuiImagePointer = 0x005fac70;      // CGraphicsData::G
 constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;         // GfxDword::DrawGuiImage (ours)
 constexpr std::uintptr_t kImageIsValid = 0x005f6460;         // GfxDword::IsValid (ours)
 
-constexpr std::int32_t kSurfaceLostResult = static_cast<std::int32_t>(0x887601c2);  // DDERR_SURFACELOST
-constexpr std::uint32_t kUnlockSlot = 0x80;    // IDirectDrawSurface::Unlock
-constexpr std::uint32_t kDescBytes = 0x6c;     // sizeof(DDSURFACEDESC)
-constexpr std::size_t kDescSurface = 0x24;     // DDSURFACEDESC::lpSurface
 constexpr std::uint32_t kOpaque = 0xff;        // DrawGuiImage's alpha
 
 constexpr std::uint32_t kThumbTop = 0x20002;
@@ -98,11 +95,8 @@ constexpr std::uint32_t kThumbMiddle = 0x20003;
 constexpr std::uint32_t kThumbBottom = 0x20004;
 constexpr LONG kThumbCap = 8;  // the top and bottom images' height
 
-struct SurfaceDesc {
-    std::uint8_t bytes[kDescBytes];
-};
+using ddraw::SurfaceDesc;
 
-using UnlockFn = std::int32_t(__stdcall*)(std::uint32_t self, void* bits);
 using GraphicsDataFn = std::uint32_t(__stdcall*)();
 using DrawGuiImageFn = std::uint32_t(__fastcall*)(std::uint32_t image, void* edx, SurfaceDesc* desc,
                                                   std::uint32_t point, RECT rect, std::uint32_t alpha);
@@ -121,8 +115,7 @@ LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>
 
 void Lock(std::uint32_t surface, SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(*desc));
-    const std::uint32_t size = kDescBytes;
-    std::memcpy(desc->bytes, &size, 4);
+    desc->size = sizeof(*desc);
     (reinterpret_cast<framework::CSurface*>(surface))->Lock(nullptr, desc, 0);
 }
 
@@ -131,23 +124,8 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     return reinterpret_cast<Fn>((*reinterpret_cast<const std::uint32_t* const*>(object))[slot / 4]);
 }
 
-// Unlock checked with "CSurface::DDUnlock", once more on DDERR_SURFACELOST.
 std::int32_t Unlock(std::uint32_t surface, const SurfaceDesc& desc) {
-    void* bits = nullptr;
-    std::memcpy(&bits, desc.bytes + kDescSurface, 4);
-    const std::int32_t result = [&] {
-        const std::uint32_t iface =
-            reinterpret_cast<std::uint32_t>(reinterpret_cast<framework::CSurface*>(surface)->simple.surface);
-        const std::int32_t hr = Slot<UnlockFn>(iface, kUnlockSlot)(iface, bits);
-        return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDUnlock);
-    }();
-    if (result != kSurfaceLostResult) {
-        return result;
-    }
-    const std::uint32_t iface =
-        reinterpret_cast<std::uint32_t>(reinterpret_cast<framework::CSurface*>(surface)->simple.surface);
-    const std::int32_t hr = Slot<UnlockFn>(iface, kUnlockSlot)(iface, bits);
-    return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDUnlock);
+    return ddraw::UnlockChecked(reinterpret_cast<framework::CSurface*>(surface), desc.surface);
 }
 
 // One GUI image at `part`'s top-left, clipped to `clip`.
@@ -299,7 +277,7 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
     }
     hash ^= hash >> 9;
     if (call.callee == kCheckResult) {
-        return (hash & 3) == 0 ? static_cast<std::uint32_t>(kSurfaceLostResult) : hash & 0xff;
+        return (hash & 3) == 0 ? static_cast<std::uint32_t>(ddraw::kSurfaceLost) : hash & 0xff;
     }
     if (call.callee == kImageIsValid) {
         return g_plan.imageValid ? 0x101 : 0x100;  // AL 1 or 0 (picked per case)

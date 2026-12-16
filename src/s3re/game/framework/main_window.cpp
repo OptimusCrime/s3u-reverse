@@ -89,6 +89,7 @@
 // are 0. Push copies them into the queue; the readers of these message
 // types read type, modifiers, value, x and y.
 
+#include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -119,8 +120,6 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // .
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CMouseSurface_SetPosition(void* self, void* /*edx*/, std::int32_t x,
-                                                   std::int32_t y);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self, void*,
                                                        std::uint32_t mode);  // framework/console_thread_members.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* /*edx*/, void* window,
@@ -142,7 +141,6 @@ namespace {
 S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);       // MessageQueue::Push (verified)
 constexpr std::uintptr_t kReleaseDirectDraw = 0x00405b40;      // CConsoleThread::ReleaseDirectDraw (ours)
 constexpr std::uintptr_t kGameMainWindowOnClose = 0x005b5dc0;  // DirectX::CGameMainWindow::OnClose
-constexpr std::uintptr_t kMouseSurfaceSetPosition = 0x004691e0;  // Dirk::CMouseSurface::SetPosition
 constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;        // CSiedlerMainWindow::ClipCursorToPoint (ours)
 constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;          // CSiedlerMainWindow::ReleaseCursorClip (ours)
 constexpr std::uintptr_t kPostMouseDelta = 0x0045cea0;         // CSiedlerMainWindow::PostMouseDelta (ours)
@@ -220,7 +218,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 void MoveSoftwareCursor(CSiedlerMainWindowFields* self, std::uint32_t hwnd, std::uint32_t x, std::uint32_t y) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kMouseSurfaceSetPosition, CMouseSurface_SetPosition), self->mouse_surface, x, y);
+        self->mouse_surface->SetPosition(x, y);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
         CallVirtual(AddressOf(self), kSlotSoftwareCursorOff, hwnd, 0);
@@ -371,7 +369,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* se
 // cursor and posts a mouse-move input message.
 void __fastcall CSiedlerMainWindow_OnNcMouseMove(CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd,
                                                  std::uint32_t x, std::uint32_t y, std::uint32_t) {
-    if (self->mouse_surface != 0) {
+    if (self->mouse_surface != nullptr) {
         MoveSoftwareCursor(self, hwnd, x, y);
     }
     if (self->active != 0) {
@@ -620,7 +618,7 @@ WindowOutcome RunWindow(const std::vector<std::uint8_t>& start, bool throwInSetP
         stubs.Install<1, kGameMainWindowOnClose>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
             return args[0] ^ 0x5b5dc0u;
         });
-        stubs.Install<2, kMouseSurfaceSetPosition>([throwInSetPosition](CGameData*, std::uint32_t,
+        stubs.Install<2, 0x004691e0>([throwInSetPosition](CGameData*, std::uint32_t,
                                                                         const std::uint32_t*) {
             if (throwInSetPosition) {
                 ThrowFromSetPosition();
@@ -705,7 +703,7 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
         auto* fields = reinterpret_cast<CSiedlerMainWindowFields*>(start.data());
         fields->active = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0 : rng.Chance(1, 8) ? 0x80 : 1);
         fields->mouse_mode = rng.Chance(1, 2) ? 1 : rng.Below(3);
-        fields->mouse_surface = rng.Chance(1, 2) ? 0 : 0x1234560;
+        fields->mouse_surface = rng.Chance(1, 2) ? nullptr : reinterpret_cast<gfx::CMouseSurface*>(0x1234560);
         fields->mouse_dx = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
         fields->mouse_dy = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
         const std::uint32_t data[2] = {rng.Chance(3, 4) ? rng.Below(17) : rng.Next32(), rng.Next32()};

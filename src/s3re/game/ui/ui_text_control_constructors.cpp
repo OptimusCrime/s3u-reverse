@@ -493,7 +493,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
 
         // CScreenElement::GetLineHeight's code, inlined.
         HDC dc = nullptr;
-        SurfaceGetDC(reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), &dc);
+        SurfaceGetDC(reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), &dc);
         if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kListBoxFont))) == nullptr) {
             ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
         }
@@ -505,7 +505,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
         control->text_height = textHeight;
         const std::int32_t lineHeight = metrics.tmExternalLeading + textHeight;
         control->line_height = lineHeight;
-        SurfaceReleaseDC(reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
+        SurfaceReleaseDC(reinterpret_cast<framework::CSurface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
 
         const LONG bottom = Minus(rect.bottom, kTextInset);
         control->text_rect.bottom = bottom;
