@@ -1403,15 +1403,15 @@ std::uint32_t __stdcall TeamVectorLessThan(std::uint32_t a, std::uint32_t b);  /
 std::uint32_t __fastcall SortedFind_44d850(s3re::watcom::VectorBase* self, void*, std::uint32_t element, std::int32_t mode, std::int32_t* index);  // 0x44d850 watcom/sorted_find.cpp
 std::uint32_t __stdcall StringVectorLessThan(std::uint32_t a, std::uint32_t b);  // 0x44c910 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_44dee0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44dee0 watcom/vector_init.cpp
-std::uint32_t __stdcall LobbyPrivateChatEquivalent(std::uint32_t a, std::uint32_t b);  // 0x44cc80 watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyRecord12Vector_Find(s3re::watcom::VectorBase* self, void*, std::uint32_t value, std::uint32_t, std::uint32_t indexOut);  // 0x44e2a0 watcom/lobby_record_vectors.cpp
+std::uint32_t __stdcall LobbyStatusMessageEquivalent(std::uint32_t a, std::uint32_t b);  // 0x44cc80 watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyStatusMessageVector_Find(s3re::watcom::VectorBase* self, void*, std::uint32_t value, std::uint32_t, std::uint32_t indexOut);  // 0x44e2a0 watcom/lobby_record_vectors.cpp
 void __fastcall InitUpTo_44d960(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44d960 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_44cb00(std::uint32_t a, std::uint32_t b);  // 0x44cb00 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall OrderedFind_44dc30(s3re::watcom::VectorBase* self, void*, std::uint32_t element, std::int32_t, std::int32_t* index);  // 0x44dc30 watcom/sorted_find.cpp
 void __fastcall InitUpTo_44d050(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44d050 watcom/vector_init.cpp
 std::uint32_t __stdcall LobbyVectorEquivalent(std::uint32_t a, std::uint32_t b);  // 0x44c4a0 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall SortedFind_44d330(s3re::watcom::VectorBase* self, void*, std::uint32_t element, std::int32_t mode, std::int32_t* index);  // 0x44d330 watcom/sorted_find.cpp
-std::uint32_t __stdcall LobbyGroupEquivalent(std::uint32_t a, std::uint32_t b);  // 0x44c4c0 watcom/lobby_record_vectors.cpp
+std::uint32_t __stdcall LobbyGroupLess(std::uint32_t a, std::uint32_t b);  // 0x44c4c0 watcom/lobby_record_vectors.cpp
 void __fastcall InitUpTo_44d460(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44d460 watcom/vector_init.cpp
 std::uint32_t __fastcall SortedFind_44d730(s3re::watcom::VectorBase* self, void*, std::uint32_t element, std::int32_t mode, std::int32_t* index);  // 0x44d730 watcom/sorted_find.cpp
 void __fastcall InitUpTo_44dc90(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44dc90 watcom/vector_init.cpp

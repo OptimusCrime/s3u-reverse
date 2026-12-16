@@ -62,7 +62,7 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
-std::uint32_t __fastcall LobbyRecord12Vector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t __fastcall LobbyStatusMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -98,7 +98,7 @@ using namespace ui::dialog;
 using msvc6::String;
 
 constexpr std::uintptr_t kZeroRecord = 0x005dc810;       // Lobby::ZeroThreeDwords_5dc810
-constexpr std::uintptr_t kRequestIndex = 0x0044df60;     // WCValOrderedVector<Record12>::base_index_check
+constexpr std::uintptr_t kRequestIndex = 0x0044df60;     // WCValOrderedVector<CStatusMessage>::base_index_check
 constexpr std::uintptr_t kVectorError = 0x0059f200;      // NoOp (the library's error hook)
 constexpr std::uintptr_t kConcatRight = 0x00401c70;      // string_concat_cstr (fastcall: self, string; text)
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
@@ -119,13 +119,13 @@ void Destroy(String* s) { s->Destroy(); }
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
     watcom::VectorBase& v = self->messages;
-    *request = Requests(v)[CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyRecord12Vector_FixIndex), &v, 0u)];
+    *request = Requests(v)[CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyStatusMessageVector_FixIndex), &v, 0u)];
     if (v.length == 0) {
         CallThis(S3RE_CALL(kVectorError, NoOp), &v);
         return;
     }
     for (std::int32_t k = static_cast<std::int32_t>(
-             CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyRecord12Vector_FixIndex), &v, 0u));
+             CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyStatusMessageVector_FixIndex), &v, 0u));
          k < static_cast<std::int32_t>(v.length - 1); ++k) {
         Requests(v)[k] = Requests(v)[k + 1];
     }

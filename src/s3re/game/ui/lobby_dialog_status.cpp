@@ -11,7 +11,7 @@
 //   2: value 6: message box "Das Passwort stimmte nicht"; other value != 0:
 //      "Der Wechsel in die Gruppe hat nicht geklappt";
 //   3: value 0: the message appended to the dialog's vector +0x5e80
-//      (WCValOrderedVector_Record12::insertAt 0x44e080 (length +0x5e94,
+//      (WCValOrderedVector_LobbyClient_CStatusMessage::insertAt 0x44e080 (length +0x5e94,
 //      &message));
 //   4: value 3: "Der angewählte Spieler wollte nicht quatschen"; other value
 //      != 0: "Es gab Probleme mit dem Aufbau des PrivateChat"; value 0: the
@@ -62,7 +62,7 @@ constexpr int kSlots = 3;
 
 namespace fn3 {
 S3RE_CODE_CONSTANT std::uint32_t kMessageConstruct = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);  // Lobby::ZeroThreeDwords_5dc810
-S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x0044e080, LobbyRecord12Vector_InsertAt);           // WCValOrderedVector_Record12::insertAt
+S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x0044e080, LobbyStatusMessageVector_InsertAt);           // WCValOrderedVector_LobbyClient_CStatusMessage::insertAt
 }  // namespace fn3
 
 // Status message kinds.

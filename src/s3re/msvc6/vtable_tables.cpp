@@ -1934,8 +1934,8 @@ extern const std::uintptr_t g_vtable_0x657018[] = {
     S3RE_CLASS_DATA(0x661548),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cdf0, s3re::msvc6::ScalarDeletingDestructor_44cdf0)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044dee0, s3re::watcom::InitUpTo_44dee0)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cc80, s3re::watcom::LobbyPrivateChatEquivalent)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044e2a0, s3re::watcom::LobbyRecord12Vector_Find)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cc80, s3re::watcom::LobbyStatusMessageEquivalent)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044e2a0, s3re::watcom::LobbyStatusMessageVector_Find)),
 };
 
 // WCBareVectorBase<class LobbyClient::CStatusMessage>: kWCBareVectorBase_CStatusMessage
@@ -1968,7 +1968,7 @@ extern const std::uintptr_t g_vtable_0x657058[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044d050, s3re::watcom::InitUpTo_44d050)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044c4a0, s3re::watcom::LobbyVectorEquivalent)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044d330, s3re::watcom::SortedFind_44d330)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044c4c0, s3re::watcom::LobbyGroupEquivalent)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044c4c0, s3re::watcom::LobbyGroupLess)),
 };
 
 // WCBareVectorBase<class LobbyClient::CPlayer>: kWCBareVectorBase_LobbyPlayer
@@ -1985,7 +1985,7 @@ extern const std::uintptr_t g_vtable_0x65707c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044d460, s3re::watcom::InitUpTo_44d460)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044c4a0, s3re::watcom::LobbyVectorEquivalent)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044d730, s3re::watcom::SortedFind_44d730)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044c4c0, s3re::watcom::LobbyGroupEquivalent)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044c4c0, s3re::watcom::LobbyGroupLess)),
 };
 
 // WCBareVectorBase<class LobbyClient::CGroup>: kWCBareVectorBase_CGroup
@@ -2030,7 +2030,7 @@ extern const std::uintptr_t g_vtable_0x6570f4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044dee0, s3re::watcom::InitUpTo_44dee0)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044e2a0, s3re::watcom::LobbyRecord12Vector_Find)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044e2a0, s3re::watcom::LobbyStatusMessageVector_Find)),
 };
 
 // WCVectorBase<class LobbyClient::CChatMessage>: kWCVectorBase_CChatMessage
@@ -5048,7 +5048,7 @@ extern const std::uintptr_t g_vtable_0x65d0d0[] = {
     S3RE_CLASS_DATA(0x667538),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ddd30, s3re::msvc6::ScalarDeletingDestructor_5ddd30)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005dfe40, s3re::watcom::ValListDelete_5dfe40)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cc80, s3re::watcom::LobbyPrivateChatEquivalent)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cc80, s3re::watcom::LobbyStatusMessageEquivalent)),
 };
 
 // WCValOrderedVector<class Lobby::CLMLobbyServerList::CServerData>: kWCValOrderedVector_CServerData
@@ -5130,7 +5130,7 @@ extern const std::uintptr_t g_vtable_0x65d1c8[] = {
     S3RE_CLASS_DATA(0x667600),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ddd50, s3re::msvc6::ScalarDeletingDestructor_5ddd50)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005dfe40, s3re::watcom::ValListDelete_5dfe40)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cc80, s3re::watcom::LobbyPrivateChatEquivalent)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cc80, s3re::watcom::LobbyStatusMessageEquivalent)),
 };
 
 // WCVectorBase<class LobbyClient::priv::CLobbyServer>: kWCVectorBase_CLobbyServer
@@ -5676,7 +5676,7 @@ extern const std::uintptr_t g_vtable_0x65d5fc[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00609e10, s3re::msvc6::ScalarDeletingDestructor_609e10)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0060a7e0, s3re::watcom::InitUpTo_60a7e0)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044c4a0, s3re::watcom::LobbyVectorEquivalent)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044e2a0, s3re::watcom::LobbyRecord12Vector_Find)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044e2a0, s3re::watcom::LobbyStatusMessageVector_Find)),
 };
 
 // WCBareVectorBase<class Lobby::priv::CPlayerIndex>: kWCBareVectorBase_LobbyPlayerIndex

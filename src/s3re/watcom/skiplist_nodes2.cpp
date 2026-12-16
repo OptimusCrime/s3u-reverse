@@ -48,6 +48,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
@@ -73,7 +74,6 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void* edx, 
 namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-struct SkipNonTempBase;
 SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void* edx, std::uint32_t probability,
                                                         std::uint32_t levels,
                                                         std::uint32_t allocatorArg);  // skiplist_base.cpp
@@ -116,25 +116,17 @@ S3RE_HOOK(0x004a6d40, SkipNewNode_4a6d40, NewNodeFn, Original_SkipNewNode_4a6d40
 
 namespace {
 
-constexpr std::uint32_t kAllocator = 0x5c;  // the dictionary's node allocator (0: operator new)
 constexpr std::uintptr_t kMessageBlockCopy = 0x00601470;  // Lobby::CLMMessageBlock's copy constructor (ours)
 constexpr std::uintptr_t kSkipBaseConstruct = 0x0060b9f0;  // WCSkipNonTempBase::WCSkipNonTempBase (ours)
 constexpr std::uint32_t kWholeString = 0xFFFFFFFF;          // npos as the inlined copy has it
-constexpr std::uint32_t kStringSize = 0x10;
-constexpr std::uint32_t kDictVector = 0x7c;  // the value vector of 0x457c10's dictionary
 constexpr std::uint32_t kDictVectorCapacity = 10;
 constexpr std::uint32_t kDictVectorGrow = 5;
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;  // Lobby::CLMMessageBlock(int, int)
 constexpr std::uintptr_t kSkipBaseAssign = 0x0060ba60;        // WCSkipNonTempBase::base_assign (original)
-constexpr std::uint32_t kSkipProbability = 0x68;  // the base constructor's arguments, as kept by base_init
-constexpr std::uint32_t kSkipLevels = 0x64;
-constexpr std::uint32_t kDictValue = 0x7c;  // the dictionary's default value (a CLMMessageBlock)
 constexpr std::uintptr_t kVoidVectorConstruct = 0x00468330;        // WCVectorBase<void*>(capacity, grow) (ours)
 constexpr std::uintptr_t kSortedVoidVectorConstruct = 0x00462c70;  // WCSortedVectorBase<void*>(capacity, grow) (ours)
 constexpr std::uintptr_t kVoidVectorDestroy = 0x00462eb0;          // ~WCBareVectorBase<void*> (ours)
 constexpr std::uintptr_t kPtrVectorAssign = 0x004732f0;            // base_copy (ours, above)
-constexpr std::uint32_t kIterCurrent = 0x0c;     // the iterator's current node (its forward pointers)
-constexpr std::uint32_t kRequestPairValue = 0x1c;  // node - 0x1c: the pair's vector (the key 4 bytes before it)
 constexpr std::uint32_t kDefaultCapacity = 10;
 constexpr std::uint32_t kDefaultGrow = 5;
 
@@ -143,28 +135,37 @@ using VectorConstructFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, 
                                                    std::uint32_t grow);
 using VectorDestroyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx);
 
-using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size, void* edx);
 using ThisArgFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t arg);
 using BaseConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c);
 
-void* Pointer(std::uint32_t address) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(address));
+template <typename T>
+T* PointerTo(std::uint32_t address) {
+    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(address));
 }
 
-std::uint32_t& Dword(std::uint32_t address) {
-    return *reinterpret_cast<std::uint32_t*>(address);
+std::uint32_t Word(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-// The node block: the dictionary's allocator (ECX = size, EDX as given) or
-// operator new.
-std::uint32_t AllocateNode(std::uint32_t self, void* edx, std::uint32_t size) {
-    const auto allocator = reinterpret_cast<AllocatorFn>(Dword(self + kAllocator));
-    return allocator != nullptr ? allocator(size, edx) : reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(size));
-}
+using RequestVectorPair = KeyValue<VectorBase>;
+using StringVectorPair = KeyValue<VectorBase>;
+using MessageBlockPair = KeyValue<game::framework::CLMMessageBlock>;
+using StringVectorDict = SkipListDict<VectorBase>;
+using MessageBlockDict = SkipListDict<game::framework::CLMMessageBlock>;
+struct TwoDwords {  // game::net::SyncInfo
+    std::uint32_t dwords[2];
+};
 
-std::uint32_t NodeSize(std::int32_t level, std::uint32_t pairSize) {
-    return static_cast<std::uint32_t>(level) * 4 + pairSize + 4;
+// A node whose pair is copied as plain dwords.
+template <typename Pair>
+std::uint32_t NewPlainNode(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
+    auto* const node = AllocateNode<Pair>(PointerTo<const SkipNonTempBase>(self), level, Word(edx));
+    if (node == nullptr) {
+        return 0;
+    }
+    node->pair = *PointerTo<const Pair>(pair);
+    return node->Links();
 }
 
 }  // namespace
@@ -172,91 +173,77 @@ std::uint32_t NodeSize(std::int32_t level, std::uint32_t pairSize) {
 // Purpose: Creates a node of the network's sync-info dictionary (a copy of
 // the key and the 8-byte value).
 std::uint32_t __fastcall SkipNewNode_472e60(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
-    constexpr std::uint32_t kPair = 0x0c;
-    const std::uint32_t node = AllocateNode(self, edx, NodeSize(level, kPair));
-    if (node == 0) {
-        return 0;
-    }
-    for (std::uint32_t k = 0; k < kPair; k += 4) {
-        Dword(node + k) = Dword(pair + k);
-    }
-    return node + kPair;
+    return NewPlainNode<KeyValue<TwoDwords>>(self, edx, pair, level);
 }
 
 // Purpose: Creates a node of the dictionaries with 4-byte keys and values
 // (the map file's chunk dictionaries, the CD audio's windows, ...: a copy
 // of the key and the value).
 std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
-    constexpr std::uint32_t kPair = 0x08;
-    const std::uint32_t node = AllocateNode(self, edx, NodeSize(level, kPair));
-    if (node == 0) {
-        return 0;
-    }
-    Dword(node) = Dword(pair);
-    Dword(node + 4) = Dword(pair + 4);
-    return node + kPair;
+    return NewPlainNode<KeyValue<std::uint32_t>>(self, edx, pair, level);
 }
 
 // Purpose: Creates a node of the network's request table (a copy of the
 // key and of its vector of requests).
 std::uint32_t __fastcall SkipNewNode_472c70(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
-    constexpr std::uint32_t kPair = 0x20;
-    const std::uint32_t node = AllocateNode(self, edx, NodeSize(level, kPair));
-    if (node == 0) {
+    const auto* const source = PointerTo<const RequestVectorPair>(pair);
+    auto* const node = AllocateNode<RequestVectorPair>(PointerTo<const SkipNonTempBase>(self), level, Word(edx));
+    if (node == nullptr) {
         return 0;
     }
-    Dword(node) = Dword(pair);
-    CopyVector(reinterpret_cast<VectorBase*>(node + 4), reinterpret_cast<const VectorBase*>(pair + 4),
-               vt::kWCPtrSortedVector_CExecuteType, 4,
-               [](std::int32_t, std::uint32_t to, std::uint32_t from) { Dword(to) = Dword(from); });
-    return node + kPair;
+    node->pair.key = source->key;
+    CopyVector(&node->pair.value, &source->value, vt::kWCPtrSortedVector_CExecuteType, sizeof(std::uint32_t),
+               [](std::int32_t, std::uint32_t to, std::uint32_t from) {
+                   *PointerTo<std::uint32_t>(to) = *PointerTo<const std::uint32_t>(from);
+               });
+    return node->Links();
 }
 
 // Purpose: Creates a node of the lobby protocol's message-block dictionary
 // (a copy of the key and of the message block).
 std::uint32_t __fastcall SkipNewNode_60a6d0(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
-    constexpr std::uint32_t kPair = 0x28;
-    const std::uint32_t node = AllocateNode(self, edx, NodeSize(level, kPair));
-    if (node == 0) {
+    const auto* const source = PointerTo<const MessageBlockPair>(pair);
+    auto* const node = AllocateNode<MessageBlockPair>(PointerTo<const SkipNonTempBase>(self), level, Word(edx));
+    if (node == nullptr) {
         return 0;
     }
-    Dword(node) = Dword(pair);
-    (reinterpret_cast<game::framework::CLMMessageBlock*>(node + 4))->Copy(pair + 4);
-    return node + kPair;
+    node->pair.key = source->key;
+    node->pair.value.Copy(Word(&source->value));
+    return node->Links();
 }
 
 // Purpose: Creates a node of the lobby's dictionary of string lists (a
 // copy of the key and of its strings).
 std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void*, std::uint32_t pair, std::int32_t level) {
-    constexpr std::uint32_t kPair = 0x20;
-    const std::uint32_t size = NodeSize(level, kPair);
-    const std::uint32_t node = AllocateNode(self, reinterpret_cast<void*>(static_cast<std::uintptr_t>(size)), size);
-    if (node == 0) {
+    const auto* const source = PointerTo<const StringVectorPair>(pair);
+    // The original leaves the size in EDX too.
+    auto* const node =
+        AllocateNode<StringVectorPair>(PointerTo<const SkipNonTempBase>(self), level,
+                                       SkipNode<StringVectorPair>::Bytes(static_cast<std::uint32_t>(level)));
+    if (node == nullptr) {
         return 0;
     }
-    Dword(node) = Dword(pair);
-    const auto allocatorByte = static_cast<std::uint8_t>(node);  // deliberate: the original's reused stack slot
-    CopyVector(reinterpret_cast<VectorBase*>(node + 4), reinterpret_cast<const VectorBase*>(pair + 4),
-               vt::kWCValOrderedVector_String, kStringSize,
+    node->pair.key = source->key;
+    const auto allocatorByte = static_cast<std::uint8_t>(Word(node));  // deliberate: the original's reused stack slot
+    CopyVector(&node->pair.value, &source->value, vt::kWCValOrderedVector_String, sizeof(msvc6::String),
                [allocatorByte](std::int32_t, std::uint32_t to, std::uint32_t from) {
-                   auto* const copy = reinterpret_cast<msvc6::String*>(to);
+                   auto* const copy = PointerTo<msvc6::String>(to);
                    copy->allocator = allocatorByte;
                    msvc6::String_Tidy(copy, nullptr, 0);
-                   msvc6::String_AssignSubstr(copy, nullptr, reinterpret_cast<const msvc6::String*>(from), 0,
-                                              kWholeString);
+                   msvc6::String_AssignSubstr(copy, nullptr, PointerTo<const msvc6::String>(from), 0, kWholeString);
                });
-    return node + kPair;
+    return node->Links();
 }
 
 // Purpose: Constructor of the lobby's dictionary of string lists (with an
 // empty list as the default value).
 std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b) {
-    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(static_cast<SkipNonTempBase*>(Pointer(self)), nullptr, a,
-                                                               b, 0);
-    Dword(self) = vt::kWCSkipListBase_UIntStringVector;
-    ConstructVector(reinterpret_cast<VectorBase*>(self + kDictVector), kDictVectorCapacity, kDictVectorGrow,
-                    kStringSize, vt::kWCBareVectorBase_String, vt::kWCValOrderedVector_String);
-    Dword(self) = vt::kWCValSkipListDict_UIntStringVector;
+    auto* const dict = PointerTo<StringVectorDict>(self);
+    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(dict, nullptr, a, b, 0);
+    dict->vtable = vt::kWCSkipListBase_UIntStringVector;
+    ConstructVector(&dict->last.value, kDictVectorCapacity, kDictVectorGrow, sizeof(msvc6::String),
+                    vt::kWCBareVectorBase_String, vt::kWCValOrderedVector_String);
+    dict->vtable = vt::kWCValSkipListDict_UIntStringVector;
     return self;
 }
 
@@ -280,7 +267,7 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
     for (std::int32_t i = 0; i < self->filled; ++i) {  // (filled and both blocks re-read per element)
         const std::uint32_t to = self->data + static_cast<std::uint32_t>(i) * 4;
         if (to != 0) {
-            Dword(to) = Dword(from->data + static_cast<std::uint32_t>(i) * 4);
+            *PointerTo<std::uint32_t>(to) = *PointerTo<const std::uint32_t>(from->data + static_cast<std::uint32_t>(i) * 4);
         }
     }
 }
@@ -288,13 +275,13 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 // Purpose: Copy constructor of the lobby protocol's message-block
 // dictionary (its parameters, an empty default block, then every entry).
 std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uint32_t from) {
-    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(static_cast<SkipNonTempBase*>(Pointer(self)), nullptr,
-                                                               Dword(from + kSkipProbability),
-                                                               Dword(from + kSkipLevels), 0);
-    Dword(self) = vt::kWCSkipListBase_UIntMessageBlock;
-    S3RE_CALL(kMessageBlockConstruct, game::Lobby_CLMMessageBlock_Construct)(Pointer(self + kDictValue), nullptr, 0, 0);
-    Dword(self) = vt::kWCValSkipListDict_UIntMessageBlock;
-    S3RE_CALL(kSkipBaseAssign, WCSkipNonTempBase_BaseAssign)(Pointer(self), nullptr, from);
+    auto* const dict = PointerTo<MessageBlockDict>(self);
+    const auto* const source = PointerTo<const MessageBlockDict>(from);
+    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(dict, nullptr, source->probability, source->levels, 0);
+    dict->vtable = vt::kWCSkipListBase_UIntMessageBlock;
+    S3RE_CALL(kMessageBlockConstruct, game::Lobby_CLMMessageBlock_Construct)(&dict->last.value, nullptr, 0, 0);
+    dict->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
+    S3RE_CALL(kSkipBaseAssign, WCSkipNonTempBase_BaseAssign)(dict, nullptr, from);
     return self;
 }
 
@@ -302,8 +289,8 @@ std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uin
 // copy of its vector of requests (an empty vector when the iterator is not
 // on an entry).
 std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::uint32_t result) {
-    const std::uint32_t node = Dword(self + kIterCurrent);
-    auto* const out = reinterpret_cast<VectorBase*>(result);
+    const std::uint32_t node = PointerTo<const SkipListIterBase>(self)->current;
+    auto* const out = PointerTo<VectorBase>(result);
     if (node == 0) {
         // (The library's error hook 0x59f200 here.) A default value: an empty
         // WCVectorBase<void*>(10, 5), copied.
@@ -319,7 +306,7 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::ui
         S3RE_CALL(kVoidVectorDestroy, VectorDestructor_462eb0)(&empty, nullptr);
         return result;
     }
-    const auto* const value = reinterpret_cast<const VectorBase*>(node - kRequestPairValue);
+    const auto* const value = &SkipNode<RequestVectorPair>::FromLinks(node)->pair.value;
     S3RE_CALL(kVoidVectorConstruct, VectorConstructor_468330)(out, nullptr, 0, 0);
     out->vtable = vt::kWCPtrSortedVector_CExecuteType;
     S3RE_CALL(kPtrVectorAssign, VectorBaseCopy_4732f0)(out, nullptr, value);
@@ -342,6 +329,15 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::ui
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kAllocator = 0x5c;  // the dictionary's node allocator (0: operator new)
+constexpr std::uint32_t kDictVector = 0x7c;  // the value vector of 0x457c10's dictionary
+constexpr std::uint32_t kSkipProbability = 0x68;  // the base constructor's arguments, as kept by base_init
+constexpr std::uint32_t kSkipLevels = 0x64;
+constexpr std::uint32_t kIterCurrent = 0x0c;     // the iterator's current node (its forward pointers)
+std::uint32_t& Dword(std::uint32_t address) {
+    return *reinterpret_cast<std::uint32_t*>(address);
+}
 
 constexpr std::size_t kNodeBlock = 0x100;
 std::uint8_t g_node[kNodeBlock];

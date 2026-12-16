@@ -52,6 +52,8 @@
 //   pair (0x005ffc80): the node (+0xc) - 8, or 0 without a node.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
@@ -84,25 +86,22 @@ constexpr std::uintptr_t kDictClear = 0x0060bd80;      // WCSkipNonTempBase::cle
 constexpr std::uintptr_t kNoOp = 0x0059f200;           // the library's empty error hook
 constexpr std::uintptr_t kBufferDestroy = 0x005c1fe0;  // DirectX::CDirectSoundBuffer::~CDirectSoundBuffer
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;  // Lobby::CLMMessageBlock::~CLMMessageBlock
-constexpr std::uint32_t kCount = 0x74;                 // the dictionary's node count
-constexpr std::uint32_t kPairBuffer = 0x7c;            // the key/value pair's value (CSoundEffectBuffer, CLMMessageBlock)
-constexpr std::uint32_t kIterNode = 0x0c;
-constexpr std::uint32_t kNodePair = 8;                 // key and value sit before a node's forward array
 
 using ThisFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
-std::uint32_t& Field(std::uint32_t self, std::uint32_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);
+template <typename Dict>
+Dict* DictAt(std::uint32_t address) {
+    return reinterpret_cast<Dict*>(static_cast<std::uintptr_t>(address));
 }
 
 std::uint32_t DestroySkipList(std::uint32_t self, std::uint32_t vtable) {
-    Field(self, 0) = vtable;
-    if (Field(self, kCount) != 0) {
+    auto* const list = DictAt<SkipNonTempBase>(self);
+    list->vtable = vtable;
+    if (list->count != 0) {
         S3RE_CALL_AS(kNoOp, game::NoOp, ThisFn)(self, nullptr);
     }
-    const std::uint32_t result = S3RE_CALL(kDictClear, WCSkipNonTempBase_Clear)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
-    Field(self, 0) = vt::kWCExcept;
+    const std::uint32_t result = S3RE_CALL(kDictClear, WCSkipNonTempBase_Clear)(list, nullptr);
+    list->vtable = vt::kWCExcept;
     return result;
 }
 
@@ -130,9 +129,10 @@ std::uint32_t __fastcall SkipListDestructor_5ffc00(std::uint32_t self, void*) {
 
 // Purpose: destructor of an effect's dictionary of duplicate buffers.
 std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*) {
-    Field(self, 0) = vt::kEffectBufferDict;
-    S3RE_CALL(kBufferDestroy, game::DirectX_CDirectSoundBuffer_Destroy)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kPairBuffer)), nullptr);
+    // The value is a CSoundEffectBuffer (a CDirectSoundBuffer).
+    auto* const dict = DictAt<SkipListDict<std::uint32_t>>(self);
+    dict->vtable = vt::kEffectBufferDict;
+    S3RE_CALL(kBufferDestroy, game::DirectX_CDirectSoundBuffer_Destroy)(&dict->last.value, nullptr);
     return DestroySkipList(self, vt::kEffectBufferSkipListBase);
 }
 
@@ -194,35 +194,39 @@ std::uint32_t __fastcall SkipListDestructor_616150(std::uint32_t self, void*) { 
     return DestroySkipList(self, vt::kWCSkipListBase_HWNDCDAudio);
 }
 std::uint32_t __fastcall SkipListDestructor_609aa0(std::uint32_t self, void*) {
-    Field(self, 0) = vt::kWCValSkipListDict_UIntMessageBlock;
-    S3RE_CALL(kMessageBlockDestroy, game::Lobby_CLMMessageBlock_Destroy)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kPairBuffer)), nullptr);
+    auto* const dict = DictAt<SkipListDict<game::framework::CLMMessageBlock>>(self);
+    dict->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
+    S3RE_CALL(kMessageBlockDestroy, game::Lobby_CLMMessageBlock_Destroy)(&dict->last.value, nullptr);
     return DestroySkipList(self, vt::kWCSkipListBase_UIntMessageBlock);
 }
 
 // Purpose: destructors of the menus' string dictionaries and the network's
 // request tables, whose values are strings or vectors.
 std::uint32_t __fastcall SkipListDestructor_457a90(std::uint32_t self, void*) {
-    Field(self, 0) = vt::kWCValSkipListDict_UIntString;
-    msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(self + kPairBuffer), nullptr);
+    auto* const dict = DictAt<SkipListDict<msvc6::String>>(self);
+    dict->vtable = vt::kWCValSkipListDict_UIntString;
+    msvc6::String_Destroy(&dict->last.value, nullptr);
     return DestroySkipList(self, vt::kWCSkipListBase_UIntString);
 }
 std::uint32_t __fastcall SkipListDestructor_499150(std::uint32_t self, void*) {
-    Field(self, 0) = vt::kWCValSkipListDict_IntString;
-    msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(self + kPairBuffer), nullptr);
+    auto* const dict = DictAt<SkipListDict<msvc6::String>>(self);
+    dict->vtable = vt::kWCValSkipListDict_IntString;
+    msvc6::String_Destroy(&dict->last.value, nullptr);
     return DestroySkipList(self, vt::kWCSkipListBase_IntString);
 }
 std::uint32_t __fastcall SkipListDestructor_457d90(std::uint32_t self, void*) {
-    Field(self, 0) = vt::kWCValSkipListDict_UIntStringVector;
-    DestroyVector(reinterpret_cast<VectorBase*>(self + kPairBuffer), vt::kWCBareVectorBase_String, vt::kWCExcept,
+    auto* const dict = DictAt<SkipListDict<VectorBase>>(self);
+    dict->vtable = vt::kWCValSkipListDict_UIntStringVector;
+    DestroyVector(&dict->last.value, vt::kWCBareVectorBase_String, vt::kWCExcept,
                   sizeof(msvc6::String), [](std::uint32_t string) {
                       msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(string), nullptr);
                   });
     return DestroySkipList(self, vt::kWCSkipListBase_UIntStringVector);
 }
 std::uint32_t __fastcall SkipListDestructor_472060(std::uint32_t self, void*) {
-    Field(self, 0) = vt::kWCValSkipListDict_ULongExecuteTypes;
-    DestroyVector(reinterpret_cast<VectorBase*>(self + kPairBuffer), vt::kWCBareVectorBase_voidp, vt::kWCExcept, 0,
+    auto* const dict = DictAt<SkipListDict<VectorBase>>(self);
+    dict->vtable = vt::kWCValSkipListDict_ULongExecuteTypes;
+    DestroyVector(&dict->last.value, vt::kWCBareVectorBase_voidp, vt::kWCExcept, 0,
                   [](std::uint32_t) {});
     return DestroySkipList(self, vt::kWCSkipListBase_ULongExecuteTypes);
 }
@@ -234,8 +238,10 @@ using IterPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
 // Purpose: the key/value pair at the sound data's effect iterator.
 std::uint32_t __fastcall SoundEffectDictIter_KeyValue(std::uint32_t self, void*) {
-    const std::uint32_t node = Field(self, kIterNode);
-    return node != 0 ? node - kNodePair : 0;
+    const std::uint32_t node = DictAt<const SkipListIterBase>(self)->current;
+    return node != 0 ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+                           SkipNode<KeyValue<std::uint32_t>>::FromLinks(node)))
+                     : 0;
 }
 
 S3RE_HOOK(0x005c3450, SkipListDestructor_5c3450, SkipListDestroyFn, Original_SkipListDestructor_5c3450,
@@ -310,6 +316,14 @@ S3RE_HOOK(0x005ffc80, SoundEffectDictIter_KeyValue, IterPairFn, Original_SoundEf
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kCount = 0x74;                 // the dictionary's node count
+constexpr std::uint32_t kPairBuffer = 0x7c;            // the key/value pair's value (CSoundEffectBuffer, CLMMessageBlock)
+constexpr std::uint32_t kIterNode = 0x0c;
+std::uint32_t& Field(std::uint32_t self, std::uint32_t offset) {
+    return *reinterpret_cast<std::uint32_t*>(self + offset);
+}
+
 
 struct DestructorCase {
     SkipListDestroyFn original;

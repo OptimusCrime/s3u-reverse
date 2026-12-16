@@ -1141,12 +1141,12 @@ SPECS += [Spec(_name, _address, "thiscall", [LD_INDEX], presets=ld_fix_index, vi
                                          ("LobbyPrivateChatVector_FixIndex", 0x0044db00, 0x0044d9e0),
                                          ("LobbyChatMessageVector_FixIndex", 0x0044ddb0, 0x0044e980))]
 SPECS += [
-    Spec("LobbyRecord12Vector_Find", 0x0044e2a0, "thiscall", [one_of(LC_VALUE), anything, one_of(WORLD_BASE + 0x1f0)],
+    Spec("LobbyStatusMessageVector_Find", 0x0044e2a0, "thiscall", [one_of(LC_VALUE), anything, one_of(WORLD_BASE + 0x1f0)],
          presets=lc_find, virtuals={0x08: 2}),
     Spec("LobbyDwordEquivalent", 0x0044ca80, "stdcall", [one_of(WORLD_BASE, WORLD_BASE + 4), one_of(WORLD_BASE + 4)]),
-    Spec("LobbyGroupEquivalent", 0x0044c4c0, "stdcall", [one_of(WORLD_BASE), one_of(WORLD_BASE + 0x200)],
+    Spec("LobbyGroupLess", 0x0044c4c0, "stdcall", [one_of(WORLD_BASE), one_of(WORLD_BASE + 0x200)],
          callees={0x005db570: (1, "thiscall", "probe")}),
-    Spec("LobbyPrivateChatEquivalent", 0x0044cc80, "stdcall", [one_of(WORLD_BASE), one_of(WORLD_BASE + 0x200)],
+    Spec("LobbyStatusMessageEquivalent", 0x0044cc80, "stdcall", [one_of(WORLD_BASE), one_of(WORLD_BASE + 0x200)],
          callees={0x005dc840: (1, "thiscall", "probe")}),
 ]
 

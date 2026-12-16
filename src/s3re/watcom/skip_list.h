@@ -23,8 +23,18 @@ struct SkipNonTempBase {
     std::uint32_t header;  // +0x70 the header node: its first dword leads to the first node
     std::uint32_t count;  // +0x74
 };
+
+// WCSkipListDictIter and the like: a position in a skip list.
+struct SkipListIterBase {
+    std::uint32_t vtable;
+    std::uint32_t unk04;
+    std::uint32_t dictionary;  // +0x08 the container iterated over
+    std::uint32_t current;     // +0x0c the current node (0: before the first)
+    std::uint32_t at_end;      // +0x10 set once the iteration ran past the end
+};
 #pragma pack(pop)
 static_assert(sizeof(SkipNonTempBase) == 0x78);
+static_assert(sizeof(SkipListIterBase) == 0x14);
 
 // watcom/skiplist_ops.cpp
 std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* edx, std::uint32_t key);

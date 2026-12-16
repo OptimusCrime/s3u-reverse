@@ -38,6 +38,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "watcom/skip_list.h"
 
 #include <cstdint>
 #include <cstring>
@@ -59,16 +60,8 @@ struct AllocatingSList {
     std::uint32_t allocate;    // +0x10 the link allocator (0: operator new)
     std::uint32_t deallocate;  // +0x14 the link deallocator (0: operator delete)
 };
-struct SkipListIterBase {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t dictionary;  // +0x08 the container iterated over
-    std::uint32_t current;     // +0x0c the current node (0: before the first)
-    std::uint32_t at_end;      // +0x10 set once the iteration ran past the end
-};
 #pragma pack(pop)
 static_assert(sizeof(IsvListBase) == 0x10);
-static_assert(sizeof(SkipListIterBase) == 0x14);
 static_assert(sizeof(AllocatingSList) == 0x18);
 
 namespace {
