@@ -102,7 +102,7 @@ S3RE_HOOK(0x0046d190, CNetThread_OnNetAcknowledge, OnNetAcknowledgeFn, Original_
 // the resend list.
 std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::uint8_t* message,
                                                      std::uint32_t player) {
-    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetAcknowledgeRefused);

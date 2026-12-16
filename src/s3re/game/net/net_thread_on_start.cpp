@@ -41,6 +41,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -94,30 +95,21 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kInitCrcTable = 0x0046dc20;       // CNetThread::InitCrcTable
-constexpr std::uintptr_t kSessionLocalPlayer = 0x00424580;  // folded getter (+0xf8)
-constexpr std::uintptr_t kNetIdOfPlayer = 0x00434ec0;      // GameSettings::NetIdOfPlayer(id)
 constexpr std::uintptr_t kSettingsIsHost = 0x00470e00;     // folded: GameSettings::IsHost of the global settings
-constexpr std::uintptr_t kRemotePlayer = 0x00470df0;       // CNetSession::RemotePlayer
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;    // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00437fe0;    // watcom::PtrVector::resize_437fe0
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;    // DwordVector_Assign
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;   // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSortedVectorDestroy = 0x004143b0;  // ~WCValSortedVector<int> (unwinding)
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;          // the containers' error hook (a bare ret)
 constexpr std::uintptr_t kLinkInit = 0x00473270;           // Net_LinkInit(&value)
 constexpr std::uintptr_t kListInsert = 0x0060b430;         // WCIsvList::insert(link)
-constexpr std::uintptr_t kSettingsString18 = 0x00431880;   // GameSettings::String18 (the map path)
 constexpr std::uintptr_t kEventFileOpen = 0x0049db10;      // CEventFile::Open(path, mode)
 constexpr std::uintptr_t kEventFileHeaderValue = 0x0049dec0;  // GetMemberDword70 (the header's last step)
-constexpr std::uintptr_t kSettingsValueC8 = 0x00436f70;    // GameSettings::ValueC8
 constexpr std::uintptr_t kNetThreadBaseOnStart = 0x0046a090;  // CNetThreadBase::OnStart
 
 constexpr std::uint32_t kIdsCapacity = 10;
 constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint32_t kLinkBytes = 8;
-constexpr std::uint32_t kLocalPlayerLink = 0x2c;  // the local player's waitable part
 constexpr std::uint32_t kReadMode = 0;            // CEventFile::Open
 constexpr std::uint32_t kWriteMode = 1;
 constexpr std::uint32_t kTimeoutDefault = 30000;  // ms
@@ -140,9 +132,8 @@ std::uint32_t Word(const void* p) {
 std::uint32_t Settings() {
     return static_cast<std::uint32_t>(g_gameSettings.address());
 }
-std::uint32_t PlayerNetId(std::uint32_t player) {
-    return (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
-        ->NetIdOfPlayer(*reinterpret_cast<const std::uint32_t*>(std::uintptr_t{player} + 8));
+std::uint32_t PlayerNetId(const framework::CPlayer* player) {
+    return g_gameSettings->NetIdOfPlayer(player->id);
 }
 std::uint32_t& Element(const VectorBase& v, std::uint32_t index) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
@@ -151,20 +142,21 @@ std::uint32_t& Element(const VectorBase& v, std::uint32_t index) {
 // 0x46a749..0x46a7d7: the local player, which player is the time server.
 void FindPlayers(NetThread* thread) {
     thread->InitCrcTable();
-    thread->local_player = reinterpret_cast<ui::CListView*>(thread->session)->GetLineCount();
+    thread->local_player = thread->session->LocalPlayer();
     thread->local_index = PlayerNetId(thread->local_player);
-    std::uint32_t reported;
-    if ((S3RE_CALL_AS(kSettingsIsHost, msvc6::StaticInit_7a7a18_470e00, Member0)(thread->session, nullptr) &
+    const framework::CPlayer* reported;
+    if ((S3RE_CALL_AS(kSettingsIsHost, msvc6::StaticInit_7a7a18_470e00, Member0)(Word(thread->session), nullptr) &
          0xff) != 0) {
         if (thread->debug_log != 0) {
             GameDebugLog(texts::kNetTimeServer);
         }
         reported = thread->local_player;
         thread->is_host = 1;
-        thread->host_player = 0;
+        thread->host_player = nullptr;
     } else {
         thread->is_host = 0;
-        thread->host_player = (reinterpret_cast<net::NetSession*>(thread->session))->RemotePlayer();
+        thread->host_player =
+            reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(thread->session->RemotePlayer()));
         reported = thread->host_player;
     }
     thread->host_index = PlayerNetId(reported);
@@ -173,8 +165,8 @@ void FindPlayers(NetThread* thread) {
 // 0x46a7cb..0x46a816: ids = the settings' player ids of type 1.
 void FetchIds(VectorBase* ids) {
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
-                                        ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+    const std::uint32_t from =
+        Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     framework::UndoOnUnwind(
         [&] {
             if (Word(ids) != from) {
@@ -214,10 +206,10 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
 
 // 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
 void AddWaitable(net::NetThread* view, std::uint32_t value) {
-    const std::uint32_t list = Word(view->waitables);
-    const std::uint32_t link = view->link_allocator != 0
-                                   ? reinterpret_cast<AllocateFn>(static_cast<std::uintptr_t>(view->link_allocator))(
-                                         kLinkBytes)
+    framework::PtrSList& waitables = view->waits.waitables;
+    const std::uint32_t list = Word(&waitables);
+    const std::uint32_t link = waitables.allocator != nullptr
+                                   ? reinterpret_cast<AllocateFn>(waitables.allocator)(kLinkBytes)
                                    : Word(msvc6::GameOperatorNew(kLinkBytes));
     if (link == 0) {
         S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(list, nullptr);
@@ -226,7 +218,7 @@ void AddWaitable(net::NetThread* view, std::uint32_t value) {
     S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, Word(&value));
     S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(list)), nullptr,
                                              link);
-    *reinterpret_cast<std::uint32_t*>(std::uintptr_t{list} + 8) = link;
+    waitables.last = reinterpret_cast<void*>(static_cast<std::uintptr_t>(link));
 }
 
 // 0x46aa09..0x46aa5b: the -record / -play event file.
@@ -234,14 +226,12 @@ void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
-                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->String18()))),
+            reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kWriteMode);
     } else if (thread->playing != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
-                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->String18()))),
+            reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kReadMode);
         thread->play_last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);
@@ -249,7 +239,7 @@ void OpenEventFile(NetThread* thread) {
 }
 
 std::uint32_t SilenceTimeout() {
-    switch ((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->ValueC8()) {
+    switch (g_gameSettings->ValueC8()) {
         case 1:
             return kTimeout1;
         case 2:
@@ -274,7 +264,7 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
             FindPlayers(self);
             FetchIds(&ids);
             ResetPlayers(self, ids);
-            AddWaitable(self, self->local_player != 0 ? self->local_player + kLocalPlayerLink : 0);
+            AddWaitable(self, Word(framework::CLocalPlayer::WaitableOf(self->local_player)));
             AddWaitable(self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->to_net_queue)));
             auto* const cleared = &self->packets_received;  // the 13 counters up to tick_count
             for (std::size_t i = 0; i < kClearedDwords; ++i) {
@@ -316,6 +306,22 @@ S3RE_HOOK(0x0046a710, CNetThread_OnStart, decltype(&CNetThread_OnStart), Origina
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kSettingsValueC8 = 0x00436f70;    // GameSettings::ValueC8
+
+constexpr std::uintptr_t kSettingsString18 = 0x00431880;   // GameSettings::String18 (the map path)
+
+constexpr std::uintptr_t kIntVectorResize = 0x00437fe0;    // watcom::PtrVector::resize_437fe0
+
+constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;    // GameSettings::SortedPlayerIdsOfType1(result)
+
+constexpr std::uintptr_t kRemotePlayer = 0x00470df0;       // CNetSession::RemotePlayer
+
+constexpr std::uintptr_t kNetIdOfPlayer = 0x00434ec0;      // GameSettings::NetIdOfPlayer(id)
+
+constexpr std::uintptr_t kSessionLocalPlayer = 0x00424580;  // folded getter (+0xf8)
+
+constexpr std::uintptr_t kInitCrcTable = 0x0046dc20;       // CNetThread::InitCrcTable
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -397,7 +403,7 @@ void OnStartSetup(test::Rng& r, std::uint8_t* b) {
     r.Fill(&g_on.list, sizeof(VectorBase));
     g_on.list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_on.list.length = count;
-    kit::Put(b, kThis + offsetof(net::NetThread, link_allocator), 0);
+    kit::Put(b, kThis + offsetof(net::NetThread, waits.waitables.allocator), 0);
     b[kThis + offsetof(NetThread, debug_log)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1 + r.Below(255));
     b[kThis + offsetof(NetThread, recording)] = static_cast<std::uint8_t>(r.Chance(1, 3) ? 1 : 0);
     b[kThis + offsetof(NetThread, playing)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 1 : 0);

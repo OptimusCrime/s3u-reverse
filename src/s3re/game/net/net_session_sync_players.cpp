@@ -40,6 +40,7 @@
 // blocks (fatal paths only).
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
@@ -408,7 +409,8 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kSessionVtable + 4 * kFindSlot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&SessionFindStub)));
     session->game.playerIndex.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
     session->game.playerIndex.length = players;
-    session->local_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject)));
+    session->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject)));
 }
 
 void Reset() {

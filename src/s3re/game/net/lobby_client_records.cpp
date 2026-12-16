@@ -353,7 +353,7 @@ S3RE_HOOK(0x005c6150, LobbyClient_CLobbySession_GetMember11c, decltype(&LobbyCli
 
 // Purpose: the session's member at +0x11c (meaning unknown).
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(lobby::LobbySession* self, void* /*edx*/) {
-    return Word(self->groups11c);
+    return Word(&self->groups);
 }
 
 S3RE_HOOK(0x005cb7d0, LobbyClient_CLobbySession_IsConnectionLost, decltype(&LobbyClient_CLobbySession_IsConnectionLost),

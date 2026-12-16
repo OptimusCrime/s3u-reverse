@@ -123,6 +123,7 @@
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_drawer.h"
 #include "game/framework/framework_layout.h"
@@ -181,32 +182,18 @@ using net::NetThread;
 S3RE_CODE_CONSTANT std::uintptr_t kNetThreadDestroy = S3RE_CODE(0x0046a3c0, CNetThread_Destroy);        // CNetThread::~CNetThread
 S3RE_CODE_CONSTANT std::uintptr_t kBounceThreadDestroy = S3RE_CODE(0x0046f640, CNetBounceThread_Destroy);     // CNetBounceThread::~CNetBounceThread
 S3RE_CODE_CONSTANT std::uintptr_t kMenuNetThreadDestroy = S3RE_CODE(0x0045f170, MenuCNetThread_Destroy);    // Menus::CNetThread::~CNetThread
-constexpr std::uintptr_t kNetSessionDestroy = 0x0046fad0;       // CNetSession::~CNetSession
-S3RE_CODE_CONSTANT std::uintptr_t kGameThreadOnExit = S3RE_CODE(0x005b6470, DirectX_CGameThread_OnExit);        // DirectX::CGameThread::OnExit (ours)
 constexpr std::uintptr_t kEventFileSetHeader = 0x0049ded0;      // CEventFile::SetHeaderValue (ours)
 constexpr std::uintptr_t kEventFileClose = 0x0049dda0;          // CEventFile::Close (ours)
-constexpr std::uintptr_t kNetUpdate46e290 = 0x0046e290;         // CNetThread::UpdatePlayerPresence 0x46e290
 S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);        // MessageQueue::Push (ours)
 constexpr std::uintptr_t kSetMemberByte7CToOne = 0x005b7160;    // (ours)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;             // __RTDynamicCast (CRT, cdecl)
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;         // GameSettings::PlayerSetupById (ours)
-constexpr std::uintptr_t kHasPlayerId = 0x00435590;             // GameSettings::HasPlayerId (ours)
 constexpr std::uintptr_t kSetupType = 0x0049f350;               // GetMemberDword5C (ours)
-constexpr std::uintptr_t kSetupNetPlayer = 0x0049fbb0;          // Dirk::CPlayer::NetPlayer (ours)
 constexpr std::uintptr_t kNetPlayerOfId = 0x00471590;           // NetPlayerOfId (ours, below)
-constexpr std::uintptr_t kSendKillPlayer = 0x00471800;          // CNetSession_SendKillPlayer (ours, below)
-constexpr std::uintptr_t kSession5bb910 = 0x005bb910;           // Net_sub_5bb910 (network code)
 constexpr std::uintptr_t kSkipBaseInsert = 0x0060bbe0;          // WCSkipNonTempBase::base_insert
 S3RE_CODE_CONSTANT std::uintptr_t kNetVectorAssignBase = S3RE_CODE(0x00473120, ConnectionShortcutVector_CopyPart);     // Net_sub_473120
 S3RE_CODE_CONSTANT std::uintptr_t kMenuVectorAssignBase = S3RE_CODE(0x00463dd0, RunningSessionVector_CopyPart);    // Menu_sub_463dd0
 S3RE_CODE_CONSTANT std::uintptr_t kListClearAndDestroy = S3RE_CODE(0x0060b560, WCIsvSListBase_ClearAndDestroy);     // WCIsvSListBase::clearAndDestroy (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerStop = S3RE_CODE(0x0060d3e0, Win32_CTimer_Stop);               // Win32::CTimer::Stop (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);       // CMenuSharedData::BeginNetOperation (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);         // CMenuSharedData::EndNetOperation (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);                 // CMenuSharedData::GetLock (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);           // Win32::CLock::CLock (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);             // Win32::CLock::~CLock (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kNetSession471510 = S3RE_CODE(0x00471510, CNetSession_CloseJoining);        // CNetSession::CloseJoining
 S3RE_CODE_CONSTANT std::uintptr_t kListGet = S3RE_CODE(0x0060b500, WCIsvSListBase_Get);                 // WCIsvSListBase::get (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kWaitableIsSame = S3RE_CODE(0x0060c500, Win32_CWin32Waitable_IsSame);          // Win32::CWin32Waitable::IsSame (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBareResize463510 = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);        // Menu_sub_463510
@@ -216,7 +203,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleClose = S3RE_CODE(0x00618580, W
 S3RE_CODE_CONSTANT std::uintptr_t kFtpThreadDestroy = S3RE_CODE(0x00466280, CFTPThread_Destroy);        // Menus::priv::CFTPThread::~CFTPThread
 S3RE_CODE_CONSTANT std::uintptr_t kJmpThunk5befd0 = S3RE_CODE(0x005befd0, JmpThunk_5befd0);          // JmpThunk_5befd0
 S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);           // Win32::CThread::~CThread (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kCombinedStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);            // CNetThread::MinActivePlayerStep (ours)
 
 constexpr std::int32_t kStatusIntervalMs = 2500;   // CNetThread_PostStatus's minimum interval
 constexpr std::uint32_t kStatusDwords = 22;        // its message (0x58 bytes)
@@ -232,7 +218,6 @@ constexpr std::uint32_t kSharedStateLeaving = 6;   // CMenuSharedData +8 (net st
 constexpr std::uint8_t kMessageKillPlayer = 5;     // the KillPlayer message's first byte
 constexpr std::uint8_t kKillPlayerSize = 8;        // its third byte and its size
 constexpr std::uint32_t kSendGuaranteed = 1;       // the send slot's second argument (probably a flag)
-constexpr std::uint32_t kSlotSend = 4;             // the DirectPlay object's send slot
 
 #pragma pack(push, 1)
 // CNetBounceThread (the single-player echo thread): the fields used here.
@@ -475,11 +460,8 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*
     message[2] = kKillPlayerSize;
     message[4] = static_cast<std::uint8_t>(target);
     GameDebugLog(texts::kNetSendKillPlayer, reason, target);
-    const std::uint32_t directPlay = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player));
-    const std::uint32_t* const vtable = *As<std::uint32_t*>(directPlay);
-    return reinterpret_cast<Member4>(vtable[kSlotSend])(directPlay, nullptr, to, kSendGuaranteed,
-                                                        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)),
-                                                        kKillPlayerSize);
+    return self->local_player->Send(reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(to)),
+                                    kSendGuaranteed, message, kKillPlayerSize);
 }
 
 // Purpose: Throws a player out of the network game.
@@ -491,19 +473,18 @@ std::uint32_t __fastcall CNetSession_KillPlayer(net::NetSession* self, void*, st
 
 // Purpose: The network player object of the game setup with this id.
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
-    auto* setup = reinterpret_cast<DirkPlayer*>(reinterpret_cast<std::uintptr_t>(
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(id)));
+    auto* setup = reinterpret_cast<DirkPlayer*>(g_gameSettings->PlayerSetupById(id));
     return (setup)->NetPlayer();
 }
 
 // Purpose: Tells whether a network player id belongs to the local player.
 std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
     const std::uint32_t player = id & 0xff;
-    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->HasPlayerId(player) & 0xff) == 0) {
+    if ((g_gameSettings->HasPlayerId(player) & 0xff) == 0) {
         return 0;
     }
     const std::uint32_t setup = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(player)));
+        g_gameSettings->PlayerSetupById(player)));
     return S3RE_CALL(kSetupType, GetMemberDword5C)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)),
                                                    nullptr) == kLocalPlayerType
                ? 1
@@ -588,7 +569,7 @@ std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*, std::
 // Purpose: The menu network thread's shutdown: drops its pending entries
 // and stops its timer.
 std::uint32_t __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
-    Call0(kListClearAndDestroy, reinterpret_cast<std::uintptr_t>(&self->waitables));
+    Call0(kListClearAndDestroy, reinterpret_cast<std::uintptr_t>(&self->waits.waitables));
     Call0(kTimerStop, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)));
     return reinterpret_cast<framework::CGameThread*>(self)->OnExit();
 }
@@ -601,7 +582,7 @@ std::uint32_t __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
     {
         framework::CLock lock{};
         lock.Lock(thread->shared->GetLock());
-        *As<std::uint32_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared)) + 8) = kSharedStateLeaving;  // raw-ok: CMenuSharedData +8 net state
+        thread->shared->net_state = kSharedStateLeaving;
         lock.Unlock();
     }
     return thread->shared->EndNetOperation(0);
@@ -792,6 +773,38 @@ S3RE_HOOK(0x00466240, CFTPThread_ScalarDeletingDestructor, Member1, Original_CFT
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSlotSend = 4;             // the DirectPlay object's send slot
+
+S3RE_CODE_CONSTANT std::uintptr_t kCombinedStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);            // CNetThread::MinActivePlayerStep (ours)
+
+S3RE_CODE_CONSTANT std::uintptr_t kNetSession471510 = S3RE_CODE(0x00471510, CNetSession_CloseJoining);        // CNetSession::CloseJoining
+
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);             // Win32::CLock::~CLock (ours)
+
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);           // Win32::CLock::CLock (ours)
+
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);                 // CMenuSharedData::GetLock (ours)
+
+S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);         // CMenuSharedData::EndNetOperation (ours)
+
+S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);       // CMenuSharedData::BeginNetOperation (ours)
+
+constexpr std::uintptr_t kSession5bb910 = 0x005bb910;           // Net_sub_5bb910 (network code)
+
+constexpr std::uintptr_t kSendKillPlayer = 0x00471800;          // CNetSession_SendKillPlayer (ours, below)
+
+constexpr std::uintptr_t kSetupNetPlayer = 0x0049fbb0;          // Dirk::CPlayer::NetPlayer (ours)
+
+constexpr std::uintptr_t kHasPlayerId = 0x00435590;             // GameSettings::HasPlayerId (ours)
+
+constexpr std::uintptr_t kPlayerSetupById = 0x00435390;         // GameSettings::PlayerSetupById (ours)
+
+constexpr std::uintptr_t kNetUpdate46e290 = 0x0046e290;         // CNetThread::UpdatePlayerPresence 0x46e290
+
+S3RE_CODE_CONSTANT std::uintptr_t kGameThreadOnExit = S3RE_CODE(0x005b6470, DirectX_CGameThread_OnExit);        // DirectX::CGameThread::OnExit (ours)
+
+constexpr std::uintptr_t kNetSessionDestroy = 0x0046fad0;       // CNetSession::~CNetSession
 
 namespace kit = ui::kit;
 using kit::kThis;

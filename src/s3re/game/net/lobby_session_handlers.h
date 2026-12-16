@@ -88,7 +88,7 @@ inline LobbySession* SessionOf(void* handler) {
 }
 
 inline VectorBase* GroupsOf(LobbySession* session) {
-    return reinterpret_cast<VectorBase*>(session->groups11c);
+    return &session->groups;
 }
 
 // The address of group `index` after the vector's index check (0x44d600).

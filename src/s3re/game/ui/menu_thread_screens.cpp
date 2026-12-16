@@ -241,7 +241,7 @@ ui::CDialog* NewCampaignScreen(CDrawThread* self) {
     const std::uint32_t cd = g_config.get().CampaignMissionCD(static_cast<std::uint32_t>(self->unk144));
     String prompt{};
     const auto* answer = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<std::uint32_t>(self->PromptForCD(reinterpret_cast<msvc6::String*>(Address(&prompt)), cd, 1))));
+        reinterpret_cast<std::uint32_t>(self->PromptForCD(reinterpret_cast<msvc6::String*>(&prompt), cd, 1))));
     // The inlined compare with "" (0x7a7868): only the length counts.
     const bool hasText = answer->len != 0;
     // The temporary's inlined erase and _Tidy(true).

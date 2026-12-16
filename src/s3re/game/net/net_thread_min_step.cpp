@@ -86,9 +86,8 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
-                                         static_cast<std::uint32_t>(g_gameSettings.address()))))
-                                        ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+    const std::uint32_t from =
+        Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;

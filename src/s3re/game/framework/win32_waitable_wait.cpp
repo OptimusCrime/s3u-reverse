@@ -29,6 +29,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
 
@@ -62,39 +63,20 @@ namespace {
 
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;        // Win32::CObject::CObject (verified)
-constexpr std::uintptr_t kWaitableListConstruct = 0x0053ea60;  // WCIsvSListBase<...> constructor (verified)
-constexpr std::uintptr_t kListInsert = 0x0060b430;             // WCIsvList::insert (verified)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;              // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (verified)
 constexpr std::uintptr_t kBagWaitDispatching = 0x0060da30;     // CWin32WaitableBag::WaitForDispatchingMessages
 constexpr std::uintptr_t kBagMsgWaitFor = 0x0060dcd0;          // CWin32WaitableBag::MsgWaitFor
 
-constexpr std::uint32_t kListGrowth = 0x7f;  // the list's +4 (as WCPtrSList's constructor sets it)
 constexpr std::uint32_t kLineDispatchingBag = 129;  // Win32\Synchronize.cpp
 constexpr std::uint32_t kLineMsgWaitBag = 146;
 
-struct WaitableBag {
-    std::uint32_t vtable;       // +0x00
-    std::uint32_t list_vtable;  // +0x04 the list (WCIsvSListBase ... WCPtrSList)
-    std::uint32_t list_04;      // +0x08 0x7f
-    std::uint32_t list_08;      // +0x0c the list's last node (set after an insert)
-    std::uint32_t list_0c;      // +0x10 (the list's base constructor)
-    std::uint32_t allocator;    // +0x14 the list's node allocator (0: operator new)
-    std::uint32_t list_14;      // +0x18
-};
-static_assert(sizeof(WaitableBag) == 0x1c);
-
-// A list node: the link and the waitable.
-struct WaitableNode {
-    std::uint32_t next;
-    std::uint32_t waitable;
-};
+using framework::CWaitableBag;
 
 }  // namespace
 
 struct Waitable {
     std::uint8_t unk00[0x10];
-    WaitableBag* bag;  // +0x10 "lpBag", built on the first wait
+    framework::CWaitableBag* bag;  // +0x10 "lpBag", built on the first wait
 };
 
 namespace {
@@ -107,16 +89,10 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
     if (self->bag != nullptr) {
         return;
     }
-    auto* bag = reinterpret_cast<WaitableBag*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(WaitableBag)));
+    auto* bag = static_cast<CWaitableBag*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(CWaitableBag)));
     if (bag != nullptr) {
-        S3RE_CALL_AS(kObjectConstruct, Win32_CObject_Construct, MemberFn)(bag, nullptr);
-        S3RE_CALL_AS(kWaitableListConstruct, watcom::IsvListConstructor_53ea60, MemberFn)(&bag->list_vtable, nullptr);
-        bag->allocator = 0;
-        bag->list_14 = 0;
-        bag->list_vtable = vtables::kWaitablePtrSListBase;
-        bag->vtable = vtables::kCWin32WaitableBag;
-        bag->list_vtable = vtables::kWaitablePtrSList;
-        bag->list_04 = kListGrowth;
+        S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(bag, nullptr);
+        framework::ConstructWaitableList(bag);
     }
     self->bag = bag;
     if (bag == nullptr) {
@@ -124,23 +100,7 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
         S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpBag.c_str(),
                                                                          texts::kSynchronizeFile.c_str(), line);
     }
-    void* list = &self->bag->list_vtable;
-    WaitableNode* node;
-    if (self->bag->allocator != 0) {
-        using AllocatorFn = void*(__fastcall*)(std::uint32_t size);
-        node = static_cast<WaitableNode*>(reinterpret_cast<AllocatorFn>(self->bag->allocator)(sizeof(WaitableNode)));
-    } else {
-        node = static_cast<WaitableNode*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(WaitableNode)));
-    }
-    if (node == nullptr) {
-        S3RE_CALL_AS(kErrorHook, NoOp, MemberFn)(list, nullptr);
-        return;
-    }
-    node->next = 0;
-    node->waitable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
-    S3RE_CALL_AS(kListInsert, WCIsvList_Insert, std::uint32_t(__fastcall*)(void*, void*, WaitableNode*))(list, nullptr,
-                                                                                                         node);
-    self->bag->list_08 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(node));
+    framework::AppendWaitable(&self->bag->waitables, reinterpret_cast<framework::CWaitable*>(self));
 }
 
 }  // namespace
@@ -151,7 +111,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(Waitabl
                                                                          std::uint32_t timeout,
                                                                          std::uint32_t wakeMask) {
     EnsureBag(self, kLineDispatchingBag);
-    using WaitFn = std::uint32_t(__fastcall*)(WaitableBag* bag, void* edx, std::uint32_t queue,
+    using WaitFn = std::uint32_t(__fastcall*)(CWaitableBag* bag, void* edx, std::uint32_t queue,
                                               std::uint32_t timeout, std::uint32_t wakeMask);
     return S3RE_CALL_AS(kBagWaitDispatching, Win32_CWin32WaitableBag_WaitForDispatchingMessages, WaitFn)(
         self->bag, nullptr, queue, timeout, wakeMask);
@@ -162,7 +122,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(Waitabl
 std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(Waitable* self, void*, std::uint32_t timeout,
                                                          std::uint32_t wakeMask) {
     EnsureBag(self, kLineMsgWaitBag);
-    using WaitFn = std::uint32_t(__fastcall*)(WaitableBag* bag, void* edx, std::uint32_t timeout,
+    using WaitFn = std::uint32_t(__fastcall*)(CWaitableBag* bag, void* edx, std::uint32_t timeout,
                                               std::uint32_t wakeMask);
     return S3RE_CALL_AS(kBagMsgWaitFor, Win32_CWin32WaitableBag_MsgWaitFor, WaitFn)(self->bag, nullptr, timeout,
                                                                                     wakeMask) == 0
@@ -221,7 +181,7 @@ std::string Describe(std::uint32_t value, std::uintptr_t waitable, std::uintptr_
 WaitRun RunWait(WaitDispatchingFn dispatching, MsgWaitForFn msgWait, bool hasBag, const std::uint32_t* args) {
     WaitRun run;
     Waitable waitable{};
-    WaitableBag oldBag{};
+    CWaitableBag oldBag{};
     if (hasBag) {
         waitable.bag = &oldBag;
     }
@@ -248,9 +208,9 @@ WaitRun RunWait(WaitDispatchingFn dispatching, MsgWaitForFn msgWait, bool hasBag
     if (!hasBag && waitable.bag != nullptr) {
         const auto w = reinterpret_cast<std::uintptr_t>(&waitable);
         const auto b = reinterpret_cast<std::uintptr_t>(waitable.bag);
-        const std::uintptr_t n = waitable.bag->list_08;
+        const auto n = reinterpret_cast<std::uintptr_t>(waitable.bag->waitables.last);
         const auto* bagWords = reinterpret_cast<const std::uint32_t*>(waitable.bag);
-        for (std::size_t i = 0; i < sizeof(WaitableBag) / 4; ++i) {
+        for (std::size_t i = 0; i < sizeof(CWaitableBag) / 4; ++i) {
             run.bag.push_back(Describe(bagWords[i], w, b, n));
         }
         if (n != 0) {

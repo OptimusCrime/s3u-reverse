@@ -80,10 +80,9 @@ std::uint32_t Word(const void* p) {
 }
 
 std::uint32_t DwordAt(void* message, std::uint32_t offset) {
-    void* const data = reinterpret_cast<void*>(
-        static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr))));
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-        Word((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset))));
+    void* const data = reinterpret_cast<void*>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
+    return *reinterpret_cast<const std::uint32_t*>(
+        (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset));
 }
 
 // target = string(string(text)) (the allocator bytes are uninitialized

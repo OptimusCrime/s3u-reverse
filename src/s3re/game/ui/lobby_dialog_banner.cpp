@@ -391,7 +391,7 @@ int Compare(test::Context& ctx, LoadBannerFn ours, int cases) {
         const auto run = [&](LoadBannerFn f, DialogState* out) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             scene::Result result = scene::Run(initial, options, [&] {
-                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr);
+                f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr);
                 return 0u;
             });
             *out = Snapshot();

@@ -94,8 +94,8 @@ std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, st
         S3RE_CALL(kSetIsHost, SetMemberByte7CToOne)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr, kSetIsHostArgument);
         VectorBase fetched;  // filled by the callee
-        const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
-                                            ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+        const std::uint32_t from =
+            Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
         if (Word(&ids) != from) {
             if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
                 ids.length = 0;
@@ -108,13 +108,12 @@ std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, st
         S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =
-                (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId();
+                g_gameSettings->LocalPlayerId();
             const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
             if (data[i] == local) {
                 continue;
             }
-            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
-                ->DestroyPlayer(data[i], kMarkGone);
+            g_gameSettings->DestroyPlayer(data[i], kMarkGone);
         }
     }
     self->became_host = 1;

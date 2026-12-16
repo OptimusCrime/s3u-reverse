@@ -15,6 +15,7 @@ namespace s3re::game {
 struct MenuSharedData;
 }
 namespace s3re::game::framework {
+struct CLocalPlayer;
 struct CPlayer;
 struct CTimer;
 }
@@ -34,23 +35,11 @@ namespace s3re::game::menus {
 
 #pragma pack(push, 1)
 
-// The list of a Win32::CWin32WaitableBag: a Watcom WCPtrSList.
-struct WaitableList {
-    std::uint32_t vtable;       // +0x00
-    std::uint32_t unk04;        // +0x04
-    std::uint32_t last;         // +0x08 the last link (0: empty)
-    std::uint32_t count;        // +0x0c
-    std::uint32_t allocator;    // +0x10 (__fastcall size)
-    std::uint32_t deallocator;  // +0x14
-};
-static_assert(sizeof(WaitableList) == 0x18);
-
 struct CNetThread : framework::CGameThread {
     s3re::game::MenuSharedData* shared;  // +0x44 MenuSharedData*
     s3re::game::net::NetSession* session;  // +0x48 net::NetSession*
-    s3re::game::framework::CPlayer* local_player;  // +0x4c framework::CPlayer*, a DirectX::CLocalPlayer (null: none)
-    std::uint32_t bag_vtable;          // +0x50 a CWin32WaitableBag<CWin32Waitable>: what Step waits for
-    WaitableList waitables;            // +0x54
+    s3re::game::framework::CLocalPlayer* local_player;  // +0x4c (null: none)
+    framework::CWaitableBag waits;     // +0x50 what Step waits for
     s3re::game::framework::CTimer* timer;  // +0x6c framework::CTimer* every 500 ms
     framework::CRunningSession chosen;          // +0x70 the chosen session
     msvc6::String game_name;           // +0xd0
@@ -77,7 +66,7 @@ struct CNetThread : framework::CGameThread {
     // </generated methods>
 };
 static_assert(offsetof(CNetThread, shared) == 0x44);
-static_assert(offsetof(CNetThread, waitables) == 0x54);
+static_assert(offsetof(CNetThread, waits) == 0x50);
 static_assert(offsetof(CNetThread, timer) == 0x6c);
 static_assert(offsetof(CNetThread, chosen) == 0x70);
 static_assert(offsetof(CNetThread, game_name) == 0xd0);

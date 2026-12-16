@@ -211,7 +211,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
                         if (!IsEmptyText(&frame.chosen)) {
                             const std::int32_t number = self->indices.At(index);
-                            reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self->Element()))
+                            reinterpret_cast<ui::CScreenElement*>(self->Element())
                                 ->PostCommand(kStartCampaign, number);
                         }
                     }
@@ -242,7 +242,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                     state = 0;
                     msvc6::String_Tidy(&frame.a, nullptr, 1);
                     if (loaded == 0) {
-                        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self->Element()))
+                        reinterpret_cast<ui::CScreenElement*>(self->Element())
                             ->PostCommand(kGameLoaded, 0);
                     } else if (loaded == 1 || loaded == 2) {
                         // 0x47abc9 / 0x47ac90: the error message.

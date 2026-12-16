@@ -75,23 +75,8 @@ constexpr std::uint32_t kKeyBackspace = 8;
 constexpr std::uint32_t kKeyEnter = 13;
 constexpr std::uint8_t kFrozen = 0xff;
 
-#pragma pack(push, 1)
-// The chat input fields of CLogicThread (+0x3f8..+0x410).
-struct ChatInput {
-    WString text;                // +0x3f8
-    std::uint8_t unk408[4];      // +0x408 (the active flag is the byte at +0x408)
-    std::uint32_t prompt_length; // +0x40c characters of the prompt in front of the input
-    std::uint8_t dirty;          // +0x410 1 = redraw the input line
-};
-#pragma pack(pop)
-static_assert(sizeof(ChatInput) == 0x19);
-
-ChatInput* ChatOf(CLogicThread* thread) {
-    return reinterpret_cast<ChatInput*>(reinterpret_cast<std::uint8_t*>(thread) + 0x3f8);  // raw-ok: chat fields
-}
-
 WString* TextOf(MessageLine& line) {
-    return reinterpret_cast<WString*>(line.text);
+    return &line.text;
 }
 
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
@@ -145,15 +130,14 @@ std::uint32_t __fastcall CLogicThread_ChatInputKey(CLogicThread* self, void*, st
     if (key == kKeyEnter) {
         return 0;
     }
-    ChatInput* chat = ChatOf(self);
-    if (key == kKeyBackspace && chat->text.len > chat->prompt_length) {
+    if (key == kKeyBackspace && self->chat_text.len > self->chat_prompt_length) {
         WString shorter{};
         shorter.allocator = static_cast<std::uint8_t>(key);  // (the key argument's byte, as in the original)
-        Assign(&shorter, &chat->text, 0, chat->text.len - 1);
-        Assign(&chat->text, &shorter, 0, g_wstringNpos);
+        Assign(&shorter, &self->chat_text, 0, self->chat_text.len - 1);
+        Assign(&self->chat_text, &shorter, 0, g_wstringNpos);
         DestroyText(shorter);
     }
-    chat->dirty = 1;
+    self->chat_dirty = 1;
     return 1;
 }
 
@@ -174,26 +158,25 @@ std::uint32_t __fastcall CLogicThread_ChatInputChar(CLogicThread* self, void*, s
     if (iswctype(character, kPrintable) == 0 || iswctype(character, kControl) != 0) {
         return 0;
     }
-    ChatInput* chat = ChatOf(self);
-    if (chat->text.len >= kChatCharacters) {
+    if (self->chat_text.len >= kChatCharacters) {
         return 1;
     }
     WString typed{};
     typed.allocator = static_cast<std::uint8_t>(character);
     typed.AssignRepeat(1, character);
     WString joined;
-    const WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, &chat->text, &typed);
-    Assign(&chat->text, sum, 0, g_wstringNpos);
+    const WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, &self->chat_text, &typed);
+    Assign(&self->chat_text, sum, 0, g_wstringNpos);
     DestroyText(joined);
     DestroyText(typed);
-    chat->dirty = 1;
+    self->chat_dirty = 1;
     return 1;
 }
 
 // Purpose: Copies a message line (text, time left, kind, redraw flag), e.g.
 // into the draw data.
 MessageLine* __fastcall MessageLine_Assign(MessageLine* self, void*, const MessageLine* x) {
-    Assign(TextOf(*self), reinterpret_cast<const WString*>(x->text), 0, g_wstringNpos);
+    Assign(TextOf(*self), &x->text, 0, g_wstringNpos);
     self->lifetime = x->lifetime;
     self->kind = x->kind;
     self->dirty = x->dirty;
@@ -254,7 +237,7 @@ WString* SlotString(std::uint8_t* image, WString* argument, int slot) {
     if (slot < 20) {
         return TextOf(t->messages[slot]);
     }
-    return slot == 20 ? &ChatOf(t)->text : argument;
+    return slot == 20 ? &t->chat_text : argument;
 }
 
 // Builds the case's strings in `image` and `argument` (new blocks).
@@ -320,7 +303,7 @@ Snapshot Take(std::uint8_t* image, const WString& argumentAfter) {
     s.other.assign(image, image + kThreadBytes);
     CLogicThread* t = reinterpret_cast<CLogicThread*>(s.other.data());
     for (MessageLine& line : t->messages) {
-        std::memset(line.text + 4, 0, 12);  // (pointers compared above)
+        std::memset(&line.text.ptr, 0, 12);  // (pointers compared above)
     }
     std::memset(s.other.data() + 0x3fc, 0, 12);
     return s;
@@ -363,7 +346,7 @@ Case RandomCase(test::Rng& rng) {
     CLogicThread* t = reinterpret_cast<CLogicThread*>(c.image.data());
     t->message_count = rng.Chance(1, 8) ? rng.Range(1, 20) : 20;  // (more would write past the 20 lines)
     t->message_index = rng.Range(0, 19);
-    ChatOf(t)->prompt_length = rng.Chance(1, 3) ? 0 : rng.Below(12);
+    t->chat_prompt_length = rng.Chance(1, 3) ? 0 : rng.Below(12);
     static const std::int32_t kKinds[] = {0, 5, 19, 20, 21, 100, 249, 250, 251, 253, 254};
     c.kind = rng.Chance(1, 8) ? static_cast<std::int32_t>(rng.Next32()) : kKinds[rng.Below(11)];
     c.key = rng.Chance(1, 2) ? kKeyBackspace : (rng.Chance(1, 2) ? kKeyEnter : rng.Below(300));

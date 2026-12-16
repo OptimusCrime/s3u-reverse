@@ -98,7 +98,7 @@ S3RE_HOOK(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner, decltype(
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* /*edx*/,
                                                                          std::uint32_t result, std::uint32_t id) {
     auto* const session = reinterpret_cast<LobbySession*>(self);
-    auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
+    auto* const chats = &session->privateChats;
     std::uint8_t local[kPlayerBytes];
     volatile int stage = -1;
     volatile bool resultBuilt = false;
@@ -203,7 +203,7 @@ void Compare(test::Context& ctx, ChatPartnerFn ours, int cases) {
             }
         }
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
+        auto* const chats = &session->privateChats;
         chats->length = rng.Below(kElements + 1);
         chats->data = test::scene::SceneAt(kElementsAt);
         test::scene::RunOptions options;
@@ -227,7 +227,7 @@ void Compare(test::Context& ctx, ChatPartnerFn ours, int cases) {
 
 // Wrong: the last matching chat's partner instead of the first.
 std::uint32_t __fastcall WrongPartner(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result, std::uint32_t id) {
-    auto* const chats = reinterpret_cast<watcom::VectorBase*>(static_cast<LobbySession*>(self)->privateChats);
+    auto* const chats = &static_cast<LobbySession*>(self)->privateChats;
     std::uint8_t local[kPlayerBytes];
     Call(kPlayerConstruct, Address(local));
     std::uint32_t found = chats->length;

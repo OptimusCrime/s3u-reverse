@@ -402,7 +402,7 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
 }
 
 void DumpSession(game::lobby::LobbySession* session) {
-    const VectorBase& chat = *game::lobby::VectorOf(session->chatMessages);
+    const VectorBase& chat = session->chatMessages;
     S3RE_LOG("lobby-dump: chat lines %u", chat.length);
     if (g_script.chatDumped > chat.length) {
         g_script.chatDumped = 0;
@@ -416,7 +416,7 @@ void DumpSession(game::lobby::LobbySession* session) {
     // The backlog: the formatted lines (CChatMessage) the chat log gets;
     // the new ones since the last dump (it is emptied into the file when
     // the log is switched on).
-    const VectorBase& backlog = *game::lobby::VectorOf(session->chatBacklog);
+    const VectorBase& backlog = session->chatBacklog;
     S3RE_LOG("lobby-dump: chat log %s, backlog %u", session->chatLogEnabled ? "on" : "off", backlog.length);
     if (g_script.backlogDumped > backlog.length) {
         g_script.backlogDumped = 0;
@@ -427,14 +427,14 @@ void DumpSession(game::lobby::LobbySession* session) {
                  Quote(line.text).c_str());
     }
     g_script.backlogDumped = backlog.length;
-    const VectorBase& groups = *game::lobby::VectorOf(session->groups11c);
+    const VectorBase& groups = session->groups;
     for (std::uint32_t i = 0; i < groups.length; ++i) {
         DumpGroup("", Element<game::lobby::Group>(groups, i, kGroupBytes), true);
     }
-    const VectorBase& ignored = *game::lobby::VectorOf(session->ignoredPlayers);
+    const VectorBase& ignored = session->ignoredPlayers;
     S3RE_LOG("lobby-dump: ignored [%s]",
              Dwords(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ignored.data)), ignored.length).c_str());
-    const VectorBase& chats = *game::lobby::VectorOf(session->privateChats);
+    const VectorBase& chats = session->privateChats;
     for (std::uint32_t i = 0; i < chats.length; ++i) {
         const auto& c = Element<game::lobby::PrivateChat>(chats, i, kPrivateChatBytes);
         S3RE_LOG("lobby-dump: private chat with %u %s in group %u accepted=%u flag175=%u", c.partner.id,

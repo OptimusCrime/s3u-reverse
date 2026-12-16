@@ -91,8 +91,6 @@ using namespace lobby_frames;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
-constexpr std::uintptr_t kEnter = 0x0060d670;             // Win32::CCriticalSection::Enter
 S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
 S3RE_CODE_CONSTANT std::uintptr_t kListConstruct = S3RE_CODE(0x005de090, VectorConstructor_5de090);     // WCVectorBase<CLobbyServer> (capacity, grow)
 S3RE_CODE_CONSTANT std::uintptr_t kListConstructLost = S3RE_CODE(0x005dde00, VectorConstructor_5dde00);  // WCSortedVectorBase<CLobbyServer> (capacity, grow)
@@ -106,7 +104,6 @@ constexpr std::uintptr_t kServersResize = 0x005df470;     // the server data lis
 constexpr std::uintptr_t kServersCheckIndex = 0x005df6b0;
 constexpr std::uintptr_t kRequestConstruct = 0x005e16f0;  // Lobby::CLMGetLobbyServerList
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
-constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
 constexpr std::uintptr_t kServerFromStrings = 0x005c46e0;  // CLobbyServer::CLobbyServer_FromStrings
 S3RE_CODE_CONSTANT std::uintptr_t kServerUnwind = S3RE_CODE(0x005c5a70, LobbyClient_CLobbyServer_Destroy);      // ~CLobbyServer (the EH map's)
@@ -130,22 +127,11 @@ constexpr std::uint32_t kErrorFlag = 1;
 constexpr std::uint32_t kResultBuilt = 1;  // flag bits
 constexpr std::uint32_t kTextBuilt = 2;
 
-// The session's fields used here (raw-ok: not in LobbySession yet).
-constexpr std::uint32_t kRequestPending = 0x7d;
-constexpr std::uint32_t kAnswerReceived = 0x7e;
-constexpr std::uint32_t kServerData = 0xdc;  // WCValOrderedVector<CServerData>
-constexpr std::uint32_t kFlag114 = 0x114;
-
 // The original's frame (F = ESP after its prologue; EBP = F + 0x9c).
 constexpr std::size_t kListAt = 0x18;
 constexpr std::size_t kServerAt = 0x34;
 constexpr std::size_t kRequestAt = 0x40;
 constexpr std::size_t kTextAt = 0x64;
-
-template <class T>
-T& Field(std::uint32_t object, std::uint32_t offset) {
-    return *static_cast<T*>(Pointer(object + offset));  // raw-ok
-}
 
 std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
     return msvc6::GameOperatorDelete(Pointer(block));
@@ -162,12 +148,11 @@ using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint
                                           std::uint32_t* place);
 
 void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) {
-    const std::uint32_t self = Address(session);
-    auto* const servers = static_cast<VectorBase*>(Pointer(self + kServerData));
+    VectorBase* const servers = &session->serverData;
     Call(S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize), servers, 0);
     servers->length = 0;
-    Field<std::uint8_t>(self, kRequestPending) = 1;
-    Field<std::uint8_t>(self, kAnswerReceived) = 0;
+    session->protocolPending = 1;
+    session->answerReceived = 0;
     std::uint8_t* const request = frame + kRequestAt;
     const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct), request);
     c.Push(kMessageUnwind, request);
@@ -202,8 +187,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
 
 void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, volatile std::uint32_t& flags,
                     std::uint32_t result) {
-    const std::uint32_t self = Address(session);
-    auto* const servers = static_cast<VectorBase*>(Pointer(self + kServerData));
+    VectorBase* const servers = &session->serverData;
     if (servers->length == 0) {
         ThrowNoServer(c, frame, result, flags);
     }
@@ -234,7 +218,7 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
         second->Tidy(1);
         EraseAndFree(c, server);
     }
-    Field<std::uint8_t>(self, kFlag114) = 0;
+    session->indexServer = 0;
 }
 
 // The result: constructed, assigned the local; returns with the local's
@@ -243,7 +227,7 @@ void ReturnList(Cleanups& c, std::uint32_t result, VectorBase* list, std::uintpt
                 std::uintptr_t baseDestroy, std::uint32_t baseVtable, volatile std::uint32_t& flags, int resultDepth) {
     Call(construct, result, 0, 0);
     c.Push(kListBaseDestroy, result);
-    Field<std::uint32_t>(result, 0) = kSortedVtable;
+    static_cast<VectorBase*>(Pointer(result))->vtable = kSortedVtable;
     Call(S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0), result, Address(list));
     flags = flags | kResultBuilt;
     c.PopTo(resultDepth);
@@ -285,12 +269,12 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
         }
         session->lock->Enter();
         c.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // the catch (...)
-        if (Field<std::uint8_t>(self, kRequestPending) == 0) {
+        if (session->protocolPending == 0) {
             RequestServerList(c, session, frame);
         }
-        if (Field<std::uint8_t>(self, kAnswerReceived) != 0) {
-            Field<std::uint8_t>(self, kRequestPending) = 0;
-            Field<std::uint8_t>(self, kAnswerReceived) = 0;
+        if (session->answerReceived != 0) {
+            session->protocolPending = 0;
+            session->answerReceived = 0;
             CollectServers(c, session, frame, flags, result);
         }
         c.Pop();
@@ -316,6 +300,12 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
+
+constexpr std::uintptr_t kEnter = 0x0060d670;             // Win32::CCriticalSection::Enter
+
+constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
 
 using namespace lobby_handlers::testing;
 
@@ -394,11 +384,11 @@ void Compare(test::Context& ctx, GetLobbyServerFn original, GetLobbyServerFn our
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         const std::uint32_t self = 0;
-        auto* const servers = reinterpret_cast<VectorBase*>(initial.data() + kServerData);
+        auto* const servers = reinterpret_cast<VectorBase*>(initial.data() + offsetof(LobbySession, serverData));
         servers->data = test::scene::SceneAt(0x1000);
         servers->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(3);
-        initial[self + kRequestPending] = rng.Chance(1, 2) ? 0 : 1;
-        initial[self + kAnswerReceived] = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
+        initial[self + offsetof(LobbySession, protocolPending)] = rng.Chance(1, 2) ? 0 : 1;
+        initial[self + offsetof(LobbySession, answerReceived)] = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(30) : 0;
         test::scene::RunOptions options;
         options.seed = rng.Next32();
@@ -423,7 +413,7 @@ void Compare(test::Context& ctx, GetLobbyServerFn original, GetLobbyServerFn our
 
 // Wrong: the request sent even while one is pending.
 std::uint32_t __fastcall WrongGetLobbyServer(LobbySession* self, void* edx, std::uint32_t result) {
-    Field<std::uint8_t>(Address(self), kRequestPending) = 0;
+    self->protocolPending = 0;
     return reinterpret_cast<GetLobbyServerFn>(&LobbyClient_CLobbySession_GetLobbyServer)(self, edx, result);
 }
 

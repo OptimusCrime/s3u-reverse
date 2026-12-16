@@ -36,6 +36,7 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -99,11 +100,6 @@ constexpr std::uintptr_t kObjectConstruct = 0x00610320;      // Win32::CObject::
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (ours)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;          // operator new
-constexpr std::uintptr_t kListGet = 0x0060b500;              // WCIsvSListBase::get(index)
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy
-constexpr std::uintptr_t kContainerHook = 0x0059f200;        // the containers' exception hook (`ret`)
-constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;   // WCIsvListBase::~WCIsvListBase (ours)
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
 constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;   // CScreenGroup::~CScreenGroup (ours)
 constexpr std::uintptr_t kGameDrawThreadDestroy = 0x005b65a0;  // DirectX::CGameDrawThread::~ (ours)
 
@@ -114,7 +110,6 @@ constexpr std::uint32_t kListGrowth = 127;
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
 constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
-constexpr int kListSlotDestroyLink = 1;
 constexpr int kDeletingSlot = 0;
 
 template <typename F>
@@ -141,45 +136,6 @@ void StoreVtables(CDrawThread* self) {
     element->vtable = vtables::kMenusCDrawThread_element;
     reinterpret_cast<std::int32_t*>(element)[-1] =
         self->screen.vbptr[1] - static_cast<std::int32_t>(kElementPart - kScreenVbPtr);
-}
-
-// A Watcom list base's destructor as the compiler inlines it: the value
-// list's vtable (entries left: the hook and clearAndDestroy), then the
-// intrusive list's vtable and ~WCIsvListBase.
-template <typename List>
-void DestroyListBases(List* list, std::uint32_t valueVtable, std::uint32_t isvVtable) {
-    const auto address = reinterpret_cast<std::uintptr_t>(list);
-    list->vtable = valueVtable;
-    if (list->last != nullptr) {
-        Call0(S3RE_CALL(kContainerHook, NoOp), address);
-        Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), address);
-    }
-    list->vtable = isvVtable;
-    Call0(S3RE_CALL(kIsvListBaseDestroy, WCIsvListBase_Destroy), address);
-}
-
-// ~CWin32WaitableBag: deletes the objects the thread waited for.
-void DestroyWaitableBag(framework::CWaitableBag* bag) {
-    framework::PtrSList* const list = &bag->waitables;
-    const auto listAddress = reinterpret_cast<std::uintptr_t>(list);
-    bag->vtable = vtables::kCWin32WaitableBag;
-    list->vtable = vtables::kWaitablePtrSList;
-    while (list->last != nullptr) {
-        const auto* const link = reinterpret_cast<const watcom::SLink*>(static_cast<std::uintptr_t>(
-            Call1(S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get), listAddress, 0)));
-        if (link == nullptr) {
-            continue;
-        }
-        auto* const waitable = reinterpret_cast<framework::CWaitable*>(static_cast<std::uintptr_t>(link->data));
-        CallVirtual1(listAddress, kListSlotDestroyLink,
-                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
-        if (waitable != nullptr) {
-            CallVirtual1(reinterpret_cast<std::uintptr_t>(&waitable->handle), kDeletingSlot, 1);
-        }
-    }
-    Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), listAddress);
-    DestroyListBases(list, vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase);
-    Call0(S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy), reinterpret_cast<std::uintptr_t>(bag));
 }
 
 }  // namespace
@@ -241,8 +197,9 @@ std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void
     if (const std::uint32_t timer = self->timer; timer != 0) {
         CallVirtual1(timer + kHandlePart, kDeletingSlot, 1);
     }
-    DestroyWaitableBag(&self->waits);
-    DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole, vtables::kWCIsvSListBase_MsgConsole);
+    framework::DestroyWaitableBag(&self->waits);
+    framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
+                                vtables::kWCIsvSListBase_MsgConsole);
     // (its `this` is where the element of a plain CScreenGroup would be)
     Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy),
           reinterpret_cast<std::uintptr_t>(&self->screen) + offsetof(ui::WithElement<ui::CScreenGroup>, own_element));
@@ -270,6 +227,16 @@ S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, Member0, Original_MenusDrawThread
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
+
+constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;   // WCIsvListBase::~WCIsvListBase (ours)
+
+constexpr std::uintptr_t kContainerHook = 0x0059f200;        // the containers' exception hook (`ret`)
+
+constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy
+
+constexpr std::uintptr_t kListGet = 0x0060b500;              // WCIsvSListBase::get(index)
 
 constexpr std::uint32_t kBag = 0x114;        // Win32::CWin32WaitableBag (its list at +4)
 
@@ -401,9 +368,10 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
         CallVirtual1(owned + 4, kDeletingSlot, 1);
     }
     Dword(object + kBagList + 8) = 0;
-    DestroyWaitableBag(&self->waits);
+    framework::DestroyWaitableBag(&self->waits);
     const std::uintptr_t screen = object + kScreenPart;
-    DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole, vtables::kWCIsvSListBase_MsgConsole);
+    framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
+                                vtables::kWCIsvSListBase_MsgConsole);
     Call0(kScreenGroupDestroy, screen + kScreenGroup);
     return Call0(kGameDrawThreadDestroy, handlePart);
 }

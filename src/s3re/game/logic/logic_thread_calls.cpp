@@ -90,7 +90,6 @@ constexpr std::uintptr_t kDrawDataDestroy = 0x00405a50;   // DrawData::~DrawData
 constexpr std::uint32_t kPollOnce = 1;                    // CLobbyManager::Update's argument
 constexpr std::uint32_t kReleaseOne = 1;
 constexpr std::uint32_t kDeleteObject = 1;                // the deleting destructor's flag
-constexpr std::size_t kWaitSetList = 4;                   // wait_set + 4 = CLogicThread+0x3e0
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
@@ -148,7 +147,7 @@ void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
 // timer, releases the graphics lock, frees the draw data and deletes the
 // computer players.
 void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
-    Call(self->wait_set + kWaitSetList, CallAddress(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)));
+    Call(&self->wait_set.waitables, CallAddress(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)));
     Call(self, CallAddress(S3RE_CALL(kStopMusic, CLogicThread_StopMusic)));
     Call(self->timer, CallAddress(S3RE_CALL(kTimerStop, Win32_CTimer_Stop)));
     Call(g_graphicsDataLock.get(), CallAddress(S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)), kReleaseOne);

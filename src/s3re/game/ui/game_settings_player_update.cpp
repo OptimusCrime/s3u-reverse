@@ -205,7 +205,7 @@ std::uintptr_t SetupAddress(GameSettings* self, std::int32_t index) {
 // (-1: none or an empty vector); the local setup destroyed.
 std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
     alignas(4) std::uint8_t local[sizeof(DirkPlayer)];
-    S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(reinterpret_cast<game::DirkPlayer*>(Word(local)), nullptr, id);
+    S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(reinterpret_cast<game::DirkPlayer*>(local), nullptr, id);
     std::int32_t found = 0;
     std::int32_t index = kNotFound;
     if (self->player_setups.length != 0) {

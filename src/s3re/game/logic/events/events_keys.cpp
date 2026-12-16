@@ -175,7 +175,7 @@ void DropHealthySettlers(Run& run) {
 // 0x5254c0 / 0x5255c2: Enter in multiplayer.
 void ChatEnter(Run& run) {
     CLogicThread* thread = run.thread;
-    auto* chat = reinterpret_cast<WString*>(thread->chat_text);
+    auto* chat = &thread->chat_text;
     if (thread->chat_open == 0) {
         // Open: the prompt is "<player name>: ".
         thread->chat_open = 1;

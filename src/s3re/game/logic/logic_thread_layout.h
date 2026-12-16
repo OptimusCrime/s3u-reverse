@@ -6,6 +6,8 @@
 
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/string.h"
+#include "msvc6/wstring.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -34,7 +36,7 @@ struct MessageQueue {
 
 // One message line of the logic thread's message ring (0x1c bytes; re/logic_thread.md).
 struct MessageLine {
-    std::uint8_t text[0x10];   // +0x00 an MSVC 6 std::wstring
+    msvc6::WString text;       // +0x00
     std::int32_t lifetime;     // +0x10 ticks left (AgeMessages counts it down to 0)
     std::int32_t kind;         // +0x14
     std::uint8_t dirty;        // +0x18 1 = redraw the line
@@ -94,7 +96,7 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t last_game_end_check;  // +0x24c game tick of the last CheckGameEnd evaluation (every 50 ticks)
     // +0x250: the save menu's eight slots (menu 7 page 2, ProcessEvents): two MSVC 6
     // std::strings each, the caption lines DrawPanel shows (ReadSaveSlotInfo's texts).
-    std::uint8_t save_slot_captions[8][2][0x10];
+    msvc6::String save_slot_captions[8][2];
     std::uint32_t computer_players[20];  // +0x350 CComputerPlayer* per player (0 = none); ExecuteCommands 0xfe/0xff create one
     CGameData* world;          // +0x3a0 the world (CGameData)
     std::uint8_t unk3a4[4];
@@ -112,8 +114,8 @@ struct CLogicThread : framework::CGameThread {
     void* draw_data;           // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
     void* draw_event;          // +0x3d4 event set when new draw data was published
     void* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
-    std::uint8_t wait_set[0x1c];  // +0x3dc Win32::CWin32WaitableBag: Step waits on it (timer, draw request)
-    std::uint8_t chat_text[0x10];      // +0x3f8 the chat input line (an MSVC 6 std::wstring; message_lines.cpp)
+    framework::CWaitableBag wait_set;  // +0x3dc Step waits on it (timer, draw request)
+    msvc6::WString chat_text;          // +0x3f8 the chat input line (message_lines.cpp)
     std::uint8_t chat_open;            // +0x408 1 while the chat input is open (Enter opens and sends it)
     std::uint8_t unk409[3];
     std::uint32_t chat_prompt_length;  // +0x40c characters of the prompt in front of the input

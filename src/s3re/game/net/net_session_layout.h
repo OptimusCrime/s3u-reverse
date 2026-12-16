@@ -10,7 +10,12 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::ui {
+struct CListView;
+}
+
 namespace s3re::game::framework {
+struct CLocalPlayer;
 struct CPlayer;
 }
 
@@ -31,7 +36,7 @@ struct SyncInfoDictionary {
 struct NetSession {
     framework::CGameNetSession game;  // +0x00 the base class
     std::uint8_t unk0f5[0xf8 - sizeof(framework::CGameNetSession)];
-    s3re::game::framework::CPlayer* local_player;   // +0xf8 the local player's record (a DirectX::CLocalPlayer; +8 its id, slot 4: send)
+    s3re::game::framework::CLocalPlayer* local_player;  // +0xf8
     std::uint32_t remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
     std::uint8_t closed;          // +0x100 joining closed (the game starts); SetPlayerData then ignores players
     std::uint8_t became_host;     // +0x101 set by BecomeHost (once)
@@ -46,6 +51,12 @@ struct NetSession {
     char short_text[kSessionNameBytes];  // +0x128
     char long_text[kSessionNameBytes];   // +0x528
     SyncInfoDictionary sync_list;  // +0x928
+
+    // The player with this id, null when there is none (0x471590; a static
+    // member: the session is passed but not used).
+    framework::CPlayer* PlayerOfId(std::uint32_t id);
+    // local_player (0x424580, folded with CListView::GetLineCount).
+    framework::CLocalPlayer* LocalPlayer();
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t BecomeHost(std::uint32_t arg2);
@@ -88,3 +99,17 @@ static_assert(offsetof(NetSession, sync_list.key) == 0x9a0);
 }  // namespace s3re::game::net
 
 #include "game/net/net_session_methods.h"
+
+namespace s3re::game {
+std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                  // game/net/net_small.cpp
+std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);  // game/ui (folded)
+
+inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {
+    using Fn = framework::CPlayer*(__fastcall*)(NetSession*, void*, std::uint32_t);
+    return S3RE_CALL_AS(0x00471590, NetPlayerOfId, Fn)(this, nullptr, id);
+}
+inline framework::CLocalPlayer* net::NetSession::LocalPlayer() {
+    using Fn = framework::CLocalPlayer*(__fastcall*)(NetSession*, void*);
+    return S3RE_CALL_AS(0x00424580, CListView_GetLineCount, Fn)(this, nullptr);
+}
+}  // namespace s3re::game

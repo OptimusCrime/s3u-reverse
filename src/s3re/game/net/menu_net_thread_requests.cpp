@@ -158,7 +158,7 @@ S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession, decltype(&MenuCNetThread_Sel
 // Purpose: Opens the chosen connection (service provider) for the
 // multiplayer menus and forgets the sessions listed so far.
 std::uint32_t __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
     S3RE_CALL(kConnect, DirectX_CGameNetSession_Connect)(reinterpret_cast<framework::CGameNetSession*>(thread->session), nullptr,
         reinterpret_cast<const framework::CConnectionShortcut*>(&shortcut));
@@ -326,7 +326,7 @@ std::uint32_t __fastcall WrongSelect(menus::CNetThread* self, void* edx, framewo
 }
 // Wrong: the shortcut is destroyed before the operation ends.
 std::uint32_t __fastcall WrongOpen(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     Call1(kBeginNetOperation, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared)), 0);
     Call1(kConnect, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), Word(&shortcut));
     framework::CLock lock{};

@@ -138,7 +138,7 @@ S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, OnNetExecuteToFn, Original_CNet
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
 std::uint32_t __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uint8_t* message) {
-    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetExecuteToRefused);

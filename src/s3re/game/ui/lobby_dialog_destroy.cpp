@@ -233,10 +233,10 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
     const std::uint32_t text = Call2(S3RE_CALL(kStringFromText, msvc6::String_FromText), Address(&fromText),
                                      static_cast<std::uint32_t>(texts::kEmpty.address()), Address(allocatorA));
     const std::uint32_t whole =
-        reinterpret_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(Address(&copy)))
+        reinterpret_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(&copy))
                                             ->FromSubstr(reinterpret_cast<const msvc6::String*>(text), 0, 0xffffffffu,
-                                                         reinterpret_cast<const std::uint8_t*>(Address(allocatorB))));
-    (reinterpret_cast<msvc6::String*>(Address(s)))
+                                                         reinterpret_cast<const std::uint8_t*>(allocatorB)));
+    (reinterpret_cast<msvc6::String*>(s))
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(whole), 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -256,8 +256,8 @@ void ClearLobbyLogin(CLobbyDialog* dialog) {
         msvc6::String b{};
         MakeEmptyString(&b, &allocators[1], &allocators[0]);
         (reinterpret_cast<game::GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))
-            ->SetLobbyLogin(0, reinterpret_cast<const msvc6::String*>(Address(&b)),
-                            reinterpret_cast<const msvc6::String*>(Address(&a)), 0);
+            ->SetLobbyLogin(0, reinterpret_cast<const msvc6::String*>(&b), reinterpret_cast<const msvc6::String*>(&a),
+                            0);
         EraseString(b);
         EraseString(a);
     } __finally {

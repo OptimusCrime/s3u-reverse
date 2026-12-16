@@ -150,7 +150,7 @@ extern OnNetRequestFn Original_CNetThread_OnNetRequest;
 // like an announce.
 std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void*, const std::uint8_t* message,
                                                  std::uint32_t player) {
-    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    net::NetThread* const view = self;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetOnNetRequest, player, static_cast<std::uint32_t>(message[1]),
                      static_cast<std::uint32_t>(message[2]));

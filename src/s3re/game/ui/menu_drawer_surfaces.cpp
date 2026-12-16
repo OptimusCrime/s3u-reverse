@@ -312,7 +312,7 @@ void UnlockChecked(void* surface, void* bits) {
     };
     const auto check = [&](std::uint32_t hr) {
         return (reinterpret_cast<framework::CSurface*>(surface))
-            ->CheckResult(hr, reinterpret_cast<const char*>(Word(texts::kDDUnlock.c_str())));
+            ->CheckResult(hr, reinterpret_cast<const char*>(texts::kDDUnlock.c_str()));
     };
     if (check(unlock()) == kSurfaceLost) {
         check(unlock());

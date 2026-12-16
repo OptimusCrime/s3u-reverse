@@ -22,6 +22,8 @@
 //   bag (0x463020 on +0xac), ~CNetThreadBase 0x46a050 (the handle part).
 //   EAX: ~CNetThreadBase's.
 
+#include "game/net/net_thread_layout.h"
+#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -81,7 +83,6 @@ constexpr std::uintptr_t kIterIncrement = 0x00499df0;      // WCSkipListIterBase
 constexpr std::uintptr_t kIterValue = 0x00472ef0;          // WCValSkipListDictIter<...>::value(result) (ours)
 constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // Net::DeletePointee_49d980 (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
 constexpr std::uintptr_t kBareVectorDestroy = 0x00472bb0;  // ~WCBareVectorBase<void*> (ours)
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear (ours)
 constexpr std::uintptr_t kPacketFreeData = 0x0049d870;     // NetPendingPacket::FreeData (ours)
@@ -104,47 +105,8 @@ const std::uint32_t kAcknowledgesVtable = vtables::kWCPtrVectorBase_CAcknowledge
 const std::uint32_t kAnnouncesVtable = vtables::kWCPtrVectorBase_CAnnounceType;
 constexpr std::uint32_t kStatCounters = 13;
 
-#pragma pack(push, 1)
-// A Watcom pointer vector (WCPtr...Vector<T>) as the destructor reads it.
-struct PtrVector {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t unk04;
-    std::uint32_t* data;   // +0x08
-    std::uint8_t unk0c[0x14 - 0x0c];
-    std::uint32_t length;  // +0x14
-    std::uint8_t unk18[4];
-};
-struct NetThreadTeardown {
-    std::uint32_t vtable;                    // +0x000
-    std::uint32_t handle_vtable;             // +0x004
-    std::uint8_t unk008[0x54 - 0x08];
-    std::uint32_t stats[kStatCounters];      // +0x054 iPacketsReceived ... iLogicCurrentStepsReceived
-    std::uint8_t unk088[0x94 - 0x88];
-    std::uint32_t event_file;                // +0x094
-    std::uint8_t unk098[0xac - 0x98];
-    std::uint32_t bag;                       // +0x0ac Win32::CWin32WaitableBag
-    std::uint32_t bag_list;                  // +0x0b0 its list
-    std::uint8_t unk0b4[0xc8 - 0xb4];
-    std::uint32_t execute_types;             // +0x0c8 the dictionary
-    std::uint8_t unk0cc[0x144 - 0xcc];
-    std::uint32_t execute_types_vector;      // +0x144 its vector member
-    std::uint8_t unk148[0x160 - 0x148];
-    PtrVector requests;                      // +0x160
-    PtrVector requests2;                     // +0x17c
-    PtrVector announces;                     // +0x198
-    PtrVector acknowledges;                  // +0x1b4
-};
-#pragma pack(pop)
-static_assert(sizeof(PtrVector) == 0x1c);
-static_assert(offsetof(NetThreadTeardown, stats) == 0x54);
-static_assert(offsetof(NetThreadTeardown, event_file) == 0x94);
-static_assert(offsetof(NetThreadTeardown, bag) == 0xac);
-static_assert(offsetof(NetThreadTeardown, execute_types) == 0xc8);
-static_assert(offsetof(NetThreadTeardown, execute_types_vector) == 0x144);
-static_assert(offsetof(NetThreadTeardown, requests) == 0x160);
-static_assert(offsetof(NetThreadTeardown, requests2) == 0x17c);
-static_assert(offsetof(NetThreadTeardown, announces) == 0x198);
-static_assert(offsetof(NetThreadTeardown, acknowledges) == 0x1b4);
+using net::NetThread;
+using watcom::VectorBase;
 
 const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatPacketsReceived,      &texts::kNetStatBytesReceived,
@@ -162,10 +124,6 @@ using DeleteFn = std::uint32_t(__cdecl*)(std::uint32_t block);
 using Log0Fn = std::uint32_t(__cdecl*)(const char* format);
 using Log1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t value);
 
-template <typename T>
-std::uintptr_t At(T& field) {
-    return reinterpret_cast<std::uintptr_t>(&field);
-}
 void Delete(std::uint32_t block) {
     S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
 }
@@ -174,31 +132,33 @@ void DeleteVirtual(std::uint32_t object) {
     const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(object));
     reinterpret_cast<Member1>(vtable[0])(object, nullptr, kDeleteFlag);
 }
+// The element at `index` of a vector of pointers.
+std::uint32_t ElementAt(const VectorBase& vector, std::uint32_t index) {
+    return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vector.data))[index];
+}
 // resize(0), then the length 0 (after every element loop).
-void Empty(PtrVector* vector) {
-    (reinterpret_cast<watcom::PtrVector*>(static_cast<std::uintptr_t>(At(*vector))))->Resize(0);
+void Empty(VectorBase* vector) {
+    reinterpret_cast<watcom::PtrVector*>(vector)->Resize(0);
     vector->length = 0;
 }
 
 // The dictionary's entries: each one's vector of execute types (a copy)
 // has its pointees destroyed and freed.
-void DeleteExecuteTypes(NetThreadTeardown* thread) {
+void DeleteExecuteTypes(NetThread* thread) {
     std::uint32_t iterator[5] = {};  // WCValSkipListDictIter (0x14 bytes)
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(
-        reinterpret_cast<watcom::SkipListIterBase*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(iterator))),
-        nullptr, static_cast<std::uint32_t>(At(thread->execute_types)));
+        reinterpret_cast<watcom::SkipListIterBase*>(iterator),
+        nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&thread->execute_types)));
     iterator[0] = kIteratorVtable;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
-               reinterpret_cast<watcom::SkipListIterBase*>(
-                   static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(iterator))),
+               reinterpret_cast<watcom::SkipListIterBase*>(iterator),
                nullptr) != 0) {
-        PtrVector copy{};
-        auto* const types = reinterpret_cast<PtrVector*>(
+        VectorBase copy{};
+        auto* const types = reinterpret_cast<VectorBase*>(
             static_cast<std::uintptr_t>(S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(
-                reinterpret_cast<std::uintptr_t>(iterator), nullptr, static_cast<std::uint32_t>(At(copy)))));
+                reinterpret_cast<std::uintptr_t>(iterator), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&copy)))));
         for (std::uint32_t i = 0; i < types->length; ++i) {
-            const std::uint32_t type = types->data[i];
+            const std::uint32_t type = ElementAt(*types, i);
             if (type != 0) {
                 S3RE_CALL(kExecuteTypeDestroy, Net_DeletePointee_49d980)(
                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(type)), nullptr);
@@ -208,7 +168,7 @@ void DeleteExecuteTypes(NetThreadTeardown* thread) {
         Empty(types);
         copy.vtable = kExecuteCopyVtable;
         S3RE_CALL(kBareVectorDestroy, watcom::VectorDestructor_472bb0)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(copy))), nullptr);
+            &copy, nullptr);
     }
     iterator[0] = kIteratorEndVtable;
 }
@@ -223,61 +183,63 @@ S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, NetThreadDestroyFn, Original_CNetThrea
 // Purpose: destroys the network thread object: frees the queued commands
 // and records, closes the event file and logs the network statistics.
 std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
-    auto* const thread = reinterpret_cast<NetThreadTeardown*>(handle - kHandlePart);
-    thread->vtable = vtables::kCNetThread;
-    thread->handle_vtable = vtables::kCNetThread_sub4;
+    auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
+    thread->waitable.vtable = vtables::kCNetThread;
+    thread->waitable.handle.vtable = vtables::kCNetThread_sub4;
     DeleteExecuteTypes(thread);
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(At(thread->execute_types))), nullptr);
-    for (std::uint32_t i = 0; i < thread->requests.length; ++i) {
-        if (const std::uint32_t request = thread->requests.data[i]; request != 0) {
+        &thread->execute_types, nullptr);
+    for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {
+        if (const std::uint32_t request = ElementAt(thread->outgoing, i); request != 0) {
             DeleteVirtual(request);
         }
     }
-    Empty(&thread->requests);
-    for (std::uint32_t i = 0; i < thread->announces.length; ++i) {
-        if (const std::uint32_t announce = thread->announces.data[i]; announce != 0) {
+    Empty(&thread->outgoing);
+    for (std::uint32_t i = 0; i < thread->pending.length; ++i) {
+        if (const std::uint32_t announce = ElementAt(thread->pending, i); announce != 0) {
             S3RE_CALL(kPacketFreeData, NetPendingPacket_FreeData)(announce, nullptr);
             Delete(announce);
         }
     }
-    Empty(&thread->announces);
-    for (std::uint32_t i = 0; i < thread->acknowledges.length; ++i) {
-        if (const std::uint32_t acknowledge = thread->acknowledges.data[i]; acknowledge != 0) {
+    Empty(&thread->pending);
+    for (std::uint32_t i = 0; i < thread->acknowledge_vector.length; ++i) {
+        if (const std::uint32_t acknowledge = ElementAt(thread->acknowledge_vector, i); acknowledge != 0) {
             S3RE_CALL(kAcknowledgeDelete, msvc6::ScalarDeletingDestructor_46db20)(acknowledge, nullptr,
                                                                                   kDeleteFlag);
         }
     }
-    Empty(&thread->acknowledges);
+    Empty(&thread->acknowledge_vector);
     S3RE_CALL(kSListClear, watcom::WCIsvSListBase_ClearAndDestroy)(
-        reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(At(thread->bag_list))), nullptr);
+        framework::AsIsvList(&thread->waits.waitables), nullptr);
     if (thread->event_file != 0) {
         DeleteVirtual(thread->event_file);
     }
     thread->event_file = 0;
+    // (the counters follow each other in the order of the texts)
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, Log0Fn)(texts::kNetStatistics.c_str());
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, Log1Fn)(kStatTexts[i]->c_str(), thread->stats[i]);
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, Log1Fn)(kStatTexts[i]->c_str(), (&thread->packets_received)[i]);
     }
-    thread->acknowledges.vtable = kAcknowledgesVtable;
+    thread->acknowledge_vector.vtable = kAcknowledgesVtable;
     S3RE_CALL(kVectorDestroy660, watcom::VectorDestructor_472660)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->acknowledges))), nullptr);
-    thread->announces.vtable = kAnnouncesVtable;
+        &thread->acknowledge_vector, nullptr);
+    thread->pending.vtable = kAnnouncesVtable;
     S3RE_CALL(kBareVectorDestroy, watcom::VectorDestructor_472bb0)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->announces))), nullptr);
-    thread->requests2.vtable = vtables::kWCPtrOrderedVector_CRequestType;
+        &thread->pending, nullptr);
+    thread->requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kVectorDestroyE00, watcom::VectorDestructor_472e00)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->requests2))), nullptr);
-    thread->requests.vtable = vtables::kWCPtrOrderedVector_CRequestType;
+        &thread->requests_sorted, nullptr);
+    thread->outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kVectorDestroyE00, watcom::VectorDestructor_472e00)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->requests))), nullptr);
-    thread->execute_types = vtables::kWCValSkipListDict_ULongExecuteTypes;
+        &thread->outgoing, nullptr);
+    thread->execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
     S3RE_CALL(kExecuteVectorDestroy, watcom::VectorDestructor_4721c0)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->execute_types_vector))),
+        &thread->execute_types_vector,
         nullptr);
-    S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(At(thread->execute_types), nullptr);
+    S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
+        reinterpret_cast<std::uintptr_t>(&thread->execute_types), nullptr);
     S3RE_CALL(kBagDestroy, Win32_CWin32WaitableBag_Waitable_Destructor)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(At(thread->bag))), nullptr);
+        &thread->waits, nullptr);
     return S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(handle, nullptr);
 }
 
@@ -287,6 +249,8 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -311,9 +275,9 @@ std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
     }
     case kIterValue: {
         // The copy: one of the type arrays, 0..5 entries.
-        auto* const copy = reinterpret_cast<PtrVector*>(static_cast<std::uintptr_t>(raw[0]));
+        auto* const copy = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(raw[0]));
         const std::uint32_t entry = *reinterpret_cast<const std::uint32_t*>(base + kEntries) % 4;
-        copy->data = reinterpret_cast<std::uint32_t*>(base + kTypeArrays + 0x40 * entry);
+        copy->data = static_cast<std::uint32_t>(base + kTypeArrays + 0x40 * entry);
         copy->length = *reinterpret_cast<const std::uint8_t*>(base + kTypeArrays + 0x40 * entry + 0x3c) % 6;
         return raw[0];
     }
@@ -407,20 +371,20 @@ int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
 
 // Wrong: logs the first counter twice (as the second).
 std::uint32_t __fastcall WrongDestroyLog(std::uintptr_t handle, void* edx) {
-    auto* const thread = reinterpret_cast<NetThreadTeardown*>(handle - kHandlePart);
-    const std::uint32_t second = thread->stats[1];
-    thread->stats[1] = thread->stats[0] + 1;
+    auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
+    const std::uint32_t second = thread->bytes_received;
+    thread->bytes_received = thread->packets_received + 1;
     const std::uint32_t eax = CNetThread_Destroy(handle, edx);
-    thread->stats[1] = second;
+    thread->bytes_received = second;
     return eax;
 }
 
 // Wrong: the announce vector's length is not reset.
 std::uint32_t __fastcall WrongDestroy(std::uintptr_t handle, void* edx) {
-    auto* const thread = reinterpret_cast<NetThreadTeardown*>(handle - kHandlePart);
-    const std::uint32_t length = thread->announces.length;
+    auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
+    const std::uint32_t length = thread->pending.length;
     const std::uint32_t eax = CNetThread_Destroy(handle, edx);
-    thread->announces.length = length;
+    thread->pending.length = length;
     return eax;
 }
 

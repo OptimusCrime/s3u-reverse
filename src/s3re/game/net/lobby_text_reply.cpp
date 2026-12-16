@@ -387,7 +387,7 @@ std::uint32_t TakeArguments(LobbySession* session, std::uint32_t message) {
     const std::uint32_t list = Address(S3RE_CALL(kGetTextList, Lobby_CLMTextList_GetTextList)(
         AsPointer(message), nullptr, reinterpret_cast<watcom::VectorBase*>(&local)));
     __try {
-        AssignStrings(VectorOf(session->textArguments), static_cast<const watcom::VectorBase*>(AsPointer(list)));
+        AssignStrings(&session->textArguments, static_cast<const watcom::VectorBase*>(AsPointer(list)));
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(
@@ -547,7 +547,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* 
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, kThrowDataError, kGroupStatusLine},
                      static_cast<std::uint8_t>(sender));
     }
-    watcom::VectorBase* const groups = VectorOf(session->groups11c);
+    watcom::VectorBase* const groups = &session->groups;
     if (groups->length == 0) {
         return 0;
     }
@@ -700,7 +700,7 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
     reinterpret_cast<lobby::Group*>(frame->group)
         ->ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
     *stage = kGroupBuilt;
-    watcom::VectorBase* groups = VectorOf(session->groups11c);
+    watcom::VectorBase* groups = &session->groups;
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
         const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
             reinterpret_cast<watcom::VectorBase*>(groups), nullptr, static_cast<std::uint32_t>(parent));
@@ -812,7 +812,7 @@ std::uint32_t HandleGroupList(void* self, std::uint32_t sender, std::uint32_t me
     if (index == kNotFound) {
         AssertGroupFound(foundLine);
     }
-    return AssignGroupList(VectorOf(session->groups11c), index, message, handler);
+    return AssignGroupList(&session->groups, index, message, handler);
 }
 
 }  // namespace
@@ -1036,7 +1036,7 @@ std::uint32_t UpdateVisibleGroups(void* self, std::uint32_t sender, std::uint32_
                       ConditionTemp::FromText},
                      0);
     }
-    watcom::VectorBase* const groups = VectorOf(session->groups11c);
+    watcom::VectorBase* const groups = &session->groups;
     std::uint32_t length = groups->length;
     for (std::uint32_t i = 0; i < length; length = groups->length) {
         const std::uint32_t found = FindGroup(session, message, static_cast<std::int32_t>(i));
@@ -1107,7 +1107,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* 
                       ConditionTemp::FromText},
                      0);
     }
-    watcom::VectorBase* const groups = VectorOf(session->groups11c);
+    watcom::VectorBase* const groups = &session->groups;
     if (groups->length == 0) {
         return 0;
     }
@@ -1267,7 +1267,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf27_sub48(void* self, void* 
     if (index == kNotFound) {
         AssertWithCStringCondition(texts::kIndexFound.c_str(), kThrowSyncError, kRemoveParentFoundLine);
     }
-    RemoveFromParent(VectorOf(session->groups11c), index, message);
+    RemoveFromParent(&session->groups, index, message);
     const std::uint32_t child =
         S3RE_CALL(kRemoveChildId, Lobby_CLMRemoveGroupFromGroup_GetDword8)(AsPointer(message), nullptr);
     const std::uint32_t parent =
@@ -1312,8 +1312,7 @@ void TakeServers(LobbySession* session, std::uint32_t message) {
     const std::uint32_t servers =
         S3RE_CALL_AS(kGetServers, Lobby_CLMLobbyServerList_GetServers, Fn1)(message, nullptr, Address(&local));
     __try {
-        S3RE_CALL(kServersAssign, watcom::VectorAssignFull_5df650)(VectorOf(session->serverData), nullptr,
-                                                                   servers);
+        S3RE_CALL(kServersAssign, watcom::VectorAssignFull_5df650)(&session->serverData, nullptr, servers);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dd9c0)(
@@ -1473,9 +1472,9 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* 
     session->answerReceived = 1;
     session->answerCode = kLogonAnswerState;
     session->patchDword = S3RE_CALL(kAnswerDword4, Lobby_CLMMessage18_GetDword4)(AsPointer(message), nullptr);
-    TakeList(VectorOf(session->patchFiles), message, kList84);
-    TakeList(VectorOf(session->patchVersions), message, kListA0);
-    TakeList(VectorOf(session->patchIds), message, kListBc);
+    TakeList(&session->patchFiles, message, kList84);
+    TakeList(&session->patchVersions, message, kListA0);
+    TakeList(&session->patchIds, message, kListBc);
     session->connectionArg = sender;
     std::uint32_t count =
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))))->GetPlayerCount();
@@ -1797,8 +1796,8 @@ std::uint32_t __fastcall WrongTextReply(void* self, void* edx, std::uint32_t sen
     auto* const session =
         reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
     const std::uint32_t eax = LobbyClient_CLobbySession_vf34_sub48(self, edx, sender, message);
-    if (VectorOf(session->textArguments)->data == 0) {
-        VectorOf(session->textArguments)->length = 1;
+    if (session->textArguments.data == 0) {
+        session->textArguments.length = 1;
     }
     return eax;
 }
@@ -1895,10 +1894,10 @@ void CompareGroupStatus(test::Context& ctx, void* fn, int cases) {
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        VectorOf(session->groups11c)->vtable = test::scene::ThisVtableAddress();
-        VectorOf(session->groups11c)->data = rng.Chance(1, 6) ? 0 : test::scene::SceneAt(0x1000);
-        VectorOf(session->groups11c)->length = rng.Below(5);
-        VectorOf(session->groups11c)->capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
+        session->groups.vtable = test::scene::ThisVtableAddress();
+        session->groups.data = rng.Chance(1, 6) ? 0 : test::scene::SceneAt(0x1000);
+        session->groups.length = rng.Below(5);
+        session->groups.capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
         const std::uint32_t sender = rng.Chance(5, 6) ? session->connectionArg : rng.Next32();
         test::scene::RunOptions options;
         options.seed = rng.Next32();
@@ -1927,7 +1926,7 @@ void CompareGroupStatus(test::Context& ctx, void* fn, int cases) {
                 MaybeThrow();
                 test::Rng& r = test::scene::Current().rng;
                 if (r.Chance(1, 8)) {
-                    test::scene::Put32(offsetof(LobbySession, groups11c) + offsetof(watcom::VectorBase, length),
+                    test::scene::Put32(offsetof(LobbySession, groups) + offsetof(watcom::VectorBase, length),
                                        r.Chance(1, 2) ? 0u : 9u);
                 }
                 return r.Next32();
@@ -1992,9 +1991,9 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        VectorOf(session->groups11c)->vtable = test::scene::ThisVtableAddress();
-        VectorOf(session->groups11c)->data = test::scene::SceneAt(0x1000);
-        VectorOf(session->groups11c)->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
+        session->groups.vtable = test::scene::ThisVtableAddress();
+        session->groups.data = test::scene::SceneAt(0x1000);
+        session->groups.length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
         for (std::uint32_t k = 0; k < 4; ++k) {  // the elements' visible groups (vf36)
             auto* const element = reinterpret_cast<GroupVisibleFields*>(initial.data() + 0x1000 + k * kGroupBytes);
             element->visibleGroups.vtable = test::scene::ThisVtableAddress();
@@ -2193,7 +2192,7 @@ std::uint32_t __fastcall WrongGroupSettings(void* self, void* edx, std::uint32_t
     const std::uint32_t eax = LobbyClient_CLobbySession_vf21_sub48(self, edx, sender, message);
     auto* const session =
         reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
-    return eax == 0 ? 0 : VectorOf(session->groups11c)->length;
+    return eax == 0 ? 0 : session->groups.length;
 }
 
 // Wrong: the answer flag left as it was.

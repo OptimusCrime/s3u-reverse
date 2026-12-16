@@ -22,6 +22,8 @@
 //   unreachable fallbacks, as in CheckPlayersOverdue.) EAX: unused.
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
+#include "game/net/net_session_layout.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -55,9 +57,6 @@ constexpr std::uintptr_t kDebugLog = 0x00428720;        // DebugLog (cdecl)
 constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;  // NetPendingPacket::IsAcknowledged(id)
 constexpr std::uintptr_t kCountResend = 0x0049d8d0;     // NetPendingPacket::CountResend(id)
 constexpr std::uintptr_t kResends = 0x0049d8e0;         // NetPendingPacket::Resends(id)
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;           // CNetThread::Crc32(data, dwords)
-constexpr std::uintptr_t kNetPlayerOfId = 0x00471590;   // NetPlayerOfId(id)
-constexpr std::uint32_t kSendSlot = 4;                  // the sender object (+0x98)
 constexpr std::uint32_t kPacketDwords = 0x9c40 / 4;
 constexpr std::uint32_t kFirstPacketsAlways = 3;        // the first three pending packets always go
 constexpr std::uint32_t kBundleDwords = 125;            // then only while the bundle is below this
@@ -153,12 +152,8 @@ std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, vo
     const std::uint32_t size = count * 4;
     self->bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
-        const std::uint32_t sender = self->local_player;
-        const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(sender));
-        const std::uint32_t player =
-            S3RE_CALL_AS(kNetPlayerOfId, NetPlayerOfId, Member1)(self->session, nullptr, id);
-        const std::uint32_t send = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable + 4 * kSendSlot));
-        reinterpret_cast<Member4>(send)(self->local_player, nullptr, player, 0, Word(packet), size);
+        framework::CPlayer* const player = self->session->PlayerOfId(id);
+        self->local_player->Send(player, 0, packet, size);
     }
     if (self->debug_log != 0) {
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetBundleServerLog.address(),
@@ -174,6 +169,12 @@ std::uint32_t __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;                  // the sender object (+0x98)
+
+constexpr std::uintptr_t kNetPlayerOfId = 0x00471590;   // NetPlayerOfId(id)
+
+constexpr std::uintptr_t kCrc32 = 0x0046dbd0;           // CNetThread::Crc32(data, dwords)
 
 namespace kit = ui::kit;
 using kit::kThis;

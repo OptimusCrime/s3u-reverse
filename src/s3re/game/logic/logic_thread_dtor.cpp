@@ -26,6 +26,8 @@
 // CLogicThread::scalar_deleting_destructor (0x0053c7a0): (flags) ret 4:
 //   ~CLogicThread, with bit 0 operator delete(self - 4); EAX = self - 4.
 
+#include "game/framework/waitable_bag.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -69,35 +71,15 @@ namespace {
 constexpr std::uintptr_t kVectorDestructorIterator = 0x0061f18a;  // CRT `eh vector destructor iterator` (stdcall)
 S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);              // std::string::~string
-constexpr std::uintptr_t kListGet = 0x0060b500;                    // WCIsvSListBase::get(index)
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
-constexpr std::uintptr_t kNoOp = 0x0059f200;
-constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;
 constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;
 constexpr std::uintptr_t kLogicThreadDestroy = 0x0053c7d0;
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kMessageLines = 20;
-constexpr std::uint32_t kMessageLineBytes = 0x1c;
-constexpr std::uint32_t kStatusStrings = 16;
-constexpr std::uint32_t kStringBytes = 0x10;
-constexpr std::uint32_t kListSlotDestroyLink = 1;
+constexpr std::uint32_t kSaveSlotCaptions = 16;
+constexpr std::uint32_t kHandlePart = 4;  // the destructor's `this`, from the object
 
 // Offsets relative to self (= the object + 4).
-constexpr std::uint32_t kWorld = 0x39c;
-constexpr std::uint32_t kTimer = 0x3b8;
-constexpr std::uint32_t kWaitableBag = 0x3d8;
-constexpr std::uint32_t kChatText = 0x3f4;     // the std::wstring (allocator byte, then ptr, length, capacity)
-constexpr std::uint32_t kMessages = 0x410;
-constexpr std::uint32_t kStatusTexts = 0x24c;
-
-std::uint8_t* At(void* self, std::uint32_t offset) {
-    return static_cast<std::uint8_t*>(self) + offset;
-}
-std::uint32_t& Dword(void* self, std::uint32_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(At(self, offset));
-}
 
 template <typename... Args>
 std::uint32_t CallThis(std::uintptr_t address, std::uint32_t self, Args... args) {
@@ -127,48 +109,18 @@ void GameDelete(std::uint32_t address) {
 }
 
 // The chat input's std::wstring, destroyed as the original inlines it.
-void DestroyChatText(void* self) {
-    std::uint8_t* const chars = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(Dword(self, kChatText + 4)));
-    if (chars != nullptr) {
-        const std::uint8_t references = chars[-1];
+void DestroyChatText(msvc6::WString& text) {
+    if (text.ptr != nullptr) {
+        std::uint8_t& references = reinterpret_cast<std::uint8_t*>(text.ptr)[-1];
         if (references != 0 && references != 0xff) {
-            chars[-1] = static_cast<std::uint8_t>(references - 1);
+            --references;
         } else {
-            GameDelete(AddressOf(chars - 2));
+            GameDelete(AddressOf(text.ptr - 1));
         }
     }
-    Dword(self, kChatText + 4) = 0;
-    Dword(self, kChatText + 8) = 0;
-    Dword(self, kChatText + 12) = 0;
-}
-
-// The waitable bag at +0x3dc and its list at +0x3e0.
-void DestroyWaitableBag(void* self) {
-    const std::uint32_t bag = AddressOf(At(self, kWaitableBag));
-    const std::uint32_t list = bag + 4;
-    Dword(self, kWaitableBag) = vtables::kCWin32WaitableBag;
-    Dword(self, kWaitableBag + 4) = vtables::kWaitablePtrSList;
-    while (Dword(self, kWaitableBag + 4 + 8) != 0) {
-        const std::uint32_t link = CallThis(CallAddress(S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get)), list, 0);
-        if (link == 0) {
-            continue;
-        }
-        const std::uint32_t waitable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(link + 4));
-        CallVirtual(list, kListSlotDestroyLink, link);
-        if (waitable != 0) {
-            CallVirtual(waitable + 4, 0, 1);
-        }
-    }
-    CallThis(CallAddress(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)), list);
-    const std::uint32_t base = bag != 0 ? list : 0;  // (the compiler's null-checked adjustment)
-    *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(base)) = vtables::kWaitableValListBase;
-    if (*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(base + 8)) != 0) {
-        CallThis(CallAddress(S3RE_CALL(kNoOp, NoOp)), base);
-        CallThis(CallAddress(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)), base);
-    }
-    *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(base)) = vtables::kWaitableIsvSListBase;
-    CallThis(CallAddress(S3RE_CALL(kIsvListBaseDestroy, WCIsvListBase_Destroy)), base);
-    CallThis(CallAddress(S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy)), bag);
+    text.ptr = nullptr;
+    text.len = 0;
+    text.res = 0;
 }
 
 }  // namespace
@@ -180,18 +132,19 @@ using DeletingDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std:
 // world, the message lines, the chat input, the list of objects it waits
 // for and the status texts, then the game thread.
 std::uint32_t __fastcall CLogicThread_Destroy(void* self, void*) {
-    Dword(self, static_cast<std::uint32_t>(-4)) = vtables::kCLogicThread;
-    Dword(self, 0) = vtables::kCLogicThread_sub4;
-    if (Dword(self, kTimer) != 0) {
-        CallVirtual(Dword(self, kTimer) + 4, 0, 1);
+    auto* const thread = reinterpret_cast<CLogicThread*>(static_cast<std::uint8_t*>(self) - kHandlePart);
+    thread->waitable.vtable = vtables::kCLogicThread;
+    thread->waitable.handle.vtable = vtables::kCLogicThread_sub4;
+    if (thread->timer != nullptr) {
+        CallVirtual(AddressOf(thread->timer) + kHandlePart, 0, 1);
     }
-    if (Dword(self, kWorld) != 0) {
-        CallVirtual(Dword(self, kWorld), 0, 1);
+    if (thread->world != nullptr) {
+        CallVirtual(AddressOf(thread->world), 0, 1);
     }
-    DestroyArray(At(self, kMessages), kMessageLineBytes, kMessageLines, kMessageLineDestroy);
-    DestroyChatText(self);
-    DestroyWaitableBag(self);
-    DestroyArray(At(self, kStatusTexts), kStringBytes, kStatusStrings, kStringDestroy);
+    DestroyArray(thread->messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
+    DestroyChatText(thread->chat_text);
+    framework::DestroyWaitableBag(&thread->wait_set);
+    DestroyArray(thread->save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
     return CallThis(CallAddress(S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)), AddressOf(self));
 }
 
@@ -199,7 +152,7 @@ std::uint32_t __fastcall CLogicThread_Destroy(void* self, void*) {
 // vtable).
 std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void*, std::uint32_t flags) {
     CallThis(CallAddress(S3RE_CALL(kLogicThreadDestroy, CLogicThread_Destroy)), AddressOf(self));
-    const std::uint32_t object = AddressOf(self) - 4;
+    const std::uint32_t object = AddressOf(self) - kHandlePart;
     if ((flags & 1) != 0) {
         GameDelete(object);
     }
@@ -225,6 +178,31 @@ S3RE_HOOK(0x0053c7a0, CLogicThread_DeletingDestroy, DeletingDestroyFn, Original_
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kChatText = 0x3f4;     // the std::wstring (allocator byte, then ptr, length, capacity)
+
+constexpr std::uint32_t kWaitableBag = 0x3d8;
+
+constexpr std::uint32_t kTimer = 0x3b8;
+
+constexpr std::uint32_t kWorld = 0x39c;
+
+constexpr std::uintptr_t kObjectDestroy = 0x00610330;
+
+constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;
+
+constexpr std::uintptr_t kNoOp = 0x0059f200;
+
+constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
+
+constexpr std::uintptr_t kListGet = 0x0060b500;                    // WCIsvSListBase::get(index)
+
+std::uint8_t* At(void* self, std::uint32_t offset) {
+    return static_cast<std::uint8_t*>(self) + offset;
+}
+std::uint32_t& Dword(void* self, std::uint32_t offset) {
+    return *reinterpret_cast<std::uint32_t*>(At(self, offset));
+}
 
 constexpr std::size_t kImageBytes = 0x740;
 constexpr std::uint32_t kFakeObjects = 0x680;  // 4 fake objects of 0x20 bytes after the thread

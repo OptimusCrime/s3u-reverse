@@ -49,7 +49,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-struct SkipNonTempBase;
 SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
                                                         std::uint32_t levels,
                                                         std::uint32_t allocatorArg);  // ../watcom/skiplist_base.cpp
@@ -78,11 +77,6 @@ std::uint32_t CallThis(Target address, std::uintptr_t self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
 
-template <typename T>
-T& Field(std::uintptr_t address) {  // raw-ok: the cursor cache after the typed fields
-    return *reinterpret_cast<T*>(address);
-}
-
 constexpr std::uint32_t kBaseConstruct = 0x005b5cf0;      // DirectX::CGameMainWindow::CGameMainWindow
 constexpr std::uint32_t kBaseDestroy = 0x005b5d30;        // DirectX::CGameMainWindow::~CGameMainWindow
 constexpr std::uint32_t kSkipListConstruct = 0x0060b9f0;  // WCSkipNonTempBase::WCSkipNonTempBase
@@ -91,7 +85,6 @@ constexpr std::uint32_t kCreateEx = 0x0060ff00;           // Win32::CWindow::Cre
 constexpr std::uint32_t kBaseWindowClass = 0x0060ffa0;    // Win32::CWindow::GetWindowClass
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
-constexpr std::size_t kCursorCache = 0x48;  // WCValSkipListDict<int, HICON>
 constexpr std::uint32_t kCacheProbability = 3;  // the skip list's (3, 8, 0)
 constexpr std::uint32_t kCacheMaxLevel = 8;
 constexpr std::uint32_t kDefaultStyle = 0x90c80000u;  // WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -130,9 +123,9 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t c
     self->char_bytes[0] = 0;
     self->mouse_surface = 0;
     self->cursor_hidden = 0;
-    CallThis(S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct), address + kCursorCache,
-             kCacheProbability, kCacheMaxLevel, 0u);
-    Field<std::uint32_t>(address + kCursorCache) = vtables::kWCValSkipListDict_IntHICON;
+    CallThis(S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct),
+             reinterpret_cast<std::uintptr_t>(&self->cursor_cache), kCacheProbability, kCacheMaxLevel, 0u);
+    self->cursor_cache.vtable = vtables::kWCValSkipListDict_IntHICON;
     self->vtable = vtables::kCSiedlerMainWindow;
     return self;
 }
@@ -141,10 +134,10 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t c
 // base window.
 std::uint32_t __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
     const auto address = reinterpret_cast<std::uintptr_t>(self);
-    const std::uintptr_t cache = address + kCursorCache;
-    Field<std::uint32_t>(cache) = vtables::kWCSkipListBase_IntHICON;
-    CallThis(S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear), cache);
-    Field<std::uint32_t>(cache) = vtables::kWCExcept;
+    self->cursor_cache.vtable = vtables::kWCSkipListBase_IntHICON;
+    CallThis(S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear),
+             reinterpret_cast<std::uintptr_t>(&self->cursor_cache));
+    self->cursor_cache.vtable = vtables::kWCExcept;
     return CallThis(S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor), address);
 }
 

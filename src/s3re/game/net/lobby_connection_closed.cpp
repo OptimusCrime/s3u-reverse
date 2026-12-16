@@ -209,7 +209,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
     if (static_cast<std::uint8_t>(byLocal) == 0) {
         session->Logout();
     }
-    const std::uint32_t list = Address(session->statusList);
+    const std::uint32_t list = Address(&session->statusList);
     if (reason != 0) {
         const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
             f.status, nullptr, kServerCategory, reason == 1 ? 2 : 5, 0);
@@ -233,7 +233,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
 // The private chats' element `index` and the ones after it moved down one,
 // the last destroyed.
 void RemoveChat(Frame& f, LobbySession* session) {
-    auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
+    auto* const chats = &session->privateChats;
     std::int32_t index = 0;
     if (chats->length == 0) {
         return;
@@ -275,7 +275,7 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
         reinterpret_cast<lobby::PrivateChat*>(f.chat)->Destroy();
         return;
     }
-    const std::uint32_t list = Address(session->statusList);
+    const std::uint32_t list = Address(&session->statusList);
     const std::uint32_t message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
         f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
         S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
@@ -490,8 +490,7 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;
         if (slot == static_cast<int>(kFindSlot)) {
-            auto* const chats = reinterpret_cast<watcom::VectorBase*>(
-                reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0))->privateChats);
+            auto* const chats = &reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0))->privateChats;
             *static_cast<std::int32_t*>(AsPointer(args[2])) =
                 static_cast<std::int32_t>(rng.Below(chats->length + 2)) - 1;
             return rng.Chance(1, 2) ? (rng.Next32() | 1) : 0u;
@@ -507,13 +506,13 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
             std::memcpy(initial.data() + kElementsAt + e * kPrivateChatBytes, &vtable, 4);
         }
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
+        auto* const chats = &session->privateChats;
         chats->vtable = test::scene::ThisVtableAddress();
         chats->data = test::scene::SceneAt(kElementsAt);
         chats->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(kElements);
         const std::uint32_t allocator =
             rng.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&TestAllocator));
-        std::memcpy(session->statusList + kListAllocator, &allocator, 4);
+        std::memcpy(&session->statusList.allocator, &allocator, 4);
         const std::uint32_t address = rng.Chance(1, 2) ? session->connectionArg : rng.Next32();
         const std::uint32_t byLocal = rng.Chance(1, 2) ? (rng.Next32() & ~0xFFu) : rng.Next32();
         const std::uint32_t reason = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? 1 : rng.Next32());

@@ -414,21 +414,21 @@ void LogoutUnderSection(LobbySession* session) {
     session->textId = kNoValue;
     ClearName(&session->text, 0);
     S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(
-        reinterpret_cast<watcom::PtrVector*>(VectorOf(session->textArguments)), nullptr, 0);
-    VectorOf(session->textArguments)->length = 0;
+        reinterpret_cast<watcom::PtrVector*>(&session->textArguments), nullptr, 0);
+    session->textArguments.length = 0;
     session->connectionLost = 0;
     if (session->ownPlayer != 0) {
         CallSlot0(session->ownPlayer, kDeleteFlag);
     }
     session->ownPlayer = 0;
     S3RE_CALL(kVectorDcResize, watcom::LobbyPairVector_BareResize)(
-        reinterpret_cast<watcom::VectorBase*>(VectorOf(session->serverData)), nullptr, 0);
-    VectorOf(session->serverData)->length = 0;
+        reinterpret_cast<watcom::VectorBase*>(&session->serverData), nullptr, 0);
+    session->serverData.length = 0;
     S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(
-        reinterpret_cast<watcom::VectorBase*>(VectorOf(session->serverAddresses)), nullptr, 0);
-    VectorOf(session->serverAddresses)->length = 0;
-    ClearInline(VectorOf(session->groups11c), kGroupBytes);
-    ClearInline(VectorOf(session->chatMessages), kChatMessageBytes);
+        reinterpret_cast<watcom::VectorBase*>(&session->serverAddresses), nullptr, 0);
+    session->serverAddresses.length = 0;
+    ClearInline(&session->groups, kGroupBytes);
+    ClearInline(&session->chatMessages, kChatMessageBytes);
 }
 
 }  // namespace
@@ -504,7 +504,7 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, std::u
     const std::uint8_t allocator = static_cast<std::uint8_t>(id >> 24);
     if (session->textId != id) {
         ClearName(&session->text, allocator);
-        ResetStrings(VectorOf(session->textArguments));
+        ResetStrings(&session->textArguments);
         session->textId = id;
         RequestText(session, id);
     }
@@ -516,9 +516,9 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, std::u
     }
     (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(text)))
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&session->text), 0, msvc6::detail::Npos());
-    AssignStrings(static_cast<watcom::VectorBase*>(AsPointer(arguments)), VectorOf(session->textArguments));
+    AssignStrings(static_cast<watcom::VectorBase*>(AsPointer(arguments)), &session->textArguments);
     ClearName(&session->text, allocator);
-    ResetStrings(VectorOf(session->textArguments));
+    ResetStrings(&session->textArguments);
     session->textId = kNoValue;
     return 1;
 }
@@ -918,7 +918,7 @@ void LogonUnderSection(LobbySession* session, std::uint32_t addresses, const std
         return;
     }
     session->protocolPending = 1;
-    watcom::VectorBase* const list = VectorOf(session->serverAddresses);
+    watcom::VectorBase* const list = &session->serverAddresses;
     if (Address(list) != addresses) {  // operator= inlined
         if (S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(
                 reinterpret_cast<watcom::VectorBase*>(list), nullptr, 0) != 0 &&
@@ -1200,8 +1200,8 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         session->ownPlayer = rng.Chance(1, 4) ? 0 : test::scene::SceneAt(kPlayerAt);
         session->connectionArg = rng.Chance(1, 4) ? 0 : rng.Next32();
-        PutVector(rng, VectorOf(session->groups11c), kGroupsAt);
-        PutVector(rng, VectorOf(session->chatMessages), kMessagesAt);
+        PutVector(rng, &session->groups, kGroupsAt);
+        PutVector(rng, &session->chatMessages, kMessagesAt);
         const std::uint32_t lost = rng.Chance(1, 5) ? (rng.Next32() | 1) : (rng.Next32() & 0xFFFFFF00u);
         test::scene::RunOptions options;
         options.seed = rng.Next32();
@@ -1218,10 +1218,10 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
         if (op == Op::Logon) {
             session->logonRetval = rng.Chance(2, 3) ? kStateLoggedOut : rng.Below(5);
             session->protocolPending = rng.Chance(2, 3) ? 0 : static_cast<std::uint8_t>(rng.Next32());
-            VectorOf(session->serverAddresses)->vtable = vtable;
-            VectorOf(session->serverAddresses)->data = test::scene::SceneAt(kAddressesAt);
-            VectorOf(session->serverAddresses)->length = rng.Below(5);
-            VectorOf(session->serverAddresses)->capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
+            session->serverAddresses.vtable = vtable;
+            session->serverAddresses.data = test::scene::SceneAt(kAddressesAt);
+            session->serverAddresses.length = rng.Below(5);
+            session->serverAddresses.capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
         }
         auto run = [&](void* fn) {
             g_calls = 0;
@@ -1252,9 +1252,9 @@ std::uint32_t __fastcall WrongLogout(void* self, void* edx) {
 std::uint32_t __fastcall WrongGetText(void* self, void* edx, std::uint32_t id, std::uint32_t text,
                                       std::uint32_t arguments) {
     auto* const session = static_cast<LobbySession*>(self);
-    const std::uint32_t length = VectorOf(session->textArguments)->length;
+    const std::uint32_t length = session->textArguments.length;
     const std::uint32_t eax = LobbyClient_CLobbySession_GetTextMessage(reinterpret_cast<lobby::LobbySession*>(self), edx, id, text, arguments);
-    if ((eax & 0xFF) != 0 && arguments != Address(VectorOf(session->textArguments))) {
+    if ((eax & 0xFF) != 0 && arguments != Address(&session->textArguments)) {
         static_cast<watcom::VectorBase*>(AsPointer(arguments))->length = length;
     }
     return eax;

@@ -25,6 +25,7 @@
 // sends 0 there. The receiver reads the type, the player byte and the time.
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -60,18 +61,13 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kPlayerOfId = 0x00471590;          // NetPlayerOfId(id)
 constexpr std::uint32_t kIdsCapacity = 10;
 constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint8_t kMessageAlive = 0x10;
 constexpr std::uint32_t kMessageBytes = 12;
 constexpr std::uint8_t kNoPlayerByte = 0xff;
-constexpr std::uint32_t kSendSlot = 4;  // DirectX::CLocalPlayer: send
 constexpr std::uint32_t kSendFlags = 0;
 
 #pragma pack(push, 1)
@@ -114,11 +110,11 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, v
     message.type = kMessageAlive;
     message.size = static_cast<std::uint8_t>(kMessageBytes);
     message.player = static_cast<std::uint8_t>(
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId());
+        g_gameSettings->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
         VectorBase fetched;  // filled by the callee
-        const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
-                                            ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+        const std::uint32_t from =
+            Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
         if (Word(&ids) != from) {
             if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
                 ids.length = 0;
@@ -131,19 +127,15 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, v
         S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =
-                (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId();
+                g_gameSettings->LocalPlayerId();
             const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
             if (data[i] == local) {
                 continue;
             }
             message.time = g_importTimeGetTime.get()();
-            const std::uint32_t vtable =
-                *reinterpret_cast<const std::uint32_t*>(self->local_player);
             data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
-            const std::uint32_t to =
-                S3RE_CALL_AS(kPlayerOfId, NetPlayerOfId, Member1)(Word(self), nullptr, data[i]);
-            const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kSendSlot];
-            reinterpret_cast<SendFn>(send)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), nullptr, to, kSendFlags, Word(&message), kMessageBytes);
+            framework::CPlayer* const to = self->PlayerOfId(data[i]);
+            self->local_player->Send(to, kSendFlags, &message, kMessageBytes);
         }
     }
     ids.vtable = vtables::kWCVectorBase_int;
@@ -161,6 +153,16 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, v
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;  // DirectX::CLocalPlayer: send
+
+constexpr std::uintptr_t kPlayerOfId = 0x00471590;          // NetPlayerOfId(id)
+
+constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
+
+constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
+
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
 
 namespace kit = ui::kit;
 using kit::kThis;

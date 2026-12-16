@@ -190,8 +190,7 @@ std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*) {
 std::uint32_t __fastcall CEventFile_WriteEvent(std::uintptr_t self, void*, std::uint32_t packet) {
     const std::uint32_t size = As<std::uint8_t>(packet)[2];
     return Address(S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-        reinterpret_cast<msvc6::old_ios::Ostream*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(As<EventFile>(self)->stream))),
+        reinterpret_cast<msvc6::old_ios::Ostream*>(As<EventFile>(self)->stream),
         nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(packet)), size));
 }
 
@@ -287,7 +286,7 @@ std::uint32_t __fastcall DirkPlayer_SetRace(DirkPlayer* self, void*, std::uint32
 // Purpose: In a network game, asks for fresh slot infos.
 std::uint32_t __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
     const std::uint32_t multiplayer =
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsMultiplayer();
+        g_gameSettings->IsMultiplayer();
     if ((multiplayer & 0xff) == 0) {
         return multiplayer;
     }
@@ -299,7 +298,7 @@ std::uint32_t __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
 std::uint32_t __fastcall DirkPlayer_SetRequestedRace(DirkPlayer* self, void*, std::uint32_t race) {
     DirkPlayer* const setup = Setup(self);
     setup->race6c = race;
-    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsHost() & 0xff) != 0) {
+    if ((g_gameSettings->IsHost() & 0xff) != 0) {
         self->SetRace(setup->race6c);
     }
     return self->SendSetup();
@@ -314,10 +313,10 @@ std::uint32_t __fastcall DirkPlayer_RequestParty(DirkPlayer* self, void*, std::u
         setup->request74 = 0;
         return reinterpret_cast<std::uint32_t>(self);  // the caller's EAX, which is `this` at the one call
     }
-    setup->request74 = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->NextRequestStamp();
+    setup->request74 = g_gameSettings->NextRequestStamp();
     setup->party70 = party;
-    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsHost() & 0xff) != 0) {
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->ResolveTeamRequests();
+    if ((g_gameSettings->IsHost() & 0xff) != 0) {
+        g_gameSettings->ResolveTeamRequests();
     }
     return self->SendSetup();
 }

@@ -6,6 +6,8 @@
 // console queue; the constructor 0x45aca0 sets the defaults noted here.
 // Members in main_window.cpp.
 
+#include "watcom/skip_list.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -41,6 +43,10 @@ struct CSiedlerMainWindowFields {
     std::uint8_t unk03f;
     std::uint32_t mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
     std::uint8_t cursor_hidden;   // +0x44 the Windows cursor is hidden (ShowCursor; OnDestroy / SetSoftwareCursor)
+    std::uint8_t unk045[3];
+    watcom::SkipNonTempBase cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors
+    std::uint32_t cached_cursor_id;  // +0xc0 the dictionary's key buffer ...
+    std::uint32_t cached_cursor;     // +0xc4 ... and its value
 };
 #pragma pack(pop)
 static_assert(offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
@@ -53,6 +59,8 @@ static_assert(offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
 static_assert(offsetof(CSiedlerMainWindowFields, char_bytes) == 0x3c);
 static_assert(offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
 static_assert(offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
+static_assert(offsetof(CSiedlerMainWindowFields, cursor_cache) == 0x48);
+static_assert(sizeof(CSiedlerMainWindowFields) == 0xc8);
 
 // The input message the window posts to the console queue (5 dwords; only
 // the bytes named here are written, the rest are the original's stack

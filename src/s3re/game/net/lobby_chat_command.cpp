@@ -701,7 +701,7 @@ void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn our
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const groups = reinterpret_cast<VectorBase*>(session->groups11c);
+        auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
         groups->length = rng.Chance(1, 6) ? 0 : 1 + rng.Below(4);
         groups->data = test::scene::SceneAt(kGroupsAt);

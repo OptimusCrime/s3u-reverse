@@ -40,6 +40,7 @@
 // difference, can't happen: the calls after it don't throw).
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/netsession_layout.h"
@@ -93,25 +94,15 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsHost (AL)
-constexpr std::uintptr_t kBaseOnCreatePlayer = 0x005bc950;  // DirectX::CGameNetSession::OnCreatePlayer
-constexpr std::uintptr_t kGetPlayer = 0x005bd080;           // DirectX::CGameNetSession::GetPlayer(id)
-constexpr std::uintptr_t kSendKillPlayer = 0x00471800;      // CNetSession::SendKillPlayer(player, to, reason)
 constexpr std::uintptr_t kSkipListFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
 constexpr std::uintptr_t kSkipListRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
-constexpr std::uintptr_t kAttachNetPlayer = 0x00434690;     // GameSettings::AttachNetPlayerToSlot(player)
 S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);          // GameSettings::IsSavegame (AL)
-constexpr std::uintptr_t kAddNetPlayer = 0x004342a0;        // GameSettings::AddNetPlayer(player, slot) (AL)
-constexpr std::uintptr_t kRandomMapParams = 0x00436f80;     // GameSettings::RandomMapParams(5 out dwords)
 S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings::Option2A (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kByClan = S3RE_CODE(0x00435ab0, GameSettings_ByClan);              // GameSettings::ByClan (AL)
 constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (AL)
 constexpr std::uintptr_t kStartGoods = 0x00412300;          // GameSettings::StartGoods (AL)
 constexpr std::uintptr_t kRequestedRace = 0x0049f540;       // Dirk::CPlayer::RequestedRace (on the settings)
-constexpr std::uintptr_t kMapName = 0x00436a60;             // GameSettings::MapName(String* out)
 constexpr std::uintptr_t kMapFile = 0x00412340;             // GetMemberDword84 (the settings' map file)
-constexpr std::uintptr_t kMapChecksum = 0x004a6a30;         // Dirk::CMapFile::GetChecksum
-constexpr std::uintptr_t kGameGuid = 0x00437400;            // GameSettings::GameGuid(out) -> out
-constexpr std::uintptr_t kSavedTickAndSeed = 0x00437430;    // GameSettings::SavedTickAndSeed(tick*, seed*)
 constexpr std::uintptr_t kValueC8 = 0x00436f70;             // GameSettings::ValueC8 (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kRandomRaceAmazons = S3RE_CODE(0x00437450, GameSettings_RandomRaceAmazons);   // GameSettings::RandomRaceAmazons (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kGoodsObjective = S3RE_CODE(0x00437460, GameSettings_GoodsObjective);      // GameSettings::GoodsObjective (AL)
@@ -120,7 +111,6 @@ constexpr std::uintptr_t kNgoTimeout = 0x00437470;          // GameSettings::Ngo
 constexpr std::uint32_t kAllPlayers = 0xffffffffu;  // SendKillPlayer's "to everyone" / AddNetPlayer's any slot
 constexpr std::uint32_t kKillReasonGameStart = 1;
 constexpr std::uint32_t kKillReasonGameFull = 2;
-constexpr std::uint32_t kSlotSend = 4;            // the DirectPlay wrapper's Send(to, flags, data, size)
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint8_t kPacketGameSetup = 0x19;
 constexpr std::uint8_t kToEveryone = 0xff;
@@ -206,9 +196,7 @@ void KillJoiningPlayer(std::uint32_t self, std::uint32_t id, std::uint32_t reaso
 
 void AttachPlayerGuarded(std::uint32_t self, std::uint32_t id) {
     __try {
-        (reinterpret_cast<GameSettings*>(
-             static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))
-            ->AttachNetPlayerToSlot((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id));
+        g_gameSettings->AttachNetPlayerToSlot((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id));
     } __finally {
         if (AbnormalTermination()) {
             LogAndPass(texts::kLobGetPlayerFromId1_5);
@@ -221,10 +209,8 @@ std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
     std::uint8_t added = 1;
     __try {
         if (SettingsFlag(kIsSavegame) == 0) {
-            added = static_cast<std::uint8_t>(
-                (reinterpret_cast<GameSettings*>(
-                     static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))
-                    ->AddNetPlayer((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id), kAllPlayers));
+            added = static_cast<std::uint8_t>(g_gameSettings->AddNetPlayer(
+                (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id), kAllPlayers));
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -236,12 +222,10 @@ std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
 
 void SendSetupGuarded(std::uint32_t self, std::uint32_t id, const GameSetupPacket* packet) {
     __try {
-        const std::uint32_t player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
-        const std::uint32_t dp = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const net::NetSession*>(static_cast<std::uintptr_t>(self))->local_player));
-        const auto* const vtable = reinterpret_cast<const std::uint32_t*>(
-            static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(dp))));
-        reinterpret_cast<Member4>(vtable[kSlotSend])(dp, nullptr, player, kSendGuaranteed, Word(packet),
-                                                     sizeof(GameSetupPacket));
+        auto* const player = reinterpret_cast<framework::CPlayer*>(
+            static_cast<std::uintptr_t>((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id)));
+        reinterpret_cast<net::NetSession*>(self)->local_player->Send(player, kSendGuaranteed, packet,
+                                                                     sizeof(GameSetupPacket));
     } __finally {
         if (AbnormalTermination()) {
             LogAndPass(texts::kLobGetPlayerFromId3);
@@ -255,10 +239,10 @@ void BuildGameSetup(GameSetupPacket* packet) {
     const auto settings = static_cast<std::uint32_t>(g_gameSettings.address());
     Settings0(kIsSavegame);  // called once more, the result unused
     std::uint32_t values[5] = {};
-    (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(settings)))
-        ->RandomMapParams(reinterpret_cast<std::uint32_t*>(&values[0]), reinterpret_cast<std::uint32_t*>(&values[1]),
-                          reinterpret_cast<std::uint32_t*>(&values[2]), reinterpret_cast<std::uint32_t*>(&values[3]),
-                          reinterpret_cast<std::uint32_t*>(&values[4]));
+    g_gameSettings->RandomMapParams(
+        reinterpret_cast<std::uint32_t*>(&values[0]), reinterpret_cast<std::uint32_t*>(&values[1]),
+        reinterpret_cast<std::uint32_t*>(&values[2]), reinterpret_cast<std::uint32_t*>(&values[3]),
+        reinterpret_cast<std::uint32_t*>(&values[4]));
     packet->type = kPacketGameSetup;
     packet->to = kToEveryone;
     if (SettingsFlag(kOption2A) != 0) {
@@ -271,9 +255,8 @@ void BuildGameSetup(GameSetupPacket* packet) {
     std::memcpy(packet->random_map, values, sizeof(values));
     packet->race = Settings0(S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace));
     msvc6::String name{};
-    const auto* const result = reinterpret_cast<const msvc6::String*>(
-        static_cast<std::uintptr_t>(Word((reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(settings)))
-                                             ->MapName(reinterpret_cast<msvc6::String*>(&name)))));
+    const auto* const result =
+        reinterpret_cast<const msvc6::String*>(g_gameSettings->MapName(reinterpret_cast<msvc6::String*>(&name)));
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
     msvc6::String_Destroy(&name, nullptr);
     packet->map_checksum = (reinterpret_cast<fileformats::CMapFile*>(
@@ -281,10 +264,10 @@ void BuildGameSetup(GameSetupPacket* packet) {
                                ->GetChecksum();
     const std::uint8_t savegame = SettingsFlag(kIsSavegame) & 1;
     std::uint8_t guid[16];
-    const auto* const guidResult = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Word(
-        (reinterpret_cast<GameSettings*>(settings))->GameGuid(reinterpret_cast<std::uint32_t*>(guid)))));
+    const auto* const guidResult =
+        reinterpret_cast<const std::uint8_t*>(g_gameSettings->GameGuid(reinterpret_cast<std::uint32_t*>(guid)));
     std::memcpy(packet->game_guid, guidResult, sizeof(packet->game_guid));
-    (reinterpret_cast<GameSettings*>(settings))->SavedTickAndSeed(Word(&packet->saved_tick), Word(&packet->saved_seed));
+    g_gameSettings->SavedTickAndSeed(Word(&packet->saved_tick), Word(&packet->saved_seed));
     std::uint8_t flags =
         static_cast<std::uint8_t>(SettingsFlag(S3RE_CALL(kValueC8, GameSettings_ValueC8)) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((SettingsFlag(kRandomRaceAmazons) & 1) << 1));
@@ -351,6 +334,26 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kSavedTickAndSeed = 0x00437430;    // GameSettings::SavedTickAndSeed(tick*, seed*)
+
+constexpr std::uintptr_t kGameGuid = 0x00437400;            // GameSettings::GameGuid(out) -> out
+
+constexpr std::uintptr_t kMapChecksum = 0x004a6a30;         // Dirk::CMapFile::GetChecksum
+
+constexpr std::uintptr_t kMapName = 0x00436a60;             // GameSettings::MapName(String* out)
+
+constexpr std::uintptr_t kRandomMapParams = 0x00436f80;     // GameSettings::RandomMapParams(5 out dwords)
+
+constexpr std::uintptr_t kAddNetPlayer = 0x004342a0;        // GameSettings::AddNetPlayer(player, slot) (AL)
+
+constexpr std::uintptr_t kAttachNetPlayer = 0x00434690;     // GameSettings::AttachNetPlayerToSlot(player)
+
+constexpr std::uintptr_t kSendKillPlayer = 0x00471800;      // CNetSession::SendKillPlayer(player, to, reason)
+
+constexpr std::uintptr_t kGetPlayer = 0x005bd080;           // DirectX::CGameNetSession::GetPlayer(id)
+
+constexpr std::uintptr_t kBaseOnCreatePlayer = 0x005bc950;  // DirectX::CGameNetSession::OnCreatePlayer
 
 using test::scene::Put32;
 using test::scene::SceneAt;
@@ -464,7 +467,8 @@ int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
         rng.Fill(state.scene, test::scene::kSceneBytes);
         auto* const session = reinterpret_cast<net::NetSession*>(ScenePtr(kThis));
         session->closed = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 1 + rng.Below(255) : 0);
-        session->local_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(SceneAt(kDirectPlay)));
+        session->local_player =
+            reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(SceneAt(kDirectPlay)));
         Put32(kDirectPlay, test::scene::ThisVtableAddress());
         AddPlan plan{};
         for (std::uint32_t& value : plan.values) {

@@ -180,7 +180,7 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
     using SetupFn = void*(__fastcall*)(void*, void*, std::uint32_t);
-    void* setup = reinterpret_cast<GameSettings*>(&g_gameSettings)->PlayerSetup(player);
+    void* setup = g_gameSettings->PlayerSetup(player);
     String name;
     using NameFn = String*(__fastcall*)(void*, void*, String*);
     String* got = S3RE_CALL_AS(kPlayerName, game::LobbyClient_CGroup_GetText, NameFn)(setup, nullptr, &name);

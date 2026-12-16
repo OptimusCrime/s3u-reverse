@@ -8,6 +8,7 @@
 // CPrivateChat) and the accessors in lobby_client_records.cpp.
 
 #include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "game/net/socket_address.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -24,6 +25,7 @@ struct CCriticalSection;
 }
 namespace s3re::game::lobby {
 struct LobbySession;
+struct HelperThread;
 }
 namespace s3re::game::lobby_protocol {
 struct LobbyProtocol;
@@ -347,43 +349,43 @@ struct LobbySession {
     std::uint8_t unk04[0x44];     // +0x04 the Lobby::CUDPSession part
     std::uint32_t vtable48;       // +0x48 the Lobby::CLMMessageHandler base's (0x65d01c)
     s3re::game::framework::CCriticalSection* lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
-    std::uint32_t helperThread;   // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
+    s3re::game::lobby::HelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
     s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
     std::uint32_t connectionArg;  // +0x58 passed with it
     std::uint32_t ownPlayer;      // +0x5c the own CPlayer record, or 0
-    std::uint8_t vector60[0x1c];  // +0x60 a Watcom vector of 0x24-byte elements (SetVector60 0x5c5040)
+    watcom::VectorBase indexServerAddresses;  // +0x60 CSocketAddress records: probably the index servers (SetVector60 0x5c5040)
     std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
     std::uint8_t protocolPending;  // +0x7d bProtocolPending: a request (patch infos, server list) sent,
                                    //       its answer awaited; also set while Logon (0x5c5c10) opens the servers
     std::uint8_t answerReceived;   // +0x7e bProtocolAnswerReceived: its answer arrived
     std::uint8_t pad7f;
     std::uint32_t answerCode;     // +0x80 the answer's result code (GetPatchInfos: 102 or 9 = success)
-    std::uint8_t patchFiles[0x1c];     // +0x84 a Watcom string vector (GetPatchInfos' first result)
-    std::uint8_t patchVersions[0x1c];  // +0xa0 a Watcom string vector (its second)
-    std::uint8_t patchIds[0x1c];       // +0xbc a Watcom dword vector (its third)
+    watcom::VectorBase patchFiles;     // +0x84 a Watcom string vector (GetPatchInfos' first result)
+    watcom::VectorBase patchVersions;  // +0xa0 a Watcom string vector (its second)
+    watcom::VectorBase patchIds;       // +0xbc a Watcom dword vector (its third)
     std::uint32_t patchDword;     // +0xd8 GetPatchInfos' last result
-    std::uint8_t serverData[0x1c];  // +0xdc the CServerData vector (GetLobbyServer)
-    std::uint8_t serverAddresses[0x1c];  // +0xf8 WCValOrderedVector<CSocketAddress>: the servers Logon opens
+    watcom::VectorBase serverData;  // +0xdc the CServerData vector (GetLobbyServer)
+    watcom::VectorBase serverAddresses;  // +0xf8 WCValOrderedVector<CSocketAddress>: the servers Logon opens
     std::uint8_t indexServer;     // +0x114 bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
                                   //        cleared by GetLobbyServer
     std::uint8_t lobbyServer;     // +0x115 bLobbyServer: set by Logon, cleared by Logout
     std::uint8_t pad116[2];
     std::uint32_t logonRetval;    // +0x118 LogonRetval (OnResult): 2 logged out (the constructor's),
                                   //        3 LogonPending, else OnResult's code for the answer
-    std::uint8_t groups11c[0x1c]; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
-    std::uint8_t privateChats[0x1c];  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
-    std::uint8_t chatMessages[0x1c];  // +0x154 WCValOrderedVector<CChatMessage>
-    std::uint8_t ignoredPlayers[0x1c];  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
-    std::uint8_t statusList[0x18];  // +0x18c WCQueue<CStatusMessage, WCValSList<..>> (vtable 0x65d0d0;
+    GroupVector groups; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
+    PrivateChatVector privateChats;  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
+    ChatMessageVector chatMessages;  // +0x154 WCValOrderedVector<CChatMessage>
+    watcom::VectorBase ignoredPlayers;  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
+    framework::PtrSList statusList;  // +0x18c WCQueue<CStatusMessage, WCValSList<..>> (vtable 0x65d0d0;
                                     //        +4..+0xc the list base 0x5de110, +8 its last link;
                                     //        +0x10/+0x14 0; the constructor 0x5c4930)
     std::uint32_t textId;           // +0x1a4 the id GetTextMessage asked for (-1: none)
     msvc6::String text;             // +0x1a8 its text ("" until it arrived)
-    std::uint8_t textArguments[0x1c];  // +0x1b8 WCValVector<String>: the text's arguments
+    watcom::VectorBase textArguments;  // +0x1b8 WCValVector<String>: the text's arguments
     std::uint8_t chatLogEnabled;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
     std::uint8_t pad1d5[3];
     std::uint8_t chatLog[0x58];     // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")
-    std::uint8_t chatBacklog[0x1c]; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
+    ChatMessageVector chatBacklog; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChatMessage(std::uint32_t message);
@@ -442,9 +444,9 @@ struct LobbySession {
 static_assert(offsetof(LobbySession, lock) == 0x4c);
 static_assert(offsetof(LobbySession, connection) == 0x54);
 static_assert(offsetof(LobbySession, ownPlayer) == 0x5c);
-static_assert(offsetof(LobbySession, vector60) == 0x60);
+static_assert(offsetof(LobbySession, indexServerAddresses) == 0x60);
 static_assert(offsetof(LobbySession, connectionLost) == 0x7c);
-static_assert(offsetof(LobbySession, groups11c) == 0x11c);
+static_assert(offsetof(LobbySession, groups) == 0x11c);
 static_assert(offsetof(LobbySession, answerCode) == 0x80);
 static_assert(offsetof(LobbySession, patchDword) == 0xd8);
 static_assert(offsetof(LobbySession, serverData) == 0xdc);

@@ -107,7 +107,7 @@ bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
 }
 
 String* SlotCaption(CLogicThread* thread, std::int32_t slot, std::int32_t line) {
-    return reinterpret_cast<String*>(thread->save_slot_captions[slot][line]);
+    return &thread->save_slot_captions[slot][line];
 }
 
 // 0x52e45a / 0x52e55f: a game text as a message line.

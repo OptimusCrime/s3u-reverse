@@ -230,9 +230,9 @@ void InsertAt(watcom::VectorBase* v, std::int32_t index, std::uint32_t value) {
 // inserted).
 watcom::VectorBase* StepList(net::NetThread* view, std::uint32_t step) {
     view->execute_key = step;
-    std::uint32_t node = Call(kSkipFind, Address(view->execute_types), Address(&view->execute_key));
+    std::uint32_t node = Call(kSkipFind, Address(&view->execute_types), Address(&view->execute_key));
     if (node == 0) {
-        node = Call(kSkipInsert, Address(view->execute_types), Address(&view->execute_key));
+        node = Call(kSkipInsert, Address(&view->execute_types), Address(&view->execute_key));
     }
     return node != 0 ? reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(node - kSkipNodeToEntry))
                      : nullptr;
@@ -296,7 +296,7 @@ std::uint32_t NewCommandBlock(const std::uint8_t* packet) {
 // into the queue of its ExecuteStep, records it with -record, matches our
 // own announces with their sent requests and acknowledges the packet.
 std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, const std::uint8_t* packet) {
-    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetAnnounceRefused);
@@ -598,7 +598,7 @@ void CompareAnnounce(test::Context& ctx, OnNetAnnounceFn ours, int cases) {
 
 // Wrong: a repeat from another player is not counted as a miss.
 std::uint32_t __fastcall WrongAnnounce(net::NetThread* self, void* edx, const std::uint8_t* packet) {
-    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    net::NetThread* const view = self;
     const std::uint32_t misses = view->misses;
     const std::uint32_t result = CNetThread_OnNetAnnounce(self, edx, packet);
     if (view->misses == misses + 1 && packet[kPacketSender] != self->local_index) {

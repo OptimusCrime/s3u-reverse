@@ -22,6 +22,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace s3re::watcom {
 
@@ -54,6 +55,7 @@ static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");
 // Any of the vector structs (VectorBase, PtrVector) as the library's class.
 template <typename Vector>
 VectorVirtuals& VectorAt(const Vector& vector) {
+    static_assert(!std::is_pointer_v<Vector>, "pass the vector, not a pointer to it");
     return *reinterpret_cast<VectorVirtuals*>(const_cast<Vector*>(&vector));
 }
 

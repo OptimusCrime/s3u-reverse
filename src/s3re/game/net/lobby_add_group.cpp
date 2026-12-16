@@ -162,7 +162,7 @@ void AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t v
     std::uint32_t status[3] = {};
     const std::uint32_t made =
         Call(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct), status, category, 0, value);
-    Call(S3RE_CALL(kStatusAppend, watcom::StatusList_Append), session->statusList, made);
+    Call(S3RE_CALL(kStatusAppend, watcom::StatusList_Append), &session->statusList, made);
 }
 
 // The group the message describes; `use(made)` runs while it lives.
@@ -285,7 +285,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     const std::uint32_t at = Call(kPlayerIndexCheck, players, i);
     reinterpret_cast<lobby::Player*>(player)->Assign(players->data + at * kPlayerBytes);
 
-    VectorBase* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
+    VectorBase* const chats = &session->privateChats;
     std::uint8_t key[kPrivateChatBytes] = {};
     reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(Call(kGetMember4, player));
     c.Push(kChatDestroy, key);
@@ -517,8 +517,8 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const AddGr
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        PutVector(reinterpret_cast<VectorBase*>(session->groups11c), rng, 0x1000);
-        PutVector(reinterpret_cast<VectorBase*>(session->privateChats), rng, 0x1800);
+        PutVector(&session->groups, rng, 0x1000);
+        PutVector(&session->privateChats, rng, 0x1800);
         PutVector(reinterpret_cast<VectorBase*>(initial.data() + kPlayersAt), rng, 0x2500);
         const std::uint32_t sender = rng.Chance(2, 3) ? session->connectionArg : rng.Next32();
         test::scene::RunOptions options;

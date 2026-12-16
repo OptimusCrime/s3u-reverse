@@ -85,7 +85,6 @@ constexpr std::uintptr_t kSortedVectorConstruct = 0x00462c70;   // WCSortedVecto
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kSetTimesFromPing = 0x0046f100;        // CNetThread::SetTimesFromPing (ours)
 
 constexpr std::uint32_t kListLimit = 0x7f;
 constexpr std::uint32_t kVectorGrow = 0x6f;  // the vectors' +4 after construction
@@ -97,96 +96,12 @@ constexpr std::uint32_t kSlot308Initial = 30000;
 constexpr std::uint32_t kSlot37cInitial = 500;
 constexpr std::uint32_t kEventFileBytes = 0x80;
 constexpr std::uint32_t kLineEventFile = 244;
-constexpr std::uint32_t kPlayers = 20;
-constexpr std::uint32_t kPlayerTableDwords = 30;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
-// The constructor's view of CNetThread (offsets checked below).
-#pragma pack(push, 1)
-struct NetThreadInit {
-    std::uint32_t vtable;                    // +0x000
-    std::uint32_t handle_vtable;             // +0x004
-    std::uint8_t unk008[0x88 - 0x08];
-    std::uint8_t flag88;                     // +0x088
-    std::uint8_t record;                     // +0x089 -record
-    std::uint8_t play;                       // +0x08a -play
-    std::uint8_t unk08b;
-    std::uint32_t dword8c[4];                // +0x08c..+0x098 (+0x94: the event file)
-    std::uint32_t dword9c;                   // +0x09c
-    std::uint32_t dwordA0;                   // +0x0a0
-    std::uint8_t flagA4;                     // +0x0a4
-    std::uint8_t unk0a5[3];
-    std::uint32_t dwordA8;                   // +0x0a8
-    std::uint32_t bag_vtable;                // +0x0ac Win32::CWin32WaitableBag
-    std::uint32_t bag_list_vtable;           // +0x0b0 its WCPtrSList
-    std::uint32_t bag_list_limit;            // +0x0b4
-    std::uint8_t unk0b8[0xc8 - 0xb8];
-    std::uint32_t execute_types_vtable;      // +0x0c8 WCValSkipListDict<ulong, WCPtrSortedVector<CExecuteType>>
-    std::uint32_t execute_types_4;           // +0x0cc
-    std::uint8_t unk0d0[0x160 - 0xd0];
-    std::uint32_t requests_vtable;           // +0x160
-    std::uint32_t requests_4;                // +0x164
-    std::uint8_t unk168[0x17c - 0x168];
-    std::uint32_t requests2_vtable;          // +0x17c
-    std::uint8_t unk180[0x198 - 0x180];
-    std::uint32_t announces_vtable;          // +0x198
-    std::uint32_t announces_4;               // +0x19c
-    std::uint8_t unk1a0[0x1b4 - 0x1a0];
-    std::uint32_t acknowledges_vtable;       // +0x1b4
-    std::uint32_t acknowledges_4;            // +0x1b8
-    std::uint8_t unk1bc[0x1d0 - 0x1bc];
-    std::uint8_t flag1d0;                    // +0x1d0
-    std::uint8_t unk1d1[3];
-    std::uint32_t player1d4[kPlayers];       // +0x1d4
-    std::uint32_t dword224;                  // +0x224
-    std::uint8_t unk228[0x230 - 0x228];
-    std::uint32_t dword230;                  // +0x230
-    std::uint32_t dword234;                  // +0x234
-    std::uint8_t unk238[4];
-    std::uint8_t flag23c;                    // +0x23c
-    std::uint8_t unk23d[0x308 - 0x23d];
-    std::uint32_t dword308;                  // +0x308
-    std::uint8_t flag30c;                    // +0x30c
-    std::uint8_t unk30d[3];
-    std::uint32_t dword310;                  // +0x310
-    std::uint8_t unk314[0x37c - 0x314];
-    std::uint32_t dword37c;                  // +0x37c
-    std::uint32_t player380[kPlayers];       // +0x380
-    std::uint32_t player3d0[kPlayers];       // +0x3d0
-    std::uint32_t player420[kPlayers];       // +0x420
-    std::uint32_t player470[kPlayers][kPlayerTableDwords];  // +0x470
-    std::uint32_t playerDd0[kPlayers];       // +0xdd0
-    std::uint8_t unke20[0xe70 - 0xe20];
-    std::uint32_t start_time;                // +0xe70
-    std::uint32_t dwordE74;                  // +0xe74
-};
-#pragma pack(pop)
-static_assert(offsetof(NetThreadInit, flag88) == 0x88);
-static_assert(offsetof(NetThreadInit, dword8c) == 0x8c);
-static_assert(offsetof(NetThreadInit, dwordA8) == 0xa8);
-static_assert(offsetof(NetThreadInit, execute_types_vtable) == 0xc8);
-static_assert(offsetof(NetThreadInit, requests_vtable) == 0x160);
-static_assert(offsetof(NetThreadInit, requests2_vtable) == 0x17c);
-static_assert(offsetof(NetThreadInit, announces_vtable) == 0x198);
-static_assert(offsetof(NetThreadInit, acknowledges_vtable) == 0x1b4);
-static_assert(offsetof(NetThreadInit, player1d4) == 0x1d4);
-static_assert(offsetof(NetThreadInit, dword224) == 0x224);
-static_assert(offsetof(NetThreadInit, dword234) == 0x234);
-static_assert(offsetof(NetThreadInit, flag23c) == 0x23c);
-static_assert(offsetof(NetThreadInit, dword308) == 0x308);
-static_assert(offsetof(NetThreadInit, dword37c) == 0x37c);
-static_assert(offsetof(NetThreadInit, player470) == 0x470);
-static_assert(offsetof(NetThreadInit, playerDd0) == 0xdd0);
-static_assert(offsetof(NetThreadInit, start_time) == 0xe70);
-constexpr std::size_t kEventFileSlot = 2;  // dword8c[2] = +0x94
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-template <typename T>
-std::uintptr_t At(T& field) {
-    return reinterpret_cast<std::uintptr_t>(&field);
-}
 std::uint32_t Now() {
     return g_importTimeGetTime.get()();
 }
@@ -202,94 +117,96 @@ S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetT
 // the per-player timing tables and, with -record / -play, the event file).
 std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*) {
     S3RE_CALL_AS(kNetThreadBaseConstruct, CNetThreadBase_Construct, Member0)(self, nullptr);
-    auto* const thread = reinterpret_cast<NetThreadInit*>(self);
-    thread->flag88 = 0;
-    thread->record = 0;
-    thread->play = 0;
-    std::memset(thread->dword8c, 0, sizeof(thread->dword8c));
-    thread->dword9c = kNone;
-    thread->dwordA0 = 0;
-    thread->flagA4 = 0;
-    thread->dwordA8 = kNone;
+    auto* const thread = reinterpret_cast<net::NetThread*>(self);
+    thread->debug_log = 0;
+    thread->recording = 0;
+    thread->playing = 0;
+    thread->play_last_step = 0;
+    thread->play_next_step = 0;
+    thread->event_file = 0;
+    thread->local_player = nullptr;
+    thread->local_index = kNone;
+    thread->host_player = nullptr;
+    thread->is_host = 0;
+    thread->host_index = kNone;
     // The waitable bag.
     S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(At(thread->bag_vtable))), nullptr);
+        &thread->waits, nullptr);
     S3RE_CALL(kPtrListConstruct, watcom::SListConstructor_4639e0)(
-        reinterpret_cast<watcom::AllocatingSList*>(static_cast<std::uintptr_t>(At(thread->bag_list_vtable))),
+        reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables),
         nullptr, 0, 0);
-    thread->bag_list_vtable = vtables::kWaitablePtrSListBase;
-    thread->bag_vtable = vtables::kCWin32WaitableBag;
-    thread->bag_list_vtable = vtables::kWaitablePtrSList;
-    thread->bag_list_limit = kListLimit;
+    thread->waits.waitables.vtable = vtables::kWaitablePtrSListBase;
+    thread->waits.vtable = vtables::kCWin32WaitableBag;
+    thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
+    thread->waits.waitables.unk04 = kListLimit;
     // The execute-type dictionary and the vectors.
     S3RE_CALL(kSkipNonTempConstruct, watcom::WCSkipNonTempBase_Construct)(
-        reinterpret_cast<watcom::SkipNonTempBase*>(static_cast<std::uintptr_t>(At(thread->execute_types_vtable))),
+        &thread->execute_types,
         nullptr, kSkipListProbability, kSkipListLevels, 0);
-    thread->execute_types_vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
+    thread->execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
     S3RE_CALL(kExecuteVectorConstruct, watcom::VectorConstructor_4728a0)(
-        reinterpret_cast<watcom::VectorBase*>(
-            static_cast<std::uintptr_t>(At(thread->execute_types_vtable) + 0x7c)),
+        &thread->execute_types_vector,
         nullptr, kVectorLength, kVectorStep);
-    thread->execute_types_vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
+    thread->execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
     S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_468330)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->requests_vtable))), nullptr,
+        &thread->outgoing, nullptr,
         kVectorLength, kVectorStep);
-    thread->requests_vtable = vtables::kWCPtrOrderedVector_CRequestType;
+    thread->outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kOrderedVectorConstruct, watcom::VectorConstructor_4727a0)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->requests2_vtable))), nullptr,
+        &thread->requests_sorted, nullptr,
         kVectorLength, kVectorStep);
-    thread->requests2_vtable = vtables::kWCPtrOrderedVector_CRequestType;
+    thread->requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_462c70)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->announces_vtable))), nullptr,
+        &thread->pending, nullptr,
         kVectorLength, kVectorStep);
-    thread->announces_vtable = vtables::kWCPtrSortedVector_CAnnounceType;
+    thread->pending.vtable = vtables::kWCPtrSortedVector_CAnnounceType;
     S3RE_CALL(kOrderedVectorConstruct, watcom::VectorConstructor_4727a0)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(At(thread->acknowledges_vtable))),
+        &thread->acknowledge_vector,
         nullptr, kVectorLength, kVectorStep);
-    thread->acknowledges_vtable = vtables::kWCPtrOrderedVector_CAcknowledgeType;
-    thread->flag1d0 = 0;
-    thread->dword224 = 1;
-    thread->dword234 = 0;
-    thread->flag23c = 0;
-    thread->dword308 = kSlot308Initial;
-    thread->flag30c = 0;
-    thread->dword310 = 0;
-    thread->start_time = Now();
-    thread->dwordE74 = 0;
-    thread->vtable = vtables::kCNetThread;
-    thread->handle_vtable = vtables::kCNetThread_sub4;
-    thread->execute_types_4 = kVectorGrow;
-    thread->requests_4 = kVectorGrow;
-    thread->announces_4 = kVectorGrow;
-    thread->acknowledges_4 = kVectorGrow;
-    std::memset(thread->player1d4, 0, sizeof(thread->player1d4));
+    thread->acknowledge_vector.vtable = vtables::kWCPtrOrderedVector_CAcknowledgeType;
+    thread->sequence = 0;
+    thread->last_step = 1;
+    thread->last_transfer = 0;
+    thread->step_changed = 0;
+    thread->silence_timeout = kSlot308Initial;
+    thread->ttp_refused = 0;
+    thread->new_host_time = 0;
+    thread->last_overdue = Now();
+    thread->last_status = 0;
+    thread->waitable.vtable = vtables::kCNetThread;
+    thread->waitable.handle.vtable = vtables::kCNetThread_sub4;
+    thread->execute_types.unk04 = kVectorGrow;
+    thread->outgoing.unk04 = kVectorGrow;
+    thread->pending.unk04 = kVectorGrow;
+    thread->acknowledge_vector.unk04 = kVectorGrow;
+    std::memset(thread->player_steps, 0, sizeof(thread->player_steps));
     // The event file of -record / -play.
-    thread->record = g_optionRecord.get();
-    thread->play = g_optionPlay.get();
-    if (thread->record != 0 || thread->play != 0) {
+    thread->recording = g_optionRecord.get();
+    thread->playing = g_optionPlay.get();
+    if (thread->recording != 0 || thread->playing != 0) {
         std::uint32_t file = static_cast<std::uint32_t>(
             reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes)));
         if (file != 0) {
             file = S3RE_CALL(kEventFileConstruct, CEventFile_Construct)(file, nullptr);
         }
-        thread->dword8c[kEventFileSlot] = file;
+        thread->event_file = file;
         if (file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile, texts::kNetCppFile,
                                                                  kLineEventFile);
         }
     }
-    thread->dword37c = kSlot37cInitial;
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        thread->player380[player] = 0;
-        thread->player3d0[player] = 0;
-        thread->player420[player] = 0;
-        thread->playerDd0[player] = 0;
-        for (std::uint32_t& entry : thread->player470[player]) {
+    thread->ping = kSlot37cInitial;
+    for (std::uint32_t player = 0; player < net::kNetPlayers; ++player) {
+        thread->average_ping[player] = 0;
+        thread->ping_sum[player] = 0;
+        thread->ping_next[player] = 0;
+        thread->ping_count[player] = 0;
+        for (std::uint32_t& entry : thread->ping_ring[player]) {
             entry = kNone;
         }
     }
-    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))->SetTimesFromPing();
-    thread->dword234 = Now() - thread->dword230;
+    thread->SetTimesFromPing();
+    thread->last_transfer = Now() - thread->transfer_interval;
     return static_cast<std::uint32_t>(self);
 }
 
@@ -299,6 +216,8 @@ std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*) {
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kSetTimesFromPing = 0x0046f100;        // CNetThread::SetTimesFromPing (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -365,7 +284,7 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
 // Wrong: sets +0x180 like the other vectors' +4.
 std::uint32_t __fastcall WrongConstruct(std::uintptr_t self, void* edx) {
     const std::uint32_t eax = CNetThread_Construct(self, edx);
-    reinterpret_cast<NetThreadInit*>(self)->unk180[0] ^= 1;
+    reinterpret_cast<net::NetThread*>(self)->requests_sorted.unk04 ^= 1;
     return eax;
 }
 

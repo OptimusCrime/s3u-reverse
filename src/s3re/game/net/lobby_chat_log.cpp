@@ -174,8 +174,8 @@ void EraseAndFree(Cleanups& c, String* s) {
     s->Tidy(1);
 }
 
-VectorBase* ChatLinesOf(LobbySession* session) { return reinterpret_cast<VectorBase*>(session->chatMessages); }
-VectorBase* BacklogOf(LobbySession* session) { return reinterpret_cast<VectorBase*>(session->chatBacklog); }
+VectorBase* ChatLinesOf(LobbySession* session) { return &session->chatMessages; }
+VectorBase* BacklogOf(LobbySession* session) { return &session->chatBacklog; }
 std::uint32_t StreamOf(LobbySession* session) { return Address(session->chatLog); }
 
 // --- the stream --------------------------------------------------------------
@@ -614,7 +614,7 @@ void BuildScene(std::uint8_t* image, test::Rng& rng, bool toggle) {
     g_nextText = 0;
     auto* const session = reinterpret_cast<LobbySession*>(image);
     session->ownPlayer = test::scene::SceneAt(kOwnPlayerAt);
-    auto* const groups = reinterpret_cast<VectorBase*>(session->groups11c);
+    auto* const groups = &session->groups;
     groups->vtable = test::scene::ThisVtableAddress();
     groups->data = test::scene::SceneAt(kGroupsAt);
     groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);
@@ -639,9 +639,9 @@ void BuildScene(std::uint8_t* image, test::Rng& rng, bool toggle) {
     std::memcpy(session->chatLog + 8 + 4, &filebuf, 4);
     const std::int32_t fd = rng.Chance(1, 2) ? -1 : static_cast<std::int32_t>(rng.Below(8));
     std::memcpy(image + kFilebufAt + kFileNoneAt, &fd, 4);
-    auto* const lines = reinterpret_cast<VectorBase*>(session->chatMessages);
+    auto* const lines = &session->chatMessages;
     lines->length = rng.Below(5);
-    auto* const backlog = reinterpret_cast<VectorBase*>(session->chatBacklog);
+    auto* const backlog = &session->chatBacklog;
     backlog->data = test::scene::SceneAt(kBacklogAt);
     if (toggle) {
         backlog->length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(4);

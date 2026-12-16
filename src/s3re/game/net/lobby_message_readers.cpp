@@ -120,9 +120,8 @@ std::uint32_t ReadDword(void* message, std::uint32_t* cursor) {
 }
 
 String* ReadString(void* message, String* result, std::uint32_t* cursor) {
-    return reinterpret_cast<String*>(static_cast<std::uintptr_t>(
-        Word((reinterpret_cast<framework::CLMGeneric*>(message))
-                 ->ReadString(reinterpret_cast<msvc6::String*>(result), reinterpret_cast<std::int32_t*>(cursor)))));
+    return reinterpret_cast<String*>((reinterpret_cast<framework::CLMGeneric*>(message))
+                 ->ReadString(reinterpret_cast<msvc6::String*>(result), reinterpret_cast<std::int32_t*>(cursor)));
 }
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.

@@ -72,6 +72,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/framework/local_player.h"
 
 #include <windows.h>
 
@@ -106,13 +107,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(void* self, void*);  // fr
 namespace framework {
 
 // DirectX::CLocalPlayer (0x44 bytes).
-struct CLocalPlayer {
-    CPlayer player;      // +0x00 (vtable 0x65ce70)
-    CWaitable waitable;  // +0x2c (vtables 0x65ce60, +0x30 0x65ce54): signalled with the event's handle
-    void* messageEvent;  // +0x40 Win32::CEvent* (lpMessageEvent; 0x14 bytes, handle at +8)
-};
-static_assert(offsetof(CLocalPlayer, waitable) == 0x2c);
-static_assert(offsetof(CLocalPlayer, messageEvent) == 0x40);
+using framework::CLocalPlayer;
 static_assert(sizeof(CLocalPlayer) == 0x44);
 
 // DirectPlay's DPNAME.
@@ -203,8 +198,8 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
 
 // The message event's handle (Folded_GetMember4 on its CWin32Handle part).
 std::uint32_t EventHandle(const CLocalPlayer* local) {
-    return S3RE_CALL_AS(kGetMember4, Folded_GetMember4, ThisFn)(static_cast<std::uint8_t*>(local->messageEvent) + 4,
-                                                                nullptr);
+    return S3RE_CALL_AS(kGetMember4, Folded_GetMember4, ThisFn)(
+        reinterpret_cast<std::uint8_t*>(local->messageEvent) + 4, nullptr);
 }
 
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
@@ -220,7 +215,7 @@ void DestroyIfExists(CPlayer* player) {
 }
 
 void SetLocalVtables(CLocalPlayer* local) {
-    local->player.vtable = vtables::kCLocalPlayer;
+    local->vtable = vtables::kCLocalPlayer;
     local->waitable.vtable = vtables::kCLocalPlayer_waitable;
     local->waitable.handle.vtable = vtables::kCLocalPlayer_handle;
 }
@@ -249,22 +244,22 @@ void CreateMessageEvent(CLocalPlayer* local) {
         event = reinterpret_cast<void*>(
             static_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(event)->Construct()));
     }
-    local->messageEvent = event;
+    local->messageEvent = static_cast<framework::CEvent*>(event);
     if (event == nullptr) {
         S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowOutOfMemoryFn)(
             texts::kLpMessageEvent.c_str(), texts::kDplayFile.c_str(), kLineMessageEvent);
     }
-    reinterpret_cast<framework::CEvent*>(local->messageEvent)->Create(0, 0, 0, 0);
+    local->messageEvent->Create(0, 0, 0, 0);
 }
 
 // The destructor's first part: Clear when the player exists, then the
 // event deleted through slot 0 of its CWin32Handle part (+4) with 1.
 void ClearAndDeleteEvent(CLocalPlayer* local) {
-    if (local->player.id != 0) {
+    if (local->id != 0) {
         S3RE_CALL_AS(kLocalClear, DirectX_CLocalPlayer_Clear, ThisFn)(local, nullptr);
     }
     if (local->messageEvent != nullptr) {
-        void* const handlePart = static_cast<std::uint8_t*>(local->messageEvent) + 4;
+        void* const handlePart = reinterpret_cast<std::uint8_t*>(local->messageEvent) + 4;
         Virtual<Arg1Fn>(handlePart, 0)(handlePart, nullptr, 1);  // its scalar deleting destructor
     }
 }
@@ -339,17 +334,16 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Create(void* self, void*, const Di
                                                      std::uint32_t size, std::uint32_t flags) {
     CLocalPlayer* const local = AsLocal(self);
     const std::uint32_t event = EventHandle(local);
-    const std::int32_t hr = PlayCall(&local->player, kPlayCreatePlayer, &local->player.id, name, event, data, size,
-                                     flags);
+    const std::int32_t hr = PlayCall(local, kPlayCreatePlayer, &local->id, name, event, data, size, flags);
     ThrowIfFailed(hr, texts::kDPCreatePlayer);
-    AssignNames(&local->player, name);
+    AssignNames(local, name);
     return local->waitable.handle.Set(EventHandle(local), 0);
 }
 
 // Purpose: removes the local player from the session and clears the record.
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(void* self, void*) {
     CLocalPlayer* const local = AsLocal(self);
-    DestroyIfExists(&local->player);
+    DestroyIfExists(local);
     reinterpret_cast<framework::CPlayer*>(self)->Clear();
     return local->waitable.handle.Close();
 }

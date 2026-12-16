@@ -102,9 +102,8 @@ std::uintptr_t Address(const void* p) {
 
 
 // The settings lock, as the original asks for it (ReturnThis on g_gameSettings).
-framework::CCriticalSection* SettingsLock() { return reinterpret_cast<framework::CCriticalSection*>(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kReturnThis, ReturnThis)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))), nullptr)))); }
+framework::CCriticalSection* SettingsLock() { return reinterpret_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(
+            reinterpret_cast<void*>(&g_gameSettings), nullptr)); }
 
 }  // namespace
 
@@ -198,7 +197,7 @@ void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*)
 std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
     self->unlinked = 1;
     const std::uint32_t kind =
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))))->TeamLayoutKind();
+        g_gameSettings->TeamLayoutKind();
     return reinterpret_cast<CLobbyManager*>(self->lobby_manager)
         ->UnlinkGameGroups(kind);
 }

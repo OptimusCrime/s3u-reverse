@@ -7,6 +7,7 @@
 
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
+#include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 #include <cstddef>
 #include <cstdint>
@@ -15,13 +16,19 @@ namespace s3re::game {
 struct MessageQueue;
 }
 
+namespace s3re::game::framework {
+struct CLocalPlayer;
+struct CPlayer;
+}  // namespace s3re::game::framework
+
 namespace s3re::game::net {
 
 inline constexpr int kNetPlayers = 20;  // the per-player arrays
 
 #pragma pack(push, 1)
+struct NetSession;
 struct NetThread : framework::CGameThread {
-    std::uint32_t session;          // +0x44 the CNetSession
+    NetSession* session;            // +0x44
     s3re::game::MessageQueue* to_net_queue;     // +0x48 logic -> net messages (a MessageQueue; +0x24 its count)
     s3re::game::MessageQueue* from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
     std::uint8_t unk050[0x54 - 0x50];
@@ -45,20 +52,16 @@ struct NetThread : framework::CGameThread {
     std::uint32_t play_last_step;   // +0x8c -play: the event file's header value (its last step)
     std::uint32_t play_next_step;   // +0x90 -play: the ExecuteStep of the last packet played
     std::uint32_t event_file;       // +0x94 the CEventFile
-    std::uint32_t local_player;     // +0x98 the DirectX::CLocalPlayer (slot 4: send to a net player, slot 5: pending
-                                    //       packets, slot 7: receive)
+    framework::CLocalPlayer* local_player;  // +0x98 (a CGameLocalPlayer)
     std::uint32_t local_index;      // +0x9c the local player's index in the per-player arrays
-    std::uint32_t host_player;      // +0xa0 the host's player record (OnNetNewHost; Step transfers when it or is_host
+    framework::CPlayer* host_player;  // +0xa0 the host's player record (OnNetNewHost; Step transfers when it or is_host
                                     //       is set)
     std::uint8_t is_host;           // +0xa4 we are the host (the log's "time server"): requests are handled locally,
                                     //       PostStatus sends 0 / 0 (was status_zero)
     std::uint8_t unk0a5[3];
     std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
-    std::uint8_t bag[4];            // +0xac a Win32::CWin32WaitableBag (Step waits on it): its vtable
-    std::uint8_t waitables[0x10];   // +0xb0 its list
-    std::uint32_t link_allocator;   // +0xc0 the list's allocator
-    std::uint8_t unk0c4[4];
-    std::uint8_t execute_types[0x140 - 0xc8];  // +0xc8 WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>:
+    framework::CWaitableBag waits;  // +0xac what Step waits for
+    watcom::SkipNonTempBase execute_types;  // +0xc8 WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>:
                                     //       the commands per ExecuteStep
     std::uint32_t execute_key;      // +0x140 the key it is searched with
     watcom::VectorBase execute_types_vector;  // +0x144 its value member
@@ -151,7 +154,7 @@ static_assert(offsetof(NetThread, player_steps) == 0x1d4);
 static_assert(offsetof(NetThread, silence_timeout) == 0x308);
 static_assert(offsetof(NetThread, ping_sum) == 0x3d0);
 static_assert(offsetof(NetThread, crc_table) == 0xe78);
-static_assert(offsetof(NetThread, bag) == 0xac);
+static_assert(offsetof(NetThread, waits) == 0xac);
 static_assert(offsetof(NetThread, player_steps) == 0x1d4);
 static_assert(offsetof(NetThread, last_step) == 0x224);
 static_assert(offsetof(NetThread, transfer_interval) == 0x230);

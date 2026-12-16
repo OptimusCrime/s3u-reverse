@@ -153,7 +153,7 @@ DirkPlayer* Setup(std::uintptr_t self) {
     return reinterpret_cast<DirkPlayer*>(self);
 }
 VectorBase* Keys(DirkPlayer* setup) {
-    return reinterpret_cast<VectorBase*>(setup->unk038);
+    return &setup->keys;
 }
 
 // A key vector constructed empty (WCValOrderedVector<ushort>() inlined):
@@ -506,7 +506,7 @@ std::uint32_t __fastcall WrongTypeKey(DirkPlayer* self, void* edx, std::uint32_t
 }
 // Wrong: the member keeps its length.
 VectorBase* __fastcall WrongTakeKeys(DirkPlayer* self, void* edx, VectorBase* result) {
-    VectorBase* const keys = reinterpret_cast<VectorBase*>(self->unk038);
+    VectorBase* const keys = &self->keys;
     const std::uint32_t length = keys->length;
     DirkPlayer_TakeTypedKeys(self, edx, result);
     keys->length = length;

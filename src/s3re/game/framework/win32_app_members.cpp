@@ -76,7 +76,7 @@ std::uint32_t& Dword(void* self, std::ptrdiff_t offset) {  // raw-ok: vtable slo
 template <typename Target>
 void* ConstructWindowPart(Target baseConstructor, void* self, std::uint32_t vtable) {
     reinterpret_cast<CtorFn>(baseConstructor)(self, nullptr);
-    Dword(self, 0) = vtable;
+    *static_cast<std::uint32_t*>(self) = vtable;
     return self;
 }
 
@@ -160,16 +160,18 @@ void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/) {
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
 void* __fastcall Win32_CSemaphore_Construct(void* self, void* /*edx*/) {
     S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Ctor2Fn)(self, nullptr, 0, 0);
-    Dword(self, 0) = vtables::kCSemaphore;
-    Dword(self, 4) = vtables::kCSemaphore_sub4;
+    auto* const waitable = static_cast<framework::CWaitable*>(self);
+    waitable->vtable = vtables::kCSemaphore;
+    waitable->handle.vtable = vtables::kCSemaphore_sub4;
     return self;
 }
 
 // Purpose: Constructor of a mutex wrapper (no Windows object yet).
 void* __fastcall Win32_CMutex_Construct(void* self, void* /*edx*/) {
     S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Ctor2Fn)(self, nullptr, 0, 0);
-    Dword(self, 0) = vtables::kCMutex;
-    Dword(self, 4) = vtables::kCMutex_sub4;
+    auto* const waitable = static_cast<framework::CWaitable*>(self);
+    waitable->vtable = vtables::kCMutex;
+    waitable->handle.vtable = vtables::kCMutex_sub4;
     return self;
 }
 

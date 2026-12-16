@@ -148,8 +148,7 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, vo
                 const std::uint32_t now = self->now;
                 VectorBase ids;
                 const std::uint32_t from =
-                    Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
-                             ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&ids)));
+                    Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&ids)));
                 framework::UndoOnUnwind(  // state 1
                     [&] {
                         if (Word(&players) != from) {

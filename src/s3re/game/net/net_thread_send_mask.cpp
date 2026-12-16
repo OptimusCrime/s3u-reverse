@@ -17,6 +17,7 @@
 //   destroyed inline at the end. EAX: unused by the caller (not compared).
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -50,18 +51,13 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity)
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread::Crc32(data, dwords)
-constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;           // NoOp (the vector's empty hook)
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById(id)
-constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;           // Dirk::CPlayer::NetPlayer
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 constexpr int kPlayers = 20;
 constexpr std::uint32_t kFindSlot = 3;  // WCValSortedVector<int>: find(&value, occurrence, &found)
-constexpr std::uint32_t kSendSlot = 4;  // the sender object (+0x98)
 constexpr std::size_t kFrameBuffer = 0x400;
 
 #pragma pack(push, 1)
@@ -129,8 +125,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
     // 0x46c759: ids = GameSettings::SortedPlayerIdsOfType1().
     watcom::VectorBase found;
     const std::uint32_t result =
-        Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
-                 ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
+        Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
     if (result != Word(&ids)) {
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length > 0) {
             ids.length = 0;
@@ -142,7 +137,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
     DestroyIntVector(found);
 
     // 0x46c7dd: the players in the mask.
-    const auto* const thread = reinterpret_cast<const net::NetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const net::NetThread* const thread = self;
     std::uint32_t bit = 1;
     for (int player = 0; player < kPlayers; ++player, bit <<= 1) {
         if ((message->players & bit) == 0) {
@@ -156,12 +151,10 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
                                                                    Word(&where)) == 0) {
             continue;
         }
-        const std::uint32_t sender = thread->local_player;
-        auto* setup = reinterpret_cast<DirkPlayer*>(Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
-                     ->PlayerSetupById(static_cast<std::uint32_t>(player))));
-        const std::uint32_t netPlayer = (setup)->NetPlayer();
-        reinterpret_cast<Member4>(Slot(sender, kSendSlot))(thread->local_player, nullptr, netPlayer, 0, Word(&packet),
-                                                           size + 4);
+        DirkPlayer* const setup = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
+        auto* const netPlayer =
+            reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(setup->NetPlayer()));
+        thread->local_player->Send(netPlayer, 0, &packet, size + 4);
     }
     return DestroyIntVector(ids);
 }
@@ -172,6 +165,16 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;  // the sender object (+0x98)
+
+constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;           // Dirk::CPlayer::NetPlayer
+
+constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById(id)
+
+constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
+
+constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread::Crc32(data, dwords)
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -266,10 +269,11 @@ std::uint32_t __fastcall WrongSize(net::NetThread* self, void* edx, const NetMes
     NetMessageHead copy;
     std::memcpy(&copy, message, sizeof(copy));
     (void)edx;
-    const auto* const thread = reinterpret_cast<const net::NetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const net::NetThread* const thread = self;
     if ((message->players & 1) != 0) {
         const std::uint32_t netPlayer = Call0(kNetPlayer, Call1(kPlayerSetupById, g_gameSettings.address(), 0));
-        reinterpret_cast<Member4>(Slot(thread->local_player, kSendSlot))(thread->local_player, nullptr, netPlayer, 0, 0, 0);
+        thread->local_player->Send(reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(netPlayer)), 0,
+                                   nullptr, 0);
     }
     return CNetThread_SendToPlayerMask(self, nullptr, message);
 }

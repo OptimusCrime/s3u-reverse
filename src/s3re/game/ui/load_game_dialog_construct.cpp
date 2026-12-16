@@ -197,16 +197,16 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         state = 1;
 
         state = 2;
-        ConstructVectorAt(Address(&dialog->names), kVectorCapacity, 16, kVectorGrow, vtables::kWCBareVectorBase_String,
+        ConstructVectorAt(dialog->names, kVectorCapacity, 16, kVectorGrow, vtables::kWCBareVectorBase_String,
                           vtables::kWCValOrderedVector_String);
         state = 3;
         state = 4;
-        ConstructVectorAt(Address(&dialog->chunks), kVectorCapacity, 0x120, kVectorGrow,
+        ConstructVectorAt(dialog->chunks, kVectorCapacity, 0x120, kVectorGrow,
                           vtables::kWCBareVectorBase_GameChunkDescription,
                           vtables::kWCValOrderedVector_GameChunkDescription);
         state = 5;
         state = 6;
-        ConstructVectorAt(Address(&dialog->indices), kVectorCapacity, 4, kVectorGrow, vtables::kWCBareVectorBase_int,
+        ConstructVectorAt(dialog->indices, kVectorCapacity, 4, kVectorGrow, vtables::kWCBareVectorBase_int,
                           vtables::kWCValOrderedVector_int);
         state = 7;
         dialog->campaign_tab = 0;

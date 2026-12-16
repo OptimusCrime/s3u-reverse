@@ -87,8 +87,6 @@ constexpr std::uint32_t kLineSetArrow = 730;      // SetGameCursor's VERIFYs
 constexpr std::uint32_t kLineCachedCursor = 743;
 constexpr std::uintptr_t kCacheFind = 0x0060bab0;    // WCSkipNonTempBase::base_find (thiscall, key*)
 constexpr std::uintptr_t kCacheInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_insert (thiscall, pair*)
-constexpr std::size_t kCursorCache = 0x48;           // the cursor cache (WCValSkipListDict<int, HCURSOR>)
-constexpr std::size_t kCursorCacheKey = 0xc0;        // its key buffer (and value: +0xc4)
 
 using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                             std::uint32_t error, const String* location);
@@ -126,13 +124,13 @@ using CacheFn = std::uint8_t*(__fastcall*)(void* cache, void* edx, const void* k
 
 template <typename Target>
 std::uint8_t* CacheCall(Target function, Self* self, const void* key) {
-    return reinterpret_cast<CacheFn>(function)(reinterpret_cast<std::uint8_t*>(self) + kCursorCache, nullptr, key);
+    return reinterpret_cast<CacheFn>(function)(&self->cursor_cache, nullptr, key);
 }
 
 // cache[id] (0x45c551..0x45c579, 0x45c698..0x45c6c9): the value slot of the
 // id's entry, inserted with the key buffer's pair if missing.
 std::uint32_t* CachedCursorSlot(Self* self, std::uint32_t id) {
-    auto* key = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(self) + kCursorCacheKey);
+    std::uint32_t* const key = &self->cached_cursor_id;
     *key = id;
     std::uint8_t* node = CacheCall(S3RE_CALL(kCacheFind, watcom::WCSkipNonTempBase_BaseFind), self, key);
     if (node == nullptr) {
@@ -222,7 +220,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std
         self->unk28 = id;
         return static_cast<std::uint32_t>(shown);
     }
-    auto* key = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(self) + kCursorCacheKey);
+    std::uint32_t* const key = &self->cached_cursor_id;
     *key = id;
     if (CacheCall(S3RE_CALL(kCacheFind, watcom::WCSkipNonTempBase_BaseFind), self, key) == nullptr) {
         // 0x45c521..0x45c693: load the cursor and cache it.

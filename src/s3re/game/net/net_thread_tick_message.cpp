@@ -77,10 +77,10 @@ std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords
 // The map entry of `key` (find, else insert); null when both fail.
 watcom::VectorBase* Entry(net::NetThread* thread, std::uint32_t key) {
     thread->execute_key = key;
-    std::uint32_t node =
-        S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(thread->execute_types, nullptr, Word(&thread->execute_key));
+    std::uint32_t node = S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(&thread->execute_types, nullptr,
+                                                                                 Word(&thread->execute_key));
     if (node == 0) {
-        node = S3RE_CALL(kMapInsert, watcom::WCSkipNonTempBase_BaseInsert)(thread->execute_types, nullptr,
+        node = S3RE_CALL(kMapInsert, watcom::WCSkipNonTempBase_BaseInsert)(&thread->execute_types, nullptr,
                                                                            Word(&thread->execute_key));
         if (node == 0) {
             return nullptr;
@@ -121,7 +121,7 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, voi
     }
     if (tick < self->last_step) {
         self->execute_key = tick + 1;
-        if (S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(self->execute_types, nullptr,
+        if (S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(&self->execute_types, nullptr,
                                                                     Word(&self->execute_key)) != 0) {
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
@@ -149,7 +149,7 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, voi
             reinterpret_cast<watcom::PtrVector*>(v)->Resize(0);
             v->length = 0;
             self->execute_key = tick + 1;
-            S3RE_CALL(kMapRemove, watcom::WCSkipNonTempBase_BaseRemove)(self->execute_types, nullptr,
+            S3RE_CALL(kMapRemove, watcom::WCSkipNonTempBase_BaseRemove)(&self->execute_types, nullptr,
                                                                         Word(&self->execute_key));
         }
     }

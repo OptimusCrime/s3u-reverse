@@ -212,7 +212,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
     DictIterator iterator;
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(
-        reinterpret_cast<watcom::SkipListIterBase*>(&iterator), nullptr, Word(self->execute_types));
+        reinterpret_cast<watcom::SkipListIterBase*>(&iterator), nullptr, Word(&self->execute_types));
     iterator.vtable = kIterVtable;
     std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 0
@@ -256,7 +256,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     for (std::uint32_t i = 0; i < steps.length; ++i) {
                         self->execute_key = At(&steps, i);
                         S3RE_CALL(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove)(
-                            self->execute_types, nullptr, Word(&self->execute_key));
+                            &self->execute_types, nullptr, Word(&self->execute_key));
                     }
                     GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
                     // 0x46da44: the queued requests handled here or sent again.

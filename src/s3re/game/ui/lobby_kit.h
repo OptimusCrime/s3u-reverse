@@ -72,10 +72,12 @@ S3RE_CODE_CONSTANT std::uint32_t kLeaveGroup = S3RE_CODE(0x005dd520, LobbyClient
 
 inline Dword Addr(const void* p) { return static_cast<Dword>(reinterpret_cast<std::uintptr_t>(p)); }
 
+#if S3RE_WITH_TESTS
 template <typename T>
 T& Field(std::uintptr_t self, std::uint32_t offset) {
     return *reinterpret_cast<T*>(self + offset);  // raw-ok: lobby object fields (offsets above)
 }
+#endif
 
 // A thiscall callee of S3.EXE (every argument as a dword).
 template <typename... Args>

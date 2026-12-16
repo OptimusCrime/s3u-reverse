@@ -37,6 +37,7 @@
 // Ours: one __finally per state, in that order (b2-part4).
 
 #include "game/framework/thread_layout.h"
+#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
@@ -92,13 +93,11 @@ std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // fra
 
 namespace {
 
-constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;      // DirectX::CGameThread::CGameThread
 constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;      // CRT `eh vector constructor iterator' (stdcall)
 S3RE_CODE_CONSTANT std::uintptr_t kStringConstruct = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);          // std::string::string()
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);            // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);       // the message line's destructor
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;          // Win32::CObject::CObject (verified)
-constexpr std::uintptr_t kWaitableListConstruct = 0x0053ea60;    // WCIsvSListBase<WCNIsvSLink<CWin32Waitable>> (verified)
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;           // Win32::CTimer::CTimer(int)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
 
@@ -107,27 +106,6 @@ constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line
 constexpr std::uint32_t kStatusStrings = 16;
 constexpr std::uint32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = 0x10;
-constexpr std::uint32_t kListGrowth = 0x7f;  // the waitable list's +4 (as WCPtrSList's constructor sets it)
-
-// The waitable bag at +0x3dc (Win32::CWin32WaitableBag): a CObject (vtable)
-// with its WCPtrSList at +4.
-struct WaitableBag {
-    std::uint32_t vtable;       // +0x00
-    std::uint32_t list_vtable;  // +0x04 the list (WCIsvSListBase ... WCPtrSList)
-    std::uint32_t list_04;      // +0x08 0x7f
-    std::uint8_t list_08[8];    // +0x0c (the list's head and count, set by its base constructor)
-    std::uint32_t list_10;      // +0x14
-    std::uint32_t list_14;      // +0x18
-};
-static_assert(sizeof(WaitableBag) == 0x1c);
-
-// The chat input's std::wstring (allocator byte, pointer, length, capacity).
-struct WStringFields {
-    std::uint8_t allocator;
-    std::uint8_t pad[3];
-    std::uint32_t ptr, length, capacity;
-};
-static_assert(sizeof(WStringFields) == 0x10);
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t arg);
@@ -165,11 +143,11 @@ void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uin
 
 // 0x53c6bf..0x53c6fb: the chat wstring empty in place, the chat state.
 void ConstructChat(CLogicThread* self) {
-    auto* chat = reinterpret_cast<WStringFields*>(self->chat_text);
-    chat->ptr = 0;
-    chat->allocator = 0;  // (an uninitialized stack byte in the original)
-    chat->length = 0;
-    chat->capacity = 0;
+    msvc6::WString& chat = self->chat_text;
+    chat.ptr = nullptr;
+    chat.allocator = 0;  // (an uninitialized stack byte in the original)
+    chat.len = 0;
+    chat.res = 0;
     self->chat_open = 0;
     self->chat_prompt_length = 0;
 }
@@ -184,9 +162,8 @@ void ConstructRest(CLogicThread* self) {
     self->lobby_client = nullptr;
     self->game_status_sent = 0;
     self->desync_detected = 0;
-    auto* vtable = reinterpret_cast<std::uint32_t*>(self);
-    vtable[0] = vtables::kCLogicThread;
-    vtable[1] = vtables::kCLogicThread_sub4;
+    self->waitable.vtable = vtables::kCLogicThread;
+    self->waitable.handle.vtable = vtables::kCLogicThread_sub4;
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     void* timer = nullptr;
     if (block != nullptr) {
@@ -209,17 +186,11 @@ void ConstructRest(CLogicThread* self) {
 // States 2..5: the waitable bag, the chat wstring, the message lines, the
 // rest; each part destroyed again when a later one throws.
 void ConstructMembers(CLogicThread* self) {
-    auto* bag = reinterpret_cast<WaitableBag*>(self->wait_set);
+    framework::CWaitableBag* const bag = &self->wait_set;
     bool bagBuilt = false;
     S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(bag, nullptr);
     __try {
-        S3RE_CALL_AS(kWaitableListConstruct, watcom::IsvListConstructor_53ea60, MemberFn)(&bag->list_vtable, nullptr);
-        bag->list_10 = 0;
-        bag->list_14 = 0;
-        bag->list_vtable = vtables::kWaitablePtrSListBase;
-        bag->vtable = vtables::kCWin32WaitableBag;
-        bag->list_vtable = vtables::kWaitablePtrSList;
-        bag->list_04 = kListGrowth;
+        framework::ConstructWaitableList(bag);
         bagBuilt = true;
         ConstructChat(self);
         __try {
@@ -233,7 +204,7 @@ void ConstructMembers(CLogicThread* self) {
             }
         } __finally {
             if (AbnormalTermination()) {  // state 4
-                S3RE_CALL_AS(kWStringDestroy, msvc6::WString_Destroy, MemberFn)(self->chat_text, nullptr);
+                S3RE_CALL_AS(kWStringDestroy, msvc6::WString_Destroy, MemberFn)(&self->chat_text, nullptr);
             }
         }
     } __finally {
@@ -292,6 +263,10 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kWaitableListConstruct = 0x0053ea60;    // WCIsvSListBase<WCNIsvSLink<CWin32Waitable>> (verified)
+
+constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;      // DirectX::CGameThread::CGameThread
 
 constexpr std::size_t kObjectBytes = 0x678;
 constexpr std::size_t kChatAllocatorOffset = 0x3f8;
@@ -530,7 +505,7 @@ CLogicThread* __fastcall WrongMusicTrack(CLogicThread* self, void* edx) {
 // Wrong: the list vtables in the other order.
 CLogicThread* __fastcall WrongListVtable(CLogicThread* self, void* edx) {
     CLogicThread_Construct(self, edx);
-    reinterpret_cast<WaitableBag*>(self->wait_set)->list_vtable = vtables::kWaitablePtrSListBase;
+    self->wait_set.waitables.vtable = vtables::kWaitablePtrSListBase;
     return self;
 }
 

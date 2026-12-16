@@ -329,7 +329,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const Playe
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const groups = reinterpret_cast<VectorBase*>(session->groups11c);
+        auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
         groups->data = test::scene::SceneAt(0x1000);
         groups->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);

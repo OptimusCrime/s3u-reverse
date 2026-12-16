@@ -36,7 +36,6 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "game/raw.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/world.h"
@@ -67,114 +66,94 @@ constexpr std::uintptr_t kInitReciprocals = 0x004a1eb0;
 constexpr std::uintptr_t kSetPromotionCost = 0x00508450;   // (player)
 constexpr std::uintptr_t kInitStatisticsKernel = 0x004ff4c0;
 
-constexpr std::size_t kMapEffects = 0x14d2bc8;  // the MapEffects member (raw-ok: region start, re/world_layout.md)
-constexpr std::size_t kPlayerScratch = 0x1195d7c;  // int32[20] zeroed per player (raw-ok: no other use known)
 constexpr std::size_t kSyncBlockBytes = 0x1000;    // zeroed from g_syncChecksums up to g_syncRandomHistory
 
-// A region the constructor zeroes with rep stos: offset, dwords (raw-ok:
-// the original's block sizes, re/world_layout.md names them).
-struct Block {
-    std::size_t offset;
-    std::size_t dwords;
-};
-
-// A table whose high-water mark is cleared, zeroed, and its records marked.
-struct Table {
-    std::size_t mark;      // the high-water mark dword
-    std::size_t offset;    // the first record
-    std::size_t dwords;    // rep stos count
-    std::size_t stride;    // record size
-    std::size_t records;
-    std::uint8_t marker;   // byte 0 of each record
-};
-
-std::uint8_t* Bytes(CGameData* world) {
-    return reinterpret_cast<std::uint8_t*>(world);  // raw-ok: the constructor clears whole regions by size
+template <typename T>
+void Zero(T& field) {
+    std::memset(&field, 0, sizeof(field));
 }
 
-void Zero(CGameData* world, const Block& block) {
-    std::memset(Bytes(world) + block.offset, 0, block.dwords * 4);
-}
-
-void Mark(CGameData* world, std::size_t offset, std::size_t stride, std::size_t records, std::uint8_t value) {
-    for (std::size_t r = 0; r < records; ++r) {
-        Bytes(world)[offset + r * stride] = value;
+// Byte 0 of every record: the "free" marker.
+template <typename Record>
+void MarkRecords(Record* records, std::size_t count, std::uint8_t marker) {
+    for (std::size_t r = 0; r < count; ++r) {
+        *reinterpret_cast<std::uint8_t*>(&records[r]) = marker;
     }
 }
 
-void ResetTable(CGameData* world, const Table& t) {
-    RawAt<std::uint32_t>(world, t.mark) = 0;
-    std::memset(Bytes(world) + t.offset, 0, t.dwords * 4);
-    Mark(world, t.offset, t.stride, t.records, t.marker);
+// A table: its high-water mark cleared, zeroed, its records marked free.
+template <typename Mark, typename Record, std::size_t Count>
+void ResetTable(Mark& highWater, Record (&records)[Count], std::uint8_t marker) {
+    highWater = 0;
+    Zero(records);
+    MarkRecords(records, Count, marker);
 }
 
-// 0x4fca7e..0x4fcbdb: the record tables (raw-ok: offsets and sizes as the
-// original's rep stos and marking loops have them).
+constexpr std::uint8_t kFreeRecord = 0xff;
+
+// 0x4fca7e..0x4fcbdb: the record tables. (The original clears the region
+// ids and the 4096- and 8192-id tables twice, and the presence maps once
+// more byte by byte.)
 void ResetRecordTables(CGameData* world) {
-    // Effects +0x36700 (10000 x 0x14; word 0 = 0), mark +0x67440.
-    RawAt<std::uint32_t>(world, 0x67440) = 0;
-    std::memset(Bytes(world) + 0x36700, 0, 0xc350 * 4);
-    for (std::size_t r = 0; r < 10000; ++r) {
-        RawAt<std::uint16_t>(world, 0x36700 + r * 0x14) = 0;
+    world->timer_high_water = 0;
+    Zero(world->timers);
+    for (layout::Timer& timer : world->timers) {
+        timer.type = 0;
     }
-    ResetTable(world, {0x12a5e5c, 0x12a5e60, 0x7d000, 0x40, 32000, 0xff});  // settlers
-    ResetTable(world, {0x1499e60, 0x1499e64, 0xe290, 0x3a, 4000, 0xff});    // buildings
-    Zero(world, {0xe114dc, 0x40});                                         // walk-region ids (twice)
-    Zero(world, {0xe114dc, 0x40});
-    ResetTable(world, {0xe114d8, 0xe145e8, 0xb8000, 0x2e0, 4096, 0xff});   // areas
-    RawAt<std::uint32_t>(world, 0xe115dc) = 0;                             // area mark
-    Zero(world, {0xe115e4, 0x400});                                        // 4096-id table (twice)
-    Zero(world, {0xe115e4, 0x400});
-    RawAt<std::uint32_t>(world, 0xe115e0) = 0;
-    Zero(world, {0xe125e8, 0x800});                                        // 8192-id table (twice)
-    Zero(world, {0xe125e8, 0x800});
-    ResetTable(world, {0xe125e4, 0x10f45e8, 0x57e4, 0x5a, 1000, 0xff});    // trade records
-    RawAt<std::uint32_t>(world, 0x110a578) = 0;                            // trade mark
-    ResetTable(world, {0x1238858, 0x123885c, 0x1b580, 0xe, 32000, 0});     // piles
-    std::memset(Bytes(world) + 0x1196024, 0, 0x233ac * 4);                 // levelling jobs (20 x 30)
-    Mark(world, 0x1196024, 0x3c2, 600, 0);
-    ResetTable(world, {0x14d28a4, 0x14d28a8, 0xc8, 0x10, 50, 0});          // reveal points
-    // Presence maps A and B, then the redundant byte loop over both.
-    Zero(world, {0xde7448, 0x2d00});
-    Zero(world, {0xdf2848, 0x2d00});
+    ResetTable(world->settler_high_water, world->settlers, kFreeRecord);
+    ResetTable(world->building_high_water, world->buildings, kFreeRecord);
+    Zero(world->walk_region_used);
+    ResetTable(world->walk_region_high_water, world->areas, kFreeRecord);
+    world->area_high_water = 0;
+    Zero(world->ids4096_used);
+    world->ids4096_high_water = 0;
+    Zero(world->wide_region_used);
+    ResetTable(world->wide_region_high_water, world->trades, kFreeRecord);
+    world->trade_high_water = 0;
+    ResetTable(world->pile_high_water, world->piles, 0);
+    Zero(world->site_cache);
+    ResetTable(world->reveal_point_high_water, world->reveal_points, 0);
+    Zero(world->warmap_a);
+    Zero(world->warmap_b);
 }
 
-// 0x4fcc49..0x4fcce3 (raw-ok: the original's blocks).
-constexpr Block kBlocks[] = {
-    {0x67444, 0x360000},  // (from the effects' end on: the tile map etc.)
-    {0x2f990, 0xbb8},     // ring: AI events
-    {0x32878, 0xfa0},     // ring: events
-    {0x2d320, 0x4b0},     // notifications
-    {0x2e5e0, 0x4ec},     // notification timers
-    {0x1158788, 0xc73d},  // territory claims
-    {0x1195fd4, 0x14},    // per-player race copy
-    {0x1223656, 0x5480},  // minimap image
-    {0x118a47c, 0x2710},  // player settler lists
-};
+// 0x4fcc49..0x4fcce3.
+void ClearMapAndRings(CGameData* world) {
+    Zero(world->tiles);
+    Zero(world->pending_events);
+    Zero(world->events);
+    Zero(world->notifications);
+    Zero(world->notification_timers);
+    Zero(world->territory_scratch);
+    Zero(world->player_races);
+    Zero(world->minimap);
+    Zero(world->active_settlers);
+}
 
 void ResetPlayer(CGameData* world, std::uint32_t p) {
     layout::Player& player = world->players[p];
-    std::uint8_t* bytes = reinterpret_cast<std::uint8_t*>(&player);
-    RawAt<std::int32_t>(world, kPlayerScratch + 4 * p) = 0;
-    // (raw-ok: the player record's fields as the constructor sets them;
-    // their names, where known, are in layout::Player)
-    RawAt<std::int32_t>(bytes, 0x00) = 0;
-    RawAt<std::int32_t>(bytes, 0x18) = 0;
-    RawAt<std::int32_t>(bytes, 0x1c) = -1;
-    RawAt<std::int32_t>(bytes, 0x80) = 0x80;
-    RawAt<std::int32_t>(bytes, 0x8c) = 0;
-    RawAt<std::int32_t>(bytes, 0x90) = 0;
-    for (std::size_t at = 0xb8; at <= 0xd8; at += 4) {  // noqa-style: offsets
-        RawAt<std::int32_t>(bytes, at) = 0;
-    }
-    RawAt<std::int32_t>(bytes, 0x84) = 0xffff;
+    world->per_player_1195d7c[p] = 0;
+    player.active = 0;
+    player.town_placed = 0;
+    player.net_slot = -1;
+    player.soldier_strength = 0x80;
+    player.mana = 0;
+    player.mana_total = 0;
+    Zero(player.soldier_levels);
+    player.population = 0;
+    player.population_limit = 0;
+    player.population_limit_base = 0;
+    player.carriers = 0;
+    player.surplus_carriers = 0;
+    player.surplus_carriers_marked = 0;
+    player.site_stamp = 0xffff;
     world->SetPromotionCost(p);
-    std::memset(bytes + 0x20, 0, 0x18 * 4);
-    for (std::size_t at = 0x94; at < 0xb4; at += 4) {  // noqa-style: offsets
-        RawAt<std::int32_t>(bytes, at) = 1;
+    Zero(player.settler_lists);
+    for (std::int32_t& mana : player.spell_mana) {
+        mana = 1;
     }
-    bytes[0x124] = 0;
-    RawAt<std::int32_t>(bytes, 0x128) = 0;
+    player.map_revealed = 0;
+    player.map_revealed_tick = 0;
 }
 
 }  // namespace
@@ -187,13 +166,11 @@ using GameDataConstructFn = CGameData*(__fastcall*)(CGameData* self, void* edx);
 CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(self, nullptr);
     S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(
-        reinterpret_cast<layout::MapEffectTable*>(Bytes(self) + kMapEffects), nullptr);
-    RawAt<std::uint32_t>(self, 0) = vtables::kCGameData;
+        &self->map_effects, nullptr);
+    self->vtable = vtables::kCGameData;
     GameDebugLog(texts::kInitialisingGlobals);
-    RawAt<std::uint32_t>(self, 0x32870) = 0;  // (raw-ok: the AI event ring's indexes)
-    RawAt<std::uint32_t>(self, 0x32874) = 0;
-    RawAt<std::uint32_t>(self, 0x366f8) = 0;  // (raw-ok: the event ring's indexes)
-    RawAt<std::uint32_t>(self, 0x366fc) = 0;
+    self->pending_event_index = {0, 0};
+    self->event_index = {0, 0};
     g_stepCountdown = 0;
     g_fastForwarding = 0;
     g_dragSelecting = 0;
@@ -214,26 +191,24 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     self->BuildOffsetTable();
     self->InitReciprocals();
     ResetRecordTables(self);
-    for (const Block& block : kBlocks) {
-        Zero(self, block);
-    }
-    std::memset(Bytes(self) + 0x15394b1, 0, 0x77);  // VictoryConditions (raw-ok)
-    Zero(self, {0x1195dd4, 0x80});                   // pile claims
+    ClearMapAndRings(self);
+    Zero(self->victory_conditions);
+    Zero(self->pile_claims);
     g_pileClaimsCursor = 0;
-    RawAt<std::int32_t>(self, 0x2d264) = 0;  // (raw-ok: UI scalars, re/world_layout.md)
-    RawAt<std::int32_t>(self, 0x2d278) = 1;
-    RawAt<std::uint8_t>(self, 0x2d250) = 0;
-    RawAt<std::int32_t>(self, 0x2d274) = 0;
+    self->redraw = 0;
+    self->minimap_ready = 1;
+    self->counters_disabled = 0;
+    self->random_map_symmetry = 0;
     std::memset(&self->players[0], 0, sizeof(self->players));
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         ResetPlayer(self, p);
     }
-    RawAt<std::int32_t>(self, 0x2d308) = 0;  // tutorial step (raw-ok)
-    RawAt<std::int32_t>(self, 0x2d304) = 0;  // tutorial wait (raw-ok)
-    RawAt<std::uint32_t>(self, 0x15394ac) = 0;  // UI feedback count (raw-ok)
-    RawAt<std::uint8_t>(self, 0x15394b0) = 0;
-    std::memset(Bytes(self) + 0x38, 0, 0xb400 * 4);  // statistics history (raw-ok)
-    RawAt<std::int32_t>(self, 0x2d244) = 0;
+    self->tutorial_step = 0;
+    self->tutorial_wait = 0;
+    self->ui_feedback_count = 0;
+    self->flag15394b0 = 0;
+    Zero(self->statistics);
+    self->chart_selection = 0;
     self->InitStatisticsKernel();
     g_unk7deb4c = 0;
     std::memset(&g_syncChecksums.get(), 0, kSyncBlockBytes);
@@ -364,7 +339,7 @@ void CompareConstruct(test::Context& ctx, GameDataConstructFn candidate, int cas
 // Wrong: the buildings' free marker is left out.
 CGameData* __fastcall WrongConstruct(CGameData* self, void* edx) {
     CGameData* result = CGameData_Construct(self, edx);
-    Bytes(self)[0x1499e64] = 0;
+    self->buildings[0].owner = 0;
     return result;
 }
 

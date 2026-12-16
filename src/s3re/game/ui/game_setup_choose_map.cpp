@@ -344,7 +344,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
     argument.AssignSubstr(&self->map_name, 0u, kAll);
     S3RE_CALL(kStaticSetText, CStaticText_SetText)(&self->map_folder_text, nullptr, argument);
     if (dialog != 0) {
-        CallVirtual(ElementAt(dialog + 4), 0, 1u);
+        reinterpret_cast<CMapSelectDialog*>(dialog)->Element()->Virtual().DeletingDestructor(1);
     }
     return self->UpdateControls();
 }

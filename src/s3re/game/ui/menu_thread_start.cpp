@@ -229,7 +229,7 @@ bool HasStartupMap() {
     String map;
     const auto* const result = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
         reinterpret_cast<std::uint32_t>((reinterpret_cast<const game::GameConfig*>(g_config.address()))
-                                            ->StartMap(reinterpret_cast<msvc6::String*>(Address(&map))))));
+                                            ->StartMap(reinterpret_cast<msvc6::String*>(&map)))));
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;
     __try {
@@ -280,7 +280,7 @@ ValueLink* NewLink(framework::PtrSList* list) {
 
 void Append(framework::PtrSList* list, ValueLink* link) {
     if (link != nullptr) {
-        S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(list)),
+        S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(list),
                                                  nullptr, Address(link));
         list->last = link;  // (insert puts it first; the new last link makes it an append)
     } else {

@@ -98,7 +98,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self, void*) {
 // if it has one, else as its event.
 std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c) {
-    auto* handlePart = reinterpret_cast<framework::CWin32Handle*>(AddressOf(self->handle_part));
+    auto* handlePart = reinterpret_cast<framework::CWin32Handle*>(self->handle_part);
     if (self->creator != 0) {
         using CreatorFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
         const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(a, b, c);

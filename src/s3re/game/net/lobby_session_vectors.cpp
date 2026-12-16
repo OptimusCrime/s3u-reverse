@@ -205,7 +205,7 @@ void Unwind(const VectorKind& kind, Stage stage, watcom::VectorBase* local, std:
 // The try block of TakeChatMessages (the section left on the way out by
 // its catch(...)).
 void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
-    auto* const messages = reinterpret_cast<watcom::VectorBase*>(session->chatMessages);
+    auto* const messages = &session->chatMessages;
     __try {
         if (local != messages) {  // the inlined operator=
             if (S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
@@ -240,7 +240,7 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, std::uint
                      volatile Stage* stage) {
     ConstructLocal(kPrivateChats, local);
     *stage = Stage::LocalBuilt;
-    auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
+    auto* const chats = &session->privateChats;
     for (std::uint32_t i = 0; i < chats->length; ++i) {
         const std::uint32_t index = S3RE_CALL(kPrivateIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(
             reinterpret_cast<watcom::VectorBase*>(chats), nullptr, i);
@@ -407,7 +407,7 @@ void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours,
             std::memcpy(initial.data() + kElementsAt + e * kind.elementBytes, &vtable, 4);
         }
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
+        auto* const chats = &session->privateChats;
         chats->length = rng.Below(5);
         chats->data = test::scene::SceneAt(kElementsAt);
         test::scene::RunOptions options;
@@ -436,7 +436,7 @@ std::uint32_t __fastcall WrongTake(lobby::LobbySession* self, void* /*edx*/, std
     volatile Stage stage = Stage::None;
     ConstructLocal(kChats, &local);
     Call(kSectionEnter, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));
-    auto* const messages = reinterpret_cast<watcom::VectorBase*>(session->chatMessages);
+    auto* const messages = &session->chatMessages;
     if (Call(kChatResize, Address(&local), 0) != 0 && local.length > 0) {
         local.length = 0;
     }
@@ -454,7 +454,7 @@ std::uint32_t __fastcall WrongPrivate(lobby::LobbySession* self, void* /*edx*/, 
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     ConstructLocal(kPrivateChats, &local);
-    auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
+    auto* const chats = &session->privateChats;
     for (std::uint32_t i = 0; i < chats->length; ++i) {
         const std::uint32_t index = Call(kPrivateIndexCheck, Address(chats), i);
         Call(kPrivateInsertAt, Address(&local), 0, chats->data + index * kPrivateChatBytes);

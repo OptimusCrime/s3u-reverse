@@ -398,10 +398,10 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     VirtualCall0(AddressOf(&self->event78.vtable), 1);
     VirtualCall0(AddressOf(&self->event64.vtable), 1);
     const std::uintptr_t settings = g_gameSettings.address();
-    if ((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings))->IsMultiplayer() & 0xff) != 0) {
+    if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
         reinterpret_cast<net::NetSession*>(self->net_session)->CloseSession();
     } else {
-        reinterpret_cast<GameSettings*>(settings)->Reset();
+        g_gameSettings->Reset();
     }
 }
 

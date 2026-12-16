@@ -104,7 +104,7 @@ constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;
 
-VectorBase* ChatsOf(LobbySession* session) { return reinterpret_cast<VectorBase*>(session->privateChats); }
+VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
 
 // The chat `i` after the vector's index check (0x44db00).
 std::uint32_t ChatAt(VectorBase* chats, std::uint32_t i) {
@@ -335,11 +335,11 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const groups = reinterpret_cast<VectorBase*>(session->groups11c);
+        auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
         groups->data = test::scene::SceneAt(kGroupsAt);
         groups->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
-        auto* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
+        auto* const chats = &session->privateChats;
         chats->data = test::scene::SceneAt(kChatsAt);
         chats->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
         for (std::uint32_t k = 0; k < 4; ++k) {

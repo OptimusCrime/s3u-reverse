@@ -28,6 +28,7 @@
 
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -54,22 +55,13 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
-S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
-S3RE_CODE_CONSTANT std::uintptr_t kRefreshShortcuts = S3RE_CODE(0x00460120, MenuCNetThread_RefreshConnectionShortcuts);   // Menus::CNetThread::RefreshConnectionShortcuts
 S3RE_CODE_CONSTANT std::uintptr_t kSessionCall = S3RE_CODE(0x00470160, Net_CallSession5bb910);        // Net_CallSession5bb910
-constexpr std::uintptr_t kCreateLocalPlayer = 0x00470250;  // CNetSession::CreateLocalPlayer
 S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
 S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
 S3RE_CODE_CONSTANT std::uintptr_t kEmptyHook = S3RE_CODE(0x0059f200, NoOp);          // NoOp
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);            // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);      // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);             // GameSettings::IsHost
 S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 
 constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok: text id
-constexpr std::uint32_t kPlayerLinkOffset = 0x2c;   // the local player's list link
 constexpr std::uint32_t kEnterCountdown = 5;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
@@ -128,19 +120,19 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, vo
     MakeEmptyString(first);
     msvc6::String second;
     MakeEmptyString(second);
-    self->local_player = reinterpret_cast<framework::CPlayer*>(
+    self->local_player = reinterpret_cast<framework::CLocalPlayer*>(
         static_cast<std::uintptr_t>(self->session->CreateLocalPlayer(&second, 0, Word(&first))));
     DestroyString(second);
     DestroyString(first);
 
     // 0x4610a6: the local player into the list.
-    std::uint32_t link = self->local_player != nullptr ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)) + kPlayerLinkOffset : 0;
-    const std::uint32_t node = Call1(kNewLink, Word(&self->waitables), Word(&link));
+    std::uint32_t link = Word(framework::CLocalPlayer::WaitableOf(self->local_player));
+    const std::uint32_t node = Call1(kNewLink, Word(&self->waits.waitables), Word(&link));
     if (node != 0) {
-        Call1(kListInsert, Word(&self->waitables), node);
-        self->waitables.last = node;
+        Call1(kListInsert, Word(&self->waits.waitables), node);
+        self->waits.waitables.last = reinterpret_cast<void*>(static_cast<std::uintptr_t>(node));
     } else {
-        Call0(kEmptyHook, Word(&self->waitables));
+        Call0(kEmptyHook, Word(&self->waits.waitables));
     }
     self->poll_countdown = kEnterCountdown;
 
@@ -186,6 +178,22 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);             // GameSettings::IsHost
+
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
+
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);      // Win32::CLock::CLock
+
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);            // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kCreateLocalPlayer = 0x00470250;  // CNetSession::CreateLocalPlayer
+
+S3RE_CODE_CONSTANT std::uintptr_t kRefreshShortcuts = S3RE_CODE(0x00460120, MenuCNetThread_RefreshConnectionShortcuts);   // Menus::CNetThread::RefreshConnectionShortcuts
+
+S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
+
+S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
 
 namespace kit = ui::kit;
 using kit::kThis;

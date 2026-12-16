@@ -61,6 +61,7 @@
 
 #include "game/framework/running_session.h"
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -100,25 +101,10 @@ namespace {
 using net::kNetPlayers;
 using net::NetThread;
 
-constexpr std::uintptr_t kNet46f250 = 0x0046f250;           // CNetThread::BroadcastCorrectExecuteTo (ours)
-constexpr std::uintptr_t kOnMaxExecuteTo = 0x0046d7c0;      // CNetThread::OnMaxExecuteTo (ours, below)
-constexpr std::uintptr_t kSessionHostRecord = 0x00471590;   // Net_sub_471590 (the session's player record)
-constexpr std::uintptr_t kSettingsPlayerIndex = 0x00434ec0;  // GameSetup_sub_434ec0 (index of a net id; -1: none)
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread's packet CRC
 constexpr std::uintptr_t kNetThreadBaseDestroy = 0x0046a050;  // CNetThreadBase::~CNetThreadBase (ours)
-constexpr std::uintptr_t kGetSessionDesc = 0x005c0900;      // DirectX::CNetSession: read the session description
-constexpr std::uintptr_t kSetSessionDesc = 0x005c0930;      // ... write it
-constexpr std::uintptr_t kGetConnectionSettings = 0x005c0a90;
-constexpr std::uintptr_t kSetConnectionSettings = 0x005c0ac0;
-constexpr std::uintptr_t kStringAssignText = 0x00413d70;    // std::string = const char*
-constexpr std::uintptr_t kNet4718b0 = 0x004718b0;           // Net_sub_4718b0
 constexpr std::uintptr_t kErrorHook = 0x0059f200;           // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kSettingsAcceptsPlayerData = 0x00431900;  // GameSettings (bool)
-constexpr std::uintptr_t kSettingsSetPlayerData = 0x00435820;
 constexpr std::uintptr_t kRemotePlayerConstruct = 0x005bd960;
-constexpr std::uintptr_t kPlayerAttach = 0x005c0ee0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kFoldedDestructor = 0x00428720;    // a bare `ret` (DebugLog in this build)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 // The game settings object.
@@ -130,7 +116,6 @@ constexpr std::uint8_t kMessageMaxExecuteTo = 0x17;
 constexpr std::uint32_t kMaxExecuteToBytes = 12;
 constexpr std::uint32_t kMaxExecuteToDwords = 3;
 constexpr std::uint32_t kPacketBytes = 16;           // CRC + the message
-constexpr std::uint32_t kSendSlot = 4;               // DirectX::CLocalPlayer: send
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint32_t kSessionDescBytes = 0x190;
 constexpr std::uint32_t kConnectionBytes = 0x400;
@@ -210,7 +195,7 @@ std::uint32_t __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, st
     header[1] = 0;
     header[2] = static_cast<std::uint8_t>(kMaxExecuteToBytes);
     header[3] = 0;
-    self->host_player = 0;
+    self->host_player = nullptr;
     self->ttp_refused = 1;
     self->new_host_time = self->now;
     self->host_index = 0xFFFFFFFFu;
@@ -221,19 +206,11 @@ std::uint32_t __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, st
         self->host_index = self->local_index;
         return self->OnMaxExecuteTo(Address(message), self->local_index);
     }
-    const std::uint32_t host =
-        S3RE_CALL_AS(kSessionHostRecord, NetPlayerOfId, Member1)(self->session, nullptr, player);
-    self->host_player = host;
-    self->host_index = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
-                                ->NetIdOfPlayer(DwordAt(host + 8));
+    self->host_player = self->session->PlayerOfId(player);
+    self->host_index = g_gameSettings->NetIdOfPlayer(self->host_player->id);
     std::uint32_t packet[1 + kMaxExecuteToDwords] = {0, message[0], message[1], message[2]};
     packet[0] = self->Crc32(Address(&packet[1]), kMaxExecuteToDwords);
-    const std::uint32_t localPlayer = self->local_player;
-    const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(DwordAt(localPlayer))[kSendSlot];
-    using SendFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t to, std::uint32_t flags,
-                                              std::uint32_t data, std::uint32_t size);
-    return reinterpret_cast<SendFn>(send)(localPlayer, nullptr, self->host_player, kSendGuaranteed, Address(packet),
-                                          kPacketBytes);
+    return self->local_player->Send(self->host_player, kSendGuaranteed, packet, kPacketBytes);
 }
 
 // Purpose: Destroys the single-player bounce thread (its helper object,
@@ -308,18 +285,15 @@ std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*,
         return 0;
     }
     const std::uint32_t id = DwordAt(player + 8);
-    if (id == DwordAt(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local_player)) + 8)) {
+    if (id == session->local_player->id) {
         return 0;
     }
-    if (static_cast<std::uint8_t>((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
-                                      ->FirstSetupHasParty()) == 0) {
+    if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
         return 0;
     }
-    const std::uint32_t index = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
-                                    ->NetIdOfPlayer(DwordAt(player + 8));
+    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(DwordAt(player + 8));
     if (index != 0xFFFFFFFFu) {
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
-            ->UpdatePlayerFromNet(index);
+        g_gameSettings->UpdatePlayerFromNet(index);
         return 0;
     }
     GameDebugLog(texts::kNetSetPlayerDataNoNetId, DwordAt(player + 8));
@@ -400,6 +374,38 @@ S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, Member2, Original_SkipListUInt_D
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;               // DirectX::CLocalPlayer: send
+
+constexpr std::uintptr_t kFoldedDestructor = 0x00428720;    // a bare `ret` (DebugLog in this build)
+
+constexpr std::uintptr_t kPlayerAttach = 0x005c0ee0;
+
+constexpr std::uintptr_t kSettingsSetPlayerData = 0x00435820;
+
+constexpr std::uintptr_t kSettingsAcceptsPlayerData = 0x00431900;  // GameSettings (bool)
+
+constexpr std::uintptr_t kNet4718b0 = 0x004718b0;           // Net_sub_4718b0
+
+constexpr std::uintptr_t kStringAssignText = 0x00413d70;    // std::string = const char*
+
+constexpr std::uintptr_t kSetConnectionSettings = 0x005c0ac0;
+
+constexpr std::uintptr_t kGetConnectionSettings = 0x005c0a90;
+
+constexpr std::uintptr_t kSetSessionDesc = 0x005c0930;      // ... write it
+
+constexpr std::uintptr_t kGetSessionDesc = 0x005c0900;      // DirectX::CNetSession: read the session description
+
+constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread's packet CRC
+
+constexpr std::uintptr_t kSettingsPlayerIndex = 0x00434ec0;  // GameSetup_sub_434ec0 (index of a net id; -1: none)
+
+constexpr std::uintptr_t kSessionHostRecord = 0x00471590;   // Net_sub_471590 (the session's player record)
+
+constexpr std::uintptr_t kOnMaxExecuteTo = 0x0046d7c0;      // CNetThread::OnMaxExecuteTo (ours, below)
+
+constexpr std::uintptr_t kNet46f250 = 0x0046f250;           // CNetThread::BroadcastCorrectExecuteTo (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -724,7 +730,7 @@ std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx) {
 }
 // Wrong: the host's record kept when the local player is the host.
 std::uint32_t __fastcall WrongNewHost(net::NetThread* self, void* edx, std::uint32_t message, std::uint32_t player) {
-    const std::uint32_t before = self->host_player;
+    framework::CPlayer* const before = self->host_player;
     const std::uint32_t result = CNetThread_OnNetNewHost(self, edx, message, player);
     if (self->is_host != 0) {
         self->host_player = before;

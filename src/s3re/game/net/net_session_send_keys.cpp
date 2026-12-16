@@ -30,6 +30,7 @@
 // a handful.
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -60,8 +61,7 @@ constexpr std::uint32_t kRecipientsGrow = 5;
 constexpr std::uint8_t kMessageTypedKeys = 0x1b;
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kMaxKeys = 1022;  // the room in the original's frame
-constexpr std::uint32_t kSendSlot = 4;    // DirectX::CLocalPlayer: send
-constexpr std::uint32_t kSendTo = 0;      // everyone
+constexpr framework::CPlayer* kSendTo = nullptr;      // everyone
 constexpr std::uint32_t kSendGuaranteed = 1;
 
 #pragma pack(push, 1)
@@ -105,14 +105,8 @@ std::uint32_t __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*,
         message.keys[i] = reinterpret_cast<const std::uint16_t*>(static_cast<std::uintptr_t>(keys->data))[i];
     }
     const std::uint32_t count = keys->length;
-    const std::uint32_t player = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const net::NetSession*>(self)->local_player));
-    const std::uint32_t send =
-        reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(
-            static_cast<std::uintptr_t>(player))))[kSendSlot];
-    using SendFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t to, std::uint32_t flags,
-                                              std::uint32_t data, std::uint32_t size);
-    reinterpret_cast<SendFn>(send)(player, nullptr, kSendTo, kSendGuaranteed, Word(&message.type),
-                                   count * 2 + kHeaderBytes);
+    reinterpret_cast<const net::NetSession*>(self)->local_player->Send(kSendTo, kSendGuaranteed, &message.type,
+                                                                       count * 2 + kHeaderBytes);
     // 0x471fd1..0x472004: ~WCBareVectorBase<int> inlined.
     message.recipients.vtable = vtables::kWCBareVectorBase_int;
     if (message.recipients.data == 0) {
@@ -130,6 +124,8 @@ std::uint32_t __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;    // DirectX::CLocalPlayer: send
 
 namespace kit = ui::kit;
 using kit::kThis;

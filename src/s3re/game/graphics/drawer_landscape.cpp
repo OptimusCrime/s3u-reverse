@@ -206,8 +206,8 @@ struct Drawing {
     bool SoundEnabled() const { return S3RE_CALL_AS(kSoundIsEnabled, CSoundData_IsEnabled, bool(__fastcall*)(void* self, void* edx))(self->sound, nullptr); }
     bool NearView() const { return S3RE_CALL_AS(kIsNearView, Render_IsNearView, Arg2Fn)(self, nullptr, x, ScreenY()) != 0; }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
-        void* const effect = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(id, kAnyVariant)))));
+        void* const effect =
+            reinterpret_cast<void*>(reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(id, kAnyVariant));
         (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
     }
 

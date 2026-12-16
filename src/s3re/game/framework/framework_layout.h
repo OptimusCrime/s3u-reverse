@@ -296,25 +296,7 @@ struct CDirectDraw {
 };
 static_assert(offsetof(CDirectDraw, owns) == 8);
 
-// Watcom's intrusive singly linked list as DirectX::CGameDrawer keeps its
-// surfaces and palettes (WCPtrSList<T>: links of next + pointer; +8 the last
-// link, its next the first; vtable slot 1 destroys a link, slot 2 compares
-// two elements; watcom/isv_slist.cpp) and an iterator over one.
-struct PtrSList {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t unk04;   // +0x04
-    void* last;            // +0x08 the last link (0: empty)
-    std::int32_t count;    // +0x0c
-    void* allocator;       // +0x10 link allocator or 0
-    void* deallocator;     // +0x14 (probably)
-};
-static_assert(sizeof(PtrSList) == 0x18);
-// Win32::CWin32WaitableBag: the objects a thread's loop waits for.
-struct CWaitableBag {
-    std::uint32_t vtable;  // +0x00
-    PtrSList waitables;    // +0x04 of CWaitable*
-};
-static_assert(sizeof(CWaitableBag) == 0x1c);
+// An iterator over a PtrSList (thread_layout.h).
 struct PtrSListIter {
     std::uint32_t vtable;  // +0x00
     std::uint32_t unk04;   // +0x04

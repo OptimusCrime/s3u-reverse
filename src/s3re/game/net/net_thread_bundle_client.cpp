@@ -20,6 +20,7 @@
 //   DebugLog(0x69cb2c, +0x1d4[+0x9c], count * 4). EAX: unused.
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -44,8 +45,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kDebugLog = 0x00428720;    // DebugLog (cdecl)
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;       // CNetThread::Crc32(data, dwords)
-constexpr std::uint32_t kSendSlot = 4;              // the sender object (+0x98)
 constexpr std::uint32_t kPacketDwords = 0x9c40 / 4;
 constexpr std::uint32_t kFirstPacketsAlways = 3;
 constexpr std::uint32_t kBundleDwords = 125;
@@ -62,19 +61,27 @@ using LogFn = void(__cdecl*)(std::uint32_t, ...);
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Dword(std::uint32_t address) {
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(address));
+// A packet: byte 2 its size, byte 3 counts how often it was sent.
+// An element of `outgoing` (a CRequestType).
+struct OutgoingRecord {
+    std::uint32_t vtable;
+    std::uint8_t* packet;  // +0x04
+};
+// An element of `acknowledge_vector`: the packet comes first.
+struct RepeatRecord {
+    std::uint8_t* packet;  // +0x00
+};
+template <typename Record>
+std::uint8_t* PacketAt(const watcom::VectorBase& v, std::uint32_t index) {
+    return reinterpret_cast<Record* const*>(static_cast<std::uintptr_t>(v.data))[index]->packet;
 }
-std::uint8_t* Bytes(std::uint32_t address) {
-    return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
+std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) {
+    return PacketAt<RepeatRecord>(thread->acknowledge_vector, index);
 }
-std::uint32_t ElementAt(const watcom::VectorBase& v, std::uint32_t index) {
-    return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
-}
-// outgoing[index]'s record, through IndexCheck.
-std::uint32_t OutgoingRecord(net::NetThread* thread, std::uint32_t index) {
+// outgoing[index]'s packet, through IndexCheck.
+std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&thread->outgoing)->Index(index);
-    return Dword(ElementAt(thread->outgoing, at) + 4);
+    return PacketAt<OutgoingRecord>(thread->outgoing, at);
 }
 
 }  // namespace
@@ -109,11 +116,11 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, vo
         if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
             break;
         }
-        ++Bytes(OutgoingRecord(self, index))[3];
-        const std::uint32_t sizeRecord = OutgoingRecord(self, index);
-        const std::uint32_t source = OutgoingRecord(self, index);
-        std::memcpy(bytes + 4 * count, Bytes(source), Bytes(sizeRecord)[2]);
-        count += Bytes(OutgoingRecord(self, index))[2] >> 2;
+        ++OutgoingPacket(self, index)[3];
+        const std::uint8_t* const sizePacket = OutgoingPacket(self, index);
+        const std::uint8_t* const source = OutgoingPacket(self, index);
+        std::memcpy(bytes + 4 * count, source, sizePacket[2]);
+        count += OutgoingPacket(self, index)[2] >> 2;
     }
     if (self->debug_log != 0 && index < self->outgoing.length) {
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetUnsentAnnounces.address(),
@@ -121,19 +128,17 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, vo
     }
     // 0x46baab: the packets to repeat, all of them.
     for (std::uint32_t i = 0; i < self->acknowledge_vector.length; ++i) {
-        const std::uint32_t record = Dword(ElementAt(self->acknowledge_vector, i));
-        ++Bytes(record)[3];
-        std::memcpy(bytes + 4 * count, Bytes(Dword(ElementAt(self->acknowledge_vector, i))),
-                    Bytes(Dword(ElementAt(self->acknowledge_vector, i)))[2]);
-        count += Bytes(Dword(ElementAt(self->acknowledge_vector, i)))[2] >> 2;
+        ++RepeatedPacket(self, i)[3];
+        const std::uint8_t* const repeated = RepeatedPacket(self, i);
+        std::memcpy(bytes + 4 * count, repeated, repeated[2]);
+        count += RepeatedPacket(self, i)[2] >> 2;
     }
     // 0x46bcc0: checksum and send.
     packet[0] = self->Crc32(Word(bytes + 4), count - 1);
     const std::uint32_t size = count * 4;
     self->bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
-        const std::uint32_t send = Dword(Dword(self->local_player) + 4 * kSendSlot);
-        reinterpret_cast<Member4>(send)(self->local_player, nullptr, self->host_player, 0, Word(packet), size);
+        self->local_player->Send(self->host_player, 0, packet, size);
     }
     if (self->debug_log != 0) {
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetBundleClientLog.address(),
@@ -148,6 +153,10 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;              // the sender object (+0x98)
+
+constexpr std::uintptr_t kCrc32 = 0x0046dbd0;       // CNetThread::Crc32(data, dwords)
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -238,7 +247,7 @@ std::uint32_t __fastcall WrongCounter(net::NetThread* self, void* edx, std::uint
     const std::uint32_t length = thread->acknowledge_vector.length;
     const std::uint32_t result = CNetThread_BundleNetDataClient(self, edx, a, b);
     if (thread->ttp_refused == 0 && length > 0) {
-        --Bytes(Dword(ElementAt(thread->acknowledge_vector, 0)))[3];
+        --RepeatedPacket(thread, 0)[3];
     }
     return result;
 }

@@ -67,7 +67,7 @@ struct BlockObject {
     }
     ~BlockObject() { object.Destroy(); }
     void Append(Message& m) {
-        object.AppendMessage(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Addr(&m.object))));
+        object.AppendMessage(reinterpret_cast<const void*>(&m.object));
     }
     void AppendId(std::uint32_t id) {
         object.AppendMessageId(id);

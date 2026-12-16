@@ -263,43 +263,43 @@ void EmptyString(void* string) {
     s->res = 0;
 }
 
+void ConstructShorts(watcom::VectorBase* shorts) {
+    S3RE_CALL(kUShortVectorConstruct, watcom::WCBareVectorBase_UShort_Construct)(
+        reinterpret_cast<watcom::UShortVectorBase*>(shorts), nullptr, kSetupVectorCapacity);
+    shorts->length = 0;
+    shorts->grow = kSetupVectorField18;
+    shorts->vtable = vtables::kWCValOrderedVector_ushort;
+}
+
 }  // namespace
 
 // Purpose: Sets up an empty player setup record (no strings, random race,
 // no start position).
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void* /*edx*/) {
-    auto* bytes = reinterpret_cast<std::uint8_t*>(self);
-    auto dword = [bytes](std::size_t offset, std::uint32_t value) {
-        std::memcpy(bytes + offset, &value, sizeof(value));  // raw-ok: unnamed fields of the record
-    };
-    dword(0x00, 0);
-    dword(0x04, 0);
-    dword(0x08, 0);
+    self->net_player = nullptr;
+    self->id04 = 0;
+    self->version = 0;
     self->value10 = kUnset;
     self->party = kUnset;
     EmptyString(&self->text18);
-    EmptyString(bytes + 0x28);  // the 16-bit string (same layout)
-    S3RE_CALL(kUShortVectorConstruct, watcom::WCBareVectorBase_UShort_Construct)(
-        reinterpret_cast<watcom::UShortVectorBase*>(bytes + 0x38), nullptr, kSetupVectorCapacity);
-    dword(0x38 + 0x14, 0);
-    dword(0x38 + 0x18, kSetupVectorField18);
-    dword(0x38, vtables::kWCValOrderedVector_ushort);
-    bytes[0x54] = 0;
-    dword(0x58, 0);
+    EmptyString(&self->wtext28);
+    ConstructShorts(&self->keys);
+    self->flag54 = 0;
+    self->value58 = 0;
     self->type = 0;
-    bytes[0x60] = 0;
+    self->byte60 = 0;
     self->race = kRandomRace;
     self->race_byte = 0;
-    dword(0x6c, kUnset);
-    dword(0x70, kUnset);
-    dword(0x74, 0);
-    dword(0x78, 0);
-    dword(0xa4, 0);
+    self->race6c = kUnset;
+    self->party70 = kUnset;
+    self->request74 = 0;
+    self->ping_count = 0;
+    self->ping_next = 0;
     self->saved_values[0] = kUnset;
     self->saved_values[1] = kUnset;
     self->saved_values[2] = kUnset;
     self->colour = kUnset;
-    dword(0xb8, 0);
+    self->clan = 0;
     EmptyString(&self->textBC);
     return self;
 }
@@ -316,7 +316,7 @@ DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::
     self->value10 = id;
     const auto allocator = static_cast<std::uint8_t>(id);  // (id's stack slot)
     self->text18.allocator = allocator;
-    reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uint8_t*>(self) + 0x28)->allocator = allocator;
+    self->wtext28.allocator = allocator;
     self->textBC.allocator = allocator;
     return self;
 }
@@ -326,21 +326,11 @@ namespace {
 // The plain fields both copy functions copy ([begin, end) byte ranges).
 constexpr std::size_t kCopiedFields[][2] = {{0x00, 0x0d}, {0x10, 0x18}, {0x54, 0x55},
                                             {0x58, 0x61}, {0x64, 0x69}, {0x6c, 0xbc}};
-constexpr std::size_t kWideName = 0x28;  // the 16-bit string (no name known)
-constexpr std::size_t kNamesVector = 0x38;
-
 void CopyPlainFields(DirkPlayer* self, const DirkPlayer* from) {
     for (const auto& range : kCopiedFields) {
         std::memcpy(reinterpret_cast<std::uint8_t*>(self) + range[0],  // raw-ok: unnamed fields of the record
                     reinterpret_cast<const std::uint8_t*>(from) + range[0], range[1] - range[0]);
     }
-}
-
-msvc6::WString* WideNameOf(DirkPlayer* setup) {
-    return reinterpret_cast<msvc6::WString*>(reinterpret_cast<std::uint8_t*>(setup) + kWideName);
-}
-const msvc6::WString* WideNameOf(const DirkPlayer* setup) {
-    return reinterpret_cast<const msvc6::WString*>(reinterpret_cast<const std::uint8_t*>(setup) + kWideName);
 }
 
 // std::string::assign(x, 0, n) 0x401d60 and std::wstring::assign(x, 0, n)
@@ -375,15 +365,10 @@ DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void* /*edx*/,
     EmptyString(&self->text18);
     self->text18.allocator = allocator;
     AssignString(&self->text18, &from->text18, 0xFFFFFFFFu);  // (a literal -1, not npos)
-    EmptyString(WideNameOf(self));
-    WideNameOf(self)->allocator = WideNameOf(from)->allocator;
-    AssignWide(WideNameOf(self), WideNameOf(from), g_wstringNpos);
-    auto* bytes = reinterpret_cast<std::uint8_t*>(self);
-    S3RE_CALL(kUShortVectorConstruct, watcom::WCBareVectorBase_UShort_Construct)(
-        reinterpret_cast<watcom::UShortVectorBase*>(bytes + kNamesVector), nullptr, kSetupVectorCapacity);
-    const std::uint32_t vectorFields[3] = {vtables::kWCValOrderedVector_ushort, 0, kSetupVectorField18};
-    std::memcpy(bytes + kNamesVector, &vectorFields[0], 4);          // raw-ok: the vector's vtable
-    std::memcpy(bytes + kNamesVector + 0x14, &vectorFields[1], 8);  // raw-ok: its +0x14 and +0x18
+    EmptyString(&self->wtext28);
+    self->wtext28.allocator = from->wtext28.allocator;
+    AssignWide(&self->wtext28, &from->wtext28, g_wstringNpos);
+    ConstructShorts(&self->keys);
     EmptyString(&self->textBC);
     self->textBC.allocator = allocator;
     AssignString(&self->textBC, &from->textBC, 0xFFFFFFFFu);
@@ -397,7 +382,7 @@ DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void* /*edx*/, const 
         return self;
     }
     CopyPlainFields(self, from);
-    AssignWide(WideNameOf(self), WideNameOf(from), g_wstringNpos);
+    AssignWide(&self->wtext28, &from->wtext28, g_wstringNpos);
     AssignString(&self->text18, &from->text18, g_stringNpos);
     AssignString(&self->textBC, &from->textBC, g_stringNpos);
     return self;
@@ -423,19 +408,15 @@ S3RE_HOOK_ALWAYS(0x0049f120, DirkPlayer_Set, SetupSetFn, Original_DirkPlayer_Set
 std::uint32_t __fastcall DirkPlayer_Set(DirkPlayer* self, void*, std::uint32_t type, std::uint32_t byte60,
                                              std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                              std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour) {
-    auto* bytes = reinterpret_cast<std::uint8_t*>(self);
-    auto dword = [bytes](std::size_t offset) -> std::uint32_t& {
-        return *reinterpret_cast<std::uint32_t*>(bytes + offset);  // raw-ok: unnamed fields of the record
-    };
-    bytes[0x60] = static_cast<std::uint8_t>(byte60);  // raw-ok: unnamed byte of the record
+    self->byte60 = static_cast<std::uint8_t>(byte60);
     self->type = type;
     self->party = party;
-    if (dword(0x70) == kUnset) {
-        dword(0x70) = party;
+    if (self->party70 == kUnset) {
+        self->party70 = party;
     }
     self->race = race;
-    if (dword(0x6c) == kUnset) {
-        dword(0x6c) = race;
+    if (self->race6c == kUnset) {
+        self->race6c = race;
     }
     self->race_byte = static_cast<std::uint8_t>(raceByte);
     self->saved_values[0] = a;

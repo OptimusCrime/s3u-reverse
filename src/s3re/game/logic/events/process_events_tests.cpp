@@ -523,7 +523,7 @@ constexpr std::uintptr_t kPlayerGetText = 0x005db260;
 constexpr std::uint32_t kVkReturn = 0x0d;
 
 std::vector<std::uint16_t> ChatText(CGameData* w) {
-    const auto* chat = reinterpret_cast<const msvc6::WString*>(ThreadOf(w)->chat_text);
+    const auto* chat = &ThreadOf(w)->chat_text;
     if (chat->ptr == nullptr) {
         return {};
     }
@@ -592,7 +592,7 @@ void CompareChatEnter(test::Context& ctx, ProcessEventsFn candidate, int cases) 
 // shorter.
 void __fastcall WrongChatEnter(CLogicThread* self, void* edx) {
     CLogicThread_ProcessEvents(self, edx);
-    auto* chat = reinterpret_cast<msvc6::WString*>(self->chat_text);
+    auto* chat = &self->chat_text;
     if (chat->len > 0) {
         --chat->len;
     }

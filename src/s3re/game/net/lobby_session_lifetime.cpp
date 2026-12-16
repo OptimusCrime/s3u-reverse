@@ -79,28 +79,21 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* edx
 
 namespace {
 
-constexpr std::uintptr_t kStopHelperThread = 0x005c4f30;   // CLobbySession::StopHelperThread (ours)
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;  // Win32::CMessagedThread::PostThreadMessage
 constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kStopWaitMilliseconds = 5000;
 constexpr std::uint32_t kThreadBaseEntry = 1;  // the helper thread's vbtable entry of its CThread base
 
 constexpr std::uintptr_t kGroupsClear = 0x0044d4e0;     // on the group vector at +0x11c (0)
-constexpr std::uintptr_t kSectionDestroy = 0x0060d660;  // Win32::CCriticalSection::~CCriticalSection
 constexpr std::uintptr_t kSession5ee520 = 0x005ee520;   // a Lobby::CUDPSession member (closes the socket?)
 S3RE_CODE_CONSTANT std::uintptr_t kUdpSessionDestroy = S3RE_CODE(0x005ee0e0, Lobby_CUDPSession_Destroy);  // Lobby::CUDPSession::~CUDPSession
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;      // std::string::_Tidy(free)
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // the string's unwind action
 constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0: its destructor ...
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
-constexpr std::uint32_t kGroupsCountOffset = 0x14;      // the group vector's count (from its start)
 constexpr std::uint32_t kSlotDeletingDestructor = 0;
 constexpr std::uint32_t kDeleteFlag = 1;
 
-constexpr std::uint32_t kGroups = 0x11c;
-constexpr std::uint32_t kText1a8 = 0x1a8;
-constexpr std::uint32_t kStream1e0 = 0x1e0;
+constexpr std::uint32_t kChatLogIos = 8;  // the ios part of the stream
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -157,23 +150,23 @@ constexpr std::int32_t kStateTextTidy = 11;
 constexpr std::int32_t kStateDone = -1;
 
 const Member kMembersBeforeStream[] = {
-    {14, 0x230, vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
+    {14, offsetof(LobbySession, chatBacklog), vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
 };
 const Member kMembersBeforeText[] = {
-    {12, 0x1b8, vtables::kWCOrderedVectorBase_String, S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50)},
+    {12, offsetof(LobbySession, textArguments), vtables::kWCOrderedVectorBase_String, S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50)},
 };
 const Member kMembersAfterText[] = {
-    {10, 0x18c, vtables::kWCValSList_CStatusMessage, S3RE_CODE(0x005dfe80, SListDestructor_5dfe80)},
-    {9, 0x170, vtables::kWCSortedVectorBase_uint, S3RE_CODE(0x005de270, VectorDestructor_5de270)},
-    {8, 0x154, vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
-    {7, 0x138, vtables::kWCOrderedVectorBase_CPrivateChat, S3RE_CODE(0x0044db90, ElementVectorDestructor_44db90)},
-    {6, 0x11c, vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x00458980, ElementVectorDestructor_458980)},
-    {5, 0xf8, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
-    {4, 0xdc, vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0)},
-    {3, 0xbc, vtables::kUIntVector, S3RE_CODE(0x00466190, VectorDestructor_466190)},
-    {2, 0xa0, vtables::kStringVector, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
-    {1, 0x84, vtables::kWCValSortedVector_String, S3RE_CODE(0x005df310, StringVectorDestructor_5df310)},
-    {0, 0x60, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
+    {10, offsetof(LobbySession, statusList), vtables::kWCValSList_CStatusMessage, S3RE_CODE(0x005dfe80, SListDestructor_5dfe80)},
+    {9, offsetof(LobbySession, ignoredPlayers), vtables::kWCSortedVectorBase_uint, S3RE_CODE(0x005de270, VectorDestructor_5de270)},
+    {8, offsetof(LobbySession, chatMessages), vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
+    {7, offsetof(LobbySession, privateChats), vtables::kWCOrderedVectorBase_CPrivateChat, S3RE_CODE(0x0044db90, ElementVectorDestructor_44db90)},
+    {6, offsetof(LobbySession, groups), vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x00458980, ElementVectorDestructor_458980)},
+    {5, offsetof(LobbySession, serverAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
+    {4, offsetof(LobbySession, serverData), vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0)},
+    {3, offsetof(LobbySession, patchIds), vtables::kUIntVector, S3RE_CODE(0x00466190, VectorDestructor_466190)},
+    {2, offsetof(LobbySession, patchVersions), vtables::kStringVector, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
+    {1, offsetof(LobbySession, patchFiles), vtables::kWCValSortedVector_String, S3RE_CODE(0x005df310, StringVectorDestructor_5df310)},
+    {0, offsetof(LobbySession, indexServerAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
 };
 
 // The unwind table: per state, the member's out-of-line destructor and the
@@ -186,22 +179,22 @@ struct UnwindAction {
 
 S3RE_CODE_CONSTANT UnwindAction kUnwind[] = {
     {0x000, kUdpSessionDestroy, -1},  // 0
-    {0x060, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 0},           // 1  ~WCValOrderedVector<CSocketAddress>
-    {0x084, S3RE_CODE(0x0044c980, StringVectorDestructor_44c980), 1},           // 2  ~WCValSortedVector<String>
-    {0x0a0, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 2},           // 3  ~WCValOrderedVector<String>
-    {0x0bc, S3RE_CODE(0x0044caa0, VectorDestructor_44caa0), 3},           // 4  ~WCValOrderedVector<unsigned int>
-    {0x0dc, S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0), 4},           // 5  ~WCValOrderedVector<CServerData>
-    {0x0f8, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 5},           // 6  ~WCValOrderedVector<CSocketAddress>
-    {0x11c, S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580), 6},           // 7  ~WCValSortedVector<CGroup>
-    {0x138, S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20), 7},           // 8  ~WCValOrderedVector<CPrivateChat>
-    {0x154, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 8},           // 9  ~WCValOrderedVector<CChatMessage>
-    {0x170, S3RE_CODE(0x00457a10, VectorDestructor_457a10), 9},           // 10 ~WCValSortedVector<unsigned int>
-    {0x18c, S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0), 10},          // 11 ~WCQueue<CStatusMessage>
-    {0x1a8, S3RE_CODE(0x00401b60, String_Destroy), 11},          // 12 ~string
-    {0x1b8, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 12},          // 13 ~WCValOrderedVector<String>
-    {0x1d8, S3RE_CODE(0x00411520, IfstreamCompleteDestructor), 13},          // 14 the stream (ifstream::vbase_destructor)
-    {0x230, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 14},          // 15 ~WCValOrderedVector<CChatMessage>
-    {0x1a8, kStringTidyFree, 11},     // 16 the string's _Tidy(true)
+    {offsetof(LobbySession, indexServerAddresses), S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 0},           // 1  ~WCValOrderedVector<CSocketAddress>
+    {offsetof(LobbySession, patchFiles), S3RE_CODE(0x0044c980, StringVectorDestructor_44c980), 1},           // 2  ~WCValSortedVector<String>
+    {offsetof(LobbySession, patchVersions), S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 2},           // 3  ~WCValOrderedVector<String>
+    {offsetof(LobbySession, patchIds), S3RE_CODE(0x0044caa0, VectorDestructor_44caa0), 3},           // 4  ~WCValOrderedVector<unsigned int>
+    {offsetof(LobbySession, serverData), S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0), 4},           // 5  ~WCValOrderedVector<CServerData>
+    {offsetof(LobbySession, serverAddresses), S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 5},           // 6  ~WCValOrderedVector<CSocketAddress>
+    {offsetof(LobbySession, groups), S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580), 6},           // 7  ~WCValSortedVector<CGroup>
+    {offsetof(LobbySession, privateChats), S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20), 7},           // 8  ~WCValOrderedVector<CPrivateChat>
+    {offsetof(LobbySession, chatMessages), S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 8},           // 9  ~WCValOrderedVector<CChatMessage>
+    {offsetof(LobbySession, ignoredPlayers), S3RE_CODE(0x00457a10, VectorDestructor_457a10), 9},           // 10 ~WCValSortedVector<unsigned int>
+    {offsetof(LobbySession, statusList), S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0), 10},          // 11 ~WCQueue<CStatusMessage>
+    {offsetof(LobbySession, text), S3RE_CODE(0x00401b60, String_Destroy), 11},          // 12 ~string
+    {offsetof(LobbySession, textArguments), S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 12},          // 13 ~WCValOrderedVector<String>
+    {offsetof(LobbySession, chatLog), S3RE_CODE(0x00411520, IfstreamCompleteDestructor), 13},          // 14 the stream (ifstream::vbase_destructor)
+    {offsetof(LobbySession, chatBacklog), S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 14},          // 15 ~WCValOrderedVector<CChatMessage>
+    {offsetof(LobbySession, text), kStringTidyFree, 11},     // 16 the string's _Tidy(true)
 };
 
 void Unwind(std::uint8_t* object, std::int32_t state) {
@@ -226,15 +219,15 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(object);
     session->StopHelperThread();
     S3RE_CALL(kGroupsClear, watcom::LobbyGroupVector_BareResize)(
-        reinterpret_cast<watcom::VectorBase*>(object + kGroups), nullptr, 0);
-    At(object, kGroups + kGroupsCountOffset) = 0;
+        &session->groups, nullptr, 0);
+    session->groups.length = 0;
     if (session->connection != nullptr) {
-        DeleteVirtually(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))));
+        DeleteVirtually(session->connection);
     }
-    void* const section = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));
+    framework::CCriticalSection* const section = session->lock;
     session->connection = nullptr;
     if (section != nullptr) {
-        reinterpret_cast<framework::CCriticalSection*>(section)->Destroy();
+        section->Destroy();
         msvc6::GameOperatorDelete(section);
     }
     session->lock = nullptr;
@@ -243,16 +236,18 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
         DestroyMember(object, member, state);
     }
     *state = kStateStream;
-    S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor)(object + kStream1e0, nullptr);
+    // The log file stream: its destructors' `this` is its ios part.
+    std::uint8_t* const ios = session->chatLog + kChatLogIos;
+    S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor)(ios, nullptr);
     S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(
-        reinterpret_cast<msvc6::old_ios::Ios*>(object + kStream1e0), nullptr);
+        reinterpret_cast<msvc6::old_ios::Ios*>(ios), nullptr);
     for (const Member& member : kMembersBeforeText) {
         DestroyMember(object, member, state);
     }
     *state = kStateTextErase;
-    (reinterpret_cast<msvc6::String*>(object + kText1a8))->Erase(0, msvc6::detail::Npos());
+    session->text.Erase(0, msvc6::detail::Npos());
     *state = kStateTextTidy;
-    (reinterpret_cast<msvc6::String*>(object + kText1a8))->Tidy(1);
+    session->text.Tidy(1);
     for (const Member& member : kMembersAfterText) {
         DestroyMember(object, member, state);
     }
@@ -268,23 +263,23 @@ S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread, decltype(&Lobb
 // seconds' wait) and deletes it.
 std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
-    std::uint32_t eax = session->helperThread;
-    if (session->helperThread != 0) {
+    std::uint32_t eax = Word(session->helperThread);
+    if (session->helperThread != nullptr) {
         void* error = nullptr;
         __try {
-            QuitAndWait(Pointer(session->helperThread));
+            QuitAndWait(session->helperThread);
         } __except (CatchCHResult(GetExceptionInformation(), &error)) {
             if (error != nullptr) {
                 msvc6::DeleteCaughtException(error);
             }
         }
-        eax = session->helperThread;
-        if (session->helperThread != 0) {
-            std::uint8_t* const second = ThreadBase(Pointer(session->helperThread)) + 4;  // the vtable after it
+        eax = Word(session->helperThread);
+        if (session->helperThread != nullptr) {
+            std::uint8_t* const second = ThreadBase(session->helperThread) + 4;  // the vtable after it
             eax = DeleteVirtually(second);
         }
     }
-    session->helperThread = 0;
+    session->helperThread = nullptr;
     return eax;
 }
 
@@ -295,8 +290,9 @@ S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, Session0Fn, Original_Lo
 // thread, deletes the connection and the lock, and destroys its lists.
 std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self);
-    At(object, 0) = vtables::kCLobbySession;
-    At(object, offsetof(LobbySession, vtable48)) = vtables::kCLobbySession_messageHandler;
+    auto* const session = static_cast<LobbySession*>(self);
+    session->vtable = vtables::kCLobbySession;
+    session->vtable48 = vtables::kCLobbySession_messageHandler;
     volatile std::int32_t state = kStateStart;
     __try {
         DestroyMembers(object, &state);
@@ -324,6 +320,14 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* /*e
 // calls in order, the world.
 
 namespace {
+
+constexpr std::uintptr_t kStringTidy = 0x00402170;      // std::string::_Tidy(free)
+
+constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n)
+
+constexpr std::uintptr_t kSectionDestroy = 0x0060d660;  // Win32::CCriticalSection::~CCriticalSection
+
+constexpr std::uintptr_t kStopHelperThread = 0x005c4f30;   // CLobbySession::StopHelperThread (ours)
 
 constexpr std::uint32_t kWorldBytes = 0x600;
 constexpr std::uint32_t kObjectAt = 0x40;
@@ -421,8 +425,8 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
     LobbySession* const session = reinterpret_cast<LobbySession*>(object);
     // The helper thread: its vbtable, the vtables at its CThread base and 4
     // bytes after it (slot 0 of each: ours).
-    if (session->helperThread != 0) {
-        session->helperThread = Word(base + kThreadAt);
+    if (session->helperThread != nullptr) {
+        session->helperThread = reinterpret_cast<lobby::HelperThread*>(base + kThreadAt);
         At(base + kThreadAt, 0) = Word(base + kThreadVbtableAt);
         std::uint8_t* const threadBase = ThreadBase(base + kThreadAt);
         At(threadBase, 0) = Word(base + kVtableAt);
@@ -431,11 +435,11 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
     At(base + kVtableAt, 0) = Word(reinterpret_cast<void*>(&FakeSlot2));
     At(base + kVtableAt, 8) = Word(reinterpret_cast<void*>(&FakeSlot1));
     if (session->connection != nullptr) {
-        session->connection = reinterpret_cast<lobby_protocol::LobbyProtocol*>(static_cast<std::uintptr_t>(Word(base + kConnectionAt)));
+        session->connection = reinterpret_cast<lobby_protocol::LobbyProtocol*>(base + kConnectionAt);
         At(base + kConnectionAt, 0) = Word(base + kVtableAt + 8);
     }
     g_block = withLock ? static_cast<std::uint8_t*>(msvc6::GameOperatorNew(0x18)) : nullptr;
-    session->lock = reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Word(g_block)));
+    session->lock = reinterpret_cast<framework::CCriticalSection*>(g_block);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(base));
@@ -487,7 +491,7 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
         vbtable[kThreadBaseEntry] = static_cast<std::int32_t>(8 + rng.Below(0x18) * 4);
         auto* const session = reinterpret_cast<LobbySession*>(start.data() + kObjectAt);
         if (rng.Chance(1, 4)) {
-            session->helperThread = 0;
+            session->helperThread = nullptr;
         }
         if (rng.Chance(1, 4)) {
             session->connection = nullptr;

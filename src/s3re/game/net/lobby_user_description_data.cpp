@@ -132,8 +132,7 @@ std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
     if (reinterpret_cast<Fn0>(layout.size)(self, nullptr) == 0) {
         return 0;
     }
-    void* const data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(self), nullptr)))));
+    void* const data = reinterpret_cast<void*>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(self), nullptr));
     return static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos)));
 }

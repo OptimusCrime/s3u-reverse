@@ -210,7 +210,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, c
 
     std::uint32_t senderId = Call(S3RE_CALL(kGetMember4, Folded_GetMember4), player);
     index = 0;
-    if (VectorFind(reinterpret_cast<VectorBase*>(session->ignoredPlayers), &senderId, kContainsMode, &index)) {
+    if (VectorFind(&session->ignoredPlayers, &senderId, kContainsMode, &index)) {
         GameDebugLog(texts::kLogDroppingChat, Call(h.readPlayerId, message));
         return;
     }
@@ -238,7 +238,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, c
 
 void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, std::uint32_t message,
                       const ChatHandler& h, std::uint8_t* chat) {
-    VectorBase* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
+    VectorBase* const chats = &session->privateChats;
     std::uint8_t key[kPrivateChatBytes] = {};
     reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(Call(h.readPlayerId, message));
     c.Push(kChatDestroy, key);
@@ -468,9 +468,9 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        PutVector(reinterpret_cast<VectorBase*>(session->groups11c), rng, 0x1000);
-        PutVector(reinterpret_cast<VectorBase*>(session->privateChats), rng, 0x1800);
-        PutVector(reinterpret_cast<VectorBase*>(session->ignoredPlayers), rng, 0x2000);
+        PutVector(&session->groups, rng, 0x1000);
+        PutVector(&session->privateChats, rng, 0x1800);
+        PutVector(&session->ignoredPlayers, rng, 0x2000);
         PutVector(reinterpret_cast<VectorBase*>(initial.data() + kPlayersAt), rng, 0x2500);
         const std::uint32_t sender = rng.Next32();
         test::scene::RunOptions options;

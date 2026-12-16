@@ -85,7 +85,7 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 std::uint32_t& ListWord(LobbySession* session, std::uint32_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(session->statusList + offset);
+    return *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(&session->statusList) + offset);
 }
 
 }  // namespace
@@ -103,7 +103,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusConnectionError, kStatusDetailError, code);
-    void* const list = session->statusList;
+    void* const list = &session->statusList;
     const std::uint32_t link =
         S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, Word(&message));
     if (link == 0) {
@@ -145,7 +145,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
         *out = value;
         return 0;
     }
-    void* const list = session->statusList;
+    void* const list = &session->statusList;
     const std::uint32_t link = Word(
         S3RE_CALL(kIsvListGet, watcom::WCIsvSListBase_Get)(reinterpret_cast<watcom::IsvSList*>(list), nullptr, 0));
     if (link == 0) {
@@ -209,7 +209,7 @@ Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::u
     session->ownPlayer = ownPlayer ? Word(base + 0x300) : 0;
     // The list's vtable: slot 1 records.
     const std::uint32_t vtable = Word(base + kVtableAt);
-    std::memcpy(session->statusList, &vtable, 4);
+    session->statusList.vtable = vtable;
     const std::uint32_t slot = Word(reinterpret_cast<void*>(&FakeDestroyLink));
     std::memcpy(base + kVtableAt + 4, &slot, 4);
     {
@@ -299,7 +299,7 @@ std::uint32_t __fastcall WrongReport(void* self, void* /*edx*/, std::uint32_t er
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusDetailError, kStatusConnectionError, code);
-    void* const list = session->statusList;
+    void* const list = &session->statusList;
     const std::uint32_t link =
         S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, Word(&message));
     if (link == 0) {

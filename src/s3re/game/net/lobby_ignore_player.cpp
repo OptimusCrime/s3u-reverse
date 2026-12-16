@@ -157,7 +157,7 @@ void TrimSpaces(Cleanups& c, std::uint8_t* frame, String* copy) {
     }
 }
 
-VectorBase* IgnoredOf(LobbySession* session) { return reinterpret_cast<VectorBase*>(session->ignoredPlayers); }
+VectorBase* IgnoredOf(LobbySession* session) { return &session->ignoredPlayers; }
 
 // Player `j` of group `i` (both index checks, data re-read after them).
 std::uint32_t PlayerAt(LobbySession* session, std::uint32_t i, std::uint32_t j) {
@@ -399,7 +399,7 @@ void PutText(std::uint8_t* image, std::uint32_t at, std::uint32_t bufferAt, cons
 void BuildScene(std::uint8_t* image, test::Rng& rng) {
     auto* const session = reinterpret_cast<LobbySession*>(image);
     session->ownPlayer = test::scene::SceneAt(kOwnPlayerAt);
-    auto* const groups = reinterpret_cast<VectorBase*>(session->groups11c);
+    auto* const groups = &session->groups;
     groups->data = test::scene::SceneAt(kGroupsAt);
     groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);
     for (std::uint32_t g = 0; g < 3; ++g) {
@@ -413,7 +413,7 @@ void BuildScene(std::uint8_t* image, test::Rng& rng) {
             PutText(image, player + 0x0c, buffer, kNames[rng.Below(8)], true, rng);
         }
     }
-    auto* const ignored = reinterpret_cast<VectorBase*>(session->ignoredPlayers);
+    auto* const ignored = &session->ignoredPlayers;
     ignored->vtable = test::scene::ThisVtableAddress();
     ignored->data = test::scene::SceneAt(kIdsAt);
     ignored->capacity = 8;

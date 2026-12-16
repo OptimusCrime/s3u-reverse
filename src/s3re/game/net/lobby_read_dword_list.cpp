@@ -108,10 +108,9 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
         GetSize(self);
         for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize(self));
              pos += 4) {
-            void* const data = reinterpret_cast<void*>(
-                static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(self, nullptr))));
-            std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-                Word((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos))));
+            void* const data = reinterpret_cast<void*>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(self, nullptr));
+            std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(
+                (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos));
             std::uint32_t index = 0;
             if (list.length != 0) {
                 const auto* vtable = reinterpret_cast<const Fn3*>(static_cast<std::uintptr_t>(list.vtable));

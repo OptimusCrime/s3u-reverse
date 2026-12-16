@@ -131,8 +131,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
     if ((flags & kFlagRecord) != 0) {
         S3RE_CALL(kRecordAssign, LobbyRecord_Assign_5ed590)(
             self->record, nullptr,
-            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(record)))));
+            reinterpret_cast<const void*>(record));
         const auto* source = static_cast<const std::uint8_t*>(record);
         std::memcpy(self->recordTail1, source + 0x24, sizeof(self->recordTail1));
         std::memcpy(self->recordTail2, source + 0x34, sizeof(self->recordTail2));
@@ -140,9 +139,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
     if ((flags & kFlagBytes) != 0) {
         S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(self->block, nullptr);
         (reinterpret_cast<framework::CMemoryBlock*>(self->block))
-            ->AppendBytes(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(
-                              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(bytes)))),
-                          count);
+            ->AppendBytes(reinterpret_cast<const void*>(bytes), count);
     }
 }
 

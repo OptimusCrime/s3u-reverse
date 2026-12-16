@@ -162,8 +162,7 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*
         // 0x46b393: the players.
         watcom::VectorBase found;
         const std::uint32_t result =
-            Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
-                     ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
+            Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
         if (result != Word(&ids)) {
             reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
             S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(

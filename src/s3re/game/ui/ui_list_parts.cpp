@@ -95,13 +95,12 @@ struct HeaderArguments {
 std::uint32_t ConstructHeader(std::uint32_t block, const void* arguments) {
     const auto* a = static_cast<const HeaderArguments*>(arguments);
     return reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(block)->Construct(
-        reinterpret_cast<const RECT*>(AddressOf(&a->rect)), reinterpret_cast<const msvc6::String*>(a->text),
+        reinterpret_cast<const RECT*>(&a->rect), reinterpret_cast<const msvc6::String*>(a->text),
         kHeaderFont));
 }
 
 std::uint32_t ConstructGroup(std::uint32_t block, const void* arguments) {
-    return reinterpret_cast<ui::CScreenGroup*>(block)->Construct(reinterpret_cast<const RECT*>(AddressOf(arguments)),
-                                                                 1);
+    return reinterpret_cast<ui::CScreenGroup*>(block)->Construct(reinterpret_cast<const RECT*>(arguments), 1);
 }
 
 }  // namespace

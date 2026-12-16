@@ -125,18 +125,13 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, std:
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
     std::memcpy(desc.application, &g_applicationGuid.get(), sizeof(desc.application));
     desc.max_players =
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))->HumanPlayerCount();
+        g_gameSettings->HumanPlayerCount();
     desc.name = TextOf(name);
     desc.password = TextOf(password);
     desc.user[0] = g_buildInfo.get()[0];
     desc.user[1] = g_buildInfo.get()[1];
     desc.user[2] = static_cast<std::uint32_t>(g_versionNumber.get());
-    desc.user[3] = (static_cast<std::uint32_t>(
-                        (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
-                            ->RandomRaceAmazons()) &
-                    0xff) != 0
-                       ? 1
-                       : 0;
+    desc.user[3] = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
     const auto* const netSession = reinterpret_cast<const net::NetSession*>(reinterpret_cast<std::uintptr_t>(self));
     if (static_cast<std::int32_t>(netSession->game.play.version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
@@ -147,9 +142,8 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, std:
     if (session == 0) {
         return (reinterpret_cast<framework::CGameNetSession*>(self))->Open(Word(&desc), kOpenCreate);
     }
-    const auto* const instance = reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetInstance, DirectX_CRunningSession_GetInstance)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(session)), nullptr))));
+    const auto* const instance = reinterpret_cast<const std::uint32_t*>(S3RE_CALL(kGetInstance, DirectX_CRunningSession_GetInstance)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(session)), nullptr));
     std::memcpy(desc.instance, instance, sizeof(desc.instance));
     return (reinterpret_cast<framework::CGameNetSession*>(self))->Open(Word(&desc), kOpenJoin);
 }

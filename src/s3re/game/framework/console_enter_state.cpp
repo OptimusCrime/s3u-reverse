@@ -275,7 +275,7 @@ std::int32_t CallCom(std::uint32_t object, std::uint32_t slot, Args... args) {
                                                                           static_cast<std::uint32_t>(args)...);
 }
 
-GameConfig* ConfigAddress() { return reinterpret_cast<GameConfig*>(Word(&g_config.get())); }
+GameConfig* ConfigAddress() { return reinterpret_cast<GameConfig*>(&g_config.get()); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {

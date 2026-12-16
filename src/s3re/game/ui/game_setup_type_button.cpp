@@ -86,24 +86,13 @@ using ui::setup::Grow;
 using ui::setup::InlineAt;
 using watcom::PtrVector;
 
-constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;   // CGameSetupDialog::ApplyTeamSetup
-constexpr std::uintptr_t kUpdateControls = 0x00488dc0;   // CGameSetupDialog::UpdateControls
 constexpr std::uintptr_t kSprintf = 0x0061f27e;          // sprintf
 constexpr std::uintptr_t kAtoi = 0x0061f39d;             // atoi
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
 
-constexpr std::size_t kFixedSetupButton = 0x115c;  // setup 2 / variant 4 at once
-constexpr std::size_t kGoodsObjectiveButton = 0x13ac;
-constexpr std::size_t kDuelButton = 0x11f0;       // setup 1 / variant 0
-constexpr std::size_t kClanButton = 0x1284;
-constexpr std::size_t kTeamCount = 0x31c8;
-constexpr std::size_t kNgoMinutes = 0x31e4;  // the goods objective's time-out
 constexpr std::size_t kVectorA = 0x31e8;
 constexpr std::size_t kVectorB = 0x3204;
-constexpr std::size_t kUpdating = 0x3250;
 
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
@@ -296,8 +285,9 @@ void OnEvenTeams(CGameSetupDialog* self) {
     self->goods_objective = 0;
 }
 
-bool IsSender(std::uintptr_t self, std::size_t control, std::uint32_t sender) {
-    return sender == static_cast<std::uint32_t>(ElementOf(self, control));
+template <typename Control>
+bool IsSender(const Control& control, std::uint32_t sender) {
+    return sender == reinterpret_cast<std::uintptr_t>(control.Element());
 }
 
 }  // namespace
@@ -318,18 +308,18 @@ std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* sel
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
     self->ReadControls();
-    if (IsSender(reinterpret_cast<std::uintptr_t>(self), kFixedSetupButton, sender)) {
+    if (IsSender(self->fixed_setup_button, sender)) {
         SetSetup(self, kSetupFixed, kVariantPairs);
         self->goods_objective = 0;
         self->ApplyTeamSetup();
     }
-    if (IsSender(reinterpret_cast<std::uintptr_t>(self), kGoodsObjectiveButton, sender)) {
+    if (IsSender(self->goods_objective_button, sender)) {
         OnGoodsObjective(self);
-    } else if (IsSender(reinterpret_cast<std::uintptr_t>(self), kDuelButton, sender)) {
+    } else if (IsSender(self->duel_button, sender)) {
         SetSetup(self, kSetupTeams, 0);
         self->goods_objective = 0;
         self->ApplyTeamSetup();
-    } else if (IsSender(reinterpret_cast<std::uintptr_t>(self), kClanButton, sender)) {
+    } else if (IsSender(self->clan_button, sender)) {
         OnEvenTeams(self);
     }
     return self->UpdateControls();
@@ -352,6 +342,28 @@ std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* sel
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kUpdating = 0x3250;
+
+constexpr std::size_t kNgoMinutes = 0x31e4;  // the goods objective's time-out
+
+constexpr std::size_t kTeamCount = 0x31c8;
+
+constexpr std::size_t kClanButton = 0x1284;
+
+constexpr std::size_t kDuelButton = 0x11f0;       // setup 1 / variant 0
+
+constexpr std::size_t kGoodsObjectiveButton = 0x13ac;
+
+constexpr std::size_t kFixedSetupButton = 0x115c;  // setup 2 / variant 4 at once
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kUpdateControls = 0x00488dc0;   // CGameSetupDialog::UpdateControls
+
+constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;   // CGameSetupDialog::ApplyTeamSetup
+
+constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;
@@ -449,7 +461,8 @@ void Compare(test::Context& ctx, OnGameTypeButtonFn ours, int cases) {
 // Wrong: the minutes are clamped to 15..120 instead of reset to 60.
 std::uint32_t __fastcall WrongOnGameTypeButton(std::uintptr_t self, void* edx, std::uint32_t sender) {
     const std::uint32_t result = CGameSetupDialog_OnGameTypeButton(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
-    if (Byte(self, kUpdating) == 0 && IsSender(self, kGoodsObjectiveButton, sender) &&
+    if (Byte(self, kUpdating) == 0 &&
+        IsSender(reinterpret_cast<CGameSetupDialog*>(self)->goods_objective_button, sender) &&
         Field(self, kNgoMinutes) == kDefaultMinutes) {
         Field(self, kNgoMinutes) = kMaxMinutes;
     }

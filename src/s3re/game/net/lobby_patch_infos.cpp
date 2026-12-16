@@ -185,7 +185,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
 }
 
 std::uint32_t AddressAt(LobbySession* session, std::uint32_t i) {
-    auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
+    auto* const addresses = &session->indexServerAddresses;
     const std::uint32_t at =
         Call(S3RE_CALL(kAddressCheckIndex, watcom::SocketAddressVector_CheckIndex), addresses, i);
     return addresses->data + at * kAddressBytes;
@@ -193,7 +193,7 @@ std::uint32_t AddressAt(LobbySession* session, std::uint32_t i) {
 
 // 0x5c5205..0x5c524f: every server address resolved, the texts discarded.
 void ResolveAddresses(Cleanups& c, LobbySession* session) {
-    auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
+    auto* const addresses = &session->indexServerAddresses;
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String text{};
         reinterpret_cast<lobby::SocketAddress*>(AddressAt(session, i))->GetText(&text, kWithPort);
@@ -228,7 +228,7 @@ bool TryResolveAddresses(Cleanups& c, LobbySession* session, void** caught) {
 
 // 0x5c540f..0x5c54f2: the request sent to every server address.
 void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args) {
-    auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
+    auto* const addresses = &session->indexServerAddresses;
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String host{};
         const std::uint32_t hostMade = Call(S3RE_CALL(kAddressGetText, Lobby_CSocketAddress_GetText),
@@ -309,13 +309,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
         std::uint8_t answered = 0;
         if (session->protocolPending == 0) {
             session->indexServer = 1;
-            VectorBase* const fileList = reinterpret_cast<VectorBase*>(session->patchFiles);
+            VectorBase* const fileList = &session->patchFiles;
             Call(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), fileList, 0);
             fileList->length = 0;
-            VectorBase* const versionList = reinterpret_cast<VectorBase*>(session->patchVersions);
+            VectorBase* const versionList = &session->patchVersions;
             Call(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), versionList, 0);
             versionList->length = 0;
-            VectorBase* const idList = reinterpret_cast<VectorBase*>(session->patchIds);
+            VectorBase* const idList = &session->patchIds;
             reinterpret_cast<watcom::PtrVector*>(idList)->Resize(0);
             idList->length = 0;
             session->patchDword = 0;
@@ -348,9 +348,9 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
                 ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::TidyAssign,
                            kCodeAnswer, allocator, flags, kAnswerTextBuilt);
             }
-            CopyVector(files, reinterpret_cast<VectorBase*>(session->patchFiles), kStringsResize, kStringsBaseCopy);
-            CopyVector(versions, reinterpret_cast<VectorBase*>(session->patchVersions), kStringsResize, kStringsBaseCopy);
-            CopyVector(ids, reinterpret_cast<VectorBase*>(session->patchIds), kDwordsResize, kDwordsBaseCopy);
+            CopyVector(files, &session->patchFiles, kStringsResize, kStringsBaseCopy);
+            CopyVector(versions, &session->patchVersions, kStringsResize, kStringsBaseCopy);
+            CopyVector(ids, &session->patchIds, kDwordsResize, kDwordsBaseCopy);
             *static_cast<std::uint32_t*>(Pointer(dword)) = session->patchDword;
         }
         cleanups.Pop();
@@ -462,11 +462,10 @@ void BuildScene(std::uint8_t* image, test::Rng& rng) {
     session->answerReceived = rng.Chance(1, 2) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
     static const std::uint32_t kCodes[] = {102, 9, 0, 101};
     session->answerCode = rng.Chance(3, 4) ? kCodes[rng.Below(2)] : kCodes[2 + rng.Below(2)];
-    auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
+    auto* const addresses = &session->indexServerAddresses;
     addresses->data = test::scene::SceneAt(kAddressesAt);
     addresses->length = rng.Below(4);
-    for (std::uint8_t* field : {session->patchFiles, session->patchVersions, session->patchIds}) {
-        auto* const vector = reinterpret_cast<VectorBase*>(field);
+    for (VectorBase* vector : {&session->patchFiles, &session->patchVersions, &session->patchIds}) {
         vector->data = rng.Chance(1, 4) ? 0 : vector->data;
     }
     for (std::uint32_t k = 0; k < 3; ++k) {

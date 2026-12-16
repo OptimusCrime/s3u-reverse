@@ -212,7 +212,7 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
             const std::uint32_t made =
                 reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructFrom(group, Address(local), peer, kChatOpened);
             c.Push(kChatDestroy, chat);
-            auto* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
+            auto* const chats = &session->privateChats;
             Call(S3RE_CALL(kChatsInsertAt, watcom::PrivateChatVector_InsertAt), chats, chats->length, made);
             c.Pop();
             reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
@@ -301,7 +301,7 @@ void Compare(test::Context& ctx, OpenPrivateChatFn original, OpenPrivateChatFn o
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const groups = reinterpret_cast<VectorBase*>(session->groups11c);
+        auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
         groups->data = test::scene::SceneAt(kGroupsAt);
         groups->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);

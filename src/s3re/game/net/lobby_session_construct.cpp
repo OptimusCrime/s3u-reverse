@@ -37,6 +37,7 @@
 // Unwinding (EH map 0x6832e0): the members newest first, a new block freed
 // while its constructor runs.
 
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -87,6 +88,8 @@ namespace s3re::game {
 namespace {
 
 using namespace lobby_frames;
+using lobby::LobbySession;
+using watcom::VectorBase;
 
 constexpr std::uintptr_t kUdpConstruct = 0x005edfd0;   // Lobby::CUDPSession::CUDPSession
 S3RE_CODE_CONSTANT std::uintptr_t kUdpDestroy = S3RE_CODE(0x005ee0e0, Lobby_CUDPSession_Destroy);     // Lobby::CUDPSession::~CUDPSession
@@ -121,85 +124,50 @@ constexpr std::int32_t kHelperLine = 300;
 
 constexpr std::size_t kStringAllocatorAt = 0x1f;  // [ebp-11h]: the frame byte the string takes
 
-// The session's fields the constructor writes (offsets from `this`).
-enum : std::uint32_t {
-    kHandlerBase = 0x48,
-    kGuard = 0x4c,
-    kHelperThread = 0x50,
-    kProtocol = 0x54,
-    kConnectionArg = 0x58,
-    kOwnPlayer = 0x5c,
-    kConnectionLost = 0x7c,
-    kFlag7d = 0x7d,
-    kFlag7e = 0x7e,
-    kValue80 = 0x80,
-    kFlag114 = 0x114,
-    kFlag115 = 0x115,
-    kValue118 = 0x118,
-    kStatusQueue = 0x18c,
-    kValue1a4 = 0x1a4,
-    kString1a8 = 0x1a8,
-    kFlag1d4 = 0x1d4,
-    kIfstream = 0x1d8,
-};
-
 constexpr std::uint32_t kValue80Initial = 0x66;
 constexpr std::uint32_t kValue118Initial = 2;
-constexpr std::uint32_t kBareLength = 0x14;  // a bare vector's length and grow fields
-constexpr std::uint32_t kBareGrow = 0x18;
-constexpr std::uint32_t kQueueCount = 0x10;  // the status queue's two fields after its base
-constexpr std::uint32_t kQueueLast = 0x14;
-
-enum class Form { CapacityGrow, Bare, None };
+enum class Form { CapacityGrow, Bare, List };
 
 struct Member {
-    std::uint32_t offset;
     std::uintptr_t construct;
     Form form;
     std::uint32_t vtable;
     std::uintptr_t destroy;
 };
 
-const Member kAddresses60{0x60, S3RE_CODE(0x005ddf90, VectorConstructor_5ddf90), Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0)};
-const Member kStrings84{0x84, S3RE_CODE(0x00428c10, BareVectorConstructor_428c10), Form::Bare, vtables::kWCValSortedVector_String, S3RE_CODE(0x0044c980, StringVectorDestructor_44c980)};
-const Member kStringsA0{0xa0, S3RE_CODE(0x00414510, VectorConstructor_414510), Form::CapacityGrow, vtables::kWCValOrderedVector_String, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50)};
-const Member kIdsBC{0xbc, S3RE_CODE(0x0044ce10, VectorConstructor_44ce10), Form::CapacityGrow, vtables::kUIntVector, S3RE_CODE(0x0044caa0, VectorDestructor_44caa0)};
-const Member kServersDC{0xdc, S3RE_CODE(0x005de010, VectorConstructor_5de010), Form::CapacityGrow, vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0)};
-const Member kAddressesF8{0xf8, S3RE_CODE(0x005ddf90, VectorConstructor_5ddf90), Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0)};
-const Member kGroups{0x11c, S3RE_CODE(0x00458500, VectorConstructor_458500), Form::CapacityGrow, vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580)};
-const Member kPrivateChats{0x138, S3RE_CODE(0x005df8d0, BareVectorConstructor_5df8d0), Form::Bare, vtables::kWCValOrderedVector_CPrivateChat, S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20)};
-const Member kChatMessages{0x154, S3RE_CODE(0x0044ce90, VectorConstructor_44ce90), Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0)};
-const Member kIds170{0x170, S3RE_CODE(0x0044ce10, VectorConstructor_44ce10), Form::CapacityGrow, vtables::kWCValSortedVector_uint, S3RE_CODE(0x00457a10, VectorDestructor_457a10)};
-const Member kStatusMessages{kStatusQueue, S3RE_CODE(0x005de110, IsvListConstructor_5de110), Form::None, vtables::kWCQueue_CStatusMessage, S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0)};
-const Member kStrings1b8{0x1b8, S3RE_CODE(0x00414510, VectorConstructor_414510), Form::CapacityGrow, vtables::kWCValOrderedVector_String, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50)};
-const Member kChatMessages230{0x230, S3RE_CODE(0x0044ce90, VectorConstructor_44ce90), Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0)};
+const Member kAddresses60{S3RE_CODE(0x005ddf90, VectorConstructor_5ddf90), Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0)};
+const Member kStrings84{S3RE_CODE(0x00428c10, BareVectorConstructor_428c10), Form::Bare, vtables::kWCValSortedVector_String, S3RE_CODE(0x0044c980, StringVectorDestructor_44c980)};
+const Member kStringsA0{S3RE_CODE(0x00414510, VectorConstructor_414510), Form::CapacityGrow, vtables::kWCValOrderedVector_String, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50)};
+const Member kIdsBC{S3RE_CODE(0x0044ce10, VectorConstructor_44ce10), Form::CapacityGrow, vtables::kUIntVector, S3RE_CODE(0x0044caa0, VectorDestructor_44caa0)};
+const Member kServersDC{S3RE_CODE(0x005de010, VectorConstructor_5de010), Form::CapacityGrow, vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0)};
+const Member kAddressesF8{S3RE_CODE(0x005ddf90, VectorConstructor_5ddf90), Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0)};
+const Member kGroups{S3RE_CODE(0x00458500, VectorConstructor_458500), Form::CapacityGrow, vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580)};
+const Member kPrivateChats{S3RE_CODE(0x005df8d0, BareVectorConstructor_5df8d0), Form::Bare, vtables::kWCValOrderedVector_CPrivateChat, S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20)};
+const Member kChatMessages{S3RE_CODE(0x0044ce90, VectorConstructor_44ce90), Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0)};
+const Member kIds170{S3RE_CODE(0x0044ce10, VectorConstructor_44ce10), Form::CapacityGrow, vtables::kWCValSortedVector_uint, S3RE_CODE(0x00457a10, VectorDestructor_457a10)};
+const Member kStatusMessages{S3RE_CODE(0x005de110, IsvListConstructor_5de110), Form::List, vtables::kWCQueue_CStatusMessage, S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0)};
+const Member kStrings1b8{S3RE_CODE(0x00414510, VectorConstructor_414510), Form::CapacityGrow, vtables::kWCValOrderedVector_String, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50)};
+const Member kChatMessages230{S3RE_CODE(0x0044ce90, VectorConstructor_44ce90), Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0)};
 
-// A field of the session under construction (raw-ok: the constructor
-// writes the whole 0x24c-byte object, laid out in the comment above).
-template <class T>
-T& Field(std::uint32_t self, std::uint32_t offset) {
-    return *static_cast<T*>(Pointer(self + offset));  // raw-ok
+// A vector or the status message queue, with its destructor for the unwinding.
+void ConstructMember(Cleanups& c, VectorBase& vector, const Member& m) {
+    if (m.form == Form::CapacityGrow) {
+        Call(m.construct, &vector, kCapacity, kGrow);
+    } else {
+        Call(m.construct, &vector, kCapacity);
+        vector.length = 0;
+        vector.grow = kGrow;
+    }
+    vector.vtable = m.vtable;
+    c.Push(m.destroy, &vector);
 }
 
-void ConstructMember(Cleanups& c, std::uint32_t self, const Member& m) {
-    const std::uint32_t at = self + m.offset;
-    switch (m.form) {
-    case Form::CapacityGrow:
-        Call(m.construct, at, kCapacity, kGrow);
-        break;
-    case Form::Bare:
-        Call(m.construct, at, kCapacity);
-        Field<std::uint32_t>(at, kBareLength) = 0;
-        Field<std::uint32_t>(at, kBareGrow) = kGrow;
-        break;
-    case Form::None:
-        Call(m.construct, at);
-        Field<std::uint32_t>(at, kQueueCount) = 0;
-        Field<std::uint32_t>(at, kQueueLast) = 0;
-        break;
-    }
-    Field<std::uint32_t>(at, 0) = m.vtable;
-    c.Push(m.destroy, at);
+void ConstructMember(Cleanups& c, framework::PtrSList& queue, const Member& m) {
+    Call(m.construct, &queue);
+    queue.allocator = nullptr;
+    queue.deallocator = nullptr;
+    queue.vtable = m.vtable;
+    c.Push(m.destroy, &queue);
 }
 
 std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
@@ -235,7 +203,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // The inner try: true when the socket is open; else *caught is the error.
-bool TryOpen(std::uint32_t self, std::uint32_t port, void** caught) {
+bool TryOpen(LobbySession* self, std::uint32_t port, void** caught) {
     __try {
         Call(S3RE_CALL(kSocketOpen, Lobby_CUDPSession_Open), self, port);
         return true;
@@ -245,7 +213,7 @@ bool TryOpen(std::uint32_t self, std::uint32_t port, void** caught) {
 }
 
 // The loop; returns the error the inner catch rethrows (none: open).
-void* OpenLoop(std::uint32_t self) {
+void* OpenLoop(LobbySession* self) {
     std::uint32_t port = kFirstPort;
     for (;;) {
         void* error = nullptr;
@@ -260,15 +228,15 @@ void* OpenLoop(std::uint32_t self) {
     }
 }
 
-void OnSocketInitFailed(std::uint32_t self, void* error) {
+void OnSocketInitFailed(LobbySession* self, void* error) {
     using DebugLogFn = void(__cdecl*)(const char* format, ...);
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogSocketInitFailed.c_str(),
                                                          Call(S3RE_CALL(kErrorCode, GetMemberDword18), error));
-    Field<std::uint8_t>(self, kConnectionLost) = 1;
+    self->connectionLost = 1;
     msvc6::DeleteCaughtException(error);
 }
 
-void OpenSocket(std::uint32_t self) {
+void OpenSocket(LobbySession* self) {
     void* caught = nullptr;
     void* rethrown = nullptr;
     __try {
@@ -307,66 +275,66 @@ S3RE_HOOK_NAKED(0x005c4930, LobbyClient_CLobbySession_Construct, SessionConstruc
 // (first free port from 3343), the protocol on top of it and the helper
 // thread that runs it.
 std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* /*args*/) {
+    auto* const session = static_cast<LobbySession*>(Pointer(self));
     Cleanups c;
     Guarded(c, [&] {
         Call(S3RE_CALL(kUdpConstruct, Lobby_CUDPSession_Construct), self);
         c.Push(kUdpDestroy, self);
-        Field<std::uint32_t>(self, kHandlerBase) = kHandlerVtableConstructing;
-        Field<std::uint32_t>(self, kGuard) = 0;
-        Field<std::uint32_t>(self, kHelperThread) = 0;
-        Field<std::uint32_t>(self, kProtocol) = 0;
-        Field<std::uint32_t>(self, kConnectionArg) = 0;
-        Field<std::uint32_t>(self, kOwnPlayer) = 0;
-        ConstructMember(c, self, kAddresses60);
-        Field<std::uint8_t>(self, kConnectionLost) = 0;
-        Field<std::uint8_t>(self, kFlag7d) = 0;
-        Field<std::uint8_t>(self, kFlag7e) = 0;
-        Field<std::uint32_t>(self, kValue80) = kValue80Initial;
-        ConstructMember(c, self, kStrings84);
-        ConstructMember(c, self, kStringsA0);
-        ConstructMember(c, self, kIdsBC);
-        ConstructMember(c, self, kServersDC);
-        ConstructMember(c, self, kAddressesF8);
-        Field<std::uint8_t>(self, kFlag114) = 0;
-        Field<std::uint8_t>(self, kFlag115) = 0;
-        Field<std::uint32_t>(self, kValue118) = kValue118Initial;
-        ConstructMember(c, self, kGroups);
-        ConstructMember(c, self, kPrivateChats);
-        ConstructMember(c, self, kChatMessages);
-        ConstructMember(c, self, kIds170);
-        ConstructMember(c, self, kStatusMessages);
-        Field<std::uint32_t>(self, kValue1a4) = 0xFFFFFFFFu;
-        auto& text = Field<String>(self, kString1a8);
+        session->vtable48 = kHandlerVtableConstructing;
+        session->lock = nullptr;
+        session->helperThread = nullptr;
+        session->connection = nullptr;
+        session->connectionArg = 0;
+        session->ownPlayer = 0;
+        ConstructMember(c, session->indexServerAddresses, kAddresses60);
+        session->connectionLost = 0;
+        session->protocolPending = 0;
+        session->answerReceived = 0;
+        session->answerCode = kValue80Initial;
+        ConstructMember(c, session->patchFiles, kStrings84);
+        ConstructMember(c, session->patchVersions, kStringsA0);
+        ConstructMember(c, session->patchIds, kIdsBC);
+        ConstructMember(c, session->serverData, kServersDC);
+        ConstructMember(c, session->serverAddresses, kAddressesF8);
+        session->indexServer = 0;
+        session->lobbyServer = 0;
+        session->logonRetval = kValue118Initial;
+        ConstructMember(c, session->groups, kGroups);
+        ConstructMember(c, session->privateChats, kPrivateChats);
+        ConstructMember(c, session->chatMessages, kChatMessages);
+        ConstructMember(c, session->ignoredPlayers, kIds170);
+        ConstructMember(c, session->statusList, kStatusMessages);
+        session->textId = 0xFFFFFFFFu;
+        String& text = session->text;
         text.allocator = frame[kStringAllocatorAt];
         text.Tidy(0);
         c.Push(kStringDestroy, &text);
-        ConstructMember(c, self, kStrings1b8);
-        Field<std::uint8_t>(self, kFlag1d4) = 0;
-        Call(S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor), self + kIfstream, kIfstreamArg);
-        c.Push(kIfstreamDestroy, self + kIfstream);
-        ConstructMember(c, self, kChatMessages230);
-        Field<std::uint32_t>(self, 0) = kSessionVtable;
-        Field<std::uint32_t>(self, kHandlerBase) = kHandlerVtable;
+        ConstructMember(c, session->textArguments, kStrings1b8);
+        session->chatLogEnabled = 0;
+        Call(S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor), session->chatLog, kIfstreamArg);
+        c.Push(kIfstreamDestroy, session->chatLog);
+        ConstructMember(c, session->chatBacklog, kChatMessages230);
+        session->vtable = kSessionVtable;
+        session->vtable48 = kHandlerVtable;
 
-        Field<std::uint32_t>(self, kGuard) = NewObject(c, kGuardBytes, kGuardConstruct);
-        if (Field<std::uint32_t>(self, kGuard) == 0) {
+        session->lock = static_cast<framework::CCriticalSection*>(Pointer(NewObject(c, kGuardBytes, kGuardConstruct)));
+        if (session->lock == nullptr) {
             ThrowOutOfMemory(texts::kLpGuard.c_str(), kGuardLine);
         }
-        OpenSocket(self);
-        const std::uint32_t handler = self != 0 ? self + kHandlerBase : 0;
-        Field<std::uint32_t>(self, kProtocol) =
-            NewObject(c, kProtocolBytes, kProtocolConstruct, handler, self + 4, kProtocolArg);
-        if (Field<std::uint32_t>(self, kProtocol) == 0) {
+        OpenSocket(session);
+        const std::uint32_t handler = session != nullptr ? Address(&session->vtable48) : 0;
+        session->connection = static_cast<lobby_protocol::LobbyProtocol*>(
+            Pointer(NewObject(c, kProtocolBytes, kProtocolConstruct, handler, Address(session->unk04), kProtocolArg)));
+        if (session->connection == nullptr) {
             ThrowOutOfMemory(texts::kLpProtocol.c_str(), kProtocolLine);
         }
-        Field<std::uint32_t>(self, kHelperThread) =
-            NewObject(c, kHelperBytes, kHelperConstruct, Field<std::uint32_t>(self, kProtocol), self,
-                      Field<std::uint32_t>(self, kGuard), kHelperArg);
-        if (Field<std::uint32_t>(self, kHelperThread) == 0) {
+        session->helperThread = static_cast<lobby::HelperThread*>(
+            Pointer(NewObject(c, kHelperBytes, kHelperConstruct, Address(session->connection), self,
+                              Address(session->lock), kHelperArg)));
+        if (session->helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
-        Call(S3RE_CALL(kThreadStart, Win32_CMessagedThread_Start), Field<std::uint32_t>(self, kHelperThread),
-             AppVirtualBase());
+        Call(S3RE_CALL(kThreadStart, Win32_CMessagedThread_Start), session->helperThread, AppVirtualBase());
     });
     return self;
 }
@@ -387,6 +355,11 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+template <class T>
+T& Field(std::uint32_t self, std::uint32_t offset) {
+    return *static_cast<T*>(Pointer(self + offset));  // raw-ok
+}
 
 using namespace lobby_handlers::testing;
 
@@ -424,7 +397,7 @@ void InstallMember(test::CalleeStubs& stubs, Form form) {
     case Form::Bare:
         stubs.Install<1, Address_>(construct);
         break;
-    case Form::None:
+    case Form::List:
         stubs.Install<0, Address_>(construct);
         break;
     }
@@ -450,7 +423,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     InstallMember<0x00458500>(stubs, Form::CapacityGrow);
     InstallMember<0x005df8d0>(stubs, Form::Bare);
     InstallMember<0x0044ce90>(stubs, Form::CapacityGrow);
-    InstallMember<0x005de110>(stubs, Form::None);
+    InstallMember<0x005de110>(stubs, Form::List);
     stubs.Install<0, 0x005dd8a0>(plain);
     stubs.Install<0, 0x0044c980>(plain);
     stubs.Install<0, 0x00409d50>(plain);
@@ -510,7 +483,7 @@ void Compare(test::Context& ctx, SessionConstructFn original, SessionConstructFn
 // Wrong: +0x80 one higher.
 std::uint32_t __fastcall WrongConstruct(std::uint32_t self, void* edx) {
     const std::uint32_t result = reinterpret_cast<SessionConstructFn>(&LobbyClient_CLobbySession_Construct)(self, edx);
-    Field<std::uint32_t>(self, kValue80) = kValue80Initial + 1;
+    static_cast<LobbySession*>(Pointer(self))->answerCode = kValue80Initial + 1;
     return result;
 }
 

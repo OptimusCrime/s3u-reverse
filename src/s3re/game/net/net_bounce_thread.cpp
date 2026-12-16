@@ -161,9 +161,8 @@ std::uint8_t* Bytes(std::uint32_t address) {
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
-    return *reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(Word(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr))));
+    return *reinterpret_cast<const std::uint32_t*>(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
+            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr));
 }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
@@ -307,14 +306,12 @@ std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*) {
     if (thread->recording != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
-                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->String18()))),
+            reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kOpenWrite);
     } else if (thread->playing != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
-                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->String18()))),
+            reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()),
             kOpenRead);
         thread->last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);

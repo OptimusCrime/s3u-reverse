@@ -477,7 +477,7 @@ void ConstructStatusVector(Cleanups& c, VectorBase* v) {
 }
 
 std::uint32_t SetupMember(std::uintptr_t getter, std::uint32_t player) {
-    return Call(getter, reinterpret_cast<GameSettings*>(&g_gameSettings)->PlayerSetup(player));
+    return Call(getter, g_gameSettings->PlayerSetup(player));
 }
 
 // Adds every playing player's record; true when a ladder game has a player

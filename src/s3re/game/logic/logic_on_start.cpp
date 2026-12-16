@@ -67,6 +67,7 @@
 
 #include "game/fileformats/map_file.h"
 #include "game/world.h"
+#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
@@ -158,7 +159,6 @@ constexpr std::uintptr_t kShowMessage = 0x0051e440;           // CLogicThread::S
 constexpr std::uintptr_t kWideFromText = 0x0053ba60;          // std::wstring(const wchar_t*, alloc)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerCreate = S3RE_CODE(0x0060d040, Win32_CTimer_Create);           // Win32::CTimer::Create(0, 0, 0)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerStartPeriodic = S3RE_CODE(0x0060d3a0, Win32_CTimer_StartPeriodic);    // Win32::CTimer::StartPeriodic(ms)
-constexpr std::uintptr_t kListInsert = 0x0060b430;            // WCIsvList::insert(link)
 constexpr std::uintptr_t kNoOp = 0x0059f200;                  // (the Watcom exception hooks)
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;     // Win32::CMessagedThread::PostThreadMessage
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
@@ -193,7 +193,6 @@ constexpr std::int32_t kAllPlaylists = -1;
 constexpr std::uint32_t kMinimapSlices = 64;
 constexpr std::uint8_t kRevealedDrawFlags = 0x3f;
 constexpr std::uint32_t kMemberBytes = 0x54;
-constexpr std::uint32_t kLinkBytes = 8;
 
 // The setup's player types (DirkPlayer +0x5c) and the world's
 // Player::active they give.
@@ -204,21 +203,6 @@ constexpr std::int32_t kActiveNone = 0;
 constexpr std::int32_t kActiveHuman = 1;
 constexpr std::int32_t kActiveComputer = 2;
 
-// The waitable bag's list (+0x3e0, a WCPtrSList<CWin32Waitable>): the
-// fields the inlined append uses.
-struct WaitableList {
-    std::uint32_t vtable;          // +0x00
-    std::uint32_t list_04;         // +0x04 0x7f from the constructor
-    std::uint32_t tail;            // +0x08 the last link (the list is circular through it)
-    std::uint32_t entries;         // +0x0c
-    std::uint32_t allocator;       // +0x10 a fastcall link allocator (size), or null for operator new
-    std::uint32_t deallocator;     // +0x14
-};
-static_assert(sizeof(WaitableList) == 0x18);
-struct WaitableLink {
-    std::uint32_t next;
-    std::uint32_t waitable;
-};
 
 // The lobby group's member vector (LobbyClient::CGroup +0x9c): a Watcom
 // ordered vector of 0x54-byte members.
@@ -650,25 +634,6 @@ void LogGameSetup(CLogicThread* self) {
     }
 }
 
-// 5, 0x53d766..0x53d7f5: the inlined WCPtrSList append of a waitable.
-void AppendWaitable(WaitableList* list, std::uint32_t waitable) {
-    WaitableLink* link;
-    if (list->allocator != 0) {
-        link = P<WaitableLink>(reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t)>(
-            static_cast<std::uintptr_t>(list->allocator))(kLinkBytes));
-    } else {
-        link = static_cast<WaitableLink*>(msvc6::GameOperatorNew(kLinkBytes));
-    }
-    if (link == nullptr) {
-        Call(CallAddress(S3RE_CALL(kNoOp, NoOp)), list);
-        return;
-    }
-    link->next = 0;
-    link->waitable = waitable;
-    Call(CallAddress(S3RE_CALL(kListInsert, WCIsvList_Insert)), list, U(link));
-    list->tail = U(link);
-}
-
 // 5. 0x53d72e..0x53d836.
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
@@ -676,9 +641,8 @@ void StartTimers(CLogicThread* self) {
     reinterpret_cast<framework::CThread*>(self)->SetPriority(1);
     Call(kTimerCreate, self->timer, 0, 0, 0);
     Call(kTimerStartPeriodic, self->timer, kTimerPeriodMs);
-    auto* list = reinterpret_cast<WaitableList*>(self->wait_set + 4);
-    AppendWaitable(list, U(self->timer));
-    AppendWaitable(list, U(self->draw_request_event));
+    framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->timer));
+    framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->draw_request_event));
     Call(CallAddress(S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)), g_app.get() + 0xc, kAppMessageLogicStarted, self->setup_3a8, 0);  // raw-ok: the app's message thread part
     self->caption_format = 0;
     self->caption_text = -1;

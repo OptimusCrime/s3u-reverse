@@ -251,15 +251,14 @@ S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseTex
 // Purpose: Fetches the list of available connections (DirectPlay service
 // providers) for the multiplayer menu and stores it in the shared menu data.
 std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void*) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
     __try {
         thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
-        const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-            Word((thread->session)
-                     ->GetUsableConnections(reinterpret_cast<watcom::VectorBase*>(&list)))));
+        const auto* const from = reinterpret_cast<const VectorBase*>(
+            (thread->session)->GetUsableConnections(reinterpret_cast<watcom::VectorBase*>(&list)));
         VectorBase* const to = &thread->shared->shortcuts;
         if (to != from) {
             AssignShortcuts(to, from);
@@ -278,7 +277,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetTh
 // Purpose: While joining or hosting a network game, sends the keys the
 // local player typed (in the game setup's chat) through the net session.
 std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     VectorBase keys;
     S3RE_CALL(kKeysConstruct, watcom::WCBareVectorBase_UShort_Construct)(
         reinterpret_cast<watcom::UShortVectorBase*>(&keys), nullptr, kKeysCapacity);
@@ -287,15 +286,13 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, v
     keys.vtable = kKeysVtable;
     thread->shared->Lock();
     const auto state = static_cast<MenuNetState>(thread->shared->net_state);
-    const auto player = static_cast<std::int32_t>((reinterpret_cast<GameSettings*>(
-            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))->LocalPlayerId());
+    const auto player = static_cast<std::int32_t>(g_gameSettings->LocalPlayerId());
     thread->shared->Unlock();
     if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
         thread->shared->Lock();
         VectorBase typed;  // filled by TakeTypedKeys
-        auto* setup = reinterpret_cast<DirkPlayer*>(Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
-                                              static_cast<std::uint32_t>(g_gameSettings.address()))))
-                                             ->PlayerSetupById(static_cast<std::uint32_t>(player))));
+        auto* setup =
+            reinterpret_cast<DirkPlayer*>(g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player)));
         const std::uint32_t from =
             Word((setup)->TakeTypedKeys(reinterpret_cast<watcom::VectorBase*>(&typed)));
         if (Word(&keys) != from) {
@@ -322,7 +319,7 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, v
 // the listed sessions and the chosen one (used by the menu net thread's step
 // when a connection or session is closed or fails).
 std::uint32_t __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std::uint32_t state) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     framework::CLock lock{};
     lock.Lock(thread->shared->GetLock());
     __try {
@@ -603,7 +600,7 @@ int CompareText(test::Context& ctx, TextFn ours, int cases) {
 
 // Wrong: a negative capacity of the fetched list gets a block.
 std::uint32_t __fastcall WrongRefresh(menus::CNetThread* self, void*) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     framework::CLock lock{};
     lock.Lock(
         reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared))))));
@@ -625,7 +622,7 @@ std::uint32_t __fastcall WrongRefresh(menus::CNetThread* self, void*) {
 
 // Wrong: the keys are sent in the create state only.
 std::uint32_t __fastcall WrongSend(menus::CNetThread* self, void* edx) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     if (thread->shared->net_state == static_cast<std::int32_t>(MenuNetState::kJoin)) {
         thread->shared->net_state = 0;
         const std::uint32_t result = MenuCNetThread_SendTypedKeys(self, edx);
@@ -637,7 +634,7 @@ std::uint32_t __fastcall WrongSend(menus::CNetThread* self, void* edx) {
 
 // Wrong: +0x74 left alone.
 std::uint32_t __fastcall WrongReset(menus::CNetThread* self, void* edx, std::uint32_t state) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     const std::uint32_t old = thread->shared->unk074;
     const std::uint32_t result = MenuCNetThread_ResetSessions(self, edx, state);
     thread->shared->unk074 = old;

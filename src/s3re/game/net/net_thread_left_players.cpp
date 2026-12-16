@@ -57,6 +57,8 @@
 // changes the vector); ours reads the element directly for those.
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
+#include "game/net/net_session_layout.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
@@ -122,14 +124,8 @@ constexpr std::uintptr_t kIsNetPlayer = 0x00470440;       // Net_IsLocalPlayerId
 constexpr std::uintptr_t kAcknowledge = 0x0049d890;       // NetPendingPacket::Acknowledge(p) (AL)
 constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;    // NetPendingPacket::IsAcknowledged(p) (AL)
 constexpr std::uintptr_t kFreeData = 0x0049d870;          // NetPendingPacket::FreeData
-constexpr std::uintptr_t kQueuePush = 0x004309c0;         // MessageQueue::Push(message, dwords, 0)
-constexpr std::uintptr_t kHasPlayerId = 0x00435590;       // GameSettings::HasPlayerId(p) (AL)
-constexpr std::uintptr_t kPlayerOfId = 0x00471590;        // NetPlayerOfId(p)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;       // __RTDynamicCast (cdecl, 5 arguments)
-constexpr std::uintptr_t kBroadcastCorrect = 0x0046f250;  // CNetThread::BroadcastCorrectExecuteTo
 constexpr std::uintptr_t kMayBecomeHost = 0x00470e00;     // a forwarder to GameSettings 0x4318a0 (AL)
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;             // CNetThread::Crc32(data, dwords)
-constexpr std::uintptr_t kOnNetNewHost = 0x0046d6a0;      // CNetThread::OnNetNewHost(message, player)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;    // the library's (empty) error hook
 
@@ -138,7 +134,6 @@ constexpr std::uint32_t kAckDumpPlayers = 11;  // the NoAck log shows players 0.
 constexpr std::uint32_t kAssertLine = 1875;    // Net.cpp line of "Es dürfen keine Spieler hinzustossen"
 constexpr std::uint32_t kSlotRemoteLeft = 3;   // CRemotePlayer's slot 3 (probably: the player left)
 constexpr std::uint32_t kSlotPlayerLeft = 1;   // CPlayer's slot 1
-constexpr std::uint32_t kSlotSend = 4;         // the local player's Send(to, flags, data, size)
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint8_t kMessagePlayerLeft = 5;       // net -> logic {5, player, 8, 0, 0}
 constexpr std::uint8_t kMessageStopPlayback = 4;     // net -> logic {4, 1, 4, 1}
@@ -182,7 +177,7 @@ bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 // The player's record as a DirectX::CRemotePlayer (0: another kind).
 std::uint32_t RemotePlayerOf(const net::NetThread* thread, std::uint32_t p) {
-    const std::uint32_t player = S3RE_CALL_AS(kPlayerOfId, NetPlayerOfId, Member1)(thread->session, nullptr, p);
+    const std::uint32_t player = Word(thread->session->PlayerOfId(p));
     return S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
         player, 0, type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCRemotePlayer, 0);
 }
@@ -260,12 +255,11 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
         reinterpret_cast<const std::uint32_t*>(&left), 2, 0);
     if (thread->is_host != 0 &&
         Flag(
-            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))->HasPlayerId(p))) {
+            g_gameSettings->HasPlayerId(p))) {
         if (RemotePlayerOf(thread, p) != 0) {
             Virtual0(RemotePlayerOf(thread, p), kSlotRemoteLeft);
         } else {
-            Virtual0(S3RE_CALL_AS(kPlayerOfId, NetPlayerOfId, Member1)(thread->session, nullptr, p),
-                     kSlotPlayerLeft);
+            Virtual0(Word(thread->session->PlayerOfId(p)), kSlotPlayerLeft);
         }
     }
     if (thread->ttp_refused != 0 && thread->is_host != 0) {
@@ -275,7 +269,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
         return;
     }
     // 0x46eb0f: the time server left.
-    thread->host_player = 0;
+    thread->host_player = nullptr;
     thread->host_index = kNoPlayer;
     thread->ttp_refused = 1;
     thread->new_host_time = thread->now;
@@ -296,7 +290,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
 // 0x46eb9f..0x46ec82: no time server: maybe we become it.
 void TakeOverAsHost(net::NetThread* thread) {
     GameDebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(S3RE_CALL_AS(kMayBecomeHost, msvc6::StaticInit_7a7a18_470e00, Member0)(thread->session, nullptr))) {
+    if (!Flag(S3RE_CALL_AS(kMayBecomeHost, msvc6::StaticInit_7a7a18_470e00, Member0)(Word(thread->session), nullptr))) {
         return;
     }
     GameDebugLog(texts::kNetNewTimeServer);
@@ -307,8 +301,7 @@ void TakeOverAsHost(net::NetThread* thread) {
     std::memcpy(&packet[1], &newHost, sizeof(newHost));
     thread->is_host = 1;
     packet[0] = thread->Crc32(Word(&packet[1]), 2);
-    Call4(Words(*Words(thread->local_player))[kSlotSend], thread->local_player, 0, kSendGuaranteed, Word(packet),
-          sizeof(packet));
+    thread->local_player->Send(nullptr, kSendGuaranteed, packet, sizeof(packet));
     GameDebugLog(texts::kNetNewHostSent);
     std::memset(thread->max_execute_to, 0, sizeof(thread->max_execute_to));
     std::memset(thread->max_execute_received, 0, sizeof(thread->max_execute_received));
@@ -335,7 +328,7 @@ std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, v
         std::uint8_t alive = 0;
         if (self->player_marks[p] == 0 && wasActive != 0) {
             alive = static_cast<std::uint8_t>(
-                S3RE_CALL_AS(kIsNetPlayer, Net_IsLocalPlayerId, Member1)(self->session, nullptr, p));
+                S3RE_CALL_AS(kIsNetPlayer, Net_IsLocalPlayerId, Member1)(Word(self->session), nullptr, p));
         }
         if (p == self->local_index && alive == 0) {
             GameDebugLog(texts::kNetLocalPlayerNotActive, p);
@@ -353,7 +346,7 @@ std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, v
             HandleLeftPlayer(self, p);
         }
     }
-    if (self->host_player == 0 && self->is_host == 0) {
+    if (self->host_player == nullptr && self->is_host == 0) {
         TakeOverAsHost(self);
     }
     return 0;
@@ -371,6 +364,18 @@ std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, v
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kOnNetNewHost = 0x0046d6a0;      // CNetThread::OnNetNewHost(message, player)
+
+constexpr std::uintptr_t kCrc32 = 0x0046dbd0;             // CNetThread::Crc32(data, dwords)
+
+constexpr std::uintptr_t kBroadcastCorrect = 0x0046f250;  // CNetThread::BroadcastCorrectExecuteTo
+
+constexpr std::uintptr_t kPlayerOfId = 0x00471590;        // NetPlayerOfId(p)
+
+constexpr std::uintptr_t kHasPlayerId = 0x00435590;       // GameSettings::HasPlayerId(p) (AL)
+
+constexpr std::uintptr_t kQueuePush = 0x004309c0;         // MessageQueue::Push(message, dwords, 0)
 
 using test::scene::Put32;
 using test::scene::SceneAt;
@@ -435,10 +440,11 @@ void Setup(test::Rng& rng) {
     thread->playing = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
     thread->is_host = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
     thread->ttp_refused = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
-    thread->host_player = rng.Chance(1, 2) ? 0 : rng.Next32();
+    thread->host_player = reinterpret_cast<framework::CPlayer*>(rng.Chance(1, 2) ? 0 : rng.Next32());
     thread->local_index = rng.Below(kPlayers);
     thread->host_index = rng.Chance(1, 5) ? kNoPlayer : rng.Below(kPlayers);
-    thread->local_player = SceneAt(kLocalPlayer);
+    thread->local_player =
+        reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(SceneAt(kLocalPlayer)));
     Put32(kLocalPlayer, test::scene::ThisVtableAddress());
     Put32(kPlayerRecord, test::scene::ThisVtableAddress());
     Put32(kPlayerRecord + 4, test::scene::ThisVtableAddress());

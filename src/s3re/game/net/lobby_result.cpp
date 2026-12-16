@@ -179,10 +179,10 @@ std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::u
     std::uint32_t status[3] = {};
     const std::uint32_t made =
         Call(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct), status, category, code, value);
-    return Call(S3RE_CALL(kStatusAppend, watcom::StatusList_Append), session->statusList, made);
+    return Call(S3RE_CALL(kStatusAppend, watcom::StatusList_Append), &session->statusList, made);
 }
 
-VectorBase* ChatsOf(LobbySession* session) { return reinterpret_cast<VectorBase*>(session->privateChats); }
+VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
 
 std::uint32_t ChatAt(LobbySession* session, std::uint32_t index) {
     VectorBase* const chats = ChatsOf(session);
@@ -447,7 +447,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
+        auto* const chats = &session->privateChats;
         chats->data = test::scene::SceneAt(kChatsAt);
         chats->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
         if (rng.Chance(1, 4)) {

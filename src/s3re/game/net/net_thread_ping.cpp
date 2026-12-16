@@ -127,7 +127,7 @@ S3RE_HOOK(0x0046ec90, CNetThread_OnPingTimeReceived, OnPingFn, Original_CNetThre
 // timings to the slowest one.
 std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint32_t player,
                                                        std::uint32_t ping) {
-    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    net::NetThread* const view = self;
     VectorBase ids;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kCapacity, kGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -176,9 +176,8 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
     // 0x46ee76..0x46f043: the worst average.
     self->ping = 0;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
-                                         static_cast<std::uint32_t>(g_gameSettings.address()))))
-                                        ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+    const std::uint32_t from =
+        Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
@@ -328,7 +327,7 @@ void CompareAll(test::Context& ctx, OnPingFn ours, int cases) {
 // Wrong: the plain average also for many pings.
 std::uint32_t __fastcall WrongPing(NetThread* self, void* edx, std::uint32_t player, std::uint32_t ping) {
     const std::uint32_t result = CNetThread_OnPingTimeReceived(self, edx, player, ping);
-    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    net::NetThread* const view = self;
     if (view->ping_count[player] >= kFewPings) {
         view->average_ping[player] += 1;
     }

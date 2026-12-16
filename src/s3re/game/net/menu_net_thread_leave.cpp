@@ -28,6 +28,7 @@
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
@@ -65,23 +66,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kBeginNetOperation = 0x00468270;  // CMenuSharedData::BeginNetOperation
-constexpr std::uintptr_t kEndNetOperation = 0x004682a0;    // CMenuSharedData::EndNetOperation
 constexpr std::uintptr_t kListNext = 0x0060b400;           // WCIsvSListBase::base_next(link, first)
 constexpr std::uintptr_t kListGet = 0x0060b500;            // WCIsvSListBase::get(index)
-constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;    // watcom::PtrVector::resize
-constexpr std::uintptr_t kManagerState = 0x00601270;       // (folded getter of +0xc: the lobby manager's state)
-constexpr std::uintptr_t kGroupConstruct = 0x005da750;     // LobbyClient::CGroup::CGroup
-constexpr std::uintptr_t kGroupDestroy = 0x005dac50;       // LobbyClient::CGroup::~CGroup
-constexpr std::uintptr_t kChangeState = 0x004520e0;        // Menus::priv::CLobbyManager::ChangeState
-constexpr std::uintptr_t kCloseSession = 0x00470170;       // CNetSession::CloseSession
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // memmove (cdecl)
 
 constexpr std::uint32_t kStatusLeft = 0x90013;   // status text id  // raw-ok: text id
-constexpr std::uint32_t kPlayerLinkOffset = 0x2c;
 constexpr std::uint32_t kCompareSlot = 2;        // the list's slots
 constexpr std::uint32_t kDeleteSlot = 1;
 constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state that is told
@@ -119,7 +108,7 @@ std::uint32_t FindPlayer(std::uint32_t list, std::uint32_t& value) {
 }
 
 std::uint32_t PlayerLink(const menus::CNetThread* thread) {
-    return thread->local_player != nullptr ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->local_player)) + kPlayerLinkOffset : 0;
+    return Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
 }
 
 }  // namespace
@@ -139,7 +128,7 @@ S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession, decltype(&MenuCNetThread_Leav
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     self->shared->BeginNetOperation(setRequest);
-    const std::uint32_t list = Word(&self->waitables);
+    const std::uint32_t list = Word(&self->waits.waitables);
     std::uint32_t value = PlayerLink(self);
     if (FindPlayer(list, value) != 0xffffffffu) {
         value = PlayerLink(self);
@@ -234,6 +223,28 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, vo
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kCloseSession = 0x00470170;       // CNetSession::CloseSession
+
+constexpr std::uintptr_t kChangeState = 0x004520e0;        // Menus::priv::CLobbyManager::ChangeState
+
+constexpr std::uintptr_t kGroupDestroy = 0x005dac50;       // LobbyClient::CGroup::~CGroup
+
+constexpr std::uintptr_t kGroupConstruct = 0x005da750;     // LobbyClient::CGroup::CGroup
+
+constexpr std::uintptr_t kManagerState = 0x00601270;       // (folded getter of +0xc: the lobby manager's state)
+
+constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;    // watcom::PtrVector::resize
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kEndNetOperation = 0x004682a0;    // CMenuSharedData::EndNetOperation
+
+constexpr std::uintptr_t kBeginNetOperation = 0x00468270;  // CMenuSharedData::BeginNetOperation
 
 namespace kit = ui::kit;
 using kit::kThis;

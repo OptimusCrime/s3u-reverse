@@ -142,12 +142,12 @@ void SetUpCase(test::Rng& rng, std::uint8_t* buffer, CaseGlobals& g, bool withDr
     // Strings: all empty.
     for (auto& slot : thread->save_slot_captions) {
         for (auto& caption : slot) {
-            ClearString(caption);
+            ClearString(&caption);
         }
     }
-    ClearString(thread->chat_text);
+    ClearString(&thread->chat_text);
     for (MessageLine& line : thread->messages) {
-        ClearString(line.text);
+        ClearString(&line.text);
     }
     for (auto& slot : draw->panel_captions) {
         for (auto& caption : slot) {

@@ -168,39 +168,19 @@ using namespace ui::dialog;
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector_int::WCValVector_int(capacity, grow)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // WCBareVectorBase_int::~WCBareVectorBase_int
-constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70;    // Dirk::CMapFile::CMapFile
 constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;         // Dirk::CMapFile::Open
-constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;            // Dirk::CMapFile::GetChunk
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;        // Dirk::CMapFile::ReleaseChunk
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (fastcall)
 constexpr std::uintptr_t kStartMap = 0x00413c20;            // GameConfig::StartMap(out)
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;          // GameConfig::HasAmazons
-constexpr std::uintptr_t kClearStartMap = 0x00413d50;       // GameConfig::ClearStartMap
 S3RE_CODE_CONSTANT std::uintptr_t kNewGame = S3RE_CODE(0x00431ab0, Hooked_GameSettings_NewGame);             // GameSettings::NewGame
-constexpr std::uintptr_t kExitMenus = 0x00496c90;           // Menus::CDrawThread::ExitMenus
-constexpr std::uintptr_t kPromptForCD = 0x00497040;         // Menus::CDrawThread::PromptForCD(out, cd, flag)
-constexpr std::uintptr_t kIsCDPresent = 0x00497020;         // Menus::CDrawThread::IsCDPresent
 constexpr std::uintptr_t kShutdown = 0x00416760;            // Dialog::Shutdown
-constexpr std::uintptr_t kVideoDirectory = 0x00412c30;      // GameConfig::GetCDVideoDirectory(out, which)
 constexpr std::uintptr_t kConcatChars = 0x00401c70;         // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (cdecl)
 constexpr std::uintptr_t kPlayVideo = 0x004988d0;           // Menus::priv::CDrawer::PlayVideo
-constexpr std::uintptr_t kOnVideoFinished = 0x00497c40;     // Menus::CDrawThread::OnVideoFinished
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
 constexpr std::uintptr_t kSprintf = 0x0061f27e;             // the CRT's sprintf
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;            // App::WaitTime (fastcall, ECX = kind)
 S3RE_CODE_CONSTANT std::uintptr_t kWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);             // Win32::CWin32WaitableBag::WaitFor(ms, throw)
 S3RE_CODE_CONSTANT std::uintptr_t kHasQueuedMessages = S3RE_CODE(0x00417f50, CScreen_HasQueuedMessages);   // CScreen::HasQueuedMessages
 constexpr std::uintptr_t kProcessQueuedMessage = 0x00417df0;  // CScreen::ProcessQueuedMessage
-constexpr std::uintptr_t kPopEvent = 0x00496c50;            // Menus::CDrawThread::PopEvent
-constexpr std::uintptr_t kConfigByte58 = 0x00412290;        // GameConfig::Byte58
-constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-constexpr std::uintptr_t kUnlinkFromLobbyGame = 0x004681d0;  // CMenuSharedData::UnlinkFromLobbyGame
-constexpr std::uintptr_t kNeedsRedraw = 0x00415830;         // CScreenElement::NeedsRedraw
 constexpr std::uintptr_t kDrawAndFlip = 0x00497e50;         // Menus::priv::CDrawer::DrawAndFlip
 
 // Menu states (+0x104), as in menu_thread_screens.cpp.
@@ -239,12 +219,7 @@ constexpr std::uint32_t kNetStateGameStarts = 6;
 
 // The thread's members by offset (the CScreen's vbptr) and the shared data
 // (+0xf0, CMenuSharedData; only partly known).
-constexpr std::size_t kScreenVbPtr = 0x58;
 constexpr std::size_t kWaitables = 0x114;
-constexpr std::size_t kQueueCount = 0x24;        // the event queue's count
-constexpr std::size_t kSharedEvent = 0x04;       // CMenuSharedData: an event it signals
-constexpr std::size_t kSharedNetState = 0x08;
-constexpr std::size_t kSharedOnline = 0x15c;
 
 constexpr int kEventDwords = 5;
 struct Event {  // a menu event / message (5 dwords; the code in the low byte)
@@ -255,7 +230,7 @@ std::uintptr_t Self(CDrawThread* self) { return reinterpret_cast<std::uintptr_t>
 
 std::uintptr_t ScreenPart(CDrawThread* self) { return Self(self) + offsetof(CDrawThread, screen); }
 
-std::uintptr_t ScreenElement(CDrawThread* self) { return ElementAt(Self(self) + kScreenVbPtr); }
+ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->screen.Element(); }
 
 void ExitMenus(CDrawThread* self, std::uint32_t code) {
     self->ExitMenus(code);
@@ -451,7 +426,7 @@ bool ScreenHasMessages(CDrawThread* self) {
 }
 
 void SendToScreen(CDrawThread* self, const Event& event) {
-    CallVirtual(ScreenElement(self), 2, event.d[0], event.d[1], event.d[2], event.d[3], event.d[4]);
+    ScreenElement(self)->Virtual().OnMessage(*reinterpret_cast<const ui::Message*>(&event));
 }
 
 // Step 4: the screen's queued messages and the menu events.
@@ -534,7 +509,7 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
 
     FollowLobbyGame(self);
 
-    std::uint32_t result = reinterpret_cast<ui::CScreenElement*>(ScreenElement(self))->NeedsRedraw();
+    std::uint32_t result = ScreenElement(self)->NeedsRedraw();
     if (static_cast<std::uint8_t>(result) == 0) {
         result = redraw;
         if (redraw == 0 && self->menuState != kStateMenusDone) {
@@ -566,6 +541,56 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::size_t kSharedOnline = 0x15c;
+
+constexpr std::size_t kSharedNetState = 0x08;
+
+constexpr std::size_t kSharedEvent = 0x04;       // CMenuSharedData: an event it signals
+
+constexpr std::size_t kQueueCount = 0x24;        // the event queue's count
+
+constexpr std::size_t kScreenVbPtr = 0x58;
+
+constexpr std::uintptr_t kNeedsRedraw = 0x00415830;         // CScreenElement::NeedsRedraw
+
+constexpr std::uintptr_t kUnlinkFromLobbyGame = 0x004681d0;  // CMenuSharedData::UnlinkFromLobbyGame
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
+
+constexpr std::uintptr_t kConfigByte58 = 0x00412290;        // GameConfig::Byte58
+
+constexpr std::uintptr_t kPopEvent = 0x00496c50;            // Menus::CDrawThread::PopEvent
+
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
+
+constexpr std::uintptr_t kOnVideoFinished = 0x00497c40;     // Menus::CDrawThread::OnVideoFinished
+
+constexpr std::uintptr_t kVideoDirectory = 0x00412c30;      // GameConfig::GetCDVideoDirectory(out, which)
+
+constexpr std::uintptr_t kIsCDPresent = 0x00497020;         // Menus::CDrawThread::IsCDPresent
+
+constexpr std::uintptr_t kPromptForCD = 0x00497040;         // Menus::CDrawThread::PromptForCD(out, cd, flag)
+
+constexpr std::uintptr_t kExitMenus = 0x00496c90;           // Menus::CDrawThread::ExitMenus
+
+constexpr std::uintptr_t kClearStartMap = 0x00413d50;       // GameConfig::ClearStartMap
+
+constexpr std::uintptr_t kHasAmazons = 0x00413bd0;          // GameConfig::HasAmazons
+
+constexpr std::uintptr_t kReleaseChunk = 0x004a6310;        // Dirk::CMapFile::ReleaseChunk
+
+constexpr std::uintptr_t kGetChunk = 0x004a60f0;            // Dirk::CMapFile::GetChunk
+
+constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
+
+constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70;    // Dirk::CMapFile::CMapFile
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

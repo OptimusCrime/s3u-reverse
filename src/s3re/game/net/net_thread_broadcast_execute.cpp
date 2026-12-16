@@ -22,6 +22,7 @@
 // index is always inside.
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -59,21 +60,16 @@ using net::NetThread;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // operator[]'s index check
 constexpr std::uintptr_t kCorrectExecuteTo = 0x0046d820;    // CNetThread::CorrectExecuteTo(message)
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread's packet CRC(data, dwords)
 constexpr std::uint32_t kIdsCapacity = 10;
 constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint8_t kMessageCorrectExecuteTo = 0x18;
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kMessageDwords = 2;
 constexpr std::uint32_t kPacketBytes = 12;  // CRC + the message
-constexpr std::uint32_t kSendSlot = 4;      // DirectX::CLocalPlayer: send
-constexpr std::uint32_t kSendToAll = 0;
+constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -105,9 +101,8 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
-                                         static_cast<std::uint32_t>(g_gameSettings.address()))))
-                                        ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+    const std::uint32_t from =
+        Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
@@ -135,10 +130,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
         S3RE_CALL_AS(kCorrectExecuteTo, CNetThread_CorrectExecuteTo, Member1)(Word(self), nullptr, Word(message));
         std::uint32_t packet[1 + kMessageDwords] = {0, message[0], message[1]};
         packet[0] = self->Crc32(Word(&packet[1]), kMessageDwords);
-        const std::uint32_t player = self->local_player;
-        const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player));
-        const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kSendSlot];
-        reinterpret_cast<SendFn>(send)(player, nullptr, kSendToAll, kSendGuaranteed, Word(packet), kPacketBytes);
+        self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }
     ids.vtable = vtables::kWCVectorBase_int;
     return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
@@ -155,6 +147,16 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;      // DirectX::CLocalPlayer: send
+
+constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread's packet CRC(data, dwords)
+
+constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // operator[]'s index check
+
+constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
+
+constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
 
 namespace kit = ui::kit;
 using kit::kThis;

@@ -514,7 +514,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         image->toNet = nullptr;
         image->lobby = nullptr;
         image->lobby_client = nullptr;
-        std::memset(image->wait_set + 0xc, 0, 4);  // the list's tail (a heap link)
+        image->wait_set.waitables.last = nullptr;  // (a heap link)
         for (std::uint32_t& computer : image->computer_players) {
             if (computer >= 0xc0de0000u && computer < 0xc0de0000u + 20) {
                 continue;

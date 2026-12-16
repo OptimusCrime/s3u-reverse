@@ -16,6 +16,7 @@
 //   0x433e50. ~CLMGeneric 0x602190 on the local. EAX: the player (+0xf8).
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -138,7 +139,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
         player = Address(S3RE_CALL(kLocalPlayerConstruct, DirectX_CGameLocalPlayer_Construct)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr));
     }
-    self->local_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(player));
+    self->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(player));
     if (player == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineLocalPlayer);
@@ -146,16 +147,15 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
     self->local_player->SetDirectPlay(reinterpret_cast<std::uint32_t>(self));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(data))->GetSize();
     const std::uint32_t bytes = S3RE_CALL(kGetMember4, Folded_GetMember4)(
-        reinterpret_cast<void*>(
-            static_cast<std::uintptr_t>(Address(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(data), nullptr)))),
+        reinterpret_cast<void*>(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(data), nullptr)),
         nullptr);
     S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
         reinterpret_cast<void*>(self->local_player), nullptr, Address(&dpname),
         bytes, size);
     const std::uintptr_t settings = g_gameSettings.address();
-    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->IsHost() & 0xff) != 0) {
-        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))
-            ->SetupLocalPlayer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), clan);
+    if ((g_gameSettings->IsHost() & 0xff) != 0) {
+        g_gameSettings->SetupLocalPlayer(
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), clan);
     }
     const std::uint32_t result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player));
     reinterpret_cast<framework::CLMGeneric*>(data)->Destroy();

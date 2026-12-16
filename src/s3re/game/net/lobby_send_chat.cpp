@@ -366,7 +366,7 @@ void Compare(test::Context& ctx, SendChatMessageFn original, SendChatMessageFn o
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const groups = reinterpret_cast<VectorBase*>(session->groups11c);
+        auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
         groups->length = rng.Chance(1, 6) ? 0 : 1 + rng.Below(4);
         session->ownPlayer = test::scene::SceneAt(0x2a00);

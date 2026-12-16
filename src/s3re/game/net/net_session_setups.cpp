@@ -29,6 +29,7 @@
 // (probably; the protocol carries them only as padding).
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/framework/directx_drawer.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -57,29 +58,19 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer (ours)
 constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // Dirk::CPlayer::~CPlayer (ours)
-constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator= (ours)
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;        // ReturnThis (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestruct = 0x0060da20;      // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;       // folded dword getter (+0x?? of the settings)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup(index) (ours)
 constexpr std::uintptr_t kGetMember4 = 0x00618250;        // Folded_GetMember4 (ours)
 constexpr std::uintptr_t kGetMember10 = 0x0049f4d0;       // GetMemberDword10 (ours; AL used)
 constexpr std::uintptr_t kGetMember14 = 0x0049f590;       // GetMemberDword14 (ours; AL used)
 constexpr std::uintptr_t kGetMember5C = 0x0049f350;       // GetMemberDword5C (ours; AL used)
 constexpr std::uintptr_t kGetMember64 = 0x0049f510;       // GetMemberDword64 (ours; AL used)
 constexpr std::uintptr_t kGetMember68 = 0x0049f580;       // GetMemberByte68 (ours)
-constexpr std::uintptr_t kColour = 0x0049fec0;            // Dirk::CPlayer::Colour (ours; AL used)
-constexpr std::uintptr_t kSavedValues = 0x0049fed0;       // Dirk::CPlayer::SavedValues(a*, b*, c*) (ours)
-constexpr std::uintptr_t kClearSlotInfos = 0x004373b0;    // GameSettings::ClearSlotInfosRequested (ours)
 
 constexpr std::uint8_t kMessageClosed = 0x14;   // sent by CloseJoining
 constexpr std::uint8_t kMessageSetups = 0x1a;
 constexpr std::uint8_t kHeaderByte2 = 0xff;
-constexpr std::uint32_t kSendSlot = 4;          // DirectX::CLocalPlayer: send(to, flags, packet, size)
-constexpr std::uint32_t kSendToAll = 0;
+constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint32_t kSetupBytes = 0xcc;     // sizeof(DirkPlayer)
 constexpr std::uint32_t kHeaderBytes = 4;
@@ -130,9 +121,7 @@ struct SendFrame {
 void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
     reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup))
-        ->Assign(reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(
-            Address((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
-                        ->PlayerSetup(static_cast<std::uint32_t>(index))))));
+        ->Assign(reinterpret_cast<const DirkPlayer*>(g_gameSettings->PlayerSetup(static_cast<std::uint32_t>(index))));
     entry->member4 = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr);
     entry->member10 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember10, GetMemberDword10)(
@@ -181,18 +170,15 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
         for (std::int32_t i = 0; i < PlayerCount(); ++i) {
             FillEntry(frame, &entries[i], i);
         }
-        (reinterpret_cast<GameSettings*>(Settings()))->ClearSlotInfosRequested();
+        g_gameSettings->ClearSlotInfosRequested();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
             frame.lock.Unlock();
         }
     }
     frame.lock.Unlock();
-    const std::uint32_t player = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const net::NetSession*>(self)->local_player));
-    const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(player));
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
-    reinterpret_cast<Member4>(vtable[kSendSlot])(player, nullptr, kSendToAll, kSendGuaranteed, Address(frame.packet),
-                                                 size);
+    reinterpret_cast<net::NetSession*>(self)->local_player->Send(kSendToAll, kSendGuaranteed, frame.packet, size);
     return S3RE_CALL_AS(kSetupDestruct, DirkPlayer_Destruct, Member0)(setup, nullptr);
 }
 
@@ -202,6 +188,26 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uint32_t kSendSlot = 4;          // DirectX::CLocalPlayer: send(to, flags, packet, size)
+
+constexpr std::uintptr_t kClearSlotInfos = 0x004373b0;    // GameSettings::ClearSlotInfosRequested (ours)
+
+constexpr std::uintptr_t kSavedValues = 0x0049fed0;       // Dirk::CPlayer::SavedValues(a*, b*, c*) (ours)
+
+constexpr std::uintptr_t kColour = 0x0049fec0;            // Dirk::CPlayer::Colour (ours; AL used)
+
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup(index) (ours)
+
+constexpr std::uintptr_t kPlayerCount = 0x0049f540;       // folded dword getter (+0x?? of the settings)
+
+constexpr std::uintptr_t kLockDestruct = 0x0060da20;      // Win32::CLock::~CLock (ours)
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock (ours)
+
+constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator= (ours)
+
+constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;

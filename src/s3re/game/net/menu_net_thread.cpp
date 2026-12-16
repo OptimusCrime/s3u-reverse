@@ -61,6 +61,7 @@
 // throwing constructor leaves (operator new blocks, the parts built so far);
 // ours don't. Only on the way to a fatal error.
 
+#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
@@ -116,9 +117,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;  // DirectX::CGameThread::CGameThread (ours)
 constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;    // DirectX::CGameThread::~CGameThread (ours)
-constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart (ours)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;      // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
 constexpr std::uintptr_t kWaitableListConstruct = 0x004639e0;  // WCPtrListBase<CWin32Waitable, ...> (ours)
@@ -128,17 +127,8 @@ constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::C
 constexpr std::uintptr_t kTimerCreate = 0x0060d040;          // Win32::CTimer::Create (ours)
 constexpr std::uintptr_t kTimerStartPeriodic = 0x0060d3a0;   // Win32::CTimer::StartPeriodic (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kSharedLock = 0x00467290;           // CMenuSharedData::Lock (ours)
-constexpr std::uintptr_t kSharedUnlock = 0x004672b0;         // CMenuSharedData::Unlock (ours)
-constexpr std::uintptr_t kListInsert = 0x0060b430;           // WCIsvList::insert (ours)
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
-constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession (ours)
-constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // CNetSession::SendAliveToPlayers (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);    // ~WCBareVectorBase<unsigned int> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // ~WCBareVectorBase<String> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleDestroy = S3RE_CODE(0x00618560, Win32_CInternetHandle_Destroy);  // Win32::CInternetHandle::~CInternetHandle (ours)
@@ -149,7 +139,6 @@ constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kListInitial = 0x7f;        // the list's +4 after the constructor
-constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
@@ -187,28 +176,6 @@ std::uint32_t Now() {
     return g_importTimeGetTime.get()();
 }
 
-// 0x45f3de..0x45f41b (twice): a link holding `element` appended to the
-// bag's list.
-void AppendToList(menus::CNetThread* thread, std::uint32_t element) {
-    const std::uint32_t list = Address(&thread->waitables.vtable);
-    std::uint32_t link = 0;
-    if (thread->waitables.allocator != 0) {
-        link = reinterpret_cast<AllocatorFn>(thread->waitables.allocator)(kLinkBytes);
-    } else {
-        link = Address(msvc6::GameOperatorNew(kLinkBytes));
-    }
-    if (link == 0) {
-        S3RE_CALL_AS(kErrorHook, NoOp, Member0)(list, nullptr);
-        return;
-    }
-    auto* const fields = reinterpret_cast<std::uint32_t*>(link);
-    fields[0] = 0;
-    fields[1] = element;
-    S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(list)), nullptr,
-                                             link);
-    thread->waitables.last = link;
-}
-
 // erase() and the inlined _Tidy(true) (CFTPThread's string at - 0x6c).
 void EraseAndTidyInline(String* s) {
     (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
@@ -238,13 +205,13 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, st
     thread->session = reinterpret_cast<net::NetSession*>(static_cast<std::uintptr_t>(session));
     thread->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(shared));
     thread->local_player = nullptr;
-    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(&thread->bag_vtable, nullptr);
+    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(&thread->waits, nullptr);
     S3RE_CALL(kWaitableListConstruct, watcom::SListConstructor_4639e0)(
-        reinterpret_cast<watcom::AllocatingSList*>(&thread->waitables.vtable), nullptr, 0, 0);
-    thread->waitables.vtable = vtables::kWaitablePtrSListBase;
-    thread->bag_vtable = vtables::kCWin32WaitableBag;
-    thread->waitables.vtable = vtables::kWaitablePtrSList;
-    thread->waitables.unk04 = kListInitial;
+        reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables), nullptr, 0, 0);
+    thread->waits.waitables.vtable = vtables::kWaitablePtrSListBase;
+    thread->waits.vtable = vtables::kCWin32WaitableBag;
+    thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
+    thread->waits.waitables.unk04 = kListInitial;
     thread->timer = nullptr;
     S3RE_CALL(kRunningSessionInit, DirectX_CRunningSession_ConstructEmpty)(&thread->chosen, nullptr);
     thread->game_name.ptr = nullptr;
@@ -282,11 +249,11 @@ std::uint32_t __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     framework::EraseAndFree(&thread->password);
     framework::EraseAndFree(&thread->game_name);
     framework::EraseAndFree(&thread->chosen.name);
-    const std::uint32_t bag = Address(&thread->bag_vtable);
-    const std::uint32_t list = Address(&thread->waitables.vtable);
-    thread->bag_vtable = vtables::kCWin32WaitableBag;
-    thread->waitables.vtable = vtables::kWaitablePtrSList;
-    while (thread->waitables.last != 0) {
+    const std::uint32_t bag = Address(&thread->waits);
+    const std::uint32_t list = Address(&thread->waits.waitables);
+    thread->waits.vtable = vtables::kCWin32WaitableBag;
+    thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
+    while (thread->waits.waitables.last != nullptr) {
         const std::uint32_t waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
         if (waitable != 0) {
             DeleteThroughPart(waitable + 4);
@@ -294,10 +261,9 @@ std::uint32_t __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     }
     S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(
         reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list)), nullptr);
-    const std::uint32_t base = bag != 0 ? list : 0;  // (the compiler's null-checked adjustment)
-    *reinterpret_cast<std::uint32_t*>(base) = vtables::kWaitableValListBase_Menu;
+    thread->waits.waitables.vtable = vtables::kWaitableValListBase_Menu;
     S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(
-        reinterpret_cast<watcom::SListObject*>(static_cast<std::uintptr_t>(base)), nullptr);
+        reinterpret_cast<watcom::SListObject*>(static_cast<std::uintptr_t>(list)), nullptr);
     S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(bag)),
                                                      nullptr);
     return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
@@ -313,8 +279,9 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) 
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(self->shared->GetLock());
     __try {
-        AppendToList(self, *reinterpret_cast<const std::uint32_t*>(self->shared));  // raw-ok: CMenuSharedData +0
-        AppendToList(self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)));
+        framework::AppendWaitable(&self->waits.waitables, *reinterpret_cast<framework::CWaitable* const*>(
+                                                              self->shared));  // raw-ok: CMenuSharedData +0
+        framework::AppendWaitable(&self->waits.waitables, reinterpret_cast<framework::CWaitable*>(self->timer));
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -332,7 +299,7 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) 
 // polled (at once while the countdown lasts, then every 2.5 seconds).
 std::uint32_t __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
     self->shared->Lock();
-    const std::uint32_t state = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared)) + 8);  // raw-ok: CMenuSharedData +8
+    const std::int32_t state = self->shared->net_state;
     self->shared->Unlock();
     if (state != kStateJoin && state != kStateCreate) {
         return 0;
@@ -394,6 +361,26 @@ S3RE_HOOK(0x00466280, CFTPThread_Destroy, Member0, Original_CFTPThread_Destroy, 
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // CNetSession::SendAliveToPlayers (ours)
+
+constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession (ours)
+
+constexpr std::uintptr_t kListInsert = 0x0060b430;           // WCIsvList::insert (ours)
+
+constexpr std::uintptr_t kSharedUnlock = 0x004672b0;         // CMenuSharedData::Unlock (ours)
+
+constexpr std::uintptr_t kSharedLock = 0x00467290;           // CMenuSharedData::Lock (ours)
+
+constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock (ours)
+
+constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock (ours)
+
+constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
+
+constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart (ours)
+
+constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;  // DirectX::CGameThread::CGameThread (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;

@@ -522,8 +522,8 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
             __leave;
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-        const auto* host = reinterpret_cast<const String*>(
-            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::Group*>(game)->GetAddressText(&f.text)))));
+        const auto* host =
+            reinterpret_cast<const String*>(reinterpret_cast<lobby::Group*>(game)->GetAddressText(&f.text));
         state = 0;
         String name;
         MakeEmpty(&name);

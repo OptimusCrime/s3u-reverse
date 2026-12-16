@@ -284,9 +284,9 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, VectorBase* players, 
     void* caught = nullptr;
     __try {
         VectorBase result{};
-        const auto* const found = reinterpret_cast<const VectorBase*>(
-            static_cast<std::uintptr_t>(Word((reinterpret_cast<framework::CDirectPlay*>(thread->session))
-                                                 ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), copy))));
+        const auto* const found =
+            reinterpret_cast<const VectorBase*>((reinterpret_cast<framework::CDirectPlay*>(thread->session))
+                                                    ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), copy));
         if (found != players) {
             reinterpret_cast<watcom::PtrVector*>(players)->ResizeClampLength(0);
             S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
@@ -353,7 +353,7 @@ S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists, decltype(&MenuCNetThre
 // (games) and the players of the selected one for the dialogs, and falls
 // back to "no session" when the selected game disappeared.
 std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     // The frame area the original's first fresh description shares with
     // the enumeration's description (at +0x10); the second one apart.
     alignas(4) std::uint8_t frame[0x10 + kSessionDescBytes] = {};
@@ -415,9 +415,9 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* s
                 }
             } else {
                 VectorBase result{};
-                const auto* const players = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-                    Word((reinterpret_cast<framework::CDirectPlay*>(thread->session))
-                             ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), 0))));
+                const auto* const players = reinterpret_cast<const VectorBase*>(
+                    (reinterpret_cast<framework::CDirectPlay*>(thread->session))
+                        ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), 0));
                 VectorBase* const target = &shared->players;
                 if (target != players) {
                     reinterpret_cast<watcom::PtrVector*>(target)->ResizeClampLength(0);
@@ -654,7 +654,7 @@ int CompareAll(test::Context& ctx, RefreshSessionListsFn ours, int cases) {
 
 // Wrong: the status text after the enumeration is not set.
 std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx) {
-    const auto* const thread = reinterpret_cast<const menus::CNetThread*>(reinterpret_cast<std::uintptr_t>(self));
+    const menus::CNetThread* const thread = self;
     const std::uint32_t result = MenuCNetThread_RefreshSessionLists(self, edx);
     if (thread->shared->status_text == kStatusSessionsListed) {
         thread->shared->status_text = 0x90000;

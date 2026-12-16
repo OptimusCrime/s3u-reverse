@@ -59,6 +59,7 @@
 // fatal error.
 
 #include "game/call.h"
+#include "game/framework/local_player.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -414,8 +415,7 @@ void UpdateSession(menus::CNetThread& thread) {
     thread.PollSession();
     thread.SendTypedKeys();
     if (thread.shared->net_state == static_cast<std::int32_t>(MenuNetState::kCreate)) {
-        const std::uint32_t humans = (reinterpret_cast<GameSettings*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))->HumanPlayerCount();
+        const std::uint32_t humans = g_gameSettings->HumanPlayerCount();
         thread.session->SetMaxPlayers(humans);
     }
 }
@@ -439,7 +439,7 @@ std::uint32_t __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
     MakeEmpty(&l.game_name, 0);  // allocator bytes: see the header
     MakeEmpty(&l.player_name, 0);
     MakeEmpty(&l.password, 0);
-    reinterpret_cast<Member2>(kBagWaitFor)(Word(&thread.bag_vtable), nullptr, kWaitMs, 0);
+    reinterpret_cast<Member2>(kBagWaitFor)(Word(&thread.waits), nullptr, kWaitMs, 0);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
     if (s.error_flag == 0 && s.state != static_cast<std::int32_t>(MenuNetState::kConnected)) {
@@ -683,7 +683,7 @@ void SetupScene(test::Rng& rng) {
     auto& thread = *reinterpret_cast<menus::CNetThread*>(scene::ScenePtr(kThis));
     thread.shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(scene::SceneAt(kShared)));
     thread.session = reinterpret_cast<net::NetSession*>(static_cast<std::uintptr_t>(scene::SceneAt(kSession)));
-    thread.local_player = reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(rng.Chance(1, 3) ? 0 : scene::SceneAt(kPlayer)));
+    thread.local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(rng.Chance(1, 3) ? 0 : scene::SceneAt(kPlayer)));
     auto& shared = *reinterpret_cast<MenuSharedData*>(scene::ScenePtr(kShared));
     shared.net_from_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEvent)));
     shared.net_state = RandomState(rng);

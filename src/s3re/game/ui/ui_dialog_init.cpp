@@ -250,7 +250,7 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     LOGFONTA& font = logFont.font;
     String name;
     String* copy =
-        (reinterpret_cast<const game::GameConfig*>(reinterpret_cast<std::uintptr_t>(Config())))->FontName(&name);
+        (reinterpret_cast<const game::GameConfig*>(Config()))->FontName(&name);
     __try {
         const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
         std::memcpy(font.lfFaceName, text, msvc6::detail::Length(text) + 1);
@@ -263,9 +263,9 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     reinterpret_cast<msvc6::String*>(&name)->Tidy(1);
 
     font.lfHeight = static_cast<LONG>(
-        (reinterpret_cast<const game::GameConfig*>(reinterpret_cast<std::uintptr_t>(Config())))->FontSize());
+        (reinterpret_cast<const game::GameConfig*>(Config()))->FontSize());
     font.lfCharSet =
-        (reinterpret_cast<const game::GameConfig*>(reinterpret_cast<std::uintptr_t>(Config())))->Dword28() == kJapanese
+        (reinterpret_cast<const game::GameConfig*>(Config()))->Dword28() == kJapanese
             ? kShiftJisCharset
             : kDefaultCharset;
     const std::uint32_t normal = CreateFont(&font, defaultFont, &AppendCalled);
@@ -276,15 +276,11 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     const std::uint32_t bold = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
-    font.lfHeight =
-        Scaled((reinterpret_cast<const game::GameConfig*>(reinterpret_cast<std::uintptr_t>(Config())))->FontSize(),
-               kLargeScale);
+    font.lfHeight = Scaled((reinterpret_cast<const game::GameConfig*>(Config()))->FontSize(), kLargeScale);
     const std::uint32_t large = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
-    font.lfHeight =
-        Scaled((reinterpret_cast<const game::GameConfig*>(reinterpret_cast<std::uintptr_t>(Config())))->FontSize(),
-               kLargestScale);
+    font.lfHeight = Scaled((reinterpret_cast<const game::GameConfig*>(Config()))->FontSize(), kLargestScale);
     const std::uint32_t largest =
         CreateFont(&font, defaultFont, [](std::uint32_t handle) { AppendInlined(Fonts(), handle); });
     g_dialogFonts[kLargestSlot] = largest;

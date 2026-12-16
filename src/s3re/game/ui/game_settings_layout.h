@@ -50,7 +50,7 @@ struct DirkPlayer {
     std::uint32_t party;    // +0x14 Set's third argument (getter 0x49f590)
     msvc6::String text18;   // +0x18 the network player's name (AttachNetPlayer; "NET: Reading name %i %s")
     msvc6::WString wtext28; // +0x28 a 16-bit string, reset to the text at 0x7a8248 by SetType / AttachNetPlayer
-    std::uint8_t unk038[0x54 - 0x38];  // +0x38 a WCValOrderedVector<unsigned short> (not used here)
+    watcom::VectorBase keys;  // +0x38 a WCValOrderedVector<unsigned short> (net_player_setup_chat.cpp reads it)
     std::uint8_t flag54;    // +0x54
     std::uint8_t unk055[3];
     std::uint32_t value58;  // +0x58
