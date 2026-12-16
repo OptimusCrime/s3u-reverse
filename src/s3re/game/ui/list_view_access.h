@@ -19,10 +19,14 @@
 // - "ordered": the same, except that the resize is the ordered vector's
 //   (CColumn 0x429940, CLine 0x429960) and the clamp to 1 is missing.
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/element_virtuals.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
+#include "watcom/ptr_vector.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
@@ -54,9 +58,180 @@ constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (
 
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kLineBytes = 0x14;
-constexpr std::uint32_t kVectorLengthChanged = 0x04;  // the vectors' slot 1 (offset)
 constexpr std::uint32_t kNoLine = 0xffffffffu;        // the selection / a hit test's "none"
 
+// Column types (re/ui_classes.md).
+enum ColumnType : std::uint32_t {
+    kStaticTextColumn = 0,
+    kStaticImageColumn = 1,
+    kEditColumn = 2,
+    kImageButtonColumn = 3,
+    kTextImageButtonColumn = 4,
+    kStaticFrameColumn = 5,
+    kUpDownColumn = 6,
+    kProgressColumn = 7,
+    kColorIndexedFrameColumn = 8,
+};
+
+inline std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                             std::uint32_t c);
+
+template <typename Fn = Thiscall1>
+Fn CallAt(std::uintptr_t address) {
+    return reinterpret_cast<Fn>(address);
+}
+
+enum class Resize { kBare, kOrdered };
+
+// The vector's slot 1 with the old length 0.
+template <typename Vector>
+void LengthChanged(Vector& vector) {
+    watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&vector)).LengthChanged(0);
+}
+
+// The inlined operator[] check (see the header).
+template <typename Vector>
+std::uint32_t InlineIndex(Vector& vector, std::int32_t index, std::uintptr_t resize,
+                                 Resize variant) {
+    const std::uint32_t count = vector.length;
+    const auto last = static_cast<std::int32_t>(count - 1);
+    if (index >= 0 && index <= last) {
+        return static_cast<std::uint32_t>(index);
+    }
+    if (count != 0) {
+        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
+    }
+    if (vector.capacity == 0) {
+        if (CallAt(resize)(reinterpret_cast<std::uintptr_t>(&vector), nullptr, 1) == 0) {
+            return 0;
+        }
+        if (variant == Resize::kBare && vector.length > 1) {
+            vector.length = 1;
+        }
+    }
+    LengthChanged(vector);
+    vector.length = 1;
+    return 0;
+}
+
+// The variant of the check for 4-byte element vectors that grows an empty
+// vector without capacity inline (wip/dialog-r12: CGroupControl::SetEnabled,
+// CDialog::OnKeyDown, Dirk::CTeam's members): kept = the filled count
+// clamped to at most 1 (signed), operator new(4) (null: index 0 at once, no
+// slot call), the first `kept` elements copied, operator delete(old data),
+// filled = kept, data = the block, capacity = 1, a length above 1 clamped to
+// 1 (dead: the vector is empty there); then the vector's slot 1 with 0,
+// length 1, index 0. In range and non-empty as InlineIndex.
+template <typename Vector>
+std::uint32_t InlineIndexNewBlock(Vector& vector, std::int32_t index) {
+    const std::uint32_t count = vector.length;
+    const auto last = static_cast<std::int32_t>(count - 1);
+    if (index >= 0 && index <= last) {
+        return static_cast<std::uint32_t>(index);
+    }
+    if (count != 0) {
+        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
+    }
+    if (vector.capacity == 0) {
+        std::int32_t kept = vector.filled;
+        if (kept >= 1) {
+            kept = 1;
+        }
+        auto* block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(4));
+        if (block == nullptr) {
+            return 0;
+        }
+        auto* const old = reinterpret_cast<std::uint32_t*>(vector.data);
+        for (std::int32_t k = 0; k < kept; ++k) {
+            block[k] = old[k];
+        }
+        msvc6::GameOperatorDelete(old);
+        vector.filled = kept;
+        vector.data = reinterpret_cast<decltype(vector.data)>(block);
+        vector.capacity = 1;
+        if (vector.length > 1) {
+            vector.length = 1;
+        }
+    }
+    LengthChanged(vector);
+    vector.length = 1;
+    return 0;
+}
+
+inline ListColumn& ColumnEntry(CListView* view, std::uint32_t index) {
+    return reinterpret_cast<ListColumn*>(view->columns.data)[index];
+}
+inline ListLine& LineEntry(CListView* view, std::uint32_t index) {
+    return reinterpret_cast<ListLine*>(view->lines.data)[index];
+}
+
+// The column through the called IndexCheck / the bare / the ordered variant.
+inline ListColumn& ColumnChecked(CListView* view, std::uint32_t index) {
+    return ColumnEntry(view, CallAt(kColumnIndexCheck)(reinterpret_cast<std::uintptr_t>(&view->columns), nullptr, index));
+}
+inline ListColumn& ColumnBare(CListView* view, std::uint32_t index) {
+    return ColumnEntry(view, InlineIndex(view->columns, static_cast<std::int32_t>(index), kColumnBareResize,
+                                         Resize::kBare));
+}
+inline ListColumn& ColumnOrdered(CListView* view, std::uint32_t index) {
+    return ColumnEntry(view, InlineIndex(view->columns, static_cast<std::int32_t>(index), kColumnOrderedResize,
+                                         Resize::kOrdered));
+}
+inline ListLine& LineChecked(CListView* view, std::uint32_t index) {
+    return LineEntry(view, CallAt(kLineIndexCheck)(reinterpret_cast<std::uintptr_t>(&view->lines), nullptr, index));
+}
+inline ListLine& LineBare(CListView* view, std::uint32_t index) {
+    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index), kLineBareResize, Resize::kBare));
+}
+inline ListLine& LineOrdered(CListView* view, std::uint32_t index) {
+    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index), kLineOrderedResize,
+                                       Resize::kOrdered));
+}
+
+inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
+
+// The cell's dictionary slot (CListView::GetCell 0x424e60 inlined: find,
+// else insert; both failing gives 0, whose slot read faults as the
+// original's).
+inline CScreenElement** CellSlot(CListView* view, std::uint32_t key) {
+    const auto cells = reinterpret_cast<std::uintptr_t>(&view->cells);
+    view->cell_key = key;
+    std::uint32_t found = CallAt(kSkipFind)(cells, nullptr, Address(&view->cell_key));
+    if (found == 0) {
+        found = CallAt(kSkipInsert)(cells, nullptr, Address(&view->cell_key));
+        if (found == 0) {
+            return nullptr;
+        }
+    }
+    return reinterpret_cast<CScreenElement**>(found) - 1;
+}
+
+inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {
+    return *static_cast<CScreenElement* volatile*>(CellSlot(view, key));
+}
+
+inline std::uint32_t DynamicCast(std::uint32_t object, std::uintptr_t target) {
+    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(object), 0,
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(target), 0));
+}
+
+// The cell as a control of type `type`, whose class is Control.
+template <typename Control>
+Control* CellAs(CListView* view, std::uint32_t key, std::uintptr_t type) {
+    return reinterpret_cast<Control*>(DynamicCast(Address(LookUpCell(view, key)), type));
+}
+
+#if S3RE_WITH_TESTS
+// Offsets for the tests' buffers.
 namespace off {
 constexpr std::int32_t kElementVbPtr = 0x04;
 constexpr std::int32_t kRowsGroup = 0x38;        // CScreenGroup holding the lines' groups
@@ -101,205 +276,10 @@ constexpr std::int32_t kLineHidden = 0x0c;    // byte: the line is hidden (Layou
 constexpr std::int32_t kLineGroup = 0x10;
 }  // namespace off
 
-// Column types (re/ui_classes.md).
-enum ColumnType : std::uint32_t {
-    kStaticTextColumn = 0,
-    kStaticImageColumn = 1,
-    kEditColumn = 2,
-    kImageButtonColumn = 3,
-    kTextImageButtonColumn = 4,
-    kStaticFrameColumn = 5,
-    kUpDownColumn = 6,
-    kProgressColumn = 7,
-    kColorIndexedFrameColumn = 8,
-};
-
 template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a virtual base, see the header
+T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the tests' buffers
     return *reinterpret_cast<T*>(self + offset);
 }
-
-inline std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-// The object behind a vbptr at `self + vbptr` (its vbtable's entry [1]).
-inline std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
-    return self + vbptr + (*reinterpret_cast<const std::int32_t* const*>(self + vbptr))[1];
-}
-
-// The list view's CScreenElement part.
-inline std::uintptr_t ElementOf(std::uintptr_t self) {
-    return VirtualBase(self, off::kElementVbPtr);
-}
-
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slotOffset) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slotOffset / 4]);
-}
-
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-
-template <typename Fn = Thiscall1>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-enum class Resize { kBare, kOrdered };
-
-// The inlined operator[] check (see the header).
-inline std::uint32_t InlineIndex(std::uintptr_t vector, std::int32_t index, std::uintptr_t resize, Resize variant) {
-    auto& length = Field<std::uint32_t>(vector, off::kVectorLength);
-    const std::uint32_t count = length;
-    const auto last = static_cast<std::int32_t>(count - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (count != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (Field<std::uint32_t>(vector, off::kVectorCapacity) == 0) {
-        if (CallAt(resize)(vector, nullptr, 1) == 0) {
-            return 0;
-        }
-        if (variant == Resize::kBare && length > 1) {
-            length = 1;
-        }
-    }
-    Slot<Thiscall1>(vector, kVectorLengthChanged)(vector, nullptr, 0);
-    length = 1;
-    return 0;
-}
-
-// The variant of the check for 4-byte element vectors that grows an empty
-// vector without capacity inline (wip/dialog-r12: CGroupControl::SetEnabled,
-// CDialog::OnKeyDown, Dirk::CTeam's members): kept = the filled count
-// clamped to at most 1 (signed), operator new(4) (null: index 0 at once, no
-// slot call), the first `kept` elements copied, operator delete(old data),
-// filled = kept, data = the block, capacity = 1, a length above 1 clamped to
-// 1 (dead: the vector is empty there); then the vector's slot 1 with 0,
-// length 1, index 0. In range and non-empty as InlineIndex.
-inline std::uint32_t InlineIndexNewBlock(std::uintptr_t vector, std::int32_t index) {
-    auto& length = Field<std::uint32_t>(vector, off::kVectorLength);
-    const std::uint32_t count = length;
-    const auto last = static_cast<std::int32_t>(count - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (count != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (Field<std::uint32_t>(vector, off::kVectorCapacity) == 0) {
-        std::int32_t kept = Field<std::int32_t>(vector, off::kVectorFilled);
-        if (kept >= 1) {
-            kept = 1;
-        }
-        auto* block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(4));
-        if (block == nullptr) {
-            return 0;
-        }
-        auto*& data = Field<std::uint32_t*>(vector, off::kVectorData);
-        for (std::int32_t k = 0; k < kept; ++k) {
-            block[k] = data[k];
-        }
-        msvc6::GameOperatorDelete(data);
-        Field<std::int32_t>(vector, off::kVectorFilled) = kept;
-        data = block;
-        Field<std::uint32_t>(vector, off::kVectorCapacity) = 1;
-        if (length > 1) {
-            length = 1;
-        }
-    }
-    Slot<Thiscall1>(vector, kVectorLengthChanged)(vector, nullptr, 0);
-    length = 1;
-    return 0;
-}
-
-inline std::uintptr_t ColumnsOf(std::uintptr_t self) { return self + off::kColumns; }
-inline std::uintptr_t LinesOf(std::uintptr_t self) { return self + off::kLines; }
-
-inline std::uintptr_t ColumnEntry(std::uintptr_t self, std::uint32_t index) {
-    return Field<std::uint32_t>(ColumnsOf(self), off::kVectorData) + index * kColumnBytes;
-}
-inline std::uintptr_t LineEntry(std::uintptr_t self, std::uint32_t index) {
-    return Field<std::uint32_t>(LinesOf(self), off::kVectorData) + index * kLineBytes;
-}
-
-// The column through the called IndexCheck / the bare / the ordered variant.
-inline std::uintptr_t ColumnChecked(std::uintptr_t self, std::uint32_t index) {
-    return ColumnEntry(self, CallAt(kColumnIndexCheck)(ColumnsOf(self), nullptr, index));
-}
-inline std::uintptr_t ColumnBare(std::uintptr_t self, std::uint32_t index) {
-    return ColumnEntry(self, InlineIndex(ColumnsOf(self), static_cast<std::int32_t>(index), kColumnBareResize,
-                                         Resize::kBare));
-}
-inline std::uintptr_t ColumnOrdered(std::uintptr_t self, std::uint32_t index) {
-    return ColumnEntry(self, InlineIndex(ColumnsOf(self), static_cast<std::int32_t>(index), kColumnOrderedResize,
-                                         Resize::kOrdered));
-}
-inline std::uintptr_t LineChecked(std::uintptr_t self, std::uint32_t index) {
-    return LineEntry(self, CallAt(kLineIndexCheck)(LinesOf(self), nullptr, index));
-}
-inline std::uintptr_t LineBare(std::uintptr_t self, std::uint32_t index) {
-    return LineEntry(self, InlineIndex(LinesOf(self), static_cast<std::int32_t>(index), kLineBareResize,
-                                       Resize::kBare));
-}
-inline std::uintptr_t LineOrdered(std::uintptr_t self, std::uint32_t index) {
-    return LineEntry(self, InlineIndex(LinesOf(self), static_cast<std::int32_t>(index), kLineOrderedResize,
-                                       Resize::kOrdered));
-}
-
-inline std::uint32_t ColumnCount(std::uintptr_t self) { return Field<std::uint32_t>(self, off::kColumnCount); }
-inline std::uint32_t LineCount(std::uintptr_t self) { return Field<std::uint32_t>(self, off::kLineCount); }
-
-inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
-
-// The address of the cell's dictionary slot (CListView::GetCell 0x424e60
-// inlined: find, else insert; both failing gives 0, whose slot read faults
-// as the original's).
-inline std::uint32_t CellSlot(std::uintptr_t self, std::uint32_t key) {
-    const std::uintptr_t cells = self + off::kCells;
-    std::uint32_t& searchKey = Field<std::uint32_t>(cells, off::kCellsSearchKey);
-    searchKey = key;
-    std::uint32_t found = CallAt(kSkipFind)(cells, nullptr, Address(&searchKey));
-    if (found == 0) {
-        found = CallAt(kSkipInsert)(cells, nullptr, Address(&searchKey));
-        if (found == 0) {
-            return 0;
-        }
-    }
-    return found - 4;
-}
-
-inline std::uint32_t LookUpCell(std::uintptr_t self, std::uint32_t key) {
-    return *reinterpret_cast<volatile std::uint32_t*>(static_cast<std::uintptr_t>(CellSlot(self, key)));
-}
-
-inline std::uint32_t DynamicCast(std::uint32_t object, std::uintptr_t target) {
-    using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::int32_t vfDelta, std::uintptr_t source,
-                                                  std::uintptr_t target, std::int32_t isReference);
-    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(object), 0,
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(target), 0));
-}
-
-inline std::uint32_t CellAs(std::uintptr_t self, std::uint32_t key, std::uintptr_t type) {
-    return DynamicCast(LookUpCell(self, key), type);
-}
-
-// A listener's slot 0 with (the list view's element, a, ...): the
-// original's null test of `this` is dead.
-inline void Notify(CFunctor* listener, std::uintptr_t self, std::uint32_t a) {
-    listener->Invoke(reinterpret_cast<CScreenElement*>(ElementOf(self)), a);
-}
-inline void Notify(CFunctor* listener, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    listener->Invoke(reinterpret_cast<CScreenElement*>(ElementOf(self)), a, b);
-}
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui::list_view

@@ -100,7 +100,6 @@ std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
 // ui/ui_group_children.cpp
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
@@ -414,13 +413,11 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         {
             const std::int32_t current = dialog->mission;
             if (current >= kGroupSize && current < 2 * kGroupSize) {
-                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), &dialog->frame, kFramePictureA,
-                         mission - kGroupSize);
+                dialog->frame.SetFrame(kFramePictureA, static_cast<std::uint32_t>(mission - kGroupSize));
             } else if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
-                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), &dialog->frame, kFramePictureB,
-                         mission - 2 * kGroupSize);
+                dialog->frame.SetFrame(kFramePictureB, static_cast<std::uint32_t>(mission - 2 * kGroupSize));
             } else {
-                CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame), &dialog->frame, kFramePictureOther, mission);
+                dialog->frame.SetFrame(kFramePictureOther, static_cast<std::uint32_t>(mission));
             }
         }
         dialog->back_button.command_id = 1;

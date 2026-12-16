@@ -51,16 +51,6 @@ constexpr char kLineSeparator = '\n';
 constexpr std::int32_t kEndMargin = 3;      // the last lines that count as "at the end"
 constexpr std::int32_t kScrollExtra = 4;    // lines past the end scrolled to
 
-namespace text_view {
-constexpr std::int32_t kScrollBar = 0xc0;
-constexpr std::int32_t kFirstLine = 0x400;
-constexpr std::int32_t kShownLines = 0x404;
-constexpr std::int32_t kLineCount = 0x408;
-constexpr std::int32_t kText = 0x410;
-}  // namespace text_view
-
-std::int32_t Get(std::uintptr_t self, std::int32_t offset) { return Field<std::int32_t>(self, offset); }
-
 std::int32_t Wrapped(std::int32_t a, std::int32_t b) {  // a + b as the original's 32-bit add
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
 }
@@ -70,22 +60,19 @@ std::int32_t WrappedSub(std::int32_t a, std::int32_t b) {
 
 // Reflow and the scroll bar's range.
 void ReflowAndRange(ui::CTextView* self) {
-    reinterpret_cast<ui::CTextView*>(reinterpret_cast<std::uintptr_t>(self))->Reflow();
-    CallAt<Thiscall3>(kScrollBarSetRange)(reinterpret_cast<std::uintptr_t>(self) + text_view::kScrollBar, nullptr,
-                                          static_cast<std::uint32_t>(self->first_line),
-                                          static_cast<std::uint32_t>(self->line_count),
-                                          static_cast<std::uint32_t>(self->visible_lines));
+    self->Reflow();
+    self->scroll_bar.SetRange(self->first_line, self->line_count, self->visible_lines);
 }
 
 // ScrollTo(max(0, count - shown + 4)).
 void ScrollToEnd(ui::CTextView* self) {
     const std::int32_t target =
-        Wrapped(WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kShownLines)), kScrollExtra);
-    CallAt(kScrollTo)(reinterpret_cast<std::uintptr_t>(self), nullptr, target < 0 ? 0u : static_cast<std::uint32_t>(target));
+        Wrapped(WrappedSub(self->line_count, self->visible_lines), kScrollExtra);
+    self->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
 bool PastShownLines(ui::CTextView* self) {
-    return Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount) >= Wrapped(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kShownLines));
+    return self->line_count >= Wrapped(self->first_line, self->visible_lines);
 }
 
 }  // namespace
@@ -99,8 +86,7 @@ using AppendLineFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx, 
 std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const String* text) {
     msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, msvc6::detail::Npos());
     ReflowAndRange(self);
-    if (WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), kEndMargin) < Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) ||
-        PastShownLines(self)) {
+    if (WrappedSub(self->line_count, kEndMargin) < self->first_line || PastShownLines(self)) {
         ScrollToEnd(self);
     }
     return self->UpdateLayout();
@@ -109,8 +95,8 @@ std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const Str
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
 std::uint32_t __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
-    const bool endShown = WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine)) <
-                          Get(reinterpret_cast<std::uintptr_t>(self), text_view::kShownLines);
+    const bool endShown = WrappedSub(self->line_count, self->first_line) <
+                          self->visible_lines;
     String& text = self->text;
     String joined{};
     msvc6::String_ConcatString(&joined, &text, line);
@@ -121,8 +107,7 @@ std::uint32_t __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const 
     msvc6::String_Destroy(&joined, nullptr);
     ReflowAndRange(self);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
-        if (WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine)) < kEndMargin ||
-            PastShownLines(self)) {
+        if (WrappedSub(self->line_count, self->first_line) < kEndMargin || PastShownLines(self)) {
             ScrollToEnd(self);
         }
     }
@@ -143,6 +128,13 @@ S3RE_HOOK(0x00420a40, CTextView_AppendLine, decltype(&CTextView_AppendLine), Ori
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace text_view {
+constexpr std::int32_t kFirstLine = 0x400;
+constexpr std::int32_t kShownLines = 0x404;
+constexpr std::int32_t kLineCount = 0x408;
+constexpr std::int32_t kText = 0x410;
+}  // namespace text_view
 
 namespace kit = ui::kit;
 using kit::kThis;

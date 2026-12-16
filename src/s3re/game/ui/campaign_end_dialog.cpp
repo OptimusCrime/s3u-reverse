@@ -152,10 +152,8 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         dialog->CDialog::Construct(screen, 0, 0);
         state = 1;
-        S3RE_CALL(kImageConstruct, CStaticImage_Construct)(
-            reinterpret_cast<StaticFrameFields*>(&dialog->picture), nullptr,
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&screen)),
-            static_cast<std::uint32_t>(g_campaignEndPictures.get()[picture / kPictureStep]));
+        dialog->picture.Construct(&screen,
+                                  static_cast<std::uint32_t>(g_campaignEndPictures.get()[picture / kPictureStep]));
         state = 2;
         dialog->close_button.Construct(screen, 0, 1);
         state = 3;

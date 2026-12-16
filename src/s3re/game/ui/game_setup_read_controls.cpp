@@ -193,7 +193,7 @@ void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
 std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {
     const std::uint32_t row = reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->TeamRow(team);
     auto* cell =
-        reinterpret_cast<CUpDown*>(self->team_list.GetCellUpDown(row, column));
+        self->team_list.GetCellUpDown(row, column);
     return static_cast<std::uint32_t>(cell->GetValue());
 }
 

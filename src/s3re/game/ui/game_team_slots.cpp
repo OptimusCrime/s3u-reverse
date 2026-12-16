@@ -77,15 +77,9 @@ enum SetupType : std::uint32_t {
     kComputer = 2,
 };
 
-namespace team {
-constexpr std::int32_t kIds = 0x08;
-constexpr std::int32_t kPlayers = 0x24;
-}  // namespace team
-
-std::uint32_t Length(std::uintptr_t vector) { return Field<std::uint32_t>(vector, off::kVectorLength); }
-
-std::uint32_t IdAt(std::uintptr_t ids, std::uint32_t index) {
-    return Field<const std::uint32_t*>(ids, off::kVectorData)[index];
+// The id at `index` of a team's player ids.
+std::uint32_t IdAt(const watcom::VectorBase& ids, std::uint32_t index) {
+    return reinterpret_cast<const std::uint32_t*>(ids.data)[index];
 }
 
 std::uint32_t SetupOf(std::uint32_t id) {
@@ -108,15 +102,15 @@ using PlaceFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 // in the team (negative: slots left over); probably used when players
 // switch teams in the game setup.
 std::int32_t __fastcall CTeam_MissingFreeSlots(std::uintptr_t self, void*) {
-    const std::uintptr_t ids = self + team::kIds;
-    std::uint32_t count = Length(self + team::kPlayers);
-    for (std::uint32_t i = 0; i < Length(ids); ++i) {
+    watcom::VectorBase& ids = reinterpret_cast<CTeam*>(self)->player_ids;
+    std::uint32_t count = reinterpret_cast<CTeam*>(self)->players.length;
+    for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i), kIdVectorResize, Resize::kBare);
         if (TypeOf(IdAt(ids, index)) != kHumanSlot) {
             ++count;
         }
     }
-    return static_cast<std::int32_t>(count - Length(ids));
+    return static_cast<std::int32_t>(count - ids.length);
 }
 
 // Purpose: Whether a team's humans and computers are within the given
@@ -124,10 +118,10 @@ std::int32_t __fastcall CTeam_MissingFreeSlots(std::uintptr_t self, void*) {
 std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std::int32_t minHumans,
                                                 std::int32_t maxHumans, std::int32_t minComputers,
                                                 std::int32_t maxComputers) {
-    const std::uintptr_t ids = self + team::kIds;
+    watcom::VectorBase& ids = reinterpret_cast<CTeam*>(self)->player_ids;
     std::int32_t humans = 0;
     std::int32_t computers = 0;
-    for (std::uint32_t i = 0; i < Length(ids); ++i) {
+    for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t index = InlineIndexNewBlock(ids, static_cast<std::int32_t>(i));
         const std::uint32_t type = TypeOf(IdAt(ids, index));
         if (type == kLocalPlayer || type == kHumanSlot) {
@@ -155,20 +149,20 @@ std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std:
 // Purpose: Puts a player on a team's waiting list (team changes in the
 // game setup).
 std::uint32_t __fastcall CTeam_AddWaitingPlayer(std::uintptr_t self, void*, std::uint32_t player) {
-    const std::uintptr_t players = self + team::kPlayers;
-    return S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(reinterpret_cast<watcom::VectorBase*>(players),
-                                                                   nullptr, Length(players),
+    watcom::VectorBase& players = reinterpret_cast<CTeam*>(self)->players;
+    return S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(&players,
+                                                                   nullptr, players.length,
                                                                    reinterpret_cast<const void*>(player));
 }
 
 // Purpose: Moves a team's waiting players into its free (human) slots,
 // then empties the waiting list.
 std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(std::uintptr_t self, void*) {
-    const std::uintptr_t ids = self + team::kIds;
-    const std::uintptr_t players = self + team::kPlayers;
-    for (std::uint32_t j = 0; j < Length(players); ++j) {
+    watcom::VectorBase& ids = reinterpret_cast<CTeam*>(self)->player_ids;
+    watcom::VectorBase& players = reinterpret_cast<CTeam*>(self)->players;
+    for (std::uint32_t j = 0; j < players.length; ++j) {
         std::uint32_t slot = 0;
-        for (; slot < Length(ids); ++slot) {
+        for (; slot < ids.length; ++slot) {
             const std::uint32_t index =
                 InlineIndex(ids, static_cast<std::int32_t>(slot), kIdVectorResize2, Resize::kOrdered);
             if (TypeOf(IdAt(ids, index)) == kHumanSlot) {
@@ -178,11 +172,11 @@ std::uint32_t __fastcall CTeam_PlaceWaitingPlayers(std::uintptr_t self, void*) {
         const std::uint32_t player =
             InlineIndex(players, static_cast<std::int32_t>(j), kPlayerVectorResizeClamp, Resize::kOrdered);
         const std::uint32_t id = InlineIndex(ids, static_cast<std::int32_t>(slot), kIdVectorResize, Resize::kBare);
-        const std::uint32_t playerAddress = Field<std::uint32_t>(players, off::kVectorData) + player * kPlayerBytes;
+        const std::uint32_t playerAddress = players.data + player * kPlayerBytes;
         CallAt(kSetupTakePlayer)(SetupOf(IdAt(ids, id)), nullptr, playerAddress);
     }
-    const std::uint32_t eax = CallAt(kPlayerVectorResize)(players, nullptr, 0);
-    Field<std::uint32_t>(players, off::kVectorLength) = 0;
+    const std::uint32_t eax = CallAt(kPlayerVectorResize)(reinterpret_cast<std::uintptr_t>(&players), nullptr, 0);
+    players.length = 0;
     return eax;
 }
 
@@ -203,6 +197,11 @@ S3RE_HOOK(0x004a0af0, CTeam_PlaceWaitingPlayers, PlaceFn, Original_CTeam_PlaceWa
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace team {
+constexpr std::int32_t kIds = 0x08;
+constexpr std::int32_t kPlayers = 0x24;
+}  // namespace team
 
 namespace kit = ui::kit;
 using kit::kThis;

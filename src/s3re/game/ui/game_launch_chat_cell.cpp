@@ -183,8 +183,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
         frame.lock.Unlock();
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.
-            auto* edit = reinterpret_cast<ui::CEditControl*>(
-                self->player_list.GetCellEdit(row, cell));
+            auto* edit = self->player_list.GetCellEdit(row, cell);
             const auto* text = reinterpret_cast<const WString*>(
                 edit->GetTextW(&frame.temp));
             state = 2;

@@ -55,10 +55,10 @@ static_assert(sizeof(CButton) == 0x4c);
 struct ListColumn {  // CListView::CColumn
     std::uint32_t index;          // 0x00
     std::uint32_t type;           // 0x04 cell type
-    std::uint32_t width;          // 0x08
-    std::uint32_t unk0c;
+    std::int32_t width;           // 0x08
+    std::uint32_t image;          // 0x0c the cells' font or image
     std::uint32_t tooltip_text;   // 0x10 text id
-    std::uint32_t x;              // 0x14
+    std::int32_t x;               // 0x14
     ui::CFunctor* click_listener; // 0x18
     s3re::game::ui::CScreenElement* header;         // 0x1c the header CStaticText (owned)
 
@@ -74,16 +74,26 @@ struct ListColumn {  // CListView::CColumn
 };
 static_assert(sizeof(ListColumn) == 0x20);
 
+struct ListLine {  // CListView::CLine
+    std::uint32_t index;        // 0x00
+    std::int32_t height;        // 0x04
+    std::int32_t y;             // 0x08
+    std::uint8_t hidden;        // 0x0c not shown and cannot be selected
+    std::uint8_t pad0d[3];
+    ui::CScreenGroup* cells;    // 0x10 the group holding the line's cells (owned)
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::ListLine* Assign(s3re::game::ListLine* other);
+    std::uintptr_t ConstructDefault();
+    s3re::game::ListLine* CopyConstruct(s3re::game::ListLine* other);
+    std::uint32_t Destroy();
+    // </generated methods>
+};
+static_assert(sizeof(ListLine) == 0x14);
+
 struct ScreenQueue {  // CScreen, from the object's start
     std::uint8_t unk00[0x84];
     std::uint32_t message_count;  // 0x84
-};
-
-struct StaticFrameFields {  // CStaticImage / CStaticFrame / CStaticColorIndexedFrame
-    std::uint8_t control[0x20];   // CStaticControl
-    std::uint32_t value20;        // image / file
-    std::uint32_t value24;        // frame
-    std::uint32_t value28;
 };
 
 #pragma pack(pop)
@@ -99,10 +109,8 @@ std::uint32_t __fastcall CColumn_Equal(const ListColumn* self, void*, const List
 std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height);
 std::uint32_t __fastcall CScreen_HasQueuedMessages(const ScreenQueue* self, void*);
-StaticFrameFields* __fastcall CStaticImage_Construct(StaticFrameFields* self, void*, std::uint32_t rect,
-                                                     std::uint32_t image);
-
 }  // namespace s3re::game
 
 #include "game/ui/list_column_methods.h"
+#include "game/ui/list_line_methods.h"
 #include "game/ui/button_methods.h"

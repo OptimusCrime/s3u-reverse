@@ -96,6 +96,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/wstring.h"
 #include "game/texts.h"
+#include "game/ui/group_control_construction.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/ui_captions.h"
@@ -156,10 +157,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kElementConstructRect = S3RE_CODE(0x00415660, CScreenElement_ConstructRect);   // CScreenElement::CScreenElement(rect) (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);         // CScreenElement::~CScreenElement (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kControlDestroy = S3RE_CODE(0x004180a0, CControl_Destroy);         // CControl::~CControl (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupControlDestroy = S3RE_CODE(0x0041e210, CGroupControl_Destroy);    // CGroupControl::~CGroupControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStaticControlConstruct = S3RE_CODE(0x0041c3c0, CStaticControl_Construct);  // CStaticControl::CStaticControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
 constexpr std::uintptr_t kScrollBarConstruct = 0x0041df70;     // CVScrollBar::CVScrollBar (ours)
@@ -174,7 +171,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kItemsDestroy = S3RE_CODE(0x00409d50, StringVe
 S3RE_CODE_CONSTANT std::uintptr_t kTextViewOnScroll = S3RE_CODE(0x00421260, CTextView_OnScrollBarMoved);       // CTextView::OnScrollBarMoved (a missed start)
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnArrow = S3RE_CODE(0x00422590, CDropdown_OnArrowClicked);        // CDropdown::OnArrowClicked (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnList = S3RE_CODE(0x00422670, CDropdown_OnListSelect);         // CDropdown::OnListSelect (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);             // Dialog::GetLineHeight (ours)
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
@@ -183,9 +179,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kDrawerAddSurface = S3RE_CODE(0x005b7000, Dire
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerRemoveSurface = S3RE_CODE(0x005b70c0, DirectX_CGameDrawer_RemoveSurface);    // DirectX::CGameDrawer::RemoveSurface (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (ours)
 
-constexpr std::int32_t kGroupPart = 0x38;         // the CScreenGroup base
-constexpr std::int32_t kGroupPartVbPtr = 0x3c;
-constexpr std::int32_t kGroupControlBytes = 0xb8;  // ~CGroupControl's `this`: the CGroupControl part's end
 constexpr LONG kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
@@ -203,45 +196,6 @@ LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
 void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall0>(destructor)(object, nullptr); }
-
-// The vbptr at +4 (and the group part's at +0x3c), then the virtual base.
-void BuildVirtualBase(std::uintptr_t self, std::uint32_t vbtable, std::uint32_t groupVbtable, std::int32_t element) {
-    Field<std::uint32_t>(self, off::kElementVbPtr) = vbtable;
-    Field<std::uint32_t>(self, kGroupPartVbPtr) = groupVbtable;
-    reinterpret_cast<ui::CScreenElement*>(self + element)->Construct();
-}
-
-// The element's vtable and the vtordisp before it (vbtable[1] - (class size - 4)).
-void StoreElementVtable(std::uintptr_t self, std::uint32_t element, std::int32_t classBytes) {
-    Field<std::uint32_t>(ElementOf(self), 0) = element;
-    const std::int32_t displacement = (*reinterpret_cast<const std::int32_t* const*>(self + off::kElementVbPtr))[1];
-    Field<std::int32_t>(self, displacement) = displacement - (classBytes - 4);
-}
-
-void StoreVtables(std::uintptr_t self, std::uint32_t own, std::uint32_t group, std::uint32_t element,
-                  std::int32_t classBytes) {
-    Field<std::uint32_t>(self, 0) = own;
-    Field<std::uint32_t>(self, kGroupPart) = group;
-    StoreElementVtable(self, element, classBytes);
-}
-
-// The vbase and CGroupControl unwind steps (states 0 and 1).
-void UnwindGroupControl(std::uintptr_t self, int state, bool builtBase, std::int32_t element) {
-    if (state >= 1) {
-        Destroy(kGroupControlDestroy, self + kGroupControlBytes);
-    }
-    if (state >= 0 && builtBase) {
-        Destroy(kElementDestroy, self + element);
-    }
-}
-
-void AddChild(std::uintptr_t self, std::uintptr_t child) {
-    CallAt(kGroupAddChild)(self + kGroupPart, nullptr, static_cast<std::uint32_t>(child));
-}
-
-void CallSlot(std::uintptr_t object, std::uint32_t slot, std::uint32_t value) {
-    Slot<Thiscall1>(object, slot)(object, nullptr, value);
-}
 
 // The scroll bar of a text view or list box: at {right - 12, top, right, bottom}.
 void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
@@ -261,7 +215,6 @@ std::uint32_t GameDrawer() {
 }
 
 // CStaticSurface's.
-constexpr std::int32_t kStaticSurface = 0x20;  // DirectX::COffscreenSurface*
 constexpr std::uint32_t kOffscreenSurfaceBytes = 0x50;
 constexpr std::uint32_t kLineLpSurface = 0x844;
 constexpr std::uint32_t kBltColorFill = 0x400;  // DDBLT_COLORFILL
@@ -269,19 +222,15 @@ constexpr std::uint32_t kBltFxBytes = 100;      // sizeof(DDBLTFX)
 constexpr std::uint32_t kDeleteFlag = 1;        // the scalar deleting destructor's "free the memory"
 
 // CEditControl's.
-constexpr std::int32_t kEditElement = 0x70;
-constexpr std::int32_t kEditControlPart = 0x3c;  // ~CControl's `this`
 constexpr std::uint32_t kNone = 0xffffffffu;
 
 // CTextView's.
-constexpr std::int32_t kTextViewElement = 0x434;
 constexpr std::uint32_t kWrappedFormat = 0x2810;   // DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL
 constexpr std::uint32_t kSingleLineFormat = 0x810;  // DT_NOPREFIX | DT_EDITCONTROL
 constexpr std::uint32_t kTextViewLineFont = 5;     // GetLineHeight's argument
 constexpr LONG kTextInset = 4;
 
 // CListBox's.
-constexpr std::int32_t kListBoxElement = 0x444;
 constexpr std::uint32_t kItemsCapacity = 10;
 constexpr std::uint32_t kItemsGrowStep = 5;
 constexpr std::uint32_t kFixedRangeFlag = 1;
@@ -292,7 +241,6 @@ constexpr std::uint32_t kLineSelectFont = 0x933;
 constexpr std::uint32_t kLineTextMetrics = 0x934;
 
 // CDropdown's.
-constexpr std::int32_t kDropdownElement = 0x66c;
 constexpr LONG kFieldArrowGap = 14;
 constexpr std::uint32_t kArrowImage = 0x20009;
 constexpr LONG kListLeftInset = 4;
@@ -300,6 +248,11 @@ constexpr LONG kListTopGap = 2;
 constexpr LONG kListRightInset = 10;
 constexpr LONG kListHeight = 40;
 constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
+
+// The first virtual of a COffscreenSurface.
+struct SurfaceVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;
+};
 
 // The unwind states (as the original numbers them).
 enum StaticSurfaceState { kSurfaceBase = 0, kSurfaceAllocated = 1 };
@@ -314,12 +267,13 @@ enum DropdownState { kDropGroup = 1, kDropField = 2, kDropArrow = 3, kDropList =
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
 std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, const RECT* rect) {
+    auto* const control = reinterpret_cast<ui::CStaticSurface*>(self);
     CallAt(kStaticControlConstruct)(self, nullptr, U(rect));
     volatile int state = kSurfaceBase;
     void* volatile block = nullptr;
     __try {
-        Field<std::uint32_t>(self, kStaticSurface) = 0;
-        Field<std::uint32_t>(self, 0) = vtables::kCStaticSurface;
+        control->surface = 0;
+        control->vtable = vtables::kCStaticSurface;
         block = msvc6::GameOperatorNew(kOffscreenSurfaceBytes);
         state = kSurfaceAllocated;
         const std::uint32_t surface =
@@ -327,32 +281,32 @@ std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, c
                 ? reinterpret_cast<std::uint32_t>(reinterpret_cast<framework::COffscreenSurface*>(block)->Construct())
                 : 0;
         state = kSurfaceBase;
-        Field<std::uint32_t>(self, kStaticSurface) = surface;
+        control->surface = surface;
         if (surface == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
         }
         auto* dialogSurface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
         const std::uint32_t directDraw =
             (dialogSurface)->Size();
-        CallAt(kSetDirectDraw)(Field<std::uint32_t>(self, kStaticSurface), nullptr, directDraw);
-        (reinterpret_cast<framework::COffscreenSurface*>(Field<std::uint32_t>(self, kStaticSurface)))
+        CallAt(kSetDirectDraw)(control->surface, nullptr, directDraw);
+        (reinterpret_cast<framework::COffscreenSurface*>(control->surface))
             ->Create(static_cast<std::uint32_t>(Minus(rect->right, rect->left)),
                      static_cast<std::uint32_t>(Minus(rect->bottom, rect->top)));
-        const std::uint32_t added = Field<std::uint32_t>(self, kStaticSurface);
+        const std::uint32_t added = control->surface;
         CallAt(kDrawerAddSurface)(GameDrawer(), nullptr, added);
         // Only dwSize and dwFillColor of the DDBLTFX are written (the rest
         // is the original's stack; ours zero).
         std::uint8_t fx[kBltFxBytes] = {};
         const std::uint32_t size = kBltFxBytes;
         std::memcpy(fx, &size, 4);
-        reinterpret_cast<framework::CSurface*>(Field<std::uint32_t>(self, kStaticSurface))
+        reinterpret_cast<framework::CSurface*>(control->surface)
             ->DDBlt(0, 0, 0, kBltColorFill, fx);
     } __finally {
         if (AbnormalTermination()) {
             if (state == kSurfaceAllocated) {
                 msvc6::GameOperatorDelete(block);
             }
-            Destroy(kElementDestroy, self);
+            control->CScreenElement::Destroy();
         }
     }
     return self;
@@ -361,21 +315,22 @@ std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, c
 // Purpose: Destroys a surface control: frees its off-screen surface and
 // takes it off the game drawer's list.
 std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*) {
-    Field<std::uint32_t>(self, 0) = vtables::kCStaticSurface;
+    auto* const control = reinterpret_cast<ui::CStaticSurface*>(self);
+    control->vtable = vtables::kCStaticSurface;
     __try {
-        const std::uint32_t surface = Field<std::uint32_t>(self, kStaticSurface);
+        const std::uint32_t surface = control->surface;
         if (surface != 0) {
-            CallSlot(surface, 0, kDeleteFlag);
+            reinterpret_cast<SurfaceVirtuals*>(surface)->DeletingDestructor(kDeleteFlag);
         }
-        const std::uint32_t stale = Field<std::uint32_t>(self, kStaticSurface);  // read before the cast, as compiled
+        const std::uint32_t stale = control->surface;  // read before the cast, as compiled
         CallAt(kDrawerRemoveSurface)(GameDrawer(), nullptr, stale);
-        Field<std::uint32_t>(self, kStaticSurface) = 0;
+        control->surface = 0;
     } __finally {
         if (AbnormalTermination()) {
-            Destroy(kElementDestroy, self);
+            control->CScreenElement::Destroy();
         }
     }
-    return reinterpret_cast<ui::CScreenElement*>(self)->Destroy();
+    return control->CScreenElement::Destroy();
 }
 
 // Purpose: Builds a one-line text field (the player name and chat inputs):
@@ -389,11 +344,11 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
     __try {
         if (mostDerived != 0) {
             control->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCEditControl));
-            CallAt(kElementConstructRect)(self + kEditElement, nullptr, U(&rect));
+            reinterpret_cast<ui::CScreenElement*>(ui::ElementPlace(control))->ConstructRect(&rect);
             builtBase = true;
             state = kEditBase;
         }
-        reinterpret_cast<ui::CControl*>(self)->Construct(rect, 0);
+        control->CControl::Construct(rect, 0);
         state = kEditControl;
         control->change_functor = nullptr;
         control->reject_functor = nullptr;
@@ -409,7 +364,7 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
         control->cursor = text.len;
         control->max_length = kNone;
         control->vtable = vtables::kCEditControl;
-        StoreElementVtable(self, vtables::kCEditControl_element, kEditElement);
+        ui::StoreElementVtable(control, vtables::kCEditControl_element);
         // The argument's inlined destructor, still in state 3 (a throwing
         // operator delete frees it once more through _Tidy_free).
         msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
@@ -420,10 +375,10 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
                 (reinterpret_cast<msvc6::String*>(U(&text)))->TidyFree();
             } else {
                 if (state >= kEditControl) {
-                    Destroy(kControlDestroy, self + kEditControlPart);
+                    control->CControl::Destroy();
                 }
                 if (state >= kEditBase && builtBase) {
-                    Destroy(kElementDestroy, self + kEditElement);
+                    reinterpret_cast<ui::CScreenElement*>(ui::ElementPlace(control))->Destroy();
                 }
                 Destroy(kStringDestroy, U(&text));
             }
@@ -441,11 +396,11 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            BuildVirtualBase(self, vbtables::kCTextView, vbtables::kCTextView_group, kTextViewElement);
+            ui::BuildVirtualBase(control, vbtables::kCTextView, vbtables::kCTextView_group);
             builtBase = true;
             state = 0;
         }
-        reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
+        control->CGroupControl::Construct(*rect, 0);
         control->scroll_listener = nullptr;
         control->background_colour = 0;
         state = kViewGroup;
@@ -464,14 +419,13 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
         control->text.res = 0;
         control->max_lines = kNone;
         control->word_wrap = static_cast<std::uint8_t>(~flags & 1);
-        StoreVtables(self, vtables::kCTextView, vtables::kCTextView_group, vtables::kCTextView_element,
-                     kTextViewElement);
+        ui::StoreVtables(control, vtables::kCTextView, vtables::kCTextView_group, vtables::kCTextView_element);
         state = kViewText;
         control->format =
             control->word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
         control->scroll_bar.scroll_functor = &control->scroll_callback;
-        const auto lineHeight =
-            static_cast<std::int32_t>(CallAt(kLineHeight)(ElementOf(self), nullptr, kTextViewLineFont));
+        const auto lineHeight = static_cast<std::int32_t>(
+            CallAt(kLineHeight)(reinterpret_cast<std::uintptr_t>(control->Element()), nullptr, kTextViewLineFont));
         control->line_height = lineHeight;
         const LONG top = Plus(rect->top, kTextInset);
         control->client.top = top;
@@ -490,7 +444,7 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
                 Destroy(kStringDestroy, Address(&control->text));
                 Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
             }
-            UnwindGroupControl(self, state > kViewGroup ? kViewGroup : state, builtBase, kTextViewElement);
+            ui::UnwindGroupControl(control, state > kViewGroup ? kViewGroup : state, builtBase);
         }
     }
     return self;
@@ -506,14 +460,14 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            BuildVirtualBase(self, vbtables::kCListBox, vbtables::kCListBox_group, kListBoxElement);
+            ui::BuildVirtualBase(control, vbtables::kCListBox, vbtables::kCListBox_group);
             builtBase = true;
             state = 0;
         }
-        reinterpret_cast<ui::CGroupControl*>(self)->Construct(rect, 0);
+        control->CGroupControl::Construct(rect, 0);
         state = kListGroup;
         control->listener = nullptr;
-        control->activate_listener = nullptr;
+        control->scroll_listener = nullptr;
         control->background_colour = 0;
         BuildScrollBar(Address(&control->scroll_bar), rect);
         control->scroll_callback.Bind(vtables::kCListBoxScrollFunctor, control,
@@ -532,8 +486,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
         control->items.length = 0;
         control->items_grow = kItemsGrowStep;
         control->items.vtable = vtables::kWCValOrderedVector_String;
-        StoreVtables(self, vtables::kCListBox, vtables::kCListBox_group, vtables::kCListBox_element,
-                     kListBoxElement);
+        ui::StoreVtables(control, vtables::kCListBox, vtables::kCListBox_group, vtables::kCListBox_element);
         state = kListItems;
         control->disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
         control->scroll_bar.scroll_functor = &control->scroll_callback;
@@ -574,7 +527,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
             if (reached >= kListScrollBar) {
                 Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
             }
-            UnwindGroupControl(self, reached > kListGroup ? kListGroup : reached, builtBase, kListBoxElement);
+            ui::UnwindGroupControl(control, reached > kListGroup ? kListGroup : reached, builtBase);
         }
     }
     return self;
@@ -589,11 +542,11 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            BuildVirtualBase(self, vbtables::kCDropdown, vbtables::kCDropdown_group, kDropdownElement);
+            ui::BuildVirtualBase(control, vbtables::kCDropdown, vbtables::kCDropdown_group);
             builtBase = true;
             state = 0;
         }
-        reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
+        control->CGroupControl::Construct(*rect, 0);
         control->listener = nullptr;
         const RECT field{rect->left, rect->top, Minus(rect->right, kFieldArrowGap), rect->bottom};
         state = kDropGroup;
@@ -616,8 +569,7 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
                                     static_cast<std::uint32_t>(kDropdownOnList));
         control->open = 0;
         control->list_height = 0;
-        StoreVtables(self, vtables::kCDropdown, vtables::kCDropdown_group, vtables::kCDropdown_element,
-                     kDropdownElement);
+        ui::StoreVtables(control, vtables::kCDropdown, vtables::kCDropdown_group, vtables::kCDropdown_element);
         control->only_inside = 0;
         control->Element()->flag1f = 1;
         control->edit.ControlVirtual().SetEnabled(0);
@@ -625,8 +577,8 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
         control->list.listener = &control->list_callback;
         control->list.Element()->Virtual().SetFlag1F(0);
         control->arrow.click_functor = &control->arrow_callback;
-        AddChild(self, Address(control->edit.Element()));
-        AddChild(self, Address(control->arrow.Element()));
+        control->AddChild(control->edit.Element());
+        control->AddChild(control->arrow.Element());
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;
@@ -639,7 +591,7 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
             if (reached >= kDropField) {
                 Destroy(kEditDestroy, Address(&control->edit));
             }
-            UnwindGroupControl(self, reached > kDropGroup ? kDropGroup : reached, builtBase, kDropdownElement);
+            ui::UnwindGroupControl(control, reached > kDropGroup ? kDropGroup : reached, builtBase);
         }
     }
     return self;

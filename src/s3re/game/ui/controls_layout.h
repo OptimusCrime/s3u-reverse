@@ -20,7 +20,13 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game {
+struct CUpDown;
+}
+
 namespace s3re::game::ui {
+
+struct CEditControl;
 
 #pragma pack(push, 1)
 
@@ -80,6 +86,7 @@ struct CStaticImage : CScreenElement {
     std::uint32_t image;  // 0x20
 
     // <generated methods: python tools/class_methods.py gen>
+    s3re::game::ui::CStaticImage* Construct(const RECT* rect, std::uint32_t image);
     std::uint32_t Draw(std::uintptr_t surface, const RECT* clip, std::uint32_t b);
     std::uint32_t SetImage(std::uint32_t image);
     // </generated methods>
@@ -94,7 +101,25 @@ struct CStaticSurface : CScreenElement {
     // </generated methods>
 };
 struct CStaticFrame : CScreenElement {
-    std::uint8_t unk20[8];
+    std::uint32_t file;   // 0x20 the GFX file
+    std::uint32_t frame;  // 0x24
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::ui::CStaticFrame* Construct(const RECT* rect, std::uint32_t file, std::uint32_t frame);
+    std::uint32_t Draw(std::uintptr_t surface, const RECT* clip, std::uint32_t b);
+    std::uint32_t SetFrame(std::uint32_t file, std::uint32_t frame);
+    // </generated methods>
+};
+struct CStaticColorIndexedFrame : CScreenElement {
+    std::uint32_t file;    // 0x20
+    std::uint32_t frame;   // 0x24
+    std::uint32_t colour;  // 0x28 probably which palette
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::ui::CStaticColorIndexedFrame* Construct(const RECT* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
+    std::uint32_t Draw(std::uintptr_t surface, const RECT* clip, std::uint32_t b);
+    std::uint32_t SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
+    // </generated methods>
 };
 
 }  // namespace s3re::game::ui
@@ -163,7 +188,7 @@ static_assert(sizeof(CProgressBar) == 0x108);
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
     ui::CFunctor* listener;          // 0x0b4 told about a selection
-    ui::CFunctor* activate_listener; // 0x0b8
+    ui::CFunctor* scroll_listener;   // 0x0b8 told (list box, first visible item)
     std::uint32_t background_colour; // 0x0bc
     ui::WithElement<CVScrollBar> scroll_bar;          // 0x0c0
     std::uint8_t scroll_bar_element_end[0x4];
@@ -274,7 +299,7 @@ struct CListView : CGroupControl {
     CFunctor cell_callback;            // 0x4c8 calls OnCellClicked
     RECT client;                       // 0x4e0
     std::uint8_t scroll_bar_shown;     // 0x4f0
-    std::uint8_t highlight_selection;  // 0x4f1
+    std::uint8_t no_highlight;         // 0x4f1 the selected line is not highlighted
     std::uint8_t headers_shown;        // 0x4f2
     std::uint8_t pad4f3;
     ui::WithElement<CScreenGroup> header_group;  // 0x4f4
@@ -290,12 +315,12 @@ struct CListView : CGroupControl {
     std::uint32_t Destroy();
     std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
     std::uint32_t FillBackground(std::uint32_t surface, const RECT* rect);
-    std::uint32_t GetCell(std::uint32_t line, std::uint32_t column);
-    std::uint32_t GetCellEdit(std::uint32_t line, std::uint32_t column);
-    std::uint32_t GetCellImageButton(std::uint32_t line, std::uint32_t column);
-    std::uint32_t GetCellStaticFrame(std::uint32_t line, std::uint32_t column);
-    std::uint32_t GetCellStaticText(std::uint32_t line, std::uint32_t column);
-    std::uint32_t GetCellUpDown(std::uint32_t line, std::uint32_t column);
+    s3re::game::ui::CScreenElement* GetCell(std::uint32_t line, std::uint32_t column);
+    s3re::game::ui::CEditControl* GetCellEdit(std::uint32_t line, std::uint32_t column);
+    s3re::game::ui::CImageButton* GetCellImageButton(std::uint32_t line, std::uint32_t column);
+    s3re::game::ui::CStaticFrame* GetCellStaticFrame(std::uint32_t line, std::uint32_t column);
+    s3re::game::ui::CStaticText* GetCellStaticText(std::uint32_t line, std::uint32_t column);
+    s3re::game::CUpDown* GetCellUpDown(std::uint32_t line, std::uint32_t column);
     std::uint32_t GetDefaultLineHeight();
     std::uint32_t GetFullyVisibleLineCount();
     std::uint32_t GetHeaderHeight() const;
@@ -469,7 +494,9 @@ std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::u
 #include "game/ui/dropdown_methods.h"
 #include "game/ui/up_down_methods.h"
 #include "game/ui/animated_button_methods.h"
+#include "game/ui/static_frame_methods.h"
 #include "game/ui/static_image_methods.h"
+#include "game/ui/static_indexed_frame_methods.h"
 #include "game/ui/static_surface_methods.h"
 #include "game/ui/progress_bar_methods.h"
 #include "game/ui/scroll_bar_methods.h"

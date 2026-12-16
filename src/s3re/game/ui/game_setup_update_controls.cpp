@@ -245,8 +245,8 @@ std::uint32_t Text(CGameSetupDialog* self, std::uint32_t id) {
 }
 
 // Slot 0 of a control: enables or disables it.
-void Enable(std::uintptr_t control, bool enable) {
-    reinterpret_cast<ui::CControl*>(control)->ControlVirtual().SetEnabled(enable ? 1 : 0);
+void Enable(ui::CControl* control, bool enable) {
+    control->ControlVirtual().SetEnabled(enable ? 1 : 0);
 }
 
 // 0x488e83 and the like: the text `id` appended to the list (through
@@ -431,23 +431,23 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
 
         // 0x48973e: the dropdowns and up-downs.
         const bool locked = self->teams_locked != 0;
-        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), reinterpret_cast<std::uintptr_t>(self) + kVariantDropdown, &f.items);
-        Enable(reinterpret_cast<std::uintptr_t>(self) + kDropdownA, !locked);
+        self->team_variant_dropdown.SetItems(reinterpret_cast<std::uintptr_t>(&f.items));
+        Enable(&self->goods_dropdown, !locked);
         self->team_setup_dropdown.SetSelection(self->team_setup);
-        Enable(reinterpret_cast<std::uintptr_t>(self) + kTeamSetupDropdown, self->teams_locked == 0);
+        Enable(&self->team_setup_dropdown, self->teams_locked == 0);
         self->team_variant_dropdown.SetSelection(self->team_variant);
-        Enable(reinterpret_cast<std::uintptr_t>(self) + kVariantDropdown, self->teams_locked == 0);
+        Enable(&self->team_variant_dropdown, self->teams_locked == 0);
         self->team_count_updown.SetValue(static_cast<std::uint32_t>(self->team_count));
-        Enable(reinterpret_cast<std::uintptr_t>(self) + kTeamCountUpDown, self->humans_locked == 0);
+        Enable(&self->team_count_updown, self->humans_locked == 0);
         const std::int32_t count = Int(reinterpret_cast<std::uintptr_t>(self), kTeamCount);
         const auto rounded = static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count) + self->max_players - 1u);
         const std::int32_t perTeam = rounded / count;  // idiv
         self->humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
         self->humans_updown.SetValue(self->humans_default);
-        Enable(reinterpret_cast<std::uintptr_t>(self) + kUpDownA, self->humans_locked == 0);
+        Enable(&self->humans_updown, self->humans_locked == 0);
         self->computers_updown.SetRange(0u, self->humans_default);
         self->computers_updown.SetValue(self->computers_default);
-        Enable(reinterpret_cast<std::uintptr_t>(self) + kUpDownB, self->computers_locked == 0);
+        Enable(&self->computers_updown, self->computers_locked == 0);
         self->name_edit.SetText(reinterpret_cast<std::uintptr_t>(self) + kName);
 
         // 0x48985a: the team list.

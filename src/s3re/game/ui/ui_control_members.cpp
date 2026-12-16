@@ -145,15 +145,6 @@ namespace {
 // The parts of the controls these members use, each anchored where the
 // member's `this` points (the field offsets in the comments are from it;
 // the ones other files need are in game/ui/ui_control_fields.h).
-struct ListLine {  // CListView::CLine
-    std::uint32_t index;   // 0x00
-    std::uint32_t height;  // 0x04
-    std::uint32_t y;       // 0x08
-    std::uint8_t flag;     // 0x0c
-    std::uint8_t pad0d[3];
-    std::uint32_t row;     // 0x10 the row CScreenGroup (owned)
-};
-static_assert(sizeof(ListLine) == 0x14);
 #pragma pack(pop)
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
@@ -305,14 +296,14 @@ ListLine* __fastcall CLine_CopyConstruct(ListLine* self, void*, ListLine* other)
     self->index = other->index;
     self->height = other->height;
     self->y = other->y;
-    self->flag = other->flag;  // (the padding after it is not copied)
-    self->row = other->row;
-    other->row = 0;
+    self->hidden = other->hidden;  // (the padding after it is not copied)
+    self->cells = other->cells;
+    other->cells = nullptr;
     return self;
 }
-ListLine* __fastcall CLine_Assign(ListLine* self, void* edx, ListLine* other) {
+ListLine* __fastcall CLine_Assign(ListLine* self, void*, ListLine* other) {
     if (self != other) {
-        CLine_CopyConstruct(self, edx, other);
+        CLine_CopyConstruct(self, nullptr, other);
     }
     return self;
 }
@@ -340,31 +331,29 @@ std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint3
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
 // frame, a colour-indexed frame).
-StaticFrameFields* __fastcall CStaticImage_Construct(StaticFrameFields* self, void*, std::uint32_t rect,
-                                                     std::uint32_t image) {
-    S3RE_CALL(kStaticControl, CStaticControl_Construct)(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(self)),
-                                                        nullptr, reinterpret_cast<const RECT*>(rect));
-    *reinterpret_cast<std::uint32_t*>(self->control) = vtables::kCStaticImage;
-    self->value20 = image;
+ui::CStaticImage* __fastcall CStaticImage_Construct(ui::CStaticImage* self, void*, const RECT* rect,
+                                                   std::uint32_t image) {
+    S3RE_CALL(kStaticControl, CStaticControl_Construct)(self, nullptr, rect);
+    self->vtable = vtables::kCStaticImage;
+    self->image = image;
     return self;
 }
-StaticFrameFields* __fastcall CStaticFrame_Construct(StaticFrameFields* self, void*, std::uint32_t rect,
-                                                     std::uint32_t file, std::uint32_t frame) {
-    S3RE_CALL(kStaticControl, CStaticControl_Construct)(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(self)),
-                                                        nullptr, reinterpret_cast<const RECT*>(rect));
-    self->value20 = file;
-    self->value24 = frame;
-    *reinterpret_cast<std::uint32_t*>(self->control) = vtables::kCStaticFrame;
+ui::CStaticFrame* __fastcall CStaticFrame_Construct(ui::CStaticFrame* self, void*, const RECT* rect,
+                                                   std::uint32_t file, std::uint32_t frame) {
+    S3RE_CALL(kStaticControl, CStaticControl_Construct)(self, nullptr, rect);
+    self->file = file;
+    self->frame = frame;
+    self->vtable = vtables::kCStaticFrame;
     return self;
 }
-StaticFrameFields* __fastcall CStaticColorIndexedFrame_Construct(StaticFrameFields* self, void*, std::uint32_t rect,
-                                                                 std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    S3RE_CALL(kStaticControl, CStaticControl_Construct)(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(self)),
-                                                        nullptr, reinterpret_cast<const RECT*>(rect));
-    self->value28 = c;
-    self->value20 = a;
-    self->value24 = b;
-    *reinterpret_cast<std::uint32_t*>(self->control) = vtables::kCStaticColorIndexedFrame;
+ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(ui::CStaticColorIndexedFrame* self, void*,
+                                                                           const RECT* rect, std::uint32_t file,
+                                                                           std::uint32_t frame, std::uint32_t colour) {
+    S3RE_CALL(kStaticControl, CStaticControl_Construct)(self, nullptr, rect);
+    self->colour = colour;
+    self->file = file;
+    self->frame = frame;
+    self->vtable = vtables::kCStaticColorIndexedFrame;
     return self;
 }
 
@@ -502,11 +491,9 @@ using ColumnCopyFn = ListColumn*(__fastcall*)(ListColumn*, void*, ListColumn*);
 using LineCopyFn = ListLine*(__fastcall*)(ListLine*, void*, ListLine*);
 using ColumnEqualFn = std::uint32_t(__fastcall*)(const ListColumn*, void*, const ListColumn*);
 using SetPositionFn = std::uint32_t(__fastcall*)(ListColumn*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-using StaticImageFn = StaticFrameFields*(__fastcall*)(StaticFrameFields*, void*, std::uint32_t, std::uint32_t);
-using StaticFrameFn = StaticFrameFields*(__fastcall*)(StaticFrameFields*, void*, std::uint32_t, std::uint32_t,
-                                                      std::uint32_t);
-using StaticColorFrameFn = StaticFrameFields*(__fastcall*)(StaticFrameFields*, void*, std::uint32_t, std::uint32_t,
-                                                           std::uint32_t, std::uint32_t);
+using StaticImageFn = decltype(&CStaticImage_Construct);
+using StaticFrameFn = decltype(&CStaticFrame_Construct);
+using StaticColorFrameFn = decltype(&CStaticColorIndexedFrame_Construct);
 using MoveWordsFn = std::uint16_t*(__fastcall*)(std::uint16_t*, const std::uint16_t*, std::uint32_t);
 using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const RECT*, std::uint32_t);
 using ListFillFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t, const RECT*);
@@ -955,34 +942,34 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CStaticImage", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(Original_CStaticImage_Construct(
-                reinterpret_cast<StaticFrameFields*>(at(base, kThis)), nullptr, at(base, 0x100), arg(s, 0)));
+                reinterpret_cast<ui::CStaticImage*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(
-                ours.staticImage(reinterpret_cast<StaticFrameFields*>(at(base, kThis)), nullptr, at(base, 0x100), arg(s, 0)));
+                ours.staticImage(reinterpret_cast<ui::CStaticImage*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0)));
         },
         cases);
     CompareMember(
         ctx, "CStaticFrame", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(Original_CStaticFrame_Construct(
-                reinterpret_cast<StaticFrameFields*>(at(base, kThis)), nullptr, at(base, 0x100), arg(s, 0), arg(s, 1)));
+                reinterpret_cast<ui::CStaticFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0), arg(s, 1)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(ours.staticFrame(
-                reinterpret_cast<StaticFrameFields*>(at(base, kThis)), nullptr, at(base, 0x100), arg(s, 0), arg(s, 1)));
+                reinterpret_cast<ui::CStaticFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0), arg(s, 1)));
         },
         cases);
     CompareMember(
         ctx, "CStaticColorIndexedFrame", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(Original_CStaticColorIndexedFrame_Construct(
-                reinterpret_cast<StaticFrameFields*>(at(base, kThis)), nullptr, at(base, 0x100), arg(s, 0), arg(s, 1),
+                reinterpret_cast<ui::CStaticColorIndexedFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0), arg(s, 1),
                 arg(s, 2)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(
-                ours.staticColorFrame(reinterpret_cast<StaticFrameFields*>(at(base, kThis)), nullptr, at(base, 0x100),
+                ours.staticColorFrame(reinterpret_cast<ui::CStaticColorIndexedFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)),
                                       arg(s, 0), arg(s, 1), arg(s, 2)));
         },
         cases);
@@ -1128,7 +1115,7 @@ std::uint32_t __fastcall WrongUpDownResized(std::uintptr_t self, void* edx, cons
 }
 ListLine* __fastcall WrongLineCopy(ListLine* self, void*, ListLine* other) {
     std::memcpy(self, other, sizeof(*self));  // copies the padding too
-    other->row = 0;
+    other->cells = nullptr;
     return self;
 }
 

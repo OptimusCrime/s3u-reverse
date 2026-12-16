@@ -19,6 +19,7 @@
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
@@ -49,28 +50,6 @@ constexpr std::uint32_t kHeaderFont = 0x25;
 constexpr LONG kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
 constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of-memory checks
 constexpr std::uint32_t kGroupLine = 0x1079;
-
-#pragma pack(push, 1)
-struct CColumn {
-    std::uint32_t unk00;       // 0x00 the first constructor argument
-    std::uint32_t unk04;       // 0x04 the third
-    std::uint32_t width;       // 0x08
-    std::uint32_t unk0c;       // 0x0c the fifth
-    std::uint32_t unk10[3];    // 0x10
-    std::uint32_t header;      // 0x1c the CStaticText
-};
-static_assert(sizeof(CColumn) == 0x20);
-
-struct CLine {
-    std::uint32_t unk00;       // 0x00
-    std::uint32_t unk04;       // 0x04
-    std::uint32_t unk08;       // 0x08
-    std::uint8_t flag;         // 0x0c
-    std::uint8_t pad0d[3];
-    std::uint32_t group;       // 0x10 the CScreenGroup holding the line's cells
-};
-static_assert(sizeof(CLine) == 0x14);
-#pragma pack(pop)
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
@@ -127,46 +106,45 @@ std::uint32_t ConstructGroup(std::uint32_t block, const void* arguments) {
 
 }  // namespace
 
-using ColumnConstructFn = CColumn*(__fastcall*)(CColumn* self, void* edx, std::uint32_t a, std::uint32_t text,
+using ColumnConstructFn = ListColumn*(__fastcall*)(ListColumn* self, void* edx, std::uint32_t a, std::uint32_t text,
                                                 std::uint32_t c, std::uint32_t width, std::uint32_t e);
-using LineConstructFn = CLine*(__fastcall*)(CLine* self, void* edx, std::uint32_t a, std::uint32_t b,
+using LineConstructFn = ListLine*(__fastcall*)(ListLine* self, void* edx, std::uint32_t a, std::uint32_t b,
                                             std::uint32_t flag);
 
 // Purpose: Constructs a list view column and its header text.
-CColumn* __fastcall CListView_CColumn_CColumn(CColumn* self, void*, std::uint32_t a, std::uint32_t text,
-                                              std::uint32_t c, std::uint32_t width, std::uint32_t e) {
-    self->unk00 = a;
-    self->unk04 = c;
-    self->width = width;
-    self->unk0c = e;
-    self->unk10[0] = 0;
-    self->unk10[1] = 0;
-    self->unk10[2] = 0;
-    self->header = 0;
+ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, std::uint32_t text,
+                                                 std::uint32_t type, std::uint32_t width, std::uint32_t image) {
+    self->index = index;
+    self->type = type;
+    self->width = static_cast<std::int32_t>(width);
+    self->image = image;
+    self->tooltip_text = 0;
+    self->x = 0;
+    self->click_listener = nullptr;
+    self->header = nullptr;
     const HeaderArguments arguments{{0, 0, kHeaderSize, kHeaderSize}, text};
-    self->header = NewObject(kStaticTextBytes, &ConstructHeader, &arguments);
-    if (self->header == 0) {
+    self->header = reinterpret_cast<ui::CScreenElement*>(NewObject(kStaticTextBytes, &ConstructHeader, &arguments));
+    if (self->header == nullptr) {
         ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
     }
-    reinterpret_cast<ui::CScreenElement*>(self->header)->Virtual().SetFlag1F(1);
+    self->header->Virtual().SetFlag1F(1);
     return self;
 }
 
 // Purpose: Constructs a list view line and the group holding its cells.
-CLine* __fastcall CListView_CLine_CLine(CLine* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t flag) {
-    self->unk00 = a;
-    self->unk04 = b;
-    self->unk08 = 0;
-    self->flag = static_cast<std::uint8_t>(flag);
-    self->group = 0;
+ListLine* __fastcall CListView_CLine_CLine(ListLine* self, void*, std::uint32_t index, std::uint32_t height,
+                                           std::uint32_t hidden) {
+    self->index = index;
+    self->height = static_cast<std::int32_t>(height);
+    self->y = 0;
+    self->hidden = static_cast<std::uint8_t>(hidden);
+    self->cells = nullptr;
     const RECT rect{0, 0, 0, 0};
-    self->group = NewObject(kScreenGroupBytes, &ConstructGroup, &rect);
-    if (self->group == 0) {
+    self->cells = reinterpret_cast<ui::CScreenGroup*>(NewObject(kScreenGroupBytes, &ConstructGroup, &rect));
+    if (self->cells == nullptr) {
         ThrowOutOfMemory(texts::kLpGroup.c_str(), kGroupLine);
     }
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self->group + 4);
-    const std::uintptr_t element = self->group + 4 + vbtable[1];
-    reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFlag1F(1);
+    self->cells->Element()->Virtual().SetFlag1F(1);
     return self;
 }
 
@@ -224,12 +202,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CColumn", cases, [](test::Rng&, std::uint8_t*) {},
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32(), text = r.Next32(), c = r.Next32(), w = r.Next32();
-            return AddressOf(Original_CListView_CColumn_CColumn(reinterpret_cast<CColumn*>(base + kThis), nullptr, a,
+            return AddressOf(Original_CListView_CColumn_CColumn(reinterpret_cast<ListColumn*>(base + kThis), nullptr, a,
                                                                 text, c, w, r.Next32()));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32(), text = r.Next32(), c = r.Next32(), w = r.Next32();
-            return AddressOf(ours.column(reinterpret_cast<CColumn*>(base + kThis), nullptr, a, text, c, w, r.Next32()));
+            return AddressOf(ours.column(reinterpret_cast<ListColumn*>(base + kThis), nullptr, a, text, c, w, r.Next32()));
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -237,20 +215,20 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32(), b = r.Next32();
             return AddressOf(
-                Original_CListView_CLine_CLine(reinterpret_cast<CLine*>(base + kThis), nullptr, a, b, r.Next32()));
+                Original_CListView_CLine_CLine(reinterpret_cast<ListLine*>(base + kThis), nullptr, a, b, r.Next32()));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32(), b = r.Next32();
-            return AddressOf(ours.line(reinterpret_cast<CLine*>(base + kThis), nullptr, a, b, r.Next32()));
+            return AddressOf(ours.line(reinterpret_cast<ListLine*>(base + kThis), nullptr, a, b, r.Next32()));
         },
         0xffffffffu, &Effect);
 }
 
-CColumn* __fastcall WrongColumn(CColumn* self, void* edx, std::uint32_t a, std::uint32_t text, std::uint32_t c,
+ListColumn* __fastcall WrongColumn(ListColumn* self, void* edx, std::uint32_t a, std::uint32_t text, std::uint32_t c,
                                 std::uint32_t width, std::uint32_t e) {
     return CListView_CColumn_CColumn(self, edx, a, text, width, c, e);  // c and width swapped
 }
-CLine* __fastcall WrongLine(CLine* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t flag) {
+ListLine* __fastcall WrongLine(ListLine* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t flag) {
     return CListView_CLine_CLine(self, edx, a, b, flag != 0);  // the flag as a bool
 }
 

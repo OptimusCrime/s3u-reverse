@@ -258,16 +258,16 @@ background +0xfc (0xc82828), value +0x100, maximum +0x104. SetProgress
 Table with typed cells (used by lobby, map selection, game setup and campaign
 dialogs): +0xb4 selection listener (view, line), +0xb8 activate listener
 (slot 14), +0xbc scroll listener, +0xc0 cell-click listener (view, line,
-col); columns WCValOrderedVector<CColumn> +0xc8 (data +0xd0, count +0xdc),
+col), +0xc4 background colour; columns WCValOrderedVector<CColumn> +0xc8 (data +0xd0, count +0xdc),
 lines WCValOrderedVector<CLine> +0xe4 (data +0xec, count +0xf8), cells
 WCValSkipListDict<int, CScreenElement*> +0x100 keyed `line << 16 | col`
 (lookup key scratch at +0x178), header height +0x180, default line height
 +0x184, visible lines +0x188, fully visible +0x18c, top line +0x190,
 selected line +0x194 (-1 none), CVScrollBar +0x198, scroll callback +0x4b0
 (-> 0x4271e0), cell callback +0x4c8 (-> 0x427240), client rect +0x4e0..+0x4ec,
-scroll bar shown +0x4f0, selection highlight +0x4f1, headers shown +0x4f2,
-row/header group +0x4f4.
-- CColumn (0x20 bytes): +0 index, +4 type, +8 width, +0xc ?, +0x10 tooltip
+scroll bar shown +0x4f0, +0x4f1 set when the selected line is *not* highlighted, headers shown +0x4f2,
+header group +0x4f4 (the lines' groups are children of the CScreenGroup part).
+- CColumn (0x20 bytes): +0 index, +4 type, +8 width, +0xc the cells' font or image, +0x10 tooltip
   text id, +0x14 x, +0x18 click listener, +0x1c header CStaticText. Cell
   types: 0 static text, 1 CStaticImage, 2 CEditControl, 3/4 image (4: with
   text) buttons, 5 CStaticFrame, 6 CUpDown, 7 CProgressBar, 8

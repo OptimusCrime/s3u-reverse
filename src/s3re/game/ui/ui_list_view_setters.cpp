@@ -47,7 +47,7 @@
 //   at +8 (x, y words). First the base handler (OnLButtonDown:
 //   CControl::OnLButtonDown 0x418380 on this - 0x560; OnMessage13:
 //   CScreenElement::vf12 0x415c80 on the element behind the vbptr). Outside
-//   the element's rect (this - 0xbc; PtInRect): AL 0. The line under the
+//   the client area (this - 0xbc; PtInRect): AL 0. The line under the
 //   point: the first line with y >= its y and y < its y + height (signed;
 //   all checked). OnLButtonDown: none: SetSelection(-1), AL 0. The column:
 //   the first with x >= its x (checked) and x < x + width (OnLButtonDown:
@@ -111,9 +111,6 @@ std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void*, ui::
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CStaticColorIndexedFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
-                                                           std::uint32_t c);
-std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
@@ -150,8 +147,6 @@ constexpr std::uintptr_t kLayoutCells = 0x004258f0;         // CListView::Layout
 constexpr std::uint32_t kDeleteFlag = 1;           // a scalar deleting destructor's "free the block"
 constexpr std::uint32_t kKeyColumnMask = 0xffff;
 constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
-constexpr std::int32_t kElementRect = -0xbc;       // from the element part: the element's rect
-constexpr std::int32_t kControlFromElement = -0x560;  // from the element part: the CControl base
 
 // The message of the element handlers (5 dwords by value): ui::Message,
 // game/ui/ui_message.h.
@@ -165,56 +160,57 @@ struct CellsIter {
     std::uint32_t past_end;
 };
 
-std::uint32_t Type(std::uintptr_t column) { return Field<std::uint32_t>(column, off::kColumnType); }
-
-std::uint32_t Selection(std::uintptr_t self) { return Field<std::uint32_t>(self, off::kSelection); }
+// A cell's dictionary entry, which a node holds just before the address the
+// iterator gives.
+struct CellEntry {
+    std::uint32_t key;
+    ui::CScreenElement* cell;
+};
 
 void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) {
-    const std::uint32_t text = CellAs(reinterpret_cast<std::uintptr_t>(self), CellKey(Selection(reinterpret_cast<std::uintptr_t>(self)), column), type_descriptor::kCStaticText);
-    CallAt(kStaticTextSetHighlight)(text, nullptr, on);
+    CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column),
+                            type_descriptor::kCStaticText)
+        ->SetHighlight(on);
 }
 
 // The cell's dictionary entry deleted: the cell (if any) and the entry.
 void DeleteCell(ui::CListView* self, std::uint32_t key) {
-    const std::uint32_t cell = LookUpCell(reinterpret_cast<std::uintptr_t>(self), key);
-    if (cell != 0) {
-        reinterpret_cast<ui::CScreenElement*>(cell)->Virtual().DeletingDestructor(kDeleteFlag);
+    ui::CScreenElement* const cell = LookUpCell(self, key);
+    if (cell != nullptr) {
+        cell->Virtual().DeletingDestructor(kDeleteFlag);
     }
-    const std::uintptr_t cells = reinterpret_cast<std::uintptr_t>(self) + off::kCells;
-    std::uint32_t& searchKey = Field<std::uint32_t>(cells, off::kCellsSearchKey);
-    searchKey = key;
-    CallAt(kSkipRemove)(cells, nullptr, Address(&searchKey));
+    self->cell_key = key;
+    CallAt(kSkipRemove)(reinterpret_cast<std::uintptr_t>(&self->cells), nullptr, Address(&self->cell_key));
 }
 
-// WCValOrderedVector::removeAt(index), inlined (see the header).
-void RemoveAt(std::uintptr_t vector, std::int32_t index, std::uint32_t bytes, std::uintptr_t assign,
-              std::uintptr_t destroy) {
-    auto& length = Field<std::uint32_t>(vector, off::kVectorLength);
-    if (length == 0) {
+// WCValOrderedVector<Entry>::removeAt(index), inlined (see the header).
+template <typename Entry>
+void RemoveAt(watcom::PtrVector& vector, std::int32_t index) {
+    if (vector.length == 0) {
         return;
     }
-    const auto last = static_cast<std::int32_t>(length - 1);
+    const auto entry = [&](std::uint32_t k) { return reinterpret_cast<Entry*>(vector.data) + k; };
+    const auto last = static_cast<std::int32_t>(vector.length - 1);
     std::int32_t k = index < 0 ? 0 : index > last ? last : index;
-    for (; k < static_cast<std::int32_t>(length - 1); ++k) {
-        const std::uint32_t data = Field<std::uint32_t>(vector, off::kVectorData);
-        const std::uint32_t at = data + static_cast<std::uint32_t>(k) * bytes;
-        CallAt(assign)(at, nullptr, at + bytes);
+    for (; k < static_cast<std::int32_t>(vector.length - 1); ++k) {
+        Entry* const at = entry(static_cast<std::uint32_t>(k));
+        at->Assign(at + 1);
     }
-    CallAt<Thiscall0>(destroy)(Field<std::uint32_t>(vector, off::kVectorData) + length * bytes - bytes, nullptr);
-    --length;
-    --Field<std::uint32_t>(vector, off::kVectorFilled);
+    entry(vector.length - 1)->Destroy();
+    --vector.length;
+    --vector.filled;
 }
 
 // The first line under y (the line count if none).
 std::uint32_t LineAt(ui::CListView* self, std::int32_t y) {
     std::uint32_t line = 0;
-    for (; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line) {
-        if (y < Field<std::int32_t>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY)) {
+    for (; line < self->lines.length; ++line) {
+        if (y < LineChecked(self, line).y) {
             continue;
         }
-        const std::uintptr_t entry = LineChecked(reinterpret_cast<std::uintptr_t>(self), line);
-        const auto height = Field<std::int32_t>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHeight);
-        if (y < height + Field<std::int32_t>(entry, off::kLineY)) {
+        const ListLine& entry = LineChecked(self, line);
+        const auto height = LineChecked(self, line).height;
+        if (y < height + entry.y) {
             break;
         }
     }
@@ -223,13 +219,11 @@ std::uint32_t LineAt(ui::CListView* self, std::int32_t y) {
 
 // Whether the hit column's type (bare, twice) is 0 or 1.
 std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
-    if (Type(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column)) == kStaticTextColumn) {
+    if (ColumnBare(self, column).type == kStaticTextColumn) {
         return 1;
     }
-    return Type(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column)) == kStaticImageColumn ? 1 : 0;
+    return ColumnBare(self, column).type == kStaticImageColumn ? 1 : 0;
 }
-
-std::uintptr_t ListViewOf(std::uintptr_t element) { return element - off::kElement; }
 
 }  // namespace
 
@@ -238,18 +232,17 @@ std::uintptr_t ListViewOf(std::uintptr_t element) { return element - off::kEleme
 void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                       const msvc6::String* text) {
     const std::uint32_t key = CellKey(line, column);
-    if (Type(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column)) == kTextImageButtonColumn) {
-        CallAt(kTextButtonSetText)(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCTextButton), nullptr, Address(text));
+    if (ColumnChecked(self, column).type == kTextImageButtonColumn) {
+        CellAs<ui::CTextButton>(self, key, type_descriptor::kCTextButton)->SetText(text);
         return;
     }
-    if (Type(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column)) == kEditColumn) {
-        CallAt(kEditSetText)(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCEditControl), nullptr, Address(text));
+    if (ColumnOrdered(self, column).type == kEditColumn) {
+        CellAs<ui::CEditControl>(self, key, type_descriptor::kCEditControl)->SetText(Address(text));
         return;
     }
-    auto* label = reinterpret_cast<ui::CStaticText*>(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCStaticText));
+    auto* label = CellAs<ui::CStaticText>(self, key, type_descriptor::kCStaticText);
     msvc6::String copy{};
     copy.AssignSubstr(text, 0, msvc6::detail::Npos());
-    using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String text);
     S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(label, nullptr, copy);
 }
 
@@ -257,13 +250,13 @@ void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t 
 void __fastcall CListView_SetCellImage(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                        std::uint32_t image) {
     const std::uint32_t key = CellKey(line, column);
-    if (Type(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column)) == kStaticImageColumn) {
-        CallAt(kStaticImageSetImage)(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCStaticImage), nullptr, image);
+    if (ColumnChecked(self, column).type == kStaticImageColumn) {
+        CellAs<ui::CStaticImage>(self, key, type_descriptor::kCStaticImage)->SetImage(image);
         return;
     }
-    if (Type(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column)) == kImageButtonColumn ||
-        Type(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column)) == kTextImageButtonColumn) {
-        CallAt(kImageButtonSetGfx)(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCImageButton), nullptr, image);
+    if (ColumnBare(self, column).type == kImageButtonColumn ||
+        ColumnBare(self, column).type == kTextImageButtonColumn) {
+        CellAs<ui::CImageButton>(self, key, type_descriptor::kCImageButton)->SetGfxFile(image);
     }
 }
 
@@ -271,167 +264,164 @@ void __fastcall CListView_SetCellImage(ui::CListView* self, void*, std::uint32_t
 void __fastcall CListView_SetCellFrame(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                        std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t key = CellKey(line, column);
-    if (Type(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column)) == kStaticFrameColumn) {
-        S3RE_CALL(kStaticFrameSet, CStaticFrame_SetFrame)(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCStaticFrame), nullptr, a,
-                                                          b);
+    if (ColumnOrdered(self, column).type == kStaticFrameColumn) {
+        CellAs<ui::CStaticFrame>(self, key, type_descriptor::kCStaticFrame)->SetFrame(a, b);
         return;
     }
-    if (Type(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column)) == kColorIndexedFrameColumn) {
-        S3RE_CALL(kIndexedFrameSet, CStaticColorIndexedFrame_SetFrame)(
-            CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCStaticColorIndexedFrame), nullptr, a, b, c);
+    if (ColumnBare(self, column).type == kColorIndexedFrameColumn) {
+        CellAs<ui::CStaticColorIndexedFrame>(self, key, type_descriptor::kCStaticColorIndexedFrame)
+            ->SetFrame(a, b, c);
     }
 }
 
 // Purpose: Selects a list view line (highlights its text cells) and tells
 // the selection listener.
 void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t line) {
-    if (Selection(reinterpret_cast<std::uintptr_t>(self)) != kNoLine) {
-        for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column) {
-            if (Type(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column)) == kStaticTextColumn) {
+    if (static_cast<std::uint32_t>(self->selection) != kNoLine) {
+        for (std::uint32_t column = 0; column < self->columns.length; ++column) {
+            if (ColumnChecked(self, column).type == kStaticTextColumn) {
                 HighlightLine(self, column, 0);
             }
         }
     }
-    if (line != kNoLine && Field<std::uint8_t>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHidden) != 0) {
+    if (line != kNoLine && LineOrdered(self, line).hidden != 0) {
         line = kNoLine;
     }
-    self->selection = line;
-    if (self->highlight_selection == 0 && line != kNoLine) {
-        for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column) {
-            if (Type(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column)) == kStaticTextColumn) {
+    self->selection = static_cast<std::int32_t>(line);
+    if (self->no_highlight == 0 && line != kNoLine) {
+        for (std::uint32_t column = 0; column < self->columns.length; ++column) {
+            if (ColumnBare(self, column).type == kStaticTextColumn) {
                 HighlightLine(self, column, 1);
             }
         }
     }
-    const auto listener = self->selection_listener;
-    if (listener != 0) {
-        Notify(listener, reinterpret_cast<std::uintptr_t>(self), Selection(reinterpret_cast<std::uintptr_t>(self)));
+    ui::CFunctor* const listener = self->selection_listener;
+    if (listener != nullptr) {
+        listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->selection));
     }
 }
 
 // Purpose: Called when a cell of a list view is clicked: tells the list
 // view's and the column's click listeners which line and column it was.
 void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, std::uint32_t cell) {
-    CellsIter iter{vtables::kListViewCellsIter, 0, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + off::kCells), 0, 0};
+    CellsIter iter{vtables::kListViewCellsIter, 0, Address(&self->cells), 0, 0};
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
                reinterpret_cast<watcom::SkipListIterBase*>(Address(&iter)), nullptr) != 0) {
-        const std::uint32_t value = iter.current == 0 ? 0 : Field<std::uint32_t>(iter.current, -4);
-        if (value == cell) {
-            const std::uint32_t key = iter.current == 0 ? 0 : Field<std::uint32_t>(iter.current, -8);
+        const CellEntry* const entry = iter.current == 0 ? nullptr : reinterpret_cast<const CellEntry*>(iter.current) - 1;
+        if ((entry == nullptr ? 0 : Address(entry->cell)) == cell) {
+            const std::uint32_t key = entry == nullptr ? 0 : entry->key;
             line = static_cast<std::uint32_t>(static_cast<std::int32_t>(key) >> 16);
             column = key & kKeyColumnMask;
             break;
         }
     }
-    const auto listener = self->cell_listener;
-    if (listener != 0) {
-        Notify(listener, reinterpret_cast<std::uintptr_t>(self), line, column);
+    ui::CFunctor* const listener = self->cell_listener;
+    if (listener != nullptr) {
+        listener->Invoke(self->Element(), line, column);
     }
-    if (Field<std::uint32_t>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnListener) != 0) {
-        Notify(Field<ui::CFunctor*>(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnListener), reinterpret_cast<std::uintptr_t>(self), line, column);
+    if (ColumnChecked(self, column).click_listener != nullptr) {
+        ColumnOrdered(self, column).click_listener->Invoke(self->Element(), line, column);
     }
 }
 
 // Purpose: Places every cell of a list view at its column and line.
 std::uint32_t __fastcall CListView_LayoutCells(ui::CListView* self, void*) {
-    for (std::uint32_t line = 0; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line) {
+    for (std::uint32_t line = 0; line < self->lines.length; ++line) {
         RECT rect;
-        rect.top = Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY);
-        const std::uintptr_t entry = LineChecked(reinterpret_cast<std::uintptr_t>(self), line);
-        rect.bottom = Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHeight) + Field<LONG>(entry, off::kLineY);
-        for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column) {
-            rect.left = Field<LONG>(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnX);
-            const std::uint32_t at = InlineIndex(ColumnsOf(reinterpret_cast<std::uintptr_t>(self)), static_cast<std::int32_t>(column),
-                                                 kColumnOrderedResize, Resize::kOrdered);
-            const std::uint32_t width = InlineIndex(ColumnsOf(reinterpret_cast<std::uintptr_t>(self)), static_cast<std::int32_t>(column),
-                                                    kColumnBareResize, Resize::kBare);
-            rect.right = Field<LONG>(ColumnEntry(reinterpret_cast<std::uintptr_t>(self), width), off::kColumnWidth) +
-                         Field<LONG>(ColumnEntry(reinterpret_cast<std::uintptr_t>(self), at), off::kColumnX);
-            const std::uint32_t cell = LookUpCell(reinterpret_cast<std::uintptr_t>(self), CellKey(line, column));
-            CallAt(kElementSetRect)(cell, nullptr, Address(&rect));
+        rect.top = LineChecked(self, line).y;
+        const ListLine& entry = LineChecked(self, line);
+        rect.bottom = LineChecked(self, line).height + entry.y;
+        for (std::uint32_t column = 0; column < self->columns.length; ++column) {
+            rect.left = ColumnOrdered(self, column).x;
+            const std::uint32_t at =
+                InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnOrderedResize, Resize::kOrdered);
+            const std::uint32_t width =
+                InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnBareResize, Resize::kBare);
+            rect.right = ColumnEntry(self, width).width +
+                         ColumnEntry(self, at).x;
+            LookUpCell(self, CellKey(line, column))->SetRect(&rect);
         }
     }
-    return LineCount(reinterpret_cast<std::uintptr_t>(self));
+    return self->lines.length;
 }
 
 // Purpose: Handles a left click on a list view: selects the line under the
 // mouse; true if a text or image cell was hit.
 std::uint32_t __fastcall CListView_OnLButtonDown(std::uintptr_t element, void*, ui::Message message) {
-    const std::uintptr_t self = ListViewOf(element);
+    auto* self = ui::ObjectFromElement<ui::CListView>(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
-    using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
-    S3RE_CALL_AS(kControlOnLButtonDown, CControl_OnLButtonDown, MessageFn)(element + kControlFromElement, nullptr,
-                                                                           message);
-    if (PtInRect(&Field<RECT>(element, kElementRect), POINT{x, y}) == 0) {
+    self->CControl::OnLButtonDown(message);
+    if (PtInRect(&self->client, POINT{x, y}) == 0) {
         return 0;
     }
-    const std::uint32_t line = LineAt(reinterpret_cast<ui::CListView*>(self), y);
-    if (line >= LineCount(self)) {
-        CallAt(kSetSelection)(self, nullptr, kNoLine);
+    const std::uint32_t line = LineAt(self, y);
+    if (line >= self->lines.length) {
+        self->SetSelection(kNoLine);
         return 0;
     }
     std::uint32_t column = 0;
-    for (; column < ColumnCount(self); ++column) {
-        if (x < Field<std::int32_t>(ColumnChecked(self, column), off::kColumnX)) {
+    for (; column < self->columns.length; ++column) {
+        if (x < ColumnChecked(self, column).x) {
             continue;
         }
-        const std::uintptr_t entry = ColumnChecked(self, column);
-        if (x < Field<std::int32_t>(ColumnOrdered(self, column), off::kColumnWidth) +
-                    Field<std::int32_t>(entry, off::kColumnX)) {
+        const ListColumn& entry = ColumnChecked(self, column);
+        if (x < ColumnOrdered(self, column).width +
+                    entry.x) {
             break;
         }
     }
-    CallAt(kSetSelection)(self, nullptr, line);
-    if (column >= ColumnCount(self)) {
+    self->SetSelection(line);
+    if (column >= self->columns.length) {
         return 0;
     }
-    return IsStaticColumn(reinterpret_cast<ui::CListView*>(self), column);
+    return IsStaticColumn(self, column);
 }
 
 // Purpose: Probably handles a double click on a list view: tells the
 // activate listener which line (or -1) it was; true if a text or image cell
 // was hit.
 std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, ui::Message message) {
-    const std::uintptr_t self = ListViewOf(element);
+    auto* self = ui::ObjectFromElement<ui::CListView>(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
     using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
-    S3RE_CALL_AS(kElementOnMessage13, CScreenElement_OnLButtonDown, MessageFn)(ElementOf(self), nullptr, message);
-    if (PtInRect(&Field<RECT>(element, kElementRect), POINT{x, y}) == 0) {
+    S3RE_CALL_AS(kElementOnMessage13, CScreenElement_OnLButtonDown, MessageFn)(
+        reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, message);
+    if (PtInRect(&self->client, POINT{x, y}) == 0) {
         return result;
     }
-    const std::uint32_t line = LineAt(reinterpret_cast<ui::CListView*>(self), y);
-    if (line >= LineCount(self)) {
-        ui::CFunctor* const listener = reinterpret_cast<ui::CListView*>(self)->activate_listener;
-        if (listener != 0) {
-            Notify(listener, self, kNoLine);
+    const std::uint32_t line = LineAt(self, y);
+    if (line >= self->lines.length) {
+        ui::CFunctor* const listener = self->activate_listener;
+        if (listener != nullptr) {
+            listener->Invoke(self->Element(), kNoLine);
         }
         return result;
     }
     std::uint32_t column = 0;
-    for (; column < ColumnCount(self); ++column) {
-        if (x < Field<std::int32_t>(ColumnChecked(self, column), off::kColumnX)) {
+    for (; column < self->columns.length; ++column) {
+        if (x < ColumnChecked(self, column).x) {
             continue;
         }
-        const std::uint32_t at = InlineIndex(ColumnsOf(self), static_cast<std::int32_t>(column), kColumnOrderedResize,
-                                             Resize::kOrdered);
-        const std::uint32_t width = InlineIndex(ColumnsOf(self), static_cast<std::int32_t>(column),
-                                                kColumnOrderedResize, Resize::kOrdered);
-        if (x < Field<std::int32_t>(ColumnEntry(self, width), off::kColumnWidth) +
-                    Field<std::int32_t>(ColumnEntry(self, at), off::kColumnX)) {
+        const std::uint32_t at =
+            InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnOrderedResize, Resize::kOrdered);
+        const std::uint32_t width =
+            InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnOrderedResize, Resize::kOrdered);
+        if (x < ColumnEntry(self, width).width +
+                    ColumnEntry(self, at).x) {
             break;
         }
     }
-    if (column < ColumnCount(self)) {
-        result = IsStaticColumn(reinterpret_cast<ui::CListView*>(self), column);
+    if (column < self->columns.length) {
+        result = IsStaticColumn(self, column);
     }
-    ui::CFunctor* const listener = reinterpret_cast<ui::CListView*>(self)->activate_listener;
-    if (listener != 0) {
-        Notify(listener, self, line);
+    ui::CFunctor* const listener = self->activate_listener;
+    if (listener != nullptr) {
+        listener->Invoke(self->Element(), line);
     }
     return result;
 }
@@ -440,10 +430,10 @@ std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, ui
 // rest out again.
 void __fastcall CListView_RemoveColumn(ui::CListView* self, void*, std::uint32_t column) {
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line, key += kNextLineKey) {
+    for (std::uint32_t line = 0; line < self->lines.length; ++line, key += kNextLineKey) {
         DeleteCell(self, key);
     }
-    RemoveAt(ColumnsOf(reinterpret_cast<std::uintptr_t>(self)), static_cast<std::int32_t>(column), kColumnBytes, kColumnAssign, kColumnDestroy);
+    RemoveAt<ListColumn>(self->columns, static_cast<std::int32_t>(column));
     self->LayoutColumns();
     self->LayoutCells();
 }
@@ -452,7 +442,7 @@ void __fastcall CListView_RemoveColumn(ui::CListView* self, void*, std::uint32_t
 // line and the selection, and lays the rest out again.
 void __fastcall CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t line) {
     std::uint32_t key = line << 16;
-    for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column, ++key) {
+    for (std::uint32_t column = 0; column < self->columns.length; ++column, ++key) {
         DeleteCell(self, key);
     }
     auto& top = self->top_line;
@@ -463,12 +453,9 @@ void __fastcall CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t l
     if (self->selection >= static_cast<std::int32_t>(line)) {
         self->selection = kNoLine;
     }
-    const auto group = Field<std::uint32_t>(LineBare(reinterpret_cast<std::uintptr_t>(self), line), off::kLineGroup);
-    const std::uintptr_t groupElement = group == 0 ? 0 : VirtualBase(group, off::kElementVbPtr);
-    const std::uintptr_t rows = reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup;
-    reinterpret_cast<ui::CScreenGroup*>(rows)->GroupVirtual().RemoveChild(
-        reinterpret_cast<ui::CScreenElement*>(groupElement));
-    RemoveAt(LinesOf(reinterpret_cast<std::uintptr_t>(self)), static_cast<std::int32_t>(line), kLineBytes, kLineAssign, kLineDestroy);
+    ui::CScreenGroup* const cells = LineBare(self, line).cells;
+    self->GroupVirtual().RemoveChild(cells == nullptr ? nullptr : cells->Element());
+    RemoveAt<ListLine>(self->lines, static_cast<std::int32_t>(line));
     self->LayoutLines();
     self->LayoutCells();
 }
@@ -626,7 +613,7 @@ void ListView(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kThis + off::kTopLine, Small(r, -2, 6));
     kit::Put(b, kThis + off::kSelection, r.Chance(1, 3) ? kNoLine : Small(r, -2, 8));
     b[kThis + off::kNoHighlight] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : r.Below(3));
-    // The element's rect (from the element part, -0xbc).
+    // The client area (from the element part, -0xbc).
     for (int k = 0; k < 4; ++k) {
         kit::Put(b, kElementPart - 0xbc + 4 * k, static_cast<std::uint32_t>(k < 2 ? r.Range(-20, 100)
                                                                                : r.Range(0, 400)));
@@ -816,9 +803,9 @@ void __fastcall WrongFrame(ui::CListView* self, void* edx, std::uint32_t line, s
     CListView_SetCellFrame(self, edx, line, column, b, a, c);  // a and b swapped
 }
 void __fastcall WrongSelect(ui::CListView* self, void* edx, std::uint32_t line) {
-    self->highlight_selection ^= 1;  // the highlight flag inverted
+    self->no_highlight ^= 1;  // the highlight flag inverted
     CListView_SetSelection(self, edx, line);
-    self->highlight_selection ^= 1;
+    self->no_highlight ^= 1;
 }
 void __fastcall WrongClicked(ui::CListView* self, void* edx, std::uint32_t cell) {
     CListView_OnCellClicked(self, edx, cell + 1);

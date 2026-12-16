@@ -122,11 +122,6 @@ constexpr std::uint32_t kTextButtonLine = 0xf4a;
 constexpr std::uint32_t kUpDownLine = 0xf51;
 constexpr std::uint32_t kProgressLine = 0xf59;
 
-constexpr std::int32_t kColumnImage = 0x0c;     // CColumn +0xc: the cells' font or image
-constexpr std::int32_t kColumnTooltip = 0x10;   // CColumn +0x10: the tooltip text id
-constexpr std::int32_t kCellCallback = 0x4c8;   // the list view's cell-click callback object
-constexpr std::int32_t kControlListener = 0x38;  // CControl/CButton listener
-constexpr std::int32_t kUpDownListener = 0xb4;
 constexpr std::uint32_t kNone = 0xffffffffu;      // the constructors' "no image / colour" arguments
 constexpr std::uint32_t kTextButtonStyle = 0x20001;
 constexpr std::uint32_t kWhole = 0xffffffffu;     // -1 as a string length
@@ -186,32 +181,27 @@ std::uint32_t ConstructGuarded(std::uint32_t block, const Construct& c, String* 
     return object;
 }
 
-std::uintptr_t ElementOrNull(std::uint32_t control) {
-    return control == 0 ? 0 : VirtualBase(control, off::kElementVbPtr);
-}
-
-void SetFlag1F(std::uintptr_t element) { reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFlag1F(1); }
-
-void SetTooltip(std::uint32_t control, std::uint32_t textId) { CallAt(kSetTooltip)(control, nullptr, textId); }
-
-std::uint32_t ColumnField(std::uintptr_t column, std::int32_t offset) { return Field<std::uint32_t>(column, offset); }
+// Marks the cell's element (its slot SetFlag1F).
+void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
 
 // A static control (types 1, 5, 8; no unwind state): the object or the throw.
-std::uint32_t MakeStatic(std::uint32_t size, const Construct& c, std::uint32_t line) {
+ui::CScreenElement* MakeStatic(std::uint32_t size, const Construct& c, std::uint32_t line) {
     const std::uint32_t block = NewBlock(size);
-    const std::uint32_t object = block == 0 ? 0 : Call(block, c);
-    if (object == 0) {
+    auto* const object = reinterpret_cast<ui::CScreenElement*>(block == 0 ? 0 : Call(block, c));
+    if (object == nullptr) {
         ThrowOutOfMemory(texts::kLpCell.c_str(), line);
     }
     SetFlag1F(object);
     return object;
 }
 
-// The tail of the edit field and the image button (shared in the original).
-std::uint32_t FinishControl(std::uintptr_t self, std::uint32_t control, std::uint32_t column) {
-    Field<std::uint32_t>(control, kControlListener) = static_cast<std::uint32_t>(self + kCellCallback);
-    SetTooltip(control, ColumnField(ColumnOrdered(self, column), kColumnTooltip));
-    return static_cast<std::uint32_t>(ElementOrNull(control));
+// The tail of the edit field and the image button (shared in the original):
+// both are controls that tell the list view of a click.
+ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui::CFunctor*& listener,
+                                  std::uint32_t column) {
+    listener = &self->cell_callback;
+    control->SetTooltipTextId(ColumnOrdered(self, column).tooltip_text);
+    return control == nullptr ? nullptr : control->Element();
 }
 
 }  // namespace
@@ -224,36 +214,36 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
     if (column == 0) {
         rect.left = client.left;
     } else {
-        const std::uintptr_t previous = ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column - 1);
-        rect.left = Field<LONG>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column - 1), off::kColumnWidth) +
-                    Field<LONG>(previous, off::kColumnX);
+        const ListColumn& previous = ColumnChecked(self, column - 1);
+        rect.left = ColumnChecked(self, column - 1).width +
+                    previous.x;
     }
-    rect.right = Field<LONG>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnWidth) + rect.left;
+    rect.right = ColumnChecked(self, column).width + rect.left;
     if (line == 0) {
         rect.top = client.top;
     } else {
-        const std::uintptr_t previous = LineChecked(reinterpret_cast<std::uintptr_t>(self), line - 1);
-        rect.top = Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line - 1), off::kLineHeight) + Field<LONG>(previous, off::kLineY);
+        const ListLine& previous = LineChecked(self, line - 1);
+        rect.top = LineChecked(self, line - 1).height + previous.y;
     }
-    rect.bottom = Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHeight) + rect.top;
+    rect.bottom = LineChecked(self, line).height + rect.top;
     const std::uint32_t r = Address(&rect);
 
-    std::uint32_t cell = 0;
-    switch (Field<std::uint32_t>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnType)) {
+    ui::CScreenElement* cell = nullptr;
+    switch (ColumnChecked(self, column).type) {
     case kStaticTextColumn: {
         const std::uint32_t block = NewBlock(kStaticTextBytes);
         std::uint32_t text = 0;
         if (block != 0) {
             String caption;
             MakeCaption(&caption, block);
-            const std::uint32_t font = ColumnField(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), kColumnImage);
+            const std::uint32_t font = ColumnChecked(self, column).image;
             text = ConstructGuarded(block, {kStaticTextConstruct, 3, {r, Address(&caption), font}}, &caption);
             DestroyCaption(&caption);
         }
         if (text == 0) {
             ThrowOutOfMemory(texts::kLpText.c_str(), kTextLine);
         }
-        cell = text;
+        cell = reinterpret_cast<ui::CScreenElement*>(text);
         break;
     }
     case kStaticImageColumn:
@@ -280,21 +270,23 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         if (edit == 0) {
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
         }
-        reinterpret_cast<ui::CControl*>(edit)->ControlVirtual().SetEnabled(1);
-        cell = FinishControl(reinterpret_cast<std::uintptr_t>(self), edit, column);
+        auto* const control = reinterpret_cast<ui::CEditControl*>(edit);
+        control->ControlVirtual().SetEnabled(1);
+        cell = FinishControl(self, control, control->change_functor, column);
         break;
     }
     case kImageButtonColumn: {
         const std::uint32_t block = NewBlock(kImageButtonBytes);
         std::uint32_t button = 0;
         if (block != 0) {
-            const std::uint32_t image = ColumnField(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), kColumnImage);
+            const std::uint32_t image = ColumnOrdered(self, column).image;
             button = ConstructGuarded(block, {kImageButtonConstruct, 7, {r, image, kNone, 0, 1, kNone, 1}}, nullptr);
         }
         if (button == 0) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kImageButtonLine);
         }
-        cell = FinishControl(reinterpret_cast<std::uintptr_t>(self), button, column);
+        auto* const control = reinterpret_cast<CButton*>(button);
+        cell = FinishControl(self, control, control->click_functor, column);
         break;
     }
     case kTextImageButtonColumn: {
@@ -303,7 +295,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         if (block != 0) {
             String caption;
             MakeCaption(&caption, column);
-            const std::uint32_t image = ColumnField(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), kColumnImage);
+            const std::uint32_t image = ColumnOrdered(self, column).image;
             button = ConstructGuarded(
                 block, {kTextButtonConstruct, 5, {r, Address(&caption), image, kTextButtonStyle, 1}}, &caption);
             DestroyCaption(&caption);
@@ -311,7 +303,8 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         if (button == 0) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kTextButtonLine);
         }
-        cell = FinishControl(reinterpret_cast<std::uintptr_t>(self), button, column);
+        auto* const control = reinterpret_cast<CButton*>(button);
+        cell = FinishControl(self, control, control->click_functor, column);
         break;
     }
     case kStaticFrameColumn:
@@ -324,37 +317,34 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         if (upDown == 0) {
             ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
         }
-        Field<std::uint32_t>(upDown, kUpDownListener) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kCellCallback);
-        SetTooltip(upDown, ColumnField(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column), kColumnTooltip));
-        const std::uintptr_t element = VirtualBase(upDown, off::kElementVbPtr);
-        SetFlag1F(element);
-        cell = static_cast<std::uint32_t>(element);
+        auto* const control = reinterpret_cast<CUpDown*>(upDown);
+        control->listener = &self->cell_callback;
+        control->SetTooltipTextId(ColumnBare(self, column).tooltip_text);
+        cell = control->Element();
+        SetFlag1F(cell);
         break;
     }
     case kProgressColumn: {
         const std::uint32_t block = NewBlock(kProgressBytes);
         const std::uint32_t bar =
             block == 0 ? 0 : ConstructGuarded(block, {kProgressConstruct, 2, {r, 1}}, nullptr);
-        const std::uintptr_t element = ElementOrNull(bar);
-        if (element == 0) {
+        cell = bar == 0 ? nullptr : reinterpret_cast<ui::CProgressBar*>(bar)->Element();
+        if (cell == nullptr) {
             ThrowOutOfMemory(texts::kLpCell.c_str(), kProgressLine);
         }
-        SetFlag1F(element);
-        cell = static_cast<std::uint32_t>(element);
+        SetFlag1F(cell);
         break;
     }
     case kColorIndexedFrameColumn:
         cell = MakeStatic(kIndexedFrameBytes, {kIndexedFrameConstruct, 4, {r, kNone, kNone, 0}}, kIndexedFrameLine);
         break;
     default:
-        cell = column;  // no control: the original stores its `col` argument
+        cell = reinterpret_cast<ui::CScreenElement*>(column);  // no control: the original stores its `col` argument
         break;
     }
 
-    *reinterpret_cast<volatile std::uint32_t*>(static_cast<std::uintptr_t>(CellSlot(reinterpret_cast<std::uintptr_t>(self), CellKey(line, column)))) =
-        cell;
-    const auto group = Field<std::uint32_t>(LineBare(reinterpret_cast<std::uintptr_t>(self), line), off::kLineGroup);
-    reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(reinterpret_cast<ui::CScreenElement*>(cell));
+    *static_cast<ui::CScreenElement* volatile*>(CellSlot(self, CellKey(line, column))) = cell;
+    LineBare(self, line).cells->GroupVirtual().AddChild(cell);
 }
 
 using CreateCellFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);

@@ -111,7 +111,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGetLineHeight = S3RE_CODE(0x004168d0, Dialog_
 constexpr std::uintptr_t kStaticTextSetText = 0x0041c810;     // CStaticText::SetText (ours; string by value)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;               // the CRT's sprintf
 
-constexpr std::uint32_t kStringBytes = 16;
 constexpr std::uint32_t kNoMaximum = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::int32_t kScrollMargin = 2;     // lines kept visible above an item scrolled to
@@ -119,37 +118,14 @@ constexpr std::uint32_t kLineHeightFont = 2;  // Dialog::GetLineHeight's font of
 constexpr std::uint32_t kEmptyListLines = 3;  // the drop list's height without items
 constexpr std::size_t kTextBufferSize = 1024;
 
-namespace list_box {
-constexpr std::int32_t kScrollBar = 0xc0;
-constexpr std::int32_t kFixedRange = 0x3f0;  // byte
-constexpr std::int32_t kRange = 0x40c;
-constexpr std::int32_t kPosition = 0x410;
-constexpr std::int32_t kPage = 0x414;
-constexpr std::int32_t kSelection = 0x418;
-constexpr std::int32_t kMaxItems = 0x41c;
-constexpr std::int32_t kItems = 0x420;      // WCValOrderedVector<String>
-constexpr std::int32_t kItemCount = 0x434;  // its length
-}  // namespace list_box
-
-namespace vector_off {
-constexpr std::int32_t kGrowStep = 0x18;
-}  // namespace vector_off
-
-namespace dropdown {
-constexpr std::int32_t kEdit = 0xb8;
-constexpr std::int32_t kListBox = 0x1c8;
-constexpr std::int32_t kListHeight = 0x664;
-}  // namespace dropdown
-
-namespace progress {
-constexpr std::int32_t kLabel = 0xb4;
-constexpr std::int32_t kValue = 0x100;
-constexpr std::int32_t kMaximum = 0x104;
-}  // namespace progress
-
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
-std::uint32_t ItemCount(std::uintptr_t self) { return Field<std::uint32_t>(self, list_box::kItemCount); }
+// The items with their growth step.
+watcom::VectorBase& ItemsOf(ui::CListBox* list) { return reinterpret_cast<watcom::VectorBase&>(list->items); }
+
+String* ItemAt(const watcom::VectorBase& items, std::uint32_t index) {
+    return reinterpret_cast<String*>(items.data) + index;
+}
 
 // removeAt's index 0 through the inlined clamp: length - 1 when that is
 // negative (a length of 2^31 + 1 or more), else 0.
@@ -160,47 +136,39 @@ std::uint32_t FirstIndex(std::uint32_t length) {
 
 // Unless the range is fixed, the range follows the item count; then the
 // scroll bar's SetRange.
-void UpdateRange(std::uintptr_t self, std::uint32_t position) {
-    if (Field<std::uint8_t>(self, list_box::kFixedRange) == 0) {
-        Field<std::uint32_t>(self, list_box::kRange) = ItemCount(self);
+void UpdateRange(ui::CListBox* self, std::uint32_t position) {
+    if (self->fixed_range == 0) {
+        self->range = static_cast<std::int32_t>(self->items.length);
     }
-    CallAt<Thiscall3>(kScrollBarSetRange)(self + list_box::kScrollBar, nullptr, position,
-                                          Field<std::uint32_t>(self, list_box::kRange),
-                                          Field<std::uint32_t>(self, list_box::kPage));
-}
-
-std::uint32_t UpdateLayout(std::uintptr_t self) {
-    return reinterpret_cast<ui::CListBox*>(self)->UpdateLayout();
+    CallAt<Thiscall3>(kScrollBarSetRange)(reinterpret_cast<std::uintptr_t>(&self->scroll_bar), nullptr, position,
+                                          static_cast<std::uint32_t>(self->range),
+                                          static_cast<std::uint32_t>(self->visible));
 }
 
 // The string vector's operator= (WCValOrderedVector<String>, inlined).
-void AssignItems(std::uintptr_t vector, std::uintptr_t source) {
-    if (CallAt(kStringVectorResize)(vector, nullptr, 0) != 0 && Field<std::uint32_t>(vector, off::kVectorLength) > 0) {
-        Field<std::uint32_t>(vector, off::kVectorLength) = 0;
+void AssignItems(watcom::VectorBase& vector, const watcom::VectorBase& source) {
+    const auto at = reinterpret_cast<std::uintptr_t>(&vector);
+    if (CallAt(kStringVectorResize)(at, nullptr, 0) != 0 && vector.length > 0) {
+        vector.length = 0;
     }
-    CallAt(kStringVectorCopy)(vector, nullptr, static_cast<std::uint32_t>(source));
-    Field<std::uint32_t>(vector, vector_off::kGrowStep) = Field<std::uint32_t>(source, vector_off::kGrowStep);
-    Field<std::uint32_t>(vector, off::kVectorLength) =
-        Field<std::uint32_t>(vector, off::kVectorData) != 0 ? Field<std::uint32_t>(source, off::kVectorLength) : 0;
+    CallAt(kStringVectorCopy)(at, nullptr, Address(&source));
+    vector.grow = source.grow;
+    vector.length = vector.data != 0 ? source.length : 0;
 }
 
 // removeAt(0), inlined in AddItem (0x41f290..0x41f304).
-void RemoveFirstItem(std::uintptr_t vector) {
-    auto& length = Field<std::uint32_t>(vector, off::kVectorLength);
-    if (length == 0) {
+void RemoveFirstItem(watcom::VectorBase& items) {
+    if (items.length == 0) {
         return;  // the library's error hook only
     }
-    const auto first = static_cast<std::int32_t>(FirstIndex(length));
-    for (std::int32_t i = first; i < static_cast<std::int32_t>(length - 1); ++i) {
-        const std::uint32_t data = Field<std::uint32_t>(vector, off::kVectorData);
-        const std::uint32_t at = data + static_cast<std::uint32_t>(i) * kStringBytes;
-        (reinterpret_cast<msvc6::String*>(at))
-            ->AssignSubstr(reinterpret_cast<const msvc6::String*>(at + kStringBytes), 0, msvc6::detail::Npos());
+    const auto first = static_cast<std::int32_t>(FirstIndex(items.length));
+    for (std::int32_t i = first; i < static_cast<std::int32_t>(items.length - 1); ++i) {
+        String* const item = ItemAt(items, static_cast<std::uint32_t>(i));
+        item->AssignSubstr(item + 1, 0, msvc6::detail::Npos());
     }
-    auto* last = reinterpret_cast<msvc6::String*>(Field<std::uint32_t>(vector, off::kVectorData) + (length - 1) * kStringBytes);
-    reinterpret_cast<msvc6::String*>(last)->Destroy();
-    --length;
-    --Field<std::uint32_t>(vector, off::kVectorFilled);
+    ItemAt(items, items.length - 1)->Destroy();
+    --items.length;
+    --items.filled;
 }
 
 // The string argument the original builds from a C string (as
@@ -218,10 +186,6 @@ void BuildString(String* result, const char* text) {
     msvc6::String_TidyFree(&temporary, nullptr);
 }
 
-std::uintptr_t ItemAt(std::uintptr_t vector, std::uint32_t index) {
-    return Field<std::uint32_t>(vector, off::kVectorData) + index * kStringBytes;
-}
-
 }  // namespace
 
 using SetItemsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t items);
@@ -232,37 +196,34 @@ using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::u
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
 std::uint32_t __fastcall CListBox_SetItems(ui::CListBox* self, void*, std::uintptr_t items) {
-    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + list_box::kItems;
-    self->selection = kNoSelection;
-    if (vector != items) {
-        AssignItems(vector, items);
+    watcom::VectorBase& own = ItemsOf(self);
+    self->selection = static_cast<std::int32_t>(kNoSelection);
+    if (reinterpret_cast<std::uintptr_t>(&own) != items) {
+        AssignItems(own, *reinterpret_cast<const watcom::VectorBase*>(items));
     }
     if (self->max_items != kNoMaximum) {
-        while (ItemCount(reinterpret_cast<std::uintptr_t>(self)) > self->max_items) {
-            const std::uint32_t length = Field<std::uint32_t>(vector, off::kVectorLength);
-            if (length != 0) {
-                CallAt(kStringVectorRemoveAt)(vector, nullptr, FirstIndex(length));
+        while (own.length > self->max_items) {
+            if (own.length != 0) {
+                CallAt(kStringVectorRemoveAt)(reinterpret_cast<std::uintptr_t>(&own), nullptr, FirstIndex(own.length));
             }
         }
     }
-    UpdateRange(reinterpret_cast<std::uintptr_t>(self), 0);
-    return UpdateLayout(reinterpret_cast<std::uintptr_t>(self));
+    UpdateRange(self, 0);
+    return self->UpdateLayout();
 }
 
 // Purpose: Appends an item to a list box (chat lines, messages), dropping
 // the oldest beyond its maximum, and optionally scrolls it into view.
 std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintptr_t item, std::uint32_t scrollTo) {
-    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + list_box::kItems;
-    std::int32_t index = static_cast<std::int32_t>(ItemCount(reinterpret_cast<std::uintptr_t>(self)));
+    auto index = static_cast<std::int32_t>(self->items.length);
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-        reinterpret_cast<watcom::PtrVector*>(vector), nullptr, static_cast<std::uint32_t>(index),
-        reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(item)));
+        &self->items, nullptr, static_cast<std::uint32_t>(index), reinterpret_cast<const String*>(item));
     const std::uint32_t maximum = self->max_items;
-    if (maximum != kNoMaximum && ItemCount(reinterpret_cast<std::uintptr_t>(self)) > maximum) {
-        RemoveFirstItem(vector);
+    if (maximum != kNoMaximum && self->items.length > maximum) {
+        RemoveFirstItem(ItemsOf(self));
         --index;
     }
-    UpdateRange(reinterpret_cast<std::uintptr_t>(self), static_cast<std::uint32_t>(self->first_visible));
+    UpdateRange(self, static_cast<std::uint32_t>(self->first_visible));
     if (static_cast<std::uint8_t>(scrollTo) != 0) {
         const std::int32_t position = self->first_visible;
         const std::int32_t page = self->visible;
@@ -271,47 +232,48 @@ std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintpt
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
             const auto target =
                 static_cast<std::int32_t>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            CallAt(kListBoxScrollTo)(reinterpret_cast<std::uintptr_t>(self), nullptr, target < 0 ? 0u : static_cast<std::uint32_t>(target));
+            CallAt(kListBoxScrollTo)(reinterpret_cast<std::uintptr_t>(self), nullptr,
+                                     target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
-    return UpdateLayout(reinterpret_cast<std::uintptr_t>(self));
+    return self->UpdateLayout();
 }
 
 // Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
 // in its field.
 std::uint32_t __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
-    auto* list = &self->list;
-    list->SetSelection(index, 1);
-    const std::uint32_t selection = list->GetSelection();
-    const std::uintptr_t items = list->GetItems();
+    self->list.SetSelection(index, 1);
+    const std::uint32_t selection = self->list.GetSelection();
+    auto& items = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(self->list.GetItems()));
     const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection), kStringVectorResize, Resize::kBare);
-    return CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, i)));
+    return self->edit.SetText(Address(ItemAt(items, i)));
 }
 
 // Purpose: Fills a dropdown's list and shows its first entry (or nothing).
 std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items) {
-    const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + dropdown::kListBox;
-    CallAt(kListBoxSetItems)(list, nullptr, static_cast<std::uint32_t>(items));
+    self->list.SetItems(items);
     self->list.listener = &self->list_callback;
     self->arrow.click_functor = &self->arrow_callback;
-    const std::uint32_t count = Field<std::uint32_t>(items, off::kVectorLength);
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
+    auto& entries = *reinterpret_cast<watcom::VectorBase*>(items);
+    const std::uint32_t count = entries.length;
     if (count != 0) {
-        const std::uint32_t height = CallAt(kGetLineHeight)(element, nullptr, kLineHeightFont);
-        self->list_height = height * count;
-        const std::uint32_t first = InlineIndex(items, 0, kStringVectorResize, Resize::kBare);
-        CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, first)));
-        return reinterpret_cast<ui::CListBox*>(list)->SetSelection(0, 1);
+        const std::uint32_t height =
+            CallAt(kGetLineHeight)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, kLineHeightFont);
+        self->list_height = static_cast<std::int32_t>(height * count);
+        const std::uint32_t first = InlineIndex(entries, 0, kStringVectorResize, Resize::kBare);
+        self->edit.SetText(Address(ItemAt(entries, first)));
+        return self->list.SetSelection(0, 1);
     }
     String empty{};
     // Its allocator byte is the low byte of the argument (the compiler let
     // the empty allocator share the argument's stack slot).
     empty.allocator = static_cast<std::uint8_t>(items);
     BuildString(&empty, texts::kEmpty.c_str());
-    CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, Address(&empty));
-    reinterpret_cast<msvc6::String*>(Address(&empty))->Destroy();
-    const std::uint32_t height = CallAt(kGetLineHeight)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, kLineHeightFont);
-    self->list_height = height * kEmptyListLines;
+    self->edit.SetText(Address(&empty));
+    empty.Destroy();
+    const std::uint32_t height =
+        CallAt(kGetLineHeight)(reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, kLineHeightFont);
+    self->list_height = static_cast<std::int32_t>(height * kEmptyListLines);
     return height;
 }
 
@@ -319,14 +281,14 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
 // value / maximum.
 std::uint32_t __fastcall CProgressBar_SetProgress(std::uintptr_t self, void*, std::uint32_t maximum,
                                                   std::uint32_t value) {
-    Field<std::uint32_t>(self, progress::kValue) = value;
-    Field<std::uint32_t>(self, progress::kMaximum) = maximum;
+    auto* const bar = reinterpret_cast<ui::CProgressBar*>(self);
+    bar->value = value;
+    bar->maximum = maximum;
     char buffer[kTextBufferSize];
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), value);
     String argument{};
     BuildString(&argument, buffer);
-    return S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + progress::kLabel), nullptr,
-                                                              argument);
+    return S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(&bar->text, nullptr, argument);
 }
 
 S3RE_HOOK(0x0041f0f0, CListBox_SetItems, decltype(&CListBox_SetItems), Original_CListBox_SetItems, CListBox_SetItems);
@@ -347,6 +309,25 @@ S3RE_HOOK(0x00423160, CProgressBar_SetProgress, Set2Fn, Original_CProgressBar_Se
 // ---------------------------------------------------------------------------
 
 namespace {
+
+namespace list_box {
+constexpr std::int32_t kFixedRange = 0x3f0;  // byte
+constexpr std::int32_t kPosition = 0x410;
+constexpr std::int32_t kPage = 0x414;
+constexpr std::int32_t kSelection = 0x418;
+constexpr std::int32_t kMaxItems = 0x41c;
+constexpr std::int32_t kItems = 0x420;      // WCValOrderedVector<String>
+}  // namespace list_box
+
+namespace vector_off {
+}  // namespace vector_off
+
+namespace dropdown {
+constexpr std::int32_t kListHeight = 0x664;
+}  // namespace dropdown
+
+namespace progress {
+}  // namespace progress
 
 namespace kit = ui::kit;
 using kit::kThis;

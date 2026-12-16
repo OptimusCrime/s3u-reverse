@@ -116,7 +116,6 @@ DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
@@ -173,12 +172,6 @@ constexpr std::uintptr_t kWideDestroy = 0x00409a50;         // the chat line's s
 constexpr std::size_t kGraphics = 0xc8;
 constexpr std::size_t kShowColour = 0xce;
 constexpr std::size_t kPlayerList = 0xd0;
-constexpr std::size_t kFunctorA = 0xcc8;
-constexpr std::size_t kFunctorB = 0xce0;
-constexpr std::size_t kButtonFunctorA = 0x3c;
-constexpr std::size_t kButtonFunctorB = 0x40;
-constexpr std::size_t kEditFlag44 = 0x44;
-constexpr std::size_t kEditFlag48 = 0x48;
 constexpr std::size_t kVectorCount = 0x14;
 constexpr std::size_t kVectorGrow = 0x18;
 
@@ -382,10 +375,8 @@ void SetRaceCell(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
 }
 
 void SetFunctors(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column) {
-    Field(self->player_list.GetCellImageButton(row, column), kButtonFunctorA) =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kFunctorA);
-    Field(self->player_list.GetCellImageButton(row, column), kButtonFunctorB) =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kFunctorB);
+    self->player_list.GetCellImageButton(row, column)->press_functor = &self->hover_on_functor;
+    self->player_list.GetCellImageButton(row, column)->state_functor = &self->hover_off_functor;
 }
 
 void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
@@ -398,9 +389,7 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         colour = Of(l, kTeam);
     }
     if (colour != kNone) {
-        auto* button = reinterpret_cast<ui::CImageButton*>(
-            list->GetCellImageButton(row, static_cast<std::uint32_t>(kColourColumn)));
-        button->SetImages(kColourImages, colour * 2, colour * 2 + 1, kNone);
+        list->GetCellImageButton(row, kColourColumn)->SetImages(kColourImages, colour * 2, colour * 2 + 1, kNone);
     }
     SetFunctors(self, row, kColourColumn);
 
@@ -413,8 +402,7 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         value = (Of(l, kValue58) & 1) != 0 ? 2u : 1u;
         frame = kStateFrame;
     }
-    CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame),
-             list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing)), frame, value);
+    list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
 
     const std::uint32_t wide = CallThis(S3RE_CALL(kChatLine, DirkPlayer_ChatLine), l.player, &l.wide);
     __try {  // state 63: the wide string destroyed (0x409a50) on unwinding
@@ -432,25 +420,18 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     }
     ReleaseWideInline(&l.wide);
 
-    const std::uint32_t edit =
-        list->GetCellEdit(row, static_cast<std::uint32_t>(kChat));
-    reinterpret_cast<ui::CScreenElement*>(ElementAt(edit + 4))->Virtual().SetFlag1F(1);
-    Byte(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), kEditFlag48) = 1;
+    const auto chat = static_cast<std::uint32_t>(kChat);
+    list->GetCellEdit(row, chat)->Element()->Virtual().SetFlag1F(1);
+    list->GetCellEdit(row, chat)->clear_on_delete = 1;
     const std::uint32_t local = reinterpret_cast<GameSettings*>(Settings())->LocalPlayerId();
     if (Of(l, kPlayerId) == local) {
-        Byte(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)), kEditFlag44) = 0;
-        reinterpret_cast<ui::CControl*>(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)))
-            ->ControlVirtual()
-            .SetEnabled(1);
+        list->GetCellEdit(row, chat)->cursor_keys = 0;
+        list->GetCellEdit(row, chat)->ControlVirtual().SetEnabled(1);
         if (self->hover == 0) {
-            reinterpret_cast<ui::CScreenElement*>(list->GetCell(row, static_cast<std::uint32_t>(kChat)))
-                ->Virtual()
-                .SetFocus(nullptr);
+            list->GetCell(row, chat)->Virtual().SetFocus(nullptr);
         }
     } else {
-        reinterpret_cast<ui::CControl*>(list->GetCellEdit(row, static_cast<std::uint32_t>(kChat)))
-            ->ControlVirtual()
-            .SetEnabled(0);
+        list->GetCellEdit(row, chat)->ControlVirtual().SetEnabled(0);
     }
 
     if (self->in_lobby != 0) {

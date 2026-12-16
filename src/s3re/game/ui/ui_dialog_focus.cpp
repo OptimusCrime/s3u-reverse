@@ -64,37 +64,23 @@ S3RE_CODE_CONSTANT std::uintptr_t kControlSetEnabled = S3RE_CODE(0x00418810, CCo
 S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);    // watcom::PtrVector::resize (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);        // CButton::Click (ours)
 
-constexpr std::int32_t kGroupChildren = 0x44;  // CScreenGroup's child vector
-constexpr std::uint32_t kFindSlot = 0x0c;         // the vector's slot 3: find(&value, occurrence, &index)
-constexpr std::uint32_t kAcceptsFocusSlot = 0x14;  // the element's slot 5
-
 constexpr std::uint8_t kKeyTab = 9;
 constexpr std::uint8_t kKeyEnter = 0x0d;
 constexpr std::uint8_t kKeyEscape = 0x1b;
 
-namespace dialog {  // relative to the dialog's slot-17 `this` (dialog + 0xc4)
-constexpr std::int32_t kChildren = -0x80;
-constexpr std::int32_t kFocus = -0x64;
-constexpr std::int32_t kDefaultButton = -0x0c;
-constexpr std::int32_t kCancelButton = -0x08;
-}  // namespace dialog
-
-std::uint32_t ChildAt(std::uintptr_t vector, std::uint32_t index) {
-    return Field<const std::uint32_t*>(vector, off::kVectorData)[index];
+// The child at `index`, the index checked in the "called resize" and the
+// "inlined resize" variant (see the header).
+ui::CScreenElement* ChildCalled(watcom::PtrVector& children, std::uint32_t index) {
+    const std::uint32_t at = InlineIndex(children, static_cast<std::int32_t>(index), kPtrVectorResize, Resize::kBare);
+    return reinterpret_cast<ui::CScreenElement*>(children.data[at]);
+}
+ui::CScreenElement* ChildInlined(watcom::PtrVector& children, std::uint32_t index) {
+    const std::uint32_t at = InlineIndexNewBlock(children, static_cast<std::int32_t>(index));
+    return reinterpret_cast<ui::CScreenElement*>(children.data[at]);
 }
 
-// The "called resize" variant (see the header).
-std::uint32_t CalledResizeIndex(std::uintptr_t vector, std::uint32_t index) {
-    return InlineIndex(vector, static_cast<std::int32_t>(index), kPtrVectorResize, Resize::kBare);
-}
-
-// The "inlined resize" variant (see the header).
-std::uint32_t InlinedResizeIndex(std::uintptr_t vector, std::uint32_t index) {
-    return InlineIndexNewBlock(vector, static_cast<std::int32_t>(index));
-}
-
-std::uint32_t AsControl(std::uint32_t element) {
-    return DynamicCast(element, type_descriptor::kCControl);
+ui::CControl* AsControl(ui::CScreenElement* element) {
+    return reinterpret_cast<ui::CControl*>(DynamicCast(Address(element), type_descriptor::kCControl));
 }
 
 }  // namespace
@@ -102,14 +88,11 @@ std::uint32_t AsControl(std::uint32_t element) {
 // Purpose: Enables or disables a control group (a list, a dropdown) together
 // with every control in it.
 void __fastcall CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
-    CallAt(kControlSetEnabled)(reinterpret_cast<std::uintptr_t>(self), nullptr, enabled);
-    const std::uintptr_t children = reinterpret_cast<std::uintptr_t>(self) + kGroupChildren;
-    for (std::uint32_t i = 0; i < Field<std::uint32_t>(children, off::kVectorLength); ++i) {
-        if (AsControl(ChildAt(children, CalledResizeIndex(children, i))) == 0) {
-            continue;
+    self->CControl::SetEnabled(enabled);
+    for (std::uint32_t i = 0; i < self->children.length; ++i) {
+        if (AsControl(ChildCalled(self->children, i)) != nullptr) {
+            AsControl(ChildInlined(self->children, i))->ControlVirtual().SetEnabled(enabled);
         }
-        const std::uintptr_t control = AsControl(ChildAt(children, InlinedResizeIndex(children, i)));
-        reinterpret_cast<ui::CControl*>(control)->ControlVirtual().SetEnabled(enabled);
     }
 }
 
@@ -119,29 +102,26 @@ namespace {
 
 // Tab: the focus to the next (or previous) child that takes it
 // (0x427989..0x427b74).
-void MoveFocus(ui::CGroupControl* self, bool backwards) {
-    const std::uintptr_t children = reinterpret_cast<std::uintptr_t>(self) + dialog::kChildren;
-    auto& length = Field<std::uint32_t>(children, off::kVectorLength);
-    if (length == 0) {
+void MoveFocus(ui::CDialog* self, bool backwards) {
+    watcom::PtrVector& children = self->children;
+    if (children.length == 0) {
         return;
     }
-    std::uint32_t& focus = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dialog::kFocus);
     std::uint32_t start = 0xffffffffu;
-    if (focus != 0 && length > 0) {
+    if (self->focus != 0 && children.length > 0) {
         std::uint32_t found = 0;
-        if (watcom::VectorAt(children).Find(&focus, 1, &found) != 0) {
+        if (watcom::VectorAt(reinterpret_cast<std::uintptr_t>(&children)).Find(&self->focus, 1, &found) != 0) {
             start = found;
         }
     }
     std::uint32_t index = start;
     for (;;) {
-        const std::uint32_t count = length;
+        const std::uint32_t count = children.length;
         index = (backwards ? count + index - 1 : index + 1) % count;
         if (index == count - 1 && start == 0xffffffffu) {
             start = 0;
         }
-        const std::uintptr_t child = ChildAt(children, CalledResizeIndex(children, index));
-        if (static_cast<std::uint8_t>(reinterpret_cast<ui::CScreenElement*>(child)->Virtual().AcceptsFocus()) != 0) {
+        if (static_cast<std::uint8_t>(ChildCalled(children, index)->Virtual().AcceptsFocus()) != 0) {
             break;
         }
         if (index == start) {
@@ -151,14 +131,12 @@ void MoveFocus(ui::CGroupControl* self, bool backwards) {
     if (index == start) {
         return;
     }
-    const std::uintptr_t next = ChildAt(children, InlinedResizeIndex(children, index));
-    reinterpret_cast<ui::CScreenElement*>(next)->Virtual().SetFocus(nullptr);
+    ChildInlined(children, index)->Virtual().SetFocus(nullptr);
 }
 
-void ClickIfSet(ui::CGroupControl* self, std::int32_t button) {
-    const std::uintptr_t control = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), button);
-    if (control != 0) {
-        CallAt<Thiscall0>(kButtonClick)(control, nullptr);
+void ClickIfSet(std::uint32_t button) {
+    if (button != 0) {
+        reinterpret_cast<CButton*>(button)->Click();
     }
 }
 
@@ -168,15 +146,16 @@ void ClickIfSet(ui::CGroupControl* self, std::int32_t button) {
 // probably backwards), Enter presses the default button, Escape the cancel
 // button.
 std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, ui::Message message) {
+    auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     switch (message.key) {
     case kKeyTab:
-        MoveFocus(reinterpret_cast<ui::CGroupControl*>(self), (message.flags & 1) != 0);
+        MoveFocus(dialog, (message.flags & 1) != 0);
         return 1;
     case kKeyEnter:
-        ClickIfSet(reinterpret_cast<ui::CGroupControl*>(self), dialog::kDefaultButton);
+        ClickIfSet(dialog->default_button);
         return 1;
     case kKeyEscape:
-        ClickIfSet(reinterpret_cast<ui::CGroupControl*>(self), dialog::kCancelButton);
+        ClickIfSet(dialog->cancel_button);
         return 1;
     default:
         return 0;
@@ -201,6 +180,17 @@ S3RE_HOOK(0x00427940, CDialog_OnKeyDown, DialogKeyFn, Original_CDialog_OnKeyDown
 // operator delete, the resize 0x429a00, CControl::SetEnabled and
 // CButton::Click are recording stubs.
 namespace {
+
+constexpr std::int32_t kGroupChildren = 0x44;  // CScreenGroup's child vector
+constexpr std::uint32_t kFindSlot = 0x0c;         // the vector's slot 3: find(&value, occurrence, &index)
+constexpr std::uint32_t kAcceptsFocusSlot = 0x14;  // the element's slot 5
+
+namespace dialog {  // relative to the dialog's slot-17 `this` (dialog + 0xc4)
+constexpr std::int32_t kChildren = -0x80;
+constexpr std::int32_t kFocus = -0x64;
+constexpr std::int32_t kDefaultButton = -0x0c;
+constexpr std::int32_t kCancelButton = -0x08;
+}  // namespace dialog
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -345,14 +335,12 @@ void CompareFocus(test::Context& ctx, const FocusFns& ours, int cases) {
 
 // Wrong: the controls are enabled before the group itself.
 void __fastcall WrongGroupSetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
-    const std::uintptr_t children = reinterpret_cast<std::uintptr_t>(self) + kGroupChildren;
-    for (std::uint32_t i = 0; i < Field<std::uint32_t>(children, off::kVectorLength); ++i) {
-        if (AsControl(ChildAt(children, CalledResizeIndex(children, i))) != 0) {
-            const std::uintptr_t control = AsControl(ChildAt(children, InlinedResizeIndex(children, i)));
-            reinterpret_cast<ui::CControl*>(control)->ControlVirtual().SetEnabled(enabled);
+    for (std::uint32_t i = 0; i < self->children.length; ++i) {
+        if (AsControl(ChildCalled(self->children, i)) != nullptr) {
+            AsControl(ChildInlined(self->children, i))->ControlVirtual().SetEnabled(enabled);
         }
     }
-    CallAt(kControlSetEnabled)(reinterpret_cast<std::uintptr_t>(self), nullptr, enabled);
+    self->CControl::SetEnabled(enabled);
 }
 
 // Wrong: Tab ignores the direction flag.

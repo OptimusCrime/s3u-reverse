@@ -85,24 +85,15 @@ constexpr LONG kClientInset = 4;
 constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
 constexpr std::int32_t kVectorStep = 0x18;              // a Watcom vector's growth step
 
+// A line's storage, built by CLine's constructor.
 struct LineTemporary {
-    std::uint8_t bytes[kLineBytes];
+    std::uint8_t bytes[sizeof(ListLine)];
 };
 
-const RECT& ElementRect(std::uintptr_t self) {
-    return Field<RECT>(ElementOf(self), offsetof(ui::CScreenElement, rect));
+// Shows or hides a line's cells.
+void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
+    self->ShowChild(shown, line.cells == nullptr ? nullptr : line.cells->Element());
 }
-
-std::uintptr_t GroupElement(std::uint32_t group) { return VirtualBase(group, off::kElementVbPtr); }
-
-std::uintptr_t GroupElementOrNull(std::uint32_t group) { return group == 0 ? 0 : GroupElement(group); }
-
-void ShowRow(ui::CListView* self, std::uint32_t shown, std::uintptr_t element) {
-    (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
-        ->ShowChild(shown, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
-}
-
-std::uint32_t Group(std::uintptr_t line) { return Field<std::uint32_t>(line, off::kLineGroup); }
 
 }  // namespace
 
@@ -112,35 +103,34 @@ std::uint32_t Group(std::uintptr_t line) { return Field<std::uint32_t>(line, off
 std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
     RECT& client = self->client;
     if (self->headers_shown != 0) {
-        client.top = ElementRect(reinterpret_cast<std::uintptr_t>(self)).top + static_cast<LONG>(self->header_height) +
-                     kClientInset;
+        client.top = self->Element()->rect.top + static_cast<LONG>(self->header_height) + kClientInset;
     } else {
-        client.top = ElementRect(reinterpret_cast<std::uintptr_t>(self)).top + kClientInset;
+        client.top = self->Element()->rect.top + kClientInset;
     }
-    client.bottom = ElementRect(reinterpret_cast<std::uintptr_t>(self)).bottom - kClientInset;
-    client.left = ElementRect(reinterpret_cast<std::uintptr_t>(self)).left + kClientInset;
-    client.right = ElementRect(reinterpret_cast<std::uintptr_t>(self)).right - kClientInset;
+    client.bottom = self->Element()->rect.bottom - kClientInset;
+    client.left = self->Element()->rect.left + kClientInset;
+    client.right = self->Element()->rect.right - kClientInset;
 
     RECT r{0, 0, 0, 0};
-    auto& topLine = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine);
-    for (std::uint32_t line = 0; line < (topLine < LineCount(reinterpret_cast<std::uintptr_t>(self)) ? topLine : LineCount(reinterpret_cast<std::uintptr_t>(self))); ++line) {
-        Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY) = r.top;
-        CallAt(kElementSetRect)(GroupElement(Group(LineChecked(reinterpret_cast<std::uintptr_t>(self), line))), nullptr, Address(&r));
-        ShowRow(self, 0, GroupElementOrNull(Group(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line))));
+    const auto topLine = [&] { return static_cast<std::uint32_t>(self->top_line); };
+    for (std::uint32_t line = 0; line < (topLine() < self->lines.length ? topLine() : self->lines.length); ++line) {
+        LineChecked(self, line).y = r.top;
+        LineChecked(self, line).cells->Element()->SetRect(&r);
+        ShowLine(self, 0, LineOrdered(self, line));
     }
 
-    std::uint32_t line = topLine;
+    std::uint32_t line = topLine();
     r = RECT{client.left, client.top, client.right, client.top};
-    auto& visible = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kVisibleLines);
+    auto& visible = self->visible_lines;
     visible = 0;
     if (client.top <= client.bottom) {
-        while (line < LineCount(reinterpret_cast<std::uintptr_t>(self))) {
+        while (line < self->lines.length) {
             r.top = r.bottom;
-            r.bottom = Field<LONG>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHeight) + r.top;
-            Field<LONG>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY) = r.top;
-            CallAt(kElementSetRect)(GroupElement(Group(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line))), nullptr, Address(&r));
-            const bool hidden = Field<std::uint8_t>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHidden) != 0;
-            ShowRow(self, hidden ? 0 : 1, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
+            r.bottom = LineOrdered(self, line).height + r.top;
+            LineOrdered(self, line).y = r.top;
+            LineOrdered(self, line).cells->Element()->SetRect(&r);
+            const bool hidden = LineOrdered(self, line).hidden != 0;
+            ShowLine(self, hidden ? 0 : 1, LineBare(self, line));
             ++visible;
             ++line;
             if (r.bottom > client.bottom) {
@@ -148,8 +138,8 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
             }
         }
     }
-    for (; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line) {
-        ShowRow(self, 0, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
+    for (; line < self->lines.length; ++line) {
+        ShowLine(self, 0, LineBare(self, line));
     }
 
     const LONG bottom = client.bottom;
@@ -158,7 +148,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
         const auto rest = static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) -
                                                     static_cast<std::uint32_t>(r.bottom) - 1);
         const std::int32_t more = rest / height + 1;
-        visible += static_cast<std::uint32_t>(more);
+        visible = static_cast<std::int32_t>(static_cast<std::uint32_t>(visible) + static_cast<std::uint32_t>(more));
         r.bottom = static_cast<LONG>(static_cast<std::uint32_t>(r.bottom) +
                                      static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
@@ -172,50 +162,49 @@ std::uint32_t __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint
     if (height == kDefaultHeight) {
         height = self->default_line_height;
     }
-    const std::uint32_t newLine = LineCount(reinterpret_cast<std::uintptr_t>(self));
+    const std::uint32_t newLine = self->lines.length;
     LineTemporary temporary;
-    const std::uint32_t source = Address(&temporary);
-    CallAt<Thiscall3>(kLineConstruct)(source, nullptr, newLine, height, flag);
+    auto* const added = reinterpret_cast<ListLine*>(&temporary);
+    CallAt<Thiscall3>(kLineConstruct)(Address(added), nullptr, newLine, height, flag);
 
-    const std::uintptr_t lines = LinesOf(reinterpret_cast<std::uintptr_t>(self));
-    auto& length = Field<std::uint32_t>(lines, off::kVectorLength);
-    auto index = static_cast<std::int32_t>(LineCount(reinterpret_cast<std::uintptr_t>(self)));
+    watcom::PtrVector& lines = self->lines;
+    auto index = static_cast<std::int32_t>(lines.length);
     if (index < 0) {
         index = 0;
     }
     bool room = true;
-    if (length == Field<std::uint32_t>(lines, off::kVectorCapacity)) {
-        const auto step = Field<std::uint32_t>(lines, kVectorStep);
-        const std::uint32_t capacity = step + Field<std::uint32_t>(lines, off::kVectorCapacity);
-        room = step != 0 && CallAt(kLineBareResize)(lines, nullptr, capacity) != 0;
-        if (room && length > capacity) {
-            length = capacity;
+    if (lines.length == lines.capacity) {
+        const std::uint32_t step = self->lines_grow;
+        const std::uint32_t capacity = step + lines.capacity;
+        room = step != 0 && CallAt(kLineBareResize)(reinterpret_cast<std::uintptr_t>(&lines), nullptr, capacity) != 0;
+        if (room && lines.length > capacity) {
+            lines.length = capacity;
         }
     }
     if (room) {
-        const std::uint32_t count = length;
-        const auto data = [&] { return Field<std::uint32_t>(lines, off::kVectorData); };
+        const std::uint32_t count = lines.length;
+        const auto entry = [&](std::uint32_t k) { return reinterpret_cast<ListLine*>(lines.data) + k; };
         if (static_cast<std::uint32_t>(index) == count) {
-            const std::uint32_t at = data() + static_cast<std::uint32_t>(index) * kLineBytes;
-            if (at != 0) {
-                CallAt(kLineCopy)(at, nullptr, source);
+            ListLine* const at = entry(static_cast<std::uint32_t>(index));
+            if (at != nullptr) {
+                at->CopyConstruct(added);
             }
         } else {
-            const std::uint32_t end = data() + count * kLineBytes;
-            if (end != 0) {
-                CallAt(kLineCopy)(end, nullptr, end - kLineBytes);
+            ListLine* const end = entry(count);
+            if (end != nullptr) {
+                end->CopyConstruct(end - 1);
             }
-            for (auto k = static_cast<std::int32_t>(length - 2); k >= index; --k) {
-                const std::uint32_t at = data() + static_cast<std::uint32_t>(k) * kLineBytes;
-                CallAt(kLineAssign)(at + kLineBytes, nullptr, at);
+            for (auto k = static_cast<std::int32_t>(lines.length - 2); k >= index; --k) {
+                ListLine* const at = entry(static_cast<std::uint32_t>(k));
+                (at + 1)->Assign(at);
             }
-            CallAt(kLineAssign)(data() + static_cast<std::uint32_t>(index) * kLineBytes, nullptr, source);
+            entry(static_cast<std::uint32_t>(index))->Assign(added);
         }
-        ++length;
-        ++Field<std::uint32_t>(lines, off::kVectorFilled);
+        ++lines.length;
+        ++lines.filled;
     }
-    S3RE_CALL(kLineDestroy, CLine_Destroy)(source, nullptr);
-    for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column) {
+    added->Destroy();
+    for (std::uint32_t column = 0; column < self->columns.length; ++column) {
         self->CreateCell(newLine, column);
     }
     self->LayoutLines();

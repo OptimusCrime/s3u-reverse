@@ -92,7 +92,6 @@ constexpr std::uint32_t kUnlockSlot = 0x80;    // IDirectDrawSurface::Unlock
 constexpr std::uint32_t kDescBytes = 0x6c;     // sizeof(DDSURFACEDESC)
 constexpr std::size_t kDescSurface = 0x24;     // DDSURFACEDESC::lpSurface
 constexpr std::uint32_t kOpaque = 0xff;        // DrawGuiImage's alpha
-constexpr std::int32_t kSurfaceInterface = 8;  // CSurface: the IDirectDrawSurface*
 
 constexpr std::uint32_t kThumbTop = 0x20002;
 constexpr std::uint32_t kThumbMiddle = 0x20003;
@@ -127,19 +126,26 @@ void Lock(std::uint32_t surface, SurfaceDesc* desc) {
     (reinterpret_cast<framework::CSurface*>(surface))->Lock(nullptr, desc, 0);
 }
 
+template <typename Fn>
+Fn Slot(std::uintptr_t object, std::uint32_t slot) {
+    return reinterpret_cast<Fn>((*reinterpret_cast<const std::uint32_t* const*>(object))[slot / 4]);
+}
+
 // Unlock checked with "CSurface::DDUnlock", once more on DDERR_SURFACELOST.
 std::int32_t Unlock(std::uint32_t surface, const SurfaceDesc& desc) {
     void* bits = nullptr;
     std::memcpy(&bits, desc.bytes + kDescSurface, 4);
     const std::int32_t result = [&] {
-        const std::uint32_t iface = Field<std::uint32_t>(surface, kSurfaceInterface);
+        const std::uint32_t iface =
+            reinterpret_cast<std::uint32_t>(reinterpret_cast<framework::CSurface*>(surface)->simple.surface);
         const std::int32_t hr = Slot<UnlockFn>(iface, kUnlockSlot)(iface, bits);
         return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDUnlock);
     }();
     if (result != kSurfaceLostResult) {
         return result;
     }
-    const std::uint32_t iface = Field<std::uint32_t>(surface, kSurfaceInterface);
+    const std::uint32_t iface =
+        reinterpret_cast<std::uint32_t>(reinterpret_cast<framework::CSurface*>(surface)->simple.surface);
     const std::int32_t hr = Slot<UnlockFn>(iface, kUnlockSlot)(iface, bits);
     return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDUnlock);
 }

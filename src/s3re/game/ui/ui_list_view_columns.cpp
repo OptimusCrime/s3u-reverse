@@ -83,7 +83,6 @@ constexpr std::uintptr_t kLayoutCells = 0x004258f0;      // CListView::LayoutCel
 constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours, no arguments)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress (ours)
 
-constexpr std::int32_t kHeaderGroup = 0x4f4;      // the CScreenGroup of the column headers
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
 struct ColumnTemporary {
@@ -110,7 +109,7 @@ void DestroyCaption(String* caption) {
 // From the temporary column to the column's listener.
 std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
-    const std::uint32_t index = ColumnCount(reinterpret_cast<std::uintptr_t>(self));
+    const std::uint32_t index = self->columns.length;
     ColumnTemporary temporary;
     using ConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t index,
                                                    const String* caption, std::uint32_t type, std::uint32_t width,
@@ -118,25 +117,23 @@ std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t t
     const std::uint32_t column =
         CallAt<ConstructFn>(kColumnConstruct)(Address(&temporary), nullptr, index, caption, type, width, a);
     S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(
-        reinterpret_cast<watcom::VectorBase*>(ColumnsOf(reinterpret_cast<std::uintptr_t>(self))), nullptr, ColumnCount(reinterpret_cast<std::uintptr_t>(self)), column);
+        reinterpret_cast<watcom::VectorBase*>(&self->columns), nullptr, self->columns.length, column);
     reinterpret_cast<ListColumn*>(&temporary)->Destroy();
     return index;
 }
 
 // From the listener on (the common tail).
 void FinishColumn(ui::CListView* self, std::uint32_t index, std::uint32_t listener) {
-    Field<std::uint32_t>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), index), off::kColumnListener) = listener;
-    for (std::uint32_t line = 0; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line) {
-        reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->CreateCell(line, index);
+    ColumnChecked(self, index).click_listener = reinterpret_cast<ui::CFunctor*>(listener);
+    for (std::uint32_t line = 0; line < self->lines.length; ++line) {
+        self->CreateCell(line, index);
     }
     if (self->headers_shown != 0) {
-        const auto header = Field<std::uint32_t>(ColumnBare(reinterpret_cast<std::uintptr_t>(self), index), off::kColumnHeader);
-        const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + kHeaderGroup;
-        reinterpret_cast<ui::CScreenGroup*>(group)->GroupVirtual().AddChild(
-            reinterpret_cast<ui::CScreenElement*>(header));
+        ui::CScreenElement* const header = ColumnBare(self, index).header;
+        self->header_group.GroupVirtual().AddChild(header);
     }
-    reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->LayoutColumns();
-    reinterpret_cast<ui::CListView*>(reinterpret_cast<std::uintptr_t>(self))->LayoutCells();
+    self->LayoutColumns();
+    self->LayoutCells();
 }
 
 }  // namespace
@@ -249,7 +246,7 @@ void ListView(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, columns + off::kVectorLength, r.Chance(1, 3) ? 0 : r.Below(8));
     kit::Put(b, kThis + off::kLineCount, r.Below(4));
     b[kThis + off::kHeadersShown] = static_cast<std::uint8_t>(r.Below(3));
-    kit::FakeObject(b, kThis + kHeaderGroup);
+    kit::FakeObject(b, kThis + offsetof(ui::CListView, header_group));
     kit::VbPtr(b, kThis + off::kElementVbPtr, 0x600, 0);
     const char* texts[] = {"", "Name", "a much longer column caption"};
     std::strcpy(reinterpret_cast<char*>(b + kText), texts[r.Below(3)]);
