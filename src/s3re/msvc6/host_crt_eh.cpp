@@ -450,7 +450,6 @@ const TypeDescriptor kTypeDerived{game::vtables::kTypeInfo, nullptr, ".?AUHostEh
 const TypeDescriptor kTypeBase{game::vtables::kTypeInfo, nullptr, ".?AUHostEhBase@@"};
 const TypeDescriptor kTypeBaseTwin{game::vtables::kTypeInfo, nullptr, ".?AUHostEhBase@@"};  // same name
 const TypeDescriptor kTypeOther{game::vtables::kTypeInfo, nullptr, ".?AUHostEhOther@@"};
-#endif  // S3RE_WITH_TESTS
 const TypeDescriptor kTypeInt{game::vtables::kTypeInfo, nullptr, ".H"};
 
 const CatchableType kCatchDerived{0, &kTypeDerived, 0, -1, 0, sizeof(TestObject), reinterpret_cast<const void*>(&TestObjectCopy)};
@@ -465,7 +464,6 @@ const ThrowInfo kThrowConstDerived{kConst, reinterpret_cast<const void*>(&TestOb
 const ThrowInfo kThrowOther{0, reinterpret_cast<const void*>(&TestObjectDestroy), nullptr, &kOtherTypes};
 const ThrowInfo kThrowInt{0, nullptr, nullptr, &kIntTypes};
 
-#if S3RE_WITH_TESTS
 // Unwind maps: a frame with a try block over states 0..1 (state 1: an
 // object constructed inside the try), and an inner frame without try
 // blocks (states 0 and 1, two objects).
