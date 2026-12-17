@@ -18,6 +18,8 @@ change should leave the machine code alone (`docs/standalone_plan.md`,
 | `why.py` | what keeps the remaining casts from being resolved |
 | `inherit.py` | turns a first member that is the base class into a real base (list in the script) |
 | `typecall.py`, `adddecl.py` | calls through a hand-written function type or a `Call0` helper -> `S3RE_CALL` with the real signature; `adddecl.py` adds missing declarations |
+| `tomethod.py` | `S3RE_CALL(k, F)(object, nullptr, args)` -> `object->Method(args)` where the generated class methods have F |
+| `bufobj.py` | a byte array used as one class of exactly its size -> an object of that class (`--why` lists the others) |
 | `wraptests.py` | puts code only tests use under `#if S3RE_WITH_TESTS` |
 
 Fields whose class is known from elsewhere go into `build/typing/hints.txt`
@@ -29,3 +31,10 @@ An earlier third round (2026-12-17) found 51
 declarations for 16 casts, some of them wrong (a `CSimpleSurface`'s owner, a
 `CDirectDraw`, typed as a surface) and was dropped. Run it again after
 other work has typed more objects, and read what it picks.
+
+`loop.py` bans a group of declarations when the build fails near it. It
+still bans too much in its first round (2026-12-17: 172 groups for 124
+errors), mostly where a type's name isn't declared in a file yet: adding
+the name to `game/class_types.h` first keeps more of them. Declarations it
+must not touch go into `GENERIC` in `infer2.py` or, as a pick known to be
+wrong, into `build/typing/bans.pkl`.

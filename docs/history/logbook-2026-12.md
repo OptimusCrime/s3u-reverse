@@ -3,6 +3,46 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-15 (78): methods and objects, and an endless recursion
+
+- 73 classes with methods: the network session, locks, events, handles,
+  threads, constructors and destructors, the UI controls
+  (`ui/controls_layout.h`) and the lobby manager
+  (`ui/lobby_manager_layout.h`). Raw `Field<>` accesses of typed objects
+  became members, with the offsets taken from the compiler.
+- **Found by the whole-game checks, not by the emulator:** two functions
+  that call their base class's version called themselves after the
+  conversion (CFileMapping::Close, COffscreenSurface::RestoreIfLost): a
+  stack overflow at the start of the game. The emulator ran the original's
+  bytes for such a call. It now reports calls to itself; all 16,620 specs
+  ran with that check (quick mode, 0 mismatches; 9 hit the time budget).
+- A check run that is stopped can leave `lobbyserver.exe` behind, which
+  locks its log; `tools/leftover_processes.py` lists it now.
+
+Later batches (2026-12-15/16), each with the emulator run on the changed
+functions: one layout for each lobby dialog and the lobby protocol's
+objects; the threads as a class hierarchy (`CWaitable` .. `CGameThread` ..);
+the five large menu dialogs as structs, with 15 local views removed; 61
+integer fields turned into typed pointers; one `menus::CNetThread` for nine
+local copies (+0xd0 is the game's name, not the player's); the large
+dialogs' constructors write named members. The whole-game checks passed up
+to `e1c015ff` (pushed); the later batches still need them.
+
+After that (2026-12-16): the controls and dialogs are a class hierarchy with
+a real `CScreenElement` base (`Element()`); virtual calls go through
+`game/ui/element_virtuals.h`; one UI message type, `ui::Message`
+(`ui_message_views.h` is gone); callbacks are `ui::CFunctor` objects; the
+scroll bar, spin control, progress bar and lists have real sub-objects.
+
+- **A bug this introduced, found by the checks:** `CMessageBox`'s
+  constructor passed its buttons instead of their elements to `AddChild`
+  (a crash after the lobby log on). `ElementOf(void*)` in
+  `screen_element_layout.h`, a plain cast, accepted any typed pointer; it
+  is now `AsElement`, so such a call doesn't compile.
+- **The emulator doesn't cover the constructors:** they have in-process
+  tests only, so `run.py --changed` says nothing about them. Run
+  `s3re_launcher --test` with a UI filter for every UI batch.
+
 ### 2026-12-15 (77): no image range
 
 - **The direct build runs without S3.EXE's addresses** (stage 3 step 6,

@@ -528,7 +528,7 @@ PtrVector`), 393 calls with the function's own signature. What is left
 resists for these reasons:
 - values held as numbers on purpose: element addresses, list links,
   `base + offset`;
-- 288 calls whose hand-written type has another number of arguments or
+- about 260 calls whose hand-written type has another number of arguments or
   returns a value the function doesn't (look at each);
 - functions also used through hand-written function types (deleting
   destructors, static strings, Watcom tables).
@@ -548,6 +548,16 @@ handler's table of slots, run-time library code).
 how a value is used, so it also gives one to a leftover EAX or to a helper
 for any type (`NewObject`). Read its picks before building; generic helpers
 go into its `GENERIC` list.
+
+**Local wrappers hide casts (2026-12-17).** `Call(CallAddress(S3RE_CALL(k, F)),
+self, a)` takes numbers, so neither the compiler nor `idiomatic.py` sees
+what is converted there. `tools/typing/typecall.py` turns such calls into
+calls with F's own type, `tomethod.py` those into `object->Method(a)`, and
+`bufobj.py` turns a byte array that only ever holds one class into an object
+of that class. The cast count can rise for a moment: the casts were there
+before, only hidden. COM objects are structs of virtuals too
+(`framework/direct_play.h`); dynamic casts go through
+`msvc6::DynamicCast<T>`.
 
 **Functions that return nothing (2026-12-16).** A function whose result is
 only what the original left in EAX becomes `void` once no caller reads it.
@@ -571,9 +581,10 @@ object (17 for the net thread), they are merged into one struct. Traps:
   mismatch.
 - `self + 0x54` compiles for a typed pointer too, and then means 0x54
   objects. Look for `+`/`-` on every pointer that gets a type.
-- Some member functions get `this` at a second base (the lobby session's
-  message handlers: +0x48) and subtract the offset. They keep `void* self`
-  until that base has its own struct.
+- Some member functions get `this` at a second base and subtract the offset.
+  Give that base its own struct with one function that goes back to the
+  object: the lobby session's message handlers take a `lobby::MessageHandler*`
+  (+0x48) and call `self->Session()`.
 - A function named after a class may take something else (a player number).
 - Tests hand raw addresses and wrong versions with other signatures to the
   functions: `test::AnyPointer`, `test::AnyFunction` (`test/difftest.h`).
@@ -586,8 +597,9 @@ and lists, the menu thread, DirectPlay sessions, the lobby session and its
 protocol, the FTP thread, the waitable bag, and the Watcom vectors and skip
 lists (`watcom/skip_list_nodes.h`: nodes as `SkipNode<Pair>`). Next: the
 parameters that are still `void*` or numbers although the function only
-casts them to one class, then the rest of the raw accesses (DirectDraw
-surface interface, duplicate structs for one class).
+casts them to one class (the lobby's messages and strings first), then the
+rest of the raw accesses (DirectDraw surface interface, duplicate structs
+for one class).
 
 Order: after stage 3, because stage 3 keeps every layout byte-identical
 and every function 1:1 with the original, which the function-level

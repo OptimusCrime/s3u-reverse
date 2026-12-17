@@ -20,13 +20,12 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 91 classes have real methods
-(`world->TileSlope(x, y)`, `tools/class_methods.py`); the lobby and menu
-dialogs, the lobby protocol and the threads are typed objects. **Next:**
-the remaining raw offsets in the UI controls' constructors and lists, the
-Watcom containers, the computer player's helpers (`docs/standalone_plan.md`,
-Stage 4), then 64-bit. Whole-game coverage is 92.45%
-(round done 2026-12-14; what is left is mostly dead in practice).
+**Stage 4 (idiomatic C++) is under way:** 68.5% of the functions are
+ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
+elements' class, virtual calls go through interfaces, classes have real
+methods. **Next:** see the last session entry, then 64-bit. Whole-game
+coverage is 92.45% (round done 2026-12-14; what is left is mostly dead in
+practice).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
 bytes identical in a whole-game check (`python tools/progress.py`;
@@ -168,6 +167,57 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-17 (81): vectors, interfaces, DirectPlay and the lobby typed
+
+"Ordinary C++" went from 65.6% to 68.5% of the functions (unchecked casts
+5,117 -> 4,350, calls by table slot 377 -> 13). Seven code batches:
+
+- **Vectors** know their elements' class (`watcom::ValueVector<T>`);
+  **virtual calls** go through interfaces (`Virtual().Method()`).
+- **DirectPlay** (`framework/direct_play.h`), its sessions and players;
+  `msvc6::DynamicCast<T>` for all dynamic casts.
+- **Calls through local wrappers** (`Call(CallAddress(S3RE_CALL(..)), ..)`)
+  became typed calls and methods: 333 + 207. They had hidden their casts, so
+  the percentage fell for a moment.
+- **The lobby:** `lobby::MessageHandler` (the session's part at +0x48),
+  `lobby::GroupRecord` for group entries, strings and groups as parameters.
+- **New scripts** in `tools/typing/`: `tomethod.py`, `bufobj.py`, hints for
+  parameters and results in `infer2.py`. About 410 declarations were typed by
+  inference; read its picks, some name a wrong class.
+- **Evidence:** every batch had the emulator specs of the changed functions (0
+  mismatches) and its in-process tests; at the end all 14 whole-game checks
+  of the direct build with its 11 menu scripts passed (the final code).
+- `LobbyGroup_MatchOriginal` failed once: it compared the build number of an
+  emptied group, which the original's CGroupInfo constructor 0x5e2d20 never
+  writes. Those bytes are left out now. In Release the test still fails, on
+  another difference (`docs/todo/readability.md`).
+- The five slow emulator specs (CGraphicsData_Open, CDrawer_DrawPanel,
+  CDrawer_DrawFrame, CLogicThread_SaveGame, CLogicThread_PrepareDrawData)
+  still have no complete recorded pass.
+- `build/x86-directm` (the whole-game checks' program) is a copy of
+  `build/x86-direct`'s output: building it writes to `x86-direct`, so copy
+  `s3re.exe` and `s3re.map` over before running the checks.
+
+**Decided by the user (evening of 2026-12-17):** work on through the night
+with subagents, one at a time, at this session's token pace; first get rid
+of the dynamic access (this stage), 64-bit after that. The agents' guide:
+`docs/tools/stage4_batches.md`. Estimate given for the rest of the stage: 25
+to 50 hours at this session's pace.
+
+**Next time:** (1) the
+files with most casts: `lobby_text_reply.cpp`, `console_thread_small.cpp`,
+`lobby_session_logout.cpp`, `lobby_group.cpp`, `console_enter_state.cpp`;
+the sender of the lobby's messages is a `Lobby::CAddress*` kept as a number;
+(2) the 262 calls with hand-written types; (3) slot calls through local
+helpers that `idiomatic.py` doesn't see (`waitable_bag.h`,
+`drawer_lifetime.cpp`, `draw_thread_steps.cpp`,
+`net_thread_acknowledge.cpp`, `drawer_stop_video.cpp`,
+`menu_drawer_video.cpp`); (4) the drawer's surface slots: no caller in our
+code reads the result of ReleaseSurfaces, Shutdown or
+SetConfiguredDisplayMode; `Initialize`'s is kept by the draw thread, and
+RestoreSurfaces, ReleasePalettes, CreateSurfaces and InitSurfaces hand theirs
+on, so follow those first; (5) the slow emulator specs with `--full`.
+
 ### 2026-12-17 (80): checks passed, progress page, whole-tree typing
 
 - All 14 whole-game checks of the direct build passed on 926b6346
@@ -250,43 +300,3 @@ Our naked forwarders are declared `void X();` whatever they return, so they
 are excluded from the emulator rule.
 
 The whole-game checks of these commits passed the next day (session 80).
-
-### 2026-12-15 (78): methods and objects, and an endless recursion
-
-- 73 classes with methods: the network session, locks, events, handles,
-  threads, constructors and destructors, the UI controls
-  (`ui/controls_layout.h`) and the lobby manager
-  (`ui/lobby_manager_layout.h`). Raw `Field<>` accesses of typed objects
-  became members, with the offsets taken from the compiler.
-- **Found by the whole-game checks, not by the emulator:** two functions
-  that call their base class's version called themselves after the
-  conversion (CFileMapping::Close, COffscreenSurface::RestoreIfLost): a
-  stack overflow at the start of the game. The emulator ran the original's
-  bytes for such a call. It now reports calls to itself; all 16,620 specs
-  ran with that check (quick mode, 0 mismatches; 9 hit the time budget).
-- A check run that is stopped can leave `lobbyserver.exe` behind, which
-  locks its log; `tools/leftover_processes.py` lists it now.
-
-Later batches (2026-12-15/16), each with the emulator run on the changed
-functions: one layout for each lobby dialog and the lobby protocol's
-objects; the threads as a class hierarchy (`CWaitable` .. `CGameThread` ..);
-the five large menu dialogs as structs, with 15 local views removed; 61
-integer fields turned into typed pointers; one `menus::CNetThread` for nine
-local copies (+0xd0 is the game's name, not the player's); the large
-dialogs' constructors write named members. The whole-game checks passed up
-to `e1c015ff` (pushed); the later batches still need them.
-
-After that (2026-12-16): the controls and dialogs are a class hierarchy with
-a real `CScreenElement` base (`Element()`); virtual calls go through
-`game/ui/element_virtuals.h`; one UI message type, `ui::Message`
-(`ui_message_views.h` is gone); callbacks are `ui::CFunctor` objects; the
-scroll bar, spin control, progress bar and lists have real sub-objects.
-
-- **A bug this introduced, found by the checks:** `CMessageBox`'s
-  constructor passed its buttons instead of their elements to `AddChild`
-  (a crash after the lobby log on). `ElementOf(void*)` in
-  `screen_element_layout.h`, a plain cast, accepted any typed pointer; it
-  is now `AsElement`, so such a call doesn't compile.
-- **The emulator doesn't cover the constructors:** they have in-process
-  tests only, so `run.py --changed` says nothing about them. Run
-  `s3re_launcher --test` with a UI filter for every UI batch.

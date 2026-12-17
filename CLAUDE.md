@@ -29,6 +29,7 @@ it.
 | `docs/tools/runtime_checks.md` | launcher options (`--fast`, `--seed`, `--load-save`, `--random-map`, `--skip-hooks`, ...), trace cache and its version rules, recording/replay, whole-game checks and evidence |
 | `docs/tools/game_lock.md` | the game lock, its queue, and worktrees (junction rules) |
 | `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `frontier.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |
+| `docs/tools/stage4_batches.md` | how to do one batch of stage 4 (ordinary C++): steps, checks, rules for agents |
 | `docs/recording_a_game.md` | the user's guide to recording a game |
 | `docs/source_layout_plan.md` | history and plan of the source tree layout |
 | `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking), measured by `tools/standalone_deps.py`; stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
