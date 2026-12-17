@@ -502,6 +502,15 @@ returns a byte. Turning such a call into a method call changes what is
 compared (`GetError() >= 0` became always true); the site keeps its type
 with a cast, or stays a call by address when the method returns less.
 
+**Measuring it (2026-12-17).** `python tools/idiomatic.py` counts, per area,
+the functions that are ordinary C++ and what is left in the others:
+unchecked casts, calls by table slot, functions with an untyped object,
+calls with a hand-written type (`--files`, `--list PATH`, `--history`).
+"Ordinary C++" on `docs/progress.html` shows it, with a point per commit.
+Virtual functions stay: the goal is real ones instead of tables. Don't
+swap one spelling for another to please the number (a `static_cast` from
+`void*` is as unchecked as a `reinterpret_cast`): type the object.
+
 **Functions that return nothing (2026-12-16).** A function whose result is
 only what the original left in EAX becomes `void` once no caller reads it.
 The compiler finds direct uses, but not those through a hand-written type or

@@ -125,6 +125,31 @@
   #evidence td { vertical-align: top; border-bottom: 1px solid var(--rule); }
   #evidence td.l, #evidence th.l { text-align: left; }
   #evidence td.wrap { white-space: normal; max-width: 360px; color: var(--muted); }
+  /* ordinary C++: share of clean functions, per area */
+  #ordinary { margin-top: 18px; }
+  #ordinary .headline b { font-size: 48px; }
+  #ordinary h3 { font: 600 17px/1.3 var(--serif); margin: 28px 0 6px; }
+  #ordinary dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 18px; margin: 16px 0 22px; }
+  #ordinary dt { font-weight: 600; }
+  #ordinary dt b { font-variant-numeric: tabular-nums; }
+  #ordinary dd { margin: 0; color: var(--muted); }
+  #ordinary .scroll { overflow-x: auto; }
+  #ordinary table { width: 100%; font-size: 14px; }
+  #ordinary th { color: var(--muted); font-size: 13px; font-weight: 600; vertical-align: bottom;
+                 border-bottom: 1px solid var(--rule); }
+  #ordinary td { border-bottom: 1px solid var(--rule); }
+  #ordinary td.share { width: 34%; min-width: 130px; }
+  #ordinary td.zero { color: var(--muted); }
+  #ordinary .meter { display: flex; align-items: center; gap: 10px; }
+  #ordinary .meter i { flex: 1; height: 10px; border-radius: 2px; overflow: hidden; background: #e8a39b; }
+  #ordinary .meter i b { display: block; height: 100%; background: #3d9a50; }
+  #ordinary .meter span { width: 4em; text-align: right; }
+  #ordinary svg { display: block; width: 100%; max-width: 820px; height: auto; }
+  #ordinary .files { columns: 2 320px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+  #ordinary .files li { break-inside: avoid; display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  #ordinary .files code { overflow-wrap: anywhere; }
+  @media (max-width: 560px) { #ordinary dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+                              #ordinary dd { margin-bottom: 8px; } }
   /* roadmap: the milestones from docs/roadmap.json, one row each */
   .roadmap { max-width: 980px; }
   .roadmap h3 { font: 600 17px/1.3 var(--serif); margin: 22px 0 6px; }
@@ -162,6 +187,12 @@
     <div class="bars" id="bars"></div>
     <table id="breakdown"></table>
   </section>
+
+  <h2 id="ordinaryTitle">Ordinary C++</h2>
+  <p class="intro">Our functions were written against the original's memory, and some still reach it in
+    ways the compiler can't check. This counts what is left to turn into ordinary C++: typed objects,
+    methods and real virtual functions. The goal is 100%.</p>
+  <section class="summary" id="ordinary"></section>
 
   <h2 id="roadmap">Roadmap</h2>
   <p class="intro" id="roadmapIntro">Where the project stands and what comes next.</p>
@@ -601,6 +632,59 @@ function history(totalBytes) {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verified and understood share of code over time">${out.join("")}</svg>`;
 }
 
+// ------------------------------------------------------------ ordinary C++ (tools/idiomatic.py)
+const ORDINARY_ABOUT = [  // in the order of data.ordinary.metrics
+  "memory read as another type, or an address kept in a number; the compiler can't check either",
+  "a virtual call that picks its function by number from a hand-made table; becomes a real virtual call",
+  "the object arrives as a plain address; becomes a typed pointer, then a method",
+  "the caller states the function's type itself, so a mismatch goes unnoticed",
+];
+const AREA_LABEL = { net: "network and lobby", ui: "user interface", framework: "windows, threads, DirectX",
+  msvc6: "C++ runtime of MSVC 6", watcom: "Watcom containers", ai: "computer players", logic: "logic thread, commands",
+  thirdparty: "libpng, zlib, PaintLib", mapgen: "map generator", fileformats: "file formats", map: "map", world: "world basics" };
+function ordinary() {
+  // rows: [functions, clean functions, one count per metric]
+  const o = data.ordinary, el = document.getElementById("ordinary");
+  if (!o) { el.innerHTML = '<p class="muted">Not in progress-data.js.</p>'; return; }
+  const [functions, clean, ...left] = o.total;
+  const rows = o.areas.map(([area, all, good, ...counts]) =>
+    `<tr><td>${esc(AREA_LABEL[area] || area)}</td><td>${fmt(all)}</td>` +
+    `<td class="share"><div class="meter"><i><b style="width:${all ? 100 * good / all : 100}%"></b></i>` +
+    `<span>${pct(good, all || 1, 1)}</span></div></td>` +
+    counts.map((n) => `<td${n ? "" : ' class="zero"'}>${fmt(n)}</td>`).join("") + "</tr>").join("");
+  const points = o.history.filter((p) => p[2]);
+  let chart = "";
+  if (points.length > 1) {
+    const W = 760, H = 200, L = 50, R = 10, T = 10, B = 30;
+    const shares = points.map((p) => 100 * p[3] / p[2]);
+    const low = Math.max(0, Math.floor(Math.min(...shares) / 10) * 10);
+    const px = (i) => L + (W - L - R) * i / (points.length - 1), py = (v) => T + (H - T - B) * (1 - (v - low) / (100 - low));
+    for (let v = low; v <= 100; v += 10) {
+      chart += `<line class="grid" x1="${L}" x2="${W - R}" y1="${py(v)}" y2="${py(v)}"/>` +
+               `<text class="axis" x="${L - 6}" y="${py(v) + 4}" text-anchor="end">${v}%</text>`;
+    }
+    chart += `<polyline fill="none" stroke="#3d9a50" stroke-width="2" points="${shares.map((v, i) => px(i) + "," + py(v)).join(" ")}"/>` +
+      points.map((p, i) => `<circle cx="${px(i)}" cy="${py(shares[i])}" r="3" fill="#3d9a50"><title>${esc(p[0])} ${esc(p[1])}: ` +
+        `${shares[i].toFixed(1)}%, ${fmt(p[3])} of ${fmt(p[2])} functions; left: ` +
+        o.metrics.map((m, k) => `${fmt(p[4 + k])} ${m.toLowerCase()}`).join(", ") + "</title></circle>").join("") +
+      `<text class="axis" x="${px(0)}" y="${H - 8}">${esc(points[0][0])}</text>` +
+      `<text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(points[points.length - 1][0])}</text>`;
+    chart = `<h3>Share of clean functions, per commit</h3><svg viewBox="0 0 ${W} ${H}" role="img" ` +
+            `aria-label="Share of clean functions over time">${chart}</svg>`;
+  }
+  el.innerHTML =
+    `<p class="headline"><b>${pct(clean, functions, 1)}</b><span>of our hand-written functions are ordinary C++ ` +
+    `(${fmt(clean)} of ${fmt(functions)})</span></p>` +
+    "<dl>" + o.metrics.map((m, k) => `<dt><b>${fmt(left[k])}</b> ${esc(m.toLowerCase())}</dt><dd>${ORDINARY_ABOUT[k]}</dd>`).join("") + "</dl>" +
+    `<div class="scroll"><table><tr><th>Area</th><th>Functions</th><th>Clean</th>` +
+    o.metrics.map((m) => `<th>${esc(m)}</th>`).join("") + `</tr>${rows}</table></div>` +
+    `<p class="facts">A clean function has none of the four. Tests and tooling aren't counted, nor are ` +
+    `${o.generated ? fmt(o.generated[0]) : 0} generated compiler stubs. The numbers come from reading the source text ` +
+    `(<code>tools/idiomatic.py</code>), so they are close, not exact.</p>` + chart +
+    `<h3>Files with the most left</h3><ul class="files">` +
+    o.files.map(([file, n]) => `<li><code>${esc(file)}</code><span>${fmt(n)}</span></li>`).join("") + "</ul>";
+}
+
 // ------------------------------------------------------------ evidence list
 const EV_COLUMNS = [  // [title, value for sorting, cell html, class]
   ["Address", (f) => f.address, (f) => hex(f.address), "l"],
@@ -659,6 +743,7 @@ if (!data) {
   document.querySelector("main").innerHTML = "<h1>No data</h1><p>progress-data.js is missing. Run <code>python tools/progress.py</code>.</p>";
 } else {
   history(summary());
+  ordinary();
   roadmap();
   draw();
   evidenceList();
