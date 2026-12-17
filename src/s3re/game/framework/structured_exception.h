@@ -16,8 +16,7 @@
 namespace s3re::game::framework {
 
 #pragma pack(push, 1)
-struct CStructuredException {
-    CException base;          // +0x00 (a CRunTimeError; message "could not be specified")
+struct CStructuredException : CException {
     std::uint32_t code;       // +0x18 the exception code (EXCEPTION_RECORD::ExceptionCode)
     EXCEPTION_RECORD record;  // +0x1c copy of the exception record
     CONTEXT context;          // +0x6c copy of the processor context

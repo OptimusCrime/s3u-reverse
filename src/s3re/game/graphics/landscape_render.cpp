@@ -630,7 +630,7 @@ void DrawRows(const Frame& f) {
 }
 
 void Unlock(CLandscapeSurface* self, void* pixels) {
-    ddraw::UnlockChecked(reinterpret_cast<framework::CSurface*>(self), pixels);
+    ddraw::UnlockChecked(self, pixels);
 }
 
 void DrawRowsUnlockingOnException(const Frame& f) {
@@ -657,7 +657,7 @@ S3RE_HOOK(0x0054cbd0, CLandscapeSurface_RenderTerrain, RenderTerrainFn, Original
 void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /*edx*/, const DrawDataView* data) {
     ddraw::SurfaceDesc desc;
     desc.size = sizeof(desc);
-    (reinterpret_cast<framework::CSurface*>(self))->Lock(nullptr, &desc, kLockFlags);
+    self->Lock(nullptr, &desc, kLockFlags);
     Frame f{self, data, static_cast<std::uint8_t*>(desc.surface), desc.pitch, 0};
     const auto rows = static_cast<std::uint32_t>(self->height - kHiddenBand);
     std::uint32_t gridY = static_cast<std::uint32_t>(data->grid_y);

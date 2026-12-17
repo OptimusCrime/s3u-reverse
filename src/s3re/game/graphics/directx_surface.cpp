@@ -610,9 +610,9 @@ S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, decltype(&DirectX_CSurface_Relea
 // the surface is destroyed or recreated, e.g. after a mode change).
 std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* /*edx*/) {
     framework::CSurface* const s = self;
-    s->simple.createdInterface->Release();
-    s->simple.createdInterface = nullptr;
-    s->simple.surface = nullptr;
+    s->createdInterface->Release();
+    s->createdInterface = nullptr;
+    s->surface = nullptr;
     s->pixelFormat[0] = 0;  // no pixel format
     s->caps = 0;
     return 0;
@@ -652,12 +652,12 @@ S3RE_HOOK(0x0054be70, CLandscapeSurface_Destroy,decltype(&CLandscapeSurface_Dest
 // surface): frees its four tables, then the surface.
 void __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/) {
     CLandscapeSurface* const landscape = self;
-    landscape->surface.simple.vtable = vtables::kCLandscapeSurface;
+    landscape->vtable = vtables::kCLandscapeSurface;
     msvc6::GameOperatorDelete(landscape->table94);
     msvc6::GameOperatorDelete(landscape->table9c);
     msvc6::GameOperatorDelete(landscape->colours);
     msvc6::GameOperatorDelete(landscape->tableA4);
-    DirectX_CSurface_Destroy(reinterpret_cast<s3re::game::framework::CSurface*>(self), nullptr);
+    DirectX_CSurface_Destroy(self, nullptr);
 }
 
 S3RE_HOOK(0x0054be40, CLandscapeSurface_DeletingDestroy, decltype(&CLandscapeSurface_DeletingDestroy),
@@ -739,7 +739,7 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
             std::memcpy(objects[side], pattern, kSurfaceObject);
             *reinterpret_cast<void**>(iface[side]) = g_releaseVtable;  // fake COM object: vtable at +0
             CLandscapeSurface* const object = AsLandscape(objects[side]);
-            object->surface.simple.createdInterface =
+            object->createdInterface =
                 reinterpret_cast<ddraw::Surface*>(noInterface ? nullptr : iface[side]);
             for (void** table : {&object->table94, &object->table9c, &object->colours, &object->tableA4}) {
                 *table = nullBlocks ? nullptr : msvc6::GameOperatorNew(16);
@@ -760,7 +760,7 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
         if (!deletes) {
             for (int side = 0; side < 2; ++side) {
                 CLandscapeSurface* const object = AsLandscape(objects[side]);
-                object->surface.simple.createdInterface = nullptr;  // interface pointers differ per side
+                object->createdInterface = nullptr;  // interface pointers differ per side
                 for (void** table : {&object->table94, &object->table9c, &object->colours, &object->tableA4}) {
                     *table = nullptr;  // blocks differ per side
                 }
@@ -853,7 +853,7 @@ s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct
     landscape->unk8c = 0;
     landscape->graphics = graphics;
     landscape->table9c = nullptr;
-    landscape->surface.simple.vtable = vtables::kCLandscapeSurface;
+    landscape->vtable = vtables::kCLandscapeSurface;
     static constexpr LandscapeTable kTables[] = {
         {offsetof(CLandscapeSurface, table94), 0x364, texts::kPatternPointer.original(), 31},
         {offsetof(CLandscapeSurface, table9c), 1000000, texts::kPatternData.original(), 33},

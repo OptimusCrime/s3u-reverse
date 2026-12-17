@@ -230,11 +230,11 @@ void* BufferInterface(const void* buffer) {
 }
 
 void DestroyBuffer(framework::CSoundEffectBuffer* buffer) {
-    reinterpret_cast<game::framework::CDirectSoundBuffer*>(buffer)->Destroy();
+    buffer->Destroy();
 }
 
 bool IsPlaying(framework::CSoundEffectBuffer* buffer) {
-    return reinterpret_cast<game::framework::CDirectSoundBuffer*>(buffer)->DSGetStatus() != 0;
+    return buffer->DSGetStatus() != 0;
 }
 
 // The locked parts of a buffer (Lock's out values).
@@ -513,7 +513,7 @@ void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /
     Virtual(file, kSlotFileOpen);
     Method<ThisPtrsFn>(effect->file, kSlotFileGetFormat)(effect->file, nullptr, &effect->format, &effect->bytes);
     std::uint8_t* const block = ReadSample(effect, kLineLoadBlock);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(&effect->master)->SetCreateFlags(kStaticBuffer);
+    effect->master.SetCreateFlags(kStaticBuffer);
     S3RE_CALL_AS(kSecondaryCreate, DirectX_CSecondaryBuffer_Create, ThisArgsFn)(
         &effect->master, nullptr, reinterpret_cast<std::uint32_t>(&effect->format), effect->bytes);
     // Lock's out values are uninitialized locals in the original; the first
@@ -675,13 +675,13 @@ S3RE_HOOK(0x005c2a60, DirectX_CSoundEffectBuffer_DuplicateInto, EffectDuplicateF
 // buffer on the same sample memory).
 void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(CSoundEffectBuffer* source, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* dest) {
     CSoundEffectBuffer* const copy = dest;
-    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->Assign(
-        reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(source));
+    copy->Assign(
+        source);
     copy->effect = source->effect;
-    void* const shared = copy->base.buffer;
+    void* const shared = copy->buffer;
     Method<std::uint32_t(__stdcall*)(void*)>(shared, kComRelease)(shared);
     reinterpret_cast<framework::CDirectSound*>(g_directSound.get())
-        ->DSDuplicateSoundBuffer(source->base.buffer, &copy->base.buffer);
+        ->DSDuplicateSoundBuffer(source->buffer, &copy->buffer);
     copy->effect = source->effect;
     return source->effect;
 }
@@ -713,10 +713,10 @@ std::uint32_t __fastcall EffectBufferDict_NewNode(fileformats::SkipListDict* dic
     *key = *reinterpret_cast<const std::int32_t*>(source);
     auto* const value = reinterpret_cast<CSoundEffectBuffer*>(key + 1);
     const auto* const sourceValue = reinterpret_cast<const CSoundEffectBuffer*>(source + 4);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(value)->CopyConstruct(
-        reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(sourceValue));
+    value->CopyConstruct(
+        sourceValue);
     value->effect = sourceValue->effect;
-    value->base.vtable = vtables::kCSoundEffectBuffer;
+    value->vtable = vtables::kCSoundEffectBuffer;
     return reinterpret_cast<std::uint32_t>(block) + kNodeKey;
 }
 
@@ -759,17 +759,17 @@ s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value
         watcom::ErrorHook(iter);
         CSoundEffectBuffer empty;
         S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&empty, nullptr, nullptr);
-        reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(
-            reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(&empty));
-        copy->base.vtable = vtables::kCSoundEffectBuffer;
+        copy->CopyConstruct(
+            &empty);
+        copy->vtable = vtables::kCSoundEffectBuffer;
         copy->effect = empty.effect;
         DestroyBuffer(&empty);
         return result;
     }
     const auto* const source = reinterpret_cast<const CSoundEffectBuffer*>(iter->node - kNodeValue);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(
-        reinterpret_cast<const s3re::game::framework::CDirectSoundBuffer*>(source));
-    copy->base.vtable = vtables::kCSoundEffectBuffer;
+    copy->CopyConstruct(
+        source);
+    copy->vtable = vtables::kCSoundEffectBuffer;
     copy->effect = source->effect;
     return result;
 }

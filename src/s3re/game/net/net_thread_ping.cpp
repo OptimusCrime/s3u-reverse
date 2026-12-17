@@ -132,7 +132,7 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     ids.vtable = vtables::kWCValSortedVector_int;
     bool allMeasured = true;
     watcom::IntVector sorted;
-    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472920)(reinterpret_cast<watcom::VectorBase*>(&sorted),
+    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472920)(&sorted,
                                                                   nullptr, kCapacity, kGrow);
     sorted.vtable = vtables::kWCValSortedVector_ulong;
     if (self->debug_log != 0) {
@@ -175,7 +175,7 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     self->ping = 0;
     watcom::IntVector fetched;  // filled by the callee
     const std::uint32_t from =
-        Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+        Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
     if (Word(&ids) != from) {
         if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;

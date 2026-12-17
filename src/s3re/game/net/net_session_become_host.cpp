@@ -94,7 +94,7 @@ void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32
             Settings(), nullptr, kSetIsHostArgument);
         watcom::IntVector fetched;  // filled by the callee
         const std::uint32_t from =
-            Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+            Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
         if (Word(&ids) != from) {
             if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
                 ids.length = 0;

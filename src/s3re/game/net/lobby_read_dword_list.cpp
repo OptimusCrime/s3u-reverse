@@ -93,7 +93,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
     watcom::IntVector list;
     bool resultBegun = false;
     bool done = false;
-    S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(reinterpret_cast<watcom::VectorBase*>(&list),
+    S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(&list,
                                                                       nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValSortedVector_uint;
     list.unk04 = kSortedTag;
@@ -129,7 +129,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
                 S3RE_CALL(kResultUnwind, watcom::VectorDestructor_5de2d0)(
                     result, nullptr);
             }
-            S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(reinterpret_cast<watcom::VectorBase*>(&list),
+            S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(&list,
                                                                     nullptr);
         }
     }

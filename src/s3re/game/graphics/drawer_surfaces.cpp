@@ -412,7 +412,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     static void* drawerVtable[16] = {};
     drawerVtable[kSlotCreateSurfacesImpl] = reinterpret_cast<void*>(&FakeSlot12);
     fx.interface = unlockVtable;
-    fx.mouse.simple.surface = reinterpret_cast<ddraw::Surface*>(&fx.interface);
+    fx.mouse.surface = reinterpret_cast<ddraw::Surface*>(&fx.interface);
     fx.textSurface = deleteVtable;
     fx.lock = waitVtable;
     drawer->vtable = drawerVtable;
@@ -529,7 +529,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     }
     drawer->vtable = nullptr;
     fx.interface = fx.textSurface = fx.lock = nullptr;
-    fx.mouse.simple.surface = nullptr;
+    fx.mouse.surface = nullptr;
     out.log = script.log;
     g_script = nullptr;
     return out;

@@ -59,8 +59,7 @@ static_assert(offsetof(SndSample, data) == 0x16);
 // CSoundData (operator new 0x14c bytes; vtable 0x65d3ec: 0 scalar deleting
 // destructor, 1 CDirectSound's restore-if-active 0x5c1dc0, 2 ReleaseBuffers
 // 0x5fde20, 3 Restore 0x5fdef0).
-struct CSoundData {
-    framework::CDirectSound base;          // +0x000 vtable, IDirectSound*
+struct CSoundData : framework::CDirectSound {
     std::uint32_t format;                  // +0x008 Open's 4th argument: primary format 1, 2 or 4
     std::uint8_t enabled;                  // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
     std::uint8_t pad0d[3];                 // +0x00d

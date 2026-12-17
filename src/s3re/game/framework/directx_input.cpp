@@ -283,7 +283,7 @@ void* ConstructResultException(void* self, std::int32_t hr, const char* where, s
                                std::uint32_t vbtable, std::uint32_t vtable, std::uintptr_t getDescription) {
     CDirectInputException* const exception = static_cast<CDirectInputException*>(self);
     if (mostDerived != 0) {
-        exception->base.vbase = vbtable;
+        exception->vbase = vbtable;
     }
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     String message;
@@ -293,7 +293,7 @@ void* ConstructResultException(void* self, std::int32_t hr, const char* where, s
     EraseAndFree(&message);
     exception->result = hr;
     exception->where = where;
-    exception->base.vtable = vtable;
+    exception->vtable = vtable;
     // The description is made and thrown away (a removed log call).
     String description;
     CallAt<DIDescribeFn>(getDescription)(self, nullptr, &description);
@@ -664,11 +664,11 @@ S3RE_HOOK(0x005ba0d0, DirectX_CDIMouse_Construct, decltype(&DirectX_CDIMouse_Con
 // DirectInput signals for new mouse input.
 std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     CDIMouse* const mouse = self;
-    reinterpret_cast<framework::CDirectInputDevice*>(self)->Construct();
+    self->CDirectInputDevice::Construct();
     mouse->event = nullptr;
-    mouse->base.vtable = vtables::kCDIMouse;
-    mouse->base.waitable.vtable = vtables::kCDIMouse_waitable;
-    mouse->base.waitable.handle.vtable = vtables::kCDIMouse_handle;
+    mouse->vtable = vtables::kCDIMouse;
+    mouse->waitable.vtable = vtables::kCDIMouse_waitable;
+    mouse->waitable.handle.vtable = vtables::kCDIMouse_handle;
     void* event = msvc6::GameOperatorNew(kEventBytes);
     if (event != nullptr) {
         event = reinterpret_cast<framework::CEvent*>(event)->Construct();
@@ -681,7 +681,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMo
     }
     reinterpret_cast<framework::CEvent*>(mouse->event)->Create(0, 0, 0, 0);
     const std::uint32_t handle = reinterpret_cast<framework::CWin32Handle*>(mouse->event + 4)->GetHandle();
-    mouse->base.waitable.handle.Set(handle, 0);
+    mouse->waitable.handle.Set(handle, 0);
     return Value(self);
 }
 
@@ -691,14 +691,14 @@ S3RE_HOOK(0x005ba1c0, DirectX_CDIMouse_Destroy, decltype(&DirectX_CDIMouse_Destr
 // Purpose: destructor of the DirectInput mouse (deletes its event).
 void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     CDIMouse* const mouse = self;
-    mouse->base.vtable = vtables::kCDIMouse;
-    mouse->base.waitable.vtable = vtables::kCDIMouse_waitable;
-    mouse->base.waitable.handle.vtable = vtables::kCDIMouse_handle;
+    mouse->vtable = vtables::kCDIMouse;
+    mouse->waitable.vtable = vtables::kCDIMouse_waitable;
+    mouse->waitable.handle.vtable = vtables::kCDIMouse_handle;
     if (mouse->event != nullptr) {
         void* const handlePart = mouse->event + 4;  // the event's CWin32Handle part
         Method<Member1Fn>(handlePart, kSlotDelete)(handlePart, nullptr, 1);
     }
-    reinterpret_cast<framework::CDirectInputDevice*>(self)->Destroy();
+    self->CDirectInputDevice::Destroy();
 }
 
 S3RE_HOOK(0x005ba230, DirectX_CDIMouse_Initialize, decltype(&DirectX_CDIMouse_Initialize), Original_DirectX_CDIMouse_Initialize,
@@ -713,7 +713,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIM
     S3RE_CALL_AS(kSetDataFormat, DirectX_CDirectInputFormat_DISetDataFormat, Member1Fn)(
         self, nullptr, Value(&g_mouseDataFormat.get()));
     const std::uint32_t handle = reinterpret_cast<framework::CWin32Handle*>(mouse->event + 4)->GetHandle();
-    return static_cast<std::uint32_t>(reinterpret_cast<framework::CDirectInputDevice*>(self)->DISetEventNotification(handle));
+    return static_cast<std::uint32_t>(self->DISetEventNotification(handle));
 }
 
 using DIThisFn = decltype(&DirectX_CDIMouse_HasBufferedData);
@@ -723,7 +723,7 @@ S3RE_HOOK(0x005ba260, DirectX_CDIMouse_HasBufferedData, DIThisFn, Original_Direc
 // Purpose: whether mouse input is waiting in DirectInput's buffer.
 std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     std::uint32_t count = kAllItems;
-    reinterpret_cast<s3re::game::framework::CDirectInputDevice*>(self)->DIGetDeviceData(kObjectDataBytes, nullptr,
+    self->DIGetDeviceData(kObjectDataBytes, nullptr,
                                                                                         &count, kPeek);
     return count != 0 ? 1 : 0;
 }
@@ -736,7 +736,7 @@ S3RE_HOOK(0x005ba290, DirectX_CDIMouse_ReadBufferedData, DIReadFn, Original_Dire
 // read.
 std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/, void* data, std::uint32_t count,
                                                            std::uint32_t flags) {
-    reinterpret_cast<s3re::game::framework::CDirectInputDevice*>(self)->DIGetDeviceData(kObjectDataBytes, data, &count,
+    self->DIGetDeviceData(kObjectDataBytes, data, &count,
                                                                                         flags);
     return count;
 }

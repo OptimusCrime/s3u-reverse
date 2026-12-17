@@ -278,16 +278,16 @@ struct Run {
 };
 
 void DumpBuffer(std::vector<std::uint32_t>& out, const CSoundEffectBuffer* buffer, const void* effect) {
-    out.push_back(buffer->base.vtable);
-    out.push_back(test::DSoundLogPointer(buffer->base.buffer));
-    out.push_back(buffer->base.createFlags);
+    out.push_back(buffer->vtable);
+    out.push_back(test::DSoundLogPointer(buffer->buffer));
+    out.push_back(buffer->createFlags);
     out.push_back(buffer->effect == effect ? 1u : buffer->effect == nullptr ? 0u : 2u);
 }
 
 void DumpFile(std::vector<std::uint32_t>& out, const void* object) {
     const auto* file = static_cast<const framework::CMemorySoundFile*>(object);
-    out.push_back(file->base.vtable);
-    out.push_back(file->base.name.len);
+    out.push_back(file->vtable);
+    out.push_back(file->name.len);
     std::uint32_t words[5] = {};
     std::memcpy(words, &file->format, sizeof(file->format));
     out.insert(out.end(), words, words + 5);
@@ -372,9 +372,9 @@ std::uint32_t RunStep(const Guarded* g) {
             return 0;
         case Kind::DuplicateInto: {
             CSoundEffectBuffer dest{};
-            dest.base.vtable = vtables::kCSoundEffectBuffer;
-            dest.base.buffer = FakeDSound::Buffer(step.pick % test::kFakeSoundBuffers);
-            dest.base.createFlags = step.flags;
+            dest.vtable = vtables::kCSoundEffectBuffer;
+            dest.buffer = FakeDSound::Buffer(step.pick % test::kFakeSoundBuffers);
+            dest.createFlags = step.flags;
             dest.effect = reinterpret_cast<void*>(step.pick);
             const void* const r = f->duplicateInto(&effect->master, nullptr, &dest);
             DumpBuffer(out, &dest, effect);
@@ -510,7 +510,7 @@ Run RunCase(const Functions& f, const Case& c, bool original) {
         }
         // The destructor, when the effect can take it (a master without
         // interface, left by a failed reload, would crash both in Release).
-        if (alive && effect->master.base.buffer != nullptr) {
+        if (alive && effect->master.buffer != nullptr) {
             if (GuardedDestroy(&f, effect, &run.caught)) {
                 run.dumps.push_back(0xde57u);
                 msvc6::GameOperatorDelete(effect);

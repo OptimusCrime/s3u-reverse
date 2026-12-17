@@ -388,13 +388,13 @@ std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void*
     ddraw::BltFx fx;  // only these two fields are set, as in the original
     fx.size = sizeof(ddraw::BltFx);
     fx.fill_colour = 0;
-    reinterpret_cast<framework::CSurface*>(self)
+    self
         ->DDBlt(nullptr, nullptr, nullptr, kBltColourFill, &fx);
 
     ddraw::SurfaceDesc desc;
     std::memset(&desc, 0, sizeof(desc));
     desc.size = sizeof(desc);
-    ddraw::GetSurfaceDescChecked(reinterpret_cast<framework::CSurface*>(self), &desc);
+    ddraw::GetSurfaceDescChecked(self, &desc);
     StorePixelFormat(desc);
     for (std::size_t i = 0; i < 20; ++i) {
         g_playerColours[i] = kDefaultPlayerColours[i];

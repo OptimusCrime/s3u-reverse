@@ -199,7 +199,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
         },
         [&] {
             S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(
-                reinterpret_cast<watcom::VectorBase*>(&players), nullptr);
+                &players, nullptr);
         });
     // 0x46e24a: the local destroyed.
     framework::UndoOnUnwind(  // state 2

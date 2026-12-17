@@ -392,7 +392,7 @@ bool TryConnect(CSoundData* sound) {
     static const std::int32_t kHandled[] = {kDSErrAllocated, kDSErrNoDriver, kEFail};
     DSCatch clause{kHandled, 3, nullptr};
     __try {
-        reinterpret_cast<framework::CDirectSound*>(sound)->Connect(nullptr);
+        sound->Connect(nullptr);
         return true;
     } __except (CatchDSException(GetExceptionInformation(), &clause)) {
     }
@@ -402,10 +402,10 @@ bool TryConnect(CSoundData* sound) {
 }
 
 void SetCooperativeLevel(CSoundData* sound, std::uint32_t window, std::uint32_t level) {
-    void* const ds = sound->base.sound;
+    void* const ds = sound->sound;
     using SetLevelFn = std::int32_t(__stdcall*)(void* ds, std::uint32_t window, std::uint32_t level);
     const std::int32_t hr = ComMethod<SetLevelFn>(ds, kSoundSetCooperativeLevel)(ds, window, level);
-    S3RE_CALL(kCheckDSResult, DirectX_CheckDSResult)(&sound->base.sound, nullptr, hr,
+    S3RE_CALL(kCheckDSResult, DirectX_CheckDSResult)(&sound->sound, nullptr, hr,
                                                                  texts::kDSSetCooperativeLevel);
 }
 
@@ -562,7 +562,7 @@ S3RE_HOOK(0x005fdb60, CSoundData_Construct, decltype(&CSoundData_Construct), Ori
 // Purpose: constructor of the sound data (the DirectSound object, one
 // mapping object per SND file, nothing loaded yet).
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* /*edx*/) {
-    self->base.Construct();
+    self->CDirectSound::Construct();
     self->enabled = 0;
     self->folder.allocator = 0;  // the original's is an uninitialized local (known difference)
     msvc6::detail::Clear(&self->folder);
@@ -571,7 +571,7 @@ s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound
     self->primary = nullptr;
     self->createdTime = g_importTimeGetTime.get()();
     self->unk148 = kNoValue;
-    self->base.vtable = vtables::kCSoundData;
+    self->vtable = vtables::kCSoundData;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         self->fileSizes[file] = 0;
         void* const block = msvc6::GameOperatorNew(kMappingSize);
@@ -595,7 +595,7 @@ S3RE_HOOK(0x005fdc90, CSoundData_Destroy, decltype(&CSoundData_Destroy), Origina
 // mapping objects.
 void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
-    sound->base.vtable = vtables::kCSoundData;
+    sound->vtable = vtables::kCSoundData;
     if (sound->views[0] != 0) {
         self->Close();
     }
@@ -608,7 +608,7 @@ void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*
     DestroyDict(&sound->lastUse, vtables::kSoundUseSkipListBase);
     DestroyDict(&sound->effects, vtables::kSoundEffectSkipListBase);
     msvc6::String_Destroy(&sound->folder, nullptr);
-    reinterpret_cast<framework::CDirectSound*>(self)->Destroy();
+    self->CDirectSound::Destroy();
 }
 
 S3RE_HOOK(0x005fdc70, CSoundData_DeletingDestroy, SndDeletingFn, Original_CSoundData_DeletingDestroy,
@@ -641,8 +641,8 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
             sound->tables[file] = 0;
         }
     }
-    if (sound->base.sound != nullptr) {
-        reinterpret_cast<framework::CDirectSound*>(self)->Disconnect();
+    if (sound->sound != nullptr) {
+        self->Disconnect();
     }
     if (sound->primary != nullptr) {
         CallSlot1(sound->primary, kSlotDelete, 1);

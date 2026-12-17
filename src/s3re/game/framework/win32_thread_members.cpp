@@ -181,8 +181,8 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
     thread->section = nullptr;
     thread->stop_result = 0;
     thread->com_count = 0;
-    thread->waitable.vtable = vtables::kCGameThread;
-    thread->waitable.handle.vtable = vtables::kCGameThread_sub4;
+    thread->vtable = vtables::kCGameThread;
+    thread->handle.vtable = vtables::kCGameThread_sub4;
 
     thread->event = static_cast<framework::CEvent*>(
         NewObjectFreedOnUnwind(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
@@ -231,7 +231,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
         ->Start(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(parent)));
     const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
     CallVirtual(thread->startedEvent, kSlotWait, timeout, 1);
-    return CallVirtual(&thread->startedEvent->waitable.handle, kSlotHandleClose);
+    return CallVirtual(&thread->startedEvent->handle, kSlotHandleClose);
 }
 
 // Purpose: copies the game's executable into memory (all of it, or only

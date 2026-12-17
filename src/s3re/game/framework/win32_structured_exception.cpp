@@ -304,7 +304,7 @@ framework::CStructuredException* __fastcall Win32_CStructuredException_Construct
                                                       const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived) {
     CStructuredException* const exception = self;
     if (mostDerived != 0) {
-        exception->base.vbase = vbtables::kCStructuredException;
+        exception->vbase = vbtables::kCStructuredException;
     }
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     String message;
@@ -315,7 +315,7 @@ framework::CStructuredException* __fastcall Win32_CStructuredException_Construct
     exception->code = code;
     std::memcpy(&exception->record, pointers->ExceptionRecord, sizeof(exception->record));
     std::memcpy(&exception->context, pointers->ContextRecord, sizeof(exception->context));
-    exception->base.vtable = vtables::kCStructuredException;
+    exception->vtable = vtables::kCStructuredException;
     S3RE_CALL(kRecordExceptionInfo, thirdparty::Win32_RecordExceptionInfo)(pointers, texts::kStructuredExceptionTitle.c_str());
     String description;  // (a removed log call's leftover; Describe sets its allocator byte)
     S3RE_CALL(kCStructuredExceptionDescribe, Win32_CStructuredException_Describe)(self, nullptr, &description);
@@ -330,18 +330,18 @@ framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConst
     CStructuredException* const exception = self;
     const auto* source = other;
     if (mostDerived != 0) {
-        exception->base.vbase = vbtables::kCStructuredException;
+        exception->vbase = vbtables::kCStructuredException;
     }
-    exception->base.vtable = vtables::kCObject;
-    String* const message = &exception->base.message;
+    exception->vtable = vtables::kCObject;
+    String* const message = &exception->message;
     message->allocator = static_cast<std::uint8_t>(Word(other));  // (the original reads the argument's slot)
     msvc6::detail::Clear(message);
-    msvc6::String_AssignSubstr(message, nullptr, &source->base.message, 0, msvc6::detail::Npos());
-    exception->base.vtable = vtables::kCRunTimeError;
+    msvc6::String_AssignSubstr(message, nullptr, &source->message, 0, msvc6::detail::Npos());
+    exception->vtable = vtables::kCRunTimeError;
     exception->code = source->code;
     std::memcpy(&exception->record, &source->record, sizeof(exception->record));
     std::memcpy(&exception->context, &source->context, sizeof(exception->context));
-    exception->base.vtable = vtables::kCStructuredException;
+    exception->vtable = vtables::kCStructuredException;
     return self;
 }
 
@@ -608,7 +608,7 @@ int CompareConstruct(test::Context& ctx, StructuredCtorFn candidate, int cases) 
 framework::CStructuredException* __fastcall WrongStructuredConstruct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers,
                                           std::uint32_t mostDerived) {
     Win32_CStructuredException_Construct(self, edx, code, pointers, mostDerived);
-    AsStructured(self)->base.message.allocator = static_cast<std::uint8_t>(code ^ 1);
+    AsStructured(self)->message.allocator = static_cast<std::uint8_t>(code ^ 1);
     return self;
 }
 

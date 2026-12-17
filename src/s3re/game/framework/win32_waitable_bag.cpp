@@ -334,7 +334,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::
 // none).
 std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(PtrSList* self, void*, std::uint32_t index) {
     const auto* link = reinterpret_cast<const Link*>(
-        static_cast<std::uintptr_t>(reinterpret_cast<watcom::IsvSList*>(self)->Find(index)));
+        static_cast<std::uintptr_t>(self->Find(index)));
     return link != nullptr ? Word(link->element) : 0;
 }
 

@@ -419,7 +419,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, void** caught) {
 void TryAcquire(ConsoleThreadFields* self) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DIAcquire();
+        self->mouse->DIAcquire();
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -439,9 +439,9 @@ void CreateMouse(ConsoleThreadFields* self) {
     }
     self->mouse->Initialize();
     const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
-    reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DISetCooperativeLevel(window,
+    self->mouse->DISetCooperativeLevel(window,
              kDISCLExclusiveForeground);
-    reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DISetProperty(kDIPropBufferSize,
+    self->mouse->DISetProperty(kDIPropBufferSize,
              Word(&bufferSize));
     TryAcquire(self);
     reinterpret_cast<game::ListColumn*>(self->main_window)->SetTooltipTextId(reinterpret_cast<std::uintptr_t>(self->mouse));

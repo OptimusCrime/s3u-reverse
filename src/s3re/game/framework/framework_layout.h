@@ -56,8 +56,7 @@ static_assert(sizeof(WCPtrOrderedVector) == 0x1c);
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
 // operator new): a CWin32Handle holding the mapping object, the CFile it
 // maps (owned: Close deletes it) and the list of views mapped from it.
-struct CFileMapping {
-    CWin32Handle handle;        // +0x00 (vtable, mapping handle, owned)
+struct CFileMapping : CWin32Handle {
     std::uint32_t file;         // +0x0c Win32::CFile* or 0 (a mapping of the paging file)
     WCPtrOrderedVector views;   // +0x10 addresses returned by MapView
 
@@ -166,8 +165,7 @@ static_assert(offsetof(CException, message) == 0x08);
 
 // Win32::CAssertmentFailed (0x24 bytes): a CProgrammingError with the
 // failed assertion.
-struct CAssertmentFailed {
-    CException base;         // +0x00
+struct CAssertmentFailed : CException {
     const char* expression;  // +0x18 C text
     const char* file;        // +0x1c C text
     std::uint32_t line;      // +0x20
@@ -178,8 +176,7 @@ static_assert(offsetof(CAssertmentFailed, expression) == 0x18);
 // Win32::CHResult (0x2c bytes): a CRunTimeError with an HRESULT (a Windows
 // error from ThrowWin32Error becomes 0x8007xxxx) and a second string, the
 // "location" argument of the throwers (session 58, win32_throwers.cpp).
-struct CHResult {
-    CException base;         // +0x00
+struct CHResult : CException {
     std::uint32_t code;      // +0x18 the HRESULT
     msvc6::String location;  // +0x1c
 };
@@ -188,8 +185,7 @@ static_assert(offsetof(CHResult, location) == 0x1c);
 
 // Win32::CMCIException and Win32::CMMException (0x1c bytes each): a
 // CRunTimeError with the MCIERROR / MMRESULT.
-struct CCodeException {
-    CException base;     // +0x00
+struct CCodeException : CException {
     std::uint32_t code;  // +0x18
 };
 static_assert(sizeof(CCodeException) == 0x1c);
@@ -221,8 +217,7 @@ static_assert(offsetof(CSimpleSurface, owner) == 0x0c);
 static_assert(offsetof(CSimpleSurface, version) == 0x10);
 
 // DirectX::CSurface, derived from CSimpleSurface (vtable 0x65cda8).
-struct CSurface {
-    CSimpleSurface simple;        // +0x00
+struct CSurface : CSimpleSurface {
     std::uint32_t caps;           // +0x14 extra DDSCAPS bits (SetCaps 0x5bf3d0), or-ed in by every Create
     std::uint32_t pixelFormat[8]; // +0x18 DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
     std::int32_t rect[4];         // +0x38 RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
@@ -255,8 +250,7 @@ static_assert(sizeof(CSurface) == 0x4c);
 
 // DirectX::COffscreenSurface (vtable 0x65ce08) and COverlaySurface
 // (0x65ce18): a CSurface; the offscreen one adds a flag.
-struct COffscreenSurface {
-    CSurface surface;             // +0x00
+struct COffscreenSurface : CSurface {
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -340,8 +334,7 @@ static_assert(sizeof(ValOrderedVector) == 0x1c);
 
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
-struct CGameDrawer {
-    CDirectDraw draw;            // +0x00
+struct CGameDrawer : CDirectDraw {
     std::uint8_t pad09[3];
     void* window;                // +0x0c HWND (Initialize)
     PtrSList surfaces;           // +0x10 WCPtrSList<CSurface>: every surface (restored / released together)
@@ -384,8 +377,7 @@ struct CPalette {
 // from DirectX::COffscreenSurface -> CSurface; 0xa8 bytes (operator new at
 // 0x42efb0). Constructor 0x54bd30: +0x90 = its argument (CDrawer's
 // CGraphicsData), the four tables allocated (sizes below).
-struct CLandscapeSurface {
-    CSurface surface;  // +0x00
+struct CLandscapeSurface : CSurface {
     std::uint8_t unk4c[0x50 - 0x4c];
     std::int32_t width;        // +0x50 the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
     std::int32_t height;       // +0x54 (rows wrap at height - 40, the band below is never shown)
@@ -464,8 +456,7 @@ struct CDirectSoundBuffer {
 };
 static_assert(sizeof(CDirectSoundBuffer) == 12);
 
-struct CSoundEffectBuffer {
-    CDirectSoundBuffer base;  // +0x00
+struct CSoundEffectBuffer : CDirectSoundBuffer {
     void* effect;             // +0x0c the DirectX::CSoundEffect this buffer plays
 };
 static_assert(sizeof(CSoundEffectBuffer) == 0x10);

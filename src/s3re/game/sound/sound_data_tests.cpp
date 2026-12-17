@@ -315,7 +315,7 @@ void ApplyState(CSoundData* s, const State& st) {
         s->views[i] = st.views[i];
         s->tables[i] = st.views[i] + 0x1c;
     }
-    s->base.sound = st.sound ? FakeDSound::Sound() : nullptr;
+    s->sound = st.sound ? FakeDSound::Sound() : nullptr;
     if (st.primary) {
         void* const primary = msvc6::GameOperatorNew(0xc);
         S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(static_cast<s3re::game::framework::CDirectSoundBuffer*>(primary), nullptr);
@@ -613,7 +613,7 @@ OpenState RunOpen(const Functions& f, CSoundData* sound, std::uint64_t seed, con
     FakeDSound fake(seed, config);
     FakeDSound::ResetObjects();
     // The lost-buffer path calls g_directSound's slot 1: a logging fake.
-    sound->base.vtable = reinterpret_cast<std::uint32_t>(FakeDSound::Game(1)->vtable);
+    sound->vtable = reinterpret_cast<std::uint32_t>(FakeDSound::Game(1)->vtable);
     g_directSound = sound;
     Call call{Op::Open, sound, window, nullptr, nullptr, nullptr, basePath, detachMode, format};
     fake.Install();
@@ -631,7 +631,7 @@ bool SameOpen(test::Context& ctx, const CSoundData* a, const CSoundData* b, cons
     same &= S3RE_EXPECT(sa.logs == sb.logs);
     same &= S3RE_EXPECT(sa.dsound == sb.dsound);
     same &= S3RE_EXPECT(Text(a->folder) == Text(b->folder));
-    same &= S3RE_EXPECT_EQ(a->base.sound, b->base.sound);
+    same &= S3RE_EXPECT_EQ(a->sound, b->sound);
     same &= S3RE_EXPECT_EQ(a->format, b->format);
     same &= S3RE_EXPECT_EQ(a->enabled, b->enabled);
     same &= S3RE_EXPECT_EQ(a->unk148, b->unk148);
@@ -689,7 +689,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
         if (s->primary != nullptr && static_cast<framework::CDirectSoundBuffer*>(s->primary)->buffer == nullptr) {
             static_cast<framework::CDirectSoundBuffer*>(s->primary)->buffer = FakeDSound::Buffer(0);
         }
-        s->base.vtable = vtables::kCSoundData;
+        s->vtable = vtables::kCSoundData;
         g_directSound = s;
         Original_CSoundData_DeletingDestroy(s, nullptr, 1);
     }

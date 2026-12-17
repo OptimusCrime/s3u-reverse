@@ -243,7 +243,7 @@ s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSu
     self->x = kStartX;
     self->y = kStartY;
     self->shown = 1;
-    self->simple.vtable = vtables::kCMouseSurface;
+    self->vtable = vtables::kCMouseSurface;
     return self;
 }
 
@@ -335,7 +335,7 @@ std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* sel
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
     __try {
-        reinterpret_cast<framework::CDirectDraw*>(self->simple.owner)->DDGetCaps(driver, hel);
+        reinterpret_cast<framework::CDirectDraw*>(self->owner)->DDGetCaps(driver, hel);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -446,7 +446,7 @@ std::vector<std::uint32_t> RunClear(ClearFn fn, CMouseSurface* surface, std::uin
     vtable[kGetSurfaceDescSlot] = reinterpret_cast<const void*>(&FakeGetSurfaceDesc);
     vtable[kUnlockSlot] = reinterpret_cast<const void*>(&FakeUnlock);
     FakeInterface iface{vtable};
-    surface->simple.surface = reinterpret_cast<ddraw::Surface*>(&iface);
+    surface->surface = reinterpret_cast<ddraw::Surface*>(&iface);
     g_comLog = &log;
     g_comResults = results;
     g_pixelBase = reinterpret_cast<std::uint32_t>(pixels);
@@ -476,7 +476,7 @@ std::vector<std::uint32_t> RunClear(ClearFn fn, CMouseSurface* surface, std::uin
         return 0u;
     });
     fn(surface, nullptr);
-    surface->simple.surface = nullptr;
+    surface->surface = nullptr;
     std::uint32_t words[sizeof(CMouseSurface) / 4];
     std::memcpy(words, surface, sizeof(words));
     log.insert(log.end(), words, words + sizeof(words) / 4);

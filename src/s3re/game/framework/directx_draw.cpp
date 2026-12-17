@@ -238,7 +238,7 @@ CSurface* VirtualBase(void* part) {
 }
 
 void SetVirtualBaseVtable(void* part, std::uint32_t vtable) {
-    VirtualBase(part)->simple.vtable = vtable;
+    VirtualBase(part)->vtable = vtable;
 }
 
 // The DDSURFACEDESC the Creates pass to CDirectDraw::DDCreateSurface (the
@@ -248,7 +248,7 @@ using ddraw::SurfaceDesc;
 // The common tail of every Create: the owner creates the surface into +4,
 // the version goes to +0x10.
 void CreateWithOwner(CSurface* surface, SurfaceDesc& desc) {
-    CSimpleSurface& simple = surface->simple;
+    CSimpleSurface& simple = static_cast<CSimpleSurface&>(*surface);
     simple.version = (reinterpret_cast<framework::CDirectDraw*>(simple.owner))
                          ->DDCreateSurface(&desc, reinterpret_cast<void**>(&simple.createdInterface));
 }
@@ -488,7 +488,7 @@ S3RE_HOOK(0x005bf010, DirectX_CSurface_DDLock, decltype(&DirectX_CSurface_DDLock
 // Purpose: One attempt to lock the surface's memory for drawing.
 std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* /*edx*/, void* rect, ddraw::SurfaceDesc* desc,
                                                 std::uint32_t flags, void* event) {
-    auto* const surface = self->simple.surface;
+    auto* const surface = self->surface;
     std::int32_t hr = surface->Lock(rect, desc, flags, event);
     if (hr != kOk && hr != kWasStillDrawing) {
         hr = CheckResult(self, hr, texts::kDDLock.c_str());
@@ -508,7 +508,7 @@ std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* 
     if (flags == 0) {
         flags = kLockWait;
     }
-    switch (self->simple.version) {
+    switch (self->version) {
         case 1:
         case 2: flags &= kLockFlagsVersion1; break;
         case 3: flags &= kLockFlagsVersion3; break;
@@ -533,7 +533,7 @@ S3RE_HOOK(0x005bf1a0, DirectX_CSimpleSurface_DDGetBltStatus, decltype(&DirectX_C
 // Purpose: Asks whether a blit to or from the surface can be started or is
 // done (the surface-copy benchmark waits on it).
 std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t flags) {
-    auto* const surface = self->simple.surface;
+    auto* const surface = self->surface;
     std::int32_t hr = surface->GetBltStatus(flags);
     if (hr != kWasStillDrawing && hr != kOk && hr != kNoBltHardware) {
         hr = CheckResult(self, hr, texts::kDDGetBltStatus.c_str());
@@ -547,7 +547,7 @@ S3RE_HOOK(0x005bf1e0, DirectX_CSimpleSurface_GetInterface, decltype(&DirectX_CSi
 // Purpose: Hands out the surface's DirectDraw interface with a reference of
 // its own (the caller releases it).
 void* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* /*edx*/) {
-    CSimpleSurface& simple = self->simple;
+    CSimpleSurface& simple = static_cast<CSimpleSurface&>(*self);
     if (simple.createdInterface != nullptr) {
         simple.createdInterface->AddRef();
     }
@@ -561,7 +561,7 @@ S3RE_HOOK(0x005bf2a0, DirectX_CSurface_UseOwnInterfaceForDrawing,
 // Purpose: After creating a surface: draw into the surface itself (a flip
 // chain draws into its back buffer instead).
 void __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* /*edx*/) {
-    CSimpleSurface& simple = self->simple;
+    CSimpleSurface& simple = static_cast<CSimpleSurface&>(*self);
     simple.surface = simple.createdInterface;
 }
 
@@ -571,7 +571,7 @@ S3RE_HOOK(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw, decltype(&DirectX_CS
 // Purpose: Sets the DirectDraw wrapper that creates and restores the
 // surface.
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* /*edx*/, void* owner) {
-    self->simple.owner = owner;
+    self->owner = owner;
     return Address(owner);
 }
 
@@ -596,7 +596,7 @@ S3RE_HOOK(0x005bf390, DirectX_CSurface_RestoreIfLost, decltype(&DirectX_CSurface
 // Purpose: Restores the surface if DirectDraw lost it (display mode change,
 // Alt+Tab); 1 if it had to be restored (its contents are gone).
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void* /*edx*/) {
-    auto* const surface = self->simple.createdInterface;
+    auto* const surface = self->createdInterface;
     const std::int32_t hr = surface->IsLost();
     if (hr == kOk) {
         return 0;
@@ -631,7 +631,7 @@ S3RE_HOOK(0x005bf400, DirectX_CSurface_DDRestore, decltype(&DirectX_CSurface_DDR
 // Purpose: Restores a lost surface's memory; a display mode that isn't the
 // game's (another program in full screen) counts as "not active".
 std::int32_t __fastcall DirectX_CSurface_DDRestore(framework::CSurface* self, void* /*edx*/) {
-    auto* const surface = self->simple.createdInterface;
+    auto* const surface = self->createdInterface;
     const std::int32_t hr = surface->Restore();
     if (hr == kWrongMode || hr == kNoExclusiveMode) {
         GameDebugLog(texts::kDDWrongMode);
@@ -712,7 +712,7 @@ void* __fastcall DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip, void* /*
     if (flip->backBuffer == nullptr) {
         void* backBuffer = msvc6::GameOperatorNew(sizeof(CSimpleSurface));
         if (backBuffer != nullptr) {
-            const CSimpleSurface& base = VirtualBase(flip)->simple;
+            const CSimpleSurface& base = static_cast<CSimpleSurface&>(*VirtualBase(flip));
             using Construct4Fn = void*(__fastcall*)(void* flip, void* edx, std::uint32_t owner, std::uint32_t created,
                                                    std::uint32_t surface, std::uint32_t version);
             backBuffer = S3RE_CALL_AS(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4, Construct4Fn)(
@@ -733,7 +733,7 @@ S3RE_HOOK(0x005bf740, DirectX_CFlipSurface_DDFlip, decltype(&DirectX_CFlipSurfac
 
 // Purpose: One attempt to flip the chain (show the back buffer).
 std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* self, void* /*edx*/, s3re::game::ddraw::Surface* target, std::uint32_t flags) {
-    auto* const front = VirtualBase(self)->simple.createdInterface;
+    auto* const front = VirtualBase(self)->createdInterface;
     const std::int32_t hr = front->Flip(target, flags);
     if (hr != kOk && hr != kWasStillDrawing) {
         CheckResult(VirtualBase(self), hr, texts::kDDFlip.c_str());
@@ -881,9 +881,9 @@ std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryF
         }
     }
     CSurface* const target = VirtualBase(object);
-    auto* const front = target->simple.createdInterface;
+    auto* const front = target->createdInterface;
     const std::int32_t hr =
-        front->GetAttachedSurface(&attachedCaps, &target->simple.surface);
+        front->GetAttachedSurface(&attachedCaps, &target->surface);
     CheckResult(target, hr, texts::kDDGetAttachedSurface.c_str());
     return VirtualBase(object)->DDGetSurfaceDesc();
 }
@@ -898,10 +898,10 @@ S3RE_HOOK(0x005bfab0, DirectX_COffscreenSurface_Construct, decltype(&DirectX_COf
 // Purpose: Constructor of an off-screen surface wrapper (back buffers,
 // the landscape and static images are drawn into such surfaces).
 void* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* /*edx*/) {
-    reinterpret_cast<framework::CSurface*>(self)->Construct();
+    self->CSurface::Construct();
     auto* const surface = self;
     surface->contentsValid = 0;
-    surface->surface.simple.vtable = vtables::kCOffscreenSurface;
+    surface->vtable = vtables::kCOffscreenSurface;
     return self;
 }
 
@@ -955,7 +955,7 @@ S3RE_HOOK(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost, decltype(&DirectX
 // gone, so the game redraws them.
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* /*edx*/) {
     const std::uint32_t restored =
-        reinterpret_cast<framework::CSurface*>(self)->RestoreIfLost();  // the base class's
+        self->CSurface::RestoreIfLost();  // the base class's
     if (restored == 1) {
         self->contentsValid = 0;
     }
@@ -969,7 +969,7 @@ S3RE_HOOK(0x005bfba0, DirectX_COverlaySurface_Construct, decltype(&DirectX_COver
 // cursor).
 s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(framework::CSurface* self, void* /*edx*/) {
     self->Construct();
-    AsSurface(self)->simple.vtable = vtables::kCOverlaySurface;
+    AsSurface(self)->vtable = vtables::kCOverlaySurface;
     return self;
 }
 
@@ -992,7 +992,7 @@ std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::fra
                                                                  s3re::game::framework::CSurface* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx) {
     const auto update = [&](void* destinationInterface) {
-        auto* const overlay = self->simple.createdInterface;
+        auto* const overlay = self->createdInterface;
         const std::int32_t hr = overlay->UpdateOverlay(sourceRect, static_cast<ddraw::Surface*>(destinationInterface),
                                                        destinationRect, flags, fx);
         return CheckResult(self, hr, texts::kDDUpdateOverlay.c_str());

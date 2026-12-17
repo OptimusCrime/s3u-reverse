@@ -237,7 +237,7 @@ void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemo
     name.allocator = allocator;
     msvc6::String_Tidy(&name, nullptr, 0);
     AssignThroughTemporaries(&name, texts::kMemoryMappedFile.c_str(), allocator);
-    S3RE_CALL(kSoundFileConstruct, DirectX_CSoundFile_Construct)(reinterpret_cast<s3re::game::framework::CSoundFile*>(self), nullptr, &name);
+    S3RE_CALL(kSoundFileConstruct, DirectX_CSoundFile_Construct)(self, nullptr, &name);
     EraseAndFree(&name);
 
     CMemorySoundFile* const file = self;
@@ -246,7 +246,7 @@ void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemo
     file->bytes = bytes;
     file->position = 0;
     file->mode = mode;
-    file->base.vtable = vtables::kCMemorySoundFile;
+    file->vtable = vtables::kCMemorySoundFile;
     ApplyConversion(file);
     return self;
 }
@@ -313,19 +313,19 @@ S3RE_HOOK(0x005c15d0, DirectX_CDirectSoundException_Construct, DSExceptionConstr
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(CDirectSoundException* exception, void* /*edx*/, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        exception->base.vbase = vbtables::kCDirectSoundException;
+        exception->vbase = vbtables::kCDirectSoundException;
     }
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     String message;
     message.allocator = allocator;
     msvc6::String_Tidy(&message, nullptr, 0);
     AssignThroughTemporaries(&message, texts::kEmpty.c_str(), allocator);
-    Win32_CRunTimeError_Construct(reinterpret_cast<s3re::game::framework::CException*>(exception), nullptr, &message, 0);
+    Win32_CRunTimeError_Construct(exception, nullptr, &message, 0);
     msvc6::String_Split(&message, nullptr);
     EraseAndFree(&message);
     exception->result = hr;
     exception->where = where;
-    exception->base.vtable = vtables::kCDirectSoundException;
+    exception->vtable = vtables::kCDirectSoundException;
     // The description is made and thrown away (a removed log call).
     String description;
     S3RE_CALL(kExceptionDescribe, DirectX_CDirectSoundException_Describe)(exception, nullptr,

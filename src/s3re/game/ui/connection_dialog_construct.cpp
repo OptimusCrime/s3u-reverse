@@ -432,7 +432,7 @@ void PulseEvents(Context& c, MenuSharedData* sharedArg) {
     c.dialog->address_edit->SetText(&shared->text_bc);
 
     auto pulse = [&](const framework::CEvent* event) {
-        return g_importPulseEvent.get()(build::As<void>(event->waitable.handle.handle));
+        return g_importPulseEvent.get()(build::As<void>(event->handle.handle));
     };
     if (pulse(shared->net_to_event) == 0) {
         // 0x47d636: the location string "" (string(string(""))).

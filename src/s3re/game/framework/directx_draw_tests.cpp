@@ -170,11 +170,11 @@ void* RandomFakeSurface(test::Rng& rng) {
 // A CSurface at `at`: fake interfaces, the fake owner, a version.
 void SetUpSurface(test::Rng& rng, std::uint8_t* at, bool nullInterface) {
     auto* const surface = reinterpret_cast<framework::CSurface*>(at);
-    surface->simple.createdInterface = static_cast<ddraw::Surface*>(nullInterface ? nullptr : RandomFakeSurface(rng));
-    surface->simple.surface = static_cast<ddraw::Surface*>(RandomFakeSurface(rng));
-    surface->simple.owner = FakeDDraw::Game(0);
+    surface->createdInterface = static_cast<ddraw::Surface*>(nullInterface ? nullptr : RandomFakeSurface(rng));
+    surface->surface = static_cast<ddraw::Surface*>(RandomFakeSurface(rng));
+    surface->owner = FakeDDraw::Game(0);
     static const std::uint32_t kVersions[] = {1, 2, 3, 3, 0, 4};
-    surface->simple.version = rng.Chance(1, 8) ? rng.Next32() : kVersions[rng.Below(6)];
+    surface->version = rng.Chance(1, 8) ? rng.Next32() : kVersions[rng.Below(6)];
     if (rng.Chance(1, 2)) {
         surface->pixelFormat[0] = 0;
     }
@@ -438,7 +438,7 @@ void Compare(test::Context& ctx, const std::vector<Op>& candidates, int cases) {
 
 // Wrong: the lock flags are not masked by the interface version.
 std::uint32_t __fastcall WrongLock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
-    self->simple.version = 0;
+    self->version = 0;
     return DirectX_CSurface_Lock(self, edx, rect, desc, flags);
 }
 

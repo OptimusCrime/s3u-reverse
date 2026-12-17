@@ -215,7 +215,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self,
         const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(app + 4);
         parent = reinterpret_cast<std::uint32_t>(app + 4 + vbtable[1]);
     }
-    return reinterpret_cast<framework::CThread*>(self)->Start(parent);
+    return self->CThread::Start(parent);
 }
 
 // Purpose: records whether the application is active (the game threads
@@ -234,8 +234,8 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
     self->drawer = nullptr;
     self->window = nullptr;
     self->frames = 0;
-    self->waitable.vtable = kGameDrawThreadVtable;
-    self->waitable.handle.vtable = kGameDrawThreadHandleVtable;
+    self->vtable = kGameDrawThreadVtable;
+    self->handle.vtable = kGameDrawThreadHandleVtable;
     g_drawThread = self;
     return self;
 }
@@ -244,8 +244,8 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
 // CWin32Handle part, 4 bytes in).
 void __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* /*edx*/) {
     auto* const thread = reinterpret_cast<CGameDrawThread*>(static_cast<std::uint8_t*>(handle) - 4);
-    thread->waitable.vtable = kGameDrawThreadVtable;
-    thread->waitable.handle.vtable = kGameDrawThreadHandleVtable;
+    thread->vtable = kGameDrawThreadVtable;
+    thread->handle.vtable = kGameDrawThreadHandleVtable;
     g_drawThread = nullptr;
     S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(handle, nullptr);
 }
@@ -418,7 +418,7 @@ std::uint32_t CallTarget(const Guarded* g) {
         case Target::Start: return g->f->start(self, nullptr);
         case Target::GameOnActivate: return g->f->gameOnActivate(self, nullptr, g->argument) & 0xff;
         case Target::Construct: return Rel(g->f->construct(self, nullptr));
-        case Target::Destroy: g->f->destroy(&self->waitable.handle, nullptr); return 0u;
+        case Target::Destroy: g->f->destroy(&self->handle, nullptr); return 0u;
         case Target::StartWithWindow:
             return g->f->startWithWindow(self, nullptr, reinterpret_cast<void*>(g->argument));
         case Target::OnStart: return (g->f->onStart(self, nullptr), 0u);
@@ -465,7 +465,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     drawerVtable[kDrawerSlotShutdown] = reinterpret_cast<void*>(&FakeSlot0<0x100 + kDrawerSlotShutdown>);
     static void* exceptionVtable[1] = {reinterpret_cast<void*>(&FakeExceptionDelete)};
     if (target != Target::Construct && target != Target::Destroy) {
-        fx.thread.waitable.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
+        fx.thread.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
     }
     fx.drawerVtable = drawerVtable;
     fx.exceptionVtable = exceptionVtable;
@@ -512,8 +512,8 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         }
     };
     unpoint(fx.thread.drawer);
-    if (fx.thread.waitable.vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
-        fx.thread.waitable.vtable = 0;
+    if (fx.thread.vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
+        fx.thread.vtable = 0;
     }
     fx.drawerVtable = nullptr;
     fx.exceptionVtable = nullptr;

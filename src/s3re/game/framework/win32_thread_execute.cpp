@@ -206,20 +206,20 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     }
     CStructuredException& copy = g_caughtStructuredException.get();
     const CStructuredException& source = *frame->caughtStructured;
-    copy.base.vbase = vbtables::kCStructuredException;
+    copy.vbase = vbtables::kCStructuredException;
     g_caughtStructuredGuard = static_cast<std::uint8_t>(guard | kGuardConstructed);
-    copy.base.vtable = vtables::kCObject;
-    msvc6::String* const message = &copy.base.message;
+    copy.vtable = vtables::kCObject;
+    msvc6::String* const message = &copy.message;
     message->allocator = frame->allocatorByte;
     frame->ehState = kEhStateCopyingMessage;
     msvc6::detail::Clear(message);
-    msvc6::String_AssignSubstr(message, nullptr, &source.base.message, 0, kWholeString);
-    copy.base.vtable = vtables::kCRunTimeError;
+    msvc6::String_AssignSubstr(message, nullptr, &source.message, 0, kWholeString);
+    copy.vtable = vtables::kCRunTimeError;
     copy.code = source.code;
     std::memcpy(&copy.record, &source.record, sizeof(copy.record));
     std::memcpy(&copy.context, &source.context, sizeof(copy.context));
     frame->ehState = kEhStateInCatch;
-    copy.base.vtable = vtables::kCStructuredException;
+    copy.vtable = vtables::kCStructuredException;
     S3RE_CALL(kAtExit, msvc6::Crt_atexit)(kDestroyCaughtStatic);
 }
 

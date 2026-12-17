@@ -224,13 +224,13 @@ S3RE_HOOK(0x00613220, Win32_CHResult_Construct, decltype(&Win32_CHResult_Constru
 s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(CHResult* error, void* /*edx*/, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        error->base.vbase = vbtables::kCHResult;
+        error->vbase = vbtables::kCHResult;
     }
-    Win32_CRunTimeError_Construct(reinterpret_cast<s3re::game::framework::CException*>(error), nullptr, msg, 0);
+    Win32_CRunTimeError_Construct(error, nullptr, msg, 0);
     error->code = code;
     framework::MakeEmpty(&error->location, static_cast<std::uint8_t>(mostDerived));
     msvc6::String_AssignSubstr(&error->location, nullptr, location, 0, 0xFFFFFFFFu);
-    error->base.vtable = vtables::kCHResult;
+    error->vtable = vtables::kCHResult;
     DescribeAndDiscard(error, kCHResultDescribe);
     return error;
 }
@@ -283,9 +283,9 @@ String* __fastcall Win32_CHResult_Describe(CHResult* error, void* /*edx*/, Strin
     const std::uint8_t allocator = 0;
     if ((code & kFacilityMask) == kFacilityWin32) {
         if (FormatSystemMessage(code & kWin32CodeMask, &systemText) == 0) {
-            sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&error->base.message));
+            sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&error->message));
         } else {
-            const char* const at = msvc6::detail::CStr(&error->base.message);
+            const char* const at = msvc6::detail::CStr(&error->message);
             String described;
             framework::MakeEmpty(&described, allocator);
             if (systemText != nullptr) {
@@ -297,7 +297,7 @@ String* __fastcall Win32_CHResult_Describe(CHResult* error, void* /*edx*/, Strin
         }
     } else {
         FormatSystemMessage(code, &systemText);  // result not checked
-        const char* const at = msvc6::detail::CStr(&error->base.message);
+        const char* const at = msvc6::detail::CStr(&error->message);
         String described;
         framework::MakeEmpty(&described, allocator);
         if (systemText != nullptr) {
@@ -401,11 +401,11 @@ void ConstructCodeException(void* self, const String* msg, std::uint32_t code, s
                             std::uint32_t vbase, std::uint32_t vtable, std::uintptr_t describe) {
     CCodeException* const error = static_cast<CCodeException*>(self);
     if (mostDerived != 0) {
-        error->base.vbase = vbase;
+        error->vbase = vbase;
     }
     Win32_CRunTimeError_Construct(static_cast<s3re::game::framework::CException*>(self), nullptr, msg, 0);
     error->code = code;
-    error->base.vtable = vtable;
+    error->vtable = vtable;
     DescribeAndDiscard(self, describe);
 }
 
@@ -440,7 +440,7 @@ String* __fastcall Win32_CMMException_Describe(CCodeException* error, void* /*ed
     String withNumber, withAt, whole;
     msvc6::String_ConcatChars(&withNumber, &head, Number(kUltoa, error->code, digits));
     msvc6::String_ConcatString(&withAt, &withNumber, &at);
-    msvc6::String_ConcatString(&whole, &withAt, &error->base.message);
+    msvc6::String_ConcatString(&whole, &withAt, &error->message);
     msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
     String* const destroyed[] = {&whole, &withAt, &withNumber, &head, &at};
     for (String* s : destroyed) {
@@ -501,7 +501,7 @@ String* __fastcall Win32_CMCIException_Describe(CCodeException* error, void* /*e
     msvc6::String_ConcatString(&withOpen, &withNumber, &open);
     msvc6::String_ConcatChars(&withText, &withOpen, mciText);
     msvc6::String_ConcatString(&withClose, &withText, &closeAt);
-    msvc6::String_ConcatString(&whole, &withClose, &error->base.message);
+    msvc6::String_ConcatString(&whole, &withClose, &error->message);
     msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
     framework::CallEraseAndFree(&whole);
     String* const destroyed[] = {&withClose, &withText, &withOpen, &withNumber, &head, &open, &closeAt};

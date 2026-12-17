@@ -213,10 +213,10 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::ui
                                                                   nullptr, kCapacity, kGrow);
     seen.vtable = kSortedVtable;
     ClearSyncList(self);
-    for (std::uint32_t i = 0; i < self->game.playerIndex.length; ++i) {
+    for (std::uint32_t i = 0; i < self->playerIndex.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kFixIndex, watcom::Record8Vector_FixIndex)(
-            &self->game.playerIndex, nullptr, i);
-        InsertSorted(&gone, self->game.playerIndex.data + at * 8);
+            &self->playerIndex, nullptr, i);
+        InsertSorted(&gone, self->playerIndex.data + at * 8);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
@@ -231,13 +231,13 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::ui
             std::uint32_t pair[2];
             S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(pair, nullptr, id, 0);
             std::uint32_t pos = 0;
-            const bool known = self->game.playerIndex.length != 0 && Find(Word(&self->game.playerIndex), Word(pair), kModeAny, &pos) != 0;
+            const bool known = self->playerIndex.length != 0 && Find(Word(&self->playerIndex), Word(pair), kModeAny, &pos) != 0;
             if (known) {
                 pos = 0;
                 if (gone.length != 0 && Find(Word(&gone), Word(&id), kModeExact, &pos) != 0) {
                     S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(&gone, nullptr, pos);
                 }
-                player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
+                player = self->GetPlayer(id);
             } else if (!SyncHas(self, id)) {
                 GameDebugLog(texts::kNetAddingAddSync, id);
                 AddSync(self, id, kSyncAdd, g_importTimeGetTime.get()());
@@ -398,8 +398,8 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     }
     kit::Link(b, kThis + 0x10, kSessionVtable);
     kit::Put(b, kSessionVtable + 4 * kFindSlot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&SessionFindStub)));
-    session->game.playerIndex.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
-    session->game.playerIndex.length = players;
+    session->playerIndex.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
+    session->playerIndex.length = players;
     session->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject)));
 }

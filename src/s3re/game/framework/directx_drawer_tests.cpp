@@ -224,9 +224,9 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         std::memcpy(a, bytes.data(), kArenaBytes);
         g_arenas[side] = a;
         auto* const drawer = reinterpret_cast<framework::CGameDrawer*>(a + kDrawer);
-        drawer->draw.vtable = Address(FakeDDraw::GameVtable());
-        drawer->draw.directDraw = reinterpret_cast<ddraw::DirectDraw*>(FakeDDraw::DirectDraw());
-        drawer->draw.owns = owns;
+        drawer->vtable = Address(FakeDDraw::GameVtable());
+        drawer->directDraw = reinterpret_cast<ddraw::DirectDraw*>(FakeDDraw::DirectDraw());
+        drawer->owns = owns;
         std::memset(g_pools[side], 0xcd, sizeof(g_pools[side]));
         g_poolNext = 0;
         std::vector<std::uint32_t> elements;
@@ -247,7 +247,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         std::uint32_t vbtable = vtables::kCPrimarySurface_vbtable;
         std::memcpy(a + kPrimary, &vbtable, 4);
         auto* const base = reinterpret_cast<framework::CSurface*>(a + kPrimary + 4);
-        base->simple.vtable = Address(FakeDDraw::GameVtable());
+        base->vtable = Address(FakeDDraw::GameVtable());
         drawer->primary = hasPrimary ? a + kPrimary : nullptr;
         if (modesData) {
             modeBlocks[side] = msvc6::GameOperatorNew(16);

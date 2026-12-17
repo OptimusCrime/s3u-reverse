@@ -41,8 +41,7 @@ static_assert(sizeof(CSoundFile) == 0x14);
 // DirectX::CMemorySoundFile (0x38 bytes, vtable 0x65cf20: 0 scalar deleting
 // destructor 0x5c2780, 1 Open and 2 Close 0x5c27b0 (rewind), 3 GetFormat
 // 0x5c27c0, 4 Read 0x5c2800): a sample in memory (the mapped SND file).
-struct CMemorySoundFile {
-    CSoundFile base;          // +0x00 name "memory mapped file"
+struct CMemorySoundFile : CSoundFile {
     WaveFormat format;        // +0x14 as converted by the constructor
     std::uint8_t pad26[2];    // +0x26
     const std::uint8_t* data;  // +0x28 the PCM data
@@ -110,8 +109,7 @@ static_assert(sizeof(CSoundEffect) == 0xc0);
 // DirectX::CDirectSoundException (0x20 bytes, vtable 0x65cea4: 0 scalar
 // deleting destructor, 1 Describe; virtual base Win32::CRunTimeError via
 // the vbtable 0x65ceac).
-struct CDirectSoundException {
-    CException base;      // +0x00
+struct CDirectSoundException : CException {
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectSoundBuffer::DSPlay", ...)
 };

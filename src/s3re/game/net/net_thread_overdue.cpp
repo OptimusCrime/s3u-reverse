@@ -93,7 +93,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, vo
     if (self->is_host != 0) {
         watcom::IntVector found;
         const std::uint32_t result =
-            Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
+            Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
         if (result != Word(&ids)) {
             if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length > 0) {
                 ids.length = 0;

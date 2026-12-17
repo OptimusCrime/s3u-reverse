@@ -159,7 +159,7 @@ S3RE_HOOK(0x0057ab20, LOCAL_WARE_REQUEST_NOTE_Init,decltype(&LOCAL_WARE_REQUEST_
 // request agent's slot 3 from its house request).
 void __fastcall LOCAL_WARE_REQUEST_NOTE_Init(s3re::game::ai::RequestNote* self, void* /*edx*/, std::uint32_t buildingType,
                                                      std::uint32_t x, std::uint32_t y) {
-    BLACK_BOARD_NOTE_Init(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(self), nullptr, Value(NoteType::LocalWareRequest));
+    BLACK_BOARD_NOTE_Init(self, nullptr, Value(NoteType::LocalWareRequest));
     RequestNote* note = self;
     note->building_type = static_cast<std::uint16_t>(buildingType);
     note->x = static_cast<std::uint16_t>(x);
@@ -191,7 +191,7 @@ S3RE_HOOK(0x005801c0, T_DO_BUILD_HOUSE_NOTE_Construct, decltype(&T_DO_BUILD_HOUS
 // Purpose: Constructor of an order to build a house.
 ai::RequestNote* __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(s3re::game::ai::RequestNote* self, void* /*edx*/, std::uint32_t buildingType,
                                                         std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    self->base.vtable = vtables::kDoBuildHouseNote;
+    self->vtable = vtables::kDoBuildHouseNote;
     T_DO_BUILD_HOUSE_NOTE_Init(self, nullptr, buildingType, x, y, value);
     return self;
 }
@@ -216,21 +216,21 @@ S3RE_HOOK(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init, GroundInitFn, Original_HOU
 // may go, and whether the building needs a military site.
 void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(HouseGroundRequestNote* note, void* /*edx*/, std::uint32_t buildingType,
                                                std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
-    reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->Init(Value(NoteType::HouseGroundRequest));
-    note->request.building_type = static_cast<std::uint16_t>(buildingType);
-    note->request.x = static_cast<std::uint16_t>(x);
-    note->request.y = static_cast<std::uint16_t>(y);
-    note->request.value22 = kNoValue;
-    note->request.state = kNoValue;
-    note->request.reports = kNoValue;
+    note->BlackBoardNote::Init(Value(NoteType::HouseGroundRequest));
+    note->building_type = static_cast<std::uint16_t>(buildingType);
+    note->x = static_cast<std::uint16_t>(x);
+    note->y = static_cast<std::uint16_t>(y);
+    note->value22 = kNoValue;
+    note->state = kNoValue;
+    note->reports = kNoValue;
     note->spiral.SetSize(g_aiMapSizeX, g_aiMapSizeY);
-    note->spiral.SetPosition(note->request.x, note->request.y);
+    note->spiral.SetPosition(note->x, note->y);
     note->max_radius = static_cast<std::uint16_t>(radius);
     note->spiral_ring = 0;
     note->found = 0;
     note->skip_check = 0;
     const auto siteKindOf = reinterpret_cast<SiteKindFn>(kSiteKindOf);
-    const auto kind = static_cast<std::uint8_t>(siteKindOf(note->request.building_type));
+    const auto kind = static_cast<std::uint8_t>(siteKindOf(note->building_type));
     note->military = kind == kMilitarySite ? 1 : 0;
 }
 
@@ -427,7 +427,7 @@ void __fastcall WrongGroundInit(HouseGroundRequestNote* note, void* edx, std::ui
     // Wrong: the spiral's size is height x width.
     HOUSE_GROUND_REQUEST_NOTE_Init(note, edx, buildingType, x, y, radius);
     note->spiral.SetSize(g_aiMapSizeY, g_aiMapSizeX);
-    note->spiral.SetPosition(note->request.x, note->request.y);
+    note->spiral.SetPosition(note->x, note->y);
 }
 
 }  // namespace

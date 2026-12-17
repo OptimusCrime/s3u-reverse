@@ -50,8 +50,7 @@ struct SyncInfoNode {
     }
     const SyncInfoNode* Next() const { return FromLink(next); }
 };
-struct NetSession {
-    framework::CGameNetSession game;  // +0x00 the base class
+struct NetSession : framework::CGameNetSession {
     std::uint8_t unk0f5[0xf8 - sizeof(framework::CGameNetSession)];
     s3re::game::framework::CLocalPlayer* local_player;  // +0xf8
     std::uint32_t remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host

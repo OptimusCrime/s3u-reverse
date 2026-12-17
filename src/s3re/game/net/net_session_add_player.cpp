@@ -177,7 +177,7 @@ void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t re
     __try {
         (self)
             ->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(
-                                 (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id)),
+                                 self->GetPlayer(id)),
                              kAllPlayers, reason);
     } __finally {
         if (AbnormalTermination()) {
@@ -215,7 +215,7 @@ std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id
 void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPacket* packet) {
     __try {
         auto* const player = reinterpret_cast<framework::CPlayer*>(
-            static_cast<std::uintptr_t>((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id)));
+            static_cast<std::uintptr_t>(self->GetPlayer(id)));
         self->local_player->Send(player, kSendGuaranteed, packet,
                                                                      sizeof(GameSetupPacket));
     } __finally {
@@ -284,15 +284,15 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
     const std::uint32_t id = reinterpret_cast<const DirectPlayPlayerView*>(static_cast<std::uintptr_t>(player))->id;
     if (self->closed != 0) {
         if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) != 0) {
-            (reinterpret_cast<framework::CGameNetSession*>(self))
-                ->OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
+            self
+                ->CGameNetSession::OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         GameDebugLog(texts::kNetOnAddPlayer, id);
-        (reinterpret_cast<framework::CGameNetSession*>(self))
-            ->OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
+        self
+            ->CGameNetSession::OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
         net::SyncInfoDictionary* const sync = &self->sync_list;
         sync->key = id;
         if (watcom::SkipListOf(sync)->BaseFind(&sync->key) != nullptr) {
@@ -301,8 +301,8 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
         if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) == 0) {
-            AttachPlayerGuarded(reinterpret_cast<framework::CGameNetSession*>(self), id);
-        } else if (AddPlayerGuarded(reinterpret_cast<framework::CGameNetSession*>(self), id) == 0) {
+            AttachPlayerGuarded(self, id);
+        } else if (AddPlayerGuarded(self, id) == 0) {
             GameDebugLog(texts::kNetKillPlayerGameFull);
             KillJoiningPlayer(self, id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
         } else {

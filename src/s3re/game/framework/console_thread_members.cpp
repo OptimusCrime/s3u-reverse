@@ -218,7 +218,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         return;
     }
     if (self->mouse != 0) {
-        reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DIUnacquire();
+        self->mouse->DIUnacquire();
     }
     if (self->mouse != 0) {
         DeleteObject(reinterpret_cast<std::uintptr_t>(self->mouse));

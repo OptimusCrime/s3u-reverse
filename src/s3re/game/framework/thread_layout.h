@@ -110,8 +110,7 @@ struct CWaitableBag {
 static_assert(sizeof(CWaitableBag) == 0x1c);
 
 // Win32::CEvent: a CWaitable whose handle is a Windows event.
-struct CEvent {
-    CWaitable waitable;  // +0x00
+struct CEvent : CWaitable {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CEvent* Construct();
@@ -124,8 +123,7 @@ struct CEvent {
 static_assert(sizeof(CEvent) == 0x14);
 
 // Win32::CThread: a CWaitable plus the thread's start parameters.
-struct CThread {
-    CWaitable waitable;    // +0x00
+struct CThread : CWaitable {
     std::uint32_t threadId;  // +0x14 (PostThreadMessage 0x60f480 posts to it)
     std::uint32_t state;     // +0x18 1 after construction; Execute 0x60e2d0: 5 while OnStart runs, then
                              //       (state & ~1) | 2 for Main and OnExit, 0x12 when the body has ended

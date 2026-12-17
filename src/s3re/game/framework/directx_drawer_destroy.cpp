@@ -99,12 +99,12 @@ void DestroyMembersAfterThrow(CGameDrawer* drawer) {
     Call(S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0), &drawer->devices);
     Call(S3RE_CALL(kPaletteListDestroy, watcom::SListDestructor_5b7a30), &drawer->palettes);
     Call(S3RE_CALL(kSurfaceListDestroy, watcom::SListDestructor_5b79c0), &drawer->surfaces);
-    reinterpret_cast<framework::CDirectDraw*>(drawer)->Destroy();
+    drawer->CDirectDraw::Destroy();
 }
 
 void ShutdownIfConnected(CGameDrawer* drawer) {
     __try {
-        if (drawer->draw.directDraw != nullptr) {
+        if (drawer->directDraw != nullptr) {
             drawer->Shutdown();
         }
     } __finally {
@@ -164,14 +164,14 @@ S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy_5b6d70, decltype(&DirectX_CGam
 // palette lists and its device and display-mode lists.
 void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void* /*edx*/) {
     auto* const drawer = self;
-    drawer->draw.vtable = vtables::kCGameDrawer;
+    drawer->vtable = vtables::kCGameDrawer;
     ShutdownIfConnected(drawer);
     g_drawer = nullptr;
     DestroyModes(drawer->modes);
     DestroyDevices(drawer->devices);
     DestroyPalettes(drawer->palettes);
     DestroySurfaces(drawer->surfaces);
-    reinterpret_cast<framework::CDirectDraw*>(drawer)->Destroy();
+    drawer->CDirectDraw::Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -267,7 +267,7 @@ void CompareDestroy(test::Context& ctx, DestroyFn candidate, int cases) {
         ctx.rng().Fill(start, sizeof(start));
         auto* view = reinterpret_cast<CGameDrawer*>(start);
         if (ctx.rng().Chance(1, 3)) {
-            view->draw.directDraw = nullptr;
+            view->directDraw = nullptr;
         }
         view->devices.unk10 = static_cast<std::int32_t>(ctx.rng().Below(5)) - (ctx.rng().Chance(1, 8) ? 3 : 0);
         if (ctx.rng().Chance(1, 3)) {
@@ -278,7 +278,7 @@ void CompareDestroy(test::Context& ctx, DestroyFn candidate, int cases) {
         }
         const bool modesBlock = ctx.rng().Chance(2, 3);
         const bool devicesBlock = ctx.rng().Chance(2, 3);
-        const bool shutdownThrows = view->draw.directDraw != nullptr && ctx.rng().Chance(1, 5);
+        const bool shutdownThrows = view->directDraw != nullptr && ctx.rng().Chance(1, 5);
         const std::uint64_t seed = ctx.rng().Next64();
         const DestroyOutcome a =
             RunDestroy(Original_DirectX_CGameDrawer_Destroy_5b6d70, start, seed, modesBlock, devicesBlock,
@@ -301,7 +301,7 @@ void CompareDestroy(test::Context& ctx, DestroyFn candidate, int cases) {
 // Wrong: the devices' entries are destroyed with flag 1.
 std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
     auto* const drawer = static_cast<CGameDrawer*>(self);
-    drawer->draw.vtable = vtables::kCGameDrawer;
+    drawer->vtable = vtables::kCGameDrawer;
     ShutdownIfConnected(drawer);
     g_drawer = nullptr;
     DestroyModes(drawer->modes);

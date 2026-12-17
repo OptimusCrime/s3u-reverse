@@ -624,7 +624,7 @@ void LogGameSetup(CLogicThread* self) {
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(reinterpret_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
-    reinterpret_cast<framework::CThread*>(self)->SetPriority(1);
+    self->SetPriority(1);
     Call(kTimerCreate, self->timer, 0, 0, 0);
     Call(kTimerStartPeriodic, self->timer, kTimerPeriodMs);
     framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->timer));

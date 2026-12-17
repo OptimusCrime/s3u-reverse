@@ -176,10 +176,10 @@ void LogText(const char* text) {
 // heap; record and context from the plan, so both runs throw the same).
 void MakeStructured(CStructuredException* e, std::uint32_t code) {
     std::memset(e, 0, sizeof(*e));
-    e->base.vtable = vtables::kCStructuredException;
-    e->base.vbase = vbtables::kCStructuredException;
+    e->vtable = vtables::kCStructuredException;
+    e->vbase = vbtables::kCStructuredException;
     const char* message = g_script->plan->message;
-    msvc6::String_AssignChars(&e->base.message, nullptr, message, msvc6::detail::Length(message));
+    msvc6::String_AssignChars(&e->message, nullptr, message, msvc6::detail::Length(message));
     e->code = code;
     test::Rng content(g_script->plan->contentSeed);
     content.Fill(&e->record, sizeof(e->record));
@@ -261,8 +261,8 @@ void __fastcall SlotHandleUnhandled(FakeThread* self, void*, std::uint32_t kind,
                                                                                                     : address});
     if (address == g_caughtStructuredException.address()) {
         const CStructuredException& e = g_caughtStructuredException.get();
-        Log({e.base.vtable, e.base.vbase, e.code, e.record.ExceptionCode, e.context.Eip});
-        LogText(msvc6::detail::CStr(&e.base.message));
+        Log({e.vtable, e.vbase, e.code, e.record.ExceptionCode, e.context.Eip});
+        LogText(msvc6::detail::CStr(&e.message));
     }
     if (plan.handlerThrows) {
         std::uint32_t pointer = plan.handlerPointer;
@@ -343,7 +343,7 @@ Outcome Run(ThreadExecuteFn fn, const Plan& plan) {
     if (plan.staticConstructed) {
         g_caughtStructuredGuard |= 1;
         std::memset(&copy, 0, sizeof(copy));  // an earlier copy (empty message)
-        copy.base.vtable = vtables::kCStructuredException;
+        copy.vtable = vtables::kCStructuredException;
         copy.code = 0x5a5a5a5a;
     } else {
         g_caughtStructuredGuard &= static_cast<std::uint8_t>(~1u);
@@ -363,9 +363,9 @@ Outcome Run(ThreadExecuteFn fn, const Plan& plan) {
     if (!plan.staticConstructed && (out.guard & 1) != 0) {
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(&copy);
         out.copy.assign(bytes, bytes + sizeof(copy));
-        std::memset(out.copy.data() + offsetof(CStructuredException, base.message.ptr), 0, 4);
-        out.copyText = msvc6::detail::CStr(&copy.base.message);
-        msvc6::String_TidyFree(&copy.base.message, nullptr);
+        std::memset(out.copy.data() + offsetof(CStructuredException, message.ptr), 0, 4);
+        out.copyText = msvc6::detail::CStr(&copy.message);
+        msvc6::String_TidyFree(&copy.message, nullptr);
     }
     std::memcpy(reinterpret_cast<void*>(kStaticBegin), savedStatic, kStaticBytes);  // raw-ok: save/restore
     out.log = std::move(script.log);

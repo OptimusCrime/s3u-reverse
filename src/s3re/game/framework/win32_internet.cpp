@@ -500,10 +500,10 @@ framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::ga
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).
 void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle) {
-    reinterpret_cast<s3re::game::framework::CInternetHandle*>(self)->Construct(handle, 0);
+    self->CInternetHandle::Construct(handle, 0);
     CFTPSession* const session = self;
     session->bytesReceived = 0;
-    session->base.vtable = vtables::kCFTPSession;
+    session->vtable = vtables::kCFTPSession;
     return self;
 }
 
@@ -515,7 +515,7 @@ std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSe
     CFTPSession* const session = self;
     session->bytesReceived = 0;
     const std::uint32_t result = S3RE_CALL_AS(kFtpGetFile, Win32_CWininetLoader_FtpGetFileA, FtpGetFileFn)(
-        session->base.handle, remote, local, failIfExists, attributes, flags, self);
+        session->handle, remote, local, failIfExists, attributes, flags, self);
     if (result == 0) {
         if (g_importGetLastError.get()() == kErrorInternetExtendedError) {
             ThrowServerAnswer(texts::kResultExpression.c_str(), kLineGetFileAnswer, texts::kGetFileWhere.c_str(),
@@ -550,7 +550,7 @@ using FtpStatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CF
 // lobby's FTP thread shows, probably).
 std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status,
                                                             std::uint32_t info, std::uint32_t length) {
-    std::uint32_t result = reinterpret_cast<framework::CInternetHandle*>(self)->OnStatusCallback(status, info, length);
+    std::uint32_t result = self->CInternetHandle::OnStatusCallback(status, info, length);
     if (status == kStatusResponseReceived) {
         CFTPSession* const session = self;
         const std::uint32_t received = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(info));

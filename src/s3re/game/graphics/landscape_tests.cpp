@@ -139,7 +139,7 @@ CreateResult RunCreate(CreateFn fn, CreateFixture& fx, const std::uint32_t* mask
     std::memcpy(object, fx.object, sizeof(object));
     auto* surface = reinterpret_cast<CLandscapeSurface*>(object);
     fx.iface[0] = const_cast<void**>(FakeSurfaceVtable());
-    surface->surface.simple.surface = reinterpret_cast<ddraw::Surface*>(fx.iface);
+    surface->surface = reinterpret_cast<ddraw::Surface*>(fx.iface);
     surface->table94 = t94.data();
     surface->table9c = t9c.data();
     surface->colours = ta0.data();
@@ -178,7 +178,7 @@ CreateResult RunCreate(CreateFn fn, CreateFixture& fx, const std::uint32_t* mask
         p -= reinterpret_cast<std::uint32_t>(t9c.data());
         std::memcpy(t94.data() + 4 * i, &p, 4);
     }
-    surface->surface.simple.surface = nullptr;
+    surface->surface = nullptr;
     surface->table94 = surface->table9c = surface->colours = surface->tableA4 = nullptr;
     std::memcpy(out.object, object, sizeof(object));
     out.t94 = t94;
@@ -309,7 +309,7 @@ RenderResult RunRender(RenderTerrainFn fn, RenderFixture& fx, std::uint64_t seed
     std::memcpy(object, fx.object, sizeof(object));
     auto* surface = reinterpret_cast<CLandscapeSurface*>(object);
     fx.iface[0] = const_cast<void**>(FakeSurfaceVtable());
-    surface->surface.simple.surface = reinterpret_cast<ddraw::Surface*>(fx.iface);
+    surface->surface = reinterpret_cast<ddraw::Surface*>(fx.iface);
     surface->table94 = fx.table94;
     surface->tableA4 = fx.shades.data();
     FakeSurfaceScript script;
@@ -338,7 +338,7 @@ RenderResult RunRender(RenderTerrainFn fn, RenderFixture& fx, std::uint64_t seed
     out.logs = logs.Take();
     g_surfaceScript = nullptr;
     ClearArgs(out.calls, kSurfaceLock, 1);
-    surface->surface.simple.surface = nullptr;
+    surface->surface = nullptr;
     surface->table94 = surface->tableA4 = nullptr;
     std::memcpy(out.object, object, sizeof(object));
     out.log = script.log;

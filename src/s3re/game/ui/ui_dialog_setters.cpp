@@ -487,7 +487,7 @@ std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, con
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
 std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, std::uint32_t dcOut) {
     const std::int32_t hr =
-        self->simple.surface->GetDC(reinterpret_cast<void**>(static_cast<std::uintptr_t>(dcOut)));
+        self->surface->GetDC(reinterpret_cast<void**>(static_cast<std::uintptr_t>(dcOut)));
     if (hr == 0 || hr == ddraw::kWasStillDrawing) {
         return hr;
     }
@@ -924,7 +924,7 @@ ui::CScreenElement* __fastcall WrongGetCell(ui::CImageButton* self, void* edx, s
     return CListView_GetCell(reinterpret_cast<ui::CListView*>(self), edx, column, line);
 }
 std::int32_t __fastcall WrongReleaseDC(CButton* self, void* edx, framework::CSurface* surface, std::uint32_t dc) {
-    const std::int32_t hr = surface->simple.surface->ReleaseDC(
+    const std::int32_t hr = surface->surface->ReleaseDC(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(dc)));  // no retry
     (void)self;
     (void)edx;

@@ -235,7 +235,7 @@ void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::ui
                               Call1(kNewLink, Word(&thread->waits.waitables), Word(&value)))));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
-    const std::uint32_t out = reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CGameNetSession*>(thread->session)->GetSessionDesc(&desc));
+    const std::uint32_t out = reinterpret_cast<std::uintptr_t>(thread->session->GetSessionDesc(&desc));
     std::memcpy(guid, reinterpret_cast<framework::CRunningSession*>(out)->GetInstance(), 16);
     DestroyString(&desc.name);
 }

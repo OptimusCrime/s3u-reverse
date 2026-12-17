@@ -379,7 +379,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
         VectorBase taken{};
         const std::uint32_t result =
             Address(static_cast<CLobbyManager*>(self->lobby_client)
-                        ->TakeChatMessages(reinterpret_cast<lobby::ChatMessageVector*>(&taken)));
+                        ->TakeChatMessages(static_cast<lobby::ChatMessageVector *>(&taken)));
         c.Push(kChatVectorDestroy, &taken);
         if (result != Address(&messages)) {
             S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)(&messages, nullptr, 0);

@@ -142,7 +142,7 @@ S3RE_HOOK(0x005846a0, COMPUTER_PLAYER_AGENT_Run, RunFn, Original_COMPUTER_PLAYER
 void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(void* /*self*/, void* /*edx*/, RequestNote* parent,
                                                     BlackBoardNote* /*child*/, std::uint32_t result,
                                                     std::uint32_t value) {
-    ActivateNote(&parent->base);
+    ActivateNote(parent);
     if (static_cast<std::uint16_t>(result) == kSucceeded) {
         parent->state = kBuildPlaced;
         return;
@@ -155,7 +155,7 @@ void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(void* /*self*/, void* /*edx*
 // with the site only if both succeeded).
 void __fastcall HOUSE_REQUEST_AGENT_NoteReported(void* /*self*/, void* /*edx*/, RequestNote* parent,
                                                  BlackBoardNote* child, std::uint32_t result, std::uint32_t value) {
-    auto* request = reinterpret_cast<HouseRequestNote*>(parent);
+    auto* request = static_cast<HouseRequestNote *>(parent);
     switch (child->type) {
     case Value(NoteType::LocalWareRequest):
         if (static_cast<std::uint16_t>(result) != 0) {
@@ -175,11 +175,11 @@ void __fastcall HOUSE_REQUEST_AGENT_NoteReported(void* /*self*/, void* /*edx*/, 
     if (parent->reports != kExpectedReports) {
         return;
     }
-    SetFlags(&parent->base, kNoteFlagReported);
+    SetFlags(parent, kNoteFlagReported);
     if (parent->state == kBothOk) {
-        Report(&parent->base, kSucceeded, request->site);
+        Report(parent, kSucceeded, request->site);
     } else {
-        Report(&parent->base, 0, parent->state);
+        Report(parent, 0, parent->state);
     }
 }
 
@@ -197,19 +197,19 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(void* /*self*/, v
                 CallNote(CallAddress(S3RE_CALL(kCheckAndImproveSite, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite)), note) != 0) {
                 note->found = 1;
                 S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr,
-                                                                               &note->request.base);
-                SetFlags(&note->request.base, kNoteFlagReported);
+                                                                               note);
+                SetFlags(note, kNoteFlagReported);
                 const std::uint32_t site = (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
                                            static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.x));
-                Report(&note->request.base, kSucceeded, site);
+                Report(note, kSucceeded, site);
                 return kSucceeded;
             }
         } else {
             note->skip_check = 0;
         }
         if (CallNote(CallAddress(S3RE_CALL(kNextSpiralPosition, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition)), note) == 0) {
-            SetFlags(&note->request.base, kNoteFlagReported);
-            Report(&note->request.base, 0, 0);
+            SetFlags(note, kNoteFlagReported);
+            Report(note, 0, 0);
             return kSucceeded;  // (AX 100 either way: the handler is done with the note)
         }
     }
@@ -440,7 +440,7 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
 void __fastcall WrongHouseReported(void* self, void* edx, RequestNote* parent, BlackBoardNote* child,
                                    std::uint32_t result, std::uint32_t value) {
     // Wrong: the ground request's site only on success.
-    auto* request = reinterpret_cast<HouseRequestNote*>(parent);
+    auto* request = static_cast<HouseRequestNote *>(parent);
     const std::uint32_t site = request->site;
     HOUSE_REQUEST_AGENT_NoteReported(self, edx, parent, child, result, value);
     if (child->type == Value(NoteType::HouseGroundRequest) && static_cast<std::uint16_t>(result) == 0) {
@@ -548,13 +548,13 @@ void ThrowOutOfMemory(const GameText& file, std::uint32_t line) {
 std::uint32_t AddNoteUnder(void* child, RequestNote* parent, void* agent) {
     return g_aiPlayer.get()->AddNoteUnder(
         reinterpret_cast<s3re::game::ai::BlackBoardNote *>(child),
-        reinterpret_cast<const s3re::game::ai::BlackBoardNote *>(parent),
+        parent,
         reinterpret_cast<const s3re::game::ai::BlackBoardAgent *>(agent));
 }
 
 void TakeNote(void* self, RequestNote* note) {
-    SetFlags(&note->base, kNoteFlagTaken);
-    note->base.handler = static_cast<const BlackBoardAgent*>(self)->kind;
+    SetFlags(note, kNoteFlagTaken);
+    note->handler = static_cast<const BlackBoardAgent*>(self)->kind;
 }
 
 }  // namespace
@@ -788,7 +788,7 @@ void UnblockTypeInArea(const RequestNote* note) {
 // times) and finally gives the order up, letting the area try that
 // building type again.
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(BlackBoardAgent* self, void* edx, RequestNote* note) {
-    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, edx, &note->base);
+    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, edx, note);
     bool success = false;
     if ((note->state & kBuildPlaced) != 0 &&
         static_cast<std::uint16_t>(CallAgentSlot(self, agent_slot::kExecute, note)) != 0) {
@@ -803,9 +803,9 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(BlackBoardAgent* self
         }
         UnblockTypeInArea(note);
     }
-    S3RE_CALL(kDoomNoteOf, CComputerPlayer_DoomNoteOf)(g_aiPlayer, nullptr, &note->base);
+    S3RE_CALL(kDoomNoteOf, CComputerPlayer_DoomNoteOf)(g_aiPlayer, nullptr, note);
     const std::uint32_t result = success ? kSucceeded : 0;
-    Report(&note->base, result, 0);
+    Report(note, result, 0);
     return result;
 }
 

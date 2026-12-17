@@ -331,7 +331,7 @@ std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t 
 // Purpose: The in-game network thread's shutdown: finishes the `-record`
 // event file (its header gets the last step) or closes the `-play` one.
 void __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
-    reinterpret_cast<framework::CGameThread*>(self)->OnExit();
+    self->CGameThread::OnExit();
     const NetThread* const thread = self;
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->last_step);
 }
@@ -539,7 +539,7 @@ std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*, std::
 void __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
     self->waits.waitables.ClearAndDestroy();
     Call0(kTimerStop, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)));
-    reinterpret_cast<framework::CGameThread*>(self)->OnExit();
+    self->CGameThread::OnExit();
 }
 
 // Purpose: Leaves the network session for the menus (net state 6).

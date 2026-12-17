@@ -118,7 +118,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
     DpName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
-    if (self->game.lobbyConnected != 0) {
+    if (self->lobbyConnected != 0) {
         CopyText(self->short_text, TextOf(&self->short_name));
         longText = TextOf(&self->long_name);
     } else {
@@ -141,7 +141,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
                                                              kLineLocalPlayer);
     }
     self->local_player->SetDirectPlay(
-        reinterpret_cast<s3re::game::framework::CDirectPlay *>(self));
+        self);
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(data))->GetSize();
     const std::uint32_t bytes = reinterpret_cast<framework::CLMGeneric*>(data)->GetData()->GetData();
     S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
@@ -253,10 +253,10 @@ int Compare(test::Context& ctx, CreateLocalPlayerFn ours, int cases) {
 std::uint32_t __fastcall WrongCreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name, std::uint32_t clan,
                                                 std::uint32_t text) {
     auto* const session = self;
-    const std::uint8_t flag = session->game.lobbyConnected;
-    session->game.lobbyConnected = 0;
+    const std::uint8_t flag = session->lobbyConnected;
+    session->lobbyConnected = 0;
     const std::uint32_t eax = CNetSession_CreateLocalPlayer(self, edx, name, clan, text);
-    session->game.lobbyConnected = flag;
+    session->lobbyConnected = flag;
     return eax;
 }
 

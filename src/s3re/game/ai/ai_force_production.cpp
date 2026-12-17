@@ -509,10 +509,10 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self
 // off the active list and reports to whoever asked whether the building's
 // worker can start (100) or not (0).
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* /*edx*/, RequestNote* note) {
-    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, &note->base);
-    reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->SetFlags(kNoteFlagWorkedOn);
+    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
+    note->SetFlags(kNoteFlagWorkedOn);
     const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(self, nullptr, note);
-    reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->ReportToRequester(found != 0 ? kToolFound : 0, 0);
+    note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
     return kWorkOnNoteResult;
 }
 
@@ -992,7 +992,7 @@ void CompareWorkOnNote(test::Context& ctx, WorkOnNoteFn candidate, int cases) {
 
 std::uint32_t __fastcall WrongWorkOnNote(void* self, void* edx, RequestNote* note) {
     // Wrong: reports 1 instead of 100.
-    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, &note->base);
+    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
     S3RE_CALL(kSetFlags, BLACK_BOARD_NOTE_SetFlags)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, kNoteFlagWorkedOn);
     const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(self, edx, note);
     S3RE_CALL(kReportToRequester, BLACK_BOARD_NOTE_ReportToRequester)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, found != 0 ? 1 : 0, 0);

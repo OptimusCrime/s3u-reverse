@@ -194,8 +194,7 @@ static_assert(offsetof(BlackBoardAgent, kind) == 4);
 // (building type, x, y, value) (0x56d510: type 15, small tower, value 32),
 // its HOUSE_REQUEST_NOTE gets the same four (0x56551c), a
 // LOCAL_WARE_REQUEST_NOTE the first three (0x5788aa).
-struct RequestNote {
-    BlackBoardNote base;          // 0x00
+struct RequestNote : BlackBoardNote {
     std::uint16_t unk1a;
     std::uint16_t building_type;  // 0x1c (G)
     std::uint16_t x;              // 0x1e (G)
@@ -214,8 +213,7 @@ static_assert(offsetof(RequestNote, reports) == 0x26);
 
 // HOUSE_REQUEST_NOTE: + the site its ground request found (x | y << 16,
 // HOUSE_REQUEST_AGENT::NoteReported 0x578920).
-struct HouseRequestNote {
-    RequestNote request;  // 0x00
+struct HouseRequestNote : RequestNote {
     std::uint32_t site;   // 0x28
 };
 static_assert(offsetof(HouseRequestNote, site) == 0x28);
@@ -859,8 +857,7 @@ static_assert(sizeof(WrappedPos) == 16);
 // ground for a building; its agent searches a spiral around (x, y)
 // (NextSpiralPosition 0x5763a0, CheckSite 0x5760d0). Set up by Init
 // 0x575d60.
-struct HouseGroundRequestNote {
-    RequestNote request;          // 0x00 (+0x22..+0x26 = 0xffff after Init)
+struct HouseGroundRequestNote : RequestNote {
     std::uint16_t found;          // 0x28 0 after Init; 1 once WorkOnNote 0x576530 found a site
     std::uint16_t unk2a;
     WrappedPos spiral;            // 0x2c the search position: map-sized, starting at (x, y)

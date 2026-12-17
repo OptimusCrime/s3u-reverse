@@ -126,7 +126,7 @@ S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSessio
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
 s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void*) {
-    reinterpret_cast<framework::CGameNetSession*>(self)->Construct(
+    self->CGameNetSession::Construct(
         static_cast<std::uint32_t>(g_applicationGuid.address()));
     ResetPlayerFields(self);
     MakeEmpty(&self->long_name);
@@ -135,7 +135,7 @@ s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* s
     self->sync_list.info.flags = 0;
     self->sync_list.info.unk04 = 0;
     self->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
-    self->game.play.vtable = vtables::kCNetSession;
+    self->vtable = vtables::kCNetSession;
     return self;
 }
 
@@ -151,7 +151,7 @@ void EraseAll(msvc6::String* s) {
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
 void __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
-    self->game.play.vtable = vtables::kCNetSession;
+    self->vtable = vtables::kCNetSession;
     net::SyncInfoDictionary* const sync = &self->sync_list;
     const std::uintptr_t syncAddress = reinterpret_cast<std::uintptr_t>(sync);
     sync->vtable = vtables::kWCSkipListBase_ULongSyncInfo;
@@ -164,7 +164,7 @@ void __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     msvc6::String_Tidy(&self->short_name, nullptr, 1);
     EraseAll(&self->long_name);
     msvc6::detail::TidyFreeReturningEax(&self->long_name);
-    reinterpret_cast<framework::CGameNetSession*>(self)->Destroy();
+    self->CGameNetSession::Destroy();
 }
 
 // Purpose: closes the network session when a multiplayer game is left:
@@ -191,7 +191,7 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
 void CloseDirectPlay(net::NetSession* self) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<framework::CGameNetSession*>(self)->DPClose();
+        self->DPClose();
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }

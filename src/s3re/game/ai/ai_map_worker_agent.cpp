@@ -691,13 +691,13 @@ struct WorkerScene {
         player()->area = area | (rng.Chance(1, 3) ? rng.Next32() & 0xffff0000u : 0);
         rng.Fill(notes.data(), notes.size() * sizeof(RequestNote));
         for (RequestNote& note : notes) {
-            note.base.type = static_cast<std::uint16_t>(rng.Chance(2, 3) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
+            note.type = static_cast<std::uint16_t>(rng.Chance(2, 3) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
             note.building_type = static_cast<std::uint16_t>(rng.Below(57));
             note.x = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
             note.y = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
             world->tiles[note.x][note.y].area = static_cast<std::uint16_t>(rng.Chance(1, 2) ? area : rng.Below(4));
             if (rng.Chance(1, 2)) {
-                player()->notes[rng.Below(kMaxNotes)] = &note.base;
+                player()->notes[rng.Below(kMaxNotes)] = &note;
             }
         }
         rng.Fill(dataBytes.data(), dataBytes.size());

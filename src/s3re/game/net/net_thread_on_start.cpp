@@ -159,7 +159,7 @@ void FindPlayers(NetThread* thread) {
 void FetchIds(VectorBase* ids) {
     watcom::IntVector fetched;  // filled by the callee
     const std::uint32_t from =
-        Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
+        Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
     framework::UndoOnUnwind(
         [&] {
             if (Word(ids) != from) {
@@ -169,7 +169,7 @@ void FetchIds(VectorBase* ids) {
         },
         [&] {
             S3RE_CALL(kSortedVectorDestroy, watcom::VectorDestructor_4143b0)(
-                reinterpret_cast<watcom::VectorBase*>(&fetched), nullptr);
+                &fetched, nullptr);
         });
     fetched.vtable = vtables::kWCVectorBase_int;
     fetched.Destroy();
@@ -258,7 +258,7 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
         },
         [&] {
             S3RE_CALL(kSortedVectorDestroy, watcom::VectorDestructor_4143b0)(
-                reinterpret_cast<watcom::VectorBase*>(&ids), nullptr);
+                &ids, nullptr);
         });
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data != 0) {

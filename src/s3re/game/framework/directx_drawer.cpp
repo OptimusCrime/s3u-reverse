@@ -276,7 +276,7 @@ namespace {
 
 // Create's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
-    reinterpret_cast<game::framework::CDirectDraw*>(self)->Connect(device);
+    self->Connect(device);
     using EnumFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags, void* desc, void* context,
                                               std::uintptr_t callback);
     return S3RE_CALL_AS(kDDEnumDisplayModes, DirectX_CDirectDraw_DDEnumDisplayModes, EnumFn)(self, nullptr, 0, nullptr,
@@ -309,7 +309,7 @@ S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Destroy,decltype(&DirectX_CGameDrawer_
 
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
 void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
-    self->draw.Disconnect();
+    self->Disconnect();
     framework::ValOrderedVector& modes = self->modes;
     const std::int32_t kept = modes.unk10 < 0 ? modes.unk10 : 0;
     msvc6::GameOperatorDelete(modes.data);

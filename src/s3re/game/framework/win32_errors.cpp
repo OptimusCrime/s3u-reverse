@@ -235,13 +235,13 @@ framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_Construct(s3re:
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
     }
-    Win32_CProgrammingError_Construct(reinterpret_cast<s3re::game::framework::CException*>(self), nullptr, &message, 0);
+    Win32_CProgrammingError_Construct(self, nullptr, &message, 0);
     EraseAndFree(&message);
     CAssertmentFailed* const failed = self;
     failed->expression = expression;
     failed->file = file;
     failed->line = line;
-    failed->base.vtable = vtables::kCAssertmentFailed;
+    failed->vtable = vtables::kCAssertmentFailed;
     String description;
     Win32_CAssertmentFailed_Describe(self, nullptr, &description);
     msvc6::String_Split(&description, nullptr);

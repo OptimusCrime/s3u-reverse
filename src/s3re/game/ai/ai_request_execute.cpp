@@ -150,7 +150,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
     if (static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(ai::LowWord(&x), ai::LowWord(&y))) != g_aiPlayerNumber) {
         return 0;
     }
-    const std::uint16_t type = self->request.building_type;
+    const std::uint16_t type = self->building_type;
     if (ai::SiteKindOf(type) == kMilitarySite) {
         if (S3RE_CALL(kNoSmallTowerNear, AI_NoSmallTowerNear)(x, y, g_aiPlayerNumber) == 0) {
             return 0;
@@ -167,7 +167,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
 // Purpose: The ground request agent's part of carrying out a request:
 // place the building.
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
-    return reinterpret_cast<HouseGroundRequestNote*>(note)->PlaceBuilding();
+    return static_cast<HouseGroundRequestNote *>(note)->PlaceBuilding();
 }
 
 namespace {
@@ -361,7 +361,7 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
         dataB = dataA;
         HouseGroundRequestNote noteA{};
         rng.Fill(&noteA, sizeof(noteA));
-        noteA.request.building_type = kTypes[rng.Below(12)];
+        noteA.building_type = kTypes[rng.Below(12)];
         noteA.spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap));
         noteA.spiral.y = static_cast<std::int16_t>(rng.Below(kTestMap));
         HouseGroundRequestNote noteB = noteA;
@@ -378,7 +378,7 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
         same &= S3RE_EXPECT_MEM_EQ(&noteA, &noteB, sizeof(noteA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, type %u at (%d, %d)", i, noteA.request.building_type,
+            ctx.Fail(__FILE__, __LINE__, "  case %d, type %u at (%d, %d)", i, noteA.building_type,
                      noteA.spiral.x, noteA.spiral.y);
         }
         stubs.Take();
@@ -390,7 +390,7 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
 
 std::uint32_t __fastcall WrongPlaceBuilding(HouseGroundRequestNote* self, void* edx) {
     // Wrong: skips the small-tower check of military sites.
-    const std::uint16_t type = self->request.building_type;
+    const std::uint16_t type = self->building_type;
     if (ai::SiteKindOf(type) != kMilitarySite) {
         return HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(self, edx);
     }

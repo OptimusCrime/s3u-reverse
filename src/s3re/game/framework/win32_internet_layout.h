@@ -30,8 +30,7 @@ struct CInternetHandle {
 static_assert(sizeof(CInternetHandle) == 0x10);
 
 // Win32::CFTPSession (0x14 bytes).
-struct CFTPSession {
-    CInternetHandle base;  // +0x00
+struct CFTPSession : CInternetHandle {
     std::uint32_t bytesReceived;  // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
 
     // <generated methods: python tools/class_methods.py gen>

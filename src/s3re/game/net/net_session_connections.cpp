@@ -195,7 +195,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
     framework::UndoOnUnwind(  // state 1
         [&] {
             bool connected = false;
-            const std::uint32_t from = Word((reinterpret_cast<framework::CGameNetSession*>(self))->GetConnections());
+            const std::uint32_t from = Word(self->GetConnections());
             if (Word(&list) != from) {
                 S3RE_CALL(kVectorResize, WCValOrderedVector_CConnectionShortcut_resize)(
                     &list, nullptr, 0);
@@ -210,19 +210,19 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
                 }
             }
             // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
-            auto* const directPlay = reinterpret_cast<framework::CDirectPlay *>(self);
+            auto* const directPlay = self;
             if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
                 if (directPlay->play == nullptr) {
                     connected = true;
-                    (reinterpret_cast<framework::CDirectPlay*>(self))->DPConnect();
+                    self->DPConnect();
                 }
                 for (std::uint32_t i = 0; i < list.length;) {
-                    reinterpret_cast<framework::CGameNetSession*>(self)->Connect(
+                    self->Connect(
                         reinterpret_cast<const framework::CConnectionShortcut*>(
                             static_cast<std::uintptr_t>(ElementAt(&list, i))));
                     DpCaps caps{};
                     caps.size = kCapsBytes;
-                    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetCaps(Word(&caps), kGetCapsGuaranteed);
+                    self->DPGetCaps(Word(&caps), kGetCapsGuaranteed);
                     if ((caps.flags & kCapsGuaranteedSupported) != 0) {
                         ++i;
                     } else {

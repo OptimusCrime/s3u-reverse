@@ -81,8 +81,7 @@ using msvc6::String;
 
 #pragma pack(push, 1)
 // Win32::CFileNotFound (0x28 bytes).
-struct CFileNotFound {
-    CException base;  // +0x00 (a CRunTimeError)
+struct CFileNotFound : CException {
     String name;      // +0x18 the file that was not found
 };
 #pragma pack(pop)

@@ -192,7 +192,7 @@ S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData,decltype(&CDrawThread_FetchDrawD
 // Purpose: constructor of the in-game draw thread.
 s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
     self->CGameDrawThread::Construct();
-    self->waitable.vtable = kDrawThreadVtable;
+    self->vtable = kDrawThreadVtable;
     self->drawer_arg = 0;
     self->shared_slot = nullptr;
     self->draw_data = nullptr;
@@ -201,7 +201,7 @@ s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::
     self->no_drawer = 0;
     self->initialized = 0;
     self->lobby = 0;
-    self->waitable.handle.vtable = kDrawThreadHandleVtable;
+    self->handle.vtable = kDrawThreadHandleVtable;
     self->wait_inactive = 1;
     return self;
 }
@@ -230,7 +230,7 @@ void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
         msvc6::GameOperatorDelete(data);
     }
     self->draw_data = nullptr;
-    reinterpret_cast<framework::CGameDrawThread*>(self)->OnExit();
+    self->CGameDrawThread::OnExit();
 }
 
 // Purpose: creates the thread's drawer (the in-game CDrawer).
@@ -248,7 +248,7 @@ void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/)
 // draws it (or, without a drawer, only takes it).
 std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/, std::uint32_t fullRedraw) {
     if (self->initialized == 0) {
-        reinterpret_cast<MemberFn>(reinterpret_cast<void* const*>(self->waitable.vtable)[kSlotOnStart])(self, nullptr);
+        reinterpret_cast<MemberFn>(reinterpret_cast<void* const*>(self->vtable)[kSlotOnStart])(self, nullptr);
     }
     if (self->no_drawer != 0) {
         self->FetchDrawData();
@@ -422,7 +422,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     threadVtable[kSlotOnStart] = reinterpret_cast<void*>(&FakeOnStart);
     static void* producerVtable[1] = {reinterpret_cast<void*>(&FakeWait)};
     static void* exceptionVtable[1] = {reinterpret_cast<void*>(&FakeExceptionDelete)};
-    fx.thread.waitable.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
+    fx.thread.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
     fx.producerVtable = producerVtable;
     fx.exceptionVtable = exceptionVtable;
     fx.thread.producer = &fx.producerVtable;
@@ -495,8 +495,8 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     unpoint(fx.thread.producer);
     unpoint(fx.thread.shared_slot);
     unpoint(fx.thread.frame_done);
-    if (fx.thread.waitable.vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
-        fx.thread.waitable.vtable = 0;
+    if (fx.thread.vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
+        fx.thread.vtable = 0;
     }
     fx.producerVtable = nullptr;
     fx.exceptionVtable = nullptr;
@@ -581,7 +581,7 @@ std::uint32_t __fastcall WrongFetchDrawData(void* self, void* /*edx*/) {
 std::uint32_t __fastcall WrongDraw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw) {
     CDrawThread* const thread = AsThread(self);
     if (thread->initialized != 0) {
-        reinterpret_cast<MemberFn>(reinterpret_cast<void* const*>(thread->waitable.vtable)[kSlotOnStart])(self, nullptr);
+        reinterpret_cast<MemberFn>(reinterpret_cast<void* const*>(thread->vtable)[kSlotOnStart])(self, nullptr);
     }
     return CDrawThread_Draw(self, edx, fullRedraw);
 }

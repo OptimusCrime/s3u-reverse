@@ -127,8 +127,8 @@ std::uint32_t CallVirtual1(std::uintptr_t object, int slot, std::uint32_t a) {
 // The class's vtables (also the virtual base's through the vbptr at +0x58,
 // with its vtordisp).
 void StoreVtables(CDrawThread* self) {
-    self->waitable.vtable = vtables::kMenusCDrawThread;
-    self->waitable.handle.vtable = vtables::kMenusCDrawThread_handle;
+    self->vtable = vtables::kMenusCDrawThread;
+    self->handle.vtable = vtables::kMenusCDrawThread_handle;
     self->screen.vtable = vtables::kMenusCDrawThread_screen;
     ui::CScreenElement* const element = self->screen.Element();
     element->vtable = vtables::kMenusCDrawThread_element;

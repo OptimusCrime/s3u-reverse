@@ -123,7 +123,7 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, voi
 // lists, the device and display-mode lists, and registration as g_drawer.
 void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* directDraw) {
     auto* const drawer = self;
-    reinterpret_cast<framework::CDirectDraw*>(self)->Construct(directDraw);
+    self->CDirectDraw::Construct(directDraw);
     drawer->window = nullptr;
     S3RE_CALL_AS(kSurfaceListConstruct, watcom::SListConstructor_5b7d40, Member2Fn)(&drawer->surfaces, nullptr, 0, 0);
     drawer->surfaces.vtable = vtables::kWCPtrSList_CSurface;
@@ -137,7 +137,7 @@ void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawe
     drawer->modes.vtable = vtables::kWCValOrderedVector_CDisplayMode;
     drawer->primary = nullptr;
     drawer->surfacesMade = 0;
-    drawer->draw.vtable = vtables::kCGameDrawer;
+    drawer->vtable = vtables::kCGameDrawer;
     drawer->surfaces.unk04 = kAllExceptions;
     drawer->palettes.unk04 = kAllExceptions;
     drawer->devices.unk04 = kAllExceptions;
@@ -239,7 +239,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
     listVtable[kListSlotDestroyLink] = reinterpret_cast<void*>(&FakeDestroyLink);
     static void* paletteVtable[1] = {reinterpret_cast<void*>(&FakeDeletePalette)};
     if (target == Target::Shutdown) {
-        fx.drawer.draw.vtable = reinterpret_cast<std::uint32_t>(drawerVtable);
+        fx.drawer.vtable = reinterpret_cast<std::uint32_t>(drawerVtable);
         fx.drawer.palettes.vtable = reinterpret_cast<std::uint32_t>(listVtable);
         fx.drawer.palettes.last = links != 0 ? &fx.links[0] : nullptr;
         for (int i = 0; i < kFakeLinks; ++i) {
@@ -283,7 +283,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
     out.drawerGlobal = g_drawer.get() == &fx.drawer ? 1 : reinterpret_cast<std::uint32_t>(g_drawer.get());
     g_drawer = savedDrawer;
     if (target == Target::Shutdown) {
-        fx.drawer.draw.vtable = 0;
+        fx.drawer.vtable = 0;
         fx.drawer.palettes.vtable = 0;
         fx.drawer.palettes.last = fx.drawer.palettes.last == nullptr ? nullptr : reinterpret_cast<Link*>(1);
         for (int i = 0; i < kFakeLinks; ++i) {

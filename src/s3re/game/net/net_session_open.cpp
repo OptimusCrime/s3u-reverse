@@ -115,7 +115,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
                                               std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
-    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetCaps(Word(&caps), kGetCapsFlags);
+    self->DPGetCaps(Word(&caps), kGetCapsFlags);
     DpSessionDesc2 desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
@@ -129,19 +129,19 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
     desc.user[2] = static_cast<std::uint32_t>(g_versionNumber.get());
     desc.user[3] = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
     const auto* const netSession = self;
-    if (static_cast<std::int32_t>(netSession->game.play.version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
+    if (static_cast<std::int32_t>(netSession->version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
     }
     if ((isPrivate & 0xff) != 0) {
         desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
-        return (reinterpret_cast<framework::CGameNetSession*>(self))
+        return self
             ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenCreate);
     }
     const auto* const instance = reinterpret_cast<const std::uint32_t*>(session->GetInstance());
     std::memcpy(desc.instance, instance, sizeof(desc.instance));
-    return (reinterpret_cast<framework::CGameNetSession*>(self))
+    return self
         ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenJoin);
 }
 
@@ -224,10 +224,10 @@ std::uint32_t __fastcall WrongOpenGame(net::NetSession* self, void* edx, s3re::g
                                        const msvc6::String* name, const msvc6::String* password,
                                        std::uint32_t isPrivate) {
     auto* const view = self;
-    const std::int32_t version = view->game.play.version;
-    view->game.play.version = kProtocolVersion;
+    const std::int32_t version = view->version;
+    view->version = kProtocolVersion;
     const std::uint32_t result = CNetSession_OpenGame(self, edx, session, name, password, isPrivate);
-    view->game.play.version = version;
+    view->version = version;
     return result;
 }
 

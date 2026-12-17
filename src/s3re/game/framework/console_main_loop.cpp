@@ -170,7 +170,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
 void TryAcquire(ConsoleThreadFields* thread) {
     CaughtInput caught;
     __try {
-        reinterpret_cast<game::framework::CDirectInputDevice*>(thread->mouse)->DIAcquire();
+        thread->mouse->DIAcquire();
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught.object);
     }

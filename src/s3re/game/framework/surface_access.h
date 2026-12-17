@@ -24,16 +24,16 @@ __forceinline std::int32_t CheckedTwice(framework::CSurface* surface, const char
 }
 
 __forceinline std::int32_t UnlockChecked(framework::CSurface* surface, void* pixels) {
-    return CheckedTwice(surface, texts::kDDUnlock.c_str(), [&] { return surface->simple.surface->Unlock(pixels); });
+    return CheckedTwice(surface, texts::kDDUnlock.c_str(), [&] { return surface->surface->Unlock(pixels); });
 }
 
 __forceinline std::int32_t GetSurfaceDescChecked(framework::CSurface* surface, SurfaceDesc* desc) {
     return CheckedTwice(surface, texts::kDDGetSurfaceDesc.c_str(),
-                        [&] { return surface->simple.surface->GetSurfaceDesc(desc); });
+                        [&] { return surface->surface->GetSurfaceDesc(desc); });
 }
 
 __forceinline std::int32_t ReleaseDCChecked(framework::CSurface* surface, void* dc) {
-    return CheckedTwice(surface, texts::kDDReleaseDC.c_str(), [&] { return surface->simple.surface->ReleaseDC(dc); });
+    return CheckedTwice(surface, texts::kDDReleaseDC.c_str(), [&] { return surface->surface->ReleaseDC(dc); });
 }
 
 // GetDC until it works: still drawing retries at once, other results go
@@ -41,7 +41,7 @@ __forceinline std::int32_t ReleaseDCChecked(framework::CSurface* surface, void* 
 // *dc as it was.
 __forceinline void GetDCChecked(framework::CSurface* surface, void** dc) {
     for (;;) {
-        std::int32_t hr = surface->simple.surface->GetDC(dc);
+        std::int32_t hr = surface->surface->GetDC(dc);
         if (hr != kOk && hr != kWasStillDrawing) {
             hr = static_cast<std::int32_t>(surface->CheckResult(hr, texts::kDDGetDC.c_str()));
         }

@@ -605,7 +605,7 @@ void __fastcall CTextButton_Destroy(std::uintptr_t self, void*) {
 std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font) {
     S3RE_CALL(kStaticControlConstruct, CStaticControl_Construct)(
-        reinterpret_cast<ui::CScreenElement*>(self), nullptr, rect);
+        self, nullptr, rect);
     auto* label = self;
     framework::UndoOnUnwind(
         [&] {

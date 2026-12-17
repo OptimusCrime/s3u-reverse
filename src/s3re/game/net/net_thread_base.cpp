@@ -70,8 +70,8 @@ std::uintptr_t Address(net::NetThreadBase* p) {
 }
 
 void SetVtables(NetThreadBase* self) {
-    self->waitable.vtable = vtables::kCNetThreadBase;
-    self->waitable.handle.vtable = vtables::kCNetThreadBase_sub4;
+    self->vtable = vtables::kCNetThreadBase;
+    self->handle.vtable = vtables::kCNetThreadBase_sub4;
 }
 
 NetThreadBase* FromHandlePart(std::uintptr_t part) {
@@ -118,8 +118,8 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, std::u
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
 void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
-    reinterpret_cast<framework::CGameThread*>(self)->OnStart();
-    reinterpret_cast<framework::CThread*>(self)->SetPriority(kNetThreadPriority);
+    self->OnStart();
+    self->SetPriority(kNetThreadPriority);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);
 }
@@ -232,9 +232,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong: the handle part's vtable not stored.
 NetThreadBase* __fastcall WrongConstruct(NetThreadBase* self, void* edx) {
-    const std::uint32_t handle = self->waitable.handle.vtable;
+    const std::uint32_t handle = self->handle.vtable;
     CNetThreadBase_Construct(self, edx);
-    self->waitable.handle.vtable = handle;
+    self->handle.vtable = handle;
     return self;
 }
 // Wrong: the queues swapped.

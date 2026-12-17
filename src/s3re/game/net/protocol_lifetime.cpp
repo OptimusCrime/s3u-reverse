@@ -515,7 +515,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
     static_cast<void>(edx);
     watcom::IntVector local{};
     S3RE_CALL(kUIntBareVectorConstruct, watcom::BareVectorConstructor_5de130)(
-        reinterpret_cast<watcom::VectorBase*>(&local), nullptr, kListCapacity);
+        &local, nullptr, kListCapacity);
     local.grow = kListGrow;
     local.length = 0;
     local.vtable = vtables::kWCValSortedVector_uint;
@@ -552,7 +552,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
         },
         [&] {
             S3RE_CALL(kUIntSortedDestroy, watcom::VectorDestructor_457a10)(
-                reinterpret_cast<watcom::VectorBase*>(&local), nullptr);
+                &local, nullptr);
         });
     framework::UndoOnUnwind(  // state 2
         [&] {

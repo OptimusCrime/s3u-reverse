@@ -297,9 +297,9 @@ S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct),
 
 // Purpose: Constructor of the Windows event wrapper (no event yet).
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
-    Win32_CWaitable_Construct(&self->waitable, nullptr, 0, 0);
-    self->waitable.vtable = vtables::kCEvent;
-    self->waitable.handle.vtable = vtables::kCEvent_sub4;
+    Win32_CWaitable_Construct(self, nullptr, 0, 0);
+    self->vtable = vtables::kCEvent;
+    self->handle.vtable = vtables::kCEvent_sub4;
     return self;
 }
 

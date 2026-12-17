@@ -223,8 +223,8 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3
     thread->poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
     thread->poll_time = Now();
-    thread->waitable.vtable = vtables::kMenuCNetThread;
-    thread->waitable.handle.vtable = vtables::kMenuCNetThread_sub4;
+    thread->vtable = vtables::kMenuCNetThread;
+    thread->handle.vtable = vtables::kMenuCNetThread_sub4;
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     framework::CTimer* const timer = reinterpret_cast<framework::CTimer*>(block != nullptr ? Address(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(
                                                        reinterpret_cast<framework::CTimer*>(block), nullptr, 0))
@@ -241,8 +241,8 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3
 // waits for, then the game thread).
 void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     menus::CNetThread* const thread = AsThread(part - kHandlePart);
-    thread->waitable.vtable = vtables::kMenuCNetThread;
-    thread->waitable.handle.vtable = vtables::kMenuCNetThread_sub4;
+    thread->vtable = vtables::kMenuCNetThread;
+    thread->handle.vtable = vtables::kMenuCNetThread_sub4;
     if (thread->timer != nullptr) {
         DeleteThroughPart(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->timer)) + 4);
     }
@@ -271,7 +271,7 @@ void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects
 // it waits for (the shared data's event and the timer).
 void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
-    reinterpret_cast<framework::CGameThread*>(self)->OnStart();
+    self->CGameThread::OnStart();
     S3RE_CALL_AS(kTimerCreate, Win32_CTimer_Create, Member3)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)), nullptr, 0, 0, 0);
     S3RE_CALL_AS(kTimerStartPeriodic, Win32_CTimer_StartPeriodic, Member1)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)), nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack

@@ -59,13 +59,13 @@ std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x,
     const auto buildingType = static_cast<std::uint16_t>(type);
     const auto limit = static_cast<std::uint16_t>(distance);
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
-        const auto* note = reinterpret_cast<const RequestNote*>(g_aiPlayer.get()->notes[id]);
+        const auto* note = static_cast<const RequestNote *>(g_aiPlayer.get()->notes[id]);
         if (note == nullptr) {
             continue;
         }
         const bool sameType = note->building_type == buildingType;
-        const bool candidate = (note->base.type == kBuildHouseNote && sameType) ||
-                               (note->base.type == kGroundRequestNote && !sameType);
+        const bool candidate = (note->type == kBuildHouseNote && sameType) ||
+                               (note->type == kGroundRequestNote && !sameType);
         if (candidate && static_cast<std::uint16_t>(position.Distance(note->x, note->y)) <= limit) {
             return 1;
         }
@@ -110,11 +110,11 @@ void CompareHasSiteNoteNear(test::Context& ctx, HasNoteNearFn candidate, int cas
                 continue;
             }
             RequestNote& note = notes[id].note;
-            note.base.type = static_cast<std::uint16_t>(rng.Below(6));
+            note.type = static_cast<std::uint16_t>(rng.Below(6));
             note.building_type = static_cast<std::uint16_t>(rng.Below(4));
             note.x = static_cast<std::uint16_t>(rng.Below(size));
             note.y = static_cast<std::uint16_t>(rng.Below(size));
-            player->notes[id] = &note.base;
+            player->notes[id] = &note;
         }
         const std::uint32_t type = rng.Below(4) | (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
         const std::uint32_t x = rng.Below(size);

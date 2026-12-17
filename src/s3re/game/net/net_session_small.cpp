@@ -214,14 +214,14 @@ void __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
 void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uint32_t count) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
-    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
+    self->DPGetSessionDesc(Address(buffer), Address(&size));
     auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
     if (desc->max_players == count) {
         return;
     }
-    const std::uint32_t floor = self->game.playerIndex.length;
+    const std::uint32_t floor = self->playerIndex.length;
     desc->max_players = floor > count ? floor : count;
-    (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
+    self->DPSetSessionDesc(Address(buffer), 0);
 }
 
 // Purpose: Takes the lobby's connection settings (a game launched from a
@@ -230,7 +230,7 @@ void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uin
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* self, void*) {
     std::uint8_t buffer[kConnectionBytes];
     std::uint32_t size = kConnectionBytes;
-    (reinterpret_cast<framework::CDirectPlay*>(self))->DPLGetConnectionSettings(0, Address(buffer), Address(&size));
+    self->DPLGetConnectionSettings(0, Address(buffer), Address(&size));
     const auto* const settings = reinterpret_cast<const ConnectionSettings*>(buffer);
     net::NetSession* const session = self;
     (&session->short_name)
@@ -243,7 +243,7 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
         reinterpret_cast<framework::SessionDescription*>(static_cast<std::uintptr_t>(settings->session_desc));
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
-    return (reinterpret_cast<framework::CDirectPlay*>(self))->DPLSetConnectionSettings(0, 0, Address(buffer));
+    return self->DPLSetConnectionSettings(0, 0, Address(buffer));
 }
 
 // Purpose: Closes the session to new players (the game is starting,
@@ -251,11 +251,11 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
 void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
-    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
+    self->DPGetSessionDesc(Address(buffer), Address(&size));
     auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
-    (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
+    self->DPSetSessionDesc(Address(buffer), 0);
     self->SendPlayerSetups(1);
     watcom::ErrorHook(GameSettingsAddress());
     self->closed = 1;
@@ -300,7 +300,7 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, v
                                                              kLineRemotePlayer);
     }
     (reinterpret_cast<framework::CPlayer*>(player))
-        ->SetDirectPlay(reinterpret_cast<s3re::game::framework::CDirectPlay *>(self));
+        ->SetDirectPlay(self);
     return player;
 }
 
@@ -711,10 +711,10 @@ std::uint32_t __fastcall WrongMaxExecute(net::NetThread* self, void* edx, const 
 }
 // Wrong: the minimum player count ignored.
 void __fastcall WrongSetMax(net::NetSession* self, void* edx, std::uint32_t count) {
-    const std::uint32_t floor = self->game.playerIndex.length;
-    self->game.playerIndex.length = 0;
+    const std::uint32_t floor = self->playerIndex.length;
+    self->playerIndex.length = 0;
     CNetSession_SetMaxPlayers(self, edx, count);
-    self->game.playerIndex.length = floor;
+    self->playerIndex.length = floor;
 }
 // Wrong: the last entry's flags left out.
 std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx) {

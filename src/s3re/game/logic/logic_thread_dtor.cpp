@@ -132,8 +132,8 @@ using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 // for and the status texts, then the game thread.
 void __fastcall CLogicThread_Destroy(void* self, void*) {
     auto* const thread = reinterpret_cast<CLogicThread*>(static_cast<std::uint8_t*>(self) - kHandlePart);
-    thread->waitable.vtable = vtables::kCLogicThread;
-    thread->waitable.handle.vtable = vtables::kCLogicThread_sub4;
+    thread->vtable = vtables::kCLogicThread;
+    thread->handle.vtable = vtables::kCLogicThread_sub4;
     if (thread->timer != nullptr) {
         CallVirtual(AddressOf(thread->timer) + kHandlePart, 0, 1);
     }

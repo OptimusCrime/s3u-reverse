@@ -100,7 +100,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
     Log(texts::kNetOnDeletePlayer, leaving->id);
     const std::uint32_t index =
         g_gameSettings->NetIdOfPlayer(leaving->id);
-    if (GetPlayerGuarded(reinterpret_cast<framework::CGameNetSession*>(self), leaving->id) == self->remote_player) {
+    if (GetPlayerGuarded(self, leaving->id) == self->remote_player) {
         self->remote_player = 0;
         if (self->closed == 0) {
             self->became_host = 1;
@@ -113,7 +113,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
             g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | self->closed);
         }
     }
-    (reinterpret_cast<framework::CGameNetSession*>(self))
+    self
         ->OnDestroyPlayer(
             reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(player))));
     self->sync_list.key = leaving->id;

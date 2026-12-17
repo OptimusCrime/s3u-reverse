@@ -577,14 +577,14 @@ struct ExpandScene {
         std::memset(playerBytes.data(), 0, playerBytes.size());
         rng.Fill(notes.data(), notes.size() * sizeof(RequestNote));
         for (RequestNote& note : notes) {
-            note.base.type =
+            note.type =
                 static_cast<std::uint16_t>(rng.Chance(3, 4) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
             note.building_type =
                 static_cast<std::uint16_t>(rng.Chance(3, 4) ? Value(BuildingType::SmallTower) : rng.Below(20));
             note.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
             note.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
             if (rng.Chance(1, 2)) {
-                player()->notes[rng.Below(kMaxNotes)] = &note.base;
+                player()->notes[rng.Below(kMaxNotes)] = &note;
             }
         }
         rng.Fill(world()->random_state, sizeof(world()->random_state));

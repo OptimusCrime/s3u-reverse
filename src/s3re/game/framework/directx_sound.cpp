@@ -508,9 +508,9 @@ S3RE_HOOK(0x005c28b0, DirectX_CSoundEffectBuffer_Construct, decltype(&DirectX_CS
 // Purpose: constructor of the buffer of one playing sound effect (it
 // remembers its effect for restoring).
 framework::CSoundEffectBuffer* __fastcall DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/, const void* effect) {
-    DirectX_CSecondaryBuffer_Construct(reinterpret_cast<s3re::game::framework::CDirectSoundBuffer*>(self), nullptr);
+    DirectX_CSecondaryBuffer_Construct(self, nullptr);
     CSoundEffectBuffer* const object = self;
-    object->base.vtable = vtables::kCSoundEffectBuffer;
+    object->vtable = vtables::kCSoundEffectBuffer;
     object->effect = const_cast<void*>(effect);
     return self;
 }

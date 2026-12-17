@@ -213,8 +213,8 @@ S3RE_HOOK(0x005bf200, DirectX_CSurface_Construct, decltype(&DirectX_CSurface_Con
 // Purpose: Default constructor of DirectX::CSurface, a CSimpleSurface with
 // more state (+0x14, +0x18 and +0x48 start at 0; meaning unknown).
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(CSurface* object, void* /*edx*/) {
-    DirectX_CSimpleSurface_Construct(reinterpret_cast<s3re::game::framework::CSimpleSurface*>(object), nullptr);
-    object->simple.vtable = vtables::kCSurface;
+    DirectX_CSimpleSurface_Construct(object, nullptr);
+    object->vtable = vtables::kCSurface;
     object->caps = 0;
     object->unk48 = 0;
     object->pixelFormat[0] = 0;

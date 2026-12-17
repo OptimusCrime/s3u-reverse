@@ -188,7 +188,7 @@ void PulseNetThread(MenuSharedData& shared) {
     std::uint32_t flags = 0;  // bit 0: the location is built
     String location;
     void* const handle =
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(shared.net_to_event->waitable.handle.handle));
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(shared.net_to_event->handle.handle));
     if (g_importPulseEvent.get()(handle) == 0) {
         ui::message::StartEmpty(&location, 0);
         __try {

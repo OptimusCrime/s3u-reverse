@@ -313,14 +313,14 @@ S3RE_HOOK(0x0060df70, Win32_CThread_Construct, decltype(&Win32_CThread_Construct
 // game's logic, draw and network threads); the thread itself is started
 // later.
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thread, void* /*edx*/, std::uint32_t a, std::uint32_t b) {
-    Win32_CWaitable_Construct(reinterpret_cast<s3re::game::framework::CWaitable*>(thread), nullptr, 0, 0);
+    Win32_CWaitable_Construct(thread, nullptr, 0, 0);
     thread->threadId = 0;
     thread->unk1c = a;
     thread->state = 1;
     thread->unk20 = b;
     thread->unk24 = 0;
-    thread->waitable.vtable = vtables::kCThread;
-    thread->waitable.handle.vtable = vtables::kCThread_sub4;
+    thread->vtable = vtables::kCThread;
+    thread->handle.vtable = vtables::kCThread_sub4;
     return thread;
 }
 

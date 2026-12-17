@@ -286,7 +286,6 @@ void AddWaitables(CDrawThread* thread) {
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
 void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
-    auto* thread = reinterpret_cast<framework::CGameDrawThread*>(self);
     S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(0)));
     self->graphics = reinterpret_cast<gfx::CGraphicsData*>(
         static_cast<std::uintptr_t>(NewObject(kGraphicsDataBytes, [](std::uint32_t block) {
@@ -299,7 +298,7 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     });
     VerifyNotNull(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->unk0f8)), texts::kSoundDataNotNull,
                   kLineSoundData);
-    thread->OnStart();
+    self->CGameDrawThread::OnStart();
     const std::uint32_t graphics = Address(self->graphics);
     const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
     (&self->screen)

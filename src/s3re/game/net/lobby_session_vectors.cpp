@@ -218,7 +218,7 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
                 local, nullptr, messages);
         }
         S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
-            reinterpret_cast<watcom::VectorBase*>(messages), nullptr, 0);
+            messages, nullptr, 0);
         messages->length = 0;
     } __finally {
         if (AbnormalTermination()) {
@@ -244,7 +244,7 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, std::uint
     auto* const chats = &session->privateChats;
     for (std::uint32_t i = 0; i < chats->length; ++i) {
         const std::uint32_t index = S3RE_CALL(kPrivateIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(
-            reinterpret_cast<watcom::VectorBase*>(chats), nullptr, i);
+            chats, nullptr, i);
         S3RE_CALL(kPrivateInsertAt, watcom::PrivateChatVector_InsertAt)(
             local, nullptr, local->length,
             chats->data + index * kPrivateChatBytes);

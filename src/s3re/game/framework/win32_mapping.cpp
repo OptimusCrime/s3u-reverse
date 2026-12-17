@@ -327,7 +327,7 @@ S3RE_HOOK(0x0061a3a0, Win32_CFileMapping_Construct, decltype(&Win32_CFileMapping
 // Purpose: constructor of a file mapping (no mapping object yet, an empty
 // list of views).
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFileMapping* mapping, void* /*edx*/) {
-    Win32_CWin32Handle_Construct(reinterpret_cast<s3re::game::framework::CWin32Handle*>(mapping), nullptr, 0, 0);
+    Win32_CWin32Handle_Construct(mapping, nullptr, 0, 0);
     mapping->file = 0;
     WCPtrOrderedVector* const views = &mapping->views;
     views->unk04 = 0;
@@ -341,7 +341,7 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFi
     views->length = 0;
     views->grow = kViewGrowth;
     views->vtable = vtables::kMappingViewVector;
-    mapping->handle.vtable = vtables::kCFileMapping;
+    mapping->vtable = vtables::kCFileMapping;
     views->unk04 = kViewVectorFlags;
     return mapping;
 }
@@ -353,7 +353,7 @@ S3RE_HOOK(0x0061a460, Win32_CFileMapping_Destroy, decltype(&Win32_CFileMapping_D
 // and frees the view list (the views themselves stay mapped).
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* /*edx*/) {
     CFileMapping* const mapping = self;
-    mapping->handle.vtable = vtables::kCFileMapping;
+    mapping->vtable = vtables::kCFileMapping;
     self->Close();
     WCPtrOrderedVector* const views = &mapping->views;
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
@@ -364,7 +364,7 @@ void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* 
     views->length = 0;
     views->vtable = vtables::kMappingViewVectorBase;
     views->vtable = vtables::kMappingViewVectorRoot;
-    reinterpret_cast<framework::CWin32Handle*>(self)->Destroy();
+    self->CWin32Handle::Destroy();
 }
 
 S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,
@@ -389,7 +389,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self,
     if (mapping->file == 0) {
         return 0;
     }
-    std::uint32_t result = reinterpret_cast<framework::CWin32Handle*>(self)->Close();  // the base class's
+    std::uint32_t result = self->CWin32Handle::Close();  // the base class's
     void* const file = reinterpret_cast<void*>(mapping->file);
     if (file != nullptr) {
         const auto* const vtable = *static_cast<const std::uint32_t* const*>(file);
@@ -416,8 +416,8 @@ std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self
         ThrowWin32Error(texts::kMappingNotNull, kLineCreateMapping, 0);
     }
     const std::uint32_t handle = reinterpret_cast<std::uint32_t>(object);
-    mapping->handle.handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
-    mapping->handle.owned = 1;
+    mapping->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
+    mapping->owned = 1;
     return handle;
 }
 

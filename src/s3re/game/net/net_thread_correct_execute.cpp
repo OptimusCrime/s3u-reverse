@@ -215,7 +215,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
         [&] {
             watcom::IntVector steps;
             S3RE_CALL(kStepsConstruct, watcom::VectorConstructor_472700)(
-                reinterpret_cast<watcom::VectorBase*>(&steps), nullptr, kStepsCapacity, kStepsGrow);
+                &steps, nullptr, kStepsCapacity, kStepsGrow);
             steps.vtable = kStepsVtable;
             framework::UndoOnUnwind(  // state 1
                 [&] {
@@ -274,11 +274,11 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                 },
                 [&] {
                     S3RE_CALL(kStepsSortedDestroy, watcom::VectorDestructor_472440)(
-                        reinterpret_cast<watcom::VectorBase*>(&steps), nullptr);
+                        &steps, nullptr);
                 });
             steps.vtable = kStepsDestroyVtable;
             eax = S3RE_CALL(kStepsDestroy, watcom::VectorDestructor_473000)(
-                reinterpret_cast<watcom::VectorBase*>(&steps), nullptr);
+                &steps, nullptr);
         },
         [&] {
             S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(reinterpret_cast<std::uint32_t*>(&iterator),

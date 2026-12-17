@@ -158,7 +158,7 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
         // 0x46b393: the players.
         watcom::IntVector found;
         const std::uint32_t result =
-            Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
+            Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
         if (result != Word(&ids)) {
             reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
             ids.Assign(result);

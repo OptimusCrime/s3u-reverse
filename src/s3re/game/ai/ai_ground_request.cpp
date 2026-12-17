@@ -133,7 +133,7 @@ std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std
 // 0x5760f9..0x576214: the type's own conditions before CheckBuildingSite.
 bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, std::uint16_t y) {
     using B = BuildingType;
-    const std::uint16_t type = note.request.building_type;
+    const std::uint16_t type = note.building_type;
     if (const std::uint8_t resource = MineResource(type); resource != 0) {
         const auto amount = static_cast<std::uint16_t>(S3RE_CALL(kResourceAmountNear, AI_ResourceAmountNear)(x, y, resource));
         return amount >= g_aiPlayerSetup.get()->min_mine_resources;
@@ -145,7 +145,7 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
     case Value(B::RiceFarm): radius = OffsetDistance(kRiceFarmRadiusOffset) + kRiceFarmCentreMargin; break;
     default: return true;
     }
-    return Distance(note.request.x, note.request.y, x, y) >= radius;
+    return Distance(note.x, note.y, x, y) >= radius;
 }
 
 // 0x5762ab..0x57634b: whether one of the player's finished fields works
@@ -205,13 +205,13 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestN
     if (!MeetsTypeConditions(note, x, y)) {
         return 0;
     }
-    const std::uint16_t type = note.request.building_type;
+    const std::uint16_t type = note.building_type;
     const auto value = static_cast<std::uint8_t>(
         g_aiPlayer.get()->world->CheckBuildingSite(x, y, type, g_aiPlayerNumber, 0));
     if (value == 0) {
         return 0;
     }
-    const std::uint16_t distance = g_aiSameTypeDistance[note.request.building_type];  // the type read again
+    const std::uint16_t distance = g_aiSameTypeDistance[note.building_type];  // the type read again
     if (distance != 0 &&
         S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(type, x, y, distance, g_aiPlayerNumber) != 0) {
         return 0;
@@ -237,7 +237,7 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
             continue;
         }
         if (g_aiPlayer.get()->world
-                ->CheckBuildingSite(placeX, placeY, note.request.building_type, g_aiPlayerNumber, 0) == 0) {
+                ->CheckBuildingSite(placeX, placeY, note.building_type, g_aiPlayerNumber, 0) == 0) {
             continue;
         }
         world = g_aiWorld;  // read again after the call
@@ -311,17 +311,17 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGrou
         return 0;
     }
     std::uint32_t bestX = spiralX, bestY = spiralY;
-    const std::uint16_t type = note.request.building_type;
+    const std::uint16_t type = note.building_type;
     const auto kind = ai::SiteKindOf(type);
     if (kind == kSiteKindMine) {
         // a mine type without a resource (none exists) would compare with the value
-        const std::uint8_t resource = MineResource(note.request.building_type);
+        const std::uint8_t resource = MineResource(note.building_type);
         const std::uint8_t wanted = resource != 0 ? resource : value;
         if (!FindBestMinePlace(note, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), wanted,
                                bestX, bestY)) {
             return 0;
         }
-    } else if (note.request.building_type != Value(BuildingType::SmallTower) && value >= kGoodEnoughSite) {
+    } else if (note.building_type != Value(BuildingType::SmallTower) && value >= kGoodEnoughSite) {
         FindBetterPlace(self, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), value, bestX,
                         bestY);
     }
@@ -514,9 +514,9 @@ void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cas
         setup.min_mine_resources = static_cast<std::uint16_t>(rng.Below(60));
         HouseGroundRequestNote a{};
         rng.Fill(&a, sizeof(a));
-        a.request.building_type = RandomGroundType(rng);
-        a.request.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        a.request.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
+        a.building_type = RandomGroundType(rng);
+        a.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
+        a.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
         a.spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap));
         a.spiral.y = static_cast<std::int16_t>(rng.Below(kTestMap));
         a.spiral.width = g_aiMapSizeX;
@@ -556,7 +556,7 @@ void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cas
         same &= S3RE_EXPECT_EQ(ra, rb);
         same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
         if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, type %u", i, op, a.request.building_type);
+            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, type %u", i, op, a.building_type);
         }
     }
     if (cases >= 1000 && !S3RE_EXPECT(accepted >= 20 && moved >= 20)) {
@@ -578,10 +578,10 @@ std::uint32_t __fastcall WrongCheckSite(ai::HouseGroundRequestNote* self, void* 
 // Wrong: the small tower searches for a better place too.
 std::uint32_t __fastcall WrongImprove(void* self, void* edx) {
     auto& note = *static_cast<HouseGroundRequestNote*>(self);
-    if (note.request.building_type == Value(BuildingType::SmallTower)) {
-        note.request.building_type = Value(BuildingType::Sawmill);
+    if (note.building_type == Value(BuildingType::SmallTower)) {
+        note.building_type = Value(BuildingType::Sawmill);
         const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);
-        note.request.building_type = Value(BuildingType::SmallTower);
+        note.building_type = Value(BuildingType::SmallTower);
         return result;
     }
     return HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);

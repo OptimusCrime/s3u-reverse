@@ -182,8 +182,8 @@ S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Origina
 // and records, closes the event file and logs the network statistics.
 void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
-    thread->waitable.vtable = vtables::kCNetThread;
-    thread->waitable.handle.vtable = vtables::kCNetThread_sub4;
+    thread->vtable = vtables::kCNetThread;
+    thread->handle.vtable = vtables::kCNetThread_sub4;
     DeleteExecuteTypes(thread);
     watcom::SkipListOf(&thread->execute_types)->Clear();
     for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {

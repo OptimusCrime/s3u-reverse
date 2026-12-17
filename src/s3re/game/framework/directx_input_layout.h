@@ -14,8 +14,7 @@ namespace s3re::game::framework {
 // DirectX::CDirectInputException (0x20 bytes, vtable 0x65cc4c: 0 scalar
 // deleting destructor, 1 GetDescription; virtual base Win32::CRunTimeError
 // via the vbtable 0x65cc54).
-struct CDirectInputException {
-    CException base;      // +0x00
+struct CDirectInputException : CException {
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectInputDevice::DIAcquire", ...)
 };
@@ -50,8 +49,7 @@ static_assert(sizeof(CDirectInputDevice) == 0x20);
 
 // DirectX::CDIMouse (0x24 bytes): the mouse device and the event DirectInput
 // signals when buffered data arrives.
-struct CDIMouse {
-    CDirectInputDevice base;  // +0x00
+struct CDIMouse : CDirectInputDevice {
     std::uint8_t* event;      // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
 
     // <generated methods: python tools/class_methods.py gen>

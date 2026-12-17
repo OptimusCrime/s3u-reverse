@@ -162,8 +162,8 @@ void ConstructRest(CLogicThread* self) {
     self->lobby_client = nullptr;
     self->game_status_sent = 0;
     self->desync_detected = 0;
-    self->waitable.vtable = vtables::kCLogicThread;
-    self->waitable.handle.vtable = vtables::kCLogicThread_sub4;
+    self->vtable = vtables::kCLogicThread;
+    self->handle.vtable = vtables::kCLogicThread_sub4;
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     void* timer = nullptr;
     if (block != nullptr) {
