@@ -97,6 +97,11 @@
 #include <type_traits>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_464de0();  // 0x464de0
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,

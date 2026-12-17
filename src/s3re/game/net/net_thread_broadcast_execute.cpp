@@ -72,10 +72,6 @@ constexpr std::uint32_t kPacketBytes = 12;  // CRC + the message
 constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using SendFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t to, std::uint32_t flags,
-                                          std::uint32_t data, std::uint32_t size);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -125,7 +121,7 @@ void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
     }
     if (allReported) {
         message[1] = step;
-        S3RE_CALL_AS(kCorrectExecuteTo, CNetThread_CorrectExecuteTo, Member1)(Word(self), nullptr, Word(message));
+        S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, reinterpret_cast<const net::ExecuteToMessage*>(message));
         std::uint32_t packet[1 + kMessageDwords] = {0, message[0], message[1]};
         packet[0] = self->Crc32(Word(&packet[1]), kMessageDwords);
         self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);

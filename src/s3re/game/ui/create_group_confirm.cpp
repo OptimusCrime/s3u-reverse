@@ -103,11 +103,8 @@ static_assert(offsetof(CreateGroupDialog, drawThread) == 0xc0);
 static_assert(offsetof(CreateGroupDialog, graphics) == 0xc4);
 static_assert(offsetof(CreateGroupDialog, nameEdit) == 0xc8);
 
-// _Tidy is void; its EAX is what this function returns on that path.
-using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-
 void Tidy(String* s, bool built) {
-    S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built ? 1 : 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, static_cast<std::uint32_t>(built ? 1 : 0));
 }
 
 void Empty(String* s) {
@@ -191,8 +188,6 @@ constexpr std::uintptr_t kDestroy = 0x00401b60;         // ~string (ours)
 constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kEmptyPasswordText = 0x90071;    // raw-ok: a text id
 constexpr std::uint32_t kPasswordMismatchText = 0x90072; // raw-ok: a text id
-
-using DestroyFn = std::uint32_t(__fastcall*)(String* self, void* edx);
 
 const std::uint8_t kAllocatorByte = kAllocator;  // the allocator argument (an uninitialized stack byte)
 
@@ -285,7 +280,7 @@ void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, 
     (dialog->drawThread)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&message, nullptr);
+    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
 }
 
 using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);

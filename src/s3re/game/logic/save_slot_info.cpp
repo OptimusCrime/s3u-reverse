@@ -70,10 +70,6 @@ using framework::CallEraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
 
-using TextAddressFn = const char*(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t variant);
-using LocaltimeFn = void*(__cdecl*)(const std::uint32_t* time);
-using StrftimeFn = std::uint32_t(__cdecl*)(char* buffer, std::uint32_t size, const char* format, const void* time);
-
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress (verified)
 constexpr std::uintptr_t kLocaltime = 0x0061f547;         // the CRT's localtime
 constexpr std::uintptr_t kStrftime = 0x0062082c;          // the CRT's strftime
@@ -122,8 +118,8 @@ void AssignText(String* target, const char* text) {
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
-    const void* time = S3RE_CALL_AS(kLocaltime, msvc6::HostCrt_Localtime, LocaltimeFn)(&header->save_time);
-    S3RE_CALL_AS(kStrftime, msvc6::Crt_strftime, StrftimeFn)(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
+    const void* time = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(&header->save_time));
+    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBuffer, texts::kDateFormat.c_str(), static_cast<const s3re::msvc6::CrtTm*>(time));
     const std::uint8_t allocator = 0;
     String text;
     MakeEmpty(&text, allocator);

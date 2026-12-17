@@ -67,14 +67,10 @@ namespace s3re::game {
 
 namespace {
 
-using VectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
-using VectorDestructFn = void(__fastcall*)(void* self, void* edx);
 constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
 constexpr std::uintptr_t kIntVectorConstruct = 0x00414410;     // WCSortedVectorBase<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorDestruct = 0x004145f0;      // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kStringVectorDestruct = 0x00414770;   // ~WCBareVectorBase<String>
-using InsertAtFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t index, const std::int32_t* value);
-
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 
@@ -119,8 +115,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->has_direct_sound = 0;
     self->directplay = 0;
     self->has_direct_input = 0;
-    S3RE_CALL_AS(kStringVectorConstruct, watcom::VectorConstructor_414510, VectorConstructFn)(
-        self->object3c, nullptr, kVectorCapacity, kVectorGrow);
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(reinterpret_cast<s3re::watcom::VectorBase*>(self->object3c), nullptr, kVectorCapacity, kVectorGrow);
     reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCValOrderedVector_String;
     std::memcpy(self->bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
     self->unk060[0] = 1;
@@ -154,8 +149,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->gfx_group61 = 0;
     self->byte15a = 0;
     framework::MakeEmpty(&self->start_map, kFrameAllocator);
-    S3RE_CALL_AS(kIntVectorConstruct, watcom::VectorConstructor_414410, VectorConstructFn)(
-        self->campaign_ids, nullptr, kVectorCapacity, kVectorGrow);
+    S3RE_CALL(kIntVectorConstruct, watcom::VectorConstructor_414410)(reinterpret_cast<s3re::watcom::VectorBase*>(self->campaign_ids), nullptr, kVectorCapacity, kVectorGrow);
     CampaignIds(self)->vtable = vtables::kWCValSortedVector_int;
     self->campaign_ids_changed = 0;
     self->unk189 = 0;
@@ -165,7 +159,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
 // Purpose: Destroys the global configuration object at program exit.
 void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     CampaignIds(self)->vtable = vtables::kWCSortedVectorBase_int;
-    S3RE_CALL_AS(kIntVectorDestruct, watcom::VectorDestructor_4145f0, VectorDestructFn)(self->campaign_ids, nullptr);
+    S3RE_CALL(kIntVectorDestruct, watcom::VectorDestructor_4145f0)(reinterpret_cast<s3re::watcom::VectorBase*>(self->campaign_ids), nullptr);
     framework::CallEraseAndFree(&self->start_map);
     framework::CallEraseAndFree(&self->font_name);
     for (int i = 5; i >= 0; --i) {
@@ -174,8 +168,7 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     framework::CallEraseAndFree(&self->stringAC);
     framework::CallEraseAndFree(&self->string9c);
     reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL_AS(kStringVectorDestruct, watcom::StringVectorDestructor_414770, VectorDestructFn)(self->object3c,
-                                                                                                 nullptr);
+    S3RE_CALL(kStringVectorDestruct, watcom::StringVectorDestructor_414770)(reinterpret_cast<s3re::watcom::VectorBase*>(self->object3c), nullptr);
     framework::CallEraseAndFree(&self->player_name);
     framework::CallEraseAndFree(&self->serial);
 }

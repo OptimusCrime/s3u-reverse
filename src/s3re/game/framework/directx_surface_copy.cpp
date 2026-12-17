@@ -115,8 +115,6 @@ static_assert(sizeof(SurfaceCopyRect) == 16);
 
 namespace {
 
-using CopyRect = SurfaceCopyRect;
-
 #pragma pack(push, 1)
 #pragma pack(pop)
 
@@ -167,12 +165,8 @@ constexpr double kMeasureSeconds = 0.2;              // 0x65cfc0
 constexpr std::uint32_t kMaxMeasureCalls = 50;
 constexpr double kSecondsPerTick = 0.001;            // 0x65c5e8
 
-using GetBltStatusFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using BltFn = std::uint32_t(__fastcall*)(void* self, void* edx, const SurfaceCopyRect* dstRect, void* src,
                                          const SurfaceCopyRect* srcRect, std::uint32_t flags, ddraw::BltFx* fx);
-using BltFastFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t x, std::int32_t y, void* src,
-                                             const SurfaceCopyRect* srcRect, std::uint32_t flags);
-
 std::uint8_t* ByteAt(std::uint8_t* base, std::int32_t offset) { return base + offset; }
 
 std::uint32_t UnlockChecked(void* surface, void* bits) {
@@ -314,9 +308,6 @@ using CopyRectsFn = std::uint32_t(__fastcall*)(std::uint8_t* srcBits, std::int32
                                                std::int32_t dstPitch, std::int32_t bytesPerPixel,
                                                std::uint32_t count, const SurfaceCopyRect* srcRects,
                                                const SurfaceCopyRect* dstRects);
-using LockedCopyFn = std::uint32_t(__fastcall*)(void* src, void* dst, std::uint32_t count, const SurfaceCopyRect* srcRects,
-                                                const SurfaceCopyRect* dstRects, std::uintptr_t rowCopy);
-
 // 0x5c3bd4..0x5c3c0e: the source locked, the copy, the source unlocked.
 void CopyWithSourceLocked(void* src, const ddraw::SurfaceDesc& dstDesc, std::uint32_t count, const SurfaceCopyRect* srcRects,
                           const SurfaceCopyRect* dstRects, std::uintptr_t rowCopy) {
@@ -343,18 +334,13 @@ void ProtectedCopy(void* src, void* dst, const ddraw::SurfaceDesc& dstDesc, std:
 void WaitUntilIdle(void* surface) {
     do {
         g_importSleep.get()(0);
-    } while (S3RE_CALL_AS(kGetBltStatus, DirectX_CSimpleSurface_DDGetBltStatus, GetBltStatusFn)(surface, nullptr,
-                                                                                                kCanBlt) != 0);
+    } while (static_cast<std::uint32_t>(S3RE_CALL(kGetBltStatus, DirectX_CSimpleSurface_DDGetBltStatus)(static_cast<framework::CSurface*>(surface), nullptr, kCanBlt)) != 0);
 }
 
 }  // namespace
 
-using CpuFn = std::uint32_t(__cdecl*)();
 using CopyRoutineFn = std::uint32_t(__fastcall*)(void* src, void* dst, std::uint32_t count, const SurfaceCopyRect* srcRects,
                                                  const SurfaceCopyRect* dstRects);
-using RowCopyFn = CopyRectsFn;
-using MeasureTimeFn = std::uint32_t(__fastcall*)(std::uintptr_t routine, void* src, void* dst, double* out);
-
 std::uint32_t __cdecl Cpu_GetSignature();
 std::uint32_t __cdecl Cpu_HasMmx();
 std::uint32_t __cdecl Cpu_Detect();
@@ -579,8 +565,7 @@ std::uint32_t __fastcall SurfaceCopy_BltFast(void* src, void* dst, std::uint32_t
                                              const SurfaceCopyRect* dstRects) {
     std::uint32_t result = 0;
     for (std::uint32_t i = 0; i != count; ++i) {
-        result = S3RE_CALL_AS(kSurfaceBltFast, DirectX_CSurface_DDBltFast, BltFastFn)(
-            dst, nullptr, dstRects[i].left, dstRects[i].top, src, &srcRects[i], kBltFastWait);
+        result = S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(static_cast<framework::CSurface*>(dst), nullptr, static_cast<std::uint32_t>(dstRects[i].left), static_cast<std::uint32_t>(dstRects[i].top), src, reinterpret_cast<const tagRECT*>(&srcRects[i]), kBltFastWait);
     }
     return result;
 }

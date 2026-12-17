@@ -85,8 +85,6 @@ constexpr std::uint32_t kSlotDestroy = 2;        // CGameDrawer::Destroy (discon
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
 std::uint32_t CallSlot(void* object, std::uint32_t slot) {
     return reinterpret_cast<MemberFn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr);
 }
@@ -125,15 +123,13 @@ void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawe
     auto* const drawer = self;
     self->CDirectDraw::Construct(directDraw);
     drawer->window = nullptr;
-    S3RE_CALL_AS(kSurfaceListConstruct, watcom::SListConstructor_5b7d40, Member2Fn)(&drawer->surfaces, nullptr, 0, 0);
+    S3RE_CALL(kSurfaceListConstruct, watcom::SListConstructor_5b7d40)(reinterpret_cast<s3re::watcom::AllocatingSList*>(&drawer->surfaces), nullptr, 0, 0);
     drawer->surfaces.vtable = vtables::kWCPtrSList_CSurface;
-    S3RE_CALL_AS(kPaletteListConstruct, watcom::SListConstructor_5b7e00, Member2Fn)(&drawer->palettes, nullptr, 0, 0);
+    S3RE_CALL(kPaletteListConstruct, watcom::SListConstructor_5b7e00)(reinterpret_cast<s3re::watcom::AllocatingSList*>(&drawer->palettes), nullptr, 0, 0);
     drawer->palettes.vtable = vtables::kWCPtrSList_CPalette;
-    S3RE_CALL_AS(kDeviceVectorConstruct, watcom::VectorConstructor_5b7ec0, Member2Fn)(&drawer->devices, nullptr,
-                                                                                      kVectorCapacity, kVectorGrow);
+    S3RE_CALL(kDeviceVectorConstruct, watcom::VectorConstructor_5b7ec0)(reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->devices), nullptr, kVectorCapacity, kVectorGrow);
     drawer->devices.vtable = vtables::kWCValOrderedVector_CDirectDrawDevice;
-    S3RE_CALL_AS(kModeVectorConstruct, watcom::VectorConstructor_5b7f40, Member2Fn)(&drawer->modes, nullptr,
-                                                                                    kVectorCapacity, kVectorGrow);
+    S3RE_CALL(kModeVectorConstruct, watcom::VectorConstructor_5b7f40)(reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->modes), nullptr, kVectorCapacity, kVectorGrow);
     drawer->modes.vtable = vtables::kWCValOrderedVector_CDisplayMode;
     drawer->primary = nullptr;
     drawer->surfacesMade = 0;

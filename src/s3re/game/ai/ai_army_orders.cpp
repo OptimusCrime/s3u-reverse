@@ -760,7 +760,7 @@ void __fastcall AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
             std::int32_t dy = 0;
             using NextFn = std::uint32_t(__fastcall*)(std::uint32_t* index, void* edx, std::int32_t* dx,
                                                       std::int32_t* dy);
-            S3RE_CALL_AS(kNextSparseMapOffset, AI_NextSparseMapOffset, NextFn)(&g_aiEnemySearch.get(), &dx, &dx, &dy);
+            S3RE_CALL(kNextSparseMapOffset, AI_NextSparseMapOffset)(reinterpret_cast<std::int32_t*>(&g_aiEnemySearch.get()), &dx, &dx, &dy);
             if (dx == 0 && dy == 0) {
                 break;  // offsets used up: the last point stays
             }

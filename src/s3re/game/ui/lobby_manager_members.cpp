@@ -121,6 +121,33 @@
 #include <cstring>
 #include <vector>
 
+// The functions called here.
+namespace s3re::game {
+struct CSiedlerMainWindowFields;
+void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45d2a0
+void __cdecl NoOp();  // 0x59f200
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void*, void*, void* window);  // 0x5b5dc0
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44e300
+}  // namespace s3re::msvc6
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
+std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
+void __fastcall StringVector_BaseCopy(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x40a380
+s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
+void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10
+s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
+std::uint32_t __fastcall ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580
+std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, s3re::watcom::VectorBase* from);  // 0x44cf10
+std::uint32_t __fastcall LobbyGroupVector_CopyPart(s3re::watcom::VectorBase* self, void*, s3re::watcom::VectorBase* from);  // 0x44e5b0
+s3re::watcom::VectorBase* __fastcall VectorConstructor_458500(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x458500
+s3re::watcom::VectorBase* __fastcall BareVectorConstructor_4586f0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x4586f0
+std::uint32_t __fastcall ElementVectorDestructor_458980(s3re::watcom::VectorBase* self, void*);  // 0x458980
+s3re::watcom::VectorBase* __fastcall BareVectorConstructor_458a60(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x458a60
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_errors.cpp
@@ -398,7 +425,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
     lobby::ChatMessageVector& messages = self->chat_messages;
     // The vector's copy constructor, inlined.
     auto copyInto = [](lobby::ChatMessageVector* target, const lobby::ChatMessageVector* source) {
-        CallThis(callee::kChatBaseConstruct, reinterpret_cast<std::uintptr_t>(target), 0u);
+        S3RE_CALL(callee::kChatBaseConstruct, watcom::BareVectorConstructor_458a60)(target, nullptr, 0u);
         target->length = 0;
         target->grow = 0;
         target->vtable = vtables::kWCValOrderedVector_CChatMessage;
@@ -642,7 +669,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
         self->download->Delete();
     }
     self->download = nullptr;
-    CallThis(callee::kAfterDownload, reinterpret_cast<std::uintptr_t>(self));
+    S3RE_CALL(callee::kAfterDownload, CLobbyDialog_LoadBanner)(self, nullptr);
 }
 
 // Purpose: The main window's activation: releases the cursor clip, stores
@@ -651,7 +678,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
 std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFields* self, void*, std::uint32_t mode,
                                                           std::uint32_t active) {
     const auto address = reinterpret_cast<std::uintptr_t>(self);
-    CallThis(callee::kReleaseCursorClip, address);
+    S3RE_CALL(callee::kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(reinterpret_cast<CSiedlerMainWindowFields*>(address), nullptr);
     const auto activeByte = static_cast<std::uint8_t>(active);
     self->active = activeByte;
     self->mouse_mode = mode;
@@ -735,8 +762,7 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
         break;
     default: {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        S3RE_CALL_AS(callee::kThrowAssert, Win32_ThrowAssertmentFailed, AssertFn)(
-            texts::kInvalidZone, texts::kLobbyManagerFile, kInvalidZoneLine);
+        S3RE_CALL(callee::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidZone, texts::kLobbyManagerFile, kInvalidZoneLine);
         return;
     }
     }
@@ -1796,7 +1822,7 @@ std::uint32_t FindSelectedStrings(CLobbyManager* self) {
 watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* self, void*,
                                                                 watcom::VectorBase* result) {
     watcom::VectorBase local{};
-    CallThis(kStringVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(&local, nullptr, kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValOrderedVector_String;
     framework::UndoOnUnwind(  // state 1
         [&] {
@@ -1810,27 +1836,27 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                 }
                 // 0x457844: the inline operator= (its self check never holds).
                 if (Address(&local) != source) {
-                    if (CallThis(kStringVectorResize, Address(&local), 0u) != 0 && local.length != 0) {
+                    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<s3re::watcom::PtrVector*>(&local), nullptr, 0u) != 0 && local.length != 0) {
                         local.length = 0;
                     }
-                    CallThis(kStringVectorCopy, Address(&local), source);
+                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(&local, nullptr, reinterpret_cast<const s3re::watcom::VectorBase*>(source));
                     const auto* from = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(source));
                     local.grow = from->grow;
                     local.length = local.data != 0 ? from->length : 0;
                 }
             }
             // 0x45788a: the result.
-            CallThis(kStringVectorBare, Address(result), 0u);
+            S3RE_CALL(kStringVectorBare, watcom::BareVectorConstructor_428c10)(result, nullptr, 0u);
             result->length = 0;
             result->grow = 0;
             framework::UndoOnUnwind(  // state 2
                 [&] {
                     result->vtable = vtables::kWCValOrderedVector_String;
-                    CallThis(kStringVectorAssign, Address(result), Address(&local));
+                    S3RE_CALL(kStringVectorAssign, watcom::LobbyStringVector_Assign_44cf10)(result, nullptr, &local);
                 },
-                [&] { CallThis(kBareStringsDestroy, Address(result)); });
+                [&] { S3RE_CALL(kBareStringsDestroy, watcom::StringVectorDestructor_40a280)(result, nullptr); });
         },
-        [&] { CallThis(kOrderedStringsDestroy, Address(&local)); });
+        [&] { S3RE_CALL(kOrderedStringsDestroy, watcom::StringVectorDestructor_409d50)(&local, nullptr); });
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
             framework::UndoOnUnwind(  // state 3
@@ -1840,14 +1866,14 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                     if (local.data != 0) {
                         CallThis(callee::kNoOp, Address(&local));
                         for (std::int32_t i = 0; i < local.filled; ++i) {
-                            CallThis(kStringDelete, local.data + static_cast<std::uint32_t>(i) * kStringBytes, 0u);
+                            S3RE_CALL(kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(local.data + static_cast<std::uint32_t>(i) * kStringBytes, nullptr, 0u);
                         }
                         CallCdecl(callee::kOperatorDelete, local.data);
                     }
                 },
-                [&] { CallThis(kVectorBaseDestroy, Address(&local)); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&local), nullptr); });
         },
-        [&] { CallThis(kOrderedStringsDestroy, Address(result)); });
+        [&] { S3RE_CALL(kOrderedStringsDestroy, watcom::StringVectorDestructor_409d50)(result, nullptr); });
     return result;
 }
 
@@ -2005,7 +2031,7 @@ lobby::GroupVector& GroupSubList(lobby::GroupVector& groups, std::uint32_t i) {
 // the lobby's group list (probably the games or players of every channel).
 lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self, void*, lobby::GroupVector* result) {
     lobby::GroupVector local{};
-    CallThis(kGroupVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
+    S3RE_CALL(kGroupVectorConstruct, watcom::VectorConstructor_458500)(&local, nullptr, kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValSortedVector_CGroup;
     framework::UndoOnUnwind(  // state 1
         [&] {
@@ -2028,19 +2054,19 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
                 } while (j < GroupSubList(groups, i).length);
             }
             // 0x457278: the result.
-            CallThis(kGroupBareVector, Address(result), 0u);
+            S3RE_CALL(kGroupBareVector, watcom::BareVectorConstructor_4586f0)(result, nullptr, 0u);
             result->length = 0;
             result->grow = 0;
             framework::UndoOnUnwind(  // state 2
                 [&] {
                     result->vtable = vtables::kWCValSortedVector_CGroup;
-                    CallThis(kGroupCopyPart, Address(result), Address(&local));
+                    S3RE_CALL(kGroupCopyPart, watcom::LobbyGroupVector_CopyPart)(result, nullptr, &local);
                 },
-                [&] { CallThis(kBareGroupsDestroy, Address(result)); });
+                [&] { S3RE_CALL(kBareGroupsDestroy, watcom::ElementVectorDestructor_458980)(result, nullptr); });
             result->grow = local.grow;
             result->length = result->data != 0 ? local.length : 0;
         },
-        [&] { CallThis(kSortedGroupsDestroy, Address(&local)); });
+        [&] { S3RE_CALL(kSortedGroupsDestroy, watcom::ElementVectorDestructor_44c580)(&local, nullptr); });
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
             framework::UndoOnUnwind(  // state 3
@@ -2057,9 +2083,9 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
                         CallCdecl(callee::kOperatorDelete, local.data);
                     }
                 },
-                [&] { CallThis(kVectorBaseDestroy, Address(&local)); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&local), nullptr); });
         },
-        [&] { CallThis(kSortedGroupsDestroy, Address(result)); });
+        [&] { S3RE_CALL(kSortedGroupsDestroy, watcom::ElementVectorDestructor_44c580)(result, nullptr); });
     return result;
 }
 
@@ -2324,7 +2350,7 @@ S3RE_CODE_CONSTANT std::uint32_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOr
 
 const watcom::VectorBase& ItemsOf(CListBox* listBox) {
     return *reinterpret_cast<const watcom::VectorBase*>(
-        static_cast<std::uintptr_t>(CallThis(kListGetItems, Address(listBox))));
+        static_cast<std::uintptr_t>(S3RE_CALL(kListGetItems, CListBox_GetItems)(listBox, nullptr)));
 }
 
 }  // namespace
@@ -2337,19 +2363,19 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
     msvc6::String selected;
     selected.allocator = static_cast<std::uint8_t>(Address(listBox));
     msvc6::String_Tidy(&selected, nullptr, 0);
-    if (CallThis(kListGetSelection, Address(listBox)) != kNone) {
-        const std::uint32_t index = CallThis(kListGetSelection, Address(listBox));
+    if (S3RE_CALL(kListGetSelection, CListBox_GetSelection)(listBox, nullptr) != kNone) {
+        const std::uint32_t index = S3RE_CALL(kListGetSelection, CListBox_GetSelection)(listBox, nullptr);
         const watcom::VectorBase& items = ItemsOf(listBox);
         const std::uint32_t i = CallThis(kItemIndexCheck, Address(&items), index);
         const auto* const texts = reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(items.data));
         msvc6::String_AssignSubstr(&selected, nullptr, texts + i, 0, g_stringNpos.get());
     }
-    CallThis(kListClear, Address(listBox));
+    S3RE_CALL(kListClear, CListBox_Clear)(listBox, nullptr);
     for (std::uint32_t b = 0; b < groups->length; ++b) {
         const std::int32_t k = ClampedIndex(*groups, static_cast<std::int32_t>(b), kGroupResize);
         msvc6::String name;  // constructed by GetName
         const std::uint32_t text = (groups->Elements() + k)->GetName(Address(&name));
-        CallThis(kListAddItem, Address(listBox), text, 0u);
+        S3RE_CALL(kListAddItem, CListBox_AddItem)(listBox, nullptr, reinterpret_cast<const s3re::msvc6::String*>(text), 0u);
         msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&name, nullptr, 1);
     }
@@ -2360,7 +2386,7 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
     if (items.length != 0 && watcom::VectorAt(Address(&items)).Find(&selected, 1, &found) != 0) {
         index = found;
     }
-    CallThis(kListSetSelection, Address(listBox), static_cast<std::uint32_t>(index), 1u);
+    S3RE_CALL(kListSetSelection, CListBox_SetSelection)(listBox, nullptr, static_cast<std::uint32_t>(index), 1u);
     msvc6::detail::Erase(&selected, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&selected, nullptr, 1);
 }

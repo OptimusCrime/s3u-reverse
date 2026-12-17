@@ -124,6 +124,15 @@
 #include <cstring>
 #include <vector>
 
+// The functions called here.
+namespace s3re::game {
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* block, void*);  // 0x600e00
+void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* block, void*);  // 0x601250
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CMemoryBlock;
+}  // namespace s3re::game::framework
+
 namespace s3re::game {
 
 namespace {
@@ -374,7 +383,7 @@ std::uint32_t Header(void* message) {
 }
 
 std::uint32_t MessageSize(framework::CLMGeneric* message) {
-    return Call(protocol::kGetSize, message);
+    return S3RE_CALL(protocol::kGetSize, Lobby_CLMGeneric_GetSize)(message, nullptr);
 }
 
 CMemoryBlock* Data(void* message) {
@@ -561,7 +570,7 @@ S3RE_HOOK(0x00601ef0, Lobby_CLMGeneric_ConstructFromData, decltype(&Lobby_CLMGen
 // take the size from their header, which may not exceed maxSize).
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* /*edx*/, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize) {
-    Call(kMemoryBlockConstruct, &Generic(self)->block);
+    S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(&Generic(self)->block, nullptr);
     Generic(self)->vtable = vtables::kCLMGeneric;
     if (data != nullptr) {
         if (size == 0) {
@@ -586,7 +595,7 @@ S3RE_HOOK(0x00601e40, Lobby_CLMGeneric_ConstructEmpty, decltype(&Lobby_CLMGeneri
 
 // Purpose: Default constructor of a protocol message (no bytes yet).
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
-    Call(kMemoryBlockConstruct, &Generic(self)->block);
+    S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(&Generic(self)->block, nullptr);
     Generic(self)->vtable = vtables::kCLMGeneric;
     return Address(self);
 }
@@ -716,7 +725,7 @@ namespace {
 
 void ConstructBlockStart(framework::CLMMessageBlock* self, std::uint32_t key) {
     CLMMessageBlock* const block = MessageBlock(self);
-    Call(kMemoryBlockConstruct, &block->block);
+    S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(&block->block, nullptr);
     block->key = key;
     block->firstSent = 0;
     block->resendAt = 0;
@@ -878,7 +887,7 @@ S3RE_HOOK(0x00601e20, Lobby_CLMMessageBlock_Clear, decltype(&Lobby_CLMMessageBlo
 // state.
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock* self, void* /*edx*/) {
     CLMMessageBlock* const block = self;
-    Call(kFreeBlock, &block->block);
+    S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(&block->block, nullptr);
     block->key = 0;
     block->firstSent = 0;
     block->resendAt = 0;

@@ -50,6 +50,18 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall Net_CallSession5bb910(std::uintptr_t self, void*);  // 0x470160
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct IsvSList;
+struct SLink;
+struct VectorBase;
+std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
+s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, const std::uint32_t* value);  // 0x463b50
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 }  // namespace s3re::game
 
@@ -65,14 +77,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, Runnin
 constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok: text id
 constexpr std::uint32_t kEnterCountdown = 5;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Call0(std::uintptr_t fn, net::NetSession* self) {
-    return reinterpret_cast<Member0>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr);
 }
 watcom::SLink* Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<watcom::SLink*>(reinterpret_cast<Member1>(fn)(self, nullptr, a));
@@ -116,7 +124,7 @@ S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_Enter
 void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     self->shared->BeginNetOperation(0);
     self->RefreshConnectionShortcuts();
-    Call0(kSessionCall, self->session);
+    S3RE_CALL(kSessionCall, Net_CallSession5bb910)(reinterpret_cast<std::uint32_t>(self->session), nullptr);
     msvc6::String first;
     MakeEmptyString(first);
     msvc6::String second;
@@ -128,7 +136,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     // 0x4610a6: the local player into the list.
     std::uint32_t link = Word(framework::CLocalPlayer::WaitableOf(self->local_player));
     framework::AppendLink(&self->waits.waitables,
-                          Call1(kNewLink, Word(&self->waits.waitables), Word(&link)));
+                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(&self->waits.waitables, nullptr, &link));
     self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
@@ -139,7 +147,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
-        Call1(kSessionsResize, Word(&shared->sessions), 0);
+        S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(&shared->sessions, nullptr, 0);
         shared->sessions.length = 0;
         watcom::VectorBase& pointers = shared->players;
         for (std::uint32_t i = 0; i < pointers.length; ++i) {

@@ -49,6 +49,14 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::watcom {
+struct VectorBase;
+s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x44ce10
+s3re::watcom::VectorBase* __fastcall VectorConstructor_462cf0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x462cf0
+s3re::watcom::VectorBase* __fastcall VectorConstructor_468330(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x468330
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -112,7 +120,7 @@ void ConstructString(msvc6::String* s, std::uint8_t allocator) {
 
 // new(0x14) and the constructor; null when new fails.
 framework::CEvent* NewEvent() {
-    framework::CEvent* const block = reinterpret_cast<framework::CEvent*>(CallCdecl(kOperatorNew, kEventBytes));
+    framework::CEvent* const block = reinterpret_cast<framework::CEvent *>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes));
     return block != 0 ? block->Construct() : 0;
 }
 
@@ -144,9 +152,9 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->processing_request = kNoRequestProcessed;
     self->busy = 0;
     ConstructStepVector(&self->shortcuts, kShortcutVectorConstruct, kShortcutVectorVtable);
-    CallThis(kSessionVectorConstruct, &self->sessions, kInitialCapacity, kGrowStep);
+    S3RE_CALL(kSessionVectorConstruct, watcom::VectorConstructor_462cf0)(&self->sessions, nullptr, kInitialCapacity, kGrowStep);
     SetVtable(&self->sessions, kSessionVectorVtable);
-    CallThis(kPlayerVectorConstruct, &self->players, kInitialCapacity, kGrowStep);
+    S3RE_CALL(kPlayerVectorConstruct, watcom::VectorConstructor_468330)(&self->players, nullptr, kInitialCapacity, kGrowStep);
     SetVtable(&self->players, kPlayerVectorVtable);
     self->last_error = 0;
     self->error_flag = 0;
@@ -167,7 +175,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     reinterpret_cast<lobby::Group*>(self->lobby_group)->Construct();
     ConstructStepVector(&self->patch_servers, kStringVectorConstruct, kStringVector284Vtable);
     ConstructStepVector(&self->patch_files, kStringVectorConstruct, kStringVector2a0Vtable);
-    CallThis(kUintVectorConstruct, &self->patch_versions, kInitialCapacity, kGrowStep);
+    S3RE_CALL(kUintVectorConstruct, watcom::VectorConstructor_44ce10)(&self->patch_versions, nullptr, kInitialCapacity, kGrowStep);
     SetVtable(&self->patch_versions, kUintVectorVtable);
 
     self->net_to_event = NewEvent();

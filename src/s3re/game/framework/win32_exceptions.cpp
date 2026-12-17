@@ -298,7 +298,7 @@ void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* fil
     va_start(arguments, format);
     S3RE_CALL(kVsprintf, msvc6::Crt_vsprintf)(buffer, format, arguments);
     va_end(arguments);
-    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, void(__cdecl*)(const char*, ...))(buffer);
+    S3RE_CALL(kDebugLog, Hooked_DebugLog)(buffer);
     ThrowWithLocation(text, file, line, GameCtor(S3RE_CALL(kCDataErrorCtor, Lobby_CDataError_Construct)),
                       throw_info::kCDataError);
 }

@@ -197,8 +197,7 @@ void __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void
         vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
         return;
     }
-    S3RE_CALL_AS(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage, DispatchFn)(self, nullptr, sender,
-                                                                                             message);
+    S3RE_CALL(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage)(self, nullptr, sender, message);
 }
 
 S3RE_HOOK(0x005eec50, Lobby_CLMMessageHandler_Dispatch, decltype(&Lobby_CLMMessageHandler_Dispatch), Original_Lobby_CLMMessageHandler_Dispatch,

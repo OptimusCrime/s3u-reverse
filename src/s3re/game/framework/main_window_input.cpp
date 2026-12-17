@@ -107,6 +107,14 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+struct MessageQueue;
+}  // namespace s3re::game
+namespace s3re::replay {
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal);  // 0x4309c0
+}  // namespace s3re::replay
+
 namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text,
@@ -203,7 +211,7 @@ std::uint32_t AddressOf(const void* p) {
 
 void Push(const CSiedlerMainWindowFields* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    CallThis(kMessageQueuePush, self->console_queue, AddressOf(&message), kMessageDwords, self->signal_queue);
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(reinterpret_cast<MessageQueue*>(self->console_queue), nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords, static_cast<std::int32_t>(self->signal_queue));
 }
 
 // A message at the position of the message being handled (GetMessagePos).
@@ -379,14 +387,14 @@ void __fastcall CSiedlerMainWindow_OnChar(Self* self, void*, std::uint32_t, std:
         }
         self->char_bytes[1] = static_cast<std::uint8_t>(ch);
         self->char_bytes[2] = 0;
-        S3RE_CALL_AS(kMbToWc, msvc6::HostCrt_Mbtowc, MbToWcFn)(&wide, pending, 1);
+        S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(reinterpret_cast<wchar_t*>(&wide), pending, 1);
         message.key = static_cast<std::uint8_t>(ch);
         std::memcpy(message.unk05 + 1, &wide, 2);  // bytes 6..7
         PushAtMessagePos(self, message);
         return;
     }
     self->char_bytes[2] = static_cast<std::uint8_t>(ch);
-    S3RE_CALL_AS(kMbToWc, msvc6::HostCrt_Mbtowc, MbToWcFn)(&wide, pending, 2);
+    S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(reinterpret_cast<wchar_t*>(&wide), pending, 2);
     std::memcpy(message.unk05 + 1, &wide, 2);
     PushAtMessagePos(self, message);
     self->char_bytes[0] = 0;

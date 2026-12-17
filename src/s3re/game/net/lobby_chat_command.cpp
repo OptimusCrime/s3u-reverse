@@ -65,6 +65,17 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+void* __fastcall Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const s3re::msvc6::String* text, std::uint32_t c);  // 0x5e2c80
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CLMGeneric;
+}  // namespace s3re::game::framework
+namespace s3re::msvc6 {
+struct String;
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);             // game/framework/folded_getters.cpp
@@ -451,7 +462,7 @@ void Command::InvalidSyntax(const Whisper& w) {
 
 void Command::RunWhisper(const Whisper& w) {
     String* const message = Message();
-    Call(kStringDefault, message, Alloc(w.messageAlloc));
+    S3RE_CALL(kStringDefault, msvc6::String_Default)(message, nullptr, reinterpret_cast<const std::uint8_t*>(Alloc(w.messageAlloc)));
     c_.Push(kStringDestroy, message);
     frame_[kFoundAt] = 0;
     if (!ParseWhisper(w)) {
@@ -462,7 +473,7 @@ void Command::RunWhisper(const Whisper& w) {
                      message->ptr != nullptr ? message->ptr : empty);
         for (std::uint32_t i = 0; i < Players()->length; ++i) {
             String* const upperName = At(w.upperName);
-            const std::uint32_t upper = Call(kToUpperCopy, Name(), Address(upperName));
+            const std::uint32_t upper = reinterpret_cast<std::uint32_t>(S3RE_CALL(kToUpperCopy, ui::Lobby_ToUpperCopy)(Name(), nullptr, upperName));
             c_.Push(kStringDestroy, upperName);
             const bool match = IsPlayer(w, i, upper);
             Free(w, upperName);
@@ -481,7 +492,7 @@ void Command::SendCommand() {
     std::uint8_t* const message = frame_ + kLobbyMessageAt;
     const std::uint32_t made = Call(kCommandConstruct, message, reinterpret_cast<lobby::Group*>(group_)->GetId(), Address(text_), 0);
     c_.Push(kMessageUnwind, message);
-    Call(kSendMessage, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session_->connection)), session_->connectionArg, made, kSendServer);
+    S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage)(session_->connection, nullptr, session_->connectionArg, reinterpret_cast<void*>(made), kSendServer);
     c_.Pop();
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
@@ -540,7 +551,7 @@ void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, cons
         c.Pop();
         name->Destroy();
         c.Pop();
-        Call(kGroupDestroy, local);
+        S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(reinterpret_cast<lobby::Group*>(local), nullptr);
         c.Pop();
         reinterpret_cast<framework::CLock*>(lock)->Unlock();
     });

@@ -89,6 +89,20 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060
+std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(s3re::watcom::VectorBase* self, void*, std::int32_t index);  // 0x4684c0
+std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x4685b0
+void __cdecl NoOp();  // 0x59f200
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CRunningSession;
+}  // namespace s3re::game::framework
+namespace s3re::watcom {
+struct VectorBase;
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
@@ -293,7 +307,7 @@ void UnwindOpen(OpenFrame& f, int state) {
         if (e.action == Undo::kShortcut) {
             f.local.shortcut.Destroy();
         } else if (e.action == Undo::kSession) {
-            Call0(kSessionDestroy, Addr(&f.local.session));
+            S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&f.local.session, nullptr);
         } else {
             UndoString(e.action, OpenString(f, e.local), f.pulse);
         }
@@ -315,7 +329,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     }
     Call0(kErrorHook, self);
     Call0(kErrorHook, self);
-    if (list.capacity == 0 && Call1(kShortcutResize, self, 1) == 0) {
+    if (list.capacity == 0 && S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(reinterpret_cast<s3re::watcom::VectorBase*>(self), nullptr, 1) == 0) {
         return 0;
     }
     const auto* vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(list.vtable));
@@ -332,7 +346,7 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
     volatile int state = -1;
     __try {
         self->Lock();
-        const std::uint32_t checked = Call1(kIndexCheck, Addr(&shared.shortcuts), providerIndex);
+        const std::uint32_t checked = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(&shared.shortcuts, nullptr, static_cast<std::int32_t>(providerIndex));
         if (IsTcpIp(shared.shortcuts.data + (checked << 6))) {
             String name;
             MakeEmpty(&name);
@@ -340,13 +354,13 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
             const std::uint32_t made = Word(
                 S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name));
             state = 0;
-            Call1(kShortcutAssign, Addr(&shared.shortcut), made);
+            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(made));
             state = -1;
             f.local.shortcut.Destroy();
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
         } else {
             const std::uint32_t index = ShortcutIndex(shared.shortcuts, static_cast<std::int32_t>(providerIndex));
-            Call1(kShortcutAssign, Addr(&shared.shortcut), shared.shortcuts.data + (index << 6));
+            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcuts.data + (index << 6)));
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         f.local.session.ConstructEmpty();
@@ -443,7 +457,7 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
             const std::uint32_t made = Word(
                 S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local, nullptr, name));
             state = 3;
-            Call1(kShortcutAssign, Addr(&shared.shortcut), made);
+            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(made));
             state = -1;
             f.local.Destroy();
         }
@@ -495,7 +509,7 @@ void UnwindJoin(JoinFrame& f, int state) {
             continue;
         }
         if (e.action == Undo::kSession) {
-            Call0(kSessionDestroy, Addr(&f.local.session));
+            S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&f.local.session, nullptr);
             continue;
         }
         String* const s2 = e.local == kJoinText        ? &f.text
@@ -528,7 +542,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         const std::uint32_t made = Word(
             S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name));
         state = 1;
-        Call1(kShortcutAssign, Addr(&shared.shortcut), made);
+        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(made));
         state = 0;
         f.local.shortcut.Destroy();
         state = 2;
@@ -537,7 +551,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
         const std::uint32_t guid = game->GetGuid(Word(&f.text));
-        Call1(kSessionFromGuid, Addr(&f.local.session), guid);
+        S3RE_CALL(kSessionFromGuid, DirectX_CRunningSession_Construct)(&f.local.session, nullptr, reinterpret_cast<const framework::Guid*>(guid));
         String* const sessionName = &f.local.session.name;
         state = 3;
         TakeSession(shared, f.local.session);

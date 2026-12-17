@@ -465,7 +465,7 @@ bool TeamHasActivePlayer(std::uint32_t player) {
 }
 
 std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
-    return S3RE_CALL_AS(kFindSpareGroup, AI_Army_FindSpareGroup, std::int32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay))(&g_aiGroupOrders.get(), nullptr, player, building, anyDelay);
+    return S3RE_CALL(kFindSpareGroup, AI_Army_FindSpareGroup)(&g_aiGroupOrders.get(), nullptr, player, building, static_cast<std::uint8_t>(anyDelay));
 }
 
 std::uint32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {

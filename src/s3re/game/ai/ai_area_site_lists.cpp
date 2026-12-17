@@ -85,11 +85,6 @@ constexpr std::uint8_t kGrainLandPercent = 20;  // farms: more grain land in the
 constexpr std::uint8_t kWineLandPercent = 10;   // vineyards
 constexpr std::uint8_t kRiceLandAround = 5;     // rice farms
 
-using GridCellFn = const AiGridCell*(__fastcall*)(AiLandEvaluation* self, void* edx, std::int32_t x, std::int32_t y);
-using CountAroundFn = std::uint32_t(__fastcall*)(const std::uint32_t* cellX, const std::uint32_t* cellY,
-                                                 const std::uint32_t* player, const std::uint32_t* goods);
-using BeginFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out);
-
 SiteTree& TreeOf(AiArea& record, B type) {
     return record.site_trees[kSiteTreeOfType[Value(type)]];
 }
@@ -99,7 +94,7 @@ void EraseAll(SiteTree& tree) {
     SiteTreeNode* const end = tree.head;
     SiteTreeNode* first;
     SiteTreeNode* next;
-    S3RE_CALL_AS(kSiteTreeBegin, AI_SiteTree_begin, BeginFn)(&tree, nullptr, &first);
+    S3RE_CALL(kSiteTreeBegin, AI_SiteTree_begin)(&tree, nullptr, reinterpret_cast<std::uint32_t*>(&first));
     tree.erase_range(&next, first, end);
 }
 

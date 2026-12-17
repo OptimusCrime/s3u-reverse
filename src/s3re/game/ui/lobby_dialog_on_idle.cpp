@@ -85,6 +85,26 @@
 #include <cstdio>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // 0x5ebfb0
+std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // 0x5ec1e0
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44e300
+}  // namespace s3re::msvc6
+namespace s3re::watcom {
+struct VectorBase;
+s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
+s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
+std::uint32_t __fastcall LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, std::uint32_t result);  // 0x44c620
+s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce90(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x44ce90
+std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, s3re::watcom::VectorBase* from);  // 0x44cf10
+std::uint32_t __fastcall StringVectorDestructor_44cf50(s3re::watcom::VectorBase* self, void*);  // 0x44cf50
+std::uint32_t __fastcall ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
+std::uint32_t __fastcall LobbyStringVector_Resize_44e340(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x44e340
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_static_text.cpp
@@ -251,7 +271,7 @@ using Lock = framework::CLock;
 CLobbyManager* Manager(CLobbyDialog* self) { return self->shared->lobby_manager; }
 
 void TakeLock(CLobbyDialog* self, Lock& lock) {
-    CallThis(oi::kLockConstruct, Addr(&lock), CallThis(oi::kGetLock, Addr(self->shared)));
+    S3RE_CALL(oi::kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, reinterpret_cast<framework::CCriticalSection*>(CallThis(oi::kGetLock, Addr(self->shared))));
 }
 
 // dst = src (a Watcom vector's resize(0) and assign) unless the same object.
@@ -301,7 +321,7 @@ void TakeSelectedStrings(CLobbyDialog* self, Locals& l, std::uint32_t vtable, st
     StringVector temp;
     const StringVector* const got = Manager(self)->GetSelectedStrings(&temp);
     if (&l.strings != got) {
-        CallThis(oi::kStringsResize, Addr(&l.strings), 0);
+        S3RE_CALL(oi::kStringsResize, watcom::LobbyStringVector_Resize_44e340)(&l.strings, nullptr, 0);
         CallThis(oi::kStringsAssign, Addr(&l.strings), Addr(got));
     }
     DestroyTemp(temp, vtable, destructor);
@@ -325,7 +345,7 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Banner record;
         const auto* last = reinterpret_cast<const Banner*>(
-            static_cast<std::uintptr_t>(CallThis(oi::kRecordLast, Addr(group->GetImages()), Addr(&record))));
+            static_cast<std::uintptr_t>(S3RE_CALL(oi::kRecordLast, watcom::LobbyImageDescriptionVector_Last)(group->GetImages(), nullptr, reinterpret_cast<std::uint32_t>(&record))));
         l.banner.id = last->id;
         l.banner.second = last->second;
         l.banner.name.AssignSubstr(&last->name, 0, msvc6::detail::Npos());
@@ -435,7 +455,7 @@ void ShowServerPage(CLobbyDialog* self, Locals& l) {  // 0x447043
     const std::uint8_t allocator = 0;
     msvc6::String_FromSubstr(&args.banner.name, nullptr, &l.banner.name, 0, kAllChars, &allocator);
     std::memcpy(args.stats, l.stats, sizeof(args.stats));
-    CallThis(oi::kStringsCopy, Addr(&args.lines), Addr(&l.strings));
+    S3RE_CALL(oi::kStringsCopy, watcom::StringVector_CopyConstruct)(&args.lines, nullptr, &l.strings);
     args.received = l.found ? 1 : 0;
     args.showMotd = l.selectionChanged ? 1 : 0;
     args.title = &l.text;
@@ -529,10 +549,10 @@ void DescribeSelection(CLobbyDialog* self, Locals& l) {
     S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kDownloadProgressFormat.c_str(), first,
                                                               l.selectionIndex + 1, second, l.selectionCount, third);
     SetCaption(self, buffer);
-    CallThis(oi::kStringsInsertAt, Addr(&l.strings), 0, Addr(&l.text));
+    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(reinterpret_cast<s3re::watcom::PtrVector*>(&l.strings), nullptr, 0, &l.text);
     String empty;
     BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kConstruct);
-    CallThis(oi::kStringsInsertAt, Addr(&l.strings), 1, Addr(&empty));
+    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(reinterpret_cast<s3re::watcom::PtrVector*>(&l.strings), nullptr, 1, &empty);
     EraseAndTidy(&empty);
 }
 
@@ -553,7 +573,7 @@ void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
         return;
     }
     view.Clear();
-    const bool noText = CallThis(oi::kCompareChars, Addr(&l.text), 0, l.text.len, texts::kEmpty.address(), 0) == 0;
+    const bool noText = static_cast<std::uint32_t>(S3RE_CALL(oi::kCompareChars, msvc6::String_CompareChars)(&l.text, nullptr, 0, l.text.len, reinterpret_cast<const char*>(texts::kEmpty.address()), 0)) == 0;
     if (noText && l.strings.length == 0) {
         SetCaption(self, Text(self, oi::kNothingSelectedText));
     } else {
@@ -588,7 +608,7 @@ void DestroyStringsInline(StringVector& strings) {
     strings.vtable = vtables::kWCBareVectorBase_String;
     if (strings.data != 0) {
         for (std::int32_t i = 0; i < strings.filled; ++i) {
-            CallThis(oi::kStringDelete, strings.data + static_cast<Dword>(i) * sizeof(String), 0);
+            S3RE_CALL(oi::kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(strings.data + static_cast<Dword>(i) * sizeof(String), nullptr, 0);
         }
         using DeleteFn = void(__cdecl*)(Dword);
         msvc6::GameOperatorDelete(strings.data);
@@ -609,16 +629,16 @@ S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_
 // refreshes the page of the current lobby state.
 std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uint32_t) {
     Locals l;
-    CallThis(oi::kChatVectorConstruct, Addr(&l.messages), oi::kInitialCapacity, oi::kGrowBy);
+    S3RE_CALL(oi::kChatVectorConstruct, watcom::VectorConstructor_44ce90)(&l.messages, nullptr, static_cast<std::uint32_t>(oi::kInitialCapacity), static_cast<std::uint32_t>(oi::kGrowBy));
     l.messages.vtable = vtables::kWCValOrderedVector_CChatMessage;
     l.zoneToSelect.Construct();
     l.channelToSelect.Construct();
     l.text.allocator = 0;
     msvc6::String_Tidy(&l.text, nullptr, 0);
-    CallThis(oi::kStringVectorConstruct, Addr(&l.strings), oi::kInitialCapacity, oi::kGrowBy);
+    S3RE_CALL(oi::kStringVectorConstruct, watcom::VectorConstructor_414510)(&l.strings, nullptr, static_cast<std::uint32_t>(oi::kInitialCapacity), static_cast<std::uint32_t>(oi::kGrowBy));
     l.strings.vtable = vtables::kWCValOrderedVector_String;
-    CallThis(oi::kZeroSixDwords, Addr(l.stats));
-    CallThis(oi::kBannerConstruct, Addr(&l.banner));
+    S3RE_CALL(oi::kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(l.stats, nullptr);
+    S3RE_CALL(oi::kBannerConstruct, Lobby_Init_5ebfb0)(&l.banner, nullptr);
     {
         Lock lock;
         TakeLock(self, lock);
@@ -640,7 +660,7 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
         // The lobby was left (0x446fbb).
         EraseAndTidy(&l.banner.name);
         l.strings.vtable = vtables::kWCOrderedVectorBase_String;
-        CallThis(oi::kStringsDestroy, Addr(&l.strings));
+        S3RE_CALL(oi::kStringsDestroy, watcom::StringVectorDestructor_44cf50)(&l.strings, nullptr);
     } else {
         self->CloseDownloadDialog();
         ShowPage(self, l);
@@ -652,7 +672,7 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     l.channelToSelect.Destroy();
     l.zoneToSelect.Destroy();
     l.messages.vtable = vtables::kWCVectorBase_CChatMessage;
-    return CallThis(oi::kChatVectorDestroy, Addr(&l.messages));
+    return S3RE_CALL(oi::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&l.messages, nullptr);
 }
 
 #if S3RE_WITH_TESTS

@@ -115,11 +115,10 @@ struct MainMenuNetwork {
 static_assert(offsetof(MainMenuNetwork, drawThread) == 0xc0);
 
 using FlagFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using GrowFn = std::uint8_t(__fastcall*)(String* self, void* edx, std::uint32_t n, std::uint32_t trim);
 
 void Tidy(String* s, std::uint32_t built) {
-    S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built);
 }
 
 // An empty string (its allocator byte an uninitialized frame byte in the original).

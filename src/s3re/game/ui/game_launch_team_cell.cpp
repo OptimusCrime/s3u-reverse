@@ -82,11 +82,9 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;  // PlayerIdForRow: no player in the row
 constexpr std::uint32_t kNotReady = 0;
 
-using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-
 GameSettings& Settings() { return g_gameSettings.get(); }
 void Tidy(String* s, std::uint32_t built) {
-    S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built);
 }
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).

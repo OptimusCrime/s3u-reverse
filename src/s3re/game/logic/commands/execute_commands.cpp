@@ -133,8 +133,7 @@ bool IsMilitaryBuilding(BuildingType type) {
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
     using PushFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, const void*, std::uint32_t, std::uint32_t);
-    S3RE_CALL_AS(callee::kPushMessage, replay::Hooked_MessageQueue_Push, PushFn)(thread->toNet, nullptr, message,
-                                                                                 dwordCount, 1);
+    S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, static_cast<const std::uint32_t*>(message), static_cast<std::int32_t>(dwordCount), 1);
 }
 
 void RefreshIfBuildingShown(Run& run, std::uint32_t building) {

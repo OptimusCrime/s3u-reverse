@@ -239,7 +239,7 @@ CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* sel
 // Purpose: The PNG decoder's destructor.
 void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*) {
     *reinterpret_cast<std::uint32_t*>(self) = game::vtables::kCPNGDecoder;
-    S3RE_CALL_AS(kPicDecoderDestroy, CPicDecoder_Destroy, ResultFn)(self, nullptr);
+    S3RE_CALL(kPicDecoderDestroy, CPicDecoder_Destroy)(self, nullptr);
 }
 
 // Purpose: Destroys the PNG decoder and frees it if asked to.

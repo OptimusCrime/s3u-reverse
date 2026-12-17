@@ -61,6 +61,39 @@
 #include <cstring>
 #include <vector>
 
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // 0x5dc810
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct Group;
+struct GroupVector;
+}  // namespace s3re::game::lobby
+namespace s3re::game::ui {
+struct LobbyKeyedText;
+std::uint32_t __stdcall Lobby_RefreshGroupFromVector(s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
+s3re::game::ui::LobbyKeyedText* __fastcall LobbyKeyedText_Construct(s3re::game::ui::LobbyKeyedText* self, void*, const std::uint32_t* key, const s3re::msvc6::String* text);  // 0x458060
+}  // namespace s3re::game::ui
+namespace s3re::msvc6 {
+struct String;
+}  // namespace s3re::msvc6
+namespace s3re::watcom {
+struct KeyedStringVector;
+struct VectorBase;
+s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
+std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
+std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
+std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
+std::uint32_t __fastcall ElementVectorDestructor_44d690(s3re::watcom::VectorBase* self, void*);  // 0x44d690
+std::uint32_t __fastcall ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
+std::uint32_t __fastcall ElementVectorDestructor_44de40(s3re::watcom::VectorBase* self, void*);  // 0x44de40
+s3re::watcom::VectorBase* __fastcall VectorConstructor_457ea0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457ea0
+s3re::watcom::VectorBase* __fastcall VectorConstructor_457f20(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457f20
+s3re::watcom::VectorBase* __fastcall VectorConstructor_457fb0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457fb0
+s3re::watcom::KeyedStringVector* __fastcall KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, void*, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
+std::uint32_t __fastcall ElementVectorDestructor_458770(s3re::watcom::VectorBase* self, void*);  // 0x458770
+}  // namespace s3re::watcom
+
 namespace s3re::game::ui {
 
 namespace {
@@ -181,7 +214,7 @@ void TakeIds(CLobbyManager* self, Group* group) {
     const watcom::VectorBase* const source = group->GetTextIds();
     if (Addr(&self->entries) != Addr(source)) {
         self->entries.ResizeClampLength(0);
-        CallThis(up::kIdsAssign, Addr(&self->entries), Addr(source));
+        S3RE_CALL(up::kIdsAssign, watcom::DwordVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(&self->entries), nullptr, source);
     }
 }
 
@@ -216,14 +249,14 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
         return;
     }
     KeyedText keyedText;
-    CallThis(up::kKeyedText, Addr(&keyedText), Addr(&key), Addr(text));
+    S3RE_CALL(up::kKeyedText, LobbyKeyedText_Construct)(reinterpret_cast<ui::LobbyKeyedText*>(&keyedText), nullptr, &key, text);
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     EraseAndTidy(&keyedText.text);
     KeyedLines keyedLines;
-    CallThis(up::kKeyedLines, Addr(&keyedLines), Addr(&key), Addr(&lines));
+    S3RE_CALL(up::kKeyedLines, watcom::KeyedStringVector_Construct)(reinterpret_cast<s3re::watcom::KeyedStringVector*>(&keyedLines), nullptr, &key, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
     keyedLines.lines.vtable = up::kStringVectorVtable;
-    CallThis(up::kStringsBareDestroyTemp, Addr(&keyedLines.lines));
+    S3RE_CALL(up::kStringsBareDestroyTemp, watcom::StringVectorDestructor_40a280)(&keyedLines.lines, nullptr);
     self->selection_changed = 1;
 }
 
@@ -299,9 +332,9 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     Destroy(&keyedText.text);
     KeyedLines keyedLines;
     keyedLines.key = key;
-    CallThis(up::kLinesCopy, Addr(&keyedLines.lines), Addr(&lines));
+    S3RE_CALL(up::kLinesCopy, watcom::StringVector_CopyConstruct)(&keyedLines.lines, nullptr, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    CallThis(up::kLinesDestroy, Addr(&keyedLines.lines));
+    S3RE_CALL(up::kLinesDestroy, watcom::StringVectorDestructor_409d50)(&keyedLines.lines, nullptr);
     if (self->selected_key != -1) {
         self->selected_index = FindId(self, &self->selected_key);  // the field itself, as the original
         self->selected_key = -1;
@@ -348,22 +381,22 @@ S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Upd
 // messages for the chat group.
 std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
     GroupVector groups;
-    CallThis(up::kGroupVectorBase, Addr(&groups), up::kInitialCapacity, up::kGrowBy);
+    S3RE_CALL(up::kGroupVectorBase, watcom::VectorConstructor_457f20)(&groups, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
     groups.vtable = up::kGroupVectorVtable;
     ChatMessageVector messages;
-    CallThis(up::kMessageVectorBase, Addr(&messages), up::kInitialCapacity, up::kGrowBy);
+    S3RE_CALL(up::kMessageVectorBase, watcom::VectorConstructor_457fb0)(&messages, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
     messages.vtable = up::kMessageVectorVtable;
     GroupVector themeGroups;
-    CallThis(up::kGroupVectorBase, Addr(&themeGroups), up::kInitialCapacity, up::kGrowBy);
+    S3RE_CALL(up::kGroupVectorBase, watcom::VectorConstructor_457f20)(&themeGroups, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
     themeGroups.vtable = up::kGroupVectorVtable;
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
     StringVector lines;
-    CallThis(up::kStringVectorBase, Addr(&lines), up::kInitialCapacity, up::kGrowBy);
+    S3RE_CALL(up::kStringVectorBase, watcom::VectorConstructor_457ea0)(&lines, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
     lines.vtable = up::kStringVectorVtable;
     StatusMessage unused;
-    CallThis(up::kZeroThreeDwords, Addr(&unused));
+    S3RE_CALL(up::kZeroThreeDwords, Lobby_ZeroThreeDwords_5dc810)(&unused, nullptr);
     Group english{};  // CGroup() leaves bytes unset: frame leftovers in the original
     english.Construct();
     const char* const themes[up::kLanguages] = {
@@ -377,13 +410,13 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
         GroupVector temporary;
         AssignVector(groups, client->GetGroups(&temporary));
         temporary.vtable = up::kGroupVectorBaseVtable;
-        CallThis(up::kGroupsBareDestroy, Addr(&temporary));
+        S3RE_CALL(up::kGroupsBareDestroy, watcom::ElementVectorDestructor_44d690)(&temporary, nullptr);
     }
     {
         ChatMessageVector temporary;
         AssignVector(messages, client->TakeChatMessages(&temporary));
         temporary.vtable = up::kMessageVectorBaseVtable;
-        CallThis(up::kMessagesBareDestroy, Addr(&temporary));
+        S3RE_CALL(up::kMessagesBareDestroy, watcom::ElementVectorDestructor_44de40)(&temporary, nullptr);
     }
     Refresh(self, groups, &self->lobby_group);
     switch (self->state) {
@@ -416,14 +449,14 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
 
     english.Destroy();
     lines.vtable = up::kStringVectorBareVtable;
-    CallThis(up::kStringsBareDestroy, Addr(&lines));
+    S3RE_CALL(up::kStringsBareDestroy, watcom::StringVectorDestructor_414770)(&lines, nullptr);
     EraseAndTidy(&text);
     themeGroups.vtable = up::kGroupVectorBareVtable;
-    CallThis(up::kGroupsBareDestroy2, Addr(&themeGroups));
+    S3RE_CALL(up::kGroupsBareDestroy2, watcom::ElementVectorDestructor_458770)(&themeGroups, nullptr);
     messages.vtable = up::kMessageVectorBareVtable;
-    CallThis(up::kMessagesBareDestroy2, Addr(&messages));
+    S3RE_CALL(up::kMessagesBareDestroy2, watcom::ElementVectorDestructor_44dd10)(&messages, nullptr);
     groups.vtable = up::kGroupVectorBaseVtable;
-    CallThis(up::kGroupsBareDestroy, Addr(&groups));
+    S3RE_CALL(up::kGroupsBareDestroy, watcom::ElementVectorDestructor_44d690)(&groups, nullptr);
     return 0;
 }
 

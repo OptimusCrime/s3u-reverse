@@ -47,8 +47,6 @@ using game::g_paintlibTraceFile;
 using game::g_paintlibTraceLevel;
 
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using FprintfFn = int(__cdecl*)(void* file, const char* format, ...);
-using FcloseFn = int(__cdecl*)(void* file);
 using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
 using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
 
@@ -73,8 +71,8 @@ void TraceMessage(const char* message) {
     if (file == nullptr) {
         return;
     }
-    S3RE_CALL_AS(0x006214d6, msvc6::HostCrt_Fprintf, FprintfFn)(file, message);
-    S3RE_CALL_AS(0x00621459, msvc6::HostCrt_Fclose, FcloseFn)(file);
+    S3RE_CALL(0x006214d6, msvc6::HostCrt_Fprintf)(static_cast<s3re::msvc6::Msvc6File*>(file), message);
+    S3RE_CALL(0x00621459, msvc6::HostCrt_Fclose)(static_cast<s3re::msvc6::Msvc6File*>(file));
 }
 
 }  // namespace

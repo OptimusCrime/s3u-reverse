@@ -71,6 +71,14 @@
 #include <cstdio>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::msvc6 {
+struct CrtTm;
+struct Msvc6Tm;
+s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::CrtTm* time);  // 0x62082c
+}  // namespace s3re::msvc6
+
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/lobby_record_vectors.cpp
@@ -294,7 +302,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
     const std::uint32_t when = CallCdecl(kLocalTime, &Header(self, row).save_time);
-    CallCdecl(kStrftime, buffer, kTextBytes, texts::kDateFormat.c_str(), when);
+    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBytes, texts::kDateFormat.c_str(), reinterpret_cast<const s3re::msvc6::CrtTm*>(when));
     SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
     if (Header(self, row).mission_minus_one == kNoMission) {
         const char* name = Header(self, row).map_name;

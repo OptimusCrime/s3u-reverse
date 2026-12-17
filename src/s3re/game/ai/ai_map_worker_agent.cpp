@@ -354,8 +354,7 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
         case NoteMaking::Constructor: {
             using ConstructFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                                    std::uint32_t);
-            note = S3RE_CALL_AS(kDoBuildHouseNoteConstruct, T_DO_BUILD_HOUSE_NOTE_Construct, ConstructFn)(note, nullptr, type, site.x, site.y,
-                                                                             rule.value);
+            note = S3RE_CALL(kDoBuildHouseNoteConstruct, T_DO_BUILD_HOUSE_NOTE_Construct)(static_cast<ai::RequestNote*>(note), nullptr, type, site.x, site.y, rule.value);
             break;
         }
         }

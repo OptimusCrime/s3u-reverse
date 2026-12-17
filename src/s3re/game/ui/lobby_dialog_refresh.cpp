@@ -46,6 +46,14 @@
 
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+s3re::msvc6::String* __fastcall GetMemberString1c(void* self, void*, s3re::msvc6::String* result);  // 0x613910
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+struct String;
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_static_text.cpp
@@ -142,7 +150,7 @@ void FillPlayers(CLobbyDialog* self) {
         }
         {
             String extra;
-            list.SetCellText(i, 1, StringAt(CallThis(rf::kPlayerString1c, Addr(PlayerAt(self, i)), Addr(&extra))));
+            list.SetCellText(i, 1, S3RE_CALL(rf::kPlayerString1c, GetMemberString1c)(PlayerAt(self, i), nullptr, &extra));
             EraseAndTidy(&extra);
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
@@ -151,7 +159,7 @@ void FillPlayers(CLobbyDialog* self) {
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
-            const Dword got = CallThis(rf::kPlayerString1c, Addr(PlayerAt(self, i)), Addr(&extra));
+            const Dword got = reinterpret_cast<std::uint32_t>(S3RE_CALL(rf::kPlayerString1c, GetMemberString1c)(PlayerAt(self, i), nullptr, &extra));
             const bool bb = CallThis(rf::kCompareText, got, texts::kBb.address()) == 0;
             EraseAndTidy(&extra);
             if (bb) {

@@ -279,7 +279,7 @@ s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_Construct(framew
 
 // Purpose: destroys the local player's record and frees it when asked.
 void* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
-    S3RE_CALL_AS(kLocalDestroy, DirectX_CLocalPlayer_Destroy, ThisFn)(self, nullptr);
+    S3RE_CALL(kLocalDestroy, DirectX_CLocalPlayer_Destroy)(static_cast<framework::CPlayer*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

@@ -185,11 +185,11 @@ PtrSListIter MakeIterator(PtrSList* list, std::uint32_t vtable) {
 // result or 0.
 std::uint32_t Append(PtrSList* list, void* element) {
     using NewLinkFn = Link*(__fastcall*)(PtrSList* self, void* edx, void* const* value);
-    Link* const link = S3RE_CALL_AS(kListNewLink, watcom::WCPtrListBase_NewLink, NewLinkFn)(list, nullptr, &element);
+    Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(list, nullptr, reinterpret_cast<const std::uint32_t*>(&element));
     if (link == nullptr) {
         return 0;  // (error hook)
     }
-    const std::uint32_t result = S3RE_CALL_AS(kListInsert, WCIsvList_Insert, ThisPtrFn)(list, nullptr, link);
+    const std::uint32_t result = S3RE_CALL(kListInsert, WCIsvList_Insert)(list, nullptr, reinterpret_cast<std::uint32_t>(link));
     list->last = link;
     return result;
 }
@@ -266,8 +266,7 @@ S3RE_HOOK(0x005b6ed0, DirectX_CGameDrawer_Initialize, decltype(&DirectX_CGameDra
 std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* self, void* /*edx*/, void* window) {
     self->window = window;
     using EnumerateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t callback, void* context);
-    S3RE_CALL_AS(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate, EnumerateFn)(
-        self, nullptr, kEnumDevicesCallback, self);
+    S3RE_CALL(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate)(self, nullptr, reinterpret_cast<void*>(kEnumDevicesCallback), self);
     Method<ThisFn>(self, kSlotSetUpDisplay)(self, nullptr);
     return Method<ThisArgFn>(self, kSlotCreateSurfaces)(self, nullptr, 0);
 }
@@ -279,8 +278,7 @@ std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* devi
     self->Connect(device);
     using EnumFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags, void* desc, void* context,
                                               std::uintptr_t callback);
-    return S3RE_CALL_AS(kDDEnumDisplayModes, DirectX_CDirectDraw_DDEnumDisplayModes, EnumFn)(self, nullptr, 0, nullptr,
-                                                                                             self, kEnumModesCallback);
+    return S3RE_CALL(kDDEnumDisplayModes, DirectX_CDirectDraw_DDEnumDisplayModes)(self, nullptr, 0, nullptr, self, reinterpret_cast<void*>(kEnumModesCallback));
 }
 
 }  // namespace
@@ -291,7 +289,7 @@ S3RE_HOOK(0x005b6f60, DirectX_CGameDrawer_CreateOnDevice, decltype(&DirectX_CGam
 // Purpose: Connects to DirectDraw on a chosen device and collects its
 // display modes.
 std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(framework::CGameDrawer* self, void* /*edx*/, void* device) {
-    void* const guid = reinterpret_cast<void*>(S3RE_CALL_AS(kReturnThis, ReturnThis, ThisFn)(device, nullptr));
+    void* const guid = S3RE_CALL(kReturnThis, ReturnThis)(device, nullptr);
     return ConnectAndListModes(self, guid);
 }
 
@@ -457,7 +455,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDra
     // WCListIterBase constructor's).
     PtrSListIter iterator{vtables::kPaletteListIter, 0, &drawer->palettes, nullptr, 1};
     while (Advance(&iterator)) {
-        S3RE_CALL_AS(kPaletteRelease, DirectX_CPalette_Release, ThisFn)(Current(iterator), nullptr);
+        S3RE_CALL(kPaletteRelease, DirectX_CPalette_Release)(static_cast<framework::CPalette*>(Current(iterator)), nullptr);
     }
     return 0;
 }

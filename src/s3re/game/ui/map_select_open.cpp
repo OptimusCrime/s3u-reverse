@@ -65,6 +65,14 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::msvc6 {
+struct CrtTm;
+struct Msvc6Tm;
+s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::CrtTm* time);  // 0x62082c
+}  // namespace s3re::msvc6
+
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/map_checksum_check.cpp
@@ -293,7 +301,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
     } else {
         SetStaticText(self->saved_text1, f, state, header->map_name, 7);
         const std::uint32_t tm = CallCdecl(kLocaltime, &header->save_time);  // the save time, before the name
-        CallCdecl(kStrftime, f.date, kDateBytes, texts::kDateFormat.c_str(), tm);
+        S3RE_CALL(kStrftime, msvc6::Crt_strftime)(f.date, kDateBytes, texts::kDateFormat.c_str(), reinterpret_cast<const s3re::msvc6::CrtTm*>(tm));
         SetStaticText(self->saved_text2, f, state, f.date, 10);
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {

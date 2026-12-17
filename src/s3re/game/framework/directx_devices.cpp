@@ -88,7 +88,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kDeviceResize = S3RE_CODE(0x005b8080, WCValOrd
 constexpr std::uintptr_t kModeConstruct = 0x005b6c30;    // CDisplayMode(desc) ret 4
 S3RE_CODE_CONSTANT std::uintptr_t kModeResize = S3RE_CODE(0x005b8330, WCValOrderedVector_CDisplayMode_Resize);
 
-using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
 using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t n);
 
 template <typename Fn>
@@ -316,14 +315,14 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid
     Append(
         &static_cast<CGameDrawer*>(drawer)->devices, kDeviceResize, sizeof(DirectDrawDevice), &device,
         [allocator, &device](void* dst, const void* src) {
-            S3RE_CALL_AS(kDeviceCopy, DirectX_CDirectDrawDevice_CopyConstruct, CopyFn)(dst, nullptr, src);
+            S3RE_CALL(kDeviceCopy, DirectX_CDirectDrawDevice_CopyConstruct)(static_cast<framework::DirectDrawDevice*>(dst), nullptr, static_cast<const framework::DirectDrawDevice*>(src));
             if (src == &device) {
                 AsDevice(dst)->description.allocator = allocator;
                 AsDevice(dst)->name.allocator = allocator;
             }
         },
         [](void* dst, const void* src) {
-            S3RE_CALL_AS(kDeviceAssign, DirectX_CDirectDrawDevice_Assign, CopyFn)(dst, nullptr, src);
+            S3RE_CALL(kDeviceAssign, DirectX_CDirectDrawDevice_Assign)(static_cast<framework::DirectDrawDevice*>(dst), nullptr, static_cast<const framework::DirectDrawDevice*>(src));
         });
     EraseAndFree(&device.name);
     EraseAndFree(&device.description);

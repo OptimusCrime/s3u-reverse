@@ -54,7 +54,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-using DestroyFn = std::uint32_t(__fastcall*)(String* self, void* edx);
 using SpawnlFn = std::int32_t(__cdecl*)(std::int32_t mode, const char* path, const char* arg0, const char* arg1,
                                         const char* end);
 
@@ -160,7 +159,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uintptr_t se
     }
     viewer.Destroy();
     page.Destroy();
-    S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&folder, nullptr);
+    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&folder, nullptr);
 }
 
 using OnHelpButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);

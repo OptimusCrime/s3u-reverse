@@ -106,6 +106,11 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+void __cdecl SoundEffectList_DestroyBufferAt4();  // 0x5c3730
+}  // namespace s3re::game
+
 namespace s3re::watcom {
 struct SkipListIterBase;
 struct SkipNonTempBase;
@@ -289,7 +294,7 @@ void StartIterator(SkipListIter* iter, CSoundEffect* effect) {
 }
 
 bool Next(SkipListIter* iter) {
-    return S3RE_CALL_AS(kIterIncrement, watcom::SkipListIter_Increment, ThisFn)(iter, nullptr) != 0;
+    return S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(iter), nullptr) != 0;
 }
 
 void CurrentBuffer(SkipListIter* iter, CSoundEffectBuffer* copy) {
@@ -409,9 +414,7 @@ private:
         msvc6::String_AssignSubstr(&message, nullptr, &copy, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
-        object = reinterpret_cast<void*>(
-            S3RE_CALL_AS(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct, ThisArgsFn)(
-                object, nullptr, reinterpret_cast<std::uint32_t>(&message), 1));
+        object = S3RE_CALL(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct)(static_cast<framework::CException*>(object), nullptr, &message, 1);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
     __assume(0);
@@ -482,8 +485,7 @@ void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect
     effect->vtable = vtables::kCSoundEffect;
     S3RE_CALL_AS(kEffectUnload, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_Unload), ThisFn)(effect, nullptr);
     DestroyBuffer(&effect->master);
-    S3RE_CALL_AS(kDictDestroy, watcom::SkipListDestructor_5c33e0, ThisFn)(&effect->duplicates,
-                                                                          nullptr);  // inlined in the original
+    S3RE_CALL(kDictDestroy, watcom::SkipListDestructor_5c33e0)(reinterpret_cast<std::uint32_t>(&effect->duplicates), nullptr);  // inlined in the original
 }
 
 S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffect_Unload), Original_DirectX_CSoundEffect_Unload,
@@ -514,8 +516,7 @@ void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /
     Method<ThisPtrsFn>(effect->file, kSlotFileGetFormat)(effect->file, nullptr, &effect->format, &effect->bytes);
     std::uint8_t* const block = ReadSample(effect, kLineLoadBlock);
     effect->master.SetCreateFlags(kStaticBuffer);
-    S3RE_CALL_AS(kSecondaryCreate, DirectX_CSecondaryBuffer_Create, ThisArgsFn)(
-        &effect->master, nullptr, reinterpret_cast<std::uint32_t>(&effect->format), effect->bytes);
+    S3RE_CALL(kSecondaryCreate, DirectX_CSecondaryBuffer_Create)(&effect->master, nullptr, &effect->format, effect->bytes);
     // Lock's out values are uninitialized locals in the original; the first
     // size shares the `file` argument's slot (deliberate).
     LockedParts parts{nullptr, reinterpret_cast<std::uint32_t>(file), nullptr, 0};
@@ -595,7 +596,7 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
     }
     S3RE_CALL_AS(kPurgeStoppedDuplicates, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_PurgeStoppedDuplicates), ThisFn)(effect, nullptr);
     iter.vtable = vtables::kEffectBufferDictIter;
-    S3RE_CALL_AS(kIterDestroy, watcom::WCIterExcept_Destroy, ThisFn)(&iter, nullptr);
+    S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(reinterpret_cast<std::uint32_t*>(&iter), nullptr);
     return key;
 }
 

@@ -235,7 +235,7 @@ std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* /*edx*/) 
     if (file == nullptr) {
         return 0;
     }
-    return static_cast<std::uint32_t>(S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, int(__cdecl*)(void*))(file));
+    return static_cast<std::uint32_t>(S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(static_cast<s3re::msvc6::Msvc6File*>(file)));
 }
 
 #if S3RE_WITH_TESTS

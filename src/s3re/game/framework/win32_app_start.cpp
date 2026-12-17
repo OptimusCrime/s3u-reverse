@@ -176,7 +176,7 @@ S3RE_HOOK(0x0060ec20, Win32_CThread_ThreadProcedure, ThreadProcedureFn, Original
 // exception, so the thread's error handling sees them.
 void __fastcall Win32_CThread_OnStart(void* /*self*/, void* /*edx*/) {
     using SetTranslatorFn = std::uint32_t(__cdecl*)(std::uintptr_t translator);
-    S3RE_CALL_AS(kSetSeTranslator, msvc6::Crt_set_se_translator, SetTranslatorFn)(kSeTranslator);
+    S3RE_CALL(kSetSeTranslator, msvc6::Crt_set_se_translator)(reinterpret_cast<void*>(kSeTranslator));
 }
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,

@@ -352,7 +352,7 @@ String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework:
     msvc6::String_Tidy(&head, nullptr, 0);
     AssignThroughConstructors(&head, texts::kDirectSoundError.c_str());
 
-    const char* const name = S3RE_CALL_AS(kDSErrorText, DirectX_DSErrorText, DSErrorTextFn)(exception->result);
+    const char* const name = S3RE_CALL(kDSErrorText, DirectX_DSErrorText)(static_cast<std::int32_t>(exception->result));
     String withName, withAt, whole;
     msvc6::String_ConcatChars(&withName, &head, name);
     msvc6::String_ConcatString(&withAt, &withName, &at);

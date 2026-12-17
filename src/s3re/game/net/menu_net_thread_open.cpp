@@ -71,6 +71,23 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+s3re::msvc6::String* __fastcall GetMemberString1c(void* self, void*, s3re::msvc6::String* result);  // 0x613910
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+struct String;
+}  // namespace s3re::msvc6
+namespace s3re::watcom {
+struct IsvSList;
+struct SLink;
+struct VectorBase;
+s3re::watcom::VectorBase* __fastcall VectorConstructor_462cf0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x462cf0
+std::uint32_t __fastcall ElementVectorDestructor_4633d0(s3re::watcom::VectorBase* self, void*);  // 0x4633d0
+std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
+s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, const std::uint32_t* value);  // 0x463b50
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
                                               const msvc6::String* name, const msvc6::String* password,
@@ -118,25 +135,14 @@ constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@Direc
 using framework::SessionDescription;
 using RunningSession = framework::CRunningSession;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
-using ErrorTextFn = std::uint32_t(__fastcall*)(std::uint32_t result, std::uint32_t code);
-
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
 std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(fn)(self, nullptr, a, b);
-}
-framework::CLocalPlayer* Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<framework::CLocalPlayer*>(reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c));
 }
 bool Superseded(const menus::CNetThread* thread) {
     return (thread->shared
@@ -149,7 +155,7 @@ void MakeString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
     s->Tidy(0);
 }
-void Assign(String* target, const msvc6::String* source) { Call3(kStringAssign, Word(target), Word(source), 0, g_stringNpos.get()); }
+void Assign(String* target, const msvc6::String* source) { S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(target, nullptr, source, 0, static_cast<std::uint32_t>(g_stringNpos.get())); }
 void DestroyString(String* s) {
     s->Erase(0, g_stringNpos.get());
     s->Tidy(1);
@@ -217,9 +223,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
     void* caught = nullptr;
     __try {
-        S3RE_CALL_AS(kOpenGame, CNetSession_OpenGame, Member4)(
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), nullptr,
-            Word(&thread->chosen.desc), Word(name), Word(&thread->password), 0);
+        S3RE_CALL(kOpenGame, CNetSession_OpenGame)(thread->session, nullptr, reinterpret_cast<framework::CRunningSession*>(&thread->chosen.desc), name, &thread->password, 0);
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         return TakeHResult(caught);
@@ -257,22 +261,20 @@ void AddLocalPlayerBody(menus::CNetThread* thread, std::uint32_t playerName, std
     if ((lobby & 0xff) != 0) {
         alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
         lobby::LobbyClient* const client = thread->shared->lobby_client;
-        id = Call0(kPlayerId, Call1(kGetOwnPlayer, reinterpret_cast<std::uintptr_t>(client), Word(player)));
+        id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(reinterpret_cast<const void*>(Call1(kGetOwnPlayer, reinterpret_cast<std::uintptr_t>(client), Word(player))), nullptr);
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         String text{};
-        const std::uint32_t owner = Call1(kGetOwnPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared->lobby_client)), Word(player));
+        const std::uint32_t owner = reinterpret_cast<std::uint32_t>(S3RE_CALL(kGetOwnPlayer, LobbyClient_CLobbyClient_GetOwnPlayer)(thread->shared->lobby_client, nullptr, reinterpret_cast<lobby::Player*>(player)));
         Assign(lobbyName,
-               reinterpret_cast<const msvc6::String*>(Call1(kPlayerName, owner, Word(&text))));
+               S3RE_CALL(kPlayerName, GetMemberString1c)(reinterpret_cast<void*>(owner), nullptr, &text));
         DestroyString(&text);
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
-    thread->local_player = Call3(kCreateLocalPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)),
-              playerName, id, Word(lobbyName));
+    thread->local_player = S3RE_CALL(kCreateLocalPlayer, CNetSession_CreateLocalPlayer)(thread->session, nullptr, reinterpret_cast<const s3re::msvc6::String*>(playerName), id, reinterpret_cast<std::uint32_t>(lobbyName));
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
     framework::AppendLink(&thread->waits.waitables,
-                          reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(
-                              Call1(kNewLink, Word(&thread->waits.waitables), Word(&value)))));
+                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(&thread->waits.waitables, nullptr, &value));
     thread->poll_countdown = kCountdown;
 }
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::uint32_t lobby,
@@ -291,7 +293,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-    Call1(kSessionsResize, Word(&shared->sessions), 0);
+    S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(&shared->sessions, nullptr, 0);
     shared->sessions.length = 0;
     VectorBase* const players = &thread->shared->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
@@ -349,7 +351,7 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, Runni
     const bool viaLobby = (lobby & 0xff) != 0;
 
     VectorBase list{};
-    Call2(kSessionListCtor, Word(&list), kVectorCapacity, kVectorGrow);
+    S3RE_CALL(kSessionListCtor, watcom::VectorConstructor_462cf0)(&list, nullptr, kVectorCapacity, kVectorGrow);
     list.vtable = vtables::kWCValSortedVector_CRunningSession;
     String lobbyName;
     MakeString(&lobbyName, allocator);
@@ -389,14 +391,12 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, Runni
     self->shared->EndNetOperation(0);
 
     String result{};
-    const auto* const text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        S3RE_CALL_AS(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString, ErrorTextFn)(
-            Word(&result), static_cast<std::uint32_t>(hr))));
+    const auto* const text = S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&result, hr);
     GameDebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
     DestroyString(&result);
     DestroyString(&lobbyName);
     list.vtable = vtables::kWCVectorBase_CRunningSession;
-    Call0(kSessionListDestroy, Word(&list));
+    S3RE_CALL(kSessionListDestroy, watcom::ElementVectorDestructor_4633d0)(&list, nullptr);
     DestroyString(&session.name);
 }
 

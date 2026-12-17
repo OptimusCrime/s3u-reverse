@@ -71,13 +71,6 @@ std::uint32_t __stdcall AI_SaveGlobals(void* file);  // ai/ai_state.cpp
 
 namespace {
 
-// The callees, at their S3.EXE addresses.
-using WriteChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                       const void* chunk);
-using WriteChunkWithTailFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                               const void* chunk, std::uint32_t tailBytes, const void* tail);
-using WriteChunkDataFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                           std::uint32_t bytes, const void* data);
 using AiSaveFn = void(__fastcall*)(std::uint32_t computerPlayer, void* edx, CMapFile* file);
 constexpr std::uintptr_t kWriteChunk = 0x004a6540;           // verified
 constexpr std::uintptr_t kWriteChunkWithTail = 0x004a6600;   // verified
@@ -148,18 +141,16 @@ void SetHeader(ChunkHeader& header, SaveChunk type, std::uint32_t subIndex, std:
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
-    S3RE_CALL_AS(kWriteChunk, CMapFile_WriteChunk, WriteChunkFn)(file, nullptr, static_cast<std::uint32_t>(type), 0, chunk);
+    S3RE_CALL(kWriteChunk, CMapFile_WriteChunk)(file, nullptr, static_cast<std::uint32_t>(type), 0, static_cast<const std::uint8_t*>(chunk));
 }
 
 void WriteChunkWithTail(CMapFile* file, SaveChunk type, std::uint32_t subIndex, const void* chunk,
                         std::uint32_t tailBytes, const void* tail) {
-    S3RE_CALL_AS(kWriteChunkWithTail, CMapFile_WriteChunkWithTail, WriteChunkWithTailFn)(file, nullptr, static_cast<std::uint32_t>(type),
-                                                                subIndex, chunk, tailBytes, tail);
+    S3RE_CALL(kWriteChunkWithTail, CMapFile_WriteChunkWithTail)(file, nullptr, static_cast<std::uint32_t>(type), subIndex, static_cast<const std::uint8_t*>(chunk), tailBytes, static_cast<const std::uint8_t*>(tail));
 }
 
 void WriteChunkData(CMapFile* file, SaveChunk type, std::uint32_t subIndex, std::uint32_t bytes, const void* data) {
-    S3RE_CALL_AS(kWriteChunkData, CMapFile_WriteChunkData, WriteChunkDataFn)(file, nullptr, static_cast<std::uint32_t>(type), subIndex,
-                                                        bytes, data);
+    S3RE_CALL(kWriteChunkData, CMapFile_WriteChunkData)(file, nullptr, static_cast<std::uint32_t>(type), subIndex, bytes, static_cast<const std::uint8_t*>(data));
 }
 
 void FreeChunk(void* chunk) {

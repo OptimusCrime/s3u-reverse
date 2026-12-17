@@ -36,6 +36,11 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+void* __fastcall ReturnThis(void* self, void*);  // 0x5b6c20
+}  // namespace s3re::game
+
 namespace s3re::game {
 
 namespace {

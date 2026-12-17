@@ -54,6 +54,15 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMMessage14_GetDword4(void* self, void*);  // 0x5e8000
+s3re::msvc6::String* __fastcall Lobby_CLMMessage36_GetText(void* self, void*, s3re::msvc6::String* result);  // 0x5e8250
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+struct String;
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*,
@@ -122,7 +131,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     String text{};
-    const auto* const read = static_cast<const String*>(Pointer(Call(kMessage36Text, message, Address(&text))));
+    const auto* const read = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &text);
     c.Push(kStringDestroy, &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
     const std::uint32_t id = message->DwordAt4();
@@ -162,7 +171,7 @@ void HandleOwnPlayer(void* self, std::uint32_t sender, s3re::game::framework::CL
                 flags = kFirstString | kSecondString;
                 c.PushIf(kStringDestroy, Address(&first), &flags, kSecondString);
                 Call(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy), &address, sessionAddress);
-                const std::uint32_t id = Call(kMessage14Id, message);
+                const std::uint32_t id = S3RE_CALL(kMessage14Id, Lobby_CLMMessage14_GetDword4)(message, nullptr);
                 made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
                     block, nullptr, id, 0, Address(&first), Address(&second), address, 0);
             } else {
@@ -171,7 +180,7 @@ void HandleOwnPlayer(void* self, std::uint32_t sender, s3re::game::framework::CL
                 c.PushIf(kStringDestroy, Address(&first), &flags, kFirstString);
                 Call(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy), &address, sessionAddress);
                 c.Push(kAddressDestroy, &address);
-                const std::uint32_t text = Call(kMessage36Text, message, Address(&second));
+                const std::uint32_t text = reinterpret_cast<std::uint32_t>(S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &second));
                 c.Pop();
                 flags = kFirstString | kSecondString;
                 c.PushIf(kStringDestroy, Address(&second), &flags, kSecondString);

@@ -222,8 +222,6 @@ std::int32_t DeviceCall(CDirectInputDevice* self, std::uint32_t offset, Args... 
 
 }  // namespace
 
-using DIExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
-                                                  std::uint32_t mostDerived);
 using DIDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
@@ -479,8 +477,7 @@ std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*sel
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = S3RE_CALL_AS(kExceptionConstruct, DirectX_CDirectInputException_Construct,
-                                     DIExceptionConstructFn)(exception, nullptr, hr, where, 1);
+            exception = S3RE_CALL(kExceptionConstruct, DirectX_CDirectInputException_Construct)(static_cast<framework::CDirectInputException*>(exception), nullptr, hr, where, 1);
         }
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
         msvc6::ThrowObject(&exception, throw_info::kDirectInputException);
@@ -708,10 +705,8 @@ S3RE_HOOK(0x005ba230, DirectX_CDIMouse_Initialize, decltype(&DirectX_CDIMouse_In
 // connects it to the event.
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     CDIMouse* const mouse = self;
-    S3RE_CALL_AS(kDeviceCreate, DirectX_CDirectInputDevice_Create, Member1Fn)(self, nullptr,
-                                                                              Value(&g_guidSysMouse.get()));
-    S3RE_CALL_AS(kSetDataFormat, DirectX_CDirectInputFormat_DISetDataFormat, Member1Fn)(
-        self, nullptr, Value(&g_mouseDataFormat.get()));
+    S3RE_CALL(kDeviceCreate, DirectX_CDirectInputDevice_Create)(self, nullptr, &g_guidSysMouse.get());
+    S3RE_CALL(kSetDataFormat, DirectX_CDirectInputFormat_DISetDataFormat)(self, nullptr, reinterpret_cast<std::uint32_t>(&g_mouseDataFormat.get()));
     const std::uint32_t handle = reinterpret_cast<framework::CWin32Handle*>(mouse->event + 4)->GetHandle();
     return static_cast<std::uint32_t>(self->DISetEventNotification(handle));
 }

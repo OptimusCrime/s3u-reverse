@@ -194,8 +194,6 @@ std::uint32_t CallKey(Target address, RegistryKey* key, Args... args) {
     return reinterpret_cast<Fn>(address)(key, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
 // The inlined c_str(): the text, or the static empty string.
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -310,7 +308,7 @@ void __fastcall GameConfig_ReadSerial(GameConfig* self, void*) {
     // (the original's unwind map).
     __try {
         bool found = false;
-        std::uint32_t seed = static_cast<std::uint32_t>(S3RE_CALL_AS(kRand, msvc6::Crt_rand, int(__cdecl*)())());
+        std::uint32_t seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
 
         TryReadText(&key, &raw);
         reinterpret_cast<framework::CRegistryKey*>(&key)->Close();  // 0x40fcbd
@@ -375,7 +373,7 @@ void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
     bool nameLive = false;
     __try {
         if (self->serial_unencoded != 0) {
-            const auto seed = static_cast<std::uint32_t>(S3RE_CALL_AS(kRand, msvc6::Crt_rand, int(__cdecl*)())());
+            const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
             std::uint32_t keystream = seed;
             for (std::uint32_t i = 0; i < quad.len; ++i) {
                 char* target = msvc6::String_At(&quad, nullptr, i);
@@ -392,8 +390,7 @@ void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
             msvc6::String_FromSubstrDefault(&value, nullptr, &quad, 0, 0xFFFFFFFFu);
             using SetStringFn = std::uint32_t(__fastcall*)(RegistryKey*, void*, std::uint32_t name, String value,
                                                            std::uint32_t expand);
-            S3RE_CALL_AS(kKeySetString, Win32_CRegistryKey_SetString, SetStringFn)(&key, nullptr, Word(&name), value,
-                                                                                   0);
+            S3RE_CALL(kKeySetString, Win32_CRegistryKey_SetString)(reinterpret_cast<framework::CRegistryKey*>(&key), nullptr, &name, value, 0);
             nameLive = false;
             framework::CallEraseAndFree(&name);
             reinterpret_cast<framework::CRegistryKey*>(&key)->Close();
@@ -585,7 +582,7 @@ void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
         campaigns.size = kCampaignBufferBytes;
         plus.size = kCampaignBufferBytes;
         bool found = false;
-        std::uint32_t seed = static_cast<std::uint32_t>(S3RE_CALL_AS(kRand, msvc6::Crt_rand, int(__cdecl*)())());
+        std::uint32_t seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
 
         watcom::VectorBase* ids = CampaignIds(self);
         using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
@@ -705,7 +702,7 @@ void EncodeMissionBits(watcom::VectorBase* ids, CampaignValue* value, std::int32
         std::int32_t id = mission + base;
         std::int32_t index = 0;
         do {
-            slot = static_cast<std::uint8_t>(S3RE_CALL_AS(kRand, msvc6::Crt_rand, int(__cdecl*)())());
+            slot = static_cast<std::uint8_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
             index = 0;
             if (ids->length != 0 && FindId(ids, &id, &index) != 0) {
                 slot = static_cast<std::uint8_t>(slot | bit);
@@ -827,8 +824,7 @@ void __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
         nameLive = true;
         String playerName;  // the by-value argument; SetString frees it
         msvc6::String_FromSubstrDefault(&playerName, nullptr, &self->player_name, 0, 0xFFFFFFFFu);
-        S3RE_CALL_AS(kKeySetString, Win32_CRegistryKey_SetString, SetStringFn)(&key, nullptr, Word(&name), playerName,
-                                                                               0);
+        S3RE_CALL(kKeySetString, Win32_CRegistryKey_SetString)(reinterpret_cast<framework::CRegistryKey*>(&key), nullptr, &name, playerName, 0);
         nameLive = false;
         framework::CallEraseAndFree(&name);
 
@@ -843,8 +839,7 @@ void __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
         reinterpret_cast<framework::CRegistryKey*>(&key)->SetDword(&g_firstLogonValueName.get(), self->first_logon);
         String fontName;  // by value as well
         msvc6::String_FromChars(&fontName, nullptr, CStr(self->font_name), 0xFFFFFFFFu);  // c_str() 0x411fc0
-        S3RE_CALL_AS(kKeySetString, Win32_CRegistryKey_SetString, SetStringFn)(
-            &key, nullptr, Word(&g_fontValueName.get()), fontName, 0);
+        S3RE_CALL(kKeySetString, Win32_CRegistryKey_SetString)(reinterpret_cast<framework::CRegistryKey*>(&key), nullptr, &g_fontValueName.get(), fontName, 0);
         reinterpret_cast<framework::CRegistryKey*>(&key)->SetDword(&g_fontSizeValueName.get(), self->font_size);
         reinterpret_cast<framework::CRegistryKey*>(&key)->SetDword(&g_bannerIdValueName.get(), self->banner_ids[0]);
         reinterpret_cast<framework::CRegistryKey*>(&key)->SetDword(&g_bannerSubIdValueName.get(), self->banner_ids[1]);

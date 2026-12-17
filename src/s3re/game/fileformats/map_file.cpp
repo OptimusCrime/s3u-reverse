@@ -101,11 +101,6 @@ bool StreamHasError(CMapFileStream* stream) {
     return stream->HasError();
 }
 
-// The skip-list dictionary code (WCSkipNonTempBase).
-using DictFindFn = std::uint8_t*(__fastcall*)(SkipListDict* self, void* edx, const std::uint32_t* key);
-using DictRemoveFn = std::uint32_t(__fastcall*)(SkipListDict* self, void* edx, const std::uint32_t* key);
-using DictInsertPairFn = std::uint32_t(__fastcall*)(SkipListDict* self, void* edx, const std::uint32_t* key,
-                                                    const std::uint32_t* value);
 constexpr std::uintptr_t kReferenceDictInsert = 0x004a6aa0;  // WCValSkipListDict<uint,int>::insert(&key, &value)
 constexpr std::uintptr_t kChunkDictInsert = 0x004a6ba0;      // WCValSkipListDict<uint,void*>::insert(&key, &value)
 
@@ -265,11 +260,9 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::u
     if (FindNode(self->references, key) == nullptr) {
         // 0x4a6509: a new key, with one reference.
         const std::uint32_t one = 1;
-        S3RE_CALL_AS(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0, DictInsertPairFn)(&self->references, nullptr,
-                                                                                            &key, &one);
+        S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(reinterpret_cast<std::uint32_t>(&self->references), nullptr, &key, &one);
         const std::uint32_t value = BufferValue(buffer);
-        return S3RE_CALL_AS(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0, DictInsertPairFn)(&self->chunks, nullptr,
-                                                                                               &key, &value);
+        return S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(reinterpret_cast<std::uint32_t>(&self->chunks), nullptr, &key, &value);
     }
     // 0x4a6472: replace the cached buffer and add a reference.
     msvc6::GameOperatorDelete(BufferOf(*ValueOf(self->chunks, key)));
@@ -278,8 +271,6 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::u
     *slot = BufferValue(buffer);
     return BufferValue(slot);
 }
-
-using MapFileGetterFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx);
 
 using StreamHasErrorHookFn = decltype(&CMapFileStream_HasError);
 S3RE_HOOK(0x004a5a60, CMapFileStream_HasError, StreamHasErrorHookFn, Original_CMapFileStream_HasError,

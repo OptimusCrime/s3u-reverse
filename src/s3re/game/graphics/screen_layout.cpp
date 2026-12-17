@@ -215,7 +215,7 @@ bool SoundOn(const CDrawer* drawer) {
 // which takes (id, variant) and pops only those; the three left on the
 // stack are the arguments of the following Play(volume, pan, flags).
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
-    void* const effect = S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, void*(__fastcall*)(void*, void*, std::uint32_t, std::int32_t))(drawer->sound, nullptr, id, kAnyVariant);
+    void* const effect = S3RE_CALL(kSoundGetEffect, CSoundData_GetEffect)(static_cast<sound::CSoundData*>(drawer->sound), nullptr, id, kAnyVariant);
     (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
 }
 
@@ -230,7 +230,7 @@ std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const D
             if (self->ambient_count[sound.kind] <= sound.minimum) {
                 continue;
             }
-            if (S3RE_CALL_AS(kCrtRand, msvc6::Crt_rand, int(__cdecl*)())() <= sound.chance) {
+            if (static_cast<std::int32_t>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)()) <= sound.chance) {
                 continue;
             }
             const std::int32_t pan = self->AmbientSoundPan(sound.kind);

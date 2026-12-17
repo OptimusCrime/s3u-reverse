@@ -68,6 +68,14 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::msvc6 {
+struct Msvc6Tm;
+char* __cdecl HostCrt_Asctime(const s3re::msvc6::Msvc6Tm* time);  // 0x61f455
+s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);  // 0x61f6a7
+}  // namespace s3re::msvc6
+
 namespace s3re::msvc6 {
 const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text,
                                              std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
@@ -292,7 +300,7 @@ void ParseCommandLines(ConsoleThreadStart* thread) {
 // 7. (0x40b70a..0x40b92a): built and dropped.
 void BuildTestRunText() {
     std::uint32_t now = 0;
-    CallCdecl(kTime, &now);
+    S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
     const std::uint32_t calendar = CallCdecl(kLocaltime, &now);
     const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(CallCdecl(kAsctime, calendar)));
     String date;

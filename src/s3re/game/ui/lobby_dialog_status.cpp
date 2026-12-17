@@ -50,6 +50,18 @@
 
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // 0x5dc810
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct StatusMessage;
+}  // namespace s3re::game::lobby
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, void*, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value);  // 0x44e080
+}  // namespace s3re::watcom
+
 namespace s3re::game::ui {
 
 namespace {
@@ -105,7 +117,7 @@ S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
 // connection is lost.
 std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
     StatusMessage message;
-    CallThis(fn3::kMessageConstruct, Addr(&message));
+    S3RE_CALL(fn3::kMessageConstruct, Lobby_ZeroThreeDwords_5dc810)(&message, nullptr);
     std::uint8_t result = 1;
     while (TakeMessage(self, &message)) {
         const Dword kind = message.GetKind();
@@ -118,7 +130,7 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                CallThis(fn3::kInsertAt, Addr(&self->messages), self->messages.length, Addr(&message));
+                S3RE_CALL(fn3::kInsertAt, watcom::LobbyStatusMessageVector_InsertAt)(&self->messages, nullptr, self->messages.length, &message);
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();

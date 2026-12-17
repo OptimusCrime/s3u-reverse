@@ -47,7 +47,6 @@ namespace s3re::game {
 namespace {
 
 using FprintfFn = int(__cdecl*)(void* file, const char* format, ...);
-using FcloseFn = int(__cdecl*)(void* file);
 constexpr std::uintptr_t kFopen = 0x00621543;    // fopen
 constexpr std::uintptr_t kFprintf = 0x006214d6;  // fprintf
 constexpr std::uintptr_t kFclose = 0x00621459;   // fclose
@@ -149,13 +148,13 @@ void __fastcall CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const
     if (file == nullptr) {
         return;
     }
-    S3RE_CALL_AS(kFprintf, msvc6::HostCrt_Fprintf, FprintfFn)(file, text);
+    S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf)(static_cast<s3re::msvc6::Msvc6File*>(file), text);
     if (table != kWorldDump) {
         DumpBytes(file, text, start, end, recordSize);
     } else {
         DumpTiles(world, file, text);
     }
-    S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, FcloseFn)(file);
+    S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(static_cast<s3re::msvc6::Msvc6File*>(file));
 }
 
 #if S3RE_WITH_TESTS

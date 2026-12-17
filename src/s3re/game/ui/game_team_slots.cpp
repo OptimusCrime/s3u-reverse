@@ -48,6 +48,14 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall PlayerVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x437820
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct VectorBase;
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).

@@ -93,7 +93,6 @@ constexpr std::uintptr_t kRunTimeErrorConstruct = 0x00614c60;  // Win32::CRunTim
 constexpr std::uintptr_t kFileNotFoundDescribe = 0x006121f0;
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // the length -1 the original pushes (not the npos member)
 
-using RunTimeErrorCtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 CException* AsException(void* self) { return static_cast<CException*>(self); }
@@ -252,7 +251,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
     String message;
     framework::MakeEmpty(&message, allocator);
     framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
-    S3RE_CALL_AS(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct, RunTimeErrorCtorFn)(self, nullptr, &message, 0);
+    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(static_cast<framework::CException*>(self), nullptr, &message, 0);
     framework::CallEraseAndFree(&message);
     String& fileName = AsFileNotFound(self)->name;
     framework::MakeEmpty(&fileName, allocator);

@@ -61,6 +61,20 @@
 #include <cstring>
 #include <initializer_list>
 
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);  // 0x458590
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
+std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
+std::uint32_t __fastcall ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
+std::uint32_t __fastcall SkipListDestructor_457bb0(std::uint32_t self, void*);  // 0x457bb0
+std::uint32_t __fastcall SkipListDestructor_457cb0(std::uint32_t self, void*);  // 0x457cb0
+std::uint32_t __fastcall ElementVectorDestructor_458770(s3re::watcom::VectorBase* self, void*);  // 0x458770
+}  // namespace s3re::watcom
+
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
@@ -211,7 +225,7 @@ void __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) {
     dialog->name.Erase(0u, msvc6::detail::Npos());
     InlineTidy(dialog->name);
     dialog->servers.vtable = vtables::kWCVectorBase_String;
-    CallThis(callee::kStringVectorDestroy, reinterpret_cast<std::uintptr_t>(&dialog->servers));
+    S3RE_CALL(callee::kStringVectorDestroy, watcom::StringVectorDestructor_414770)(reinterpret_cast<s3re::watcom::VectorBase*>(&dialog->servers), nullptr);
     DestroyGroupAndControl(dialog);
 }
 
@@ -236,23 +250,23 @@ void __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
     manager->client = nullptr;
     manager->text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
     manager->text_lists.lookup_value.vtable = vtables::kWCValOrderedVector_String;
-    CallThis(callee::kStringVectorDestroy2, reinterpret_cast<std::uintptr_t>(&manager->text_lists.lookup_value));
-    CallThis(callee::kSkipListDestroyVector, reinterpret_cast<std::uintptr_t>(&manager->text_lists));
+    S3RE_CALL(callee::kStringVectorDestroy2, watcom::StringVectorDestructor_40a280)(&manager->text_lists.lookup_value, nullptr);
+    S3RE_CALL(callee::kSkipListDestroyVector, watcom::SkipListDestructor_457cb0)(reinterpret_cast<std::uint32_t>(&manager->text_lists), nullptr);
     manager->texts.vtable = vtables::kWCValSkipListDict_UIntString;
     EraseString(manager->texts.lookup_value);
-    CallThis(callee::kSkipListDestroyString, reinterpret_cast<std::uintptr_t>(&manager->texts));
+    S3RE_CALL(callee::kSkipListDestroyString, watcom::SkipListDestructor_457bb0)(reinterpret_cast<std::uint32_t>(&manager->texts), nullptr);
     manager->entries.vtable = vtables::kWCVectorBase_uint;
-    CallThis(callee::kUIntVectorDestroy, reinterpret_cast<std::uintptr_t>(&manager->entries));
+    S3RE_CALL(callee::kUIntVectorDestroy, WCUIntVector_Destroy)(&manager->entries, nullptr);
     manager->chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;
-    CallThis(callee::kChatVectorDestroy, reinterpret_cast<std::uintptr_t>(&manager->chat_messages));
+    S3RE_CALL(callee::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&manager->chat_messages, nullptr);
     EraseString(manager->last_chat_password);
     DestroyGroups({&manager->last_chat_group, &manager->saved_group_b7c, &manager->group_a5c, &manager->group940,
                    &manager->group824});
     manager->game_groups.vtable = vtables::kWCVectorBase_CGroup;
-    CallThis(callee::kGroupVectorDestroy, reinterpret_cast<std::uintptr_t>(&manager->game_groups));
+    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&manager->game_groups, nullptr);
     manager->game_group.Destroy();
     manager->zone_groups.vtable = vtables::kWCVectorBase_CGroup;
-    CallThis(callee::kGroupVectorDestroy, reinterpret_cast<std::uintptr_t>(&manager->zone_groups));
+    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&manager->zone_groups, nullptr);
     DestroyGroups({&manager->group5ac, &manager->chat_group, &manager->group374, &manager->group258, &manager->group13c,
                    &manager->lobby_group});
     manager->player_name.Erase(0u, msvc6::detail::Npos());

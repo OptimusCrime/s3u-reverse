@@ -76,9 +76,6 @@ constexpr std::uint32_t kSectionSize = 0x28;   // IMAGE_SECTION_HEADER
 constexpr std::uint32_t kSectionVirtualSize = 0x08;
 constexpr std::uint32_t kSectionAddress = 0x0c;
 
-using ThrowLocationFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                          std::uint32_t code, const String* location);
-
 template <typename T>
 T Read(const std::uint8_t* p, std::uint32_t offset) {
     T value;
@@ -164,8 +161,7 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
             continue;
         }
         const auto* code = reinterpret_cast<const std::uint32_t*>(base + Read<std::uint32_t>(section, kSectionAddress));
-        checksum = S3RE_CALL_AS(kChecksumBlock, Win32_ChecksumBlockOfPristineCode, ChecksumBlockFn)(
-            code, size, static_cast<std::uint32_t>(checksum), static_cast<std::uint32_t>(checksum >> 32));
+        checksum = S3RE_CALL(kChecksumBlock, Win32_ChecksumBlockOfPristineCode)(code, static_cast<std::uint32_t>(size), checksum, checksum >> 32);
     }
     return checksum;
 }

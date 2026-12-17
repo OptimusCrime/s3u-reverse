@@ -107,6 +107,13 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::watcom {
+struct VectorBase;
+s3re::watcom::VectorBase* __fastcall BareVectorConstructor_429080(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x429080
+s3re::watcom::VectorBase* __fastcall BareVectorConstructor_429410(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x429410
+}  // namespace s3re::watcom
+
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct SkipNonTempBase;

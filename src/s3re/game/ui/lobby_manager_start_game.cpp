@@ -33,6 +33,15 @@
 
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game::lobby {
+struct Group;
+}  // namespace s3re::game::lobby
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall LobbyGroupVector_Insert(s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::Group* value);  // 0x458a20
+}  // namespace s3re::watcom
+
 namespace s3re::game::ui {
 
 namespace {
@@ -120,7 +129,7 @@ void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) 
     Destroy(&c);
     Destroy(&b);
     Destroy(&a);
-    CallThis(sg::kListInsert, Addr(&self->game_groups), Addr(&option));
+    S3RE_CALL(sg::kListInsert, watcom::LobbyGroupVector_Insert)(&self->game_groups, nullptr, &option);
     self->game_flag821 = 1;
     option.Destroy();
 }

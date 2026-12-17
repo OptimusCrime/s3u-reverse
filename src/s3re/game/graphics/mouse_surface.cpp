@@ -179,8 +179,6 @@ constexpr std::uint32_t kCaps4000 = 0x4000;
 constexpr std::uint32_t kCapsAlignment = 0x1e;     // DDCAPS_ALIGNBOUNDARYDEST .. ALIGNSIZESRC
 constexpr std::uint32_t kColourKey2000 = 0x2000;
 
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using UpdateOverlayFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* source, void* target,
                                                    const void* destination, std::uint32_t flags, void* fx);
 
@@ -291,8 +289,7 @@ S3RE_HOOK(0x00469190, CMouseSurface_Hide, MouseThisFn, Original_CMouseSurface_Hi
 std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* /*edx*/) {
     self->lock.Enter();
     if (--self->shown <= 0) {
-        S3RE_CALL_AS(kOverlayHide, DirectX_COverlaySurface_Hide, Member1Fn)(
-            self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(SurfaceBase(self->target))));
+        S3RE_CALL(kOverlayHide, DirectX_COverlaySurface_Hide)(self, nullptr, SurfaceBase(self->target));
     }
     return self->lock.Leave();
 }

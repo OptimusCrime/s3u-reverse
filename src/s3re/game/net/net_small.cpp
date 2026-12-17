@@ -152,6 +152,27 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+struct MessageQueue;
+void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*);  // 0x466280
+std::uint32_t __fastcall Win32_CTimer_Stop(s3re::game::framework::CTimer* self, void*);  // 0x60d3e0
+void __fastcall Win32_CThread_Destroy(void* self, void*);  // 0x60dff0
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CTimer;
+}  // namespace s3re::game::framework
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_5befd0();  // 0x5befd0
+}  // namespace s3re::msvc6
+namespace s3re::replay {
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal);  // 0x4309c0
+}  // namespace s3re::replay
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
+}  // namespace s3re::watcom
+
 namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
@@ -538,7 +559,7 @@ std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*, std::
 // and stops its timer.
 void __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
     self->waits.waitables.ClearAndDestroy();
-    Call0(kTimerStop, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)));
+    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
     self->CGameThread::OnExit();
 }
 
@@ -572,7 +593,7 @@ std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*, std::ui
 
 // Purpose: Compares two waitables by handle (a list predicate).
 std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b) {
-    return Call1(kWaitableIsSame, reinterpret_cast<watcom::VectorBase*>(*As<std::uint32_t>(a)), *As<std::uint32_t>(b));
+    return S3RE_CALL(kWaitableIsSame, Win32_CWin32Waitable_IsSame)(reinterpret_cast<framework::CWaitable*>(*As<std::uint32_t>(a)), nullptr, reinterpret_cast<void*>(*As<std::uint32_t>(b)));
 }
 
 // Purpose: Extends a Watcom vector's filled part with zeroed entries up to
@@ -592,7 +613,7 @@ std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::
 
 // Purpose: Resizes the vector of running sessions, clamping its length.
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n) {
-    const std::uint32_t result = Call1(kBareResize463510, self, n);
+    const std::uint32_t result = S3RE_CALL(kBareResize463510, watcom::RunningSessionVector_BareResize)(self, nullptr, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }
@@ -602,7 +623,7 @@ std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* s
 // Purpose: The FTP transfer's position (its stream's +0x10 plus the start
 // offset; probably).
 std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*) {
-    return Call0(kGetMemberDword10, reinterpret_cast<std::uintptr_t>(&self->session)) + self->progress;
+    return S3RE_CALL(kGetMemberDword10, GetMemberDword10)(&self->session, nullptr) + self->progress;
 }
 
 // Purpose: A flag of the FTP transfer (AL only).
@@ -623,9 +644,9 @@ void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) 
 // Purpose: Deletes the FTP thread (called through its thread part).
 std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
     const std::uintptr_t object = part - kFtpThreadPart;
-    Call0(kFtpThreadDestroy, part);
+    S3RE_CALL(kFtpThreadDestroy, CFTPThread_Destroy)(part, nullptr);
     Call0(kJmpThunk5befd0, object + kFtpThreadPartD0);
-    Call0(kThreadDestroy, part);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<void*>(part), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(object));
     }
@@ -672,8 +693,7 @@ void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, std::uint32_t
         words[2] = static_cast<std::uint16_t>(self->average_ping[player]);
         words[3] = static_cast<std::uint16_t>(self->now - self->player_times[player]);
     }
-    Call3(kMessageQueuePush, self->from_net_queue, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
-          kStatusDwords, 0);
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(self->from_net_queue, nullptr, copy, kStatusDwords, 0);
     self->last_status = self->now;
 }
 

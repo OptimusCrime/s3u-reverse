@@ -179,7 +179,6 @@ constexpr std::uint32_t kCaptionFlags = 0x4a;            // single line, vertica
 constexpr std::size_t kHundredthsBuffer = 12;
 constexpr float kHundredth = 0.01f;                      // 0x658ad8
 
-using TextAddressFn = const char*(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t language);
 using DrawTextFFn = TextRect*(__cdecl*)(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                         std::uint32_t flags, const char* format, ...);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
@@ -457,11 +456,9 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
 
 namespace {
 
-using WcslenFn = std::uint32_t(__cdecl*)(const std::uint16_t* text);
-
 // basic_string<unsigned short>::compare(const E*) != 0, as inlined.
 bool DiffersFrom(const msvc6::WString& text, const std::uint16_t* other) {
-    const std::uint32_t otherLength = S3RE_CALL_AS(kWcslen, msvc6::Crt_wcslen, WcslenFn)(other);
+    const std::uint32_t otherLength = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(other));
     std::uint32_t common = text.len < otherLength ? text.len : otherLength;
     const std::uint16_t* a = text.ptr;
     const std::uint16_t* b = other;

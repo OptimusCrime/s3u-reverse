@@ -180,8 +180,6 @@ using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 using Arg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                           std::uint32_t d);
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
 template <typename Fn>
 Fn Slot(const void* object, std::uint32_t slot) {
     return reinterpret_cast<Fn>((*static_cast<void* const* const*>(object))[slot]);
@@ -195,7 +193,7 @@ const char* TitleText(const msvc6::String* title) {
 }
 
 std::uint32_t CallCreateEx(void* self, const CreateStruct* cs) {
-    return S3RE_CALL_AS(kCreateEx, Win32_CWindow_CreateEx, Arg1Fn)(self, nullptr, Pointer(cs));
+    return S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(static_cast<CSiedlerMainWindowFields*>(self), nullptr, cs);
 }
 
 }  // namespace
@@ -424,7 +422,7 @@ void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* sel
 void __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*edx*/) {
     *static_cast<std::uint32_t*>(self) = vtables::kCGameMainWindow;
     g_gameMainWindow = nullptr;
-    S3RE_CALL_AS(kWindowDestroy, Win32_CWindow_Destructor, ThisFn)(self, nullptr);
+    S3RE_CALL(kWindowDestroy, Win32_CWindow_Destructor)(static_cast<framework::CWindowBase*>(self), nullptr);
 }
 
 #if S3RE_WITH_TESTS

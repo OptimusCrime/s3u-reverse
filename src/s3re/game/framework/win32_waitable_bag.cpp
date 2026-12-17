@@ -125,7 +125,6 @@ constexpr std::uint32_t kProcessMessageQuit = 1;  // ProcessMessage: WM_QUIT cam
 
 using Link = watcom::SLink;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -164,7 +163,7 @@ std::uint32_t* CollectHandles(CWaitableBag* bag, const char* file) {
                 reinterpret_cast<framework::CWin32Handle*>(waitable + 4)->GetHandle();
         }
     } __finally {
-        S3RE_CALL_AS(kIterDestroy, watcom::WCIterExcept_Destroy, ThisFn)(&iterator, nullptr);
+        S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(reinterpret_cast<std::uint32_t*>(&iterator), nullptr);
     }
     return handles;
 }
@@ -189,7 +188,7 @@ std::uint32_t* CollectHandles(CWaitableBag* bag, const char* file) {
             msvc6::String_Tidy(&text, nullptr, 1);
             messageLive = true;
             using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* message, std::uint32_t most);
-            thrown = S3RE_CALL_AS(kTimeoutConstruct, Win32_CTimeout_Construct, CtorFn)(block, nullptr, &message, 1);
+            thrown = S3RE_CALL(kTimeoutConstruct, Win32_CTimeout_Construct)(static_cast<framework::CException*>(block), nullptr, &message, 1);
         }
         msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
     } __finally {

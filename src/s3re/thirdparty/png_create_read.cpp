@@ -97,7 +97,7 @@ PngStruct* __cdecl SetUpReadStruct(PngStruct* png, const char* version, void* er
 
 // After an error came back through the setjmp (0x5a505a..0x5a5070).
 void __cdecl FreeAfterError(PngStruct* png) {
-    S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn)(png, png->zbuf);
+    S3RE_CALL(calls::kPngFree, game::png_free)(png, png->zbuf);
     S3RE_CALL(calls::kPngDestroyStruct, png_destroy_struct)(png);
 }
 

@@ -72,6 +72,12 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMResult_GetDword4(void* self, void*);  // 0x5e1e30
+std::uint32_t __fastcall Lobby_CLMResult_GetDword8(void* self, void*);  // 0x5e2080
+}  // namespace s3re::game
+
 namespace s3re::game {
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
@@ -221,7 +227,7 @@ void TakeServer(LobbySession* session, std::uint32_t sender) {
 std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
     std::uint8_t key[kPrivateChatBytes] = {};
-    reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(Call(kGetResultValue, message));
+    reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
     c.Push(kChatDestroy, key);
     const std::uint32_t index =
         S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, Address(key));
@@ -247,7 +253,7 @@ void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re
     if (!FromChatPartner(session, sender) && session->connectionArg != 0 && session->connectionArg != sender) {
         Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, kThrowDataError, kFoundLine);
     }
-    const std::uint32_t result = Call(kGetResult, message);
+    const std::uint32_t result = S3RE_CALL(kGetResult, Lobby_CLMResult_GetDword4)(message, nullptr);
     session->answerCode = result;
     GameDebugLog(texts::kLogResult, result);
 
@@ -287,7 +293,7 @@ void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re
         }
     }
     if (result == kAcceptPrivateChat) {
-        GameDebugLog(texts::kLogAcceptPrivateChat, Call(kGetResultValue, message));
+        GameDebugLog(texts::kLogAcceptPrivateChat, S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1629, true);
         AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
         return;
@@ -296,12 +302,12 @@ void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1637, false);
         AppendStatus(session, kStatusPrivateChat, kStatusChatRefused, partner);
         AppendStatus(session, kRefuseFollowUp.category, kRefuseFollowUp.code,
-                            Call(kGetResultValue, message));
+                            S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
         return;
     }
     for (const StatusResult& r : kStatusResults) {
         if (r.result == result) {
-            AppendStatus(session, r.category, r.code, Call(kGetResultValue, message));
+            AppendStatus(session, r.category, r.code, S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
             return;
         }
     }

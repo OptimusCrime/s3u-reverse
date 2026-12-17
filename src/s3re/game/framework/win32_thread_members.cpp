@@ -85,8 +85,6 @@ constexpr std::uint32_t kDetachSome = 0x1f09;
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-
 template <typename Fn>
 Fn CallAt(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
@@ -148,8 +146,6 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
 void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* edx, std::uint32_t all);
 using GameThreadCtorFn = decltype(&DirectX_CGameThread_Construct);
 using MessagedStartFn = decltype(&Win32_CMessagedThread_Start);
-using DetachFromMediumFn = decltype(&Win32_CApplication_DetachFromMedium);
-
 S3RE_HOOK(0x005b5f60, DirectX_CGameThread_Construct, GameThreadCtorFn, Original_DirectX_CGameThread_Construct,
           DirectX_CGameThread_Construct);
 S3RE_HOOK(0x0060f390, Win32_CMessagedThread_Start, MessagedStartFn, Original_Win32_CMessagedThread_Start,
@@ -239,8 +235,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
 void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/, std::uint32_t all) {
     const std::uint32_t instance = static_cast<const std::uint32_t*>(self)[2];  // +8 hInstance
     using DetachModuleFn = std::int32_t(__stdcall*)(std::uint32_t module, std::uint32_t flags);
-    const std::int32_t result = S3RE_CALL_AS(kDetachModule, Win32_DetachModule, DetachModuleFn)(
-        instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome);
+    const std::int32_t result = static_cast<std::int32_t>(S3RE_CALL(kDetachModule, Win32_DetachModule)(reinterpret_cast<void*>(instance), static_cast<std::uint32_t>(static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome)));
     if (result < 0) {
         const auto allocator = static_cast<std::uint8_t>(all);
         String message;

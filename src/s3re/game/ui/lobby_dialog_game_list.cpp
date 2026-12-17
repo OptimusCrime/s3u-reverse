@@ -49,6 +49,21 @@
 #include <cstdio>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+s3re::game::framework::CLMGeneric* __fastcall CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size);  // 0x450560
+s3re::msvc6::String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, void*, s3re::msvc6::String* result);  // 0x450590
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CLMGeneric;
+}  // namespace s3re::game::framework
+namespace s3re::msvc6 {
+struct String;
+void __cdecl AdjustorThunk_425140();  // 0x425140
+void __cdecl AdjustorThunk_5dc1a0();  // 0x5dc1a0
+void __cdecl AdjustorThunk_5dc1b0();  // 0x5dc1b0
+}  // namespace s3re::msvc6
+
 namespace s3re::game::ui {
 
 namespace {
@@ -125,7 +140,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
         const Group* const dataOf = Game(games, k);
         const Dword size = CallThis(gl::kGroupDataSize, Addr(sizeOf));
         const Dword data = CallThis(gl::kGroupData, Addr(dataOf));
-        CallThis(gl::kDescriptionFromData, Addr(&description), data, size);
+        S3RE_CALL(gl::kDescriptionFromData, CLMGameDescription_ConstructFromData)(&description, nullptr, reinterpret_cast<const void*>(data), static_cast<std::uint32_t>(size));
     }
     list->AddLine(gl::kNoLine, 0);
     char buffer[1024];
@@ -133,7 +148,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
     SetCell(list, k, 0, buffer, TextTemp::kConstruct);
     {
         String name;
-        const Dword text = CallThis(gl::kDescriptionName, Addr(&description), Addr(&name));
+        const Dword text = reinterpret_cast<std::uint32_t>(S3RE_CALL(gl::kDescriptionName, CLMGameDescription_GetName)(&description, nullptr, &name));
         list->SetCellText(k, 1, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text)));
         EraseAndTidy(&name);
     }

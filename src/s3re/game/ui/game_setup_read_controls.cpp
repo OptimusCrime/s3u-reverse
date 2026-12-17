@@ -52,6 +52,11 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::msvc6 {
+void __cdecl AdjustorThunk_422110();  // 0x422110
+}  // namespace s3re::msvc6
+
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp

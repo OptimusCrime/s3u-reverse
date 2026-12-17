@@ -104,7 +104,7 @@ void Join(CLobbyDialog* self, const Group& game) {
     const Dword cd = (game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal;
     String answer;
     const String* const got = self->menu_thread->PromptForCD(&answer, cd, 1);
-    const bool given = CallThis(fn4::kCompareText, Addr(got), texts::kEmpty.address()) != 0;
+    const bool given = static_cast<std::uint32_t>(S3RE_CALL(fn4::kCompareText, msvc6::String_CompareText)(got, nullptr, reinterpret_cast<const char*>(texts::kEmpty.address()))) != 0;
     EraseAndTidy(&answer);
     if (!given) {
         return;

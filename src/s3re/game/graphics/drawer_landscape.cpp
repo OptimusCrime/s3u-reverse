@@ -119,8 +119,6 @@ constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;
 constexpr std::uintptr_t kSoundEffectPlay = 0x005c2fc0;
 constexpr std::uintptr_t kRand = 0x0061f802;  // the CRT's rand
 
-using RandFn = int(__cdecl*)();
-
 constexpr std::uint32_t kNoParamMask = 0x3f;
 
 // Ids of the sound effects (CSoundData::GetEffect).
@@ -413,7 +411,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
         d.QueueShadow(d.Row2(), Drawing::ImageChecked(d.ShadowAnimation(0x6000b), 0));
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(g_objectF7Animations[object - 0xf7]), frame), d.param);
         if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&  // noqa-style: object and range ids
-            S3RE_CALL_AS(kRand, msvc6::Crt_rand, RandFn)() > kAmbientChance) {
+            static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()) > kAmbientChance) {
             const std::uint32_t volume =
                 d.self->AmbientSoundVolume(kAmbientKind, 1, 100, 0xfffffce0u);
             const std::uint32_t pan = d.self->AmbientSoundPan(kAmbientKind);

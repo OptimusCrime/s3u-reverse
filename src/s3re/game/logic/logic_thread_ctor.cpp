@@ -108,7 +108,6 @@ constexpr std::uint32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = 0x10;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t arg);
 using VectorConstructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
                                            std::uintptr_t constructor, std::uintptr_t destructor);
 
@@ -168,8 +167,7 @@ void ConstructRest(CLogicThread* self) {
     void* timer = nullptr;
     if (block != nullptr) {
         __try {
-            timer = reinterpret_cast<void*>(
-                static_cast<std::uintptr_t>(S3RE_CALL_AS(kTimerConstruct, Win32_CTimer_Construct, MemberArgFn)(block, nullptr, 0)));
+            timer = S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(static_cast<framework::CTimer*>(block), nullptr, 0);
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(block);
@@ -204,7 +202,7 @@ void ConstructMembers(CLogicThread* self) {
             }
         } __finally {
             if (AbnormalTermination()) {  // state 4
-                S3RE_CALL_AS(kWStringDestroy, msvc6::WString_Destroy, MemberFn)(&self->chat_text, nullptr);
+                S3RE_CALL(kWStringDestroy, msvc6::WString_Destroy)(&self->chat_text, nullptr);
             }
         }
     } __finally {

@@ -187,8 +187,7 @@ std::uint32_t __fastcall DirectX_CheckDSResult(void* /*self*/, void* /*edx*/, st
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
             using CtorFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where, std::uint32_t c);
-            exception = S3RE_CALL_AS(kDirectSoundExceptionCtor, DirectX_CDirectSoundException_Construct, CtorFn)(
-                exception, nullptr, hr, where, 1);
+            exception = S3RE_CALL(kDirectSoundExceptionCtor, DirectX_CDirectSoundException_Construct)(static_cast<framework::CDirectSoundException*>(exception), nullptr, hr, where, 1);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectSoundException);
     }

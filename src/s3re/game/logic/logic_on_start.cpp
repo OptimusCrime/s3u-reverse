@@ -92,6 +92,13 @@
 #include <cstddef>
 #include <cstdint>
 
+// The functions called here.
+namespace s3re::game {
+struct TimerFields;
+std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::TimerFields* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x60d040
+std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::TimerFields* self, void*, std::uint32_t ms);  // 0x60d3a0
+}  // namespace s3re::game
+
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
@@ -625,8 +632,8 @@ void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(reinterpret_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
     self->SetPriority(1);
-    Call(kTimerCreate, self->timer, 0, 0, 0);
-    Call(kTimerStartPeriodic, self->timer, kTimerPeriodMs);
+    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(static_cast<TimerFields*>(self->timer), nullptr, 0, 0, 0);
+    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(static_cast<TimerFields*>(self->timer), nullptr, kTimerPeriodMs);
     framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->timer));
     framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->draw_request_event));
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);

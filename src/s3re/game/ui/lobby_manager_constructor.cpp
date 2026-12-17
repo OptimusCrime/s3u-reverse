@@ -55,6 +55,19 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+s3re::msvc6::String* __fastcall String_EmptyHighByteAllocator(s3re::msvc6::String* self, void*);  // 0x523540
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+struct String;
+}  // namespace s3re::msvc6
+namespace s3re::watcom {
+struct SkipNonTempBase;
+std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b);  // 0x457c10
+s3re::watcom::SkipNonTempBase* __fastcall SkipListConstructor_458030(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x458030
+}  // namespace s3re::watcom
+
 namespace s3re::game::ui {
 
 namespace {
@@ -108,10 +121,9 @@ void AssignEmptyThroughTemporaries(msvc6::String* target, std::uint8_t* firstAll
                                    std::uint8_t* secondAllocator) {
     msvc6::String fromText;
     msvc6::String copy;
-    const std::uint32_t built = CallThis(ctor::kStringFromCString, Address(&fromText),
-                                         static_cast<std::uint32_t>(texts::kEmpty.address()), Address(firstAllocator));
+    const std::uint32_t built = reinterpret_cast<std::uint32_t>(S3RE_CALL(ctor::kStringFromCString, msvc6::String_FromText)(&fromText, nullptr, reinterpret_cast<const char*>(texts::kEmpty.address()), firstAllocator));
     const msvc6::String* const copied =
-        reinterpret_cast<const msvc6::String*>(CallThis(ctor::kStringSubstr, Address(&copy), built, 0u, ctor::kAllChars, Address(secondAllocator)));
+        S3RE_CALL(ctor::kStringSubstr, msvc6::String_FromSubstr)(&copy, nullptr, reinterpret_cast<const s3re::msvc6::String*>(built), 0u, static_cast<std::uint32_t>(ctor::kAllChars), secondAllocator);
     target->AssignSubstr(copied, 0,
                          g_stringNpos.get());
     copy.Tidy(1u);
@@ -181,10 +193,10 @@ CLobbyManager* __fastcall CLobbyManager_Construct(CLobbyManager* self, void*, lo
     self->language = 0;
     ConstructVector(&self->entries, ctor::kUIntVectorBase, vtables::kWCValSortedVector_uint);
     self->selected_index = -1;
-    CallThis(ctor::kSkipListBase, Address(&self->texts), ctor::kSkipListLevels, ctor::kSkipListSecond, 0u);
-    CallThis(ctor::kStringEmpty, Address(&self->texts.lookup_value));
+    S3RE_CALL(ctor::kSkipListBase, watcom::SkipListConstructor_458030)(&self->texts, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels), static_cast<std::uint32_t>(ctor::kSkipListSecond), 0u);
+    S3RE_CALL(ctor::kStringEmpty, String_EmptyHighByteAllocator)(&self->texts.lookup_value, nullptr);
     self->texts.vtable = vtables::kWCValSkipListDict_UIntString;
-    CallThis(ctor::kTextListsConstruct, Address(&self->text_lists), ctor::kSkipListLevels, ctor::kSkipListSecond);
+    S3RE_CALL(ctor::kTextListsConstruct, watcom::SkipDictConstructor_457c10)(reinterpret_cast<std::uint32_t>(&self->text_lists), nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels), static_cast<std::uint32_t>(ctor::kSkipListSecond));
     self->selected_key = -1;
     self->vtable = vtables::kCLobbyManager;
     return self;

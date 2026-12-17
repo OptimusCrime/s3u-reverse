@@ -124,7 +124,6 @@ constexpr std::uint32_t kLineKillEvent = 420;
 constexpr std::uint32_t kLineGetMessage = 567;
 
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 using SetWaitableTimerFn = std::uint32_t(__stdcall*)(std::uint32_t handle, const std::int64_t* due,
@@ -197,7 +196,7 @@ S3RE_HOOK(0x0060d740, Win32_CMessageQueue_ProcessMessage, ProcessMessageFn,
 // and network threads each have one): a waitable timer where Windows has
 // them, else a multimedia timer that sets an event.
 CTimer* __fastcall Win32_CTimer_Construct(CTimer* self, void*, std::uint32_t resolution) {
-    S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Member2Fn)(self, nullptr, 0, 0);
+    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(reinterpret_cast<framework::CWaitable*>(self), nullptr, 0, 0);
     // As the original's unwind map: when a check throws, the CWaitable base
     // built so far is destroyed (~CWin32Waitable on the +4 part).
     __try {

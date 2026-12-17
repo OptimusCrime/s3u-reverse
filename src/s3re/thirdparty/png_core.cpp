@@ -218,7 +218,7 @@ void __cdecl png_set_read_fn(PngStruct* png, void* io, void* readFn) {
 // Purpose: libpng's default read callback, reading from a C FILE.
 void __cdecl png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     const std::size_t read =
-        S3RE_CALL_AS(calls::kFread, msvc6::HostCrt_Fread, calls::FreadFn)(data, 1, length, png->io_ptr);
+        S3RE_CALL(calls::kFread, msvc6::HostCrt_Fread)(data, 1, length, static_cast<s3re::msvc6::Msvc6File*>(png->io_ptr));
     if (read != length) {
         S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngReadError);
     }

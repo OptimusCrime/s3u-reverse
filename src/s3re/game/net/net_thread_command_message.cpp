@@ -166,7 +166,7 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, 
         return 0;
     }
     if (self->ttp_refused != 0) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(kLogQueued);
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(reinterpret_cast<const char*>(kLogQueued));
         Append(self->requests_sorted, NewPacket(self, copy));
         return 0;
     }

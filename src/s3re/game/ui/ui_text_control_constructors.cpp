@@ -115,6 +115,22 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);  // 0x41c3c0
+std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void*, void* owner);  // 0x5bf2b0
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CSurface;
+}  // namespace s3re::game::framework
+namespace s3re::game::ui {
+struct CScreenElement;
+}  // namespace s3re::game::ui
+namespace s3re::watcom {
+struct VectorBase;
+s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
+}  // namespace s3re::watcom
+
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti

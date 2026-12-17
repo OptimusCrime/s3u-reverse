@@ -41,6 +41,17 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+s3re::game::framework::CLMGeneric* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const s3re::msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CLMGeneric;
+}  // namespace s3re::game::framework
+namespace s3re::msvc6 {
+struct String;
+}  // namespace s3re::msvc6
+
 namespace s3re::game::ui {
 
 namespace {
@@ -64,8 +75,6 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
 
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
 }  // namespace
 
 // Purpose: Sends the lobby server an update of the hosted game's group with
@@ -75,7 +84,7 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::u
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     alignas(4) std::uint8_t description[gu::kDescriptionBytes];
-    CallThis(gu::kDescriptionConstruct, Address(description), name, a, b, c);
+    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(reinterpret_cast<framework::CLMGeneric*>(description), nullptr, reinterpret_cast<const s3re::msvc6::String*>(name), a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {

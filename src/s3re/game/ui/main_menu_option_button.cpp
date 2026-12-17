@@ -100,8 +100,6 @@ static_assert(offsetof(MainMenuOption, graphicsData) == 0xc4);
 static_assert(offsetof(MainMenuOption, optionButton) == 0x318);
 
 using IsCheckedFn = std::uint32_t(__fastcall*)(void* self, void* edx);  // AL; all of EAX is passed on
-using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-
 enum class Build { Assign, Construct };
 
 // target = string(text) through two temporaries (the original's inlined
@@ -132,7 +130,7 @@ void SetFromText(String* target, const char* text, Build build) {
 
 void Free(String* s) {
     s->Erase(0, g_stringNpos.get());
-    S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, 1);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, 1);
 }
 
 const char* Text(const MainMenuOption* menu, std::uint32_t id) {

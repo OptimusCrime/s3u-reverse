@@ -207,8 +207,6 @@ constexpr std::uintptr_t kAgeMessages = 0x0051e680;         // CLogicThread::Age
 using WorldFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 using ThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout);
-using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                 std::uint32_t signal);
 using StepFn = void(__fastcall*)(CLogicThread* self, void* edx);
 
 // The "signalled" local of the original step, which its fast-forward
@@ -248,7 +246,7 @@ void PrepareDrawDataUnlessFastForward(CLogicThread* self) {
 
 // A message of `dwords` dwords to the network thread (signalled).
 void PushToNet(CLogicThread* self, const std::uint8_t* bytes, std::int32_t dwords) {
-    S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, PushFn)(self->toNet, nullptr, bytes, dwords, kSignal);
+    S3RE_CALL(kPush, replay::Hooked_MessageQueue_Push)(self->toNet, nullptr, reinterpret_cast<const std::uint32_t*>(bytes), dwords, kSignal);
 }
 
 // The message 0x21 `command` of two dwords with the local player in byte 4.

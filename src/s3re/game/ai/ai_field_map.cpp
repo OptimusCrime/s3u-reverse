@@ -322,7 +322,7 @@ SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*
     SiteTreeInsertResult made{};
     using MakeResultFn = SiteTreeInsertResult*(__fastcall*)(SiteTreeInsertResult*, void*, SiteTreeNode* const*,
                                                             const std::uint8_t*);
-    S3RE_CALL_AS(kMakeResult, AI_Pair5_Construct, MakeResultFn)(&made, nullptr, &p, &inserted);
+    S3RE_CALL(kMakeResult, AI_Pair5_Construct)(&made, nullptr, reinterpret_cast<const std::uint32_t*>(&p), &inserted);
     out->where = made.where;
     out->inserted = made.inserted;
     return out;

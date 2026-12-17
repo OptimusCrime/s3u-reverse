@@ -116,10 +116,7 @@ constexpr std::uint32_t kKeepPlayedAgo = 300000;      // the "exactly 300 s ago"
 constexpr std::uint32_t kKeyVectorCapacity = 10;
 constexpr std::uint32_t kKeyVectorGrowth = 5;
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using IterConstructFn = void*(__fastcall*)(void* self, void* edx, void* dict);
-using VectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
-
 // The inlined operator[] of a WCValSkipListDict: the value slot of `key`,
 // inserted if missing; 0 (the original's null slot) if the insert failed.
 std::uint32_t* ValueSlot(SkipListDict* dict, std::uint32_t key) {
@@ -165,7 +162,7 @@ const std::uint32_t* CurrentPair(DictIter* iter) {
         return nullptr;
     }
     return reinterpret_cast<const std::uint32_t*>(
-        S3RE_CALL_AS(kIterKeyValue, watcom::SoundEffectDictIter_KeyValue, MemberFn)(iter, nullptr));
+        S3RE_CALL(kIterKeyValue, watcom::SoundEffectDictIter_KeyValue)(reinterpret_cast<std::uint32_t>(iter), nullptr));
 }
 
 // The collection pass over every effect (id -1).
@@ -174,7 +171,7 @@ void CollectStoppedEffects(CSoundData* sound, KeyVector* keys, std::uint32_t now
     S3RE_CALL_AS(kIterConstruct, watcom::SkipListIterConstructor_5ffc60, IterConstructFn)(&iter, nullptr,
                                                                                           &sound->effects);
     iter.vtable = vtables::kSoundEffectDictIter;
-    while (S3RE_CALL_AS(kIterIncrement, watcom::SkipListIter_Increment, MemberFn)(&iter, nullptr) != 0) {
+    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iter), nullptr) != 0) {
         const std::uint32_t* pair = CurrentPair(&iter);
         void* const effect = pair != nullptr ? reinterpret_cast<void*>(pair[1]) : nullptr;
         if (!PurgeStoppedDuplicates(effect)) {
@@ -234,8 +231,7 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
         return;
     }
     KeyVector keys;
-    S3RE_CALL_AS(kKeyVectorConstruct, watcom::VectorConstructor_466110, VectorConstructFn)(
-        &keys, nullptr, kKeyVectorCapacity, kKeyVectorGrowth);
+    S3RE_CALL(kKeyVectorConstruct, watcom::VectorConstructor_466110)(reinterpret_cast<s3re::watcom::VectorBase*>(&keys), nullptr, kKeyVectorCapacity, kKeyVectorGrowth);
     keys.vtable = vtables::kUIntVector;
     sound->createdTime = now;
     if (id == kAnyVariant) {
@@ -272,7 +268,7 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
     const std::uint32_t file = id >> 16;
     const SndSound* const entry = SoundOf(sound, file, id & 0xffff);
     if (variant == kAnyVariant) {
-        const auto random = static_cast<std::uint32_t>(S3RE_CALL_AS(kCrtRand, msvc6::Crt_rand, int(__cdecl*)())());
+        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)()));
         variant = random % entry->count;
     }
     const std::uint32_t key = (id << 24) | variant;

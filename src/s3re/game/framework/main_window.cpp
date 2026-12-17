@@ -114,6 +114,14 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+struct MessageQueue;
+}  // namespace s3re::game
+namespace s3re::replay {
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal);  // 0x4309c0
+}  // namespace s3re::replay
+
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
@@ -188,7 +196,7 @@ std::uint32_t CallVirtual(std::uint32_t object, std::uint32_t slot, Args... args
 // Posts an input message to the console queue (when the window is active).
 void Post(const CSiedlerMainWindowFields* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    CallThis(kMessageQueuePush, self->console_queue, AddressOf(&message), kMessageDwords, self->signal_queue);
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(reinterpret_cast<MessageQueue*>(self->console_queue), nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords, static_cast<std::int32_t>(self->signal_queue));
 }
 
 void PostAt(const CSiedlerMainWindowFields* self, std::uint8_t type, std::uint32_t x, std::uint32_t y) {
@@ -427,7 +435,7 @@ void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindowFields* self, v
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
-    CallThis(kMessageQueuePush, self->console_queue, AddressOf(&message), kMessageDwords, self->signal_queue);
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(reinterpret_cast<MessageQueue*>(self->console_queue), nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords, static_cast<std::int32_t>(self->signal_queue));
 }
 
 // Purpose: Collects the DirectInput mouse movement and, when asked, posts

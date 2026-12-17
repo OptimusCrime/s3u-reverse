@@ -65,6 +65,14 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::watcom {
+struct PtrVector;
+struct VectorBase;
+void __fastcall StringVector_BaseCopy(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x40a380
+std::uint32_t __fastcall StringVector_RemoveAt(s3re::watcom::PtrVector* self, void*, std::int32_t index);  // 0x429750
+}  // namespace s3re::watcom
+
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp

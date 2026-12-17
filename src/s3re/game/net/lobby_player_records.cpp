@@ -75,6 +75,15 @@
 #include <vector>
 
 // Our replacement called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+void __fastcall DestroyStringMember14_411980(void* self, void*);  // 0x411980
+void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void*);  // 0x5b93c0
+}  // namespace s3re::game
+namespace s3re::game::framework {
+struct CException;
+}  // namespace s3re::game::framework
+
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
@@ -241,7 +250,7 @@ void BuildPlayerFromParameter(Player* player, const String* name, const String* 
         BuildPlayerStrings(player, name, text, allocator, address);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kAddressDestroy, address);
+            S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980)(address, nullptr);
         }
     }
 }
@@ -291,7 +300,7 @@ void DescribeAndDropGuarded(lobby::CLobbyClientError* self) {
         DescribeAndDrop(self);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kRunTimeErrorDestroy, self);
+            S3RE_CALL(kRunTimeErrorDestroy, Win32_CRunTimeError_Destroy)(reinterpret_cast<framework::CException*>(self), nullptr);
         }
     }
 }

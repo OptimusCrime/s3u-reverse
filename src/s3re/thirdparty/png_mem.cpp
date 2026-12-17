@@ -135,7 +135,7 @@ void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size
 
 // Purpose: The deallocator libpng hands to zlib.
 void __cdecl png_zfree(PngStruct* png, void* block) {
-    S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn)(png, block);
+    S3RE_CALL(calls::kPngFree, game::png_free)(png, block);
 }
 
 // Purpose: Allocates the info structure that receives a PNG's header data.

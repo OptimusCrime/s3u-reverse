@@ -261,8 +261,6 @@ constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (o
 
 constexpr std::uintptr_t kDialogPen = 0x00416c50;       // Dialog::Pen (ours)
 
-using WideTidyResultFn = std::uint32_t(__fastcall*)(WString* self, void* edx, std::uint32_t built);
-
 constexpr std::uint32_t kLineDrawFont = 0x56b;
 constexpr std::uint32_t kLineDrawColour = 0x56c;
 constexpr std::uint32_t kLineDrawBkMode = 0x56f;
@@ -454,7 +452,7 @@ void __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurfac
     DestroyNarrow(&shown);
     shownGuard.armed = false;
     visibleGuard.armed = false;
-    S3RE_CALL_AS(kWideTidy, msvc6::WString_Tidy, WideTidyResultFn)(&visible, nullptr, 1);
+    S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(&visible, nullptr, 1);
 }
 
 // ui::Message: game/ui/ui_message.h.
@@ -553,8 +551,6 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, ui::Mes
     }
     return (Refresh(edit) & 0xffffff00u) | handled;
 }
-
-using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
 
 S3RE_HOOK(0x00419b80, CEditControl_Draw, decltype(&CEditControl_Draw), Original_CEditControl_Draw, CEditControl_Draw);
 S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor,decltype(&CEditControl_ScrollToCursor), Original_CEditControl_ScrollToCursor,

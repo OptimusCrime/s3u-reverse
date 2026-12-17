@@ -95,7 +95,6 @@ struct SetupEntry {
 static_assert(sizeof(SetupEntry) == kEntryBytes);
 
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 DirkPlayer* Settings() {
     return reinterpret_cast<DirkPlayer*>(g_gameSettings.address());
 }
@@ -167,7 +166,7 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
     frame.lock.Unlock();
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
     self->local_player->Send(kSendToAll, kSendGuaranteed, frame.packet, size);
-    S3RE_CALL_AS(kSetupDestruct, DirkPlayer_Destruct, Member0)(reinterpret_cast<std::uintptr_t>(setup), nullptr);
+    S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct)(setup, nullptr);
 }
 
 #if S3RE_WITH_TESTS

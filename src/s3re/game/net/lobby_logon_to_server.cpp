@@ -49,6 +49,11 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+void __cdecl NoOp();  // 0x59f200
+}  // namespace s3re::game
+
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                     std::uint32_t n);  // watcom/lobby_pair_vectors.cpp

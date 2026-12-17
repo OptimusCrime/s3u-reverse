@@ -331,7 +331,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
     framework::ThrowWithMessage(
         &message, kOutOfMemoryBytes,
         [&](void* block) {
-            return S3RE_CALL_AS(kOutOfMemoryCtor, Win32_COutOfMemory_Construct, CtorFn)(block, nullptr, &message, 1);
+            return S3RE_CALL(kOutOfMemoryCtor, Win32_COutOfMemory_Construct)(static_cast<framework::CException*>(block), nullptr, &message, 1);
         },
         throw_info::kCOutOfMemory);
 }

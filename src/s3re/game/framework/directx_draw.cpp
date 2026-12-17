@@ -715,8 +715,7 @@ void* __fastcall DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip, void* /*
             const CSimpleSurface& base = static_cast<CSimpleSurface&>(*VirtualBase(flip));
             using Construct4Fn = void*(__fastcall*)(void* flip, void* edx, std::uint32_t owner, std::uint32_t created,
                                                    std::uint32_t surface, std::uint32_t version);
-            backBuffer = S3RE_CALL_AS(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4, Construct4Fn)(
-                backBuffer, nullptr, Address(base.owner), Address(base.surface), Address(base.surface), base.version);
+            backBuffer = S3RE_CALL(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4)(static_cast<framework::CSimpleSurface*>(backBuffer), nullptr, reinterpret_cast<std::uint32_t>(base.owner), reinterpret_cast<std::uint32_t>(base.surface), reinterpret_cast<std::uint32_t>(base.surface), static_cast<std::uint32_t>(base.version));
         }
         flip->backBuffer = backBuffer;
         if (backBuffer == nullptr) {
@@ -820,8 +819,8 @@ s3re::game::framework::CPrimaryFlipSurfaceObject* __fastcall DirectX_CPrimaryFli
     }
     using PrimaryFn = void*(__fastcall*)(void* object, void* edx, std::uint32_t mostDerived);
     using FlipFn = void*(__fastcall*)(void* object, void* edx, std::uint32_t backBuffers, std::uint32_t mostDerived);
-    S3RE_CALL_AS(kPrimarySurfaceConstruct, DirectX_CPrimarySurface_Construct, PrimaryFn)(object, nullptr, 0);
-    S3RE_CALL_AS(kFlipSurfaceConstruct, DirectX_CFlipSurface_Construct, FlipFn)(&object->flip, nullptr, backBuffers, 0);
+    S3RE_CALL(kPrimarySurfaceConstruct, DirectX_CPrimarySurface_Construct)(reinterpret_cast<framework::CPrimarySurfaceObject*>(object), nullptr, 0);
+    S3RE_CALL(kFlipSurfaceConstruct, DirectX_CFlipSurface_Construct)(&object->flip, nullptr, backBuffers, 0);
     SetVirtualBaseVtable(object, vtables::kCPrimaryFlipSurface_base);
     return object;
 }

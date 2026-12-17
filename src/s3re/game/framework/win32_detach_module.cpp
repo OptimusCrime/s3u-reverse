@@ -88,10 +88,6 @@ constexpr std::uint32_t kSectionSize = 0x28;      // IMAGE_SECTION_HEADER
 constexpr std::uint32_t kSectionVirtualSize = 0x08;
 constexpr std::uint32_t kSectionAddress = 0x0c;
 
-using ThrowLocationFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                          std::uint32_t code, const String* location);
-using DetachMemoryFn = std::int32_t(__fastcall*)(std::uintptr_t start, std::uint32_t size);
-
 template <typename T>
 T Read(const std::uint8_t* p, std::uint32_t offset) {
     T value;
@@ -116,7 +112,7 @@ void MakeLocation(String* location) {
 
 // DetachMemory, with a negative result reported as ThrowHResult.
 std::int32_t Detach(std::uintptr_t start, std::uint32_t size, std::uint32_t line) {
-    const std::int32_t result = S3RE_CALL_AS(kDetachMemory, Win32_DetachMemory, DetachMemoryFn)(start, size);
+    const std::int32_t result = static_cast<std::int32_t>(S3RE_CALL(kDetachMemory, Win32_DetachMemory)(start, size));
     if (result < 0) {
         String location;
         MakeLocation(&location);

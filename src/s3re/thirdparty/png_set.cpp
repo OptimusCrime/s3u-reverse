@@ -127,7 +127,7 @@ void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int
             const auto* src = static_cast<const unsigned char*>(oldText);
             __movsd(reinterpret_cast<unsigned long*>(dst), reinterpret_cast<const unsigned long*>(src), bytes / 4);
             __movsb(dst + (bytes & ~3u), src + (bytes & ~3u), bytes % 4);
-            S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn)(png, oldText);
+            S3RE_CALL(calls::kPngFree, game::png_free)(png, oldText);
         } else {
             info->max_text = count + 8;
             info->num_text = 0;

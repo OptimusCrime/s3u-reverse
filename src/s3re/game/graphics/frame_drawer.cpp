@@ -162,13 +162,8 @@ constexpr std::uintptr_t kPlayAmbientSounds = 0x004c7730;
 constexpr std::uintptr_t kMemmove = 0x0061e860;
 constexpr std::uintptr_t kXlen = 0x0061e4fa;
 
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 using Fn5 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                        std::uint32_t d, std::uint32_t e);
-using Fn6 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                       std::uint32_t d, std::uint32_t e, std::uint32_t f);
 using UnlockFn = std::int32_t(__stdcall*)(void* surface, void* rect);
 
 template <typename T>
@@ -364,8 +359,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator
         ReleaseString(&second);
         ReleaseString(&first);
     }
-    S3RE_CALL_AS(kDrawText, CTextSurface_DrawText, Fn5)(self->text_surface, nullptr, U(&result), kCaptionFont, U(&rect), kCaptionFlags,
-                                     U(&caption));
+    S3RE_CALL(kDrawText, CTextSurface_DrawText)(static_cast<CTextSurface*>(self->text_surface), nullptr, &result, kCaptionFont, &rect, kCaptionFlags, &caption);
     EraseAll(&caption);
     ReleaseString(&caption);
 }
@@ -496,9 +490,7 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
         if (object == 0 && (cell.direction & 0x40) && (cell.terrain & 0xf0)) {
             object = 0xfe;
         }
-        S3RE_CALL_AS(kQueueLandscapeObject, CDrawer_QueueLandscapeObject, Fn6)(p.self, nullptr, U(p.data), column, row,
-                                                     static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
-                                                     object);
+        S3RE_CALL(kQueueLandscapeObject, CDrawer_QueueLandscapeObject)(p.self, nullptr, p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), object);
         if (cell.animation != 0 && cell.animation >= 0x8000) {  // noqa-style: a flag bit
             args(CallAddress(S3RE_CALL(kQueueCellObject, CDrawer_QueueCellObject)));
         }
@@ -515,13 +507,10 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
     const std::uint16_t seen = cell.seen_object;
     const std::uint16_t kind = seen & 0xf800;
     if (kind == 0x1800) {  // noqa-style: masked kind bits
-        S3RE_CALL_AS(kQueueLandscapeObject, CDrawer_QueueLandscapeObject, Fn6)(p.self, nullptr, U(p.data), column, row,
-                                                     static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
-                                                     seen & 0xff);
+        S3RE_CALL(kQueueLandscapeObject, CDrawer_QueueLandscapeObject)(p.self, nullptr, p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), static_cast<std::uint32_t>(seen & 0xff));
         return;
     }
-    S3RE_CALL_AS(kQueueLandscapeObject, CDrawer_QueueLandscapeObject, Fn6)(p.self, nullptr, U(p.data), column, row, static_cast<std::uint32_t>(x),
-                                                 static_cast<std::uint32_t>(y), 0);
+    S3RE_CALL(kQueueLandscapeObject, CDrawer_QueueLandscapeObject)(p.self, nullptr, p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 0);
     if (kind == 0x1000) {  // noqa-style: masked kind bits
         cell.animation = static_cast<std::uint16_t>(((seen & 0x3f) << 7) + ((seen >> 6) & 0xf));
         args(CallAddress(S3RE_CALL(kQueueCellObject, CDrawer_QueueCellObject)));
@@ -879,13 +868,10 @@ void UnlockDrawSurface(CDrawer* self) {
     void* const iface = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(surface) + 8);
     const auto unlock = reinterpret_cast<UnlockFn>((*static_cast<void***>(iface))[0x80 / 4]);
     constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
-    if (static_cast<std::int32_t>(S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Fn2)(
-            surface, nullptr, static_cast<std::uint32_t>(unlock(iface, self->surface_descriptor.surface)),
-            texts::kDDUnlock.address())) == kSurfaceLost) {
+    if (static_cast<std::int32_t>(static_cast<std::uint32_t>(S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(static_cast<framework::CSurface*>(surface), nullptr, unlock(iface, self->surface_descriptor.surface), reinterpret_cast<const char*>(texts::kDDUnlock.address())))) == kSurfaceLost) {
         void* const again = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(surface) + 8);
         const auto unlock2 = reinterpret_cast<UnlockFn>((*static_cast<void***>(again))[0x80 / 4]);
-        S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Fn2)(surface, nullptr, static_cast<std::uint32_t>(unlock2(again, self->surface_descriptor.surface)),
-                                            texts::kDDUnlock.address());
+        S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(static_cast<framework::CSurface*>(surface), nullptr, unlock2(again, self->surface_descriptor.surface), reinterpret_cast<const char*>(texts::kDDUnlock.address()));
     }
 }
 
@@ -898,7 +884,7 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
         (reinterpret_cast<sound::CSoundData*>(self->sound))->SetVolume(data->sound_volume);
         self->unk05f6b4 = static_cast<std::int32_t>(data->sound_volume);
     }
-    S3RE_CALL_AS(kRenderMessageTexts, CDrawer_RenderMessageTexts, Fn1)(self, nullptr, U(data));
+    S3RE_CALL(kRenderMessageTexts, CDrawer_RenderMessageTexts)(self, nullptr, data);
     if (data->caption_text != -1) {
         DrawCaption(self, data, allocator);
     }
@@ -909,7 +895,7 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     DrawMinimap(self, data);
     g_hitAreaDrawCount = 0;
     ResetQueues(self);
-    S3RE_CALL_AS(kDrawPanel, CDrawer_DrawPanel, Fn1)(self, nullptr, U(data));
+    S3RE_CALL(kDrawPanel, CDrawer_DrawPanel)(self, nullptr, data);
     const Clip view{g_sidebarWidth, g_layout7dfd58, static_cast<std::int32_t>(g_screenWidth.get()) + g_sidebarWidth,
                     static_cast<std::int32_t>(g_screenHeight.get()) + g_layout7dfd58};
     for (std::size_t i = 0; i < kAmbientKinds; ++i) {
@@ -933,14 +919,14 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     for (std::int32_t i = 0; i < kSoundKindObjects; ++i) {
         self->ambient_count[i] = self->ambient_right[i] + self->ambient_left[i];
     }
-    S3RE_CALL_AS(kPlayAmbientSounds, CDrawer_PlayAmbientSounds, Fn1)(self, nullptr, U(data));
+    S3RE_CALL(kPlayAmbientSounds, CDrawer_PlayAmbientSounds)(self, nullptr, reinterpret_cast<const DrawDataSounds*>(data));
     if (g_victoryProtectActive != 0) {
         DrawPlayTime(self);
     }
     if (g_gameOutcome != -1) {
         DrawOutcome(self, data);
     }
-    S3RE_CALL_AS(kBlitMessageTexts, CDrawer_BlitMessageTexts, Fn1)(self, nullptr, U(data));
+    S3RE_CALL(kBlitMessageTexts, CDrawer_BlitMessageTexts)(self, nullptr, data);
 }
 
 void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
@@ -979,11 +965,11 @@ std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDat
         return changed;
     }
     MarkBuildSites(data);
-    S3RE_CALL_AS(kRenderTerrain, CLandscapeSurface_RenderTerrain, Fn1)(self->surface_5f6cc, nullptr, U(data));
+    S3RE_CALL(kRenderTerrain, CLandscapeSurface_RenderTerrain)(static_cast<framework::CLandscapeSurface*>(self->surface_5f6cc), nullptr, data);
     S3RE_CALL(kBlitVisibleArea, CLandscapeSurface_BlitVisibleArea)(self->surface_5f6cc, nullptr);
     std::memset(&self->surface_descriptor, 0, sizeof(self->surface_descriptor));
     self->surface_descriptor.size = sizeof(self->surface_descriptor);
-    S3RE_CALL_AS(kSurfaceLock, DirectX_CSurface_Lock, Fn3)(self->draw_surface, nullptr, 0, U(&self->surface_descriptor), 0);
+    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(static_cast<framework::CSurface*>(self->draw_surface), nullptr, nullptr, &self->surface_descriptor, 0);
     // The original's string temporaries take their allocator byte from the high byte of `data`.
     DrawLockedUnlockingOnException(self, data, static_cast<std::uint8_t>(U(data) >> 24));
     UnlockDrawSurface(self);

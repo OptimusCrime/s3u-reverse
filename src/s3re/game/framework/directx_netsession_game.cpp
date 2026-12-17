@@ -1739,7 +1739,7 @@ void __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSessi
 
     alignas(4) std::uint8_t player[kPlayerBytes];
     using PlayerCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
-    S3RE_CALL_AS(kPlayerConstructNamed, DirectX_CPlayer_Construct, PlayerCtorFn)(player, nullptr, id, second, first);
+    S3RE_CALL(kPlayerConstructNamed, DirectX_CPlayer_Construct)(reinterpret_cast<framework::CPlayer*>(player), nullptr, static_cast<std::uint32_t>(id), second, first);
 
     RemoveDestroyedPlayer(self, id, reinterpret_cast<game::framework::CPlayer*>(player));
     reinterpret_cast<framework::CPlayer*>(player)->Destroy();

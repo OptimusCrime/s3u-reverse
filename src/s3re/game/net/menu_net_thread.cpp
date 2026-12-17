@@ -88,6 +88,15 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);  // 0x458590
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 
 void __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);  // framework/win32_app_destructors.cpp
@@ -160,9 +169,6 @@ menus::CNetThread* AsThread(std::uintptr_t self) {
 }
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
 }
 std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
@@ -272,8 +278,8 @@ void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
 // it waits for (the shared data's event and the timer).
 void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
     self->CGameThread::OnStart();
-    S3RE_CALL_AS(kTimerCreate, Win32_CTimer_Create, Member3)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)), nullptr, 0, 0, 0);
-    S3RE_CALL_AS(kTimerStartPeriodic, Win32_CTimer_StartPeriodic, Member1)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->timer)), nullptr, kTimerPeriodMs);
+    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(reinterpret_cast<TimerFields*>(self->timer), nullptr, 0, 0, 0);
+    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(reinterpret_cast<TimerFields*>(self->timer), nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(self->shared->GetLock());
     __try {
@@ -330,9 +336,9 @@ std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t se
 void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*) {
     EraseAndTidy(reinterpret_cast<String*>(part - 0x18));
     *reinterpret_cast<std::uint32_t*>(part - 0x40) = vtables::kWCVectorBase_uint;
-    Call0(kUIntVectorDestroy, part - 0x40);
+    S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(reinterpret_cast<void*>(part - 0x40), nullptr);
     *reinterpret_cast<std::uint32_t*>(part - 0x5c) = vtables::kWCVectorBase_String;
-    Call0(kStringVectorDestroy, part - 0x5c);
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(reinterpret_cast<s3re::watcom::VectorBase*>(part - 0x5c), nullptr);
     EraseAndTidyInline(reinterpret_cast<String*>(part - 0x6c));
     EraseAndTidy(reinterpret_cast<String*>(part - 0x7c));
     reinterpret_cast<framework::CInternetHandle*>(part - 0x94)->Destroy();

@@ -588,8 +588,7 @@ void __fastcall CConsoleThread_EnterState(ConsoleThreadFields* self, void*) {
     return;
     default: {
         using Fn = std::uint32_t(__fastcall*)(const char*, const char*, std::uint32_t);
-        S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, Fn)(
-            texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);
         return;
     }
     }

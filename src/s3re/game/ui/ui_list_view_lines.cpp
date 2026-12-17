@@ -56,6 +56,16 @@
 #include <cstdint>
 #include <cstring>
 
+// The functions called here.
+namespace s3re::game {
+struct ListLine;
+s3re::game::ListLine* __fastcall CListView_CLine_CLine(s3re::game::ListLine* self, void*, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
+std::uint32_t __fastcall WCBareVectorBase_CLine_resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x429b50
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct VectorBase;
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).

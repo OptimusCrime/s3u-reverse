@@ -119,7 +119,7 @@ void AppendCatapult(AiVector& vector, std::uint32_t settler) {
     const auto capacity = static_cast<std::int32_t>(size() + grow);
     using NewFn = std::uint32_t*(__cdecl*)(std::uint32_t bytes);
     std::uint32_t* block =
-        S3RE_CALL_AS(kOperatorNew, msvc6::Crt_OperatorNew, NewFn)(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * 4);
+        static_cast<std::uint32_t*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * 4));
     std::uint32_t* out = block;
     for (std::uint32_t in = begin; in != end; in += 4, ++out) {  // UninitializedCopyPtrs 0x55bff0
         if (out != nullptr) {

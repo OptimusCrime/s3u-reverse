@@ -48,7 +48,7 @@ constexpr std::uintptr_t kInflateEnd = 0x005aa2c0;
 constexpr std::uint32_t kPngFlagFreePalette = 0x1000;
 
 void Free(PngStruct* png, void* block) {
-    S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn)(png, block);
+    S3RE_CALL(calls::kPngFree, game::png_free)(png, block);
 }
 
 // The fields png_read_destroy frees that png_struct.h doesn't name yet.

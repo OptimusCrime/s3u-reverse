@@ -319,7 +319,7 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::GameA
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameAppView* self, void* /*edx*/, std::uint32_t thread) {
     PtrSList* const list = &self->threads;
     using NewLinkFn = Link*(__fastcall*)(PtrSList* list, void* edx, const std::uint32_t* value);
-    Link* const link = S3RE_CALL_AS(kListNewLink, watcom::WCPtrListBase_NewLink, NewLinkFn)(list, nullptr, &thread);
+    Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(list, nullptr, &thread);
     if (link != nullptr) {
         list->Insert(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
         list->last = link;  // (insert puts it first; the new last link makes it an append)

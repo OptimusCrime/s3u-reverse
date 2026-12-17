@@ -346,9 +346,6 @@ constexpr std::uint32_t kCreateSuspended = 4;   // CREATE_SUSPENDED
 constexpr std::int32_t kShowWindow = 5;          // SW_SHOW
 constexpr std::uint32_t kLineThreadStart = 85;   // Win32\Classes.cpp
 
-using BeginThreadExFn = std::uint32_t(__cdecl*)(void* security, std::uint32_t stackSize, std::uintptr_t start,
-                                                void* argument, std::uint32_t flags, std::uint32_t* threadId);
-
 
 }  // namespace
 
@@ -375,8 +372,7 @@ S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit,decltype(&DirectX_CGameThread_O
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*edx*/, std::uint32_t parameter) {
     auto* thread = self;
     thread->unk24 = parameter;
-    const std::uint32_t handle = S3RE_CALL_AS(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx, BeginThreadExFn)(
-        nullptr, kThreadStackSize, kThreadProcedure, self, kCreateSuspended, &thread->threadId);
+    const std::uint32_t handle = S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(nullptr, kThreadStackSize, reinterpret_cast<void*>(kThreadProcedure), self, kCreateSuspended, &thread->threadId);
     if (handle == 0) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);
     }

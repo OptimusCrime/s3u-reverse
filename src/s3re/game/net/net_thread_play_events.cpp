@@ -50,6 +50,11 @@
 #include <vector>
 
 // Our replacement called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+void __cdecl NoOp();  // 0x59f200
+}  // namespace s3re::game
+
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 

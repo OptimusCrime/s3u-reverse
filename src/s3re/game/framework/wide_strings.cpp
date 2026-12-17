@@ -50,8 +50,6 @@ namespace {
 constexpr std::uintptr_t kWcstombs = 0x00622308;  // the CRT's wcstombs
 constexpr std::uint32_t kAll = 0xFFFFFFFFu;
 
-using WcstombsFn = std::uint32_t(__cdecl*)(char* to, const std::uint16_t* from, std::uint32_t count);
-
 }  // namespace
 
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
@@ -67,8 +65,7 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
         std::uint32_t position = 0;
         do {
             const std::uint16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
-            position += S3RE_CALL_AS(kWcstombs, msvc6::HostCrt_Wcstombs, WcstombsFn)(buffer, characters + position,
-                                                                                     source->len * 2 + 2);
+            position += static_cast<std::uint32_t>(S3RE_CALL(kWcstombs, msvc6::HostCrt_Wcstombs)(buffer, reinterpret_cast<const wchar_t*>(characters + position), source->len * 2 + 2));
             msvc6::String piece{};
             msvc6::String_Tidy(&piece, nullptr, 0);
             msvc6::String_AssignChars(&piece, nullptr, buffer, msvc6::detail::Length(buffer));
@@ -211,14 +208,6 @@ constexpr std::uintptr_t kWcslen = 0x0061fe1b;    // the CRT's wcslen
 constexpr std::uint8_t kSharedCountUnshared = 0;
 constexpr std::uint8_t kSharedCountFrozen = 0xFF;
 
-using MbstowcsFn = std::uint32_t(__cdecl*)(std::uint16_t* to, const char* from, std::uint32_t count);
-using MbstrlenFn = std::uint32_t(__cdecl*)(const char* text, std::uint32_t ignored);
-using WcslenFn = std::uint32_t(__cdecl*)(const std::uint16_t* text);
-using WTidyFn = void(__fastcall*)(msvc6::WString* self, void* edx, std::uint32_t built);
-using WGrowFn = bool(__fastcall*)(msvc6::WString* self, void* edx, std::uint32_t n, std::uint32_t trim);
-using WAssignFn = msvc6::WString*(__fastcall*)(msvc6::WString* self, void* edx, const msvc6::WString* x,
-                                               std::uint32_t pos, std::uint32_t n);
-
 }  // namespace
 
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
@@ -234,12 +223,10 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
         std::uint32_t position = 0;
         do {
             const char* characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            S3RE_CALL_AS(kMbstowcs, msvc6::HostCrt_Mbstowcs, MbstowcsFn)(buffer, characters + position,
-                                                                         source->len + 1);
+            S3RE_CALL(kMbstowcs, msvc6::HostCrt_Mbstowcs)(reinterpret_cast<wchar_t*>(buffer), characters + position, source->len + 1);
             characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            position += S3RE_CALL_AS(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes, MbstrlenFn)(characters + position,
-                                                                                              source->len + 1);
-            const std::uint32_t n = S3RE_CALL_AS(kWcslen, msvc6::Crt_wcslen, WcslenFn)(buffer);
+            position += S3RE_CALL(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes)(reinterpret_cast<const std::uint8_t*>(characters + position), source->len + 1);
+            const std::uint32_t n = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(buffer));
             if (text.Grow(n, 1)) {
                 std::memcpy(text.ptr, buffer, n * 2);
                 text.len = n;

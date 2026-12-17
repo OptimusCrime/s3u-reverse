@@ -58,6 +58,12 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The functions called here.
+namespace s3re::game {
+void __cdecl NoOp();  // 0x59f200
+void* __fastcall ReturnThis(void* self, void*);  // 0x5b6c20
+}  // namespace s3re::game
+
 namespace s3re::watcom {
 struct SkipNonTempBase;  // watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
@@ -210,7 +216,7 @@ void CloseUnderLock(net::NetSession* self) {
 
 void __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
     framework::CLock lock{};  // Win32::CLock (its critical section)
-    framework::CCriticalSection* const settings = Call0(kReturnThis, g_gameSettings.address());
+    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(reinterpret_cast<void*>(g_gameSettings.address()), nullptr));
     lock.Lock(settings);
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so

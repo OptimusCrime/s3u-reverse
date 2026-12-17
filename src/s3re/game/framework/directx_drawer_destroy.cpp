@@ -126,8 +126,7 @@ void DestroyDevices(framework::ValOrderedVector& devices) {
     devices.vtable = vtables::kWCBareVectorBase_CDirectDrawDevice;
     if (devices.data != nullptr) {
         for (std::int32_t i = 0; i < devices.unk10; ++i) {
-            S3RE_CALL_AS(kDeviceDeletingDestroy, msvc6::ScalarDeletingDestructor_5b8540, Member1Fn)(
-                static_cast<std::uint8_t*>(devices.data) + kDeviceBytes * i, nullptr, 0);
+            S3RE_CALL(kDeviceDeletingDestroy, msvc6::ScalarDeletingDestructor_5b8540)(reinterpret_cast<std::uint32_t>(static_cast<std::uint8_t*>(devices.data) + kDeviceBytes * i), nullptr, 0);
         }
         msvc6::GameOperatorDelete(devices.data);
     }

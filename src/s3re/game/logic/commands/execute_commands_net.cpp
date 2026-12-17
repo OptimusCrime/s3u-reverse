@@ -334,7 +334,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     default: start = world->buildings; end = world->buildings + world->building_high_water + 1; break;
     }
     using DumpFn = void(__fastcall*)(CGameData*, void*, const void*, const void*, std::uint32_t);
-    S3RE_CALL_AS(kSyncDump, game::CGameData_DumpTableToFile, DumpFn)(world, nullptr, start, end, kind);
+    S3RE_CALL(kSyncDump, game::CGameData_DumpTableToFile)(world, nullptr, static_cast<const std::uint8_t*>(start), static_cast<const std::uint8_t*>(end), kind);
 }
 
 }  // namespace

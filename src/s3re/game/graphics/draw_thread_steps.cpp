@@ -112,10 +112,6 @@ using gfx::CDrawThread;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
-using DrawerConstructFn = void*(__fastcall*)(void* self, void* edx, void* thread, std::uint32_t arg,
-                                             std::uint32_t lobby);
-using DrawFrameFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* data, std::uint32_t fullRedraw);
-
 CDrawThread* AsThread(void* self) { return static_cast<CDrawThread*>(self); }
 
 void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
@@ -153,8 +149,7 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
     bool constructed = false;
     void* drawer = nullptr;
     __try {
-        drawer = S3RE_CALL_AS(kDrawerConstruct, CDrawer_Construct, DrawerConstructFn)(block, nullptr, thread, thread->drawer_arg,
-                                                                       lobby);
+        drawer = S3RE_CALL(kDrawerConstruct, CDrawer_Construct)(static_cast<CDrawer*>(block), nullptr, thread, reinterpret_cast<const framework::CDirectDraw*>(thread->drawer_arg), static_cast<std::uint32_t>(lobby));
         constructed = true;
     } __finally {
         if (!constructed) {
@@ -226,7 +221,7 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/
 void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
     void* const data = self->draw_data;
     if (data != nullptr) {
-        S3RE_CALL_AS(kDrawDataDestroy, DrawData_Destroy, MemberFn)(data, nullptr);
+        S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(static_cast<DrawDataView*>(data), nullptr);
         msvc6::GameOperatorDelete(data);
     }
     self->draw_data = nullptr;
@@ -258,7 +253,7 @@ std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/,
     }
     self->FetchDrawData();
     if (self->draw_data != nullptr) {
-        return S3RE_CALL_AS(kDrawFrame, CDrawer_DrawFrame, DrawFrameFn)(self->drawer, nullptr, self->draw_data, fullRedraw);
+        return S3RE_CALL(kDrawFrame, CDrawer_DrawFrame)(reinterpret_cast<CDrawer*>(self->drawer), nullptr, static_cast<DrawDataView*>(self->draw_data), fullRedraw);
     }
     LogNoDrawData();
     return 0;
